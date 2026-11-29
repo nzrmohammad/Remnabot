@@ -260,6 +260,7 @@ async def post_admin_upload_store_logo(request: web.Request) -> web.Response:
     if not admin:
         return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
 
+    max_logo_bytes = 5 * 1024 * 1024
     img_bytes = None
 
     if request.content_type.startswith("application/json"):
@@ -270,6 +271,8 @@ async def post_admin_upload_store_logo(request: web.Request) -> web.Response:
             logo_data = body.get("logo_image") or ""
             if "base64," in logo_data:
                 _, b64_data = logo_data.split("base64,", 1)
+                if len(b64_data) > (max_logo_bytes * 4 // 3) + 128:
+                    return web.json_response({"ok": False, "error": "حجم تصویر نباید بیشتر از 5 مگابایت باشد."}, status=400)
                 import base64
                 img_bytes = base64.b64decode(b64_data)
         except Exception as e:
@@ -282,7 +285,18 @@ async def post_admin_upload_store_logo(request: web.Request) -> web.Response:
                 if part is None:
                     break
                 if part.name == "file":
-                    img_bytes = await part.read()
+                    buf = bytearray()
+                    while True:
+                        chunk = await part.read_chunk(65536)
+                        if not chunk:
+                            break
+                        buf.extend(chunk)
+                        if len(buf) > max_logo_bytes:
+                            return web.json_response(
+                                {"ok": False, "error": "حجم تصویر نباید بیشتر از 5 مگابایت باشد."},
+                                status=400,
+                            )
+                    img_bytes = bytes(buf)
                     break
         except Exception as e:
             return web.json_response({"ok": False, "error": f"Upload error: {e}"}, status=400)
@@ -290,7 +304,7 @@ async def post_admin_upload_store_logo(request: web.Request) -> web.Response:
     if not img_bytes:
         return web.json_response({"ok": False, "error": "هیچ تصویری دریافت نشد."}, status=400)
 
-    if len(img_bytes) > 5 * 1024 * 1024:
+    if len(img_bytes) > max_logo_bytes:
         return web.json_response({"ok": False, "error": "حجم تصویر نباید بیشتر از 5 مگابایت باشد."}, status=400)
 
     import asyncio

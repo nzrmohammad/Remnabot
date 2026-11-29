@@ -150,12 +150,25 @@ class WalletRepository:
         )
         return int(result.scalar_one() or 0)
 
-    async def list_pending_topups(self) -> list[Topup]:
+    async def count_pending_topups(self) -> int:
         result = await self.session.execute(
+            select(func.count(Topup.id)).where(Topup.status == "pending")
+        )
+        return int(result.scalar_one() or 0)
+
+    async def list_pending_topups(
+        self, *, limit: int | None = None, offset: int = 0
+    ) -> list[Topup]:
+        stmt = (
             select(Topup)
             .where(Topup.status == "pending")
             .order_by(Topup.id.desc())
         )
+        if offset > 0:
+            stmt = stmt.offset(offset)
+        if limit is not None:
+            stmt = stmt.limit(max(1, limit))
+        result = await self.session.execute(stmt)
         return list(result.scalars().all())
 
     async def cancel_pending(self, topup_id: int) -> None:

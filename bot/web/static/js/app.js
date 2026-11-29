@@ -6269,8 +6269,35 @@ function initApp() {
   safeRun('setupProfileHandlers', setupProfileHandlers);
   safeRun('setupCouponInput', setupCouponInput);
   safeRun('setupWalletListeners', setupWalletListeners);
-  safeRun('setupLuckyWheel', setupLuckyWheel);
-  safeRun('setupStoryCard', setupStoryCard);
+  safeRun('setupLuckyWheel', () => { if (typeof setupLuckyWheel === 'function') setupLuckyWheel(); });
+
+  const _lazyOpenSpeedTest = async function () {
+    if (typeof window.ensureFeatureScript === 'function') {
+      await window.ensureFeatureScript('speedtest');
+      if (typeof window.openSpeedTestModal === 'function' && window.openSpeedTestModal !== _lazyOpenSpeedTest) {
+        return window.openSpeedTestModal();
+      }
+    }
+  };
+  if (typeof window.openSpeedTestModal !== 'function') {
+    window.openSpeedTestModal = _lazyOpenSpeedTest;
+  }
+
+  const _lazyOpenStoryCard = async function () {
+    if (typeof window.ensureFeatureScript === 'function') {
+      await window.ensureFeatureScript('story');
+      if (typeof window.setupStoryCard === 'function' && !window._storyCardBound) {
+        window._storyCardBound = true;
+        window.setupStoryCard();
+      }
+      if (typeof window.openStoryCard === 'function' && window.openStoryCard !== _lazyOpenStoryCard) {
+        return window.openStoryCard();
+      }
+    }
+  };
+  if (typeof window.openStoryCard !== 'function') {
+    window.openStoryCard = _lazyOpenStoryCard;
+  }
 
   // DRY accordions
   safeRun('setupAccordions', () => {

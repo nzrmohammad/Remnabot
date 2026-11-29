@@ -33,6 +33,42 @@ from bot.services.reports.weekly import _send_weekly_for_user
 logger = logging.getLogger(__name__)
 
 
+_REPORT_SEND_CONCURRENCY = 5
+
+
+def _index_panel_accounts(raw_panel: object) -> tuple[dict[int, list[dict]], bool] | None:
+    """Index bulk panel accounts by telegram_id so report sweeps avoid per-user panel lookups."""
+    if not isinstance(raw_panel, list) or not raw_panel:
+        return None
+    by_tid: dict[int, list[dict]] = {}
+    all_mapped = True
+    for acc in raw_panel:
+        if not isinstance(acc, dict):
+            continue
+        raw_tid = acc.get("telegramId") or acc.get("telegram_id")
+        if not raw_tid:
+            uname = str(acc.get("username") or "").lower()
+            if uname.startswith("tg_") and uname[3:].isdigit():
+                raw_tid = uname[3:]
+        if raw_tid and str(raw_tid).isdigit():
+            by_tid.setdefault(int(raw_tid), []).append(acc)
+        else:
+            all_mapped = False
+    return by_tid, all_mapped
+
+
+async def _fetch_panel_accounts_snapshot(remnawave: RemnawaveClient | None) -> tuple[dict[int, list[dict]], bool] | None:
+    """Fetch a single bulk panel snapshot safely, returning None when fallback per-user lookup is needed."""
+    if remnawave is None or not hasattr(remnawave, "get_all_panel_users"):
+        return None
+    try:
+        raw_panel = await remnawave.get_all_panel_users()
+    except Exception as exc:
+        logger.debug("Bulk panel snapshot unavailable for report sweep: %s", exc)
+        return None
+    return _index_panel_accounts(raw_panel)
+
+
 async def _sweep(
     bot: Bot,
     session_factory: async_sessionmaker,
@@ -40,20 +76,42 @@ async def _sweep(
     kind: str,  # "nightly" | "weekly" | "monthly"
 ) -> None:
     now = now_tz(get_settings().TIMEZONE)
+    sender_map = {
+        "nightly": _send_nightly_for_user,
+        "weekly": _send_weekly_for_user,
+        "monthly": _send_monthly_for_user,
+    }
+    send_fn = sender_map[kind]
+
     async with session_factory() as session:
         users = await UserRepository(session).all_users()
         report_repo = ReportRepository(session)
-        for user in users:
-            try:
-                prefs = await report_repo.get_settings(user.telegram_id)
-                if kind == "nightly" and prefs.nightly:
-                    await _send_nightly_for_user(bot, user, remnawave, now, prefs)
-                elif kind == "weekly" and prefs.weekly:
-                    await _send_weekly_for_user(bot, user, remnawave, now, prefs)
-                elif kind == "monthly" and prefs.monthly:
-                    await _send_monthly_for_user(bot, user, remnawave, now, prefs)
-            except Exception as exc:  # noqa: BLE001 — one bad user must not stop the sweep
-                logger.exception("%s report failed for %s: %s", kind, user.telegram_id, exc)
+        prefs_map = await report_repo.get_or_create_settings_map([u.telegram_id for u in users])
+        eligible = [
+            (u, prefs_map[int(u.telegram_id)])
+            for u in users
+            if bool(getattr(prefs_map.get(int(u.telegram_id)), kind, False))
+        ]
+
+        panel_snap = await _fetch_panel_accounts_snapshot(remnawave) if eligible else None
+        sem = asyncio.Semaphore(_REPORT_SEND_CONCURRENCY)
+
+        async def _deliver(user, prefs):
+            preloaded = None
+            if panel_snap is not None:
+                by_tid, all_mapped = panel_snap
+                if user.telegram_id in by_tid:
+                    preloaded = by_tid[user.telegram_id]
+                elif all_mapped:
+                    preloaded = []
+            async with sem:
+                try:
+                    await send_fn(bot, user, remnawave, now, prefs, accounts=preloaded)
+                except Exception as exc:  # noqa: BLE001 — one bad user must not stop the sweep
+                    logger.exception("%s report failed for %s: %s", kind, user.telegram_id, exc)
+
+        if eligible:
+            await asyncio.gather(*(_deliver(u, p) for u, p in eligible))
 
         # Deliver dedicated executive report to admin
         if kind == "nightly":
@@ -194,11 +252,25 @@ async def wheel_reminder_loop(
                     if web_app_url and not web_app_url.startswith(("http://", "https://")):
                         web_app_url = f"https://{web_app_url}"
 
+                    panel_snap = await _fetch_panel_accounts_snapshot(remnawave) if len(due_prefs) > 1 else None
+                    due_tids = [int(p.telegram_id) for p in due_prefs]
+                    users_by_tid = {
+                        u.telegram_id: u for u in await user_repo.all_users() if u.telegram_id in set(due_tids)
+                    } if len(due_tids) > 1 else {}
+
                     for prefs in due_prefs:
                         try:
                             if remnawave:
                                 try:
-                                    panel_users = await remnawave.get_users_by_telegram_id(prefs.telegram_id) or []
+                                    panel_users = None
+                                    if panel_snap is not None:
+                                        by_tid, all_mapped = panel_snap
+                                        if prefs.telegram_id in by_tid:
+                                            panel_users = by_tid[prefs.telegram_id]
+                                        elif all_mapped:
+                                            panel_users = []
+                                    if panel_users is None:
+                                        panel_users = await remnawave.get_users_by_telegram_id(prefs.telegram_id) or []
                                     has_active_sub = any(
                                         (u.get("status") or "").upper() == "ACTIVE" for u in panel_users
                                     )
@@ -208,7 +280,7 @@ async def wheel_reminder_loop(
                                 except Exception as sub_err:
                                     logger.debug("Failed checking active sub for wheel reminder: %s", sub_err)
 
-                            user = await user_repo.get_by_telegram_id(prefs.telegram_id)
+                            user = users_by_tid.get(prefs.telegram_id) or await user_repo.get_by_telegram_id(prefs.telegram_id)
                             lang = (user.language if user else None) or "fa"
                             text = t(lang, "wheel_ready_notify")
 

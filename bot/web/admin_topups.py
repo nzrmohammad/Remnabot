@@ -20,17 +20,30 @@ from bot.web.admin_common import _check_admin, db_session
 logger = logging.getLogger(__name__)
 
 
+def _find_existing_receipt_ids(receipts_dir: Path, topup_ids: list[int]) -> set[int]:
+    """Check receipt image existence in a worker thread to keep the async event loop unblocked."""
+    return {tid for tid in topup_ids if (receipts_dir / f"receipt_{tid}.jpg").is_file()}
+
+
 async def get_admin_topups(request: web.Request) -> web.Response:
-    """Return list of pending card-to-card topups."""
+    """Return paginated pending card-to-card topups with non-blocking file existence checks."""
     admin = _check_admin(request)
     if not admin:
         return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
 
     try:
+        try:
+            page = max(1, int(request.query.get("page", 1)))
+            limit = min(200, max(1, int(request.query.get("limit", 50))))
+        except (TypeError, ValueError):
+            page, limit = 1, 50
+        offset = (page - 1) * limit
+
         async with db_session(request) as session:
             wallet_repo = WalletRepository(session)
             user_repo = UserRepository(session)
-            pending = await wallet_repo.list_pending_topups()
+            total = await wallet_repo.count_pending_topups()
+            pending = await wallet_repo.list_pending_topups(limit=limit, offset=offset)
 
             # Batch fetch all related users to eliminate N+1 queries
             tids = list({t.telegram_id for t in pending})
@@ -40,8 +53,19 @@ async def get_admin_topups(request: web.Request) -> web.Response:
                 u_res = await session.execute(u_stmt)
                 user_map = {u.telegram_id: u for u in u_res.scalars().all()}
 
-            items = []
             receipts_dir = Path("data/receipts")
+            disk_check_ids = [
+                t.id for t in pending
+                if not getattr(t, "receipt_photo_id", None)
+                and not (getattr(t, "receipt_hash", "") or "").startswith(("img:", "photo:"))
+            ]
+            disk_existing = (
+                await asyncio.to_thread(_find_existing_receipt_ids, receipts_dir, disk_check_ids)
+                if disk_check_ids
+                else set()
+            )
+
+            items = []
             for t in pending:
                 u = user_map.get(t.telegram_id) or await user_repo.get_by_telegram_id(t.telegram_id)
                 u_full_name = getattr(u, "full_name", None)
@@ -49,10 +73,9 @@ async def get_admin_topups(request: web.Request) -> web.Response:
                     u_full_name = f"@{u.username}" if (u and u.username) else f"کاربر {t.telegram_id}"
                 r_hash = getattr(t, "receipt_hash", "") or ""
                 photo_id = getattr(t, "receipt_photo_id", None)
-                local_file = receipts_dir / f"receipt_{t.id}.jpg"
                 has_photo = bool(
                     photo_id
-                    or local_file.exists()
+                    or (t.id in disk_existing)
                     or r_hash.startswith("img:")
                     or r_hash.startswith("photo:")
                 )
@@ -70,7 +93,7 @@ async def get_admin_topups(request: web.Request) -> web.Response:
                     "has_photo": has_photo,
                     "photo_url": f"/api/admin/topup/photo?id={t.id}" if has_photo else None,
                 })
-            return web.json_response({"ok": True, "topups": items})
+            return web.json_response({"ok": True, "topups": items, "total": total, "page": page, "limit": limit})
     except Exception as exc:
         logger.exception("Error in get_admin_topups: %s", exc)
         return web.json_response({"ok": False, "error": "خطا در پردازش لیست فیش‌ها"}, status=500)

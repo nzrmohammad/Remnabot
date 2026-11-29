@@ -237,16 +237,21 @@ async def post_user_red_packet_refund(request: web.Request) -> web.Response:
         return web.json_response({"ok": False, "message": "Invalid packet ID."}, status=400)
 
     telegram_id = int(user_auth["id"])
+    packet_id_int = int(packet_id)
     cache: FastCache | None = request.app.get("cache")
 
-    async with db_session(request) as session:
-        res = await refund_red_packet(
-            session,
-            packet_id=int(packet_id),
-            sender_telegram_id=telegram_id,
-            cache=cache,
-            lang=req_lang,
-        )
+    async with user_action_lock(cache, telegram_id, f"red_packet_refund:{packet_id_int}", ttl_seconds=15) as acquired:
+        if not acquired:
+            return web.json_response({"ok": False, "message": t(req_lang, "spin_rate_limited")}, status=429)
+
+        async with db_session(request) as session:
+            res = await refund_red_packet(
+                session,
+                packet_id=packet_id_int,
+                sender_telegram_id=telegram_id,
+                cache=cache,
+                lang=req_lang,
+            )
 
     status_code = int(res.pop("status_code", 200 if res.get("ok") else 400))
     return web.json_response(res, status=status_code)

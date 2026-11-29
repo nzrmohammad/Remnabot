@@ -37,72 +37,85 @@ async def _extract_online_data(
     online_ids: set[int] = set()
     active_uids: set[str] = set()
     try:
-        # 1. Live sessions explorer (real-time active connections across all nodes)
-        if hasattr(remnawave, "get_live_sessions_explorer"):
+        async def _safe_live_exp():
+            if not hasattr(remnawave, "get_live_sessions_explorer"):
+                return None
             try:
-                live_exp = await remnawave.get_live_sessions_explorer()
-                if isinstance(live_exp, dict):
-                    user_list = (live_exp.get("all_online_users") or []) + (live_exp.get("top_active_users") or []) + (live_exp.get("multi_ip_users") or [])
-                    for tu in user_list:
-                        if isinstance(tu, dict):
-                            uid = tu.get("userId") or tu.get("userUuid") or tu.get("id")
-                            if uid:
-                                active_uids.add(str(uid).lower())
-                            uname = tu.get("username")
-                            if uname:
-                                active_uids.add(str(uname).lower())
+                return await asyncio.wait_for(remnawave.get_live_sessions_explorer(), timeout=4.0)
             except Exception as e:
                 logger.debug("Live sessions explorer check error: %s", e)
+                return None
+
+        async def _safe_sessions():
+            try:
+                return await asyncio.wait_for(remnawave.get_active_sessions(), timeout=4.0) or []
+            except Exception:
+                return []
+
+        async def _safe_hwids():
+            if not hasattr(remnawave, "get_all_hwid_devices"):
+                return []
+            try:
+                return await asyncio.wait_for(remnawave.get_all_hwid_devices(size=300), timeout=4.0) or []
+            except Exception:
+                return []
+
+        live_exp, sessions, hwid_devs = await asyncio.gather(
+            _safe_live_exp(), _safe_sessions(), _safe_hwids()
+        )
+
+        # 1. Live sessions explorer (real-time active connections across all nodes)
+        if isinstance(live_exp, dict):
+            user_list = (live_exp.get("all_online_users") or []) + (live_exp.get("top_active_users") or []) + (live_exp.get("multi_ip_users") or [])
+            for tu in user_list:
+                if isinstance(tu, dict):
+                    uid = tu.get("userId") or tu.get("userUuid") or tu.get("id")
+                    if uid:
+                        active_uids.add(str(uid).lower())
+                    uname = tu.get("username")
+                    if uname:
+                        active_uids.add(str(uname).lower())
 
         # 2. Check active sessions endpoints if any
-        try:
-            sessions = await remnawave.get_active_sessions() or []
-            for s in sessions:
-                user_obj = s.get("user") if isinstance(s.get("user"), dict) else {}
-                tid = (
-                    s.get("telegramId")
-                    or s.get("telegram_id")
-                    or user_obj.get("telegramId")
-                    or user_obj.get("telegram_id")
-                )
-                if not tid and str(user_obj.get("username", "")).startswith("tg_"):
-                    try:
-                        tid = int(user_obj["username"].replace("tg_", ""))
-                    except ValueError:
-                        pass
-                if tid:
-                    try:
-                        online_ids.add(int(tid))
-                    except (ValueError, TypeError):
-                        pass
+        for s in sessions:
+            user_obj = s.get("user") if isinstance(s.get("user"), dict) else {}
+            tid = (
+                s.get("telegramId")
+                or s.get("telegram_id")
+                or user_obj.get("telegramId")
+                or user_obj.get("telegram_id")
+            )
+            if not tid and str(user_obj.get("username", "")).startswith("tg_"):
+                try:
+                    tid = int(user_obj["username"].replace("tg_", ""))
+                except ValueError:
+                    pass
+            if tid:
+                try:
+                    online_ids.add(int(tid))
+                except (ValueError, TypeError):
+                    pass
 
-                uid = (
-                    s.get("userId")
-                    or s.get("user_id")
-                    or user_obj.get("id")
-                    or user_obj.get("uuid")
-                    or s.get("userUuid")
-                )
-                if uid:
-                    active_uids.add(str(uid).lower())
-        except Exception:
-            pass
+            uid = (
+                s.get("userId")
+                or s.get("user_id")
+                or user_obj.get("id")
+                or user_obj.get("uuid")
+                or s.get("userUuid")
+            )
+            if uid:
+                active_uids.add(str(uid).lower())
 
         # 3. Check HWID devices
-        if hasattr(remnawave, "get_all_hwid_devices"):
-            try:
-                hwid_devs = await remnawave.get_all_hwid_devices(size=300)
-                if isinstance(hwid_devs, list):
-                    for d in hwid_devs:
-                        if isinstance(d, dict) and (d.get("isOnline") or d.get("online") or d.get("connected")):
-                            uid = d.get("userId") or d.get("userUuid")
-                            if uid:
-                                active_uids.add(str(uid).lower())
-            except Exception:
-                pass
+        if isinstance(hwid_devs, list):
+            for d in hwid_devs:
+                if isinstance(d, dict) and (d.get("isOnline") or d.get("online") or d.get("connected")):
+                    uid = d.get("userId") or d.get("userUuid")
+                    if uid:
+                        active_uids.add(str(uid).lower())
 
-        # 4. Map active_uids to telegram IDs from all panel users (reusing bulk list when provided)
-        p_users = panel_users if panel_users is not None else (await remnawave.get_all_panel_users() or [])
+        # 4. Map active_uids to telegram IDs from panel users (reusing bulk list when provided)
+        p_users = panel_users if panel_users is not None else []
         for pu in p_users:
             p_uid = str(pu.get("id") or "").lower()
             p_uuid = str(pu.get("uuid") or "").lower()
@@ -336,15 +349,38 @@ async def get_admin_users(request: web.Request) -> web.Response:
         return web.json_response({"ok": False, "error": "مقادیر صفحه‌بندی نامعتبر هستند."}, status=400)
     offset = (page - 1) * limit
     remnawave = request.app["remnawave"]
+    cache = request.app.get("cache")
+    force_refresh = request.query.get("refresh") in ("1", "true")
     now_utc = datetime.now(timezone.utc)
 
     all_panel: list[dict[str, Any]] | None = None
-    try:
-        raw_panel = await remnawave.get_all_panel_users()
-        if isinstance(raw_panel, list):
-            all_panel = raw_panel
-    except Exception:
-        all_panel = None
+    if cache and hasattr(cache, "get") and not force_refresh:
+        for ck, extract in (
+            ("tma:all_panel_users", lambda v: v if isinstance(v, list) else None),
+            ("snapshot:remnawave:cluster", lambda v: v.get("panel_users") if isinstance(v, dict) else None),
+        ):
+            try:
+                raw_c = await cache.get(ck)
+                ext = extract(raw_c)
+                if isinstance(ext, list) and ext:
+                    all_panel = ext
+                    break
+            except Exception:
+                pass
+
+    # For text search, avoid pulling the full panel list when cache is cold; only enrich current page rows
+    if all_panel is None and not query:
+        try:
+            raw_panel = await remnawave.get_all_panel_users()
+            if isinstance(raw_panel, list):
+                all_panel = raw_panel
+                if cache and hasattr(cache, "set") and all_panel:
+                    try:
+                        await cache.set("tma:all_panel_users", all_panel, ttl_seconds=45)
+                    except Exception:
+                        pass
+        except Exception:
+            all_panel = None
 
     panel_by_tid: dict[int, list[dict[str, Any]]] | None = None
     all_mapped = False
@@ -368,7 +404,7 @@ async def get_admin_users(request: web.Request) -> web.Response:
 
     async with db_session(request) as session:
         user_repo = UserRepository(session)
-        online_ids, active_uids = await _extract_online_data(remnawave, panel_users=all_panel)
+        online_ids, active_uids = await _extract_online_data(remnawave, panel_users=all_panel or [])
 
         if status_filter == "banned":
             condition = User.is_banned.is_(True)
@@ -379,7 +415,9 @@ async def get_admin_users(request: web.Request) -> web.Response:
             total = await user_repo.count_search(query)
             users = await user_repo.search(query, limit=limit, offset=offset)
         elif use_fallback_status_scan:
-            users = await user_repo.list_paginated(0, 10000, None)
+            # Bound fallback scan to avoid loading 10k+ unmapped rows into memory
+            fallback_cap = min(500, offset + limit * 5)
+            users = await user_repo.list_paginated(0, fallback_cap, None)
             total = 0
         else:
             total = await user_repo.count(condition)

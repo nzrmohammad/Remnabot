@@ -22,6 +22,25 @@ class ReportRepository:
             await self.session.flush()
         return settings
 
+    async def get_or_create_settings_map(self, telegram_ids: list[int]) -> dict[int, ReportSettings]:
+        """Batch-load ReportSettings for a set of users, seeding defaults for missing rows in one pass."""
+        unique_ids = list({int(tid) for tid in telegram_ids})
+        if not unique_ids:
+            return {}
+        existing_rows = (
+            await self.session.execute(
+                select(ReportSettings).where(ReportSettings.telegram_id.in_(unique_ids))
+            )
+        ).scalars().all()
+        by_tid = {int(row.telegram_id): row for row in existing_rows}
+        missing_rows = [ReportSettings(telegram_id=tid) for tid in unique_ids if tid not in by_tid]
+        if missing_rows:
+            self.session.add_all(missing_rows)
+            await self.session.flush()
+            for row in missing_rows:
+                by_tid[int(row.telegram_id)] = row
+        return by_tid
+
     async def toggle_nightly(self, telegram_id: int) -> ReportSettings:
         settings = await self.get_settings(telegram_id)
         settings.nightly = not settings.nightly

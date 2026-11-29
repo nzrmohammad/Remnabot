@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
+import zlib from 'node:zlib';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const JS_DIR = path.resolve(__dirname, '..', 'bot', 'web', 'static', 'js');
@@ -18,7 +19,7 @@ const DIST_DIR = path.join(JS_DIR, 'dist');
 
 const USER_JS_ORDER = [
   'icons.js', 'i18n.js', 'utils.js', 'api.js', 'charts.js', 'shop.js',
-  'wallet.js', 'wheel.js', 'story.js', 'speedtest.js', 'engagement.js', 'app.js',
+  'wallet.js', 'wheel.js', 'engagement.js', 'app.js',
 ];
 const ADMIN_JS_ORDER = [
   'icons.js', 'utils.js', 'api.js', 'charts.js', 'admin_charts.js', 'admin_nodes.js',
@@ -234,6 +235,17 @@ function main() {
     .map(p => (p.endsWith('.min.css') ? fs.readFileSync(p, 'utf8').trim() : minifyCssSafe(fs.readFileSync(p, 'utf8'))));
   if (cssParts.length === CSS_CASCADE_ORDER.length) {
     fs.writeFileSync(path.join(DIST_DIR, 'bundle.min.css'), cssParts.join('\n') + '\n', 'utf8');
+  }
+
+  // Precompress dist JS/CSS bundles with Brotli & Gzip to serve zero-CPU compressed assets
+  for (const distName of fs.readdirSync(DIST_DIR)) {
+    if (!distName.endsWith('.min.js') && !distName.endsWith('.min.css')) continue;
+    const rawBuf = fs.readFileSync(path.join(DIST_DIR, distName));
+    fs.writeFileSync(path.join(DIST_DIR, `${distName}.gz`), zlib.gzipSync(rawBuf, { level: 9 }));
+    fs.writeFileSync(
+      path.join(DIST_DIR, `${distName}.br`),
+      zlib.brotliCompressSync(rawBuf, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11 } })
+    );
   }
 
   const pct = totalRaw > 0 ? (((totalRaw - totalMin) / totalRaw) * 100).toFixed(1) : '0.0';

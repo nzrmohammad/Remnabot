@@ -1049,8 +1049,24 @@ async def refund_red_packet(
             "message": "No remaining balance to refund." if is_en else "مبلغی برای استرداد باقی نمانده است.",
         }
 
-    packet.is_refunded = True
-    packet.remaining_amount = 0
+    # Atomic conditional UPDATE guarantees zero double-refund even on engines without row-level FOR UPDATE
+    upd_res = await session.execute(
+        update(RedPacket)
+        .where(
+            RedPacket.id == packet_id,
+            RedPacket.sender_telegram_id == sender_telegram_id,
+            RedPacket.is_refunded.is_(False),
+            RedPacket.remaining_amount > 0,
+        )
+        .values(is_refunded=True, remaining_amount=0)
+    )
+    if getattr(upd_res, "rowcount", 0) == 0:
+        return {
+            "ok": False,
+            "status_code": 400,
+            "message": "No remaining balance to refund." if is_en else "مبلغی برای استرداد باقی نمانده است.",
+        }
+
     new_bal = await WalletRepository(session).add_balance_atomic(sender_telegram_id, refund_amt)
     await session.commit()
     await invalidate_user_cache(cache, sender_telegram_id)

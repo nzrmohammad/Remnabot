@@ -27,6 +27,41 @@ if (typeof window !== 'undefined') {
 }
 
 // Toast notification utility with Clean Code auto-icon injection & DRY type handling
+const _featureScriptPromises = new Map();
+function ensureFeatureScript(featureName) {
+  const clean = String(featureName || '').replace(/[^a-zA-Z0-9_-]/g, '');
+  if (!clean || typeof document === 'undefined') return Promise.resolve();
+  if (_featureScriptPromises.has(clean)) return _featureScriptPromises.get(clean);
+
+  const refScript = document.querySelector('script[src*="/static/js/"]');
+  const refSrc = String(refScript?.getAttribute('src') || '');
+  const isDist = refSrc.includes('/static/js/dist/');
+  const verMatch = refSrc.match(/\?v=([a-zA-Z0-9_.-]+)/);
+  const verSuffix = verMatch ? `?v=${verMatch[1]}` : '';
+  const srcUrl = isDist ? `/static/js/dist/${clean}.min.js${verSuffix}` : `/static/js/${clean}.js${verSuffix}`;
+
+  const promise = new Promise((resolve, reject) => {
+    const existing = document.querySelector(`script[src*="/${clean}."][src*=".js"]`);
+    if (existing) {
+      if (existing.dataset.loaded === '1') return resolve();
+      existing.addEventListener('load', () => resolve(), { once: true });
+      existing.addEventListener('error', (err) => { _featureScriptPromises.delete(clean); reject(err); }, { once: true });
+      return;
+    }
+    const s = document.createElement('script');
+    s.src = srcUrl;
+    s.async = true;
+    s.onload = () => { s.dataset.loaded = '1'; resolve(); };
+    s.onerror = (err) => { _featureScriptPromises.delete(clean); reject(err); };
+    document.head.appendChild(s);
+  });
+  _featureScriptPromises.set(clean, promise);
+  return promise;
+}
+if (typeof window !== 'undefined') {
+  window.ensureFeatureScript = ensureFeatureScript;
+}
+
 let _appToastTimer = null;
 function showToast(msg, typeOrDuration = 3200, duration = 3200) {
   let toast = document.getElementById('appToast');

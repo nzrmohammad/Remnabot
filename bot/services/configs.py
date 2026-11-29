@@ -12,6 +12,7 @@ import json
 import logging
 import socket
 import urllib.parse
+from contextlib import AsyncExitStack
 from typing import Any
 
 import httpx
@@ -373,64 +374,105 @@ async def _fetch_subscription_configs_impl(url: str, timeout: float = 2.5) -> li
     primary_ua = "v2rayNG/1.8.5"
     fallback_uas = ["Shadowrocket/1982", "v2ray", "ClashforWindows/0.19.0"]
 
-    for target_url in deduped_candidates:
-        parsed = urllib.parse.urlparse(target_url)
-        is_internal = _is_internal_host(parsed.hostname)
-
-        attempts = [None]
-        if proxy and not is_internal:
-            attempts = [None, proxy]
-
-        for p in attempts:
-            try:
-                resp = None
-                try:
-                    async with httpx.AsyncClient(verify=True, follow_redirects=True, timeout=timeout, proxy=p) as client:
-                        resp = await client.get(target_url, headers={"User-Agent": primary_ua, "Accept": "text/plain, */*"})
-                except Exception as cert_err:
-                    err_str = str(cert_err).lower()
-                    if ("ssl" in err_str or "cert" in err_str) and is_internal:
-                        logger.debug("SSL verify=True failed for internal host (%s), retrying with verify=False", cert_err)
-                        # Internal LAN host fallback only after verify=True failed.
-                        async with httpx.AsyncClient(verify=False, follow_redirects=False, timeout=timeout, proxy=p) as client:  # nosec B501
-                            resp = await client.get(target_url, headers={"User-Agent": primary_ua, "Accept": "text/plain, */*"})
-                    else:
-                        raise
-
-                if resp is not None and resp.status_code == 200 and resp.text.strip():
-                    text_body = resp.text.strip()
-                    if not text_body.lower().startswith(("<!doctype", "<html")):
-                        configs = parse_subscription_text(text_body)
-                        if configs:
-                            logger.info("Successfully fetched %d configs from %s", len(configs), _mask_url(target_url))
-                            return configs
-                elif resp is not None and resp.status_code in (403, 406):
-                    for alt_ua in fallback_uas:
-                        alt_resp = None
-                        try:
-                            async with httpx.AsyncClient(verify=True, follow_redirects=True, timeout=timeout, proxy=p) as client:
-                                alt_resp = await client.get(target_url, headers={"User-Agent": alt_ua, "Accept": "*/*"})
-                        except Exception as cert_err:
-                            err_str = str(cert_err).lower()
-                            if ("ssl" in err_str or "cert" in err_str) and is_internal:
-                                logger.debug("SSL verify=True failed for internal host (%s), retrying with verify=False", cert_err)
-                                # Internal LAN host fallback only after verify=True failed.
-                                async with httpx.AsyncClient(verify=False, follow_redirects=False, timeout=timeout, proxy=p) as client:  # nosec B501
-                                    alt_resp = await client.get(target_url, headers={"User-Agent": alt_ua, "Accept": "*/*"})
-                            else:
-                                alt_resp = None
-                        if alt_resp and alt_resp.status_code == 200 and alt_resp.text.strip():
-                            text_body = alt_resp.text.strip()
-                            if not text_body.lower().startswith(("<!doctype", "<html")):
-                                configs = parse_subscription_text(text_body)
-                                if configs:
-                                    return configs
-            except Exception as exc:
-                logger.warning(
-                    "Subscription attempt failed for %s (proxy=%s): %s",
-                    _mask_url(target_url),
-                    _mask_url(p) if p else None,
-                    exc,
+    async def _get_client(
+        pool: dict[tuple[str, bool], httpx.AsyncClient],
+        stack: AsyncExitStack,
+        *,
+        proxy_url: str | None,
+        verify: bool,
+    ) -> httpx.AsyncClient:
+        key = (proxy_url or "", verify)
+        client = pool.get(key)
+        if client is None:
+            # verify=False used only for internal LAN hosts after verify=True fails
+            client = await stack.enter_async_context(
+                httpx.AsyncClient(
+                    verify=verify,  # nosec B501
+                    follow_redirects=verify,
+                    timeout=timeout,
+                    proxy=proxy_url,
                 )
+            )
+            pool[key] = client
+        return client
+
+    async def _fetch_text_pooled(
+        pool: dict[tuple[str, bool], httpx.AsyncClient],
+        stack: AsyncExitStack,
+        *,
+        target_url: str,
+        user_agent: str,
+        accept_header: str,
+        proxy_url: str | None,
+        is_internal: bool,
+    ) -> httpx.Response | None:
+        headers = {"User-Agent": user_agent, "Accept": accept_header}
+        try:
+            client = await _get_client(pool, stack, proxy_url=proxy_url, verify=True)
+            return await client.get(target_url, headers=headers)
+        except Exception as cert_err:
+            err_str = str(cert_err).lower()
+            if ("ssl" in err_str or "cert" in err_str) and is_internal:
+                logger.debug("SSL verify=True failed for internal host (%s), retrying with verify=False", cert_err)
+                client = await _get_client(pool, stack, proxy_url=proxy_url, verify=False)
+                return await client.get(target_url, headers=headers)
+            raise
+
+    async with AsyncExitStack() as stack:
+        client_pool: dict[tuple[str, bool], httpx.AsyncClient] = {}
+        for target_url in deduped_candidates:
+            parsed = urllib.parse.urlparse(target_url)
+            is_internal = _is_internal_host(parsed.hostname)
+
+            attempts = [None]
+            if proxy and not is_internal:
+                attempts = [None, proxy]
+
+            for p in attempts:
+                try:
+                    resp = await _fetch_text_pooled(
+                        client_pool,
+                        stack,
+                        target_url=target_url,
+                        user_agent=primary_ua,
+                        accept_header="text/plain, */*",
+                        proxy_url=p,
+                        is_internal=is_internal,
+                    )
+
+                    if resp is not None and resp.status_code == 200 and resp.text.strip():
+                        text_body = resp.text.strip()
+                        if not text_body.lower().startswith(("<!doctype", "<html")):
+                            configs = parse_subscription_text(text_body)
+                            if configs:
+                                logger.info("Successfully fetched %d configs from %s", len(configs), _mask_url(target_url))
+                                return configs
+                    elif resp is not None and resp.status_code in (403, 406):
+                        for alt_ua in fallback_uas:
+                            try:
+                                alt_resp = await _fetch_text_pooled(
+                                    client_pool,
+                                    stack,
+                                    target_url=target_url,
+                                    user_agent=alt_ua,
+                                    accept_header="*/*",
+                                    proxy_url=p,
+                                    is_internal=is_internal,
+                                )
+                            except Exception:
+                                alt_resp = None
+                            if alt_resp and alt_resp.status_code == 200 and alt_resp.text.strip():
+                                text_body = alt_resp.text.strip()
+                                if not text_body.lower().startswith(("<!doctype", "<html")):
+                                    configs = parse_subscription_text(text_body)
+                                    if configs:
+                                        return configs
+                except Exception as exc:
+                    logger.warning(
+                        "Subscription attempt failed for %s (proxy=%s): %s",
+                        _mask_url(target_url),
+                        _mask_url(p) if p else None,
+                        exc,
+                    )
 
     return []

@@ -114,6 +114,21 @@ from bot.web.user_subscription_detail import (
 )
 
 _format_jalali_dt = format_jalali_dt
+_USER_ME_INFLIGHT: dict[str, asyncio.Future] = {}
+
+
+def _resolve_support_link(raw_contact: str | None) -> str:
+    """Normalize admin support contact handle/URL into a clickable https link."""
+    raw = str(raw_contact or "").strip()
+    if not raw or raw in ("—", "-"):
+        return ""
+    if raw.startswith(("http://", "https://")):
+        return raw
+    if raw.startswith("t.me/"):
+        return f"https://{raw}"
+    if raw.startswith("@"):
+        return f"https://t.me/{raw[1:]}"
+    return f"https://t.me/{raw}"
 
 
 async def _fetch_transaction_history(
@@ -255,12 +270,69 @@ async def get_user_me(request: web.Request) -> web.Response:
 
     cached_data = await cache.get(cache_key)
     req_explicit_query_lang = request.query.get("lang")
+    force_refresh = request.query.get("refresh") in ("1", "true")
+    include_tx = request.query.get("include_tx") not in ("0", "false")
+    if force_refresh:
+        await cache.delete(cache_key)
+
+    cached_data = await cache.get(cache_key)
     if cached_data:
         cached_lang = ((cached_data.get("user") or {}).get("language")) if isinstance(cached_data, dict) else None
         if req_explicit_query_lang and normalize_lang(req_explicit_query_lang) != normalize_lang(cached_lang):
             cached_data = None
         else:
             return web.json_response({"ok": True, "data": cached_data, "cached": True})
+
+    # Coalesce concurrent cold-cache misses for the same user/account/locale (singleflight)
+    inflight_key = f"{cache_key}:{req_lang}:{int(include_tx)}"
+    loop = asyncio.get_running_loop()
+    if not force_refresh and inflight_key in _USER_ME_INFLIGHT:
+        try:
+            shared_data = await _USER_ME_INFLIGHT[inflight_key]
+            return web.json_response({"ok": True, "data": dict(shared_data), "cached": True})
+        except Exception:
+            pass
+
+    leader_fut: asyncio.Future[dict[str, Any]] | None = None
+    if not force_refresh and inflight_key not in _USER_ME_INFLIGHT:
+        leader_fut = loop.create_future()
+        _USER_ME_INFLIGHT[inflight_key] = leader_fut
+
+    try:
+        return await _get_user_me_uncached(
+            request=request,
+            user_auth=user_auth,
+            req_lang=req_lang,
+            default_user_label=default_user_label,
+            telegram_id=telegram_id,
+            req_account_id=req_account_id,
+            cache=cache,
+            cache_key=cache_key,
+            include_tx=include_tx,
+            leader_fut=leader_fut,
+        )
+    except Exception as exc:
+        if leader_fut is not None and not leader_fut.done():
+            leader_fut.set_exception(exc)
+        raise
+    finally:
+        if leader_fut is not None and _USER_ME_INFLIGHT.get(inflight_key) is leader_fut:
+            _USER_ME_INFLIGHT.pop(inflight_key, None)
+
+
+async def _get_user_me_uncached(
+    *,
+    request: web.Request,
+    user_auth: dict[str, Any],
+    req_lang: str,
+    default_user_label: str,
+    telegram_id: int,
+    req_account_id: str | None,
+    cache: FastCache,
+    cache_key: str,
+    include_tx: bool,
+    leader_fut: asyncio.Future[dict[str, Any]] | None,
+) -> web.Response:
 
     remnawave = request.app["remnawave"]
     settings = request.app["settings"]
@@ -354,34 +426,25 @@ async def get_user_me(request: web.Request) -> web.Response:
                     panel_preview = []
                 if not is_user_invited(existing_user, panel_preview):
                     raw_support = (getattr(store_settings, "support_contact", "") or "").strip()
-                    support_link = ""
-                    if raw_support and raw_support not in ("—", "-"):
-                        if raw_support.startswith(("http://", "https://")):
-                            support_link = raw_support
-                        elif raw_support.startswith("t.me/"):
-                            support_link = f"https://{raw_support}"
-                        elif raw_support.startswith("@"):
-                            support_link = f"https://t.me/{raw_support[1:]}"
-                        else:
-                            support_link = f"https://t.me/{raw_support}"
-                    if not panel_users_task.done():
-                        panel_users_task.cancel()
-                    return web.json_response({
-                        "ok": True,
-                        "cached": False,
-                        "data": {
-                            "is_invite_only": True,
-                            "is_maintenance": await is_maintenance(session),
-                            "support_contact": raw_support,
-                            "support_link": support_link,
-                            "user": {
-                                "id": telegram_id,
-                                "first_name": user_auth.get("first_name") or default_user_label,
-                                "username": user_auth.get("username"),
-                                "is_admin": False,
-                            },
+                    support_link = _resolve_support_link(raw_support)
+                    for bg_task in (panel_users_task, cluster_nodes_task, internal_squads_task, periodic_bw_task):
+                        if not bg_task.done():
+                            bg_task.cancel()
+                    early_data = {
+                        "is_invite_only": True,
+                        "is_maintenance": await is_maintenance(session),
+                        "support_contact": raw_support,
+                        "support_link": support_link,
+                        "user": {
+                            "id": telegram_id,
+                            "first_name": user_auth.get("first_name") or default_user_label,
+                            "username": user_auth.get("username"),
+                            "is_admin": False,
                         },
-                    })
+                    }
+                    if leader_fut is not None and not leader_fut.done():
+                        leader_fut.set_result(early_data)
+                    return web.json_response({"ok": True, "cached": False, "data": early_data})
 
         # Mandatory Channel Membership Gate
         if (
@@ -394,39 +457,28 @@ async def get_user_me(request: web.Request) -> web.Response:
             is_member = await check_channel_membership(bot, store_settings.join_gate_channel, telegram_id)
             if not is_member:
                 channel_url = format_channel_link(store_settings.join_gate_channel)
-
                 raw_support = (getattr(store_settings, "support_contact", "") or "").strip()
-                support_link = ""
-                if raw_support and raw_support not in ("—", "-"):
-                    if raw_support.startswith(("http://", "https://")):
-                        support_link = raw_support
-                    elif raw_support.startswith("t.me/"):
-                        support_link = f"https://{raw_support}"
-                    elif raw_support.startswith("@"):
-                        support_link = f"https://t.me/{raw_support[1:]}"
-                    else:
-                        support_link = f"https://t.me/{raw_support}"
-
-                if not panel_users_task.done():
-                    panel_users_task.cancel()
-                return web.json_response({
-                    "ok": True,
-                    "cached": False,
-                    "data": {
-                        "is_join_gate": True,
-                        "join_gate_channel": store_settings.join_gate_channel,
-                        "join_gate_channel_link": channel_url,
-                        "is_maintenance": await is_maintenance(session),
-                        "support_contact": raw_support,
-                        "support_link": support_link,
-                        "user": {
-                            "id": telegram_id,
-                            "first_name": user_auth.get("first_name") or default_user_label,
-                            "username": user_auth.get("username"),
-                            "is_admin": False,
-                        },
+                support_link = _resolve_support_link(raw_support)
+                for bg_task in (panel_users_task, cluster_nodes_task, internal_squads_task, periodic_bw_task):
+                    if not bg_task.done():
+                        bg_task.cancel()
+                gate_data = {
+                    "is_join_gate": True,
+                    "join_gate_channel": store_settings.join_gate_channel,
+                    "join_gate_channel_link": channel_url,
+                    "is_maintenance": await is_maintenance(session),
+                    "support_contact": raw_support,
+                    "support_link": support_link,
+                    "user": {
+                        "id": telegram_id,
+                        "first_name": user_auth.get("first_name") or default_user_label,
+                        "username": user_auth.get("username"),
+                        "is_admin": False,
                     },
-                })
+                }
+                if leader_fut is not None and not leader_fut.done():
+                    leader_fut.set_result(gate_data)
+                return web.json_response({"ok": True, "cached": False, "data": gate_data})
 
         first_name = user_auth.get("first_name", "")
         last_name = user_auth.get("last_name", "")
@@ -719,15 +771,15 @@ async def get_user_me(request: web.Request) -> web.Response:
         is_invite_only = False
         is_adm = bool(user_auth.get("is_admin", False))
         if not is_adm:
-            try:
-                store_sett = await get_store_settings(session)
-                if getattr(store_sett, "access_mode", "open") == "invite_only":
-                    is_invited = bool(is_user_invited(db_user, panel_users) or has_active_sub)
-                    if not is_invited:
-                        is_invite_only = True
-            except Exception as e:
-                logger.debug("Failed checking invite-only status: %s", e)
-        transactions = await _fetch_transaction_history(session, telegram_id, tz_name, lang=user_lang)
+            if getattr(store_settings, "access_mode", "open") == "invite_only":
+                is_invited = bool(is_user_invited(db_user, panel_users) or has_active_sub)
+                if not is_invited:
+                    is_invite_only = True
+        transactions = (
+            await _fetch_transaction_history(session, telegram_id, tz_name, lang=user_lang)
+            if include_tx
+            else []
+        )
         user_settings, active_won_coupons, wheel_status, total_gift_traffic, birthday_claimed = await _fetch_user_perks_and_settings(
             session, cache, telegram_id, has_active_sub, db_user
         )
@@ -779,16 +831,7 @@ async def get_user_me(request: web.Request) -> web.Response:
         ref_link = build_ref_link(bot_username, telegram_id)
 
         raw_support_contact = (store_settings.support_contact or "").strip()
-        support_link = ""
-        if raw_support_contact and raw_support_contact not in ("—", "-"):
-            if raw_support_contact.startswith(("http://", "https://")):
-                support_link = raw_support_contact
-            elif raw_support_contact.startswith("t.me/"):
-                support_link = f"https://{raw_support_contact}"
-            elif raw_support_contact.startswith("@"):
-                support_link = f"https://t.me/{raw_support_contact[1:]}"
-            else:
-                support_link = f"https://t.me/{raw_support_contact}"
+        support_link = _resolve_support_link(raw_support_contact)
 
         easter_egg_claimed = False
         try:
@@ -1019,10 +1062,14 @@ async def get_user_me(request: web.Request) -> web.Response:
             },
         }
 
-        if not is_partial:
+        if not is_partial and include_tx:
             await cache.set(cache_key, data, ttl_seconds=30)
+        elif not is_partial:
+            await cache.set(cache_key, data, ttl_seconds=5)
         else:
             await cache.set(cache_key, data, ttl_seconds=5)
+        if leader_fut is not None and not leader_fut.done():
+            leader_fut.set_result(data)
         return web.json_response({"ok": True, "data": data, "cached": False})
 
 

@@ -310,7 +310,11 @@ async def cors_and_security_middleware(request: web.Request, handler):
 
     # Enable gzip/deflate compression for compressible responses > 512 bytes (skip precompressed binary/speedtest)
     req_suffix = Path(request.path).suffix.lower()
-    if not request.path.startswith("/api/user/speedtest") and req_suffix not in _PRECOMPRESSED_SUFFIXES:
+    if (
+        not response.headers.get("Content-Encoding")
+        and not request.path.startswith("/api/user/speedtest")
+        and req_suffix not in _PRECOMPRESSED_SUFFIXES
+    ):
         accept_enc = request.headers.get("Accept-Encoding", "").lower()
         if "gzip" in accept_enc or "deflate" in accept_enc:
             if isinstance(response, web.FileResponse):
@@ -485,8 +489,39 @@ async def health_check(request: web.Request) -> web.Response:
     return web.json_response({"status": "ok", "service": "remnabot-tma"})
 
 
-async def serve_media_upload(request: web.Request) -> web.Response:
-    """Serve persisted user/admin uploaded media safely from data/uploads."""
+async def serve_dist_asset(request: web.Request) -> web.StreamResponse:
+    """Serve precompressed Brotli (.br) or Gzip (.gz) frontend dist JS/CSS bundles cleanly."""
+    filename = request.match_info.get("filename", "")
+    if not filename or Path(filename).name != filename or not filename.endswith((".min.js", ".min.css")):
+        return web.Response(text="Not found", status=404)
+
+    dist_dir = (STATIC_DIR / "js" / "dist").resolve()
+    target = (dist_dir / filename).resolve()
+    if not target.is_relative_to(dist_dir) or not target.is_file():
+        return web.Response(text="Not found", status=404)
+
+    ctype = "application/javascript; charset=utf-8" if filename.endswith(".js") else "text/css; charset=utf-8"
+    accept_enc = request.headers.get("Accept-Encoding", "").lower()
+
+    for enc_name, enc_suffix in (("br", ".br"), ("gzip", ".gz")):
+        if enc_name in accept_enc:
+            encoded_file = dist_dir / f"{filename}{enc_suffix}"
+            if encoded_file.is_file():
+                resp = web.FileResponse(
+                    encoded_file,
+                    headers={
+                        "Content-Type": ctype,
+                        "Content-Encoding": enc_name,
+                        "Vary": "Accept-Encoding",
+                    },
+                )
+                return resp
+
+    return web.FileResponse(target, headers={"Content-Type": ctype, "Vary": "Accept-Encoding"})
+
+
+async def serve_media_upload(request: web.Request) -> web.StreamResponse:
+    """Serve persisted user/admin uploaded media; stream large files or Range requests via FileResponse."""
     import asyncio
 
     filename = request.match_info.get("filename", "")
@@ -502,15 +537,16 @@ async def serve_media_upload(request: web.Request) -> web.Response:
     if not target.is_relative_to(base_dir) or not target.is_file():
         return web.Response(text="Not found", status=404)
 
+    base_headers = {
+        "Cache-Control": "public, max-age=86400",
+        "X-Content-Type-Options": "nosniff",
+    }
+    file_size = await asyncio.to_thread(lambda: target.stat().st_size)
+    if file_size > 262_144 or request.headers.get("Range"):
+        return web.FileResponse(target, headers={"Content-Type": content_type, **base_headers})
+
     data = await asyncio.to_thread(target.read_bytes)
-    return web.Response(
-        body=data,
-        content_type=content_type,
-        headers={
-            "Cache-Control": "public, max-age=86400",
-            "X-Content-Type-Options": "nosniff",
-        },
-    )
+    return web.Response(body=data, content_type=content_type, headers=base_headers)
 
 
 async def serve_open_client(request: web.Request) -> web.Response:
@@ -789,6 +825,7 @@ def create_web_app(
 
     # Static & persisted uploaded media files
     if STATIC_DIR.exists():
+        app.router.add_get("/static/js/dist/{filename}", serve_dist_asset)
         app.router.add_static("/static", str(STATIC_DIR), append_version=True)
     app.router.add_get("/media/uploads/{filename}", serve_media_upload)
 

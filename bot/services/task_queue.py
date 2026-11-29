@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import json
 import logging
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timezone
@@ -20,14 +21,62 @@ QUEUE_PENDING_KEY = "queue:broadcast:pending"
 QUEUE_ACTIVE_SET_KEY = "queue:broadcast:active"
 _ACTIVE_TASK_REGISTRY: set[asyncio.Task] = set()
 _RUNNING_JOB_IDS: set[str] = set()
+_RECOVERY_SEMAPHORE = asyncio.Semaphore(3)
 
 
 def _job_key(job_id: str) -> str:
     return f"queue:job:{job_id}"
 
 
+def _sent_key(job_id: str) -> str:
+    return f"queue:job:{job_id}:sent"
+
+
 def _stop_key(job_id: str) -> str:
     return f"queue:job:{job_id}:stop"
+
+
+async def _append_sent_chunk(cache: Any, job_id: str, chunk: list[list[int]]) -> bool:
+    """Append sent message IDs to an O(1) Redis list checkpoint, avoiding O(N^2) JSON rewrites."""
+    if not chunk:
+        return True
+    redis = getattr(cache, "_redis", None) if cache else None
+    if redis is None or not hasattr(redis, "rpush"):
+        return False
+    try:
+        key = _sent_key(job_id)
+        encoded = [json.dumps(pair) for pair in chunk]
+        await redis.rpush(key, *encoded)
+        if hasattr(redis, "expire"):
+            await redis.expire(key, JOB_TTL_SECONDS)
+        return True
+    except Exception as exc:
+        logger.debug("Failed appending sent checkpoint chunk for %s: %s", job_id, exc)
+        return False
+
+
+async def load_broadcast_sent(cache: Any, job: dict[str, Any]) -> list[tuple[int, int]]:
+    """Reconstruct sent (telegram_id, message_id) pairs from Redis checkpoint list + fallback state."""
+    pairs: list[tuple[int, int]] = [
+        (int(p[0]), int(p[1])) for p in (job.get("sent") or []) if isinstance(p, (list, tuple)) and len(p) == 2
+    ]
+    redis = getattr(cache, "_redis", None) if cache else None
+    job_id = str(job.get("job_id") or "")
+    if redis is not None and job_id and hasattr(redis, "lrange"):
+        try:
+            raw_items = await redis.lrange(_sent_key(job_id), 0, -1) or []
+            seen = set(pairs)
+            for raw in raw_items:
+                txt = raw.decode() if isinstance(raw, bytes) else str(raw)
+                parsed = json.loads(txt)
+                if isinstance(parsed, list) and len(parsed) == 2:
+                    t_pair = (int(parsed[0]), int(parsed[1]))
+                    if t_pair not in seen:
+                        seen.add(t_pair)
+                        pairs.append(t_pair)
+        except Exception as exc:
+            logger.debug("Failed loading sent list checkpoint for %s: %s", job_id, exc)
+    return pairs
 
 
 async def _load_job(cache: Any, job_id: str) -> dict[str, Any] | None:
@@ -42,13 +91,17 @@ async def _load_job(cache: Any, job_id: str) -> dict[str, Any] | None:
 
 
 async def save_broadcast_job(cache: Any, job: dict[str, Any]) -> None:
-    """Persist checkpointed broadcast job state to Redis/FastCache and maintain active index."""
+    """Persist compact checkpointed broadcast metadata to Redis/FastCache (sent IDs stored separately)."""
     if not (cache and hasattr(cache, "set")):
         return
     job_id = str(job["job_id"])
     job["updated_at"] = datetime.now(timezone.utc).isoformat()
+    redis = getattr(cache, "_redis", None)
+    payload = dict(job)
+    if redis is not None and hasattr(redis, "rpush"):
+        payload.pop("sent", None)
     try:
-        await cache.set(_job_key(job_id), job, ttl_seconds=JOB_TTL_SECONDS)
+        await cache.set(_job_key(job_id), payload, ttl_seconds=JOB_TTL_SECONDS)
     except Exception as exc:
         logger.debug("Failed saving job checkpoint %s: %s", job_id, exc)
 
@@ -174,8 +227,18 @@ async def execute_broadcast_job(
             job["status"] = "running"
         photo_obj, msg_text, parse_mode = _prepare_media_and_text(job)
         reusable_photo_id: str | None = job.get("photo_id")
+        sent_chunk: list[list[int]] = []
 
-        await save_broadcast_job(cache, job)
+        async def _flush_checkpoint() -> None:
+            nonlocal sent_chunk
+            if sent_chunk:
+                flushed = await _append_sent_chunk(cache, job_id, sent_chunk)
+                if not flushed:
+                    job.setdefault("sent", []).extend(sent_chunk)
+                sent_chunk = []
+            await save_broadcast_job(cache, job)
+
+        await _flush_checkpoint()
 
         try:
             for idx in range(cursor, len(recipients)):
@@ -200,8 +263,8 @@ async def execute_broadcast_job(
                 if ok:
                     job["ok"] = int(job.get("ok") or 0) + 1
                     if sent_msg_id is not None:
-                        sent_list = job.setdefault("sent", [])
-                        sent_list.append([tid, int(sent_msg_id)])
+                        pair = [tid, int(sent_msg_id)]
+                        sent_chunk.append(pair)
                         if in_memory_ref is not None and isinstance(in_memory_ref.get("sent"), list):
                             in_memory_ref["sent"].append((tid, int(sent_msg_id)))
                 else:
@@ -220,7 +283,7 @@ async def execute_broadcast_job(
                         in_memory_ref["failed"] = job["fail"]
 
                 if (idx + 1) % 20 == 0:
-                    await save_broadcast_job(cache, job)
+                    await _flush_checkpoint()
                     if sync_status_fn:
                         await sync_status_fn(job, False)
                     if on_progress and job.get("status") == "running":
@@ -230,7 +293,7 @@ async def execute_broadcast_job(
 
         except asyncio.CancelledError:
             job["status"] = "stopped"
-            await save_broadcast_job(cache, job)
+            await _flush_checkpoint()
             raise
 
         if job.get("status") != "stopped":
@@ -250,7 +313,11 @@ async def execute_broadcast_job(
             if "failed" in in_memory_ref:
                 in_memory_ref["failed"] = job["fail"]
 
-        await save_broadcast_job(cache, job)
+        await _flush_checkpoint()
+        if on_complete is not None and not job.get("sent"):
+            full_sent = await load_broadcast_sent(cache, job)
+            if full_sent:
+                job["sent"] = [[tid_s, mid_s] for tid_s, mid_s in full_sent]
         if sync_status_fn:
             await sync_status_fn(job, True)
         if on_complete:
@@ -328,7 +395,7 @@ async def recover_pending_broadcasts(
                 )
                 ACTIVE_BROADCASTS[jid] = {
                     "status": "running",
-                    "sent": [(int(p[0]), int(p[1])) for p in (job.get("sent") or []) if len(p) == 2],
+                    "sent": await load_broadcast_sent(cache, job),
                     "ok": int(job.get("ok") or 0),
                     "fail": int(job.get("fail") or 0),
                     "total": len(recipients),
@@ -342,17 +409,13 @@ async def recover_pending_broadcasts(
                 async def _done_bot(j: dict[str, Any]):
                     await _on_recovered_bot_complete(bot, session_factory, j)
 
-                t = asyncio.create_task(
-                    execute_broadcast_job(
-                        bot,
-                        job,
-                        cache=cache,
-                        in_memory_ref=ACTIVE_BROADCASTS[jid],
-                        sync_status_fn=_sync_bot,
-                        on_complete=_done_bot,
-                    ),
-                    name=f"resume-bot-broadcast-{jid}",
-                )
+                async def _guarded_exec_bot(_job=job, _ref=ACTIVE_BROADCASTS[jid], _s=_sync_bot, _d=_done_bot):
+                    async with _RECOVERY_SEMAPHORE:
+                        await execute_broadcast_job(
+                            bot, _job, cache=cache, in_memory_ref=_ref, sync_status_fn=_s, on_complete=_d
+                        )
+
+                t = asyncio.create_task(_guarded_exec_bot(), name=f"resume-bot-broadcast-{jid}")
             else:
                 from bot.web.admin_campaigns import _BROADCAST_STATUSES
                 _BROADCAST_STATUSES[jid] = {
@@ -370,16 +433,11 @@ async def recover_pending_broadcasts(
                     if cache and hasattr(cache, "set") and _wid in _BROADCAST_STATUSES:
                         await cache.set(f"bcast:{_wid}", _BROADCAST_STATUSES[_wid], ttl_seconds=86400)
 
-                t = asyncio.create_task(
-                    execute_broadcast_job(
-                        bot,
-                        job,
-                        cache=cache,
-                        in_memory_ref=_BROADCAST_STATUSES[jid],
-                        sync_status_fn=_sync_web,
-                    ),
-                    name=f"resume-web-broadcast-{jid}",
-                )
+                async def _guarded_exec_web(_job=job, _ref=_BROADCAST_STATUSES[jid], _s=_sync_web):
+                    async with _RECOVERY_SEMAPHORE:
+                        await execute_broadcast_job(bot, _job, cache=cache, in_memory_ref=_ref, sync_status_fn=_s)
+
+                t = asyncio.create_task(_guarded_exec_web(), name=f"resume-web-broadcast-{jid}")
 
             _ACTIVE_TASK_REGISTRY.add(t)
             t.add_done_callback(_ACTIVE_TASK_REGISTRY.discard)

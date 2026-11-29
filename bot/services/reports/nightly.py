@@ -102,8 +102,10 @@ async def _send_nightly_for_user(
     remnawave: RemnawaveClient,
     now: datetime,
     prefs: ReportSettings | None = None,
+    accounts: list[dict] | None = None,
 ) -> None:
-    accounts = await remnawave.get_users_by_telegram_id(user.telegram_id)
+    if accounts is None:
+        accounts = await remnawave.get_users_by_telegram_id(user.telegram_id)
     if not accounts:
         return
     lang = user.language or "fa"

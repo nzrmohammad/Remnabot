@@ -24,9 +24,13 @@ def _week_total(series: list[dict]) -> int:
 
 
 async def _weekly_text_for_user(
-    user: User, remnawave: RemnawaveClient, now: datetime
+    user: User,
+    remnawave: RemnawaveClient,
+    now: datetime,
+    accounts: list[dict] | None = None,
 ) -> str | None:
-    accounts = await remnawave.get_users_by_telegram_id(user.telegram_id)
+    if accounts is None:
+        accounts = await remnawave.get_users_by_telegram_id(user.telegram_id)
     if not accounts:
         return None
     lang = user.language or "fa"
@@ -186,8 +190,9 @@ async def _send_weekly_for_user(
     remnawave: RemnawaveClient,
     now: datetime,
     prefs: ReportSettings | None = None,
+    accounts: list[dict] | None = None,
 ) -> None:
-    text = await _weekly_text_for_user(user, remnawave, now)
+    text = await _weekly_text_for_user(user, remnawave, now, accounts=accounts)
     if not text:
         return
 
