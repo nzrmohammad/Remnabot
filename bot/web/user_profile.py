@@ -34,7 +34,13 @@ from bot.db.repositories.report_repo import ReportRepository
 from bot.db.repositories.service_repo import SERVICE_ORDER_BY
 from bot.db.repositories.user_repo import UserRepository
 from bot.locales.texts import normalize_lang
-from bot.services.app_settings import get_store_settings, is_maintenance, parse_allowed_squad_uuids
+from bot.services.app_settings import (
+    extract_account_squad_uuids,
+    get_store_settings,
+    is_account_authorized_for_custom_plan,
+    is_maintenance,
+    parse_allowed_squad_uuids,
+)
 from bot.services.formatting import COUNTRY_FLAGS_MAP, country_flag, now_tz
 from bot.services.loyalty import apply_loyalty_discount, get_user_loyalty
 from bot.services.wallet_history import fetch_user_transactions, format_jalali_dt
@@ -603,22 +609,8 @@ async def _get_user_me_uncached(
             if not active_primary:
                 active_primary = panel_users[0]
 
-        active_squad_uuids = set()
-        if active_primary and has_active_sub:
-            raw_sqs = (
-                active_primary.get("activeInternalSquads")
-                or active_primary.get("internalSquads")
-                or active_primary.get("activeInternalSquadsUuids")
-                or active_primary.get("internalSquadsUuids")
-                or []
-            )
-            for sq in raw_sqs:
-                if isinstance(sq, dict):
-                    u = sq.get("uuid") or sq.get("id")
-                    if u:
-                        active_squad_uuids.add(str(u).strip().lower())
-                elif isinstance(sq, str):
-                    active_squad_uuids.add(sq.strip().lower())
+        active_squad_uuids = extract_account_squad_uuids(active_primary) if (active_primary and has_active_sub) else set()
+        custom_plan_squad_authorized = is_account_authorized_for_custom_plan(active_primary, store_settings)
 
         filtered_services = []
         for s in raw_services:
@@ -1059,6 +1051,7 @@ async def _get_user_me_uncached(
                 "extra_device_percent": store_settings.custom_plan_extra_device_percent,
                 "volume_tiers_json": store_settings.custom_plan_volume_tiers_json,
                 "allowed_squads": parse_allowed_squad_uuids(store_settings.custom_plan_allowed_squads),
+                "squad_authorized": custom_plan_squad_authorized,
             },
         }
 

@@ -23,10 +23,13 @@
       const res = await window.api.getAdminRemnawaveSquads();
       if (res && res.ok && Array.isArray(res.squads)) {
         adminRemnawaveSquads = res.squads;
-        const curVal = $('planModalSquadUuid')?.value;
+        const curVal = String($('planModalSquadUuid')?.value || '').trim().toLowerCase();
         if (curVal) {
-          const sq = adminRemnawaveSquads.find(s => s.uuid === curVal);
+          const sq = adminRemnawaveSquads.find(s => String(s.uuid || s.id || '').trim().toLowerCase() === curVal);
           if (sq && $('planModalSquadLabel')) $('planModalSquadLabel').innerText = `🧩 ${sq.name}`;
+        }
+        if (adminPlansData && adminPlansData.length > 0 && window.adminActions?.renderAdminPlansList) {
+          window.adminActions.renderAdminPlansList();
         }
       }
     } catch (e) {
@@ -246,9 +249,12 @@
           `;
         }
 
-        const squadObj = adminRemnawaveSquads.find(s => s.uuid === p.squad_uuid);
-        const squadName = squadObj ? squadObj.name : (p.squad_uuid ? `اسکواد ${p.squad_uuid.slice(0, 8)}…` : '');
-        const squadBadge = squadName ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold card-inset t-muted border border-card-border truncate max-w-[130px]" title="اسکواد: ${escapeHtml(squadName)}">${uiIcon('layers', 'w-3.5 h-3.5')}<span>${escapeHtml(squadName)}</span></span>` : '';
+        const normSquadUuid = String(p.squad_uuid || '').trim().toLowerCase();
+        const squadObj = normSquadUuid
+          ? adminRemnawaveSquads.find(s => String(s.uuid || s.id || '').trim().toLowerCase() === normSquadUuid)
+          : null;
+        const squadName = (squadObj && squadObj.name) || p.squad_name || (p.squad_uuid ? 'اسکواد اختصاصی' : '');
+        const squadBadge = squadName ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold card-inset t-muted border border-card-border truncate max-w-[160px]" title="اسکواد: ${escapeHtml(squadName)}">${uiIcon('layers', 'w-3.5 h-3.5')}<span>${escapeHtml(squadName)}</span></span>` : '';
 
         const descHtml = (!isExtraTraffic && !isExtraTime && p.description)
           ? `<p class="text-[11px] t-muted line-clamp-1">${escapeHtml(p.description)}</p>`
@@ -326,16 +332,16 @@
         container.innerHTML = '<div class="p-8 text-center text-xs text-slate-400">در حال دریافت تعرفه‌ها...</div>';
       }
       try {
-        const res = await window.api.getAdminPlans();
+        const squadsPromise = (!adminRemnawaveSquads || adminRemnawaveSquads.length === 0)
+          ? loadRemnawaveSquads()
+          : Promise.resolve();
+        const [res] = await Promise.all([window.api.getAdminPlans(), squadsPromise]);
         if (!res || !res.ok) {
           container.innerHTML = `<div class="p-6 text-center t-danger text-xs">${escapeHtml(res?.error || 'خطا در دریافت تعرفه‌ها')}</div>`;
           return;
         }
         adminPlansData = res.plans || [];
         window.adminPlansData = adminPlansData;
-        if (adminPlansData.length > 0 && (!adminRemnawaveSquads || adminRemnawaveSquads.length === 0)) {
-          loadRemnawaveSquads();
-        }
         this.renderAdminPlansList();
       } catch (e) {
         container.innerHTML = '<div class="p-6 text-center t-danger text-xs">خطای شبکه در دریافت تعرفه‌ها</div>';
@@ -514,9 +520,13 @@
       if ($('planModalBadge')) $('planModalBadge').value = currentBadge;
       if ($('planModalBadgeLabel')) $('planModalBadgeLabel').innerText = PLAN_BADGE_MAP[currentBadge] || PLAN_BADGE_MAP[''];
       if ($('planModalMaxPurchases')) $('planModalMaxPurchases').value = (plan && plan.max_purchases) ? plan.max_purchases : '';
+      const normCurSq = String(plan ? (plan.squad_uuid || '') : '').trim().toLowerCase();
       if ($('planModalSquadUuid')) $('planModalSquadUuid').value = plan ? (plan.squad_uuid || '') : '';
-      const curSquad = adminRemnawaveSquads.find(s => s.uuid === (plan ? plan.squad_uuid : ''));
-      if ($('planModalSquadLabel')) $('planModalSquadLabel').innerText = curSquad ? `🧩 ${curSquad.name}` : 'انتخاب کنید';
+      const curSquad = normCurSq
+        ? adminRemnawaveSquads.find(s => String(s.uuid || s.id || '').trim().toLowerCase() === normCurSq)
+        : null;
+      const curSqName = (curSquad && curSquad.name) || (plan && plan.squad_name) || '';
+      if ($('planModalSquadLabel')) $('planModalSquadLabel').innerText = curSqName ? `🧩 ${curSqName}` : 'انتخاب کنید';
       $('planModalActive').checked = plan ? !!plan.is_active : true;
 
       if (plan) {

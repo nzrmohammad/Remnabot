@@ -19,6 +19,8 @@ from bot.handlers.shop_purchase import _PURCHASE_LOCKS
 from bot.services.app_settings import (
     extract_account_squad_uuid,
     get_store_settings,
+    is_account_authorized_for_custom_plan,
+    parse_allowed_squad_uuids,
     resolve_custom_plan_squad,
 )
 from bot.services.loyalty import apply_loyalty_discount, get_user_loyalty
@@ -90,15 +92,27 @@ async def custom_plan_entry(
         )
         return
 
-    active_acc_squad = None
+    allowed_squads = parse_allowed_squad_uuids(getattr(store_settings, "custom_plan_allowed_squads", ""))
+    accounts: list = []
     if remnawave:
         try:
             accounts = await remnawave.get_users_by_telegram_id(call.from_user.id) or []
-            active_accs = filter_active_panel_users(accounts)
-            if active_accs:
-                active_acc_squad = extract_account_squad_uuid(active_accs[0])
         except Exception as exc:
             logger.debug("Failed resolving user squad for custom plan: %s", exc)
+
+    if allowed_squads and not any(is_account_authorized_for_custom_plan(acc, store_settings) for acc in accounts):
+        await call.answer(
+            "❌ شما مجاز به مشاهده و استفاده از این بخش نیستید."
+            if lang == "fa"
+            else "❌ You are not authorized to view or use this section.",
+            show_alert=True,
+        )
+        return
+
+    active_acc_squad = None
+    active_accs = filter_active_panel_users(accounts)
+    if active_accs:
+        active_acc_squad = extract_account_squad_uuid(active_accs[0])
 
     target_squad, _ = resolve_custom_plan_squad(
         None,

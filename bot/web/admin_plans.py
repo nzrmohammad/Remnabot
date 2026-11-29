@@ -63,6 +63,29 @@ async def get_admin_plans(request: web.Request) -> web.Response:
     if not admin:
         return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
 
+    squad_name_map: dict[str, str] = {}
+    cache = request.app.get("cache")
+    raw_squads: list = []
+    try:
+        if cache and hasattr(cache, "get"):
+            cached_sq = await cache.get("tma:cluster:internal_squads")
+            if isinstance(cached_sq, list):
+                raw_squads = cached_sq
+        if not raw_squads:
+            remnawave = request.app.get("remnawave")
+            if remnawave and hasattr(remnawave, "get_internal_squads"):
+                raw_squads = await remnawave.get_internal_squads() or []
+                if raw_squads and cache and hasattr(cache, "set"):
+                    await cache.set("tma:cluster:internal_squads", raw_squads, ttl_seconds=120)
+        for sq in raw_squads:
+            if isinstance(sq, dict):
+                uid = str(sq.get("uuid") or sq.get("id") or "").strip().lower()
+                sq_name = str(sq.get("name") or "").strip()
+                if uid and sq_name:
+                    squad_name_map[uid] = sq_name
+    except Exception as exc:
+        logger.debug("Could not resolve internal squad names in get_admin_plans: %s", exc)
+
     async with db_session(request) as session:
         try:
             result = await session.execute(select(Service).order_by(*SERVICE_ORDER_BY))
@@ -85,6 +108,7 @@ async def get_admin_plans(request: web.Request) -> web.Response:
                 "max_purchases": s.max_purchases,
                 "purchases_count": s.purchases_count or 0,
                 "squad_uuid": s.squad_uuid or "",
+                "squad_name": squad_name_map.get(str(s.squad_uuid or "").strip().lower(), ""),
                 "sort_order": s.sort_order or 0,
             }
             for s in services

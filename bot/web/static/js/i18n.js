@@ -220,6 +220,8 @@
     shop_tab_custom: 'Custom Plan',
     custom_disabled_title: 'Custom Plan Builder is Currently Disabled',
     custom_disabled_desc: 'Custom volume/duration orders are temporarily disabled. Please choose from standard plans.',
+    custom_unauth_title: 'Access Restricted',
+    custom_unauth_desc: 'You are not authorized to view or use this section. Please contact the admin if needed.',
     custom_builder_title: 'Custom Plan Builder',
     custom_builder_sub: 'Customize your own data, duration & devices',
     custom_squad_admin_hint: 'Note: If you need a specific server group (Squad) for your custom plan, please consult the admin before purchasing.',
@@ -689,7 +691,7 @@
     transfer_modal_title: 'Direct Money Transfer',
     transfer_modal_subtitle: 'Instant zero-fee P2P wallet transfer',
     transfer_amt_lbl: 'Transfer Amount:',
-    transfer_note_lbl: 'Note (Optional):',
+    transfer_note_lbl: 'Note:',
     transfer_note_ph: 'Subscription share or friendly transfer...',
     transfer_curr_bal_lbl: 'Current Balance:',
     transfer_submit_btn: 'Confirm & Send Now',
@@ -1021,6 +1023,10 @@
     ['giftMessageInput', 'transferNoteInput'].forEach((id) => {
       const inp = document.getElementById(id);
       if (inp) inp.dir = isEn ? 'ltr' : 'rtl';
+    });
+    ['customPlanGbSlider', 'customPlanDaysSlider', 'customPlanHwidSlider'].forEach((id) => {
+      const sl = document.getElementById(id);
+      if (sl) sl.dir = isEn ? 'ltr' : 'rtl';
     });
     const couponInputEl = document.getElementById('couponInput');
     if (couponInputEl) couponInputEl.dir = isEn ? 'ltr' : 'auto';

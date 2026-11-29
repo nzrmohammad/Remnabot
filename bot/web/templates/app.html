@@ -1068,6 +1068,15 @@
             </p>
           </div>
 
+          <!-- Unauthorized Notice (when restricted to specific squad) -->
+          <div id="customPlanUnauthorizedNotice" class="hidden card-inset p-5 rounded-2xl text-center space-y-2.5">
+            <span class="flex items-center justify-center"><img src="/static/img/icons/lock-shield.svg?v=fl2" class="ui-icon-img w-10 h-10 shrink-0" width="40" height="40" alt="" /></span>
+            <b class="text-sm font-bold t-main block" data-i18n="custom_unauth_title">شما مجاز به دیدن این بخش نیستید</b>
+            <p class="text-xs t-muted leading-relaxed max-w-xs mx-auto" data-i18n="custom_unauth_desc">
+              دسترسی به بخش طراحی بسته اختصاصی فقط برای کاربران اسکواد مجاز فعال است. در صورت نیاز لطفاً با پشتیبانی یا ادمین هماهنگ فرمایید.
+            </p>
+          </div>
+
           <!-- Builder Content (Active State) -->
           <div id="customPlanBuilderContent" class="space-y-4">
           <div class="border-b border-card-border pb-2.5 space-y-1.5">
@@ -4437,7 +4446,10 @@
           </div>
         </div>
         <div class="space-y-1">
-          <label for="transferNoteInput" class="text-[11px] t-muted block" data-i18n="transfer_note_lbl">یادداشت (اختیاری):</label>
+          <div class="flex items-center justify-between">
+            <label for="transferNoteInput" class="text-[11px] t-muted block" data-i18n="transfer_note_lbl">یادداشت:</label>
+            <span class="badge-optional" data-i18n="optional_badge">اختیاری</span>
+          </div>
           <input type="text" id="transferNoteInput" maxlength="120" placeholder="بابت اشتراک یا تسویه دوستانه..." data-i18n-placeholder="transfer_note_ph" class="input-base w-full p-2.5 rounded-xl text-xs outline-none" />
         </div>
         <div class="card-inset p-2.5 rounded-2xl flex items-center justify-between text-[11px] t-muted">

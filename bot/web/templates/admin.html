@@ -1278,6 +1278,40 @@
               <label class="text-[11px] t-muted block font-semibold">تعداد آیتم تاریخچه تراکنش‌ها و سفارشات در هر صفحه:</label>
               <input type="number" id="settingHistoryPageSize" min="5" max="100" step="5" placeholder="15" class="input-base font-sans num-bidi text-cyan-700 dark:text-cyan-300" />
             </div>
+
+            <!-- Default Store & Trial Squad Custom Selector -->
+            <div class="pt-1">
+              <label class="text-[11px] t-muted block mb-1.5 font-medium">اسکواد پیش‌فرض سرویس تست:</label>
+              <input type="hidden" id="settingDefaultSquadUuid" value="" />
+              <div role="button" tabindex="0" onclick="window.adminActions.openDefaultSquadPickerModal()" class="w-full card-inset rounded-xl px-3 py-2.5 flex items-center justify-between cursor-pointer transition active:scale-[0.99] border border-[var(--card-border)] hover:border-blue-500/50 group">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span id="settingDefaultSquadIcon" class="text-sm flex items-center"><img src="/static/img/icons/nodes.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" /></span>
+                  <span id="settingDefaultSquadLabel" class="text-xs t-main font-bold truncate">انتخاب کنید</span>
+                </div>
+                <div class="flex items-center t-muted group-hover:text-slate-200 text-xs gap-1 flex-shrink-0">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                </div>
+              </div>
+              <span class="text-[11px] t-muted block mt-1.5 leading-relaxed">سرویس‌های تست رایگان و کاربران جدید به‌طور خودکار روی این اسکواد ساخته می‌شوند (هر بسته فروشگاه می‌تواند اسکواد اختصاصی خود را داشته باشد).</span>
+            </div>
+
+            <!-- Allowed Squad for Custom Plan (Access Gate) -->
+            <div class="pt-1">
+              <label class="text-[11px] t-muted block mb-1.5 font-medium">اسکواد مجاز بسته اختصاصی:</label>
+              <input type="hidden" id="settingCustomPlanAllowedSquads" value="" />
+              <div role="button" tabindex="0" onclick="window.adminActions.openCustomPlanSquadsPickerModal()" class="w-full card-inset rounded-xl px-3 py-2.5 flex items-center justify-between cursor-pointer transition active:scale-[0.99] border border-[var(--card-border)] hover:border-blue-500/50 group">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="text-sm flex items-center"><img src="/static/img/icons/nodes.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" /></span>
+                  <span id="settingCustomPlanAllowedSquadsLabel" class="text-xs t-main font-bold truncate">همه کاربران (بدون محدودیت اسکواد)</span>
+                </div>
+                <div class="flex items-center t-muted group-hover:text-slate-200 text-xs gap-1 flex-shrink-0">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                </div>
+              </div>
+              <span class="text-[11px] t-muted block mt-1.5 leading-relaxed">
+                تنها کاربرانی که اشتراک آن‌ها در این اسکواد انتخاب‌شده باشد، مجاز به مشاهده و طراحی بسته اختصاصی هستند (در صورت انتخاب‌نکردن اسکواد، بخش برای همه کاربران آزاد است).
+              </span>
+            </div>
           </div>
         </div>
 
@@ -1717,23 +1751,6 @@
                   <div class="switch-ball w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200"></div>
                 </div>
               </label>
-            </div>
-
-            <!-- Default Store & Trial Squad Custom Selector -->
-            <div>
-              <label class="text-[11px] t-muted block mb-1.5 font-medium">اسکواد پیش‌فرض سرویس تست:</label>
-              <input type="hidden" id="settingDefaultSquadUuid" value="" />
-              <div role="button" tabindex="0" onclick="window.adminActions.openDefaultSquadPickerModal()" class="w-full card-inset rounded-xl px-3 py-2.5 flex items-center justify-between cursor-pointer transition active:scale-[0.99] border border-[var(--card-border)] hover:border-blue-500/50 group">
-                <div class="flex items-center gap-2 min-w-0">
-                  <span id="settingDefaultSquadIcon" class="text-sm flex items-center"><img src="/static/img/icons/nodes.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" /></span>
-                  <span id="settingDefaultSquadLabel" class="text-xs t-main font-bold truncate">انتخاب کنید</span>
-                </div>
-                <div class="flex items-center t-muted group-hover:text-slate-200 text-xs gap-1 flex-shrink-0">
-
-                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
-                </div>
-              </div>
-              <span class="text-[11px] t-muted block mt-1.5 leading-relaxed">سرویس‌های تست رایگان و کاربران جدید به‌طور خودکار روی این اسکواد ساخته می‌شوند (هر بسته فروشگاه می‌تواند اسکواد اختصاصی خود را داشته باشد).</span>
             </div>
 
             <!-- Direct Support in Bot Switch -->
@@ -2855,21 +2872,6 @@
                 <label class="text-[11px] t-muted block mb-1">حداکثر مدت (روز)</label>
                 <input type="number" id="settingCustomPlanMaxDays" dir="ltr" placeholder="180" class="input-base font-sans num-bidi t-main" />
               </div>
-            </div>
-
-            <!-- Allowed Squad UUID(s) for Custom Plan -->
-            <div class="space-y-1.5 pt-1">
-              <div class="flex items-center justify-between gap-2">
-                <label for="settingCustomPlanAllowedSquads" class="text-[11px] t-muted font-medium">اسکوادهای مجاز بسته اختصاصی (squad_uuid):</label>
-                <button type="button" onclick="window.adminActions.openCustomPlanSquadsPickerModal()" class="btn btn-secondary text-[11px] py-1 px-2.5 rounded-lg inline-flex items-center gap-1.5 shrink-0">
-                  <img src="/static/img/icons/nodes.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
-                  <span id="settingCustomPlanAllowedSquadsLabel">انتخاب از پنل</span>
-                </button>
-              </div>
-              <input type="text" id="settingCustomPlanAllowedSquads" dir="ltr" placeholder="uuid-1, uuid-2" class="input-base font-sans text-xs t-main" oninput="window.adminActions.updateCustomPlanSquadsDisplay(this.value)" />
-              <span class="text-[11px] t-muted block leading-relaxed">
-                تنها اسکوادهای واردشده (با کاما جدا شوند) برای سفارش بسته اختصاصی مجاز خواهند بود (در صورت خالی بودن، از اسکواد پیش‌فرض یا فعلی کاربر استفاده می‌شود). در بخش بسته اختصاصی نیز به کاربران یادآوری می‌شود پیش از انتخاب سرور خاص با ادمین مشورت کنند.
-              </span>
             </div>
 
             <!-- Volume Discount Tiers (تخفیف‌های پلکانی حجم مصرفی) -->

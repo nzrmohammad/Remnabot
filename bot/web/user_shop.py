@@ -19,6 +19,8 @@ from bot.services.app_settings import (
     StoreSettings,
     extract_account_squad_uuid,
     get_store_settings,
+    is_account_authorized_for_custom_plan,
+    parse_allowed_squad_uuids,
     resolve_custom_plan_squad,
 )
 from bot.services.gift_service import claim_gift, create_gift, get_user_gifts
@@ -1033,6 +1035,25 @@ async def _post_user_custom_plan_purchase_body(
         from types import SimpleNamespace
 
         requested_squad = data.get("squad_uuid")
+        allowed_squads_cfg = parse_allowed_squad_uuids(getattr(store_settings, "custom_plan_allowed_squads", ""))
+        if allowed_squads_cfg:
+            if chosen_acc is not None:
+                is_sq_ok = is_account_authorized_for_custom_plan(chosen_acc, store_settings)
+            elif panel_users:
+                is_sq_ok = any(is_account_authorized_for_custom_plan(acc, store_settings) for acc in panel_users)
+            else:
+                is_sq_ok = bool(requested_squad and str(requested_squad).strip())
+            if not is_sq_ok:
+                return web.json_response({
+                    "ok": False,
+                    "error": "custom_plan_unauthorized",
+                    "message": (
+                        "You are not authorized to access this section."
+                        if is_en
+                        else "شما مجاز به مشاهده و استفاده از این بخش نیستید."
+                    ),
+                }, status=403)
+
         active_account_squad = extract_account_squad_uuid(chosen_acc)
         panel_squad_uuids: set[str] | None = None
         if requested_squad is not None and str(requested_squad).strip():

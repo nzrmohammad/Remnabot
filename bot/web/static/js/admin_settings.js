@@ -704,19 +704,30 @@
     },
 
     async _ensureAdminInternalSquads() {
-      let squads = window._adminInternalSquads || [];
-      if (!squads.length && window.api && window.api.getAdminRemnawaveSquads) {
-        try {
-          const res = await window.api.getAdminRemnawaveSquads();
-          if (res && res.ok && Array.isArray(res.squads)) {
-            squads = res.squads;
-            window._adminInternalSquads = squads;
-          }
-        } catch (e) {
-          console.error('Failed to load squads', e);
-        }
+      const existing = window._adminInternalSquads || [];
+      if (existing.length) return existing;
+      if (window._adminInternalSquadsPromise) {
+        return window._adminInternalSquadsPromise;
       }
-      return squads;
+      if (window.api && window.api.getAdminRemnawaveSquads) {
+        window._adminInternalSquadsPromise = window.api.getAdminRemnawaveSquads()
+          .then(res => {
+            if (res && res.ok && Array.isArray(res.squads)) {
+              window._adminInternalSquads = res.squads;
+              return res.squads;
+            }
+            return [];
+          })
+          .catch(e => {
+            console.error('Failed to load squads', e);
+            return [];
+          })
+          .finally(() => {
+            window._adminInternalSquadsPromise = null;
+          });
+        return window._adminInternalSquadsPromise;
+      }
+      return [];
     },
     _parseAllowedSquadList(rawVal) {
       return String(rawVal || '')
@@ -778,71 +789,75 @@
       const list = $('defaultSquadPickerList');
       const title = $('defaultSquadPickerTitle');
       if (!modal || !list) return;
-      if (title) title.innerText = 'اسکوادهای مجاز بسته اختصاصی';
+      if (title) title.innerText = 'اسکواد مجاز بسته اختصاصی';
       modal.classList.remove('hidden');
       if (window.hapticFeedback) window.hapticFeedback('selection');
 
-      const selectedSet = new Set(this._parseAllowedSquadList($('settingCustomPlanAllowedSquads')?.value || ''));
+      const selectedList = this._parseAllowedSquadList($('settingCustomPlanAllowedSquads')?.value || '');
+      const currentVal = selectedList[0] || '';
       list.innerHTML = '<div class="p-4 text-center t-muted text-xs">در حال بارگذاری اسکوادها...</div>';
 
       const squads = await this._ensureAdminInternalSquads();
-      const renderList = () => {
-        let html = `
-          <div dir="rtl" class="flex items-center justify-between gap-2 pb-1">
-            <button type="button" id="btnClearCustomPlanSquads" class="btn btn-secondary text-[11px] py-1 px-2.5 rounded-lg">پاک‌کردن همه</button>
-            <button type="button" id="btnApplyCustomPlanSquads" class="btn btn-primary text-[11px] py-1 px-3 rounded-lg">اعمال (${selectedSet.size})</button>
+      let html = `
+        <div data-squad-uuid="" data-squad-name="همه کاربران (بدون محدودیت اسکواد)" dir="ltr" class="btn-pick-custom-squad p-3 rounded-2xl border transition cursor-pointer flex items-center justify-between gap-3 ${currentVal === '' ? 'bg-blue-600/15 border-blue-500 shadow-sm' : 'card-inset border-card-border hover:border-slate-500/50'}">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <img src="/static/img/icons/nodes.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 opacity-60" width="16" height="16" alt="" />
+            <div>
+              <span class="text-xs font-bold ${currentVal === '' ? 't-info' : 't-main'} block">همه کاربران (بدون محدودیت اسکواد)</span>
+              <span class="text-[10px] t-muted block">نمایش بخش بسته اختصاصی برای همه کاربران</span>
+            </div>
+          </div>
+          ${currentVal === '' ? '<span class="w-5 h-5 rounded-full bg-blue-500/20 text-blue-400 border border-blue-500/40 flex items-center justify-center shrink-0"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>' : ''}
+        </div>
+      `;
+
+      if (!squads.length) {
+        html += '<div class="p-4 text-center t-muted text-xs">اسکوادی در پنل یافت نشد.</div>';
+      }
+      squads.forEach(sq => {
+        const uuid = String(sq.uuid || sq.id || '').trim();
+        const name = sq.name || uuid;
+        const isSelected = selectedList.some(item => item.toLowerCase() === uuid.toLowerCase());
+        html += `
+          <div data-squad-uuid="${escapeHtml(uuid)}" data-squad-name="${escapeHtml(name)}" dir="ltr" class="btn-pick-custom-squad p-3 rounded-2xl border transition cursor-pointer flex items-center justify-between gap-3 ${isSelected ? 'bg-blue-600/15 border-blue-500 shadow-sm' : 'card-inset border-card-border hover:border-slate-500/50'}">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <img src="/static/img/icons/nodes.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 text-cyan-400" width="16" height="16" alt="" />
+              <span class="text-xs font-sans font-bold ${isSelected ? 't-info' : 't-main'} truncate block">${escapeHtml(name)}</span>
+            </div>
+            ${isSelected ? '<span class="w-5 h-5 rounded-full bg-blue-500/20 text-blue-400 border border-blue-500/40 flex items-center justify-center shrink-0"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>' : ''}
           </div>
         `;
-        if (!squads.length) {
-          html += '<div class="p-4 text-center t-muted text-xs">اسکوادی در پنل یافت نشد. می‌توانید UUID را دستی وارد کنید.</div>';
-        }
-        squads.forEach(sq => {
-          const uuid = String(sq.uuid || sq.id || '').trim();
-          const name = sq.name || uuid;
-          const isSelected = selectedSet.has(uuid);
-          html += `
-            <div data-squad-uuid="${escapeHtml(uuid)}" dir="ltr" class="btn-toggle-custom-squad p-3 rounded-2xl border transition cursor-pointer flex items-center justify-between gap-3 ${isSelected ? 'bg-blue-600/15 border-blue-500 shadow-sm' : 'card-inset border-card-border hover:border-slate-500/50'}">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <img src="/static/img/icons/nodes.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 text-cyan-400" width="16" height="16" alt="" />
-                <div class="min-w-0">
-                  <span class="text-xs font-sans font-bold ${isSelected ? 't-info' : 't-main'} truncate block">${escapeHtml(name)}</span>
-                  <span class="text-[10px] t-muted truncate block font-mono">${escapeHtml(uuid)}</span>
-                </div>
-              </div>
-              ${isSelected ? '<span class="w-5 h-5 rounded-full bg-blue-500/20 text-blue-400 border border-blue-500/40 flex items-center justify-center shrink-0"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>' : ''}
-            </div>
-          `;
+      });
+
+      list.innerHTML = html;
+      if (typeof window.delegateClick === 'function') {
+        window.delegateClick(list, '.btn-pick-custom-squad', el => {
+          this.selectCustomPlanAllowedSquad(el.dataset.squadUuid || '', el.dataset.squadName || '');
         });
-        list.innerHTML = html;
-        list.querySelector('#btnClearCustomPlanSquads')?.addEventListener('click', () => {
-          selectedSet.clear();
-          renderList();
-        });
-        list.querySelector('#btnApplyCustomPlanSquads')?.addEventListener('click', () => {
-          const val = Array.from(selectedSet).join(', ');
-          const input = $('settingCustomPlanAllowedSquads');
-          if (input) input.value = val;
-          this.updateCustomPlanSquadsDisplay(val);
-          this.closeDefaultSquadPickerModal();
-          if (window.hapticFeedback) window.hapticFeedback('selection');
-        });
-        if (typeof window.delegateClick === 'function') {
-          window.delegateClick(list, '.btn-toggle-custom-squad', el => {
-            const u = el.dataset.squadUuid || '';
-            if (!u) return;
-            if (selectedSet.has(u)) selectedSet.delete(u);
-            else selectedSet.add(u);
-            renderList();
-          });
-        }
-      };
-      renderList();
+      }
     },
-    updateCustomPlanSquadsDisplay(rawVal) {
+    selectCustomPlanAllowedSquad(uuid, name) {
+      const input = $('settingCustomPlanAllowedSquads');
+      if (input) input.value = uuid;
+      const lbl = $('settingCustomPlanAllowedSquadsLabel');
+      if (lbl) lbl.innerText = uuid ? (name || uuid) : 'همه کاربران (بدون محدودیت اسکواد)';
+      this.closeDefaultSquadPickerModal();
+      if (window.hapticFeedback) window.hapticFeedback('selection');
+    },
+    async updateCustomPlanSquadsDisplay(rawVal) {
       const lbl = $('settingCustomPlanAllowedSquadsLabel');
       if (!lbl) return;
       const items = this._parseAllowedSquadList(rawVal);
-      lbl.innerText = items.length ? `${items.length} اسکواد انتخاب شده` : 'انتخاب از پنل';
+      if (!items.length) {
+        lbl.innerText = 'همه کاربران (بدون محدودیت اسکواد)';
+        return;
+      }
+      const squads = await this._ensureAdminInternalSquads();
+      const names = items.map(uid => {
+        const match = squads.find(s => String(s.uuid || s.id || '').trim().toLowerCase() === uid.toLowerCase());
+        return match ? (match.name || uid) : 'اسکواد انتخاب‌شده';
+      });
+      lbl.innerText = names.join('، ');
     },
     closeDefaultSquadPickerModal() {
       $('defaultSquadPickerModal')?.classList.add('hidden');

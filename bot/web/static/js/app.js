@@ -3603,19 +3603,21 @@ function setupAccountSwitcher() {
   switchAccountBtn?.addEventListener('click', () => {
     const accounts = window.lastUserData?.accounts || [];
     if (!switchAccountList) return;
-    switchAccountList.innerHTML = accounts.map(acc => `
-      <button class="select-acc-item w-full p-2.5 rounded-xl border ${acc.is_active ? 'border-blue-500 bg-transparent' : 'border-card-border bg-transparent hover:border-cyan-500/40'} text-right flex items-center justify-between transition" data-id="${acc.id}">
-        <div>
+    switchAccountList.innerHTML = accounts.map(acc => {
+      const usedStr = fmtTraffic(acc.used_gb, { html: false });
+      const totalStr = acc.total_gb > 0 ? fmtTraffic(acc.total_gb, { html: false }) : _appTr('نامحدود', 'Unlimited');
+      return `
+      <button class="select-acc-item w-full p-2.5 rounded-xl border ${acc.is_active ? 'border-blue-500 bg-transparent' : 'border-card-border bg-transparent hover:border-cyan-500/40'} text-start flex items-center justify-between gap-2 transition" data-id="${acc.id}">
+        <div class="min-w-0 flex-1 text-start">
           <div class="font-bold t-main text-xs flex items-center gap-1.5">
-            <span>👤</span> ${escapeHtml(acc.username || '')}
+            <span>👤</span> <span class="truncate">${escapeHtml(acc.username || '')}</span>
           </div>
-          <span class="text-[11px] t-muted mt-0.5 block font-sans num-bidi" dir="ltr">
-            ${fmtTraffic(acc.used_gb, { html: false })} / ${acc.total_gb > 0 ? fmtTraffic(acc.total_gb, { html: false }) : _appTr('نامحدود', 'Unlimited')}
-          </span>
+          <div class="text-[11px] t-muted mt-0.5 text-start"><span class="font-sans num-bidi" dir="ltr">${usedStr} / ${totalStr}</span></div>
         </div>
-        ${acc.is_active ? `<span class="text-xs text-blue-600 dark:text-blue-400 font-bold bg-blue-500/10 px-2 py-0.5 rounded-full border border-blue-500/30 inline-flex items-center gap-1"><img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 inline-block" width="14" height="14" alt="" /><span>${_appTr('فعال', 'Active')}</span></span>` : `<span class="text-xs t-muted bg-transparent border border-card-border px-2 py-0.5 rounded-full">${_appTr('انتخاب', 'Select')}</span>`}
+        ${acc.is_active ? `<span class="text-xs text-blue-600 dark:text-blue-400 font-bold bg-blue-500/10 px-2 py-0.5 rounded-full border border-blue-500/30 inline-flex items-center gap-1 shrink-0"><img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 inline-block" width="14" height="14" alt="" /><span>${_appTr('فعال', 'Active')}</span></span>` : `<span class="text-xs t-muted bg-transparent border border-card-border px-2 py-0.5 rounded-full shrink-0">${_appTr('انتخاب', 'Select')}</span>`}
       </button>
-    `).join('');
+    `;
+    }).join('');
 
     document.querySelectorAll('.select-acc-item').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -6578,18 +6580,24 @@ function renderGiftServiceSelectModalList() {
       `;
     }
 
+    const priceHtml = `
+      <div class="flex items-center gap-1 shrink-0" dir="${isEn ? 'ltr' : 'rtl'}">
+        <span class="text-xs font-bold t-pink font-sans num-bidi">${priceStr}</span>
+        <span class="text-[11px] t-muted">${giftUnit}</span>
+      </div>
+    `;
+    const infoHtml = `
+      <div class="space-y-1 min-w-0 ${isEn ? 'text-left' : 'text-left pl-1'} flex-1">
+        <b class="text-xs t-main block truncate">${formatPlanTitle(p.name, { iconPosition: 'left' })}</b>
+        <div class="flex items-center justify-start gap-2 text-[11px] t-muted" dir="ltr">
+          ${specsHtml}
+        </div>
+      </div>
+    `;
+
     return `
       <div onclick="window.selectGiftService(${p.id})" dir="${isEn ? 'ltr' : 'rtl'}" class="cursor-pointer card-inset p-3 rounded-2xl border ${isSelected ? 'border-pink-500 bg-pink-500/10' : 'border-card-border hover:border-pink-500/50'} flex items-center justify-between gap-2.5 transition">
-        <div class="flex items-center gap-1 shrink-0" dir="${isEn ? 'ltr' : 'rtl'}">
-          <span class="text-xs font-bold t-pink font-sans num-bidi">${priceStr}</span>
-          <span class="text-[11px] t-muted">${giftUnit}</span>
-        </div>
-        <div class="space-y-1 min-w-0 ${isEn ? 'text-right pr-1' : 'text-left pl-1'} flex-1">
-          <b class="text-xs t-main block truncate">${formatPlanTitle(p.name, { iconPosition: 'left' })}</b>
-          <div class="flex items-center ${isEn ? 'justify-end' : 'justify-start'} gap-2 text-[11px] t-muted" dir="ltr">
-            ${specsHtml}
-          </div>
-        </div>
+        ${isEn ? `${infoHtml}${priceHtml}` : `${priceHtml}${infoHtml}`}
       </div>
     `;
   }).join('');

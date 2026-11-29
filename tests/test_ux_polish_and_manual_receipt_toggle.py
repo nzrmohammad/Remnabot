@@ -230,3 +230,145 @@ def test_frontend_ux_polish_contracts():
 
     # 10. CSS LTR rules fix placeholder and input direction for English mode
     assert 'html[dir="ltr"] input:not([dir="rtl"])' in components_css
+
+    # 11. Custom plan sliders adapt dir='ltr' in EN, unauthorized notice exists & shop.js checks squad_authorized
+    assert "'customPlanGbSlider', 'customPlanDaysSlider', 'customPlanHwidSlider'" in i18n_js
+    assert 'id="customPlanUnauthorizedNotice"' in app_html
+    shop_js = Path("bot/web/static/js/shop.js").read_text(encoding="utf-8")
+    assert "customSettings.squad_authorized === false" in shop_js
+    assert "const sliderDir = _shopIsEn() ? 'ltr' : 'rtl'" in shop_js
+
+    # 12. Admin settings general box holds Default Squad & Allowed Custom Plan Squad without separate header button
+    general_box = admin_html[admin_html.find('id="settingsBoxSwitches"'):admin_html.find('id="settingsBoxCard"')]
+    assert 'id="settingDefaultSquadUuid"' in general_box
+    assert 'id="settingCustomPlanAllowedSquads"' in general_box
+    assert "انتخاب از پنل" not in general_box
+    assert "selectCustomPlanAllowedSquad" in admin_settings_js
+
+    # 13. Admin Plans resolves real squad name cleanly instead of raw squad uuid prefix
+    admin_plans_js = Path("bot/web/static/js/admin_plans.js").read_text(encoding="utf-8")
+    assert "اسکواد ${p.squad_uuid.slice(0, 8)}" not in admin_plans_js
+    assert "renderAdminPlansList" in admin_plans_js and "p.squad_name" in admin_plans_js
+
+    # 14. Direct Money Transfer Note has Optional badge on end side; Choose Gift Subscription puts Plan left / Price right in EN
+    transfer_modal = app_html[app_html.find('id="walletTransferModal"'):app_html.find('id="weeklyQuestsModal"')]
+    assert 'data-i18n="transfer_note_lbl"' in transfer_modal and 'data-i18n="optional_badge"' in transfer_modal
+    assert "transfer_note_lbl: 'Note:'" in i18n_js
+    assert "${isEn ? `${infoHtml}${priceHtml}` : `${priceHtml}${infoHtml}`}" in app_js
+
+    # 15. Select Active Account uses logical text-start container without leading whitespace or right-shifted num-bidi
+    acc_section = app_js[app_js.find("switchAccountList.innerHTML"):app_js.find("document.querySelectorAll('.select-acc-item')")]
+    assert "text-right flex" not in acc_section
+    assert '<div class="text-[11px] t-muted mt-0.5 text-start"><span class="font-sans num-bidi" dir="ltr">${usedStr} / ${totalStr}</span></div>' in acc_section
+
+
+@pytest.mark.anyio
+async def test_custom_plan_squad_access_restriction_across_me_shop_bot_and_admin_plans(session_factory):
+    """Custom Plan restricts access to users belonging to allowed squad, and admin plans API includes squad_name."""
+    from bot.db.models import AppSetting, Service, Wallet
+    from bot.handlers.custom_plan import custom_plan_entry
+    from bot.services.app_settings import is_account_authorized_for_custom_plan
+    from bot.web.admin_plans import get_admin_plans
+    from bot.web.cache import FastCache
+    from bot.web.routes_user import get_user_me
+    from bot.web.user_shop import post_user_custom_plan_purchase
+
+    async with session_factory() as session:
+        session.add_all([
+            User(telegram_id=91001, username="vip_sq_user", full_name="VIP User", language="en"),
+            User(telegram_id=91002, username="other_sq_user", full_name="Other User", language="fa"),
+            Wallet(telegram_id=91001, balance=500_000),
+            Wallet(telegram_id=91002, balance=500_000),
+            AppSetting(key="custom_plan_enabled", value="1"),
+            AppSetting(key="custom_plan_price_per_gb", value="2000"),
+            AppSetting(key="custom_plan_price_per_day", value="500"),
+            AppSetting(key="custom_plan_base_price", value="0"),
+            AppSetting(key="custom_plan_allowed_squads", value="sq-vip-only"),
+            Service(name="Plan Alpha", price=50000, traffic_gb=20, duration_days=30, squad_uuid="sq-vip-only", is_active=True),
+        ])
+        await session.commit()
+
+    assert is_account_authorized_for_custom_plan(
+        {"activeInternalSquads": [{"uuid": "sq-vip-only", "name": "VIP"}]},
+        SimpleNamespace(custom_plan_allowed_squads="sq-vip-only"),
+    ) is True
+    assert is_account_authorized_for_custom_plan(
+        {"activeInternalSquads": [{"uuid": "sq-basic", "name": "Basic"}]},
+        SimpleNamespace(custom_plan_allowed_squads="sq-vip-only"),
+    ) is False
+
+    vip_acc = [{"id": 11, "uuid": "u-vip", "username": "vip_u", "status": "ACTIVE", "activeInternalSquads": [{"uuid": "sq-vip-only", "name": "VIP Only"}]}]
+    other_acc = [{"id": 12, "uuid": "u-other", "username": "oth_u", "status": "ACTIVE", "activeInternalSquads": [{"uuid": "sq-basic", "name": "Basic"}]}]
+
+    remna = MagicMock()
+    remna.get_nodes = AsyncMock(return_value=[])
+    remna.get_internal_squads = AsyncMock(return_value=[{"uuid": "sq-vip-only", "name": "VIP Only"}])
+    remna.get_user_hwid_devices = AsyncMock(return_value=[])
+    remna.get_user_usage_by_range = AsyncMock(return_value=[])
+
+    async def _get_users(tg_id: int):
+        return vip_acc if int(tg_id) == 91001 else other_acc
+
+    remna.get_users_by_telegram_id = AsyncMock(side_effect=_get_users)
+
+    app = {
+        "bot_token": "123:abc",
+        "admin_ids": [999],
+        "is_dev": True,
+        "session_factory": session_factory,
+        "cache": FastCache(redis_client=None),
+        "remnawave": remna,
+        "settings": MagicMock(
+            TIMEZONE="Asia/Tehran",
+            ADMIN_TOPIC_ERRORS=None,
+            ADMIN_TOPIC_ORDERS=None,
+            ADMIN_TOPIC_ALERTS=None,
+            ADMIN_TOPIC_TOPUPS=None,
+            ADMIN_TOPIC_CRYPTO=None,
+            ADMIN_TOPIC_BACKUPS=None,
+            ADMIN_TOPIC_REPORTS=None,
+            ADMIN_TOPIC_NODES=None,
+            ADMIN_TOPIC_SUPPORT=None,
+            ADMIN_TOPIC_SMS_MANUAL=None,
+            ADMIN_TOPIC_SMS_LOGS=None,
+        ),
+        "bot": None,
+    }
+
+    # 1. /api/me grants squad_authorized=True to VIP user and False to Basic user
+    req_vip = make_mocked_request("GET", "/api/me?user_id=91001&refresh=1", app=app)
+    resp_vip = await get_user_me(req_vip)
+    assert json.loads(resp_vip.text)["data"]["custom_plan_settings"]["squad_authorized"] is True
+
+    req_oth = make_mocked_request("GET", "/api/me?user_id=91002&refresh=1", app=app)
+    resp_oth = await get_user_me(req_oth)
+    assert json.loads(resp_oth.text)["data"]["custom_plan_settings"]["squad_authorized"] is False
+
+    # 2. Unauthorized user blocked from custom plan purchase (403)
+    req_buy = make_mocked_request("POST", "/api/user/custom-plan/purchase?user_id=91002", app=app)
+    req_buy.json = AsyncMock(return_value={"traffic_gb": 10, "duration_days": 30, "hwid_limit": 1, "create_new": True})
+    resp_buy = await post_user_custom_plan_purchase(req_buy)
+    assert resp_buy.status == 403
+    assert json.loads(resp_buy.text)["error"] == "custom_plan_unauthorized"
+
+    # 3. Bot handler blocks unauthorized user cleanly
+    from bot.db.repositories.user_repo import UserRepository
+    async with session_factory() as session:
+        user_repo = UserRepository(session)
+        bot = AsyncMock()
+        state = AsyncMock()
+        call_unauth = SimpleNamespace(
+            from_user=SimpleNamespace(id=91002, username="other_sq_user"),
+            data="shop:custom_plan",
+            answer=AsyncMock(),
+        )
+        await custom_plan_entry(call_unauth, bot, user_repo, session, state, remnawave=remna)
+        assert call_unauth.answer.call_args.kwargs.get("show_alert") is True
+        assert "مجاز" in call_unauth.answer.call_args.args[0]
+
+    # 4. get_admin_plans includes resolved squad_name
+    req_admin_plans = make_mocked_request("GET", "/api/admin/plans?user_id=999", app=app)
+    resp_admin_plans = await get_admin_plans(req_admin_plans)
+    assert resp_admin_plans.status == 200
+    plans = json.loads(resp_admin_plans.text)["plans"]
+    assert plans[0]["squad_name"] == "VIP Only"

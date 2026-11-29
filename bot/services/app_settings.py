@@ -243,6 +243,29 @@ def parse_allowed_squad_uuids(raw: str | list[Any] | None) -> list[str]:
     return ordered
 
 
+def extract_account_squad_uuids(account: dict[str, Any] | None) -> set[str]:
+    """Extract all internal squad UUIDs (lowercased) from a Remnawave user payload."""
+    if not isinstance(account, dict):
+        return set()
+    raw_sqs = (
+        account.get("activeInternalSquads")
+        or account.get("internalSquads")
+        or account.get("activeInternalSquadsUuids")
+        or account.get("internalSquadsUuids")
+        or account.get("squads")
+        or []
+    )
+    out: set[str] = set()
+    for sq in raw_sqs:
+        if isinstance(sq, dict):
+            u = sq.get("uuid") or sq.get("id")
+            if u:
+                out.add(str(u).strip().lower())
+        elif sq:
+            out.add(str(sq).strip().lower())
+    return out
+
+
 def extract_account_squad_uuid(account: dict[str, Any] | None) -> str | None:
     """Extract primary squad UUID from a Remnawave user payload."""
     if not isinstance(account, dict):
@@ -250,6 +273,8 @@ def extract_account_squad_uuid(account: dict[str, Any] | None) -> str | None:
     raw_sqs = (
         account.get("activeInternalSquads")
         or account.get("internalSquads")
+        or account.get("activeInternalSquadsUuids")
+        or account.get("internalSquadsUuids")
         or account.get("squads")
         or []
     )
@@ -261,6 +286,17 @@ def extract_account_squad_uuid(account: dict[str, Any] | None) -> str | None:
         elif sq:
             return str(sq).strip()
     return None
+
+
+def is_account_authorized_for_custom_plan(
+    account: dict[str, Any] | None,
+    store_settings: Any,
+) -> bool:
+    """Check whether account belongs to admin custom_plan_allowed_squads (or allowlist is empty)."""
+    allowed = {u.lower() for u in parse_allowed_squad_uuids(getattr(store_settings, "custom_plan_allowed_squads", ""))}
+    if not allowed:
+        return True
+    return bool(extract_account_squad_uuids(account) & allowed)
 
 
 def resolve_custom_plan_squad(

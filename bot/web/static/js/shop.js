@@ -221,12 +221,19 @@ function switchShopCategory(cat, shouldRender = true) {
     if (couponSection) couponSection.classList.add('hidden');
     const customSettings = cachedPlansData?.custom_plan_settings || window.storeSettings?.custom_plan_settings || {};
     const disabledNotice = document.getElementById('customPlanDisabledNotice');
+    const unauthorizedNotice = document.getElementById('customPlanUnauthorizedNotice');
     const builderContent = document.getElementById('customPlanBuilderContent');
     if (customSettings.enabled === false) {
       if (disabledNotice) disabledNotice.classList.remove('hidden');
+      if (unauthorizedNotice) unauthorizedNotice.classList.add('hidden');
+      if (builderContent) builderContent.classList.add('hidden');
+    } else if (customSettings.squad_authorized === false) {
+      if (disabledNotice) disabledNotice.classList.add('hidden');
+      if (unauthorizedNotice) unauthorizedNotice.classList.remove('hidden');
       if (builderContent) builderContent.classList.add('hidden');
     } else {
       if (disabledNotice) disabledNotice.classList.add('hidden');
+      if (unauthorizedNotice) unauthorizedNotice.classList.add('hidden');
       if (builderContent) builderContent.classList.remove('hidden');
       initCustomPlanBuilder();
     }
@@ -250,6 +257,11 @@ function initCustomPlanBuilder() {
   const daysSlider = document.getElementById('customPlanDaysSlider');
   const hwidSlider = document.getElementById('customPlanHwidSlider');
   if (!gbSlider || !daysSlider) return;
+
+  const sliderDir = _shopIsEn() ? 'ltr' : 'rtl';
+  gbSlider.dir = sliderDir;
+  daysSlider.dir = sliderDir;
+  if (hwidSlider) hwidSlider.dir = sliderDir;
 
   const settings = cachedPlansData?.custom_plan_settings || window.storeSettings?.custom_plan_settings || {};
   if (settings.min_gb) {
