@@ -210,7 +210,12 @@ async def topup_start(
         await call.answer(t(lang, "maintenance_user"), show_alert=True)
         return
 
-    has_card = bool(store.card_enabled and store.card_number and store.card_number.strip())
+    has_card = bool(
+        store.card_enabled
+        and store.card_number
+        and store.card_number.strip()
+        and (getattr(store, "card_auto_enabled", False) or getattr(store, "card_manual_receipt_enabled", True))
+    )
     has_stars = bool(getattr(store, "stars_enabled", False) and getattr(store, "stars_rate_toman", 0) > 0)
     has_ton = bool(store.crypto_enabled and store.ton_wallet_address and store.ton_wallet_address.strip() and store.ton_rate_toman > 0)
     has_trx = bool(getattr(store, "trx_enabled", False) and getattr(store, "trx_wallet_address", "") and store.trx_wallet_address.strip())
@@ -236,7 +241,12 @@ async def topup_start(
     kb.button(text=t(lang, "btn_cancel"), callback_data="menu:wallet")
     kb.adjust(2, 2, 2, 1)
 
-    await render_menu(bot, user, user_repo, t(lang, "topup_select_method"), kb.as_markup())
+    gateway_warn = (
+        "\n\n⚠️ <b>توجه مهم پیش از پرداخت:</b> همیشه پیش از واریز، همین بخش را بررسی کنید و از فعال بودن درگاه و اطلاعات مقصد فعلی مطمئن شوید تا در صورت غیرفعال بودن درگاه متضرر نشوید."
+        if lang == "fa"
+        else "\n\n⚠️ <b>Important Pre-Payment Notice:</b> Always verify active gateways and destination details here before sending funds to avoid paying to a disabled gateway."
+    )
+    await render_menu(bot, user, user_repo, t(lang, "topup_select_method") + gateway_warn, kb.as_markup())
     await call.answer()
     return
 
@@ -335,6 +345,19 @@ async def _render_topup_amount_prompt(
         return
 
     if method == "card" and not getattr(store, "card_auto_enabled", False):
+        if not getattr(store, "card_manual_receipt_enabled", True):
+            kb_disabled = InlineKeyboardBuilder()
+            kb_disabled.button(text=t(lang, "btn_back"), callback_data="menu:wallet")
+            kb_disabled.adjust(1)
+            await render_menu(
+                bot, user, user_repo,
+                "❌ ارسال دستی تصویر فیش واریزی در حال حاضر غیرفعال است."
+                if lang == "fa"
+                else "❌ Manual receipt upload is temporarily disabled.",
+                kb_disabled.as_markup(),
+            )
+            return
+
         from bot.db.repositories.card_auto_repo import (
             CardAutoRepository,
             format_manual_card_block_message,
@@ -692,6 +715,15 @@ async def topup_preset_amount(
         await call.answer(err_msg, show_alert=True)
         return
 
+    if not getattr(store, "card_manual_receipt_enabled", True):
+        err_msg = (
+            "❌ ارسال دستی تصویر فیش واریزی در حال حاضر غیرفعال است."
+            if lang == "fa"
+            else "❌ Manual receipt upload is temporarily disabled."
+        )
+        await call.answer(err_msg, show_alert=True)
+        return
+
     from bot.db.repositories.card_auto_repo import (
         CardAutoRepository,
         format_manual_card_block_message,
@@ -808,6 +840,15 @@ async def topup_amount(
 
     if not (store.card_enabled and store.card_number and store.card_number.strip()):
         err_msg = "❌ پرداخت کارت به کارت موقتاً غیرفعال است." if lang == "fa" else "❌ Card payment is temporarily disabled."
+        await render_menu(bot, user, user_repo, err_msg, kb.as_markup())
+        return
+
+    if not getattr(store, "card_manual_receipt_enabled", True):
+        err_msg = (
+            "❌ ارسال دستی تصویر فیش واریزی در حال حاضر غیرفعال است."
+            if lang == "fa"
+            else "❌ Manual receipt upload is temporarily disabled."
+        )
         await render_menu(bot, user, user_repo, err_msg, kb.as_markup())
         return
 
@@ -943,6 +984,16 @@ async def c2c_manual_receipt_callback(
     user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
     lang = user.language or "fa"
     uuid_str = call.data.split(":", 2)[2]
+    store = await get_store_settings(session)
+    if not getattr(store, "card_manual_receipt_enabled", True):
+        await call.answer(
+            "❌ ارسال دستی تصویر فیش واریزی در حال حاضر غیرفعال است."
+            if lang == "fa"
+            else "❌ Manual receipt upload is temporarily disabled.",
+            show_alert=True,
+        )
+        return
+
     from bot.db.repositories.card_auto_repo import (
         CardAutoRepository,
         format_manual_card_block_message,

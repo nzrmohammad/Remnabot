@@ -454,12 +454,27 @@
   // 5. Group Gift Red Packet
   // ------------------------------------------------------------------
   let _redPacketSplitMode = 'RANDOM';
+  function _fmtMoneyFull(tomanAmt) {
+    if (typeof window.formatDisplayMoney === 'function') {
+      return window.formatDisplayMoney(tomanAmt);
+    }
+    return `${_fmtNum(tomanAmt)} ${_isEn() ? 'Toman' : 'تومان'}`;
+  }
+  function _fmtMoneyParts(tomanAmt, opts = {}) {
+    if (typeof window.formatDisplayMoneyParts === 'function') {
+      return window.formatDisplayMoneyParts(tomanAmt, opts);
+    }
+    const unit = _isEn() ? 'Toman' : 'تومان';
+    const val = _fmtNum(tomanAmt);
+    return { currency: 'toman', valueText: val, unit, fullText: `${val} ${unit}` };
+  }
+
   window.setRedPacketSplitMode = function (mode) {
     _redPacketSplitMode = mode === 'EQUAL' ? 'EQUAL' : 'RANDOM';
     const rBtn = document.getElementById('rpSplitBtn-random');
     const eBtn = document.getElementById('rpSplitBtn-equal');
-    const act = 'py-2 px-3 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs transition shadow-sm';
-    const inact = 'py-2 px-3 rounded-xl card-inset border border-card-border t-muted hover:t-main font-medium text-xs transition';
+    const act = 'h-[38px] py-0 px-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs flex items-center justify-center transition shadow-sm';
+    const inact = 'h-[38px] py-0 px-2 rounded-xl card-inset border border-card-border t-muted hover:t-main font-medium text-xs flex items-center justify-center transition';
     if (rBtn) rBtn.className = _redPacketSplitMode === 'RANDOM' ? act : inact;
     if (eBtn) eBtn.className = _redPacketSplitMode === 'EQUAL' ? act : inact;
   };
@@ -467,14 +482,20 @@
   window.setRedPacketAmountPreset = function (amt) {
     const inp = document.getElementById('redPacketAmountInput');
     if (inp) {
-      inp.value = String(amt);
+      const dispVal = typeof window.convertTomanToDisplayNumber === 'function'
+        ? window.convertTomanToDisplayNumber(amt)
+        : amt;
+      inp.value = dispVal > 0 ? String(dispVal) : '';
       if (typeof window.updateGiftCostDisplay === 'function') window.updateGiftCostDisplay();
     }
   };
 
   window.submitCreateRedPacket = async function () {
     const btn = document.getElementById('submitCreateGiftBtn');
-    const totalAmt = Number(document.getElementById('redPacketAmountInput')?.value || 0);
+    const rawInpVal = document.getElementById('redPacketAmountInput')?.value || 0;
+    const totalAmt = typeof window.convertDisplayNumberToToman === 'function'
+      ? window.convertDisplayNumberToToman(rawInpVal)
+      : Math.round(Number(rawInpVal || 0));
     const maxClaims = Number(document.getElementById('redPacketSlotsInput')?.value || 0);
     const message = document.getElementById('giftMessageInput')?.value.trim() || '';
 
@@ -484,7 +505,8 @@
     }
     const minTotal = maxClaims * 5000;
     if (!Number.isInteger(totalAmt) || totalAmt < minTotal || totalAmt > 50000000) {
-      if (typeof showToast === 'function') showToast(_isEn() ? `Minimum total is ${_fmtNum(minTotal)} Toman.` : `حداقل مبلغ کل باید ${_fmtNum(minTotal)} تومان باشد.`, 'warning');
+      const minTotalStr = _fmtMoneyFull(minTotal);
+      if (typeof showToast === 'function') showToast(_isEn() ? `Minimum total is ${minTotalStr}.` : `حداقل مبلغ کل باید ${minTotalStr} باشد.`, 'warning');
       return;
     }
 
@@ -515,14 +537,18 @@
       if (box) box.classList.remove('hidden');
       if (codeInp) codeInp.value = res.code || '';
       if (linkInp) linkInp.value = res.share_url || res.code || '';
+      const totalDispStr = _fmtMoneyFull(totalAmt);
       if (notice) {
         notice.innerText = _isEn()
-          ? `Share this link in your group! ${maxClaims} people can claim from ${_fmtNum(totalAmt)} Toman (expires in 48h).`
-          : `این لینک را در گروه دوستان ارسال کنید! حداکثر ${maxClaims} نفر می‌توانند از مبلغ ${_fmtNum(totalAmt)} تومان سهم خود را دریافت کنند (مهلت 48 ساعت).`;
+          ? `Share this link in your group! ${maxClaims} people can claim from ${totalDispStr} (expires in 48h).`
+          : `این لینک را در گروه دوستان ارسال کنید! حداکثر ${maxClaims} نفر می‌توانند از مبلغ ${totalDispStr} سهم خود را دریافت کنند (مهلت 48 ساعت).`;
       }
       if (typeof res.new_balance === 'number') {
         const balDisp = document.getElementById('giftCurrentBalanceDisplay');
-        if (balDisp) balDisp.innerText = _fmtNum(res.new_balance);
+        const balUnit = document.getElementById('giftBalanceUnit');
+        const updParts = _fmtMoneyParts(res.new_balance, { floorStars: true });
+        if (balDisp) balDisp.innerText = updParts.valueText;
+        if (balUnit) balUnit.innerText = updParts.unit;
       }
       if (typeof window.syncUserDataWithApi === 'function') window.syncUserDataWithApi(window.currentAccountId);
     } catch (e) {
@@ -550,15 +576,15 @@
         return `
           <div class="card-inset p-2.5 rounded-xl border border-card-border space-y-1 text-xs">
             <div class="flex items-center justify-between gap-2">
-              <b class="text-[11px] t-main font-sans num-bidi">${_fmtNum(rp.total_amount)} ${_isEn() ? 'Toman' : 'تومان'}</b>
+              <b class="text-[11px] t-main font-sans num-bidi">${_fmtMoneyFull(rp.total_amount)}</b>
               <div class="flex items-center gap-1.5">
                 <span class="text-[10px] font-sans font-bold px-2 py-0.5 rounded-full card-inset border border-card-border num-bidi" dir="ltr">${rp.claimed_count}/${rp.max_claims}</span>
                 ${refundBtn}
               </div>
             </div>
-            <div class="flex items-center justify-between text-[11px] pt-1 border-t border-card-border">
+            <div class="flex items-center justify-between text-[11px] pt-1 border-t border-card-border" dir="ltr">
+              <code class="font-sans t-muted text-[10px] select-all">${_esc(rp.code)}</code>
               <button type="button" data-rp-link="${_esc(rp.share_url)}" class="rp-copy-link-btn t-accent font-bold hover:underline bg-transparent border-0 p-0">${_isEn() ? 'Copy Group Link' : 'کپی لینک گروهی'}</button>
-              <code class="font-sans t-muted text-[10px] select-all" dir="ltr">${_esc(rp.code)}</code>
             </div>
           </div>
         `;
@@ -617,17 +643,61 @@
   // ------------------------------------------------------------------
   // 6. Direct P2P Wallet Transfer
   // ------------------------------------------------------------------
+  window.syncTransferModalCurrencyUI = function () {
+    const cfg = typeof window.buildCurrencyInputConfig === 'function'
+      ? window.buildCurrencyInputConfig([20000, 50000, 100000, 200000], 5000, { tomanStep: 5000 })
+      : { currency: 'toman', isToman: true, unit: _isEn() ? 'Toman' : 'تومان', minDisp: 5000, stepAttr: '5000', presets: [] };
+    const curBal = Number(window.lastUserData?.user?.wallet_balance || 0);
+    const balParts = _fmtMoneyParts(curBal, { floorStars: true });
+    const balEl = document.getElementById('transferCurrentBalance');
+    const balUnitEl = document.querySelector('#transferCurrentBalance + span');
+    if (balEl) balEl.innerText = balParts.valueText;
+    if (balUnitEl) balUnitEl.innerText = balParts.unit;
+    if (balEl?.parentElement) balEl.parentElement.dir = _isEn() ? 'ltr' : 'rtl';
+
+    const lblEl = document.getElementById('transferAmountLabel');
+    if (lblEl) {
+      const minFull = _fmtMoneyFull(5000);
+      lblEl.innerText = _isEn()
+        ? `Transfer Amount (Min ${minFull}):`
+        : `مبلغ انتقال (حداقل ${minFull}):`;
+    }
+    const amtEl = document.getElementById('transferAmountInput');
+    if (amtEl) {
+      const prevCurr = amtEl.dataset.curCurrency;
+      if (prevCurr && prevCurr !== cfg.currency && amtEl.value && typeof window.convertDisplayNumberToToman === 'function') {
+        const prevToman = window.convertDisplayNumberToToman(amtEl.value, { currency: prevCurr });
+        if (prevToman > 0) {
+          const nextVal = window.convertTomanToDisplayNumber(prevToman, { currency: cfg.currency });
+          amtEl.value = nextVal > 0 ? String(nextVal) : '';
+        }
+      }
+      amtEl.dataset.curCurrency = cfg.currency;
+      amtEl.min = String(cfg.minDisp);
+      amtEl.step = cfg.stepAttr;
+      amtEl.placeholder = cfg.isToman
+        ? '50000'
+        : String(window.convertTomanToDisplayNumber?.(50000, { currency: cfg.currency }) || cfg.minDisp);
+    }
+    const grid = document.getElementById('transferPresetsGrid');
+    if (grid && Array.isArray(cfg.presets)) {
+      grid.querySelectorAll('button[data-toman]').forEach((btn, idx) => {
+        const item = cfg.presets[idx];
+        if (!item) return;
+        btn.innerText = item.label;
+      });
+    }
+  };
+
   window.openWalletTransferModal = function () {
     _haptic('selection');
-    const balEl = document.getElementById('transferCurrentBalance');
-    const curBal = Number(window.lastUserData?.user?.wallet_balance || 0);
-    if (balEl) balEl.innerText = _fmtNum(curBal);
     const recEl = document.getElementById('transferRecipientInput');
     const amtEl = document.getElementById('transferAmountInput');
     const noteEl = document.getElementById('transferNoteInput');
     if (recEl) recEl.value = '';
     if (amtEl) amtEl.value = '';
     if (noteEl) noteEl.value = '';
+    window.syncTransferModalCurrencyUI();
     if (typeof openModal === 'function') openModal('walletTransferModal');
     if (typeof syncTelegramBackButton === 'function') syncTelegramBackButton();
   };
@@ -639,13 +709,21 @@
 
   window.setTransferAmountPreset = function (amt) {
     const el = document.getElementById('transferAmountInput');
-    if (el) el.value = String(amt);
+    if (el) {
+      const dispVal = typeof window.convertTomanToDisplayNumber === 'function'
+        ? window.convertTomanToDisplayNumber(amt)
+        : amt;
+      el.value = dispVal > 0 ? String(dispVal) : '';
+    }
     _haptic('selection');
   };
 
   window.submitWalletTransfer = async function () {
     const rec = document.getElementById('transferRecipientInput')?.value.trim() || '';
-    const amt = Number(document.getElementById('transferAmountInput')?.value || 0);
+    const rawAmt = document.getElementById('transferAmountInput')?.value || 0;
+    const amt = typeof window.convertDisplayNumberToToman === 'function'
+      ? window.convertDisplayNumberToToman(rawAmt)
+      : Math.round(Number(rawAmt || 0));
     const note = document.getElementById('transferNoteInput')?.value.trim() || '';
     const btn = document.getElementById('submitWalletTransferBtn');
 
@@ -654,7 +732,9 @@
       return;
     }
     if (!Number.isInteger(amt) || amt < 5000 || amt > 50000000) {
-      if (typeof showToast === 'function') showToast(_isEn() ? 'Amount must be between 5,000 and 50,000,000 Toman.' : 'مبلغ انتقال باید بین 5,000 تا 50,000,000 تومان باشد.', 'warning');
+      const minStr = _fmtMoneyFull(5000);
+      const maxStr = _fmtMoneyFull(50000000);
+      if (typeof showToast === 'function') showToast(_isEn() ? `Amount must be between ${minStr} and ${maxStr}.` : `مبلغ انتقال باید بین ${minStr} تا ${maxStr} باشد.`, 'warning');
       return;
     }
 

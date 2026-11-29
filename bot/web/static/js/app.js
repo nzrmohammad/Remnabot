@@ -3644,7 +3644,12 @@ function setupProfileHandlers() {
     try {
       const res = await window.api.changeLanguage(lang);
       if (res && res.ok) {
-        const appliedLang = window.applyAppLocale ? window.applyAppLocale(res.language || lang) : (res.language || lang);
+        const targetLang = res.language || lang;
+        const appliedLang = window.applyAppLocale ? window.applyAppLocale(targetLang) : targetLang;
+        try {
+          localStorage.setItem('user_wallet_currency', appliedLang === 'fa' ? 'toman' : 'ton');
+          localStorage.removeItem('user_wallet_currency_manual');
+        } catch (_) {}
         if (window.lastUserData) {
           window.lastUserData.user = window.lastUserData.user || {};
           window.lastUserData.user.language = appliedLang;
@@ -3655,6 +3660,9 @@ function setupProfileHandlers() {
         }
         if (typeof window.applyUserWalletCardColor === 'function') {
           try { window.applyUserWalletCardColor(); } catch (_) {}
+        }
+        if (typeof window.syncAllCurrencyViews === 'function') {
+          try { window.syncAllCurrencyViews(); } catch (_) {}
         }
         if (typeof window.renderUserWalletCard === 'function') {
           try { window.renderUserWalletCard(); } catch (_) {}
@@ -4909,23 +4917,27 @@ function hydrateUserInterface(data) {
     updateAlertSubtexts(settings.traffic_percent || 80, settings.expire_days || 3);
 
     // Wallet Display Currency Selector Sync
-    const curVal = typeof window.getEffectiveWalletCurrency === 'function'
-      ? window.getEffectiveWalletCurrency()
-      : (localStorage.getItem('user_wallet_currency') || (currentLang === 'en' ? 'ton' : 'toman'));
-    const curInput = $('userCurrencyInput');
-    const curDisp = $('userCurrencyDisplay');
-    const curSub = $('userCurrencySubtext');
-    if (curInput) curInput.value = curVal;
-    const curLabels = {
-      toman: { name: tr('cur_toman_name', null, 'تومان'), full: tr('cur_toman_full', null, 'تومان (IRT)') },
-      ton: { name: tr('cur_ton_name', null, 'تون'), full: tr('cur_ton_full', null, 'تون (TON)') },
-      usdt: { name: tr('cur_usdt_name', null, 'تتر'), full: tr('cur_usdt_full', null, 'تتر (USDT)') },
-      trx: { name: tr('cur_trx_name', null, 'ترون'), full: tr('cur_trx_full', null, 'ترون (TRX)') },
-      pol: { name: tr('cur_pol_name', null, 'پالیگان'), full: tr('cur_pol_full', null, 'پالیگان (POL / MATIC)') },
-      stars: { name: tr('cur_stars_name', null, 'ستاره'), full: tr('cur_stars_full', null, 'ستاره تلگرام (Stars ⭐️)') },
-    };
-    if (curDisp && curLabels[curVal]) curDisp.innerText = curLabels[curVal].name;
-    if (curSub && curLabels[curVal]) curSub.innerText = `${tr('primary_unit_prefix', null, 'واحد اصلی:')} ${curLabels[curVal].full}`;
+    if (typeof window.syncWalletCurrencySelectorUi === 'function') {
+      window.syncWalletCurrencySelectorUi();
+    } else {
+      const curVal = typeof window.getEffectiveWalletCurrency === 'function'
+        ? window.getEffectiveWalletCurrency()
+        : (localStorage.getItem('user_wallet_currency') || (currentLang !== 'fa' ? 'ton' : 'toman'));
+      const curInput = $('userCurrencyInput');
+      const curDisp = $('userCurrencyDisplay');
+      const curSub = $('userCurrencySubtext');
+      if (curInput) curInput.value = curVal;
+      const curLabels = {
+        toman: { name: tr('cur_toman_name', null, 'تومان'), full: tr('cur_toman_full', null, 'تومان (IRT)') },
+        ton: { name: tr('cur_ton_name', null, 'تون'), full: tr('cur_ton_full', null, 'تون (TON)') },
+        usdt: { name: tr('cur_usdt_name', null, 'تتر'), full: tr('cur_usdt_full', null, 'تتر (USDT)') },
+        trx: { name: tr('cur_trx_name', null, 'ترون'), full: tr('cur_trx_full', null, 'ترون (TRX)') },
+        pol: { name: tr('cur_pol_name', null, 'پالیگان'), full: tr('cur_pol_full', null, 'پالیگان (POL / MATIC)') },
+        stars: { name: tr('cur_stars_name', null, 'ستاره'), full: tr('cur_stars_full', null, 'ستاره تلگرام (Stars ⭐️)') },
+      };
+      if (curDisp && curLabels[curVal]) curDisp.innerText = curLabels[curVal].name;
+      if (curSub && curLabels[curVal]) curSub.innerText = `${tr('primary_unit_prefix', null, 'واحد اصلی:')} ${curLabels[curVal].full}`;
+    }
 
     // Wallet Card Graphic/Classic View Toggle Sync
     const isGraphicWallet = localStorage.getItem('user_wallet_card_view') !== 'classic';
@@ -6402,6 +6414,78 @@ window.checkJoinGateMembership = checkJoinGateMembership;
 let currentGiftType = 'BALANCE';
 let currentGiftDelivery = 'DIRECT';
 
+function _applyCurrencyPresetGrid(gridId, presets, inputId, activeCurr) {
+  const grid = $(gridId);
+  if (!grid || !Array.isArray(presets)) return;
+  const btns = grid.querySelectorAll('button[data-toman]');
+  btns.forEach((btn, idx) => {
+    const item = presets[idx];
+    if (!item) return;
+    btn.innerText = item.label;
+    btn.title = String(item.value);
+  });
+  const inp = inputId ? $(inputId) : null;
+  if (inp) {
+    const prevCurr = inp.dataset.curCurrency;
+    if (prevCurr && prevCurr !== activeCurr && inp.value && typeof window.convertDisplayNumberToToman === 'function') {
+      const prevToman = window.convertDisplayNumberToToman(inp.value, { currency: prevCurr });
+      if (prevToman > 0) {
+        const nextVal = window.convertTomanToDisplayNumber(prevToman, { currency: activeCurr });
+        inp.value = nextVal > 0 ? String(nextVal) : '';
+      }
+    }
+    inp.dataset.curCurrency = activeCurr;
+  }
+}
+
+function syncGiftModalCurrencyUI() {
+  const balCfg = typeof window.buildCurrencyInputConfig === 'function'
+    ? window.buildCurrencyInputConfig([20000, 50000, 100000, 200000], 10000, { tomanStep: 5000 })
+    : { currency: 'toman', isToman: true, unit: _appTr('تومان', 'Toman'), minDisp: 10000, stepAttr: '5000', presets: [] };
+  const balLabel = $('giftBalanceAmountLabel');
+  if (balLabel) {
+    balLabel.innerText = _appTr(`مبلغ هدیه (${balCfg.unit}):`, `Gift Amount (${balCfg.unit}):`);
+  }
+  const balInp = $('giftBalanceAmount');
+  if (balInp) {
+    _applyCurrencyPresetGrid('giftBalancePresetsGrid', balCfg.presets, 'giftBalanceAmount', balCfg.currency);
+    balInp.min = String(balCfg.minDisp);
+    balInp.step = balCfg.stepAttr;
+    balInp.placeholder = balCfg.isToman
+      ? '50,000'
+      : String(window.convertTomanToDisplayNumber?.(50000, { currency: balCfg.currency }) || balCfg.minDisp);
+    balInp.dir = 'ltr';
+  }
+
+  const rpCfg = typeof window.buildCurrencyInputConfig === 'function'
+    ? window.buildCurrencyInputConfig([50000, 100000, 200000, 500000], 10000, { tomanStep: 5000 })
+    : { currency: 'toman', isToman: true, unit: _appTr('تومان', 'Toman'), minDisp: 10000, stepAttr: '5000', presets: [] };
+  const rpLabel = $('redPacketAmountLabel');
+  if (rpLabel) {
+    rpLabel.innerText = _appTr(`مبلغ کل پاکت شانس گروهی (${rpCfg.unit}):`, `Total Red Packet Pool (${rpCfg.unit}):`);
+  }
+  const rpInp = $('redPacketAmountInput');
+  if (rpInp) {
+    _applyCurrencyPresetGrid('redPacketPresetsGrid', rpCfg.presets, 'redPacketAmountInput', rpCfg.currency);
+    rpInp.min = String(rpCfg.minDisp);
+    rpInp.step = rpCfg.stepAttr;
+    const minPerSlotStr = typeof window.formatDisplayMoney === 'function'
+      ? window.formatDisplayMoney(5000)
+      : `5,000 ${_appTr('تومان', 'Toman')}`;
+    rpInp.placeholder = _appTr(`حداقل ${minPerSlotStr} به ازای هر نفر`, `Min ${minPerSlotStr} per person`);
+    rpInp.dir = 'ltr';
+  }
+
+  const bal = window.lastUserData?.user?.wallet_balance || 0;
+  const balDisp = _appFmtMoney(bal, { floorStars: true });
+  const currBalEl = $('giftCurrentBalanceDisplay');
+  const currBalUnit = $('giftBalanceUnit');
+  if (currBalEl) currBalEl.innerText = balDisp.valueText;
+  if (currBalUnit) currBalUnit.innerText = balDisp.unit;
+  updateGiftCostDisplay();
+}
+window.syncGiftModalCurrencyUI = syncGiftModalCurrencyUI;
+
 function openGiftModal() {
   const modal = $('giftModal');
   if (!modal) return;
@@ -6410,15 +6494,7 @@ function openGiftModal() {
   setGiftType('BALANCE');
   setGiftDeliveryType('DIRECT');
   populateGiftServices();
-  updateGiftCostDisplay();
-  const bal = window.lastUserData?.user?.wallet_balance || 0;
-  const balDisp = typeof window.formatDisplayMoneyParts === 'function'
-    ? window.formatDisplayMoneyParts(bal, { floorStars: true })
-    : { valueText: Number(bal).toLocaleString('en-US'), unit: _appTr('تومان', 'Toman') };
-  const currBalEl = $('giftCurrentBalanceDisplay');
-  const currBalUnit = $('giftBalanceUnit');
-  if (currBalEl) currBalEl.innerText = balDisp.valueText;
-  if (currBalUnit) currBalUnit.innerText = balDisp.unit;
+  syncGiftModalCurrencyUI();
   $('giftCreatedSuccessBox')?.classList.add('hidden');
 }
 
@@ -6534,8 +6610,13 @@ function selectGiftService(serviceId) {
   if (titleEl) titleEl.innerHTML = formatPlanTitle(chosen.name, { iconPosition: 'left' });
   if (iconEl) iconEl.classList.add('hidden');
   if (specsEl) {
-    specsEl.innerText = '';
-    specsEl.classList.add('hidden');
+    const parts = [];
+    if (chosen.duration_days > 0) parts.push(`${chosen.duration_days} ${_appTr('روز', chosen.duration_days === 1 ? 'day' : 'days')}`);
+    if (chosen.traffic_gb > 0) parts.push(fmtTraffic(chosen.traffic_gb, { html: false }));
+    const priceText = _appFmtMoney(chosen.original_price ?? chosen.price ?? 0).fullText;
+    parts.push(priceText);
+    specsEl.innerText = parts.join(' • ');
+    specsEl.classList.remove('hidden');
   }
   if (hiddenInp) hiddenInp.value = chosen.id;
 
@@ -6560,8 +6641,8 @@ function setGiftType(type) {
     $('giftReceiverSection')?.classList.toggle('hidden', currentGiftDelivery !== 'DIRECT');
   }
 
-  const activeBtnClass = 'py-2 px-2 rounded-xl bg-pink-600 text-white font-bold text-xs flex items-center justify-center gap-1 transition shadow-sm border border-pink-500/40';
-  const inactiveBtnClass = 'py-2 px-2 rounded-xl card-inset border border-card-border t-muted hover:t-main font-medium text-xs flex items-center justify-center gap-1 transition';
+  const activeBtnClass = 'py-2 px-2.5 rounded-xl bg-pink-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition shadow-sm border border-pink-500/40';
+  const inactiveBtnClass = 'py-2 px-2.5 rounded-xl card-inset border border-card-border t-muted hover:t-main font-medium text-xs flex items-center justify-center gap-1.5 transition';
 
   const btnBal = $('giftTypeBtn-balance');
   const btnSvc = $('giftTypeBtn-service');
@@ -6575,7 +6656,7 @@ function setGiftType(type) {
     btnSvc.setAttribute('aria-selected', isSvc ? 'true' : 'false');
   }
   if (btnDrop) {
-    btnDrop.className = isDrop ? activeBtnClass : inactiveBtnClass;
+    btnDrop.className = `col-span-2 ${isDrop ? activeBtnClass : inactiveBtnClass}`;
     btnDrop.setAttribute('aria-selected', isDrop ? 'true' : 'false');
   }
   updateGiftCostDisplay();
@@ -6604,7 +6685,10 @@ function setGiftDeliveryType(type) {
 function setGiftBalancePreset(amount) {
   const inp = $('giftBalanceAmount');
   if (inp) {
-    inp.value = amount;
+    const val = typeof window.convertTomanToDisplayNumber === 'function'
+      ? window.convertTomanToDisplayNumber(amount)
+      : amount;
+    inp.value = val > 0 ? String(val) : '';
     updateGiftCostDisplay();
   }
 }
@@ -6616,18 +6700,23 @@ function populateGiftServices() {
   }
 }
 
+function _readTomanFromDisplayInput(el) {
+  if (!el) return 0;
+  return typeof window.convertDisplayNumberToToman === 'function'
+    ? window.convertDisplayNumberToToman(el.value)
+    : Math.max(0, Math.round(Number(el.value || 0)));
+}
+
 function updateGiftCostDisplay() {
   let cost = 0;
   if (currentGiftType === 'BALANCE') {
-    cost = Math.max(0, Number($('giftBalanceAmount')?.value || 0));
+    cost = Math.max(0, _readTomanFromDisplayInput($('giftBalanceAmount')));
   } else if (currentGiftType === 'RED_PACKET') {
-    cost = Math.max(0, Number($('redPacketAmountInput')?.value || 0));
+    cost = Math.max(0, _readTomanFromDisplayInput($('redPacketAmountInput')));
   } else {
     cost = Math.max(0, Number(_giftSelectedService?.original_price ?? _giftSelectedService?.price ?? 0));
   }
-  const costDisp = typeof window.formatDisplayMoneyParts === 'function'
-    ? window.formatDisplayMoneyParts(cost)
-    : { valueText: Number(cost).toLocaleString('en-US'), unit: _appTr('تومان', 'Toman') };
+  const costDisp = _appFmtMoney(cost);
   const costEl = $('giftCostDisplay');
   const costUnit = $('giftCostUnit');
   if (costEl) costEl.innerText = costDisp.valueText;
@@ -6652,9 +6741,10 @@ async function submitCreateGift() {
     };
 
     if (currentGiftType === 'BALANCE') {
-      const amt = Number($('giftBalanceAmount')?.value || 0);
+      const amt = _readTomanFromDisplayInput($('giftBalanceAmount'));
       if (!amt || amt < 10000) {
-        showToast(_appTr('⚠️ حداقل مبلغ هدیه اعتبار 10,000 تومان می‌باشد.', '⚠️ Minimum balance gift amount is 10,000 Toman.'));
+        const minDispStr = _appFmtMoney(10000).fullText;
+        showToast(_appTr(`⚠️ حداقل مبلغ هدیه اعتبار ${minDispStr} می‌باشد.`, `⚠️ Minimum balance gift amount is ${minDispStr}.`));
         if (btn) btn.disabled = false;
         return;
       }
@@ -6718,9 +6808,12 @@ async function submitCreateGift() {
 
     if (d.cost) {
       const balEl = $('giftCurrentBalanceDisplay');
+      const balUnitEl = $('giftBalanceUnit');
       if (balEl) {
         const cur = Number(window.lastUserData?.user?.wallet_balance || 0);
-        balEl.innerText = Number(Math.max(0, cur - d.cost)).toLocaleString('en-US');
+        const updDisp = _appFmtMoney(Math.max(0, cur - d.cost), { floorStars: true });
+        balEl.innerText = updDisp.valueText;
+        if (balUnitEl) balUnitEl.innerText = updDisp.unit;
       }
     }
 
@@ -6775,8 +6868,9 @@ async function submitClaimVoucher() {
     const giftType = res.gift_type || res.data?.gift_type;
     const amount = res.amount || res.data?.amount;
     const serviceName = res.service_name || res.data?.service_name;
+    const balDispText = _appFmtMoney(amount || 0).fullText;
     const giftTitle = giftType === 'BALANCE'
-      ? (isEn ? `${Number(amount || 0).toLocaleString('en-US')} Toman wallet credit` : `${Number(amount || 0).toLocaleString('en-US')} تومان اعتبار کیف پول`)
+      ? (isEn ? `${balDispText} wallet credit` : `${balDispText} اعتبار کیف پول`)
       : (isEn ? `"${serviceName || 'Plan'}" subscription` : `اشتراک «${serviceName || 'سرویس'}»`);
     showToast(isEn ? `🎉 Congrats! Gift (${giftTitle}) claimed and added to your account!` : `🎉 تبریک! هدیه ${giftTitle} دریافت و به حسابتان اضافه شد!`);
     inp.value = '';
@@ -6814,7 +6908,7 @@ async function loadGiftsHistory() {
         ? `<span class="text-emerald-500 font-bold text-[11px] bg-emerald-500/10 px-2 py-0.5 rounded-full inline-flex items-center gap-1"><img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-3 h-3 inline-block" alt="" />${_appTr('دریافت شده', 'Claimed')}</span>`
         : `<span class="text-amber-500 font-bold text-[11px] bg-amber-500/10 px-2 py-0.5 rounded-full inline-flex items-center gap-1"><img src="/static/img/icons/clock.svg?v=fl2" class="ui-icon-img w-3 h-3 inline-block" alt="" />${_appTr('در انتظار دریافت', 'Pending')}</span>`;
       const desc = g.gift_type === 'BALANCE'
-        ? (isEn ? `${Number(g.amount).toLocaleString('en-US')} Toman wallet credit` : `${Number(g.amount).toLocaleString('en-US')} تومان شارژ کیف پول`)
+        ? (isEn ? `${_appFmtMoney(g.amount).fullText} wallet credit` : `${_appFmtMoney(g.amount).fullText} شارژ کیف پول`)
         : (isEn ? `${escapeHtml(g.service_name || 'Plan')} subscription` : `اشتراک ${escapeHtml(g.service_name || 'سرویس')}`);
       const rec = g.receiver_username
         ? `<span dir="ltr">@${escapeHtml(g.receiver_username)}</span>`
@@ -6831,12 +6925,12 @@ async function loadGiftsHistory() {
             <span>${_appTr('گیرنده:', 'Recipient:')} <code class="font-sans num-bidi">${rec}</code></span>
             <span dir="ltr" class="font-sans num-bidi">${toEnglishDigits(dateStr)}</span>
           </div>
-          <div class="flex items-center justify-between text-[11px] border-t border-card-border pt-1">
-            ${!isClaimed ? `<button type="button" data-copy-link="${escapeHtml(shareUrl)}" class="btn-copy-gift-link text-[11px] t-pink hover:text-pink-300 font-bold flex items-center gap-1 active:scale-95 transition" title="${_appTr('کپی لینک', 'Copy link')}"><img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" alt="" /> ${_appTr('کپی لینک', 'Copy Link')}</button>` : '<span></span>'}
-            <div class="flex items-center gap-1.5" dir="ltr">
+          <div class="flex items-center justify-between text-[11px] border-t border-card-border pt-1 gap-2" dir="ltr">
+            <div class="flex items-center gap-1.5 min-w-0">
               <span class="font-sans num-bidi t-muted text-[11px] select-all">${escapeHtml(g.code || '')}</span>
-              <button type="button" data-copy-code="${escapeHtml(g.code || '')}" class="btn-copy-gift-code p-1 rounded-md t-accent hover:text-cyan-300 hover:bg-cyan-500/10 active:scale-95 transition" title="${_appTr('کپی کد', 'Copy code')}"><img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" alt="${_appTr('کپی', 'Copy')}" /></button>
+              <button type="button" data-copy-code="${escapeHtml(g.code || '')}" class="btn-copy-gift-code p-1 rounded-md t-accent hover:text-cyan-300 hover:bg-cyan-500/10 active:scale-95 transition shrink-0" title="${_appTr('کپی کد', 'Copy code')}"><img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" alt="${_appTr('کپی', 'Copy')}" /></button>
             </div>
+            ${!isClaimed ? `<button type="button" data-copy-link="${escapeHtml(shareUrl)}" class="btn-copy-gift-link text-[11px] t-pink hover:text-pink-300 font-bold flex items-center gap-1 active:scale-95 transition shrink-0" title="${_appTr('کپی لینک', 'Copy link')}"><img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" alt="" /> ${_appTr('کپی لینک', 'Copy Link')}</button>` : '<span></span>'}
           </div>
         </div>
       `;
@@ -6921,10 +7015,17 @@ function renderInvoiceModalFields(inv, orderId) {
     $('invItemIcon').innerHTML = typeof uiEmojiIcon === 'function' ? uiEmojiIcon(itemIcon, 'w-5 h-5 inline-block') : itemIcon;
   }
   $('invItemSpecs').innerText = `${inv.item?.traffic_text || ''} | ${inv.item?.duration_text || ''}`;
-  $('invItemAmount').innerText = Number(inv.payment?.amount_toman || 0).toLocaleString('en-US');
+  const invAmtRaw = Number(inv.payment?.amount_toman || 0);
+  const invDisp = _appFmtMoney(invAmtRaw);
+  $('invItemAmount').innerText = invDisp.fullText;
 
-  $('invFinalAmountToman').innerText = Number(inv.payment?.amount_toman || 0).toLocaleString('en-US');
-  $('invFinalAmountRial').innerHTML = `(<span class="num-bidi font-sans">${Number((inv.payment?.amount_toman || 0) * 10).toLocaleString('en-US')}</span> ${_appTr('ریال', 'Rial')})`;
+  $('invFinalAmountToman').innerText = invDisp.valueText;
+  if ($('invFinalAmountUnit')) $('invFinalAmountUnit').innerText = invDisp.unit;
+  const rialEl = $('invFinalAmountRial');
+  if (rialEl) {
+    rialEl.classList.toggle('hidden', invDisp.currency !== 'toman');
+    rialEl.innerHTML = `(<span class="num-bidi font-sans">${Number(invAmtRaw * 10).toLocaleString('en-US')}</span> ${_appTr('ریال', 'Rial')})`;
+  }
   $('invTrackingCode').innerText = inv.payment?.tracking_code || `TRX-${orderId}`;
 
   const statusEl = $('invPaymentStatus');
@@ -7241,8 +7342,8 @@ async function generateInvoiceShareCard(invData) {
   ctx.textAlign = oppAlign;
   ctx.fillStyle = '#10b981';
   ctx.font = 'bold 24px sans-serif';
-  const finalPrice = Number(inv.payment?.amount_toman || 0).toLocaleString('en-US');
-  ctx.fillText(`${finalPrice} Toman`, boxOppX, 426);
+  const canvasDisp = _appFmtMoney(inv.payment?.amount_toman || 0);
+  ctx.fillText(canvasDisp.fullText, boxOppX, 426);
 
   // 7. Status & Tracking
   ctx.fillStyle = 'rgba(16, 185, 129, 0.12)';
@@ -7636,6 +7737,9 @@ window.syncAllCurrencyViews = function() {
   if (_hydratingUserUi) return;
   try {
     const data = window.lastUserData;
+    if (typeof window.syncWalletCurrencySelectorUi === 'function') {
+      window.syncWalletCurrencySelectorUi();
+    }
     renderWalletAndShopCurrency(data);
     renderReferralCommissionStat(data);
     renderLoyaltyCurrencySummary(data?.loyalty);
@@ -7643,12 +7747,18 @@ window.syncAllCurrencyViews = function() {
       window.renderWalletTransactions();
     }
     if ($('giftModal') && !$('giftModal').classList.contains('hidden')) {
-      const bal = data?.user?.wallet_balance || 0;
-      const balDisp = _appFmtMoney(bal, { floorStars: true });
-      if ($('giftCurrentBalanceDisplay')) $('giftCurrentBalanceDisplay').innerText = balDisp.valueText;
-      if ($('giftBalanceUnit')) $('giftBalanceUnit').innerText = balDisp.unit;
+      syncGiftModalCurrencyUI();
       if (typeof renderGiftServiceSelectModalList === 'function') renderGiftServiceSelectModalList();
-      if (typeof updateGiftCostDisplay === 'function') updateGiftCostDisplay();
+      if (!_giftSelectedService) populateGiftServices();
+      if ($('giftHistoryView') && !$('giftHistoryView').classList.contains('hidden')) {
+        loadGiftsHistory();
+      }
+    }
+    if (typeof window.syncTransferModalCurrencyUI === 'function' && $('walletTransferModal') && !$('walletTransferModal').classList.contains('hidden')) {
+      window.syncTransferModalCurrencyUI();
+    }
+    if (typeof window.syncTopupModalCurrencyUI === 'function' && $('topupModal') && !$('topupModal').classList.contains('hidden')) {
+      window.syncTopupModalCurrencyUI();
     }
     if ($('loyaltyModal') && !$('loyaltyModal').classList.contains('hidden') && typeof openLoyaltyModal === 'function') {
       openLoyaltyModal();

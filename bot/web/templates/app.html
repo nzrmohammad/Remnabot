@@ -559,9 +559,9 @@
 
           <!-- Collapsible Content (Hidden by default, opens on click) -->
           <div id="sessionsAccordionBody" class="hidden px-4 pb-4 pt-1 space-y-3 text-xs border-t border-card-border">
-            <div class="flex justify-between items-center pt-2">
-              <span class="text-[11px] t-muted" data-i18n="active_devices_hint">دستگاه‌های فعال روی این اکانت (HWID):</span>
-              <button id="killAllBtn" type="button" onclick="window.openKillAllSessionsModal && window.openKillAllSessionsModal()" class="inline-flex items-center gap-1 text-[11px] t-danger hover:text-rose-300 bg-transparent hover:bg-rose-950/30 border border-rose-800/60 px-2.5 py-1 rounded-lg font-medium transition active:scale-95">
+            <div class="flex justify-between items-center pt-2 gap-2">
+              <span class="text-[11px] t-muted min-w-0" data-i18n="active_devices_hint">دستگاه‌های فعال روی این اکانت (HWID):</span>
+              <button id="killAllBtn" type="button" onclick="window.openKillAllSessionsModal && window.openKillAllSessionsModal()" class="inline-flex items-center gap-1 text-[11px] t-danger hover:text-rose-300 bg-transparent hover:bg-rose-950/30 border border-rose-800/60 px-2.5 py-1 rounded-lg font-medium transition active:scale-95 shrink-0 whitespace-nowrap">
                 <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg>
                 <span data-i18n="kill_all_btn">قطع همه</span>
               </button>
@@ -1281,7 +1281,7 @@
             </button>
             <div class="grid grid-cols-2 gap-2">
               <button id="transferWalletBtn" type="button" onclick="window.openWalletTransferModal && window.openWalletTransferModal()" class="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs py-2.5 px-3 rounded-xl transition shadow active:scale-95 flex items-center justify-center gap-1.5">
-                <img src="/static/img/icons/arrow-left.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+                <img src="/static/img/icons/arrow-left.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 ltr:rotate-180" width="16" height="16" alt="" />
                 <span class="whitespace-nowrap" data-i18n="transfer_wallet_btn">انتقال موجودی</span>
               </button>
               <button id="walletSendGiftBtn" type="button" onclick="window.openGiftModal && window.openGiftModal()" class="bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-500 hover:to-rose-500 text-white font-bold text-xs py-2.5 px-3 rounded-xl transition shadow active:scale-95 flex items-center justify-center gap-1.5">
@@ -1318,7 +1318,7 @@
             </button>
             <div class="grid grid-cols-2 gap-2">
               <button type="button" onclick="window.openWalletTransferModal && window.openWalletTransferModal()" class="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs py-2.5 px-3 rounded-xl transition shadow active:scale-95 flex items-center justify-center gap-1.5">
-                <img src="/static/img/icons/arrow-left.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+                <img src="/static/img/icons/arrow-left.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 ltr:rotate-180" width="16" height="16" alt="" />
                 <span data-i18n="transfer_wallet_btn" class="whitespace-nowrap">انتقال موجودی</span>
               </button>
               <button type="button" onclick="window.openGiftModal && window.openGiftModal()" class="bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-500 hover:to-rose-500 text-white font-bold text-xs py-2.5 px-3 rounded-xl transition shadow active:scale-95 flex items-center justify-center gap-1.5">
@@ -2123,6 +2123,15 @@
           <h3 class="text-sm font-bold t-main mt-1" data-i18n="topup_title">افزایش اعتبار و شارژ کیف پول</h3>
         </div>
 
+        <!-- Pre-Payment Active Gateways Verification Notice -->
+        <div id="topupGatewayCheckWarning" class="rounded-2xl p-2.5 border border-amber-500/35 bg-amber-500/10 flex items-start gap-2 text-[11px] leading-relaxed">
+          <img src="/static/img/icons/warning.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 mt-0.5" width="16" height="16" alt="" aria-hidden="true" />
+          <div class="min-w-0 space-y-0.5 text-start">
+            <b class="t-warn block text-[11px] font-extrabold" data-i18n="topup_gateway_warn_title">توجه مهم پیش از پرداخت:</b>
+            <p class="t-main text-[11px] leading-relaxed" data-i18n="topup_gateway_warn_desc">همیشه پیش از انجام هرگونه پرداخت، همین صفحه را بررسی و از فعال بودن درگاه و اطلاعات مقصد مطمئن شوید؛ واریز به درگاه غیرفعال یا اطلاعات قدیمی ممکن است منجر به عدم تأیید تراکنش و ضرر مالی شود.</p>
+          </div>
+        </div>
+
         <!-- Method Tabs -->
         <div id="topupMethodTabs" class="flex items-center card-inset p-1 rounded-2xl gap-1 overflow-x-auto no-scrollbar min-h-0">
           <button id="topupMethodCardBtn" type="button" class="flex-1 min-w-[65px] py-2 px-2.5 rounded-xl font-bold text-xs bg-blue-600 text-white transition flex items-center justify-center gap-1">
@@ -2335,13 +2344,13 @@
                   </button>
                 </div>
               </div>
+            </div>
 
-              <!-- Manual Fallback Toggle -->
-              <div id="manualReceiptToggleWrapper" class="pt-1">
-                <button id="toggleManualReceiptBtn" type="button" onclick="window.toggleManualReceiptUpload()" class="w-full bg-slate-100 dark:bg-slate-800/80 border border-slate-300 dark:border-card-border hover:border-cyan-500/50 t-main font-bold py-2.5 px-3 rounded-xl transition flex items-center justify-center gap-1.5 text-xs shadow-sm active:scale-[0.98]">
-                  <img src="/static/img/icons/chat.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /> <span data-i18n="manual_toggle_btn">ارسال دستی تصویر فیش واریزی (اختیاری)</span> <span class="text-[11px] t-muted">▾</span>
-                </button>
-              </div>
+            <!-- Manual Card Details & Receipt Accordion Toggle (works both as auto fallback and standalone manual mode) -->
+            <div id="manualReceiptToggleWrapper" class="pt-1">
+              <button id="toggleManualReceiptBtn" type="button" onclick="window.toggleManualReceiptUpload()" class="w-full bg-slate-100 dark:bg-slate-800/80 border border-slate-300 dark:border-card-border hover:border-cyan-500/50 t-main font-bold py-2.5 px-3 rounded-xl transition flex items-center justify-center gap-1.5 text-xs shadow-sm active:scale-[0.98]">
+                <img src="/static/img/icons/chat.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /> <span id="manualToggleBtnText" data-i18n="manual_toggle_btn">ارسال دستی تصویر فیش واریزی (اختیاری)</span> <span id="manualReceiptToggleChevron" class="text-[11px] t-muted transition-transform duration-200">▾</span>
+              </button>
             </div>
 
             <!-- 1-Hour Lock Banner (shown when manual card receipt upload is locked by auto card invoice) -->
@@ -2355,8 +2364,8 @@
               </p>
             </div>
 
-            <!-- Clean Manual Card Topup Details Box -->
-            <div id="manualCardTopupSection" class="space-y-2.5">
+            <!-- Clean Manual Card Topup Details Box (Collapsed by default until clicked) -->
+            <div id="manualCardTopupSection" class="hidden space-y-2.5">
               <div class="card-inset rounded-2xl p-3 flex items-center justify-between border border-[var(--card-border)]">
                 <div>
                   <span class="text-[11px] t-muted block" data-i18n="card_holder_label">صاحب حساب:</span>
@@ -3972,45 +3981,43 @@
           <!-- Step 1: Select Gift Type (Balance, Service, or Group Red Packet) -->
           <div class="space-y-1">
             <span class="text-[11px] t-muted block" data-i18n="gift_type_label">نوع هدیه:</span>
-            <div class="grid grid-cols-3 gap-1.5">
-              <button type="button" onclick="window.setGiftType('BALANCE')" id="giftTypeBtn-balance" class="py-2 px-2 rounded-xl bg-pink-600 text-white font-bold text-xs flex items-center justify-center gap-1 transition shadow-sm border border-pink-500/40">
-                <img src="/static/img/icons/finance.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span class="truncate text-[11px]" data-i18n="gift_wallet_type">شارژ کیف پول</span>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" onclick="window.setGiftType('BALANCE')" id="giftTypeBtn-balance" class="py-2 px-2.5 rounded-xl bg-pink-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition shadow-sm border border-pink-500/40">
+                <img src="/static/img/icons/finance.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span class="whitespace-nowrap text-[11px]" data-i18n="gift_wallet_type">شارژ کیف پول</span>
               </button>
-              <button type="button" onclick="window.setGiftType('SERVICE')" id="giftTypeBtn-service" class="py-2 px-2 rounded-xl card-inset border border-card-border t-muted hover:t-main font-medium text-xs flex items-center justify-center gap-1 transition">
-                <img src="/static/img/icons/package.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span class="truncate text-[11px]" data-i18n="gift_plan_type">بسته اشتراک</span>
+              <button type="button" onclick="window.setGiftType('SERVICE')" id="giftTypeBtn-service" class="py-2 px-2.5 rounded-xl card-inset border border-card-border t-muted hover:t-main font-medium text-xs flex items-center justify-center gap-1.5 transition">
+                <img src="/static/img/icons/package.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span class="whitespace-nowrap text-[11px]" data-i18n="gift_plan_type">بسته اشتراک</span>
               </button>
-              <button type="button" onclick="window.setGiftType('RED_PACKET')" id="giftTypeBtn-redpacket" class="py-2 px-2 rounded-xl card-inset border border-card-border t-muted hover:t-main font-medium text-xs flex items-center justify-center gap-1 transition">
-                <img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span class="truncate text-[11px]">پاکت گروهی</span>
+              <button type="button" onclick="window.setGiftType('RED_PACKET')" id="giftTypeBtn-redpacket" class="col-span-2 py-2 px-2.5 rounded-xl card-inset border border-card-border t-muted hover:t-main font-medium text-xs flex items-center justify-center gap-1.5 transition">
+                <img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span class="whitespace-nowrap text-[11px]">پاکت گروهی</span>
               </button>
             </div>
           </div>
 
           <!-- Balance Specific Inputs -->
           <div id="giftBalanceSection" class="space-y-1.5">
-            <span class="text-[11px] t-muted block" data-i18n="gift_bal_amt_lbl">مبلغ هدیه (تومان):</span>
+            <label for="giftBalanceAmount" id="giftBalanceAmountLabel" class="text-[11px] t-muted block" data-i18n="gift_bal_amt_lbl">مبلغ هدیه (تومان):</label>
             <input type="number" id="giftBalanceAmount" min="10000" step="5000" placeholder="مثال: 50,000" class="input-base w-full p-2.5 rounded-xl text-xs outline-none num-bidi font-sans" data-i18n-placeholder="gift_amt_ph" oninput="window.updateGiftCostDisplay()" />
-            <div class="grid grid-cols-4 gap-1 text-[11px] font-sans font-medium">
-              <button type="button" onclick="window.setGiftBalancePreset(20000)" class="py-1 px-1 rounded-lg card-inset border border-card-border text-center hover:border-pink-500 transition num-bidi">20K</button>
-              <button type="button" onclick="window.setGiftBalancePreset(50000)" class="py-1 px-1 rounded-lg card-inset border border-card-border text-center hover:border-pink-500 transition num-bidi">50K</button>
-              <button type="button" onclick="window.setGiftBalancePreset(100000)" class="py-1 px-1 rounded-lg card-inset border border-card-border text-center hover:border-pink-500 transition num-bidi">100K</button>
-              <button type="button" onclick="window.setGiftBalancePreset(200000)" class="py-1 px-1 rounded-lg card-inset border border-card-border text-center hover:border-pink-500 transition num-bidi">200K</button>
+            <div id="giftBalancePresetsGrid" class="grid grid-cols-4 gap-1 text-[11px] font-sans font-medium">
+              <button type="button" data-toman="20000" onclick="window.setGiftBalancePreset(20000)" class="gift-balance-preset-btn py-1 px-1 rounded-lg card-inset border border-card-border text-center hover:border-pink-500 transition num-bidi">20K</button>
+              <button type="button" data-toman="50000" onclick="window.setGiftBalancePreset(50000)" class="gift-balance-preset-btn py-1 px-1 rounded-lg card-inset border border-card-border text-center hover:border-pink-500 transition num-bidi">50K</button>
+              <button type="button" data-toman="100000" onclick="window.setGiftBalancePreset(100000)" class="gift-balance-preset-btn py-1 px-1 rounded-lg card-inset border border-card-border text-center hover:border-pink-500 transition num-bidi">100K</button>
+              <button type="button" data-toman="200000" onclick="window.setGiftBalancePreset(200000)" class="gift-balance-preset-btn py-1 px-1 rounded-lg card-inset border border-card-border text-center hover:border-pink-500 transition num-bidi">200K</button>
             </div>
           </div>
 
           <!-- Service Specific Visual Card (Opens dedicated selection modal) -->
           <div id="giftServiceSection" class="space-y-1.5 hidden">
             <span class="text-[11px] t-muted block" data-i18n="gift_plan_lbl">بسته اشتراک هدیه:</span>
-            <div role="button" tabindex="0" id="giftSelectedServiceCard" onclick="window.openGiftServiceSelectModal && window.openGiftServiceSelectModal()" class="card-inset p-3 rounded-2xl border border-pink-500/30 flex items-center justify-between cursor-pointer hover:border-pink-500 transition" dir="rtl">
-              <span class="text-xs text-pink-500 font-bold px-2.5 py-1 rounded-lg card-inset border border-pink-500/30 shrink-0" data-i18n="select_btn">انتخاب</span>
-              <div class="flex items-center gap-2 min-w-0 flex-1 justify-end text-left pl-1">
-                <div class="min-w-0 text-left">
-                  <div class="flex items-center justify-end gap-1.5">
-                    <b id="giftSelectedServiceTitle" class="text-xs t-main block truncate" data-i18n="gift_select_plan_t">انتخاب بسته اشتراک...</b>
-                    <span id="giftSelectedServiceIcon" class="shrink-0 flex items-center justify-center"><img src="/static/img/icons/package.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" /></span>
-                  </div>
-                  <span id="giftSelectedServiceSpecs" class="text-[11px] t-muted block truncate" data-i18n="gift_select_plan_d">جهت انتخاب بسته دلخواه برای هدیه کلیک فرمایید</span>
+            <div role="button" tabindex="0" id="giftSelectedServiceCard" onclick="window.openGiftServiceSelectModal && window.openGiftServiceSelectModal()" class="card-inset p-3 rounded-2xl border border-pink-500/30 flex items-center justify-between gap-2.5 cursor-pointer hover:border-pink-500 transition">
+              <div class="flex items-center gap-2 min-w-0 flex-1 text-start">
+                <span id="giftSelectedServiceIcon" class="shrink-0 flex items-center justify-center"><img src="/static/img/icons/package.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" /></span>
+                <div class="min-w-0 flex-1">
+                  <b id="giftSelectedServiceTitle" class="text-xs t-main block leading-snug break-words" data-i18n="gift_select_plan_t">انتخاب بسته اشتراک</b>
+                  <span id="giftSelectedServiceSpecs" class="text-[11px] t-muted block leading-snug break-words mt-0.5" data-i18n="gift_select_plan_d">جهت انتخاب بسته دلخواه برای هدیه کلیک فرمایید</span>
                 </div>
               </div>
+              <span class="text-xs text-pink-500 font-bold px-2.5 py-1 rounded-lg card-inset border border-pink-500/30 shrink-0 whitespace-nowrap" data-i18n="select_btn">انتخاب</span>
             </div>
             <input type="hidden" id="giftServiceSelect" value="" />
           </div>
@@ -4018,25 +4025,25 @@
           <!-- Group Red Packet Section -->
           <div id="giftRedPacketSection" class="space-y-2 hidden">
             <div class="space-y-1">
-              <span class="text-[11px] t-muted block" data-i18n="rp_amt_lbl">مبلغ کل پاکت شانس گروهی (تومان):</span>
+              <label for="redPacketAmountInput" id="redPacketAmountLabel" class="text-[11px] t-muted block" data-i18n="rp_amt_lbl">مبلغ کل پاکت شانس گروهی (تومان):</label>
               <input type="number" id="redPacketAmountInput" min="10000" step="5000" placeholder="حداقل 5,000 به ازای هر نفر" data-i18n-placeholder="rp_amt_ph" class="input-base w-full p-2.5 rounded-xl text-xs outline-none num-bidi font-sans" oninput="window.updateGiftCostDisplay()" />
-              <div class="grid grid-cols-4 gap-1 text-[11px] font-sans font-medium">
-                <button type="button" onclick="window.setRedPacketAmountPreset(50000)" class="py-1 rounded-lg card-inset border border-card-border hover:border-amber-500 transition num-bidi">50K</button>
-                <button type="button" onclick="window.setRedPacketAmountPreset(100000)" class="py-1 rounded-lg card-inset border border-card-border hover:border-amber-500 transition num-bidi">100K</button>
-                <button type="button" onclick="window.setRedPacketAmountPreset(200000)" class="py-1 rounded-lg card-inset border border-card-border hover:border-amber-500 transition num-bidi">200K</button>
-                <button type="button" onclick="window.setRedPacketAmountPreset(500000)" class="py-1 rounded-lg card-inset border border-card-border hover:border-amber-500 transition num-bidi">500K</button>
+              <div id="redPacketPresetsGrid" class="grid grid-cols-4 gap-1 text-[11px] font-sans font-medium">
+                <button type="button" data-toman="50000" onclick="window.setRedPacketAmountPreset(50000)" class="rp-amt-preset-btn py-1 rounded-lg card-inset border border-card-border hover:border-amber-500 transition num-bidi">50K</button>
+                <button type="button" data-toman="100000" onclick="window.setRedPacketAmountPreset(100000)" class="rp-amt-preset-btn py-1 rounded-lg card-inset border border-card-border hover:border-amber-500 transition num-bidi">100K</button>
+                <button type="button" data-toman="200000" onclick="window.setRedPacketAmountPreset(200000)" class="rp-amt-preset-btn py-1 rounded-lg card-inset border border-card-border hover:border-amber-500 transition num-bidi">200K</button>
+                <button type="button" data-toman="500000" onclick="window.setRedPacketAmountPreset(500000)" class="rp-amt-preset-btn py-1 rounded-lg card-inset border border-card-border hover:border-amber-500 transition num-bidi">500K</button>
               </div>
             </div>
-            <div class="grid grid-cols-2 gap-2">
-              <div class="space-y-1">
+            <div class="grid grid-cols-2 gap-2 items-end">
+              <div class="space-y-1 flex flex-col justify-between">
                 <label for="redPacketSlotsInput" class="text-[11px] t-muted block" data-i18n="rp_slots_lbl">تعداد نفرات (2 تا 50):</label>
-                <input type="number" id="redPacketSlotsInput" min="2" max="50" value="5" class="input-base w-full p-2 rounded-xl text-xs outline-none num-bidi font-sans" />
+                <input type="number" id="redPacketSlotsInput" min="2" max="50" value="5" class="input-base w-full h-[38px] py-0 px-2.5 rounded-xl text-xs outline-none num-bidi font-sans" />
               </div>
-              <div class="space-y-1">
+              <div class="space-y-1 flex flex-col justify-between">
                 <span class="text-[11px] t-muted block" data-i18n="rp_split_lbl">نحوه تقسیم مبلغ:</span>
                 <div class="grid grid-cols-2 gap-1">
-                  <button type="button" id="rpSplitBtn-random" onclick="window.setRedPacketSplitMode('RANDOM')" class="py-2 px-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs transition shadow-sm" data-i18n="rp_random">تصادفی</button>
-                  <button type="button" id="rpSplitBtn-equal" onclick="window.setRedPacketSplitMode('EQUAL')" class="py-2 px-2 rounded-xl card-inset border border-card-border t-muted hover:t-main font-medium text-xs transition" data-i18n="rp_equal">مساوی</button>
+                  <button type="button" id="rpSplitBtn-random" onclick="window.setRedPacketSplitMode('RANDOM')" class="h-[38px] py-0 px-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs flex items-center justify-center transition shadow-sm" data-i18n="rp_random">تصادفی</button>
+                  <button type="button" id="rpSplitBtn-equal" onclick="window.setRedPacketSplitMode('EQUAL')" class="h-[38px] py-0 px-2 rounded-xl card-inset border border-card-border t-muted hover:t-main font-medium text-xs flex items-center justify-center transition" data-i18n="rp_equal">مساوی</button>
                 </div>
               </div>
             </div>
@@ -4070,7 +4077,7 @@
               <label for="giftMessageInput" class="text-[11px] t-muted block" data-i18n="gift_note_lbl">پیام تبریک یا یادداشت دلخواه:</label>
               <span class="badge-optional" data-i18n="optional_badge">اختیاری</span>
             </div>
-            <input type="text" id="giftMessageInput" maxlength="150" placeholder="مثال: تقدیم با احترام، امیدوارم مفید باشه! 🌹" data-i18n-placeholder="gift_note_ph" class="input-base w-full p-2.5 rounded-xl text-xs outline-none" />
+            <input type="text" id="giftMessageInput" maxlength="150" placeholder="تقدیم با احترام، امیدوارم مفید باشه! 🌹" data-i18n-placeholder="gift_note_ph" class="input-base w-full p-2.5 rounded-xl text-xs outline-none" />
           </div>
 
           <!-- Cost & Balance Summary Box -->
@@ -4212,7 +4219,7 @@
             <div class="flex flex-col items-end text-left">
               <div class="flex items-center gap-1">
                 <span id="invFinalAmountToman" class="text-sm font-black text-emerald-500 font-sans num-bidi">0</span>
-                <span class="text-[11px] t-muted font-sans" data-i18n="currency_unit_toman">تومان</span>
+                <span id="invFinalAmountUnit" class="text-[11px] t-muted font-sans" data-i18n="currency_unit_toman">تومان</span>
               </div>
               <span id="invFinalAmountRial" class="text-[11px] t-muted font-sans mt-0.5 block" dir="rtl">(<span class="num-bidi font-sans">--</span> ریال)</span>
             </div>
@@ -4420,13 +4427,13 @@
           <input type="text" id="transferRecipientInput" placeholder="@username &lrm;یا&lrm; 123456789" dir="ltr" class="input-base w-full p-2.5 rounded-xl text-xs outline-none font-sans text-left" data-i18n-placeholder="recipient_input_ph" />
         </div>
         <div class="space-y-1.5">
-          <label for="transferAmountInput" class="text-[11px] t-muted block" data-i18n="transfer_amt_lbl">مبلغ انتقال (حداقل 5,000 تومان):</label>
+          <label for="transferAmountInput" id="transferAmountLabel" class="text-[11px] t-muted block" data-i18n="transfer_amt_lbl">مبلغ انتقال (حداقل 5,000 تومان):</label>
           <input type="number" id="transferAmountInput" min="5000" max="50000000" step="5000" placeholder="50000" dir="ltr" class="input-base w-full p-2.5 rounded-xl text-xs outline-none font-sans ltr-input text-left" />
-          <div class="grid grid-cols-4 gap-1 text-[11px] font-sans font-medium">
-            <button type="button" onclick="window.setTransferAmountPreset(20000)" class="py-1 rounded-lg card-inset border border-card-border hover:border-emerald-500 transition num-bidi">20K</button>
-            <button type="button" onclick="window.setTransferAmountPreset(50000)" class="py-1 rounded-lg card-inset border border-card-border hover:border-emerald-500 transition num-bidi">50K</button>
-            <button type="button" onclick="window.setTransferAmountPreset(100000)" class="py-1 rounded-lg card-inset border border-card-border hover:border-emerald-500 transition num-bidi">100K</button>
-            <button type="button" onclick="window.setTransferAmountPreset(200000)" class="py-1 rounded-lg card-inset border border-card-border hover:border-emerald-500 transition num-bidi">200K</button>
+          <div id="transferPresetsGrid" class="grid grid-cols-4 gap-1 text-[11px] font-sans font-medium">
+            <button type="button" data-toman="20000" onclick="window.setTransferAmountPreset(20000)" class="transfer-preset-btn py-1 rounded-lg card-inset border border-card-border hover:border-emerald-500 transition num-bidi">20K</button>
+            <button type="button" data-toman="50000" onclick="window.setTransferAmountPreset(50000)" class="transfer-preset-btn py-1 rounded-lg card-inset border border-card-border hover:border-emerald-500 transition num-bidi">50K</button>
+            <button type="button" data-toman="100000" onclick="window.setTransferAmountPreset(100000)" class="transfer-preset-btn py-1 rounded-lg card-inset border border-card-border hover:border-emerald-500 transition num-bidi">100K</button>
+            <button type="button" data-toman="200000" onclick="window.setTransferAmountPreset(200000)" class="transfer-preset-btn py-1 rounded-lg card-inset border border-card-border hover:border-emerald-500 transition num-bidi">200K</button>
           </div>
         </div>
         <div class="space-y-1">
@@ -4440,7 +4447,7 @@
           </div>
         </div>
         <button id="submitWalletTransferBtn" type="button" onclick="window.submitWalletTransfer && window.submitWalletTransfer()" class="btn btn-primary w-full py-2.5 rounded-xl text-xs font-bold shadow flex items-center justify-center gap-2">
-          <img src="/static/img/icons/arrow-left.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+          <img src="/static/img/icons/arrow-left.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 ltr:rotate-180" width="14" height="14" alt="" />
           <span data-i18n="transfer_submit_btn">تایید و انتقال آنی</span>
         </button>
       </div>

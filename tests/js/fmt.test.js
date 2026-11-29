@@ -18,6 +18,9 @@ const {
   nativeConfirm,
   formatDisplayMoneyParts,
   getEffectiveDisplayCurrency,
+  convertTomanToDisplayNumber,
+  convertDisplayNumberToToman,
+  buildCurrencyInputConfig,
   setupAccordion,
   syncAccordionChevrons,
 } = require('../../bot/web/static/js/utils.js');
@@ -578,6 +581,54 @@ test('user.bundle.min.js boots cleanly without recursion and keeps tabs, accordi
   assert.strictEqual(getEl('shopWalletBalanceUnit').innerText, 'TON');
   assert.strictEqual(getEl('profileReferralCommissionTotal').innerText, '0.05');
   assert.strictEqual(getEl('profileReferralCommissionUnit').innerText, 'TON');
+});
+
+test('Currency input converters round-trip TON <-> Toman accurately and applyAppLocale resets manual Toman on fa -> en', () => {
+  const store = {
+    remna_user_lang: 'fa',
+    user_wallet_currency: 'toman',
+    user_wallet_currency_manual: '1',
+  };
+  global.localStorage = {
+    getItem: (k) => (k in store ? store[k] : null),
+    setItem: (k, v) => { store[k] = String(v); },
+    removeItem: (k) => { delete store[k]; },
+  };
+  global.window = {
+    isAppEn: () => store.remna_user_lang === 'en',
+    getAppLanguage: () => store.remna_user_lang || 'fa',
+    storeSettings: { ton_rate_toman: 500000, stars_rate_toman: 1500 },
+  };
+  global.document = {
+    documentElement: { lang: 'fa', dir: 'rtl' },
+    getElementById: () => null,
+    querySelector: () => null,
+    querySelectorAll: () => [],
+  };
+  try {
+    // Switching language from 'fa' to 'en' clears manual Toman override and moves to 'ton'
+    applyAppLocale('en');
+    assert.strictEqual(store.user_wallet_currency, 'ton');
+    assert.strictEqual(store.user_wallet_currency_manual, undefined);
+    assert.strictEqual(getEffectiveDisplayCurrency(), 'ton');
+
+    // Converting presets & user entries
+    assert.strictEqual(convertTomanToDisplayNumber(100000), 0.2);
+    assert.strictEqual(convertDisplayNumberToToman('0.2'), 100000);
+    const cfg = buildCurrencyInputConfig([20000, 50000, 100000, 200000], 10000);
+    assert.strictEqual(cfg.unit, 'TON');
+    assert.strictEqual(cfg.presets[1].label, '0.1 TON');
+    assert.strictEqual(cfg.stepAttr, 'any');
+
+    // Switching back to Persian restores 'toman'
+    applyAppLocale('fa');
+    assert.strictEqual(store.user_wallet_currency, 'toman');
+    assert.strictEqual(getEffectiveDisplayCurrency(), 'toman');
+  } finally {
+    delete global.window;
+    delete global.document;
+    delete global.localStorage;
+  }
 });
 
 (async () => {

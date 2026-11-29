@@ -125,7 +125,7 @@
     // Reports & Analytics Tab
     active_sessions_title: 'Active Sessions',
     devices_zero_badge: '0 devices',
-    active_devices_hint: 'Active devices linked to this account (HWID):',
+    active_devices_hint: 'Connected devices (HWID):',
     kill_all_btn: 'Disconnect All',
     loading_devices: 'Loading connected devices...',
     speedtest_banner_title: 'Internet Speed Test',
@@ -282,8 +282,8 @@
     prof_loyalty_sub: 'VIP Club & Loyalty Discounts',
     no_discount: 'No Discount',
     prof_loyalty_next: 'Next tier (Silver):',
-    prof_loyalty_spent: 'Total Spent: 0 Toman',
-    prof_loyalty_target: 'Next Target: 1,000,000 Toman',
+    prof_loyalty_spent: 'Total Spent: 0',
+    prof_loyalty_target: 'Next Target: 2 TON',
     prof_loyalty_hint: 'Upgrade your VIP tier by purchasing plans and unlock permanent discounts across the shop.',
     prof_loyalty_cta: 'View All 7 Tiers & Perks',
     prof_ref_title: 'Invite Friends & Earn Rewards',
@@ -369,8 +369,10 @@
     topup_tab_trx: 'TRON',
     topup_tab_pol: 'Polygon',
     topup_tab_stars: 'Stars',
-    topup_amt_label: 'Top-Up Amount (Toman):',
-    topup_amt_placeholder: 'Enter custom amount (Toman)',
+    topup_amt_label: 'Top-Up Amount:',
+    topup_amt_placeholder: 'Enter custom amount',
+    topup_gateway_warn_title: 'Check Active Gateways Before Paying',
+    topup_gateway_warn_desc: 'Always check here which payment gateways are currently active or disabled before sending money. Paying via a disabled gateway or outdated destination details may result in uncredited funds or financial loss.',
     topup_none_title: 'No Payment Methods Enabled',
     topup_none_desc: 'Wallet top-up is temporarily unavailable. Please check back later or contact support.',
     topup_phone_title: 'Phone Verification Required',
@@ -621,14 +623,14 @@
     gift_wallet_type: 'Wallet Top-up',
     gift_plan_type: 'Subscription',
     red_packet_tab: 'Red Packet',
-    gift_bal_amt_lbl: 'Gift Amount (Toman):',
-    gift_amt_ph: 'e.g. 50,000',
+    gift_bal_amt_lbl: 'Gift Amount:',
+    gift_amt_ph: 'Enter gift amount',
     gift_plan_lbl: 'Gift Plan:',
     select_btn: 'Select',
-    gift_select_plan_t: 'Select Subscription Plan...',
+    gift_select_plan_t: 'Select Subscription Plan',
     gift_select_plan_d: 'Tap here to choose a plan to gift',
-    rp_amt_lbl: 'Total Red Packet Pool (Toman):',
-    rp_amt_ph: 'Min 5,000 per person',
+    rp_amt_lbl: 'Total Red Packet Pool:',
+    rp_amt_ph: 'Enter total pool amount',
     rp_slots_lbl: 'Recipients (2 to 50):',
     rp_split_lbl: 'Split Mode:',
     rp_random: 'Random',
@@ -640,7 +642,7 @@
     recipient_input_ph: '@username or 123456789',
     gift_direct_hint: 'The bot immediately delivers the gift and greeting message to your friend.',
     gift_note_lbl: 'Greeting Message:',
-    gift_note_ph: 'e.g. Hope this helps you stay connected! 🌹',
+    gift_note_ph: 'Write a kind note for your friend... 🌹',
     gift_cost_lbl: 'Wallet Deduction:',
     your_balance_lbl: 'Your Wallet Balance:',
     gift_submit_btn: 'Create & Send Gift',
@@ -659,7 +661,7 @@
     inv_seller_lbl: '🏢 Provider:',
     inv_buyer_lbl: '👤 Buyer:',
     inv_col_desc: 'Service Description',
-    inv_col_amt: 'Amount (Toman)',
+    inv_col_amt: 'Amount',
     inv_total_lbl: 'Total Paid:',
     inv_status_lbl: 'Transaction Status:',
     inv_paid_badge: 'Paid',
@@ -674,7 +676,7 @@
     loyalty_spent_lbl: 'Total Verified Purchases:',
     loyalty_disc_lbl: 'Your Active Discount:',
     loyalty_all_tiers: '7 Loyalty Club Tiers:',
-    loyalty_from_zero: 'From 0 Toman',
+    loyalty_from_zero: 'From 0 TON',
     loyalty_tier_silver: 'Silver',
     loyalty_tier_gold: 'Gold',
     loyalty_tier_platinum: 'Platinum',
@@ -685,8 +687,8 @@
     discount_word: 'discount',
     loyalty_priority_support: '+ Priority Support',
     transfer_modal_title: 'Direct Money Transfer',
-    transfer_modal_subtitle: 'Instant zero-fee P2P Toman transfer',
-    transfer_amt_lbl: 'Transfer Amount (Min 5,000 Toman):',
+    transfer_modal_subtitle: 'Instant zero-fee P2P wallet transfer',
+    transfer_amt_lbl: 'Transfer Amount:',
     transfer_note_lbl: 'Note (Optional):',
     transfer_note_ph: 'Subscription share or friendly transfer...',
     transfer_curr_bal_lbl: 'Current Balance:',
@@ -864,7 +866,6 @@
     ['#weeklyQuestsModalSubtitle', 'weekly_quests_subtitle'],
     ['#walletTransferModalTitle', 'transfer_modal_title'],
     ['#walletTransferModalSubtitle', 'transfer_modal_subtitle'],
-    ['#transferCurrentBalance + span', 'currency_unit_toman'],
     ['#storyThemePickerLabel', 'story_theme_title'],
     ['#giftTypeBtn-redpacket span:last-child', 'red_packet_tab'],
   ];
@@ -960,10 +961,21 @@
   }
 
   function applyAppLocale(lang) {
+    const rawBase = typeof lang === 'string' ? lang.trim().toLowerCase().replace(/_/g, '-').split('-')[0] : '';
     const norm = normalizeAppLang(lang);
-    const isEn = norm === 'en';
+    const isNonFaRaw = Boolean(rawBase && rawBase !== 'fa');
+    const isEn = norm === 'en' || isNonFaRaw;
+    let prevStoredLang = null;
+    try { prevStoredLang = localStorage.getItem(STORAGE_KEY); } catch (e) {}
+    const prevLang = (typeof window !== 'undefined' && window.__remnaAppLang) || prevStoredLang;
     if (typeof window !== 'undefined') window.__remnaAppLang = norm;
     try { localStorage.setItem(STORAGE_KEY, norm); } catch (e) {}
+    if (prevLang && prevLang !== norm) {
+      try {
+        localStorage.setItem('user_wallet_currency', isEn ? 'ton' : 'toman');
+        localStorage.removeItem('user_wallet_currency_manual');
+      } catch (e) {}
+    }
 
     if (typeof document === 'undefined') return norm;
     document.documentElement.lang = norm;
@@ -1006,6 +1018,10 @@
     }
     const chatInputEl = document.getElementById('chatInput');
     if (chatInputEl) chatInputEl.dir = isEn ? 'ltr' : 'rtl';
+    ['giftMessageInput', 'transferNoteInput'].forEach((id) => {
+      const inp = document.getElementById(id);
+      if (inp) inp.dir = isEn ? 'ltr' : 'rtl';
+    });
     const couponInputEl = document.getElementById('couponInput');
     if (couponInputEl) couponInputEl.dir = isEn ? 'ltr' : 'auto';
     const transferCurBalEl = document.getElementById('transferCurrentBalance');

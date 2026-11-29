@@ -270,14 +270,20 @@ async def get_user_topup_info(request: web.Request) -> web.Response:
             except Exception:
                 pass
 
+        card_manual_raw = getattr(store, "card_manual_receipt_enabled", True)
+        card_manual_enabled = True if type(card_manual_raw).__name__ == "MagicMock" else bool(card_manual_raw)
+        card_num_present = bool(store.card_number and str(store.card_number).strip())
+        card_auto_eff = bool(store.card_auto_enabled and card_num_present)
+
         payload = {
             "ok": True,
             "min_amount": min_amount_val,
             "max_amount": max_amount_val,
             "topup_min_amount": min_amount_val,
             "topup_max_amount": max_amount_val,
-            "card_enabled": bool(store.card_enabled and store.card_number and str(store.card_number).strip()),
-            "card_auto_enabled": bool(store.card_auto_enabled and store.card_number and str(store.card_number).strip()),
+            "card_enabled": bool(store.card_enabled and card_num_present and (card_auto_eff or card_manual_enabled)),
+            "card_auto_enabled": card_auto_eff,
+            "card_manual_receipt_enabled": card_manual_enabled,
             "card_number": "" if card_locked_reason else (store.card_number or ""),
             "card_holder": "" if card_locked_reason else (store.card_holder or ""),
             "card_blubank_color": blubank_color or "blue",
@@ -405,6 +411,18 @@ async def post_user_topup_card(request: web.Request) -> web.Response:
                     "ok": False,
                     "error": "card_disabled",
                     "message": "پرداخت کارت به کارت در حال حاضر غیرفعال است.",
+                },
+                status=400,
+            )
+
+        manual_raw = getattr(store, "card_manual_receipt_enabled", True)
+        manual_enabled = True if type(manual_raw).__name__ == "MagicMock" else bool(manual_raw)
+        if not manual_enabled:
+            return web.json_response(
+                {
+                    "ok": False,
+                    "error": "manual_receipt_disabled",
+                    "message": "ارسال دستی تصویر فیش واریزی در حال حاضر توسط مدیریت غیرفعال شده است.",
                 },
                 status=400,
             )

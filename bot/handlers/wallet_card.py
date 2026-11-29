@@ -47,6 +47,23 @@ async def topup_receipt(
         await delete_message_silently(bot, message.chat.id, message.message_id)
         return
 
+    store = await get_store_settings(session)
+    if not getattr(store, "card_manual_receipt_enabled", True):
+        await delete_message_silently(bot, message.chat.id, message.message_id)
+        await state.clear()
+        back = InlineKeyboardBuilder()
+        back.button(text=t(lang, "btn_back"), callback_data="menu:wallet")
+        await render_menu(
+            bot,
+            user,
+            user_repo,
+            "❌ ارسال دستی تصویر فیش واریزی در حال حاضر توسط مدیریت غیرفعال شده است."
+            if lang == "fa"
+            else "❌ Manual receipt upload is currently disabled.",
+            back.as_markup(),
+        )
+        return
+
     from bot.db.repositories.card_auto_repo import (
         CardAutoRepository,
         format_manual_card_block_message,

@@ -544,6 +544,20 @@ input.num-bidi:placeholder-shown {
   text-align: right;
 }
 
+html[dir="ltr"] input:not([dir="rtl"]),
+html[dir="ltr"] textarea:not([dir="rtl"]) {
+  direction: ltr;
+  text-align: left;
+}
+
+html[dir="ltr"] input:not([dir="rtl"])::placeholder,
+html[dir="ltr"] textarea:not([dir="rtl"])::placeholder,
+html[dir="ltr"] input.num-bidi:not([dir="rtl"])::placeholder,
+html[dir="ltr"] input.num-bidi:not([dir="rtl"]):placeholder-shown {
+  direction: ltr;
+  text-align: left;
+}
+
 /* Page Scrollbar on the Right in RTL Layout */
 html[dir="rtl"] #contentArea,
 html[dir="rtl"] #adminContentArea {

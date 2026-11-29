@@ -1913,6 +1913,9 @@ openUserChat(telegram_id, name, tag, topup_id) {
       const cardAutoSwitch = $('settingCardAutoSwitch');
       if (cardAutoSwitch) cardAutoSwitch.checked = !!s.card_auto_enabled;
 
+      const cardManualSwitch = $('settingCardManualReceiptSwitch');
+      if (cardManualSwitch) cardManualSwitch.checked = s.card_manual_receipt_enabled !== false;
+
       const smsSecretInput = $('settingSmsWebhookSecret');
       if (smsSecretInput) {
         smsSecretInput.value = s.sms_webhook_secret || '';
@@ -2270,6 +2273,12 @@ openUserChat(telegram_id, name, tag, topup_id) {
   $('settingStarsSwitch')?.addEventListener('change', (e) => {
     updateSettingToggle('stars_enabled', e.target.checked);
   });
+  $('settingCardAutoSwitch')?.addEventListener('change', (e) => {
+    updateSettingToggle('card_auto_enabled', e.target.checked);
+  });
+  $('settingCardManualReceiptSwitch')?.addEventListener('change', (e) => {
+    updateSettingToggle('card_manual_receipt_enabled', e.target.checked);
+  });
   $('settingCardRequirePhoneSwitch')?.addEventListener('change', (e) => {
     updateSettingToggle('card_require_phone_verification', e.target.checked);
   });
@@ -2309,6 +2318,7 @@ openUserChat(telegram_id, name, tag, topup_id) {
       access_mode: accessModeVal,
       card_enabled: $('settingCardSwitch')?.checked ?? true,
       card_auto_enabled: $('settingCardAutoSwitch')?.checked ?? false,
+      card_manual_receipt_enabled: $('settingCardManualReceiptSwitch')?.checked ?? true,
       sms_webhook_secret: $('settingSmsWebhookSecret')?.value?.trim() || '',
       sms_forwarder_app: $('settingSmsForwarderApp')?.value || 'forapp',
       card_require_phone_verification: $('settingCardRequirePhoneSwitch')?.checked ?? true,

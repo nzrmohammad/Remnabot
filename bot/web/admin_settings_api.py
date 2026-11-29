@@ -35,6 +35,7 @@ async def get_admin_settings(request: web.Request) -> web.Response:
             "maintenance": is_maintenance,
             "card_enabled": store_settings.card_enabled,
             "card_auto_enabled": store_settings.card_auto_enabled,
+            "card_manual_receipt_enabled": store_settings.card_manual_receipt_enabled,
             "sms_webhook_secret": store_settings.sms_webhook_secret,
             "sms_forwarder_app": store_settings.sms_forwarder_app,
             "crypto_enabled": store_settings.crypto_enabled,
@@ -144,7 +145,7 @@ async def post_admin_settings(request: web.Request) -> web.Response:
 
         # Boolean flags
         bool_keys = (
-            "card_enabled", "card_auto_enabled", "crypto_enabled", "trial_enabled",
+            "card_enabled", "card_auto_enabled", "card_manual_receipt_enabled", "crypto_enabled", "trial_enabled",
             "referral_enabled", "referral_renew_commission_enabled", "support_direct_enabled", "maintenance",
             "stars_enabled", "trx_enabled", "pol_enabled",
             "card_require_phone_verification", "card_phone_iran_only", "birthday_reward_enabled",

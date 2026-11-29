@@ -1108,6 +1108,66 @@ function formatDisplayMoney(tomanAmount, opts = {}) {
   return formatDisplayMoneyParts(tomanAmount, opts).fullText;
 }
 
+function convertTomanToDisplayNumber(tomanAmount, opts = {}) {
+  const meta = getDisplayCurrencyMeta(opts.currency);
+  const raw = Number(tomanAmount || 0);
+  if (!isFinite(raw) || raw <= 0) return 0;
+  if (meta.id === 'toman') return Math.round(raw);
+  if (meta.id === 'stars') {
+    const rate = meta.rate > 0 ? meta.rate : 1500;
+    return opts.floorStars ? Math.floor(raw / rate) : Math.max(1, Math.round(raw / rate));
+  }
+  const rate = meta.rate > 0 ? meta.rate : 1;
+  const converted = raw / rate;
+  const dec = converted > 0 && converted < 0.01 ? Math.max(meta.decimals, 4) : meta.decimals;
+  const factor = Math.pow(10, dec);
+  return opts.roundUp
+    ? Math.ceil((converted - 1e-12) * factor) / factor
+    : Number(converted.toFixed(dec));
+}
+
+function convertDisplayNumberToToman(displayValue, opts = {}) {
+  const meta = getDisplayCurrencyMeta(opts.currency);
+  const val = Number(toEnglishDigits(String(displayValue ?? '')).replaceAll(',', '').trim());
+  if (!isFinite(val) || val <= 0) return 0;
+  if (meta.id === 'toman') return Math.round(val);
+  const rate = meta.rate > 0 ? meta.rate : 1;
+  return Math.round(val * rate);
+}
+
+function buildCurrencyInputConfig(baseTomanPresets = [], minToman = 0, opts = {}) {
+  const meta = getDisplayCurrencyMeta(opts.currency);
+  const isToman = meta.id === 'toman';
+  const minDisp = convertTomanToDisplayNumber(minToman, { currency: meta.id, roundUp: true });
+  const presets = (Array.isArray(baseTomanPresets) ? baseTomanPresets : []).map((tAmt) => {
+    if (isToman) {
+      const label = tAmt >= 1000000
+        ? `${Number((tAmt / 1000000).toFixed(2))}M`
+        : `${Math.round(tAmt / 1000)}K`;
+      return { toman: tAmt, value: tAmt, label };
+    }
+    const dispVal = convertTomanToDisplayNumber(tAmt, { currency: meta.id, roundUp: tAmt === minToman });
+    const dispStr = dispVal.toLocaleString('en-US', {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: Math.max(meta.decimals, 4),
+    });
+    return {
+      toman: tAmt,
+      value: dispVal,
+      label: meta.id === 'stars' ? `${dispStr} ⭐️` : `${dispStr} ${meta.unit}`,
+    };
+  });
+  return {
+    currency: meta.id,
+    meta,
+    isToman,
+    unit: meta.unit,
+    minDisp,
+    stepAttr: isToman ? String(opts.tomanStep || 5000) : (meta.id === 'stars' ? '1' : 'any'),
+    presets,
+  };
+}
+
 // DRY Accordion setup helper (supports dynamic RTL/LTR chevron direction)
 const _ACCORDION_REGISTRY = [];
 
@@ -2365,6 +2425,9 @@ if (typeof window !== 'undefined') {
   window.getDisplayCurrencyMeta = getDisplayCurrencyMeta;
   window.formatDisplayMoneyParts = formatDisplayMoneyParts;
   window.formatDisplayMoney = formatDisplayMoney;
+  window.convertTomanToDisplayNumber = convertTomanToDisplayNumber;
+  window.convertDisplayNumberToToman = convertDisplayNumberToToman;
+  window.buildCurrencyInputConfig = buildCurrencyInputConfig;
   window.syncAccordionChevrons = syncAccordionChevrons;
   window.openQuickDiagnosticModal = openQuickDiagnosticModal;
   window.closeQuickDiagnosticModal = closeQuickDiagnosticModal;
@@ -2384,6 +2447,9 @@ if (typeof module !== 'undefined' && module.exports) {
     getDisplayCurrencyMeta,
     formatDisplayMoneyParts,
     formatDisplayMoney,
+    convertTomanToDisplayNumber,
+    convertDisplayNumberToToman,
+    buildCurrencyInputConfig,
     syncAccordionChevrons,
     setupAccordion,
     openQuickDiagnosticModal,

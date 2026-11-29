@@ -152,12 +152,11 @@ window.cycleWalletCurrency = function() {
   window.setWalletCurrency(currencies[nextIdx]);
 };
 
-window.setWalletCurrency = function(curr) {
+window.syncWalletCurrencySelectorUi = function() {
   const valid = ['toman', 'ton', 'usdt', 'trx', 'pol', 'stars'];
-  const target = valid.includes(curr) ? curr : window.getDefaultWalletCurrency();
-  localStorage.setItem('user_wallet_currency', target);
+  const rawCurr = window.getEffectiveWalletCurrency();
+  const target = valid.includes(rawCurr) ? rawCurr : window.getDefaultWalletCurrency();
 
-  // Sync settings display elements
   const inputEl = document.getElementById('userCurrencyInput');
   const dispEl = document.getElementById('userCurrencyDisplay');
   const subEl = document.getElementById('userCurrencySubtext');
@@ -167,7 +166,18 @@ window.setWalletCurrency = function(curr) {
   const matchedName = matched ? (_wIsEn() ? matched.nameEn : matched.name) : '';
   if (dispEl && matched) dispEl.innerText = matchedName.split('—')[0].split('(')[0].trim();
   if (subEl && matched) subEl.innerText = _wIsEn() ? `Primary currency: ${matchedName}` : `واحد اصلی: ${matchedName}`;
+  return target;
+};
 
+window.setWalletCurrency = function(curr, opts = {}) {
+  const valid = ['toman', 'ton', 'usdt', 'trx', 'pol', 'stars'];
+  const target = valid.includes(curr) ? curr : window.getDefaultWalletCurrency();
+  localStorage.setItem('user_wallet_currency', target);
+  if (opts.manual === false) {
+    localStorage.removeItem('user_wallet_currency_manual');
+  }
+
+  window.syncWalletCurrencySelectorUi();
   window.renderUserWalletCard();
   if (typeof window.syncAllCurrencyViews === 'function') {
     window.syncAllCurrencyViews();
@@ -328,20 +338,20 @@ window.renderUserWalletCard = function(userData) {
 
   const moneyUnit = _wTr('تومان', 'Toman');
 
+  const currentCurrency = window.getEffectiveWalletCurrency();
+  const fmtParts = typeof window.formatDisplayMoneyParts === 'function'
+    ? window.formatDisplayMoneyParts(rawBal, { currency: currentCurrency, floorStars: true, useShortUnit: false })
+    : { currency: 'toman', valueText: rawBal.toLocaleString('en-US'), unit: moneyUnit, shortUnit: moneyUnit, fullText: `${rawBal.toLocaleString('en-US')} ${moneyUnit}` };
+
   // Sync legacy hidden element
   const walletTabBal = document.getElementById('walletTabBalance');
   if (walletTabBal) {
-    walletTabBal.innerText = `${rawBal.toLocaleString('en-US')} ${moneyUnit}`;
+    walletTabBal.innerText = fmtParts.fullText;
   }
 
   const balEl = document.getElementById('userWalletCardBalance');
   const classicBal = document.getElementById('classicWalletBalance');
   const classicCurrDisp = document.getElementById('classicWalletCurrencyDisplay');
-
-  const currentCurrency = window.getEffectiveWalletCurrency();
-  const fmtParts = typeof window.formatDisplayMoneyParts === 'function'
-    ? window.formatDisplayMoneyParts(rawBal, { currency: currentCurrency, floorStars: true, useShortUnit: false })
-    : { currency: 'toman', valueText: rawBal.toLocaleString('en-US'), unit: moneyUnit, shortUnit: moneyUnit, fullText: `${rawBal.toLocaleString('en-US')} ${moneyUnit}` };
 
   const formattedBalStr = fmtParts.fullText;
   const currencyShortName = fmtParts.shortUnit;
@@ -765,9 +775,62 @@ function getTopupLimits() {
 }
 window.getTopupLimits = getTopupLimits;
 
+function getTopupAmountToman() {
+  const inputEl = document.getElementById('topupAmountInput');
+  if (!inputEl || !inputEl.value) return 0;
+  return typeof window.convertDisplayNumberToToman === 'function'
+    ? window.convertDisplayNumberToToman(inputEl.value)
+    : (parseInt(inputEl.value || '0', 10) || 0);
+}
+
+window.syncTopupModalCurrencyUI = function() {
+  const { minAmt } = getTopupLimits();
+  const cfg = typeof window.buildCurrencyInputConfig === 'function'
+    ? window.buildCurrencyInputConfig([100000, 200000, 500000, 1000000], minAmt, { tomanStep: 10000 })
+    : { currency: 'toman', isToman: true, unit: _wTr('تومان', 'Toman'), minDisp: minAmt, stepAttr: '10000', presets: [] };
+  const amtLbl = document.querySelector('#topupAmountSection [data-i18n="topup_amt_label"]');
+  if (amtLbl) {
+    amtLbl.innerText = _wTr(`مبلغ شارژ مورد نظر (${cfg.unit}):`, `Top-Up Amount (${cfg.unit}):`);
+  }
+  const inputEl = document.getElementById('topupAmountInput');
+  if (inputEl) {
+    const prevCurr = inputEl.dataset.curCurrency;
+    if (prevCurr && prevCurr !== cfg.currency && inputEl.value && typeof window.convertDisplayNumberToToman === 'function') {
+      const prevToman = window.convertDisplayNumberToToman(inputEl.value, { currency: prevCurr });
+      if (prevToman > 0) {
+        const nextVal = window.convertTomanToDisplayNumber(prevToman, { currency: cfg.currency });
+        inputEl.value = nextVal > 0 ? String(nextVal) : '';
+      }
+    }
+    inputEl.dataset.curCurrency = cfg.currency;
+    inputEl.min = String(cfg.minDisp);
+    inputEl.step = cfg.stepAttr;
+    inputEl.placeholder = cfg.isToman
+      ? _wTr('مبلغ دلخواه را وارد کنید (تومان)', 'Enter custom amount (Toman)')
+      : _wTr(`مبلغ دلخواه (${cfg.unit})`, `Enter custom amount (${cfg.unit})`);
+  }
+  document.querySelectorAll('.topup-preset-btn').forEach((btn) => {
+    const tomanVal = parseInt(btn.getAttribute('data-amt') || '0', 10);
+    if (!tomanVal) return;
+    if (cfg.isToman) {
+      btn.innerHTML = `<span class="font-sans">${tomanVal.toLocaleString('en-US')}</span> <span class="t-muted">${cfg.unit}</span>`;
+    } else if (typeof window.formatDisplayMoneyParts === 'function') {
+      const parts = window.formatDisplayMoneyParts(tomanVal, { currency: cfg.currency });
+      btn.innerHTML = `<span class="font-sans">${parts.valueText}</span> <span class="t-muted">${parts.unit}</span>`;
+    }
+  });
+  syncManualReceiptVisibility();
+  updateTopupDisplays(getTopupAmountToman());
+};
+
 function validateTopupAmount(amt) {
   const { minAmt, maxAmt } = getTopupLimits();
-  const moneyUnit = _wTr('تومان', 'Toman');
+  const minDispStr = typeof window.formatDisplayMoney === 'function'
+    ? window.formatDisplayMoney(minAmt)
+    : `${minAmt.toLocaleString('en-US')} ${_wTr('تومان', 'Toman')}`;
+  const maxDispStr = typeof window.formatDisplayMoney === 'function'
+    ? window.formatDisplayMoney(maxAmt)
+    : `${maxAmt.toLocaleString('en-US')} ${_wTr('تومان', 'Toman')}`;
   if (!amt || isNaN(amt) || amt <= 0) {
     if (window.showToast) {
       window.showToast(_wTr('لطفاً ابتدا مبلغ شارژ مورد نظر خود را وارد یا انتخاب نمایید.', 'Please enter or select a top-up amount first.'), 'warning');
@@ -777,7 +840,7 @@ function validateTopupAmount(amt) {
   if (amt < minAmt) {
     if (window.showToast) {
       window.showToast(
-        _wIsEn() ? `Minimum top-up amount is ${minAmt.toLocaleString('en-US')} ${moneyUnit}.` : `حداقل مبلغ شارژ ${minAmt.toLocaleString('en-US')} تومان است.`,
+        _wIsEn() ? `Minimum top-up amount is ${minDispStr}.` : `حداقل مبلغ شارژ ${minDispStr} است.`,
         'warning'
       );
     }
@@ -786,7 +849,7 @@ function validateTopupAmount(amt) {
   if (maxAmt > 0 && amt > maxAmt) {
     if (window.showToast) {
       window.showToast(
-        _wIsEn() ? `Maximum top-up amount is ${maxAmt.toLocaleString('en-US')} ${moneyUnit}.` : `حداکثر مبلغ شارژ ${maxAmt.toLocaleString('en-US')} تومان است.`,
+        _wIsEn() ? `Maximum top-up amount is ${maxDispStr}.` : `حداکثر مبلغ شارژ ${maxDispStr} است.`,
         'warning'
       );
     }
@@ -797,11 +860,11 @@ function validateTopupAmount(amt) {
 window.validateTopupAmount = validateTopupAmount;
 
 function updateTopupDisplays(amt) {
-  const moneyUnit = _wTr('تومان', 'Toman');
+  const cardUnit = _wTr('تومان', 'IRT');
   const cardAmountDisplay = document.getElementById('topupCardAmountDisplay');
   if (cardAmountDisplay) {
     const formattedAmt = Number(amt || 0).toLocaleString('en-US');
-    cardAmountDisplay.innerHTML = `<span class="font-sans font-bold">${formattedAmt}</span> <span class="text-xs font-medium">${moneyUnit}</span>`;
+    cardAmountDisplay.innerHTML = `<span class="font-sans font-bold">${formattedAmt}</span> <span class="text-xs font-medium">${cardUnit}</span>`;
   }
   if (window.storeSettings?.ton_rate_toman && window.storeSettings.ton_rate_toman > 0) {
     const tonAmt = ((amt || 0) / window.storeSettings.ton_rate_toman).toFixed(4);
@@ -824,7 +887,10 @@ function updateTopupDisplays(amt) {
   if (starsReqEl) starsReqEl.innerText = `${starsCount} ⭐️`;
   const starsRateEl = document.getElementById('starsRateDisplay');
   if (starsRateEl) {
-    starsRateEl.innerHTML = `<span class="font-sans font-bold" dir="ltr">${Number(starsRate).toLocaleString('en-US')}</span> <span>${moneyUnit}</span>`;
+    const rateParts = typeof window.formatDisplayMoneyParts === 'function'
+      ? window.formatDisplayMoneyParts(starsRate)
+      : { valueText: Number(starsRate).toLocaleString('en-US'), unit: _wTr('تومان', 'Toman') };
+    starsRateEl.innerHTML = `<span class="font-sans font-bold" dir="ltr">${rateParts.valueText}</span> <span>${rateParts.unit}</span>`;
   }
   if (typeof window.updateCardTopupSubmitState === 'function') {
     window.updateCardTopupSubmitState();
@@ -856,6 +922,48 @@ function formatLockCountdownHHMMSS(totalSeconds) {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
+function _setManualSectionExpanded(expanded) {
+  const manualSection = document.getElementById('manualCardTopupSection');
+  const chevron = document.getElementById('manualReceiptToggleChevron');
+  if (manualSection) manualSection.classList.toggle('hidden', !expanded);
+  if (chevron) chevron.style.transform = expanded ? 'rotate(180deg)' : 'rotate(0deg)';
+}
+
+function syncManualReceiptVisibility(opts = {}) {
+  const toggleWrap = document.getElementById('manualReceiptToggleWrapper');
+  const lockBanner = document.getElementById('manualReceiptLockBanner');
+  const toggleLabel = document.getElementById('manualToggleBtnText');
+  const manualAllowed = window.storeSettings?.card_manual_receipt_enabled !== false;
+  const autoEnabled = Boolean(window.storeSettings?.card_auto_enabled);
+  const isLocked = _cardTopupGuardState.manualBlockUntilMs > Date.now();
+
+  if (toggleLabel) {
+    toggleLabel.innerText = autoEnabled
+      ? _wTr('ارسال دستی تصویر فیش واریزی (اختیاری)', 'Manual Receipt Upload (Optional)')
+      : _wTr('پرداخت کارت‌به‌کارت دستی (مشاهده کارت و ارسال فیش)', 'Manual Card Transfer (View Card & Upload Receipt)');
+  }
+
+  if (!manualAllowed) {
+    toggleWrap?.classList.add('hidden');
+    lockBanner?.classList.add('hidden');
+    _setManualSectionExpanded(false);
+    return;
+  }
+
+  if (isLocked) {
+    toggleWrap?.classList.add('hidden');
+    lockBanner?.classList.remove('hidden');
+    _setManualSectionExpanded(false);
+    return;
+  }
+
+  lockBanner?.classList.add('hidden');
+  toggleWrap?.classList.remove('hidden');
+  if (opts.collapse) {
+    _setManualSectionExpanded(false);
+  }
+}
+
 function applyManualCardLockState(blockedUntilIso, remainingSeconds = 0) {
   let targetMs = 0;
   if (blockedUntilIso) {
@@ -871,10 +979,7 @@ function applyManualCardLockState(blockedUntilIso, remainingSeconds = 0) {
     _manualCardLockTimerInterval = null;
   }
 
-  const toggleWrap = document.getElementById('manualReceiptToggleWrapper');
-  const lockBanner = document.getElementById('manualReceiptLockBanner');
   const countdownEl = document.getElementById('manualReceiptLockCountdown');
-  const manualSection = document.getElementById('manualCardTopupSection');
 
   const now = Date.now();
   if (targetMs > now) {
@@ -883,9 +988,7 @@ function applyManualCardLockState(blockedUntilIso, remainingSeconds = 0) {
       window.storeSettings.manual_card_blocked = true;
       window.storeSettings.manual_card_blocked_until = new Date(targetMs).toISOString();
     }
-    toggleWrap?.classList.add('hidden');
-    manualSection?.classList.add('hidden');
-    lockBanner?.classList.remove('hidden');
+    syncManualReceiptVisibility();
 
     const updateTimer = () => {
       const remSecs = Math.max(0, Math.ceil((_cardTopupGuardState.manualBlockUntilMs - Date.now()) / 1000));
@@ -904,11 +1007,7 @@ function applyManualCardLockState(blockedUntilIso, remainingSeconds = 0) {
       window.storeSettings.manual_card_block_remaining_seconds = 0;
     }
     if (countdownEl) countdownEl.innerText = formatLockCountdownHHMMSS(MANUAL_CARD_LOCK_SECONDS);
-    lockBanner?.classList.add('hidden');
-    toggleWrap?.classList.remove('hidden');
-    if (window.storeSettings && !window.storeSettings.card_auto_enabled && window.storeSettings.card_enabled) {
-      manualSection?.classList.remove('hidden');
-    }
+    syncManualReceiptVisibility();
   }
 
   if (typeof window.updateCardTopupSubmitState === 'function') {
@@ -990,7 +1089,7 @@ window.updateCardTopupSubmitState = function () {
 
   submitCardBtn.innerText = _wTr('📤 ثبت و ارسال رسید پرداخت', '📤 Submit Payment Receipt');
 
-  const amt = parseInt(document.getElementById('topupAmountInput')?.value || '0', 10) || 0;
+  const amt = getTopupAmountToman();
   const minAmt = window.storeSettings?.topup_min_amount || 10000;
   const maxAmt = window.storeSettings?.topup_max_amount || 50000000;
 
@@ -1082,6 +1181,7 @@ async function loadTopupInfo(options = {}) {
       if (!anyMethodEnabled) {
         tabsContainer?.classList.add('hidden');
         amountSection?.classList.add('hidden');
+        document.getElementById('topupGatewayCheckWarning')?.classList.add('hidden');
         viewCard?.classList.add('hidden');
         viewStars?.classList.add('hidden');
         viewCrypto?.classList.add('hidden');
@@ -1090,6 +1190,7 @@ async function loadTopupInfo(options = {}) {
         disabledState?.classList.remove('hidden');
       } else {
         disabledState?.classList.add('hidden');
+        document.getElementById('topupGatewayCheckWarning')?.classList.remove('hidden');
         tabsContainer?.classList.remove('hidden');
         amountSection?.classList.remove('hidden');
 
@@ -1136,23 +1237,19 @@ async function loadTopupInfo(options = {}) {
       window.updateCardTopupSubmitState();
 
       const cardAutoContainer = document.getElementById('cardAutoTopupContainer');
-      const manualCardSection = document.getElementById('manualCardTopupSection');
       if (res.card_auto_enabled) {
         if (cardAutoContainer) cardAutoContainer.classList.remove('hidden');
-        if (manualCardSection) manualCardSection.classList.add('hidden');
         checkActiveCardAutoInvoice();
       } else {
         if (cardAutoContainer) cardAutoContainer.classList.add('hidden');
-        if (manualCardSection) manualCardSection.classList.remove('hidden');
       }
       applyManualCardLockState(
         res.manual_card_blocked ? res.manual_card_blocked_until : null,
         res.manual_card_block_remaining_seconds || 0
       );
+      syncManualReceiptVisibility();
       syncActiveInvoicesWithServer();
-
-      const inputEl = document.getElementById('topupAmountInput');
-      updateTopupDisplays(parseInt(inputEl?.value || '50000'));
+      window.syncTopupModalCurrencyUI();
     }
   } catch (err) {}
 }
@@ -1422,8 +1519,7 @@ function resetCardAutoUI() {
 }
 
 window.createCardAutoInvoice = async function () {
-  const inputEl = document.getElementById('topupAmountInput');
-  const amount = parseInt(inputEl?.value || '0', 10);
+  const amount = getTopupAmountToman();
   if (!validateTopupAmount(amount)) return;
   const btn = document.getElementById('createCardAutoInvoiceBtn');
   if (btn) {
@@ -1545,8 +1641,18 @@ window.copyCardAutoAmount = function (type) {
 
 window.toggleManualReceiptUpload = function () {
   const section = document.getElementById('manualCardTopupSection');
+  if (window.storeSettings?.card_manual_receipt_enabled === false) {
+    _setManualSectionExpanded(false);
+    if (window.showToast) {
+      window.showToast(
+        _wTr('❌ ارسال دستی تصویر فیش واریزی در حال حاضر غیرفعال است.', '❌ Manual receipt upload is currently disabled.'),
+        'warning'
+      );
+    }
+    return;
+  }
   if (_cardTopupGuardState.manualBlockUntilMs > Date.now()) {
-    if (section) section.classList.add('hidden');
+    _setManualSectionExpanded(false);
     if (window.showToast) {
       const rem = formatLockCountdownHHMMSS(Math.ceil((_cardTopupGuardState.manualBlockUntilMs - Date.now()) / 1000));
       window.showToast(
@@ -1560,7 +1666,8 @@ window.toggleManualReceiptUpload = function () {
     return;
   }
   if (section) {
-    section.classList.toggle('hidden');
+    const willExpand = section.classList.contains('hidden');
+    _setManualSectionExpanded(willExpand);
     if (typeof window.updateCardTopupSubmitState === 'function') {
       window.updateCardTopupSubmitState();
     }
@@ -2072,10 +2179,13 @@ async function openTopupModal(defaultAmt, forceCrypto = false) {
   const amt = defaultAmt ? Math.max(Number(defaultAmt), minAmt) : null;
   const inputEl = document.getElementById('topupAmountInput');
   if (inputEl) {
-    inputEl.value = amt !== null ? amt : '';
-    inputEl.placeholder = _wTr('مبلغ دلخواه را وارد کنید (تومان)', 'Enter custom amount (Toman)');
+    const dispAmt = amt !== null && typeof window.convertTomanToDisplayNumber === 'function'
+      ? window.convertTomanToDisplayNumber(amt)
+      : amt;
+    inputEl.value = dispAmt !== null ? dispAmt : '';
   }
-  updateTopupDisplays(amt || 0);
+  window.syncTopupModalCurrencyUI();
+  syncManualReceiptVisibility({ collapse: true });
 
   // Initialize selected tab for new modal session
   window.currentTopupTab = forceCrypto ? 'crypto' : null;
@@ -2091,48 +2201,53 @@ async function openTopupModal(defaultAmt, forceCrypto = false) {
       if (!anyEnabled) {
         document.getElementById('topupMethodTabs')?.classList.add('hidden');
         document.getElementById('topupAmountSection')?.classList.add('hidden');
+        document.getElementById('topupGatewayCheckWarning')?.classList.add('hidden');
         document.getElementById('topupCardView')?.classList.add('hidden');
         document.getElementById('topupStarsView')?.classList.add('hidden');
         document.getElementById('topupCryptoView')?.classList.add('hidden');
         document.getElementById('topupTrxView')?.classList.add('hidden');
+        document.getElementById('topupPolView')?.classList.add('hidden');
         document.getElementById('topupAllDisabledState')?.classList.remove('hidden');
-      } else if (activeType === 'CARD') {
-        switchToCardTab();
-      } else if (activeType === 'TON') {
-        switchToCryptoTab();
-      } else if (activeType === 'TRX') {
-        switchTopupTab('trx');
-      } else if (activeType === 'POL') {
-        switchTopupTab('pol');
-      } else if ((hasActiveCrypto || forceCrypto) && s.crypto_enabled !== false) {
-        switchToCryptoTab();
-      } else if (hasActiveTrx && s.trx_enabled !== false) {
-        switchTopupTab('trx');
-      } else if (hasActivePol && s.pol_enabled !== false) {
-        switchTopupTab('pol');
-      } else if (!isInitial && window.currentTopupTab) {
-        if (window.currentTopupTab === 'stars' && s.stars_enabled !== false) {
-          switchTopupTab('stars');
-        } else if (window.currentTopupTab === 'crypto' && s.crypto_enabled !== false) {
-          switchToCryptoTab();
-        } else if (window.currentTopupTab === 'trx' && s.trx_enabled !== false) {
-          switchTopupTab('trx');
-        } else if (window.currentTopupTab === 'card' && s.card_enabled !== false) {
+      } else {
+        document.getElementById('topupGatewayCheckWarning')?.classList.remove('hidden');
+        if (activeType === 'CARD') {
           switchToCardTab();
-        } else {
-          if (s.card_enabled !== false) switchToCardTab();
-          else if (s.crypto_enabled !== false) switchToCryptoTab();
-          else if (s.trx_enabled !== false) switchTopupTab('trx');
-          else if (s.stars_enabled !== false) switchTopupTab('stars');
+        } else if (activeType === 'TON') {
+          switchToCryptoTab();
+        } else if (activeType === 'TRX') {
+          switchTopupTab('trx');
+        } else if (activeType === 'POL') {
+          switchTopupTab('pol');
+        } else if ((hasActiveCrypto || forceCrypto) && s.crypto_enabled !== false) {
+          switchToCryptoTab();
+        } else if (hasActiveTrx && s.trx_enabled !== false) {
+          switchTopupTab('trx');
+        } else if (hasActivePol && s.pol_enabled !== false) {
+          switchTopupTab('pol');
+        } else if (!isInitial && window.currentTopupTab) {
+          if (window.currentTopupTab === 'stars' && s.stars_enabled !== false) {
+            switchTopupTab('stars');
+          } else if (window.currentTopupTab === 'crypto' && s.crypto_enabled !== false) {
+            switchToCryptoTab();
+          } else if (window.currentTopupTab === 'trx' && s.trx_enabled !== false) {
+            switchTopupTab('trx');
+          } else if (window.currentTopupTab === 'card' && s.card_enabled !== false) {
+            switchToCardTab();
+          } else {
+            if (s.card_enabled !== false) switchToCardTab();
+            else if (s.crypto_enabled !== false) switchToCryptoTab();
+            else if (s.trx_enabled !== false) switchTopupTab('trx');
+            else if (s.stars_enabled !== false) switchTopupTab('stars');
+          }
+        } else if (s.card_enabled !== false) {
+          switchToCardTab();
+        } else if (s.crypto_enabled !== false) {
+          switchToCryptoTab();
+        } else if (s.trx_enabled !== false) {
+          switchTopupTab('trx');
+        } else if (s.stars_enabled !== false) {
+          switchTopupTab('stars');
         }
-      } else if (s.card_enabled !== false) {
-        switchToCardTab();
-      } else if (s.crypto_enabled !== false) {
-        switchToCryptoTab();
-      } else if (s.trx_enabled !== false) {
-        switchTopupTab('trx');
-      } else if (s.stars_enabled !== false) {
-        switchTopupTab('stars');
       }
       updateTopupMutexUI();
       if (s) {
@@ -2174,15 +2289,18 @@ function setupWalletListeners() {
   }
 
   const topupAmountInput = document.getElementById('topupAmountInput');
-  topupAmountInput?.addEventListener('input', (e) => {
-    updateTopupDisplays(parseInt(e.target.value || '0'));
+  topupAmountInput?.addEventListener('input', () => {
+    updateTopupDisplays(getTopupAmountToman());
   });
 
   document.querySelectorAll('.topup-preset-btn').forEach(btn => {
     btn.addEventListener('click', () => {
-      const amt = parseInt(btn.getAttribute('data-amt') || '50000');
-      if (topupAmountInput) topupAmountInput.value = amt;
-      updateTopupDisplays(amt);
+      const tomanAmt = parseInt(btn.getAttribute('data-amt') || '50000', 10);
+      const dispAmt = typeof window.convertTomanToDisplayNumber === 'function'
+        ? window.convertTomanToDisplayNumber(tomanAmt)
+        : tomanAmt;
+      if (topupAmountInput) topupAmountInput.value = dispAmt;
+      updateTopupDisplays(getTopupAmountToman());
     });
   });
 
@@ -2371,7 +2489,7 @@ function setupWalletListeners() {
   removeImgBtn?.addEventListener('click', resetSelectedReceiptImage);
 
   document.getElementById('submitCardTopupBtn')?.addEventListener('click', async () => {
-    const amt = parseInt(topupAmountInput?.value || '0', 10);
+    const amt = getTopupAmountToman();
     const receipt = document.getElementById('topupCardReceiptInput')?.value?.trim();
     if (!validateTopupAmount(amt)) return;
     if (!_cardTopupGuardState.selectedImageBase64) {
@@ -2435,7 +2553,7 @@ function setupWalletListeners() {
   });
 
   document.getElementById('submitStarsTopupBtn')?.addEventListener('click', async () => {
-    const amt = parseInt(topupAmountInput?.value || '0', 10);
+    const amt = getTopupAmountToman();
     if (!validateTopupAmount(amt)) return;
     const btn = document.getElementById('submitStarsTopupBtn');
     if (btn) {
@@ -2478,7 +2596,7 @@ function setupWalletListeners() {
   });
 
   document.getElementById('generateTonInvoiceBtn')?.addEventListener('click', async () => {
-    const amt = parseInt(topupAmountInput?.value || '0', 10);
+    const amt = getTopupAmountToman();
     if (!validateTopupAmount(amt)) return;
     const genBtn = document.getElementById('generateTonInvoiceBtn');
     genBtn.disabled = true;
@@ -2633,7 +2751,7 @@ function setupWalletListeners() {
 
   // TRX Gateway Listeners
   document.getElementById('generateTrxInvoiceBtn')?.addEventListener('click', async () => {
-    const amt = parseInt(topupAmountInput?.value || '0', 10);
+    const amt = getTopupAmountToman();
     if (!validateTopupAmount(amt)) return;
     const btn = document.getElementById('generateTrxInvoiceBtn');
     btn.disabled = true;
@@ -2726,7 +2844,7 @@ function setupWalletListeners() {
 
   // POL Gateway Listeners
   document.getElementById('generatePolInvoiceBtn')?.addEventListener('click', async () => {
-    const amt = parseInt(topupAmountInput?.value || '0', 10);
+    const amt = getTopupAmountToman();
     if (!validateTopupAmount(amt)) return;
     const btn = document.getElementById('generatePolInvoiceBtn');
     btn.disabled = true;
