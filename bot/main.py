@@ -104,6 +104,61 @@ async def heartbeat_loop() -> None:
 
 
 
+async def _monitor_instance_lock(
+    redis_client,
+    lock_key: str,
+    lock_val: str,
+    on_lock_lost,
+    *,
+    interval_seconds: float = 10.0,
+    max_errors: int = 2,
+) -> bool:
+    """Refresh Redis singleton polling lock periodically; invoke on_lock_lost if lost or unreachable."""
+    consecutive_errors = 0
+    try:
+        while True:
+            await asyncio.sleep(interval_seconds)
+            try:
+                current_holder = await redis_client.get(lock_key)
+                if isinstance(current_holder, bytes):
+                    current_holder = current_holder.decode("utf-8", errors="ignore")
+                if current_holder == lock_val:
+                    await redis_client.expire(lock_key, 30)
+                    consecutive_errors = 0
+                else:
+                    logger.critical(
+                        "Redis instance lock lost or replaced (holder=%s); stopping polling to prevent split-brain.",
+                        current_holder,
+                    )
+                    await on_lock_lost()
+                    return True
+            except asyncio.CancelledError:
+                raise
+            except Exception as ex:
+                consecutive_errors += 1
+                logger.warning(
+                    "Instance lock refresh failed (%d/%d): %s",
+                    consecutive_errors,
+                    max_errors,
+                    ex,
+                )
+                if consecutive_errors >= max_errors:
+                    logger.critical(
+                        "Redis instance lock unreachable before 30s lease expiry; stopping polling to prevent split-brain."
+                    )
+                    await on_lock_lost()
+                    return True
+    except asyncio.CancelledError:
+        return False
+    except Exception as ex:
+        logger.critical("Instance lock monitor crashed (%s); stopping polling.", ex)
+        try:
+            await on_lock_lost()
+        except Exception:
+            pass
+        return True
+
+
 async def main() -> None:
     settings = get_settings()
     engine, session_factory = create_engine_and_sessionmaker()
@@ -199,6 +254,7 @@ async def main() -> None:
         sys.exit(1)
 
     # 2. Redis Distributed Lock (Prevents multiple containers/nodes with same token)
+    lock_lost = False
     if redis_client:
         try:
             acquired = await redis_client.set(lock_key, lock_val, nx=True, ex=30)
@@ -220,19 +276,19 @@ async def main() -> None:
                 sys.exit(1)
 
             async def _refresh_instance_lock():
-                try:
-                    while True:
-                        await asyncio.sleep(10)
-                        current_holder = await redis_client.get(lock_key)
-                        if current_holder == lock_val:
-                            await redis_client.expire(lock_key, 30)
-                        else:
-                            logger.warning("Instance lock lost or replaced: %s", current_holder)
-                            break
-                except asyncio.CancelledError:
-                    pass
-                except Exception as ex:
-                    logger.debug("Instance lock refresh exception: %s", ex)
+                nonlocal lock_lost
+
+                async def _handle_loss():
+                    nonlocal lock_lost
+                    lock_lost = True
+                    await dp.stop_polling()
+
+                await _monitor_instance_lock(
+                    redis_client,
+                    lock_key,
+                    lock_val,
+                    _handle_loss,
+                )
 
             lock_refresh_task = asyncio.create_task(_refresh_instance_lock(), name="instance-lock-refresh")
         except Exception as lock_err:
@@ -359,9 +415,11 @@ async def main() -> None:
                 pass
         if lock_refresh_task:
             lock_refresh_task.cancel()
-        if redis_client:
+        if redis_client and not lock_lost:
             try:
                 current_holder = await redis_client.get(lock_key)
+                if isinstance(current_holder, bytes):
+                    current_holder = current_holder.decode("utf-8", errors="ignore")
                 if current_holder == lock_val:
                     await redis_client.delete(lock_key)
             except Exception:
@@ -410,6 +468,8 @@ async def main() -> None:
         except Exception:
             pass
         await engine.dispose()
+    if lock_lost:
+        sys.exit(1)
 
 
 if __name__ == "__main__":

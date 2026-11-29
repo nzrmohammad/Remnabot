@@ -21,6 +21,7 @@ from bot.handlers.shop_purchase_views import (
 from bot.handlers.shop_purchase_views import (
     finalize_purchase,
     prepare_bot_discounts,
+    resolve_validated_coupon_from_state,
 )
 from bot.handlers.shop_purchase_views import (
     maybe_reward_referrer as _maybe_reward_referrer,
@@ -79,7 +80,9 @@ async def buy_new_account(
         await call.answer(t(lang, "acc_error"), show_alert=True)
         return
 
-    coupon_code, discount_amount = await _extract_coupon_from_state(state, service.id)
+    coupon_code, discount_amount, _ = await resolve_validated_coupon_from_state(
+        session, state, user.telegram_id, service
+    )
 
     wallet = await WalletRepository(session).get_wallet(user.telegram_id)
     await _render_buy_confirm(
@@ -126,7 +129,25 @@ async def confirm_new_account(
             await call.answer(t(lang, "acc_error"), show_alert=True)
             return
 
-        coupon_code, discount_amount = await _extract_coupon_from_state(state, service.id)
+        coupon_code, discount_amount, coupon_err = await resolve_validated_coupon_from_state(
+            session, state, user.telegram_id, service
+        )
+        if coupon_err:
+            wallet = await WalletRepository(session).get_wallet(user.telegram_id)
+            await _render_buy_confirm(
+                bot, user, user_repo, session, service, wallet.balance,
+                confirm_callback=f"svc:confirmn:{service.id}",
+                lang=lang,
+                target_name=t(lang, "buy_target_new"),
+                back_callback=f"svc:buy:{service.id}",
+                flow_type="n",
+                target_id="0",
+                coupon_code=None,
+                discount_amount=0,
+                cache=cache,
+            )
+            await call.answer(t(lang, coupon_err), show_alert=True)
+            return
         loyalty_disc_amt, total_discount = await prepare_bot_discounts(
             session, user.telegram_id, service.price, discount_amount, cache=cache
         )
@@ -216,7 +237,9 @@ async def service_buy(
         await call.answer(t(lang, "acc_error"), show_alert=True)
         return
 
-    coupon_code, discount_amount = await _extract_coupon_from_state(state, service.id)
+    coupon_code, discount_amount, _ = await resolve_validated_coupon_from_state(
+        session, state, user.telegram_id, service
+    )
 
     wallet = await WalletRepository(session).get_wallet(user.telegram_id)
 
@@ -297,7 +320,24 @@ async def service_confirm(
             await call.answer(t(lang, "acc_error"), show_alert=True)
             return
 
-        coupon_code, discount_amount = await _extract_coupon_from_state(state, service.id)
+        coupon_code, discount_amount, coupon_err = await resolve_validated_coupon_from_state(
+            session, state, user.telegram_id, service
+        )
+        if coupon_err:
+            wallet = await WalletRepository(session).get_wallet(user.telegram_id)
+            await _render_buy_confirm(
+                bot, user, user_repo, session, service, wallet.balance,
+                confirm_callback=f"svc:confirmn:{service.id}", lang=lang,
+                target_name=t(lang, "buy_target_new"),
+                back_callback=f"svc:view:{service.id}",
+                flow_type="d",
+                target_id="0",
+                coupon_code=None,
+                discount_amount=0,
+                cache=cache,
+            )
+            await call.answer(t(lang, coupon_err), show_alert=True)
+            return
         loyalty_disc_amt, total_discount = await prepare_bot_discounts(
             session, user.telegram_id, service.price, discount_amount, cache=cache
         )

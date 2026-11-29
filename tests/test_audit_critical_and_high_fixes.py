@@ -34,11 +34,23 @@ def test_user_shop_no_runtime_ddl():
 
 
 def test_user_shop_squad_fail_closed():
-    """Verify target squad is validated Fail-Closed."""
+    """Verify target squad is validated Fail-Closed against admin allowlist and panel squads."""
+    from types import SimpleNamespace
+
+    from bot.services.app_settings import resolve_custom_plan_squad
+
     code = Path("bot/web/user_shop.py").read_text(encoding="utf-8")
-    assert "valid_squad = False" in code
-    assert "if str(target_squad) in squad_uuids:" in code
-    assert "if not valid_squad:" in code
+    assert "resolve_custom_plan_squad(" in code
+    assert "panel_squad_uuids = set()" in code
+    assert 'squad_err == "squad_not_allowed"' in code
+
+    st_empty = SimpleNamespace(custom_plan_allowed_squads="", default_squad_uuid="sq-default")
+    assert resolve_custom_plan_squad("sq-any", st_empty) == (None, "squad_not_allowed")
+
+    st_allow = SimpleNamespace(custom_plan_allowed_squads="sq-a, sq-b", default_squad_uuid="sq-default")
+    assert resolve_custom_plan_squad("sq-c", st_allow, panel_squad_uuids={"sq-a", "sq-c"}) == (None, "squad_not_allowed")
+    assert resolve_custom_plan_squad("sq-b", st_allow, panel_squad_uuids={"sq-a"}) == (None, "squad_not_found")
+    assert resolve_custom_plan_squad("sq-b", st_allow, panel_squad_uuids={"sq-a", "sq-b"}) == ("sq-b", None)
 
 
 def test_admin_settings_cache_purging():

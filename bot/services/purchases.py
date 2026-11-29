@@ -260,7 +260,32 @@ async def _execute_purchase_impl(
     if await is_maintenance(session):
         return PurchaseResult(ok=False, kind="maintenance")
 
-    discount_amount = max(0, min(int(discount_amount or 0), int(service.price)))
+    from bot.db.repositories.coupon_repo import CouponRepository
+    coupon_repo = CouponRepository(session)
+    coupon_obj = None
+    actual_coupon_discount = 0
+    if coupon_code:
+        is_coupon_valid, coupon_err_key, validated_coupon_disc = await coupon_repo.validate_coupon(
+            coupon_code, telegram_id, price=int(service.price)
+        )
+        if not is_coupon_valid:
+            return PurchaseResult(
+                ok=False,
+                kind="coupon_exhausted",
+                message=coupon_err_key or "coupon_invalid",
+            )
+        coupon_obj = await coupon_repo.get_by_code(coupon_code)
+        if not coupon_obj:
+            return PurchaseResult(ok=False, kind="coupon_exhausted", message="coupon_not_found")
+        actual_coupon_discount = max(0, min(int(validated_coupon_disc or 0), int(service.price)))
+        if coupon_discount_amount is not None:
+            non_coupon_discount = max(0, int(discount_amount or 0) - int(coupon_discount_amount or 0))
+        else:
+            non_coupon_discount = max(0, int(discount_amount or 0) - actual_coupon_discount)
+        discount_amount = max(0, min(non_coupon_discount + actual_coupon_discount, int(service.price)))
+    else:
+        discount_amount = max(0, min(int(discount_amount or 0), int(service.price)))
+
     effective_price = max(0, service.price - discount_amount)
 
     async def _report_purchase_err(reason: str, detail: str = "") -> None:
@@ -358,10 +383,27 @@ async def _execute_purchase_impl(
     snapshot_json = None
     if account is not None:
         import json
+        raw_snap_squads = (
+            account.get("activeInternalSquads")
+            or account.get("internalSquads")
+            or account.get("squads")
+            or []
+        )
+        snap_squad_uuids: list[str] = []
+        for sq in raw_snap_squads:
+            if isinstance(sq, dict):
+                uid = sq.get("uuid") or sq.get("id")
+                if uid:
+                    snap_squad_uuids.append(str(uid))
+            elif isinstance(sq, str) and sq:
+                snap_squad_uuids.append(sq)
         snapshot_json = json.dumps({
             "expireAt": account.get("expireAt"),
             "trafficLimitBytes": account.get("trafficLimitBytes"),
             "status": account.get("status") or "ACTIVE",
+            "squads": snap_squad_uuids,
+            "hwidDeviceLimit": account.get("hwidDeviceLimit"),
+            "trafficLimitStrategy": account.get("trafficLimitStrategy"),
         }, ensure_ascii=False)
 
     pending = await order_repo.create(
@@ -381,33 +423,18 @@ async def _execute_purchase_impl(
     await session.commit()
 
     # Atomic coupon reservation
-    from bot.db.repositories.coupon_repo import CouponRepository
-    coupon_repo = CouponRepository(session)
-    coupon_obj = None
     claimed_usage = None
-    if coupon_code and discount_amount > 0:
-        coupon_obj = await coupon_repo.get_by_code(coupon_code)
-        if coupon_obj:
-            if coupon_discount_amount is not None:
-                actual_coupon_discount = coupon_discount_amount
-            elif coupon_obj.discount_percent > 0:
-                actual_coupon_discount = int(service.price * coupon_obj.discount_percent / 100)
-            elif coupon_obj.discount_amount > 0:
-                actual_coupon_discount = min(service.price, coupon_obj.discount_amount)
-            else:
-                actual_coupon_discount = discount_amount
-            actual_coupon_discount = max(0, min(actual_coupon_discount, discount_amount))
-
-            claimed_usage = await coupon_repo.record_usage(
-                coupon_obj.id,
-                telegram_id,
-                order_id=pending.id,
-                discount_applied=actual_coupon_discount,
-            )
-            if claimed_usage is None:
-                await order_repo.mark_failed(pending)
-                await session.commit()
-                return PurchaseResult(ok=False, kind="coupon_exhausted")
+    if coupon_code and coupon_obj is not None:
+        claimed_usage = await coupon_repo.record_usage(
+            coupon_obj.id,
+            telegram_id,
+            order_id=pending.id,
+            discount_applied=actual_coupon_discount,
+        )
+        if claimed_usage is None:
+            await order_repo.mark_failed(pending)
+            await session.commit()
+            return PurchaseResult(ok=False, kind="coupon_exhausted")
 
     # Atomic service capacity reservation
     service_reserved = False
@@ -671,6 +698,7 @@ async def _execute_purchase_impl(
                     int(account["id"]),
                     account.get("expireAt"),
                     int(account.get("trafficLimitBytes") or 0),
+                    traffic_limit_strategy=account.get("trafficLimitStrategy"),
                     status=account.get("status") or "ACTIVE",
                 )
             except Exception as exc:
@@ -840,7 +868,7 @@ async def maybe_reward_referrer(
     if not store.referral_enabled:
         return
 
-    from bot.db.models import User
+    from bot.db.models import ReferralReward, User
     from bot.db.repositories.referral_repo import ReferralRepository
     from bot.db.repositories.user_repo import UserRepository
     from bot.db.repositories.wallet_repo import WalletRepository
@@ -850,6 +878,10 @@ async def maybe_reward_referrer(
     inviter_tid = int(user.referred_by_id)
     referral_repo = ReferralRepository(session)
     already_rewarded = await referral_repo.has_rewarded(user.telegram_id)
+    prior_attempt_res = await session.execute(
+        select(ReferralReward.id).where(ReferralReward.referee_id == user.telegram_id).limit(1)
+    )
+    had_prior_attempt = prior_attempt_res.scalar_one_or_none() is not None
 
     raw_pct = getattr(store, "referral_commission_percent", 0)
     commission_pct = (
@@ -860,7 +892,7 @@ async def maybe_reward_referrer(
     raw_renew = getattr(store, "referral_renew_commission_enabled", False)
     commission_on_renew = raw_renew if isinstance(raw_renew, bool) else False
     commission_toman = 0
-    if paid_amount > 0 and commission_pct > 0 and (not already_rewarded or commission_on_renew):
+    if paid_amount > 0 and commission_pct > 0 and (not had_prior_attempt or commission_on_renew):
         commission_toman = (int(paid_amount) * commission_pct) // 100
 
     reward_gb = int(store.referral_reward_gb or 0)
@@ -882,21 +914,28 @@ async def maybe_reward_referrer(
                 cur_limit = int(metered_acc.get("trafficLimitBytes") or 0)
                 new_limit = cur_limit + reward_gb * (1024 ** 3)
                 try:
-                    await remnawave.update_user_subscription(
+                    upd_res = await remnawave.update_user_subscription(
                         int(metered_acc["id"]), metered_acc.get("expireAt"), new_limit
                     )
-                    traffic_rewarded = True
+                    if upd_res is None:
+                        logger.warning("Referral traffic update returned None for panel user %s", metered_acc.get("id"))
+                        reward.applied = False
+                    else:
+                        traffic_rewarded = True
                 except Exception:
                     logger.exception("Failed to add referral traffic to panel user %s", metered_acc.get("id"))
                     reward.applied = False
             else:
                 reward.applied = False
+        else:
+            reward.applied = False
 
-        await session.execute(
-            update(User)
-            .where(User.telegram_id == inviter_tid)
-            .values(spin_tickets=func.coalesce(User.spin_tickets, 0) + 1)
-        )
+        if not had_prior_attempt:
+            await session.execute(
+                update(User)
+                .where(User.telegram_id == inviter_tid)
+                .values(spin_tickets=func.coalesce(User.spin_tickets, 0) + 1)
+            )
 
     if commission_toman > 0:
         await referral_repo.add_commission(inviter_tid, user.telegram_id, commission_toman)
@@ -912,14 +951,14 @@ async def maybe_reward_referrer(
     try:
         parts: list[str] = []
         if should_give_gb:
-            if traffic_rewarded or inviter_accs is None:
+            if traffic_rewarded:
                 ticket_note = (
                     "\n\n🎫 <b>+1 شانس چرخش گردونه (تیکت اسپین)</b> نیز به حساب شما اضافه شد!"
                     if inv_lang == "fa"
                     else "\n\n🎫 <b>+1 Lucky Wheel spin ticket</b> has also been credited to your account!"
                 )
                 parts.append(t(inv_lang, "referral_reward_notify", reward_gb=reward_gb) + ticket_note)
-            else:
+            elif not had_prior_attempt:
                 parts.append(
                     "🎉 یکی از دوستان شما با لینک دعوتتان خرید خود را تکمیل کرد!\n\n"
                     "🎫 <b>+1 شانس چرخش گردونه (تیکت اسپین)</b> به حساب شما اضافه شد!"

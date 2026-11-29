@@ -5903,7 +5903,44 @@ function copyActiveCoupon() {
 window.copyActiveCoupon = copyActiveCoupon;
 
 // 16. Versioned Cache Storage & Retrieval with Multi-Account Isolation
-const USER_CACHE_VERSION = 4;
+const USER_CACHE_VERSION = 5;
+const USER_CACHE_TTL_MS = 24 * 3600 * 1000;
+
+function _stripSensitiveSubFields(sub) {
+  if (!sub || typeof sub !== 'object') return sub;
+  const copy = { ...sub };
+  delete copy.subscription_url;
+  delete copy.subscriptionUrl;
+  delete copy.sub_url;
+  delete copy.happ;
+  delete copy.configs;
+  delete copy.raw_links;
+  return copy;
+}
+
+function sanitizeUserCacheData(data) {
+  if (!data || typeof data !== 'object') return data;
+  const clone = { ...data };
+  delete clone.transactions;
+  delete clone.wallet_transactions;
+  delete clone.subscription_url;
+  delete clone.referral_link;
+  delete clone.referral_qr_url;
+  if (clone.user && typeof clone.user === 'object') {
+    const u = { ...clone.user };
+    u.is_phone_verified = Boolean(u.is_phone_verified || u.phone_number);
+    delete u.phone_number;
+    delete u.birth_date;
+    delete u.referral_link;
+    clone.user = u;
+  }
+  if (clone.active_sub) clone.active_sub = _stripSensitiveSubFields(clone.active_sub);
+  if (clone.active_subscription) clone.active_subscription = _stripSensitiveSubFields(clone.active_subscription);
+  if (Array.isArray(clone.accounts)) {
+    clone.accounts = clone.accounts.map(_stripSensitiveSubFields);
+  }
+  return clone;
+}
 
 function getCurrentTelegramUserId() {
   const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
@@ -5928,7 +5965,7 @@ function saveUserCache(data) {
       v: USER_CACHE_VERSION,
       ts: Date.now(),
       uid: uid ? String(uid) : null,
-      data: data,
+      data: sanitizeUserCacheData(data),
     };
     localStorage.setItem(cacheKey, JSON.stringify(payload));
   } catch (err) {
@@ -5954,7 +5991,7 @@ function loadUserCache() {
           return null;
         }
         const age = Date.now() - (parsed.ts || 0);
-        if (age < 7 * 24 * 3600 * 1000) {
+        if (age >= 0 && age < USER_CACHE_TTL_MS) {
           if (parsed.data?.wheel_status && typeof parsed.data.wheel_status.next_spin_seconds === 'number') {
             const elapsedSec = age / 1000;
             const adjustedRemaining = Math.max(0, Math.round(parsed.data.wheel_status.next_spin_seconds - elapsedSec));

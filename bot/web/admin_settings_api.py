@@ -6,7 +6,7 @@ from aiohttp import web
 
 from bot.db.models import AdminLog
 from bot.db.repositories.app_setting_repo import AppSettingRepository
-from bot.services.app_settings import get_store_settings
+from bot.services.app_settings import get_store_settings, parse_allowed_squad_uuids
 from bot.web.admin_common import _check_admin as _default_check_admin
 from bot.web.admin_common import db_session
 
@@ -101,6 +101,7 @@ async def get_admin_settings(request: web.Request) -> web.Response:
             "custom_plan_max_days": store_settings.custom_plan_max_days,
             "custom_plan_extra_device_percent": store_settings.custom_plan_extra_device_percent,
             "custom_plan_volume_tiers_json": store_settings.custom_plan_volume_tiers_json,
+            "custom_plan_allowed_squads": store_settings.custom_plan_allowed_squads,
             "store_logo_url": store_settings.store_logo_url,
             "loyalty_enabled": store_settings.loyalty_enabled,
             "loyalty_tiers_json": store_settings.loyalty_tiers_json,
@@ -172,7 +173,7 @@ async def post_admin_settings(request: web.Request) -> web.Response:
             "custom_plan_price_per_gb", "custom_plan_price_per_day", "custom_plan_base_price",
             "custom_plan_min_gb", "custom_plan_max_gb", "custom_plan_min_days", "custom_plan_max_days",
             "custom_plan_extra_device_percent",
-            "store_logo_url", "loyalty_tiers_json", "custom_plan_volume_tiers_json", "invoice_company_name",
+            "store_logo_url", "loyalty_tiers_json", "custom_plan_volume_tiers_json", "custom_plan_allowed_squads", "invoice_company_name",
             "history_page_size",
             "timezone",
         )
@@ -183,6 +184,8 @@ async def post_admin_settings(request: web.Request) -> web.Response:
                     continue
                 if isinstance(v, (dict, list)):
                     v = json.dumps(v, ensure_ascii=False)
+                if rk == "custom_plan_allowed_squads":
+                    v = ", ".join(parse_allowed_squad_uuids(str(v)))
                 await app_repo.set(rk, str(v).strip())
 
         if "referral_commission_percent" in body and body["referral_commission_percent"] is not None:

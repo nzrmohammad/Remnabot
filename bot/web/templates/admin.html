@@ -2843,6 +2843,21 @@
               </div>
             </div>
 
+            <!-- Allowed Squad UUID(s) for Custom Plan -->
+            <div class="space-y-1.5 pt-1">
+              <div class="flex items-center justify-between gap-2">
+                <label for="settingCustomPlanAllowedSquads" class="text-[11px] t-muted font-medium">اسکوادهای مجاز بسته اختصاصی (squad_uuid):</label>
+                <button type="button" onclick="window.adminActions.openCustomPlanSquadsPickerModal()" class="btn btn-secondary text-[11px] py-1 px-2.5 rounded-lg inline-flex items-center gap-1.5 shrink-0">
+                  <img src="/static/img/icons/nodes.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+                  <span id="settingCustomPlanAllowedSquadsLabel">انتخاب از پنل</span>
+                </button>
+              </div>
+              <input type="text" id="settingCustomPlanAllowedSquads" dir="ltr" placeholder="uuid-1, uuid-2" class="input-base font-sans text-xs t-main" oninput="window.adminActions.updateCustomPlanSquadsDisplay(this.value)" />
+              <span class="text-[11px] t-muted block leading-relaxed">
+                تنها اسکوادهای واردشده (با کاما جدا شوند) برای سفارش بسته اختصاصی مجاز خواهند بود (در صورت خالی بودن، از اسکواد پیش‌فرض یا فعلی کاربر استفاده می‌شود). در بخش بسته اختصاصی نیز به کاربران یادآوری می‌شود پیش از انتخاب سرور خاص با ادمین مشورت کنند.
+              </span>
+            </div>
+
             <!-- Volume Discount Tiers (تخفیف‌های پلکانی حجم مصرفی) -->
             <div class="space-y-2">
               <div class="flex items-center justify-between">
@@ -5520,7 +5535,7 @@
         <div class="flex justify-between items-center border-b border-[var(--card-border)] pb-2.5 shrink-0">
           <div class="flex items-center gap-2">
             <img src="/static/img/icons/nodes.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
-            <h4 class="text-xs font-bold t-main">اسکواد پیش‌فرض فروشگاه و تست</h4>
+            <h4 id="defaultSquadPickerTitle" class="text-xs font-bold t-main">اسکواد پیش‌فرض فروشگاه و تست</h4>
           </div>
           <button type="button" onclick="window.adminActions.closeDefaultSquadPickerModal()" class="modal-close-btn" aria-label="بستن"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
         </div>

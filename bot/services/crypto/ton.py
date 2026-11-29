@@ -41,48 +41,71 @@ def _extract_comment(in_msg: dict) -> str:
     return ""
 
 
-async def fetch_ton_transactions(address: str, limit: int = 100) -> list[dict]:
-    """Fetch recent incoming transactions for a TON address from TonCenter public API."""
+async def fetch_ton_transactions(address: str, limit: int = 100, max_pages: int = 5) -> list[dict]:
+    """Fetch recent incoming transactions for a TON address from TonCenter public API (with pagination)."""
     if not address or not address.strip():
         return []
 
-    url = f"https://toncenter.com/api/v2/getTransactions?address={address.strip()}&limit={limit}"
+    clean_addr = address.strip()
     headers = {"User-Agent": "Remnabot/1.0"}
     timeout = aiohttp.ClientTimeout(total=10)
+    parsed: list[dict] = []
+    seen_hashes: set[str] = set()
+    cursor_lt: str | None = None
+    cursor_hash: str | None = None
 
     try:
         async with shared_http_session(timeout=timeout) as session:
-            async with session.get(url, headers=headers) as resp:
-                if resp.status == 200:
+            for _ in range(max(1, int(max_pages))):
+                url = f"https://toncenter.com/api/v2/getTransactions?address={clean_addr}&limit={limit}"
+                if cursor_lt and cursor_hash:
+                    url += f"&lt={cursor_lt}&hash={cursor_hash}"
+                async with session.get(url, headers=headers) as resp:
+                    if resp.status != 200:
+                        break
                     data = await resp.json()
-                    if data.get("ok"):
-                        raw_txs = data.get("result", [])
-                        parsed = []
-                        for tx in raw_txs:
-                            in_msg = tx.get("in_msg") or {}
-                            val_str = in_msg.get("value", "0")
-                            try:
-                                nanotons = int(val_str)
-                            except (ValueError, TypeError):
-                                nanotons = 0
+                    if not data.get("ok"):
+                        break
+                    raw_txs = data.get("result", [])
+                    if not raw_txs:
+                        break
+                    for tx in raw_txs:
+                        in_msg = tx.get("in_msg") or {}
+                        val_str = in_msg.get("value", "0")
+                        try:
+                            nanotons = int(val_str)
+                        except (ValueError, TypeError):
+                            nanotons = 0
 
-                            comment = _extract_comment(in_msg)
-                            tx_id = tx.get("transaction_id") or {}
-                            tx_hash = tx_id.get("hash", "")
-                            utime = tx.get("utime", 0)
+                        comment = _extract_comment(in_msg)
+                        tx_id = tx.get("transaction_id") or {}
+                        tx_hash = (tx_id.get("hash") or "").strip()
+                        utime = tx.get("utime", 0)
+                        dest = (in_msg.get("destination") or "").strip()
 
-                            if nanotons > 0 and comment:
-                                parsed.append({
-                                    "nanotons": nanotons,
-                                    "comment": comment,
-                                    "tx_hash": tx_hash,
-                                    "utime": utime,
-                                })
-                        return parsed
+                        if nanotons > 0 and comment and (not tx_hash or tx_hash not in seen_hashes):
+                            if tx_hash:
+                                seen_hashes.add(tx_hash)
+                            parsed.append({
+                                "nanotons": nanotons,
+                                "comment": comment,
+                                "tx_hash": tx_hash,
+                                "utime": utime,
+                                "destination": dest,
+                            })
+                    if len(raw_txs) < limit:
+                        break
+                    last_tx_id = (raw_txs[-1].get("transaction_id") or {})
+                    next_lt = last_tx_id.get("lt")
+                    next_hash = last_tx_id.get("hash")
+                    if not next_lt or not next_hash or (str(next_lt) == cursor_lt and str(next_hash) == cursor_hash):
+                        break
+                    cursor_lt = str(next_lt)
+                    cursor_hash = str(next_hash)
     except Exception as e:
         logger.warning("Failed to query TonCenter API: %s", e)
 
-    return []
+    return parsed
 
 
 async def verify_and_credit_ton_invoice(
@@ -91,8 +114,9 @@ async def verify_and_credit_ton_invoice(
     txs: list[dict],
     allow_expired: bool = True,
     bot: Any = None,
+    polled_address: str | None = None,
 ) -> tuple[bool, int, str]:
-    """Verify on-chain transactions for an invoice, check timing & prevent replay (SSOT).
+    """Verify on-chain transactions for an invoice, check destination/timing & prevent replay (SSOT).
 
     Returns:
         (is_paid, new_balance, tx_hash)
@@ -102,6 +126,14 @@ async def verify_and_credit_ton_invoice(
             "verify_and_credit_ton_invoice called with non-TON invoice #%s (currency=%s)",
             inv.id,
             getattr(inv, "currency", None),
+        )
+        return False, 0, ""
+
+    inv_pay_addr = (getattr(inv, "pay_address", "") or "").strip()
+    if polled_address and inv_pay_addr and polled_address.strip() != inv_pay_addr:
+        logger.warning(
+            "TON invoice #%s pay_address mismatch: expected=%s polled=%s",
+            inv.id, inv_pay_addr, polled_address.strip(),
         )
         return False, 0, ""
 
@@ -192,36 +224,40 @@ async def verify_and_process_payments(bot: Any, session_factory: Any) -> int:
         if not pending_invoices:
             return 0
 
+        store = await get_store_settings(session)
+        default_wallet_address = (store.ton_wallet_address or "").strip()
+
         now = datetime.now(timezone.utc)
-        # Check and expire overdue invoices
-        active_invoice_ids: list[int] = []
+        # Check and expire overdue invoices; group active invoice IDs by their bound pay_address
+        active_by_address: dict[str, list[int]] = {}
         for pending_inv in pending_invoices:
             if getattr(pending_inv, "currency", "TON") != "TON":
                 continue
             exp = pending_inv.expires_at
             if exp and exp.tzinfo is None:
                 exp = exp.replace(tzinfo=timezone.utc)
+            in_grace = True
             if exp and exp < now:
                 await crypto_repo.mark_expired(pending_inv.id)
-                if (now - exp) <= timedelta(hours=2):
-                    active_invoice_ids.append(pending_inv.id)
-            else:
-                active_invoice_ids.append(pending_inv.id)
+                in_grace = (now - exp) <= timedelta(hours=2)
+            if in_grace:
+                target_addr = (getattr(pending_inv, "pay_address", "") or default_wallet_address).strip()
+                if target_addr:
+                    active_by_address.setdefault(target_addr, []).append(pending_inv.id)
 
-        if not active_invoice_ids:
-            await session.commit()
-            return 0
-
-        store = await get_store_settings(session)
-        wallet_address = store.ton_wallet_address
-        if not wallet_address:
+        if not active_by_address:
             await session.commit()
             return 0
         await session.commit()
 
-    # Fetch on-chain incoming transactions
-    transactions = await fetch_ton_transactions(wallet_address)
-    if not transactions:
+    # Fetch on-chain incoming transactions per bound pay_address (supports rotated wallets cleanly)
+    txs_by_address: dict[str, list[dict]] = {}
+    for addr in active_by_address:
+        addr_txs = await fetch_ton_transactions(addr)
+        if addr_txs:
+            txs_by_address[addr] = addr_txs
+
+    if not txs_by_address:
         return 0
 
     processed_count = 0
@@ -232,90 +268,95 @@ async def verify_and_process_payments(bot: Any, session_factory: Any) -> int:
         user_repo = UserRepository(session)
         store = await get_store_settings(session)
 
-        for inv_id in active_invoice_ids:
-            live_inv = await crypto_repo.get_by_id(inv_id)
-            if not live_inv:
+        for target_addr, inv_ids in active_by_address.items():
+            addr_txs = txs_by_address.get(target_addr)
+            if not addr_txs:
                 continue
-            matched, new_balance, tx_hash = await verify_and_credit_ton_invoice(
-                session=session,
-                inv=live_inv,
-                txs=transactions,
-                allow_expired=True,
-                bot=bot,
-            )
-            if matched:
-                # Commit DB state BEFORE dispatching Telegram notifications so notifications never outrun persistence
-                await session.commit()
-                processed_count += 1
+            for inv_id in inv_ids:
+                live_inv = await crypto_repo.get_by_id(inv_id)
+                if not live_inv:
+                    continue
+                matched, new_balance, tx_hash = await verify_and_credit_ton_invoice(
+                    session=session,
+                    inv=live_inv,
+                    txs=addr_txs,
+                    allow_expired=True,
+                    bot=bot,
+                    polled_address=target_addr,
+                )
+                if matched:
+                    # Commit DB state BEFORE dispatching Telegram notifications so notifications never outrun persistence
+                    await session.commit()
+                    processed_count += 1
 
-                if hasattr(bot, "cache") and bot.cache:
+                    if hasattr(bot, "cache") and bot.cache:
+                        try:
+                            if hasattr(bot.cache, "invalidate_user"):
+                                await bot.cache.invalidate_user(live_inv.telegram_id)
+                            else:
+                                await bot.cache.delete(f"tma:user:{live_inv.telegram_id}")
+                            await bot.cache.delete("tma:admin:overview")
+                        except Exception as exc:
+                            logger.debug("Failed invalidating cache after TON payment: %s", exc)
+
+                    # Send user notification
                     try:
-                        if hasattr(bot.cache, "invalidate_user"):
-                            await bot.cache.invalidate_user(live_inv.telegram_id)
+                        user = await user_repo.get_by_telegram_id(live_inv.telegram_id)
+                        lang = user.language if user else "fa"
+                        from aiogram.utils.keyboard import InlineKeyboardBuilder
+                        kb = InlineKeyboardBuilder()
+                        buy_text = "🛍 خرید سرویس" if lang == "fa" else "🛍 Buy Service"
+                        kb.button(text=buy_text, callback_data="menu:services")
+                        kb.button(
+                            text=t(lang, "btn_back_to_menu") if lang == "fa" else "🏠 Main Menu",
+                            callback_data="nav:main_menu",
+                        )
+                        kb.adjust(1)
+
+                        if lang == "fa":
+                            user_msg = (
+                                f"🎉 <b>کیف پول شما با موفقیت شارژ شد!</b>\n"
+                                f"──────────────────\n"
+                                f"💎 مقدار دریافتی : <code>{live_inv.amount_ton} TON</code>\n"
+                                f"💰 مبلغ شارژ : <b>{live_inv.amount_toman:,}</b> تومان\n"
+                                f"👛 موجودی جدید کیف پول : <b>{new_balance:,}</b> تومان\n\n"
+                                f"💡 اکنون می‌توانید با انتخاب دکمه زیر، پلن مورد نظر خود را خریداری کنید."
+                            )
                         else:
-                            await bot.cache.delete(f"tma:user:{live_inv.telegram_id}")
-                        await bot.cache.delete("tma:admin:overview")
+                            user_msg = (
+                                f"🎉 <b>Wallet Top-up Successful!</b>\n"
+                                f"──────────────────\n"
+                                f"💎 Received : <code>{live_inv.amount_ton} TON</code>\n"
+                                f"💰 Credited : <b>{live_inv.amount_toman:,}</b> Toman\n"
+                                f"👛 New Balance : <b>{new_balance:,}</b> Toman"
+                            )
+                        await bot.send_message(live_inv.telegram_id, user_msg, reply_markup=kb.as_markup())
                     except Exception as exc:
-                        logger.debug("Failed invalidating cache after TON payment: %s", exc)
+                        logger.warning("Failed to notify user %d of TON topup: %s", live_inv.telegram_id, exc)
 
-                # Send user notification
-                try:
-                    user = await user_repo.get_by_telegram_id(live_inv.telegram_id)
-                    lang = user.language if user else "fa"
-                    from aiogram.utils.keyboard import InlineKeyboardBuilder
-                    kb = InlineKeyboardBuilder()
-                    buy_text = "🛍 خرید سرویس" if lang == "fa" else "🛍 Buy Service"
-                    kb.button(text=buy_text, callback_data="menu:services")
-                    kb.button(
-                        text=t(lang, "btn_back_to_menu") if lang == "fa" else "🏠 Main Menu",
-                        callback_data="nav:main_menu",
-                    )
-                    kb.adjust(1)
+                    # Send admin notification
+                    try:
+                        topic_id = (
+                            store.topic_crypto
+                            or settings.ADMIN_TOPIC_CRYPTO
+                            or store.topic_topups
+                        )
+                        thread_kwargs = admin_thread_kwargs(topic_id=topic_id)
 
-                    if lang == "fa":
-                        user_msg = (
-                            f"🎉 <b>کیف پول شما با موفقیت شارژ شد!</b>\n"
+                        tx_url = f"https://tonviewer.com/transaction/{tx_hash}"
+                        admin_msg = (
+                            f"💎 <b>شارژ خودکار کیف پول با تون (TON)</b>\n"
                             f"──────────────────\n"
-                            f"💎 مقدار دریافتی : <code>{live_inv.amount_ton} TON</code>\n"
+                            f"👤 کاربر : <code>{live_inv.telegram_id}</code>\n"
                             f"💰 مبلغ شارژ : <b>{live_inv.amount_toman:,}</b> تومان\n"
-                            f"👛 موجودی جدید کیف پول : <b>{new_balance:,}</b> تومان\n\n"
-                            f"💡 اکنون می‌توانید با انتخاب دکمه زیر، پلن مورد نظر خود را خریداری کنید."
+                            f"💎 مقدار دریافتی : <code>{live_inv.amount_ton} TON</code>\n"
+                            f"🏷 شناسه پیگیری (Comment) : <code>{live_inv.comment}</code>\n"
+                            f"🌐 <a href=\"{tx_url}\">مشاهده تراکنش در Tonviewer</a>\n\n"
+                            f"👛 موجودی جدید : <b>{new_balance:,}</b> تومان"
                         )
-                    else:
-                        user_msg = (
-                            f"🎉 <b>Wallet Top-up Successful!</b>\n"
-                            f"──────────────────\n"
-                            f"💎 Received : <code>{live_inv.amount_ton} TON</code>\n"
-                            f"💰 Credited : <b>{live_inv.amount_toman:,}</b> Toman\n"
-                            f"👛 New Balance : <b>{new_balance:,}</b> Toman"
-                        )
-                    await bot.send_message(live_inv.telegram_id, user_msg, reply_markup=kb.as_markup())
-                except Exception as exc:
-                    logger.warning("Failed to notify user %d of TON topup: %s", live_inv.telegram_id, exc)
-
-                # Send admin notification
-                try:
-                    topic_id = (
-                        store.topic_crypto
-                        or settings.ADMIN_TOPIC_CRYPTO
-                        or store.topic_topups
-                    )
-                    thread_kwargs = admin_thread_kwargs(topic_id=topic_id)
-
-                    tx_url = f"https://tonviewer.com/transaction/{tx_hash}"
-                    admin_msg = (
-                        f"💎 <b>شارژ خودکار کیف پول با تون (TON)</b>\n"
-                        f"──────────────────\n"
-                        f"👤 کاربر : <code>{live_inv.telegram_id}</code>\n"
-                        f"💰 مبلغ شارژ : <b>{live_inv.amount_toman:,}</b> تومان\n"
-                        f"💎 مقدار دریافتی : <code>{live_inv.amount_ton} TON</code>\n"
-                        f"🏷 شناسه پیگیری (Comment) : <code>{live_inv.comment}</code>\n"
-                        f"🌐 <a href=\"{tx_url}\">مشاهده تراکنش در Tonviewer</a>\n\n"
-                        f"👛 موجودی جدید : <b>{new_balance:,}</b> تومان"
-                    )
-                    await bot.send_message(settings.ADMIN_CHAT_ID, admin_msg, **thread_kwargs)
-                except Exception as exc:
-                    logger.warning("Failed to notify admin chat of TON topup: %s", exc)
+                        await bot.send_message(settings.ADMIN_CHAT_ID, admin_msg, **thread_kwargs)
+                    except Exception as exc:
+                        logger.warning("Failed to notify admin chat of TON topup: %s", exc)
 
     return processed_count
 

@@ -115,6 +115,15 @@ class CouponRepository:
         if coupon_obj:
             if getattr(coupon_obj, "kind", "discount") == "voucher":
                 return None
+            if not getattr(coupon_obj, "is_active", False):
+                logger.warning("Coupon %s is inactive; usage rejected", masked_code)
+                return None
+            now_utc = datetime.now(timezone.utc)
+            if coupon_obj.expires_at:
+                exp = coupon_obj.expires_at if coupon_obj.expires_at.tzinfo else coupon_obj.expires_at.replace(tzinfo=timezone.utc)
+                if exp <= now_utc:
+                    logger.warning("Coupon %s expired at %s; usage rejected", masked_code, exp)
+                    return None
             bound_tid = getattr(coupon_obj, "bound_telegram_id", None)
             if bound_tid is not None and int(bound_tid) != int(telegram_id):
                 logger.warning(
@@ -125,13 +134,19 @@ class CouponRepository:
         try:
             async with self.session.begin_nested():
                 if coupon_obj:
-                    # Atomic conditional increment: never exceeds max_uses, never raises.
+                    now_utc = datetime.now(timezone.utc)
+                    # Atomic conditional increment: never exceeds max_uses, never accepts inactive/expired coupons.
                     # synchronize_session="fetch" keeps the identity-map Coupon in sync so
                     # later validate_coupon() reads within the same session see the truth.
                     res = await self.session.execute(
                         update(Coupon)
                         .where(
                             Coupon.id == coupon_obj.id,
+                            Coupon.is_active.is_(True),
+                            or_(
+                                Coupon.expires_at.is_(None),
+                                Coupon.expires_at > now_utc,
+                            ),
                             or_(
                                 Coupon.max_uses.is_(None),
                                 Coupon.max_uses == 0,

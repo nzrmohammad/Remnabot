@@ -322,6 +322,11 @@ async def cors_and_security_middleware(request: web.Request, handler):
                     response.enable_compression()
                     response.headers["Vary"] = "Accept-Encoding"
 
+    # Prevent caching of sensitive authenticated user/admin API responses
+    if request.path.startswith(("/api/admin", "/api/user")):
+        response.headers.setdefault("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+        response.headers.setdefault("Pragma", "no-cache")
+
     # Static asset immutable caching for content-hashed ?v= requests in production
     if request.path.startswith("/static/") and request.query.get("v") and not request.app.get("is_dev", False):
         response.headers.setdefault("Cache-Control", "public, max-age=31536000, immutable")

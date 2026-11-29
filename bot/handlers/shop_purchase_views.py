@@ -75,6 +75,39 @@ async def _extract_coupon_from_state(state: FSMContext, current_service_id: int 
     return code, amt
 
 
+async def resolve_validated_coupon_from_state(
+    session: AsyncSession,
+    state: FSMContext | None,
+    telegram_id: int,
+    service: Any,
+) -> tuple[str | None, int, str | None]:
+    """Re-validate any FSM-cached coupon against DB; clear stale coupon if invalid.
+
+    Returns (coupon_code, discount_amount, error_key). error_key is set only when
+    a previously saved coupon for this service is no longer valid.
+    """
+    if state is None:
+        return None, 0, None
+    service_id = getattr(service, "id", None)
+    code, amt = await _extract_coupon_from_state(state, service_id)
+    if not code:
+        return None, 0, None
+    if not isinstance(session, AsyncSession):
+        return code, amt, None
+
+    from bot.db.repositories.coupon_repo import CouponRepository
+    coupon_repo = CouponRepository(session)
+    is_valid, err_key, validated_disc = await coupon_repo.validate_coupon(
+        code, telegram_id, price=int(getattr(service, "price", 0) or 0)
+    )
+    if not is_valid:
+        await state.update_data(coupon_code=None, discount_amount=0, coupon_service_id=None)
+        return None, 0, err_key or "coupon_not_found"
+    if validated_disc != amt:
+        await state.update_data(discount_amount=validated_disc)
+    return code, validated_disc, None
+
+
 async def compute_bot_loyalty_discount(
     session: AsyncSession,
     telegram_id: int,

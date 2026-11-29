@@ -7,18 +7,15 @@ from aiohttp import web
 
 from bot.locales.texts import t
 from bot.services.engagement_service import (
-    PUBLIC_QUEST_EVENTS,
     claim_red_packet,
     claim_weekly_quest_reward,
     create_red_packet,
     get_user_red_packets,
-    get_weekly_quests_state,
-    record_weekly_quest_event,
     refund_red_packet,
     set_user_card_theme,
     transfer_wallet_balance,
 )
-from bot.web.cache import FastCache, invalidate_user_cache, user_action_lock
+from bot.web.cache import FastCache, user_action_lock
 from bot.web.user_common import db_session, enforce_invite_only, require_user, resolve_tma_lang
 
 logger = logging.getLogger(__name__)
@@ -33,35 +30,18 @@ async def _parse_json_dict(request: web.Request) -> dict:
 
 
 async def post_user_quest_event(request: web.Request) -> web.Response:
-    """Record a verified interactive quest activity (speedtest, wallet_card_check)."""
+    """Reject client-submitted quest events (quests are server-verified only)."""
     user_auth, err = require_user(request)
     if err or not user_auth:
         return err
     req_lang = resolve_tma_lang(request)
-    if user_auth.get("is_preview"):
-        return web.json_response({"ok": True, "preview": True})
-
-    body = await _parse_json_dict(request)
-    event_name = str(body.get("event") or "").strip().lower()
-    if event_name not in PUBLIC_QUEST_EVENTS:
-        return web.json_response(
-            {"ok": False, "message": "Invalid quest event." if req_lang == "en" else "رویداد مأموریت معتبر نیست."},
-            status=400,
-        )
-
-    telegram_id = int(user_auth["id"])
-    tz_name = getattr(request.app.get("settings"), "TIMEZONE", "Asia/Tehran")
-    cache: FastCache | None = request.app.get("cache")
-
-    async with db_session(request) as session:
-        inv_err = await enforce_invite_only(session, telegram_id, user_auth, remnawave=request.app.get("remnawave"))
-        if inv_err:
-            return inv_err
-        await record_weekly_quest_event(session, telegram_id, event_name, tz_name=tz_name, commit=True)
-        quests = await get_weekly_quests_state(session, telegram_id, tz_name=tz_name, lang=req_lang)
-
-    await invalidate_user_cache(cache, telegram_id)
-    return web.json_response({"ok": True, "quests": quests})
+    return web.json_response(
+        {
+            "ok": False,
+            "message": "Client-reported quest events are disabled." if req_lang == "en" else "ثبت سمت کلاینت برای مأموریت‌ها غیرفعال شده است.",
+        },
+        status=400,
+    )
 
 
 async def post_user_quest_claim(request: web.Request) -> web.Response:

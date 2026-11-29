@@ -13,7 +13,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from aiogram import Bot
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from bot.common import admin_thread_kwargs
@@ -68,39 +68,77 @@ async def run_reconcile(
                                 orig_expire = snap.get("expireAt")
                                 orig_traffic = snap.get("trafficLimitBytes")
                                 orig_status = snap.get("status") or "ACTIVE"
+                                orig_squads = snap.get("squads")
+                                orig_hwid = snap.get("hwidDeviceLimit")
+                                orig_strategy = snap.get("trafficLimitStrategy")
 
                                 curr_panel_user = None
                                 if hasattr(remnawave, "get_panel_user_by_id"):
                                     curr_panel_user = await remnawave.get_panel_user_by_id(int(order.panel_user_id))
 
-                                if curr_panel_user:
+                                sub_kwargs = {"status": orig_status}
+                                if orig_strategy:
+                                    sub_kwargs["traffic_limit_strategy"] = orig_strategy
+
+                                curr_squads: list[str] = []
+                                if isinstance(curr_panel_user, dict):
+                                    for sq in (
+                                        curr_panel_user.get("activeInternalSquads")
+                                        or curr_panel_user.get("internalSquads")
+                                        or curr_panel_user.get("squads")
+                                        or []
+                                    ):
+                                        if isinstance(sq, dict):
+                                            uid = sq.get("uuid") or sq.get("id")
+                                            if uid:
+                                                curr_squads.append(str(uid))
+                                        elif isinstance(sq, str) and sq:
+                                            curr_squads.append(sq)
+
+                                need_sub_revert = True
+                                need_squad_revert = bool(isinstance(orig_squads, list) and orig_squads)
+                                need_hwid_revert = orig_hwid is not None
+
+                                if isinstance(curr_panel_user, dict):
                                     curr_exp = curr_panel_user.get("expireAt")
                                     curr_traf = curr_panel_user.get("trafficLimitBytes")
-                                    if curr_exp == orig_expire and curr_traf == orig_traffic:
-                                        logger.info(
-                                            "Reconcile: panel user %s state matches snapshot; no revert needed for order %s",
-                                            order.panel_user_id,
-                                            order.id,
-                                        )
-                                    else:
+                                    curr_status = curr_panel_user.get("status")
+                                    curr_strategy = curr_panel_user.get("trafficLimitStrategy")
+                                    need_sub_revert = (
+                                        curr_exp != orig_expire
+                                        or curr_traf != orig_traffic
+                                        or (curr_status is not None and curr_status != orig_status)
+                                        or (orig_strategy is not None and curr_strategy != orig_strategy)
+                                    )
+                                    if need_squad_revert:
+                                        need_squad_revert = curr_squads != [str(s) for s in orig_squads]
+                                    if need_hwid_revert:
+                                        need_hwid_revert = curr_panel_user.get("hwidDeviceLimit") != orig_hwid
+
+                                if not (need_sub_revert or need_squad_revert or need_hwid_revert):
+                                    logger.info(
+                                        "Reconcile: panel user %s state matches snapshot; no revert needed for order %s",
+                                        order.panel_user_id,
+                                        order.id,
+                                    )
+                                else:
+                                    if need_sub_revert:
                                         await remnawave.update_user_subscription(
                                             int(order.panel_user_id),
                                             orig_expire,
                                             int(orig_traffic) if orig_traffic is not None else 0,
-                                            status=orig_status,
+                                            **sub_kwargs,
                                         )
-                                        logger.warning(
-                                            "Reconcile reverted uncharged renewal order %s for panel user %s to original state",
-                                            order.id,
-                                            order.panel_user_id,
+                                    if need_squad_revert and hasattr(remnawave, "set_user_squads"):
+                                        await remnawave.set_user_squads(
+                                            int(order.panel_user_id),
+                                            [str(s) for s in orig_squads],
                                         )
-                                else:
-                                    await remnawave.update_user_subscription(
-                                        int(order.panel_user_id),
-                                        orig_expire,
-                                        int(orig_traffic) if orig_traffic is not None else 0,
-                                        status=orig_status,
-                                    )
+                                    if need_hwid_revert and hasattr(remnawave, "update_user_fields"):
+                                        await remnawave.update_user_fields(
+                                            int(order.panel_user_id),
+                                            hwidDeviceLimit=orig_hwid,
+                                        )
                                     logger.warning(
                                         "Reconcile reverted uncharged renewal order %s for panel user %s to original state",
                                         order.id,
@@ -144,7 +182,8 @@ async def run_reconcile(
                 await repo.mark_failed(order)
                 closed += 1
 
-        # Check for service gifts stuck in claimed state past crash window without a fulfilled order
+        # Check for service gifts stuck in claimed state past crash window without a fulfilled order.
+        # Gifts terminally converted to wallet balance (claim_resolution='CONVERTED_BALANCE') MUST NEVER be reverted.
         from bot.db.models import GiftCard
         stale_gift_cutoff = datetime.now(timezone.utc) - timedelta(minutes=STALE_MINUTES)
         stale_gifts_res = await session.execute(
@@ -153,24 +192,42 @@ async def run_reconcile(
                 GiftCard.is_claimed.is_(True),
                 GiftCard.claimed_at.is_not(None),
                 GiftCard.claimed_at <= stale_gift_cutoff,
+                or_(
+                    GiftCard.claim_resolution.is_(None),
+                    GiftCard.claim_resolution.in_(("PENDING_SERVICE", "SERVICE")),
+                ),
             )
         )
         for gc in stale_gifts_res.scalars().all():
-            ord_res = await session.execute(
-                select(Order)
-                .where(
-                    Order.telegram_id == gc.receiver_telegram_id,
-                    Order.service_id == gc.service_id,
-                    Order.created_at >= (gc.claimed_at - timedelta(minutes=2)),
-                    Order.status == "paid",
+            claimed_order_id = getattr(gc, "claimed_order_id", None)
+            if claimed_order_id:
+                ord_stmt = (
+                    select(Order)
+                    .where(
+                        Order.id == claimed_order_id,
+                        Order.status == "paid",
+                    )
+                    .limit(1)
                 )
-                .limit(1)
-            )
+            else:
+                ord_stmt = (
+                    select(Order)
+                    .where(
+                        Order.telegram_id == gc.receiver_telegram_id,
+                        Order.service_id == gc.service_id,
+                        Order.created_at >= (gc.claimed_at - timedelta(minutes=2)),
+                        Order.status == "paid",
+                    )
+                    .limit(1)
+                )
+            ord_res = await session.execute(ord_stmt)
             if not ord_res.scalar_one_or_none():
                 masked_gc_code = f"{gc.code[:4]}***" if gc.code else "***"
                 logger.warning("Reconcile: auto-reverting orphaned gift card %s (id=%s) stuck since %s", masked_gc_code, gc.id, gc.claimed_at)
                 gc.is_claimed = False
                 gc.claimed_at = None
+                gc.claim_resolution = None
+                gc.claimed_order_id = None
                 if getattr(gc, "delivery_type", "LINK") != "DIRECT":
                     gc.receiver_telegram_id = None
                 closed += 1

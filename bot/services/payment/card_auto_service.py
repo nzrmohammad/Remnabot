@@ -58,25 +58,25 @@ async def generate_card_auto_invoice(
     min_val = base_amount + 10
     max_val = base_amount + 9990
     used_amounts = await repo.get_pending_amounts_in_range(min_val, max_val)
+    cooldown_amounts = await repo.get_recently_used_amounts_in_range(min_val, max_val, cooldown_hours=6)
+
+    def _pick_delta(blocked: set[int]) -> int | None:
+        for delta in candidates:
+            if (base_amount + delta) not in blocked:
+                return delta
+        fallback_candidates = [d for d in range(1000, 9991, 10)]
+        random.shuffle(fallback_candidates)
+        for fallback_delta in fallback_candidates:
+            if (base_amount + fallback_delta) not in blocked:
+                return fallback_delta
+        return None
 
     for attempt in range(8):
-        selected_delta = None
-        for delta in candidates:
-            candidate_amount = base_amount + delta
-            if candidate_amount not in used_amounts:
-                selected_delta = delta
-                break
-
+        selected_delta = _pick_delta(used_amounts | cooldown_amounts)
         if selected_delta is None:
-            # Fallback: scan available offsets 1000..9990 (step 10)
-            fallback_candidates = [d for d in range(1000, 9991, 10)]
-            random.shuffle(fallback_candidates)
-            for fallback_delta in fallback_candidates:
-                if (base_amount + fallback_delta) not in used_amounts:
-                    selected_delta = fallback_delta
-                    break
-            if selected_delta is None:
-                raise RuntimeError("تمامی پسوندهای مجاز برای این مبلغ در حال حاضر پر هستند.")
+            selected_delta = _pick_delta(used_amounts)
+        if selected_delta is None:
+            raise RuntimeError("تمامی پسوندهای مجاز برای این مبلغ در حال حاضر پر هستند.")
 
         exact_amount = base_amount + selected_delta
 
@@ -250,29 +250,89 @@ async def process_incoming_sms(
                 parsed.reject_reason, has_amount_in_body, forapp_amount_toman,
             )
 
-    # Idempotency key deduplication
-    if idempotency_key and cache and hasattr(cache, "set_nx"):
-        claimed = await cache.set_nx(f"sms:idemp:{idempotency_key}", "1", ttl_seconds=86400)
-        if not claimed:
+    # Idempotency key deduplication: check committed marker + short in-flight lock so transient
+    # failures never lock out legitimate webhook retries for 24h.
+    idemp_done_key = f"sms:idemp:{idempotency_key}" if idempotency_key else None
+    idemp_lock_key = f"sms:idemp:lock:{idempotency_key}" if idempotency_key else None
+    idemp_lock_token = None
+    idemp_lock_acquired = False
+    if idempotency_key and cache:
+        if hasattr(cache, "get") and await cache.get(idemp_done_key):
             logger.warning("Duplicate idempotency key ignored: %s", idempotency_key)
             return {
                 "ok": True,
                 "action": "duplicate_ignored",
                 "reason": "درخواست تکراری با کلید یکتا نادیده گرفته شد",
             }
+        if hasattr(cache, "set_nx"):
+            import secrets as _secrets
+            idemp_lock_token = _secrets.token_hex(8)
+            idemp_lock_acquired = await cache.set_nx(idemp_lock_key, idemp_lock_token, ttl_seconds=30)
+            if not idemp_lock_acquired:
+                logger.warning("Concurrent/duplicate idempotency key ignored: %s", idempotency_key)
+                return {
+                    "ok": True,
+                    "action": "duplicate_ignored",
+                    "reason": "درخواست تکراری با کلید یکتا نادیده گرفته شد",
+                }
 
+    async def _mark_idemp_done() -> None:
+        if idemp_done_key and cache and hasattr(cache, "set"):
+            try:
+                await cache.set(idemp_done_key, "1", ttl_seconds=86400)
+            except Exception as exc:
+                logger.debug("Failed setting idempotency completion key %s: %s", idemp_done_key, exc)
+
+    try:
+        return await _process_incoming_sms_inner(
+            session=session,
+            repo=repo,
+            wallet_repo=wallet_repo,
+            bot=bot,
+            settings=settings,
+            store=store,
+            sender=sender,
+            raw_message=raw_message,
+            parsed=parsed,
+            cache=cache,
+            mark_idemp_done=_mark_idemp_done,
+        )
+    finally:
+        if idemp_lock_acquired and idemp_lock_key and cache:
+            try:
+                if hasattr(cache, "release_lock") and idemp_lock_token:
+                    await cache.release_lock(idemp_lock_key, idemp_lock_token)
+                elif hasattr(cache, "delete"):
+                    await cache.delete(idemp_lock_key)
+            except Exception:
+                pass
+
+
+async def _process_incoming_sms_inner(
+    *,
+    session: AsyncSession,
+    repo: CardAutoRepository,
+    wallet_repo: WalletRepository,
+    bot: Bot | None,
+    settings: Any,
+    store: StoreSettings,
+    sender: str,
+    raw_message: str,
+    parsed: Any,
+    cache: Any,
+    mark_idemp_done: Any,
+) -> dict[str, Any]:
     masked_preview = re.sub(r"\b(\d{4})\d{6,8}(\d{4})\b", r"\1******\2", raw_message[:80])
     logger.debug(
         "Bank SMS parsed result: sender=%r is_deposit=%s amount_rial=%s amount_toman=%s bank=%s raw_preview=%r",
         sender, parsed.is_deposit, parsed.amount_rial, parsed.amount_toman, parsed.bank_name, masked_preview,
     )
 
-    # Log incoming SMS atomically with replay deduplication
+    # Log incoming SMS atomically with replay deduplication (excluding idempotency_key from sms_hash)
     sms_hash = repo.compute_sms_hash(
         sender,
         raw_message,
         tracking_code=parsed.tracking_code,
-        idempotency_key=idempotency_key,
     )
     log_entry = await repo.log_bank_sms(
         sender=sender,
@@ -284,6 +344,7 @@ async def process_incoming_sms(
     )
     if log_entry is None:
         logger.warning("Duplicate SMS replay ignored from sender=%s hash=%s", sender, sms_hash[:12])
+        await mark_idemp_done()
         return {
             "ok": True,
             "action": "duplicate_ignored",
@@ -297,6 +358,7 @@ async def process_incoming_sms(
             bot=bot, settings=settings, store=store, sender=sender,
             raw_message=raw_message, action="ignored_non_deposit", parsed=parsed, reason=reason
         )
+        await mark_idemp_done()
         return {
             "ok": True,
             "action": "ignored_non_deposit",
@@ -319,6 +381,7 @@ async def process_incoming_sms(
                     bot=bot, settings=settings, store=store, sender=sender,
                     raw_message=raw_message, action="card_mismatch", parsed=parsed, reason=reason
                 )
+                await mark_idemp_done()
                 return {
                     "ok": True,
                     "action": "card_mismatch",
@@ -368,6 +431,7 @@ async def process_incoming_sms(
             except Exception as exc:
                 logger.error("Failed to notify admin of unmatched SMS: %s", exc)
 
+        await mark_idemp_done()
         return {
             "ok": True,
             "action": "unmatched_deposit",
@@ -382,6 +446,7 @@ async def process_incoming_sms(
     # Credit user wallet atomically
     credited_amount = invoice.exact_amount
     new_bal = await wallet_repo.add_balance_atomic(invoice.telegram_id, credited_amount)
+    await mark_idemp_done()
     logger.info(
         "Card-auto deposit credited successfully: invoice_uuid=%s sms_log_id=%s telegram_id=%s amount=%s new_balance=%s bank=%s",
         invoice.invoice_uuid, log_entry.id, invoice.telegram_id, credited_amount, new_bal, parsed.bank_name,

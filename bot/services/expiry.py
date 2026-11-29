@@ -18,6 +18,7 @@ Panel-down rounds are skipped silently (no de-verify, no disable).
 """
 import asyncio
 import logging
+from datetime import datetime, timedelta, timezone
 from html import escape
 
 from aiogram import Bot
@@ -27,12 +28,13 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from bot.config import get_settings
-from bot.db.models import ExpiryState
+from bot.db.models import ExpiryState, Order
 from bot.db.repositories.user_repo import UserRepository
 from bot.locales.texts import t
 from bot.services.app_settings import get_store_settings
 from bot.services.formatting import format_date, now_tz, parse_iso
 from bot.services.remnawave import RemnawaveClient
+from bot.web.cache import user_action_lock
 
 logger = logging.getLogger(__name__)
 
@@ -78,14 +80,85 @@ async def _get_state(session, account_id: str, telegram_id: int) -> ExpiryState:
     return state
 
 
+async def _has_recent_renewal_order(
+    session, account_id: int, since_utc: datetime
+) -> bool:
+    """Return True if a paid or in-flight renewal order exists since snapshot start."""
+    stmt = (
+        select(Order.id)
+        .where(
+            Order.panel_user_id == account_id,
+            Order.status.in_(("paid", "pending")),
+            Order.created_at >= (since_utc - timedelta(minutes=1)),
+        )
+        .limit(1)
+    )
+    res = await session.execute(stmt)
+    return res.scalar_one_or_none() is not None
+
+
+async def _confirm_still_expired_before_disable(
+    remnawave: RemnawaveClient,
+    telegram_id: int,
+    account_id: int,
+    grace: int,
+    tz: str,
+) -> tuple[bool, bool]:
+    """Re-fetch live panel account before disabling to avoid snapshot-to-disable races.
+
+    Returns (should_disable, already_disabled_or_expired).
+    """
+    live_acc = None
+    if hasattr(remnawave, "get_panel_user_by_id"):
+        try:
+            cand = await remnawave.get_panel_user_by_id(account_id)
+            if isinstance(cand, dict) and cand.get("id") is not None:
+                live_acc = cand
+            elif cand is None:
+                return False, False
+        except Exception:
+            return False, False
+
+    if live_acc is None and hasattr(remnawave, "get_users_by_telegram_id"):
+        try:
+            accs = await remnawave.get_users_by_telegram_id(telegram_id)
+            if isinstance(accs, list):
+                matched = next((a for a in accs if isinstance(a, dict) and str(a.get("id")) == str(account_id)), None)
+                if matched is not None:
+                    live_acc = matched
+        except Exception:
+            return False, False
+
+    if not isinstance(live_acc, dict):
+        # Fallback for partial test mocks that only stub get_all_panel_users + set_user_status
+        return True, False
+
+    live_status = str(live_acc.get("status", "")).upper()
+    if live_status in ("DISABLED", "EXPIRED"):
+        return False, True
+
+    live_exp = parse_iso(live_acc.get("expireAt"))
+    if live_exp is None:
+        return False, False
+
+    live_now = now_tz(tz)
+    live_days_left = int((live_exp - live_now).total_seconds() // 86400)
+    if live_days_left >= -grace:
+        return False, False
+    return True, False
+
+
 async def run_expiry_check(
     bot: Bot,
     session_factory: async_sessionmaker,
     remnawave: RemnawaveClient,
+    cache=None,
 ) -> None:
     settings = get_settings()
     tz = settings.TIMEZONE
     now = now_tz(tz)
+    snapshot_started_at = datetime.now(timezone.utc)
+    effective_cache = cache if cache is not None else getattr(bot, "cache", None)
     panel_users = await remnawave.get_all_panel_users()
     if panel_users is None:
         logger.warning("run_expiry_check: Remnawave panel unreachable; skipping expiry check cycle.")
@@ -131,11 +204,28 @@ async def run_expiry_check(
                     if days_left < -grace:
                         status = str(account.get("status", "")).upper()
                         if status not in ("DISABLED", "EXPIRED"):
-                            updated = await remnawave.set_user_status(
-                                int(account_id), "DISABLED"
-                            )
-                            if updated is None:
-                                continue  # panel error — retry next round
+                            async with user_action_lock(
+                                effective_cache, user.telegram_id, "purchase", ttl_seconds=30
+                            ) as lock_ok:
+                                if not lock_ok:
+                                    logger.info("expiry: purchase in progress for user %s; deferring disable of %s", user.telegram_id, account_id)
+                                    continue
+                                if await _has_recent_renewal_order(session, int(account_id), snapshot_started_at):
+                                    logger.info("expiry: recent renewal order found for account %s; skipping disable", account_id)
+                                    continue
+                                should_disable, already_off = await _confirm_still_expired_before_disable(
+                                    remnawave, user.telegram_id, int(account_id), grace, tz
+                                )
+                                if not should_disable:
+                                    if not already_off:
+                                        state.disabled_notified = False
+                                        continue
+                                else:
+                                    updated = await remnawave.set_user_status(
+                                        int(account_id), "DISABLED"
+                                    )
+                                    if updated is None:
+                                        continue  # panel error — retry next round
                         if not state.disabled_notified:
                             try:
                                 await bot.send_message(

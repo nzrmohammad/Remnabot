@@ -14,7 +14,7 @@ from sqlalchemy import func, select
 
 from bot.db.models import AdminLog, Order
 from bot.db.repositories.node_cost_repo import NodeCostRepository
-from bot.services.configs import _is_internal_host
+from bot.services.configs import _is_internal_host, extract_host_and_port
 from bot.services.ssl_checker import (
     add_custom_ssl_domain,
     check_domain_ssl,
@@ -608,7 +608,13 @@ async def post_admin_ssl_check(request: web.Request) -> web.Response:
     if not domain:
         return web.json_response({"ok": False, "error": "آدرس دامنه الزامی است."}, status=400)
 
+    clean_host, _ = extract_host_and_port(domain)
+    if not clean_host or _is_internal_host(clean_host):
+        return web.json_response({"ok": False, "error": "بررسی آدرس‌های داخلی و خصوصی مجاز نیست."}, status=400)
+
     res = await check_domain_ssl(domain)
+    if res.get("status") == "blocked_internal":
+        return web.json_response({"ok": False, "error": res.get("error") or "آدرس داخلی مجاز نیست.", "data": res}, status=400)
     res["label"] = "بررسی دستی"
     res["is_custom"] = False
     return web.json_response({"ok": True, "data": res})
@@ -631,10 +637,20 @@ async def post_admin_add_ssl_domain(request: web.Request) -> web.Response:
     if not domain:
         return web.json_response({"ok": False, "error": "آدرس دامنه الزامی است."}, status=400)
 
-    async with db_session(request) as session:
-        await add_custom_ssl_domain(session, domain)
+    clean_host, _ = extract_host_and_port(domain)
+    if not clean_host or _is_internal_host(clean_host):
+        return web.json_response({"ok": False, "error": "ثبت آدرس‌های داخلی و خصوصی مجاز نیست."}, status=400)
 
     res = await check_domain_ssl(domain)
+    if res.get("status") == "blocked_internal":
+        return web.json_response({"ok": False, "error": res.get("error") or "آدرس داخلی مجاز نیست.", "data": res}, status=400)
+
+    try:
+        async with db_session(request) as session:
+            await add_custom_ssl_domain(session, clean_host)
+    except ValueError as exc:
+        return web.json_response({"ok": False, "error": str(exc)}, status=400)
+
     res["label"] = "دامنه سفارشی ادمین"
     res["is_custom"] = True
     return web.json_response({"ok": True, "data": res, "message": "دامنه با موفقیت ثبت شد."})

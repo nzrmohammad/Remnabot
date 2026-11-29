@@ -131,30 +131,8 @@ CARD_THEMES: tuple[dict[str, Any], ...] = (
 )
 _CARD_THEMES_MAP: dict[str, dict[str, Any]] = {t["id"]: t for t in CARD_THEMES}
 
-# Weekly interactive quests (STRICT POLICY: spin_tickets & badge only, NEVER free GB or balance)
+# Weekly interactive quests (STRICT POLICY: spin_tickets & badge only, server-verified ONLY)
 WEEKLY_QUESTS: tuple[dict[str, Any], ...] = (
-    {
-        "id": "weekly_speedtest",
-        "event": "speedtest",
-        "target": 1,
-        "reward_tickets": 1,
-        "icon": "zap",
-        "title_fa": "تست سرعت شبکه",
-        "title_en": "Network Speed Test",
-        "desc_fa": "یک تست سرعت کامل انجام دهید",
-        "desc_en": "Run one complete speed test",
-    },
-    {
-        "id": "weekly_wallet_card",
-        "event": "wallet_card_check",
-        "target": 1,
-        "reward_tickets": 1,
-        "icon": "credit-card",
-        "title_fa": "شخصی‌سازی کارت گرافیکی",
-        "title_en": "Graphic Wallet Card",
-        "desc_fa": "حالت گرافیکی کارت کیف پول را فعال و رنگ یا پشت کارت را بررسی کنید",
-        "desc_en": "Enable the graphic wallet card and inspect its color or back",
-    },
     {
         "id": "weekly_wallet_boost",
         "event": "wallet_boost",
@@ -183,7 +161,7 @@ _QUESTS_BY_EVENT: dict[str, list[dict[str, Any]]] = {}
 for _q in WEEKLY_QUESTS:
     _QUESTS_BY_EVENT.setdefault(_q["event"], []).append(_q)
 
-PUBLIC_QUEST_EVENTS: frozenset[str] = frozenset({"speedtest", "wallet_card_check"})
+PUBLIC_QUEST_EVENTS: frozenset[str] = frozenset()
 
 
 def current_iso_week_key(tz_name: str = "Asia/Tehran", now_utc: datetime | None = None) -> str:

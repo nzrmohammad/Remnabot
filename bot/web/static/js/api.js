@@ -304,7 +304,7 @@ const api = {
     return this.post('/api/user/custom-plan/calculate', { traffic_gb, duration_days, hwid_limit });
   },
 
-  async purchaseCustomPlan(traffic_gb, duration_days, account_id = null, hwid_limit = 2, create_new = false, custom_username = null) {
+  async purchaseCustomPlan(traffic_gb, duration_days, account_id = null, hwid_limit = 2, create_new = false, custom_username = null, squad_uuid = null) {
     const payload = {
       traffic_gb,
       duration_days,
@@ -313,6 +313,7 @@ const api = {
       create_new,
     };
     if (custom_username) payload.custom_username = custom_username;
+    if (squad_uuid) payload.squad_uuid = squad_uuid;
     return this.post('/api/user/custom-plan/purchase', payload);
   },
 
@@ -396,10 +397,6 @@ const api = {
 
   async claimEasterEgg() {
     return this.post('/api/user/easter-egg', {});
-  },
-
-  async recordQuestEvent(event) {
-    return this.post('/api/user/quests/event', { event });
   },
 
   async claimWeeklyQuest(questId) {

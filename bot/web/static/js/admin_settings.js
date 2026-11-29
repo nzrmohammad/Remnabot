@@ -703,16 +703,7 @@
       if (window.hapticFeedback) window.hapticFeedback('selection');
     },
 
-    async openDefaultSquadPickerModal() {
-      const modal = $('defaultSquadPickerModal');
-      const list = $('defaultSquadPickerList');
-      if (!modal || !list) return;
-      modal.classList.remove('hidden');
-      if (window.hapticFeedback) window.hapticFeedback('selection');
-
-      const currentVal = $('settingDefaultSquadUuid')?.value || '';
-      list.innerHTML = '<div class="p-4 text-center t-muted text-xs">در حال بارگذاری اسکوادها...</div>';
-
+    async _ensureAdminInternalSquads() {
       let squads = window._adminInternalSquads || [];
       if (!squads.length && window.api && window.api.getAdminRemnawaveSquads) {
         try {
@@ -725,6 +716,27 @@
           console.error('Failed to load squads', e);
         }
       }
+      return squads;
+    },
+    _parseAllowedSquadList(rawVal) {
+      return String(rawVal || '')
+        .split(/[\s,;]+/)
+        .map(s => s.trim())
+        .filter((v, i, a) => Boolean(v) && a.indexOf(v) === i);
+    },
+    async openDefaultSquadPickerModal() {
+      const modal = $('defaultSquadPickerModal');
+      const list = $('defaultSquadPickerList');
+      const title = $('defaultSquadPickerTitle');
+      if (!modal || !list) return;
+      if (title) title.innerText = 'اسکواد پیش‌فرض فروشگاه و تست';
+      modal.classList.remove('hidden');
+      if (window.hapticFeedback) window.hapticFeedback('selection');
+
+      const currentVal = $('settingDefaultSquadUuid')?.value || '';
+      list.innerHTML = '<div class="p-4 text-center t-muted text-xs">در حال بارگذاری اسکوادها...</div>';
+
+      const squads = await this._ensureAdminInternalSquads();
 
       let html = `
         <div onclick="window.adminActions.selectDefaultSquad('', 'انتخاب کنید')" dir="ltr" class="p-3 rounded-2xl border transition cursor-pointer flex items-center justify-between gap-3 ${currentVal === '' ? 'bg-blue-600/15 border-blue-500 shadow-sm' : 'card-inset border-card-border hover:border-slate-500/50'}">
@@ -761,6 +773,77 @@
         });
       }
     },
+    async openCustomPlanSquadsPickerModal() {
+      const modal = $('defaultSquadPickerModal');
+      const list = $('defaultSquadPickerList');
+      const title = $('defaultSquadPickerTitle');
+      if (!modal || !list) return;
+      if (title) title.innerText = 'اسکوادهای مجاز بسته اختصاصی';
+      modal.classList.remove('hidden');
+      if (window.hapticFeedback) window.hapticFeedback('selection');
+
+      const selectedSet = new Set(this._parseAllowedSquadList($('settingCustomPlanAllowedSquads')?.value || ''));
+      list.innerHTML = '<div class="p-4 text-center t-muted text-xs">در حال بارگذاری اسکوادها...</div>';
+
+      const squads = await this._ensureAdminInternalSquads();
+      const renderList = () => {
+        let html = `
+          <div dir="rtl" class="flex items-center justify-between gap-2 pb-1">
+            <button type="button" id="btnClearCustomPlanSquads" class="btn btn-secondary text-[11px] py-1 px-2.5 rounded-lg">پاک‌کردن همه</button>
+            <button type="button" id="btnApplyCustomPlanSquads" class="btn btn-primary text-[11px] py-1 px-3 rounded-lg">اعمال (${selectedSet.size})</button>
+          </div>
+        `;
+        if (!squads.length) {
+          html += '<div class="p-4 text-center t-muted text-xs">اسکوادی در پنل یافت نشد. می‌توانید UUID را دستی وارد کنید.</div>';
+        }
+        squads.forEach(sq => {
+          const uuid = String(sq.uuid || sq.id || '').trim();
+          const name = sq.name || uuid;
+          const isSelected = selectedSet.has(uuid);
+          html += `
+            <div data-squad-uuid="${escapeHtml(uuid)}" dir="ltr" class="btn-toggle-custom-squad p-3 rounded-2xl border transition cursor-pointer flex items-center justify-between gap-3 ${isSelected ? 'bg-blue-600/15 border-blue-500 shadow-sm' : 'card-inset border-card-border hover:border-slate-500/50'}">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <img src="/static/img/icons/nodes.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 text-cyan-400" width="16" height="16" alt="" />
+                <div class="min-w-0">
+                  <span class="text-xs font-sans font-bold ${isSelected ? 't-info' : 't-main'} truncate block">${escapeHtml(name)}</span>
+                  <span class="text-[10px] t-muted truncate block font-mono">${escapeHtml(uuid)}</span>
+                </div>
+              </div>
+              ${isSelected ? '<span class="w-5 h-5 rounded-full bg-blue-500/20 text-blue-400 border border-blue-500/40 flex items-center justify-center shrink-0"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>' : ''}
+            </div>
+          `;
+        });
+        list.innerHTML = html;
+        list.querySelector('#btnClearCustomPlanSquads')?.addEventListener('click', () => {
+          selectedSet.clear();
+          renderList();
+        });
+        list.querySelector('#btnApplyCustomPlanSquads')?.addEventListener('click', () => {
+          const val = Array.from(selectedSet).join(', ');
+          const input = $('settingCustomPlanAllowedSquads');
+          if (input) input.value = val;
+          this.updateCustomPlanSquadsDisplay(val);
+          this.closeDefaultSquadPickerModal();
+          if (window.hapticFeedback) window.hapticFeedback('selection');
+        });
+        if (typeof window.delegateClick === 'function') {
+          window.delegateClick(list, '.btn-toggle-custom-squad', el => {
+            const u = el.dataset.squadUuid || '';
+            if (!u) return;
+            if (selectedSet.has(u)) selectedSet.delete(u);
+            else selectedSet.add(u);
+            renderList();
+          });
+        }
+      };
+      renderList();
+    },
+    updateCustomPlanSquadsDisplay(rawVal) {
+      const lbl = $('settingCustomPlanAllowedSquadsLabel');
+      if (!lbl) return;
+      const items = this._parseAllowedSquadList(rawVal);
+      lbl.innerText = items.length ? `${items.length} اسکواد انتخاب شده` : 'انتخاب از پنل';
+    },
     closeDefaultSquadPickerModal() {
       $('defaultSquadPickerModal')?.classList.add('hidden');
     },
@@ -776,16 +859,7 @@
         if ($('settingDefaultSquadLabel')) $('settingDefaultSquadLabel').innerText = 'انتخاب کنید';
         return;
       }
-      let squads = window._adminInternalSquads || [];
-      if (!squads.length && window.api && window.api.getAdminRemnawaveSquads) {
-        try {
-          const res = await window.api.getAdminRemnawaveSquads();
-          if (res && res.ok && Array.isArray(res.squads)) {
-            squads = res.squads;
-            window._adminInternalSquads = squads;
-          }
-        } catch (e) {}
-      }
+      const squads = await this._ensureAdminInternalSquads();
       const match = squads.find(s => (s.uuid || s.id) === uuid);
       if ($('settingDefaultSquadLabel')) {
         $('settingDefaultSquadLabel').innerText = match ? (match.name || match.uuid) : 'انتخاب کنید';
@@ -1927,6 +2001,12 @@ openUserChat(telegram_id, name, tag, topup_id) {
       const cpMaxDays = $('settingCustomPlanMaxDays');
       if (cpMaxDays) cpMaxDays.value = s.custom_plan_max_days ?? 180;
 
+      const cpAllowedSquads = $('settingCustomPlanAllowedSquads');
+      if (cpAllowedSquads) {
+        cpAllowedSquads.value = s.custom_plan_allowed_squads || '';
+        window.adminActions?.updateCustomPlanSquadsDisplay?.(cpAllowedSquads.value);
+      }
+
       // App Timezone
       if ($('settingAppTimezone') && s.timezone) {
         $('settingAppTimezone').value = s.timezone;
@@ -2253,6 +2333,7 @@ openUserChat(telegram_id, name, tag, topup_id) {
       custom_plan_max_gb: parseInt($('settingCustomPlanMaxGb')?.value || '300', 10),
       custom_plan_min_days: parseInt($('settingCustomPlanMinDays')?.value || '10', 10),
       custom_plan_max_days: parseInt($('settingCustomPlanMaxDays')?.value || '180', 10),
+      custom_plan_allowed_squads: $('settingCustomPlanAllowedSquads')?.value?.trim() || '',
       timezone: $('settingAppTimezone')?.value || 'Asia/Tehran',
       custom_plan_volume_tiers_json: JSON.stringify([
         {

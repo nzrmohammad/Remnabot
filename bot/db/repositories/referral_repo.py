@@ -16,6 +16,26 @@ class ReferralRepository:
         reward_gb: int = 5,
         commission_toman: int = 0,
     ) -> ReferralReward:
+        existing_unapplied = (
+            await self.session.execute(
+                select(ReferralReward)
+                .where(
+                    ReferralReward.inviter_id == inviter_id,
+                    ReferralReward.referee_id == referee_id,
+                    ReferralReward.applied.is_(False),
+                )
+                .order_by(ReferralReward.id.asc())
+                .limit(1)
+            )
+        ).scalar_one_or_none()
+        if existing_unapplied is not None:
+            existing_unapplied.reward_gb = reward_gb
+            existing_unapplied.applied = True
+            if commission_toman and int(commission_toman) > 0:
+                existing_unapplied.commission_toman = int(existing_unapplied.commission_toman or 0) + int(commission_toman)
+            await self.session.flush()
+            return existing_unapplied
+
         reward = ReferralReward(
             inviter_id=inviter_id,
             referee_id=referee_id,
@@ -43,7 +63,10 @@ class ReferralRepository:
             await self.record_reward(inviter_id, referee_id, reward_gb=0, commission_toman=amt)
 
     async def has_rewarded(self, referee_id: int, inviter_id: int | None = None) -> bool:
-        stmt = select(func.count(ReferralReward.id)).where(ReferralReward.referee_id == referee_id)
+        stmt = select(func.count(ReferralReward.id)).where(
+            ReferralReward.referee_id == referee_id,
+            ReferralReward.applied.is_(True),
+        )
         if inviter_id is not None:
             stmt = stmt.where(ReferralReward.inviter_id == inviter_id)
         result = await self.session.execute(stmt)

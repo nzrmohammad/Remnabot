@@ -21,7 +21,10 @@ from bot.handlers.shop_purchase import (
     _render_buy_confirm,
     finalize_purchase,
 )
-from bot.handlers.shop_purchase_views import prepare_bot_discounts
+from bot.handlers.shop_purchase_views import (
+    prepare_bot_discounts,
+    resolve_validated_coupon_from_state,
+)
 from bot.locales.texts import t
 from bot.services.app_settings import is_maintenance
 from bot.services.menu import render_menu
@@ -183,8 +186,9 @@ async def buy_for_account(
         await call.answer()
         return
 
-    coupon_code = state_data.get("coupon_code")
-    discount_amount = state_data.get("discount_amount", 0) if coupon_code else 0
+    coupon_code, discount_amount, _ = await resolve_validated_coupon_from_state(
+        session, state, user.telegram_id, service
+    )
 
     wallet = await WalletRepository(session).get_wallet(user.telegram_id)
     username = escape(str(chosen.get("username", "—")))
@@ -249,9 +253,28 @@ async def confirm_for_account(
             await call.answer(t(lang, "acc_error"), show_alert=True)
             return
 
-        state_data = await state.get_data()
-        coupon_code = state_data.get("coupon_code")
-        discount_amount = state_data.get("discount_amount", 0) if coupon_code else 0
+        coupon_code, discount_amount, coupon_err = await resolve_validated_coupon_from_state(
+            session, state, user.telegram_id, service
+        )
+        if coupon_err:
+            wallet = await WalletRepository(session).get_wallet(user.telegram_id)
+            username = escape(str(chosen.get("username", "—")))
+            await _render_buy_confirm(
+                bot, user, user_repo, session, service, wallet.balance,
+                confirm_callback=f"svc:confirma:{service.id}:{panel_user_id}",
+                lang=lang,
+                target_name=username,
+                back_callback=f"svc:buy:{service.id}",
+                flow_type="a",
+                target_id=str(panel_user_id),
+                coupon_code=None,
+                discount_amount=0,
+                account=chosen,
+                remnawave=remnawave,
+                cache=cache,
+            )
+            await call.answer(t(lang, coupon_err), show_alert=True)
+            return
         loyalty_disc_amt, total_discount = await prepare_bot_discounts(
             session, user.telegram_id, service.price, discount_amount, cache=cache
         )
@@ -329,9 +352,28 @@ async def service_choose_account(
             await call.answer(t(lang, "acc_error"), show_alert=True)
             return
 
-        state_data = await state.get_data()
-        coupon_code = state_data.get("coupon_code")
-        discount_amount = state_data.get("discount_amount", 0) if coupon_code else 0
+        coupon_code, discount_amount, coupon_err = await resolve_validated_coupon_from_state(
+            session, state, user.telegram_id, service
+        )
+        if coupon_err:
+            wallet = await WalletRepository(session).get_wallet(user.telegram_id)
+            username = escape(str(chosen.get("username", "—")))
+            await _render_buy_confirm(
+                bot, user, user_repo, session, service, wallet.balance,
+                confirm_callback=f"svc:confirma:{service.id}:{panel_user_id}",
+                lang=lang,
+                target_name=username,
+                back_callback=f"svc:buy:{service.id}",
+                flow_type="a",
+                target_id=str(panel_user_id),
+                coupon_code=None,
+                discount_amount=0,
+                account=chosen,
+                remnawave=remnawave,
+                cache=cache,
+            )
+            await call.answer(t(lang, coupon_err), show_alert=True)
+            return
         loyalty_disc_amt, total_discount = await prepare_bot_discounts(
             session, user.telegram_id, service.price, discount_amount, cache=cache
         )
@@ -435,9 +477,9 @@ async def quick_renew_account(
         )
         return
 
-    state_data = await state.get_data() if state else {}
-    coupon_code = state_data.get("coupon_code")
-    discount_amount = state_data.get("discount_amount", 0) if coupon_code else 0
+    coupon_code, discount_amount, _ = await resolve_validated_coupon_from_state(
+        session, state, user.telegram_id, service
+    )
     wallet = await WalletRepository(session).get_wallet(user.telegram_id)
     username = escape(str(chosen.get("username", "—")))
 

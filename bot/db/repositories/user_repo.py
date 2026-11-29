@@ -99,18 +99,36 @@ class UserRepository:
         result = await self.session.execute(stmt)
         return int(result.scalar_one())
 
-    async def search(self, query: str, limit: int = 10) -> list[User]:
-        """Search by Telegram ID (numeric) or @username (case-insensitive)."""
+    @staticmethod
+    def _search_conditions(query: str) -> list:
         q = query.strip().lstrip("@")
         conditions = []
         if q.isdigit():
             conditions.append(User.telegram_id == int(q))
         if q:
             conditions.append(User.username.ilike(f"%{q}%"))
+        return conditions
+
+    async def count_search(self, query: str) -> int:
+        conditions = self._search_conditions(query)
+        if not conditions:
+            return 0
+        result = await self.session.execute(
+            select(func.count(User.id)).where(or_(*conditions))
+        )
+        return int(result.scalar_one())
+
+    async def search(self, query: str, limit: int = 10, offset: int = 0) -> list[User]:
+        """Search by Telegram ID (numeric) or @username (case-insensitive) with pagination."""
+        conditions = self._search_conditions(query)
         if not conditions:
             return []
         result = await self.session.execute(
-            select(User).where(or_(*conditions)).order_by(User.id).limit(limit)
+            select(User)
+            .where(or_(*conditions))
+            .order_by(User.id)
+            .offset(max(0, int(offset)))
+            .limit(limit)
         )
         return list(result.scalars().all())
 

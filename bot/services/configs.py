@@ -10,6 +10,7 @@ import base64
 import ipaddress
 import json
 import logging
+import socket
 import urllib.parse
 from typing import Any
 
@@ -19,18 +20,22 @@ logger = logging.getLogger(__name__)
 
 
 def _mask_url(url: str) -> str:
-    """Mask sensitive token segments in subscription URLs for safe logging."""
+    """Mask sensitive token segments and basic-auth credentials in URLs for safe logging."""
     if not url:
         return ""
     try:
         parsed = urllib.parse.urlparse(url)
+        netloc = parsed.netloc
+        if "@" in netloc:
+            _, hostpart = netloc.rsplit("@", 1)
+            netloc = f"***:***@{hostpart}"
         path = parsed.path
         if len(path) > 12:
             masked_path = path[:6] + "..." + path[-4:]
         else:
             masked_path = path
         query = "***" if parsed.query else ""
-        return urllib.parse.urlunparse((parsed.scheme, parsed.netloc, masked_path, "", query, ""))
+        return urllib.parse.urlunparse((parsed.scheme, netloc, masked_path, "", query, ""))
     except Exception:
         return "https://***"
 
@@ -39,13 +44,15 @@ def _is_internal_host(hostname: str | None) -> bool:
     """Check if host is an internal docker, local, link-local, metadata, or private network address."""
     if not hostname:
         return False
-    clean = hostname.strip().lower().rstrip(".")
+    clean = hostname.strip().lower().strip("[]").split("%", 1)[0].rstrip(".")
     if clean in ("127.0.0.1", "::1", "localhost", "remnawave", "remnawave-subscription-page", "subscription-page"):
         return True
     if clean.endswith((".local", ".internal", ".localhost")):
         return True
     try:
         ip = ipaddress.ip_address(clean)
+        if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
+            ip = ip.ipv4_mapped
         return (
             ip.is_private
             or ip.is_loopback
@@ -56,6 +63,60 @@ def _is_internal_host(hostname: str | None) -> bool:
         )
     except ValueError:
         return False
+
+
+def extract_host_and_port(target: str | None, default_port: int = 443) -> tuple[str, int]:
+    """Extract normalized hostname/IP and port from a domain, host:port, or URL."""
+    raw = str(target or "").strip()
+    if not raw:
+        return "", default_port
+
+    port = default_port
+    if "://" in raw:
+        parsed = urllib.parse.urlparse(raw)
+        host = (parsed.hostname or "").strip().strip("[]")
+        if parsed.port:
+            port = parsed.port
+        return host, port
+
+    bare = raw.split("/", 1)[0].strip()
+    if bare.startswith("["):
+        parsed = urllib.parse.urlparse(f"//{bare}")
+        return (parsed.hostname or bare.strip("[]")).strip(), parsed.port or default_port
+
+    # Bare IPv6 address without brackets (e.g. '::1' or '2001:db8::1')
+    try:
+        ipaddress.ip_address(bare.split("%", 1)[0])
+        return bare, default_port
+    except ValueError:
+        pass
+
+    if ":" in bare:
+        host_part, port_part = bare.rsplit(":", 1)
+        if port_part.isdigit():
+            port = int(port_part)
+        return host_part.strip(), port
+
+    return bare, default_port
+
+
+def resolve_public_ips_sync(hostname: str, port: int = 443) -> list[str]:
+    """Resolve hostname via DNS and reject any private/internal target (fails closed)."""
+    if _is_internal_host(hostname):
+        raise ValueError(f"Internal host blocked: {hostname}")
+    addr_info = socket.getaddrinfo(hostname, port, type=socket.SOCK_STREAM)
+    ips: list[str] = []
+    for entry in addr_info:
+        if not entry or not entry[4]:
+            continue
+        ip_str = str(entry[4][0]).strip()
+        if _is_internal_host(ip_str):
+            raise ValueError(f"Host {hostname} resolves to blocked internal IP {ip_str}")
+        if ip_str and ip_str not in ips:
+            ips.append(ip_str)
+    if not ips:
+        raise socket.gaierror(f"No IP addresses resolved for {hostname}")
+    return ips
 
 SUPPORTED_PROTOCOLS = (
     "vless://",
@@ -365,6 +426,11 @@ async def _fetch_subscription_configs_impl(url: str, timeout: float = 2.5) -> li
                                 if configs:
                                     return configs
             except Exception as exc:
-                logger.warning("Subscription attempt failed for %s (proxy=%s): %s", _mask_url(target_url), p, exc)
+                logger.warning(
+                    "Subscription attempt failed for %s (proxy=%s): %s",
+                    _mask_url(target_url),
+                    _mask_url(p) if p else None,
+                    exc,
+                )
 
     return []

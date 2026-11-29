@@ -113,7 +113,7 @@ async def process_auto_renewals(
                     from bot.services.app_settings import get_store_settings
                     from bot.web.user_shop import compute_custom_plan_price
 
-                    # Find full base plan (including custom plans where service_id IS NULL; skip add-ons)
+                    # Find full base plan for THIS specific panel account (never fall back across distinct accounts)
                     base_filters = (
                         Order.telegram_id == tid,
                         Order.status == "paid",
@@ -121,16 +121,23 @@ async def process_auto_renewals(
                         Order.traffic_gb > 0,
                         (Order.service_id.is_(None)) | (Service.badge.is_(None)) | (Service.badge != "time"),
                     )
-                    stmt = select(Order).outerjoin(Service, Order.service_id == Service.id).where(*base_filters)
                     acc_id_int = int(acc_id) if (acc_id and str(acc_id).isdigit()) else None
+                    last_order = None
                     if acc_id_int is not None:
-                        stmt = stmt.where(Order.panel_user_id == acc_id_int)
-                    last_order = (await session.execute(stmt.order_by(Order.id.desc()).limit(1))).scalar_one_or_none()
-                    if not last_order:
+                        stmt = (
+                            select(Order)
+                            .outerjoin(Service, Order.service_id == Service.id)
+                            .where(*base_filters, Order.panel_user_id == acc_id_int)
+                            .order_by(Order.id.desc())
+                            .limit(1)
+                        )
+                        last_order = (await session.execute(stmt)).scalar_one_or_none()
+                    if not last_order and len(panel_users) == 1:
+                        # Legacy single-account fallback only for orders created before panel_user_id tracking
                         gen_stmt = (
                             select(Order)
                             .outerjoin(Service, Order.service_id == Service.id)
-                            .where(*base_filters)
+                            .where(*base_filters, Order.panel_user_id.is_(None))
                             .order_by(Order.id.desc())
                             .limit(1)
                         )

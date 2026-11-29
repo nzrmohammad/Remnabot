@@ -376,8 +376,8 @@ async def get_admin_users(request: web.Request) -> web.Response:
             condition = User.telegram_id.in_(list(online_ids)) if online_ids else User.telegram_id.in_([-1])
 
         if query:
-            users = await user_repo.search(query, limit=limit)
-            total = len(users)
+            total = await user_repo.count_search(query)
+            users = await user_repo.search(query, limit=limit, offset=offset)
         elif use_fallback_status_scan:
             users = await user_repo.list_paginated(0, 10000, None)
             total = 0

@@ -6,7 +6,7 @@ import logging
 import uuid
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import and_, select, update
+from sqlalchemy import and_, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -174,6 +174,26 @@ class CardAutoRepository:
         res = await self.session.execute(stmt)
         return set(res.scalars().all())
 
+    async def get_recently_used_amounts_in_range(
+        self, min_amount: int, max_amount: int, cooldown_hours: int = 6
+    ) -> set[int]:
+        """Fetch exact amounts issued/paid/expired within cooldown_hours to block delayed SMS collision."""
+        cutoff = datetime.now(timezone.utc) - timedelta(hours=max(1, int(cooldown_hours)))
+        stmt = select(CardAutoInvoice.exact_amount).where(
+            and_(
+                CardAutoInvoice.exact_amount >= min_amount,
+                CardAutoInvoice.exact_amount <= max_amount,
+                CardAutoInvoice.status != "cancelled",
+                or_(
+                    CardAutoInvoice.created_at >= cutoff,
+                    CardAutoInvoice.expires_at >= cutoff,
+                    CardAutoInvoice.paid_at >= cutoff,
+                ),
+            )
+        )
+        res = await self.session.execute(stmt)
+        return set(res.scalars().all())
+
     async def create_invoice(
         self,
         telegram_id: int,
@@ -280,13 +300,13 @@ class CardAutoRepository:
         tracking_code: str | None = None,
         idempotency_key: str | None = None,
     ) -> str:
+        """Compute deterministic replay-dedup hash from SMS content (ignores caller idempotency_key)."""
+        _ = idempotency_key  # Deliberately excluded so rotating Idempotency-Key cannot bypass SMS dedup
         norm_msg = " ".join(normalize_sms_digits(raw_message or "").split())
         norm_sender = (sender or "").strip().lower()
         parts = [norm_sender, norm_msg]
         if tracking_code:
             parts.append(f"track:{str(tracking_code).strip()}")
-        if idempotency_key:
-            parts.append(f"idemp:{str(idempotency_key).strip()}")
         return hashlib.sha256("::".join(parts).encode()).hexdigest()
 
     async def sms_hash_exists(self, sms_hash: str) -> bool:

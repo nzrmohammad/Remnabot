@@ -393,9 +393,25 @@ async def admin_database_backup(
     await call.answer("در حال تهیه نسخه پشتیبان..." if lang == "fa" else "Creating backup...", show_alert=False)
 
     try:
+        import os
         from bot.config import get_settings
         settings = get_settings()
-        backup_path = await create_database_backup(session, password=settings.BACKUP_PASSWORD)
+        backup_pwd = (
+            getattr(settings, "BACKUP_PASSWORD", "")
+            or os.environ.get("BACKUP_PASSWORD", "")
+            or ""
+        ).strip()
+        if not backup_pwd:
+            err_txt = (
+                "⚠️ متغیر BACKUP_PASSWORD در .env تنظیم نشده است. برای جلوگیری از ارسال فایل رمزنگاری‌نشده، بکاپ لغو شد."
+                if lang == "fa"
+                else "⚠️ BACKUP_PASSWORD is not configured. Refusing to send unencrypted backup."
+            )
+            await call.answer(err_txt, show_alert=True)
+            return
+        backup_path = await create_database_backup(
+            session, password=backup_pwd, require_password=True
+        )
         if not backup_path or not backup_path.exists():
             await call.answer("خطا در ایجاد فایل پشتیبان.", show_alert=True)
             return

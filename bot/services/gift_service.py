@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from html import escape
 from typing import Any
 
-from sqlalchemy import func, select, text, update
+from sqlalchemy import func, or_, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from bot.db.models import GiftCard, Service, User, Wallet
@@ -237,6 +237,11 @@ async def _claim_gift_core(
     # 1. Apply Reward
     if gift.gift_type == "BALANCE":
         from bot.db.repositories.wallet_repo import WalletRepository
+        await session.execute(
+            update(GiftCard)
+            .where(GiftCard.id == gift.id)
+            .values(claim_resolution="BALANCE")
+        )
         await WalletRepository(session).add_balance_atomic(claimer_telegram_id, gift.amount)
         await session.commit()
 
@@ -252,12 +257,31 @@ async def _claim_gift_core(
             or bool(service.max_purchases and (service.purchases_count or 0) >= service.max_purchases)
         )
         if service_unavailable:
-            # Permanent unavailability -> convert gift to equivalent wallet credit once
+            # Permanent unavailability -> convert gift to equivalent wallet credit once (terminal state)
             from bot.db.repositories.wallet_repo import WalletRepository
+            conv_res = await session.execute(
+                update(GiftCard)
+                .where(
+                    GiftCard.id == gift.id,
+                    or_(
+                        GiftCard.claim_resolution.is_(None),
+                        GiftCard.claim_resolution == "PENDING_SERVICE",
+                    ),
+                )
+                .values(claim_resolution="CONVERTED_BALANCE")
+            )
+            if (conv_res.rowcount or 0) != 1:
+                await session.rollback()
+                return {"ok": False, "message": "This gift card has already been claimed." if is_en else "این کارت هدیه قبلاً استفاده شده است."}
             await WalletRepository(session).add_balance_atomic(claimer_telegram_id, gift.amount)
             await session.commit()
         else:
             # Persist claim lock immediately so another session/worker cannot claim concurrently
+            await session.execute(
+                update(GiftCard)
+                .where(GiftCard.id == gift.id)
+                .values(claim_resolution="PENDING_SERVICE")
+            )
             await session.commit()
             from bot.services.purchases import execute_purchase
             purchase_res = None
@@ -293,14 +317,22 @@ async def _claim_gift_core(
                 purchase_res = None
 
             if not purchase_res or not purchase_res.ok:
-                # Revert claim cleanly on transient/panel failure instead of converting downtime into cash
+                # Revert claim cleanly on transient/panel failure only if not terminally resolved
                 await session.execute(
                     update(GiftCard)
-                    .where(GiftCard.id == gift.id)
+                    .where(
+                        GiftCard.id == gift.id,
+                        or_(
+                            GiftCard.claim_resolution.is_(None),
+                            GiftCard.claim_resolution == "PENDING_SERVICE",
+                        ),
+                    )
                     .values(
                         is_claimed=False,
                         claimed_at=None,
                         receiver_telegram_id=orig_receiver_id,
+                        claim_resolution=None,
+                        claimed_order_id=None,
                     )
                 )
                 await session.commit()
@@ -313,6 +345,14 @@ async def _claim_gift_core(
                     ),
                 }
             sub_url = getattr(purchase_res, "subscription_url", None)
+            await session.execute(
+                update(GiftCard)
+                .where(GiftCard.id == gift.id)
+                .values(
+                    claim_resolution="SERVICE",
+                    claimed_order_id=getattr(purchase_res, "order_id", None),
+                )
+            )
             await session.commit()
 
     # 3. Notify Sender

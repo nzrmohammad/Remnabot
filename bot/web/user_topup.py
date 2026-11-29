@@ -2052,7 +2052,15 @@ async def post_webhook_sms(request: web.Request) -> web.Response:
             )
         except Exception:
             pass
-        await session.commit()
+        try:
+            await session.commit()
+        except Exception:
+            if idempotency_key and cache and hasattr(cache, "delete"):
+                try:
+                    await cache.delete(f"sms:idemp:{idempotency_key}")
+                except Exception:
+                    pass
+            raise
         return web.json_response(result)
 
 

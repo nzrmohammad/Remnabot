@@ -15,7 +15,12 @@ from bot.db.models import AdminLog, Service, User
 from bot.db.repositories.coupon_repo import CouponRepository
 from bot.db.repositories.user_repo import UserRepository
 from bot.locales.texts import normalize_lang, t
-from bot.services.app_settings import StoreSettings, get_store_settings
+from bot.services.app_settings import (
+    StoreSettings,
+    extract_account_squad_uuid,
+    get_store_settings,
+    resolve_custom_plan_squad,
+)
 from bot.services.gift_service import claim_gift, create_gift, get_user_gifts
 from bot.services.invoice_service import get_order_invoice_data, send_invoice_to_telegram
 from bot.services.loyalty import apply_loyalty_discount, get_user_loyalty
@@ -1027,38 +1032,47 @@ async def _post_user_custom_plan_purchase_body(
 
         from types import SimpleNamespace
 
-        # Derive squad from payload if provided, else existing user account or fallback to default squad
-        target_squad = data.get("squad_uuid")
-        if target_squad:
-            # Validate target squad exists in Remnawave squads to prevent arbitrary squad assignment (Fail-Closed)
-            valid_squad = False
+        requested_squad = data.get("squad_uuid")
+        active_account_squad = extract_account_squad_uuid(chosen_acc)
+        panel_squad_uuids: set[str] | None = None
+        if requested_squad is not None and str(requested_squad).strip():
             try:
                 available_squads = await remnawave.get_internal_squads() or []
-                squad_uuids = {str(sq.get("uuid") or sq.get("id")) for sq in available_squads if isinstance(sq, dict)}
-                if str(target_squad) in squad_uuids:
-                    valid_squad = True
+                panel_squad_uuids = {
+                    str(sq.get("uuid") or sq.get("id")).strip()
+                    for sq in available_squads
+                    if isinstance(sq, dict) and (sq.get("uuid") or sq.get("id"))
+                }
             except Exception as e:
                 logger.warning("Could not validate squad_uuid against Remnawave: %s", e)
-            if not valid_squad:
-                target_squad = store_settings.default_squad_uuid or None
-        elif chosen_acc and isinstance(chosen_acc, dict):
-            raw_sqs = (
-                chosen_acc.get("activeInternalSquads")
-                or chosen_acc.get("internalSquads")
-                or chosen_acc.get("squads")
-                or []
-            )
-            for sq in raw_sqs:
-                if isinstance(sq, dict):
-                    u = sq.get("uuid") or sq.get("id")
-                    if u:
-                        target_squad = str(u)
-                        break
-                elif sq:
-                    target_squad = str(sq)
-                    break
-        if not target_squad:
-            target_squad = store_settings.default_squad_uuid or None
+                panel_squad_uuids = set()
+
+        target_squad, squad_err = resolve_custom_plan_squad(
+            requested_squad,
+            store_settings,
+            active_account_squad=active_account_squad,
+            panel_squad_uuids=panel_squad_uuids,
+        )
+        if squad_err == "squad_not_allowed":
+            return web.json_response({
+                "ok": False,
+                "error": "squad_not_allowed",
+                "message": (
+                    "The selected server group (squad) is not enabled for custom plans. Please consult the admin before purchasing."
+                    if is_en
+                    else "اسکواد انتخاب‌شده برای بسته اختصاصی مجاز نیست. لطفاً پیش از خرید با ادمین مشورت و هماهنگی کنید."
+                ),
+            }, status=403)
+        if squad_err == "squad_not_found":
+            return web.json_response({
+                "ok": False,
+                "error": "squad_not_found",
+                "message": (
+                    "Selected server group (squad) was not found."
+                    if is_en
+                    else "اسکواد انتخاب‌شده در پنل یافت نشد."
+                ),
+            }, status=400)
 
         custom_svc = SimpleNamespace(
             id=None,

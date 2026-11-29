@@ -222,6 +222,7 @@
     custom_disabled_desc: 'Custom volume/duration orders are temporarily disabled. Please choose from standard plans.',
     custom_builder_title: 'Custom Plan Builder',
     custom_builder_sub: 'Customize your own data, duration & devices',
+    custom_squad_admin_hint: 'Note: If you need a specific server group (Squad) for your custom plan, please consult the admin before purchasing.',
     custom_gb_label: 'Traffic Quota:',
     custom_days_label: 'Validity Duration:',
     custom_hwid_label: 'Device Slots:',

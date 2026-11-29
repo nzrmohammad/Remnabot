@@ -34,7 +34,7 @@ from bot.db.repositories.report_repo import ReportRepository
 from bot.db.repositories.service_repo import SERVICE_ORDER_BY
 from bot.db.repositories.user_repo import UserRepository
 from bot.locales.texts import normalize_lang
-from bot.services.app_settings import get_store_settings, is_maintenance
+from bot.services.app_settings import get_store_settings, is_maintenance, parse_allowed_squad_uuids
 from bot.services.formatting import COUNTRY_FLAGS_MAP, country_flag, now_tz
 from bot.services.loyalty import apply_loyalty_discount, get_user_loyalty
 from bot.services.wallet_history import fetch_user_transactions, format_jalali_dt
@@ -1015,6 +1015,7 @@ async def get_user_me(request: web.Request) -> web.Response:
                 "max_days": store_settings.custom_plan_max_days,
                 "extra_device_percent": store_settings.custom_plan_extra_device_percent,
                 "volume_tiers_json": store_settings.custom_plan_volume_tiers_json,
+                "allowed_squads": parse_allowed_squad_uuids(store_settings.custom_plan_allowed_squads),
             },
         }
 

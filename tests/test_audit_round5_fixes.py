@@ -85,13 +85,13 @@ def test_bank_sms_card_last4_ignores_date():
     assert res.card_last4 == "7890"
 
 
-def test_card_auto_repo_sms_hash_includes_tracking_and_idemp():
-    """Verify that different tracking codes or idempotency keys produce distinct hashes."""
+def test_card_auto_repo_sms_hash_includes_tracking_and_ignores_idemp():
+    """Verify that different tracking codes produce distinct hashes while idempotency_key cannot bypass SMS dedup."""
     h1 = CardAutoRepository.compute_sms_hash("BLUBANK", "واریز 50,000 تومان", tracking_code="111")
     h2 = CardAutoRepository.compute_sms_hash("BLUBANK", "واریز 50,000 تومان", tracking_code="222")
-    h3 = CardAutoRepository.compute_sms_hash("BLUBANK", "واریز 50,000 تومان", idempotency_key="key-A")
+    h3 = CardAutoRepository.compute_sms_hash("BLUBANK", "واریز 50,000 تومان", tracking_code="111", idempotency_key="key-A")
     assert h1 != h2
-    assert h1 != h3
+    assert h1 == h3
 
 
 @pytest.mark.anyio

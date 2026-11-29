@@ -12,7 +12,6 @@
   'use strict';
 
   const THEME_STORAGE_KEY = 'remna_card_theme';
-  const _recordedWeekEvents = new Set();
 
   const DEFAULT_THEMES = [
     {
@@ -268,14 +267,6 @@
   // 3. Weekly Interactive Quests (Strictly Spin Tickets + Badges ONLY)
   // ------------------------------------------------------------------
   const QUEST_I18N_MAP = {
-    weekly_speedtest: {
-      fa: { title: 'تست سرعت شبکه', desc: 'یک تست سرعت کامل انجام دهید' },
-      en: { title: 'Network Speed Test', desc: 'Run one complete speed test' },
-    },
-    weekly_wallet_card: {
-      fa: { title: 'شخصی‌سازی کارت گرافیکی', desc: 'حالت گرافیکی کارت کیف پول را فعال و رنگ یا پشت کارت را بررسی کنید' },
-      en: { title: 'Graphic Wallet Card', desc: 'Enable the graphic wallet card and inspect its color or back' },
-    },
     weekly_wallet_boost: {
       fa: { title: 'انتقال یا شارژ رمزارز', desc: 'یک انتقال مستقیم پول انجام دهید یا کیف پول را با TON/TRX/POL شارژ کنید' },
       en: { title: 'Transfer or Crypto Top-Up', desc: 'Make a direct transfer or top up with TON/TRX/POL' },
@@ -289,19 +280,7 @@
   function navigateToQuest(eventType) {
     if (typeof window.closeModal === 'function') window.closeModal('weeklyQuestsModal');
     _haptic('selection');
-    if (eventType === 'speedtest') {
-      if (typeof window.openSpeedTestModal === 'function') window.openSpeedTestModal();
-    } else if (eventType === 'wallet_card_check') {
-      if (typeof window.switchTab === 'function') window.switchTab('tab-profile');
-      const walletBox = document.getElementById('userBoxWalletSettings');
-      if (walletBox && walletBox.classList.contains('hidden') && typeof window.toggleSettingsBox === 'function') {
-        window.toggleSettingsBox('userBoxWalletSettings');
-      }
-      const colorRow = document.getElementById('userWalletColorRow');
-      if (colorRow && typeof colorRow.scrollIntoView === 'function') {
-        setTimeout(() => colorRow.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
-      }
-    } else if (eventType === 'wallet_boost') {
+    if (eventType === 'wallet_boost') {
       if (typeof window.switchTab === 'function') window.switchTab('tab-wallet');
       if (typeof window.scrollTo === 'function') window.scrollTo({ top: 0, behavior: 'smooth' });
     } else if (eventType === 'spin') {
@@ -372,7 +351,7 @@
     const wheelQuestsBadge = document.getElementById('wheelQuestsBadge');
 
     if (quests && countBadge) {
-      countBadge.innerText = `${Number(quests.completed_count || 0)} / ${Number(quests.total_count || 4)}`;
+      countBadge.innerText = `${Number(quests.completed_count || 0)} / ${Number(quests.total_count ?? 2)}`;
     }
     if (wheelQuestsBadge) {
       wheelQuestsBadge.innerText = _isEn() ? 'Quests' : 'مأموریت‌ها';
@@ -387,46 +366,6 @@
       _bindQuestNavigation(modalContainer);
     }
   }
-
-  async function recordWeeklyQuestEvent(eventName) {
-    const clean = String(eventName || '').trim().toLowerCase();
-    if (!clean || !window.api?.recordQuestEvent) return;
-
-    // Avoid redundant network requests once the weekly quest is already fulfilled or claimed
-    const existingQuests = window.lastUserData?.quests?.quests;
-    const prevReadyIds = new Set(
-      Array.isArray(existingQuests)
-        ? existingQuests.filter(q => q.can_claim || q.is_claimed).map(q => q.id)
-        : []
-    );
-    if (Array.isArray(existingQuests)) {
-      const matching = existingQuests.filter(q => q.event === clean);
-      if (matching.length && matching.every(q => q.is_completed || q.is_claimed)) {
-        return;
-      }
-    }
-    if (_recordedWeekEvents.has(clean)) return;
-    _recordedWeekEvents.add(clean);
-
-    try {
-      const res = await window.api.recordQuestEvent(clean);
-      if (res && res.ok && res.quests && window.lastUserData) {
-        window.lastUserData.quests = res.quests;
-        renderWeeklyQuests(window.lastUserData);
-        const newlyReady = (res.quests.quests || []).some(q => q.can_claim && !prevReadyIds.has(q.id));
-        if (newlyReady) {
-          _haptic('success');
-          if (typeof window.playSubtleSound === 'function') window.playSubtleSound('coin_success');
-          if (typeof showToast === 'function') {
-            showToast(_isEn() ? '🎉 Quest completed! Claim your wheel ticket.' : '🎉 مأموریت تکمیل شد! بلیت گردونه آماده دریافت است.', 'success');
-          }
-        }
-      }
-    } catch (e) {
-      _recordedWeekEvents.delete(clean);
-    }
-  }
-  window.recordWeeklyQuestEvent = recordWeeklyQuestEvent;
 
   async function claimWeeklyQuest(questId) {
     _haptic('impact');

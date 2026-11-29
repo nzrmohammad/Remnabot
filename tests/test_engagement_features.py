@@ -128,23 +128,24 @@ async def test_weekly_quests_spin_tickets_only_and_single_claim(session_factory)
         await session.commit()
 
         # Claim before completion fails
-        early = await claim_weekly_quest_reward(session, tid, "weekly_speedtest", lang="en")
+        early = await claim_weekly_quest_reward(session, tid, "weekly_wallet_boost", lang="en")
         assert early["ok"] is False
 
-        # Complete speedtest quest
-        await record_weekly_quest_event(session, tid, "speedtest")
+        # Complete server-verified wallet_boost quest (client-only quests removed)
+        await record_weekly_quest_event(session, tid, "wallet_boost")
         state = await get_weekly_quests_state(session, tid, lang="fa")
         assert state["reward_policy"] == "spin_tickets_and_badges_only"
-        sp_item = next(q for q in state["quests"] if q["id"] == "weekly_speedtest")
-        assert sp_item["can_claim"] is True
+        assert [q["id"] for q in state["quests"]] == ["weekly_wallet_boost", "weekly_spin_3"]
+        boost_item = next(q for q in state["quests"] if q["id"] == "weekly_wallet_boost")
+        assert boost_item["can_claim"] is True
 
         # Claim twice in same week -> second fails cleanly, tickets increment by exact +1, wallet untouched
-        first_claim = await claim_weekly_quest_reward(session, tid, "weekly_speedtest", lang="fa")
+        first_claim = await claim_weekly_quest_reward(session, tid, "weekly_wallet_boost", lang="fa")
         assert first_claim["ok"] is True
         assert first_claim["reward_type"] == "spin_ticket"
         assert first_claim["spin_tickets"] == 1
 
-        second_claim = await claim_weekly_quest_reward(session, tid, "weekly_speedtest", lang="fa")
+        second_claim = await claim_weekly_quest_reward(session, tid, "weekly_wallet_boost", lang="fa")
         assert second_claim["ok"] is False
 
         user_row = (await session.execute(select(User).where(User.telegram_id == tid))).scalar_one()
@@ -326,31 +327,10 @@ async def test_web_engagement_endpoints_integration(session_factory):
     headers_bob = {"X-Telegram-Init-Data": generate_valid_init_data(bot_token, {"id": 770401, "first_name": "Bob", "username": "api_bob"})}
 
     async with TestClient(TestServer(app)) as client:
-        # Reject invalid/internal spin or wallet_boost event spoofing
-        bad_evt = await client.post("/api/user/quests/event", json={"event": "spin"}, headers=headers_alice)
-        assert bad_evt.status == 400
-        bad_boost = await client.post("/api/user/quests/event", json={"event": "wallet_boost"}, headers=headers_alice)
-        assert bad_boost.status == 400
-        bad_old = await client.post("/api/user/quests/event", json={"event": "nodes_check"}, headers=headers_alice)
-        assert bad_old.status == 400
-
-        # Valid speedtest & wallet_card_check events stay Persian even if Telegram language_code is 'en'
-        card_evt = await client.post("/api/user/quests/event", json={"event": "wallet_card_check"}, headers=headers_alice)
-        assert card_evt.status == 200
-        card_payload = await card_evt.json()
-        quest_ids = [q["id"] for q in card_payload["quests"]["quests"]]
-        assert quest_ids == ["weekly_speedtest", "weekly_wallet_card", "weekly_wallet_boost", "weekly_spin_3"]
-        card_q = next(q for q in card_payload["quests"]["quests"] if q["id"] == "weekly_wallet_card")
-        assert card_q["can_claim"] is True
-        assert card_q["title"] == "شخصی‌سازی کارت گرافیکی"
-
-        ok_evt = await client.post("/api/user/quests/event", json={"event": "speedtest"}, headers=headers_alice)
-        assert ok_evt.status == 200
-        claim_res = await client.post("/api/user/quests/claim", json={"quest_id": "weekly_speedtest"}, headers=headers_alice)
-        assert claim_res.status == 200
-        claim_data = await claim_res.json()
-        assert claim_data["ok"] is True
-        assert claim_data["spin_tickets"] == 1
+        # Reject all client-submitted quest events (quests are strictly server-verified)
+        for ev_name in ("spin", "wallet_boost", "nodes_check", "speedtest", "wallet_card_check"):
+            bad_evt = await client.post("/api/user/quests/event", json={"event": ev_name}, headers=headers_alice)
+            assert bad_evt.status == 400
 
         # Theme endpoint: Bronze cannot pick obsidian_diamond -> 403
         bad_theme = await client.post("/api/user/theme", json={"theme_id": "obsidian_diamond"}, headers=headers_alice)
@@ -387,9 +367,15 @@ async def test_web_engagement_endpoints_integration(session_factory):
         assert me_res.status == 200
         me_data = (await me_res.json())["data"]
         assert "quests" in me_data
+        assert [q["id"] for q in me_data["quests"]["quests"]] == ["weekly_wallet_boost", "weekly_spin_3"]
         boost_q = next(q for q in me_data["quests"]["quests"] if q["id"] == "weekly_wallet_boost")
         assert boost_q["can_claim"] is True
         assert boost_q["title"] == "انتقال یا شارژ رمزارز"
+        claim_res = await client.post("/api/user/quests/claim", json={"quest_id": "weekly_wallet_boost"}, headers=headers_alice)
+        assert claim_res.status == 200
+        claim_data = await claim_res.json()
+        assert claim_data["ok"] is True
+        assert claim_data["spin_tickets"] == 1
         assert "card_themes" in me_data
         assert me_data["user"]["card_theme"] == "ocean"
 

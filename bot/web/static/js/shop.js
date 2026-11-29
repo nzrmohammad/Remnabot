@@ -1177,7 +1177,8 @@ async function executePurchase() {
         targetAccountId,
         currentPendingPlan.hwid_limit || 2,
         createNew,
-        customUsername || null
+        customUsername || null,
+        currentPendingPlan.squad_uuid || null
       );
     } else {
       res = await window.api.purchase(

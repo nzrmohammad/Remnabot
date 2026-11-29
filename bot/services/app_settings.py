@@ -1,4 +1,6 @@
 """Store settings: runtime DB overrides with .env as the fallback."""
+import json
+import re
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -82,6 +84,7 @@ class StoreSettings:
     loyalty_enabled: bool = True
     loyalty_tiers_json: str = ""
     custom_plan_volume_tiers_json: str = ""
+    custom_plan_allowed_squads: str = ""
     store_logo_url: str = ""
     invoice_company_name: str = ""
     history_page_size: int = 15
@@ -186,6 +189,7 @@ async def get_store_settings(session: AsyncSession) -> StoreSettings:
         loyalty_enabled=_bool(values.get("loyalty_enabled"), True),
         loyalty_tiers_json=str(values.get("loyalty_tiers_json") or "").strip(),
         custom_plan_volume_tiers_json=str(values.get("custom_plan_volume_tiers_json") or "").strip(),
+        custom_plan_allowed_squads=str(values.get("custom_plan_allowed_squads") or "").strip(),
         store_logo_url=str(values.get("store_logo_url") or "").strip(),
         invoice_company_name=str(values.get("invoice_company_name") or "").strip(),
         history_page_size=min(max(_int(values.get("history_page_size"), 15), 5), 100),
@@ -205,3 +209,86 @@ async def is_maintenance(session: AsyncSession) -> bool:
 
 async def set_maintenance(session: AsyncSession, enabled: bool) -> None:
     await AppSettingRepository(session).set("maintenance", "1" if enabled else "0")
+
+
+def parse_allowed_squad_uuids(raw: str | list[Any] | None) -> list[str]:
+    """Parse admin-configured squad UUID allowlist (JSON array or comma/whitespace list)."""
+    if not raw:
+        return []
+    tokens: list[Any]
+    if isinstance(raw, (list, tuple, set)):
+        tokens = list(raw)
+    else:
+        text = str(raw).strip()
+        if not text:
+            return []
+        if text.startswith("["):
+            try:
+                parsed = json.loads(text)
+                tokens = parsed if isinstance(parsed, list) else [text]
+            except Exception:
+                tokens = re.split(r"[\s,;]+", text)
+        else:
+            tokens = re.split(r"[\s,;]+", text)
+
+    seen: set[str] = set()
+    ordered: list[str] = []
+    for item in tokens:
+        val = str(item or "").strip()
+        if val and val not in seen:
+            seen.add(val)
+            ordered.append(val)
+    return ordered
+
+
+def extract_account_squad_uuid(account: dict[str, Any] | None) -> str | None:
+    """Extract primary squad UUID from a Remnawave user payload."""
+    if not isinstance(account, dict):
+        return None
+    raw_sqs = (
+        account.get("activeInternalSquads")
+        or account.get("internalSquads")
+        or account.get("squads")
+        or []
+    )
+    for sq in raw_sqs:
+        if isinstance(sq, dict):
+            u = sq.get("uuid") or sq.get("id")
+            if u:
+                return str(u).strip()
+        elif sq:
+            return str(sq).strip()
+    return None
+
+
+def resolve_custom_plan_squad(
+    requested_squad: str | None,
+    store_settings: Any,
+    *,
+    active_account_squad: str | None = None,
+    panel_squad_uuids: set[str] | None = None,
+) -> tuple[str | None, str | None]:
+    """Resolve and validate a custom plan squad UUID against admin allowlist (fail-closed)."""
+    allowed = parse_allowed_squad_uuids(getattr(store_settings, "custom_plan_allowed_squads", ""))
+    allowed_set = set(allowed)
+    default_sq = (getattr(store_settings, "default_squad_uuid", "") or "").strip() or None
+    req_sq = str(requested_squad).strip() if requested_squad is not None and str(requested_squad).strip() else None
+    act_sq = str(active_account_squad).strip() if active_account_squad else None
+
+    if req_sq:
+        if allowed_set:
+            if req_sq not in allowed_set:
+                return None, "squad_not_allowed"
+        else:
+            permitted_implicit = {s for s in (default_sq, act_sq) if s}
+            if req_sq not in permitted_implicit:
+                return None, "squad_not_allowed"
+        if panel_squad_uuids is not None and req_sq not in panel_squad_uuids:
+            return None, "squad_not_found"
+        return req_sq, None
+
+    if act_sq and (not allowed_set or act_sq in allowed_set):
+        return act_sq, None
+    if allowed:
+        return allowed[0], None
+    return default_sq, None

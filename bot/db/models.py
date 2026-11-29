@@ -641,6 +641,8 @@ class GiftCard(Base):
     message: Mapped[str | None] = mapped_column(String(256), nullable=True)
     is_claimed: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
     claimed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    claim_resolution: Mapped[str | None] = mapped_column(String(24), nullable=True, index=True)
+    claimed_order_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

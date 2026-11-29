@@ -16,7 +16,11 @@ from bot.common import SEPARATOR, fmt, parse_int
 from bot.db.repositories.user_repo import UserRepository
 from bot.db.repositories.wallet_repo import WalletRepository
 from bot.handlers.shop_purchase import _PURCHASE_LOCKS
-from bot.services.app_settings import get_store_settings
+from bot.services.app_settings import (
+    extract_account_squad_uuid,
+    get_store_settings,
+    resolve_custom_plan_squad,
+)
 from bot.services.loyalty import apply_loyalty_discount, get_user_loyalty
 from bot.services.menu import render_menu
 from bot.services.purchases import (
@@ -44,6 +48,9 @@ async def _prompt_traffic_gb(call: CallbackQuery, bot: Bot, user, user_repo, sto
         SEPARATOR,
         "در این بخش می‌توانید ترافیک و مدت زمان بسته خود را دقیقاً مطابق با مصرف خود انتخاب کنید.",
         "🔥 <b>تخفیف پلکانی حجم:</b> با انتخاب حجم‌های بالاتر، نرخ هر گیگابایت ارزان‌تر محاسبه می‌شود!",
+        "💡 <i>نکته: اگر نیاز به انتخاب یا تغییر دسته سرور (Squad) خاصی دارید، لطفاً پیش از ثبت خرید با ادمین مشورت و هماهنگی کنید.</i>"
+        if lang == "fa"
+        else "💡 <i>Note: If you need a specific server group (Squad), please consult the admin before purchasing.</i>",
         "",
         f"دامنه حجم مجاز: <b>{store_settings.custom_plan_min_gb} تا {store_settings.custom_plan_max_gb} گیگابایت</b>",
         "لطفاً حجم مورد نظر خود را انتخاب کنید:",
@@ -83,26 +90,21 @@ async def custom_plan_entry(
         )
         return
 
-    target_squad = None
+    active_acc_squad = None
     if remnawave:
         try:
             accounts = await remnawave.get_users_by_telegram_id(call.from_user.id) or []
             active_accs = filter_active_panel_users(accounts)
             if active_accs:
-                chosen = active_accs[0]
-                raw_sqs = chosen.get("activeInternalSquads") or chosen.get("internalSquads") or chosen.get("squads") or []
-                for sq in raw_sqs:
-                    if isinstance(sq, dict):
-                        target_squad = sq.get("uuid") or sq.get("id")
-                    elif isinstance(sq, str):
-                        target_squad = sq
-                    if target_squad:
-                        break
+                active_acc_squad = extract_account_squad_uuid(active_accs[0])
         except Exception as exc:
             logger.debug("Failed resolving user squad for custom plan: %s", exc)
 
-    if not target_squad:
-        target_squad = store_settings.default_squad_uuid or None
+    target_squad, _ = resolve_custom_plan_squad(
+        None,
+        store_settings,
+        active_account_squad=active_acc_squad,
+    )
 
     if state:
         await state.update_data(squad_uuid=str(target_squad) if target_squad else None)
@@ -118,12 +120,37 @@ async def custom_plan_squad_selected(
     user_repo: UserRepository,
     session: AsyncSession,
     state: FSMContext,
+    remnawave: RemnawaveClient | None = None,
 ):
-    squad_uuid = call.data.split(":", 2)[2]
-    await state.update_data(squad_uuid=squad_uuid)
+    raw_squad = call.data.split(":", 2)[2]
     user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
     lang = user.language or "fa"
     store_settings = await get_store_settings(session)
+    panel_squads: set[str] | None = None
+    if remnawave and hasattr(remnawave, "get_internal_squads"):
+        try:
+            sqs = await remnawave.get_internal_squads() or []
+            panel_squads = {
+                str(sq.get("uuid") or sq.get("id")).strip()
+                for sq in sqs
+                if isinstance(sq, dict) and (sq.get("uuid") or sq.get("id"))
+            }
+        except Exception:
+            panel_squads = set()
+    squad_uuid, sq_err = resolve_custom_plan_squad(
+        raw_squad,
+        store_settings,
+        panel_squad_uuids=panel_squads,
+    )
+    if sq_err:
+        await call.answer(
+            "اسکواد انتخابی مجاز نیست. لطفاً پیش از انتخاب با ادمین مشورت کنید."
+            if lang == "fa"
+            else "Selected squad is not allowed. Please consult the admin first.",
+            show_alert=True,
+        )
+        return
+    await state.update_data(squad_uuid=squad_uuid)
     await _prompt_traffic_gb(call, bot, user, user_repo, store_settings, lang)
     await call.answer()
 
@@ -567,27 +594,11 @@ async def custom_plan_execute_purchase(
             await call.answer("موجودی کیف پول شما کافی نیست.", show_alert=True)
             return
 
-        # Derive target squad from state or fallback
-        target_squad = None
+        # Derive state squad and resolve target account before finalizing squad validation
+        state_squad = None
         if state:
             st_data = await state.get_data()
-            target_squad = st_data.get("squad_uuid")
-        if not target_squad:
-            target_squad = store_settings.default_squad_uuid or None
-
-        custom_svc = SimpleNamespace(
-            id=None,
-            name="بسته دلخواه",
-            price=base_price,
-            duration_days=days,
-            traffic_gb=gb,
-            hwid_limit=hwid,
-            squad_uuid=target_squad,
-            badge="custom",
-            traffic_strategy="NO_RESET",
-            max_purchases=None,
-            purchases_count=0,
-        )
+            state_squad = st_data.get("squad_uuid")
 
         chosen_acc = None
         create_new = False
@@ -627,6 +638,33 @@ async def custom_plan_execute_purchase(
             return
         else:
             create_new = True
+
+        active_acc_squad = extract_account_squad_uuid(chosen_acc)
+        target_squad, sq_err = resolve_custom_plan_squad(
+            state_squad,
+            store_settings,
+            active_account_squad=active_acc_squad,
+        )
+        if sq_err:
+            await call.answer(
+                "اسکواد انتخاب‌شده برای بسته اختصاصی مجاز نیست. لطفاً پیش از خرید با ادمین مشورت کنید.",
+                show_alert=True,
+            )
+            return
+
+        custom_svc = SimpleNamespace(
+            id=None,
+            name="بسته دلخواه",
+            price=base_price,
+            duration_days=days,
+            traffic_gb=gb,
+            hwid_limit=hwid,
+            squad_uuid=target_squad,
+            badge="custom",
+            traffic_strategy="NO_RESET",
+            max_purchases=None,
+            purchases_count=0,
+        )
 
         result = await execute_purchase(
             remnawave=remnawave,

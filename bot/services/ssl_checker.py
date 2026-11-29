@@ -4,9 +4,10 @@ import ipaddress
 import logging
 import socket
 import ssl
-import urllib.parse
 from datetime import datetime, timezone
 from typing import Any
+
+from bot.services.configs import _is_internal_host, extract_host_and_port, resolve_public_ips_sync
 
 logger = logging.getLogger(__name__)
 
@@ -21,24 +22,22 @@ def is_ip_address(host: str) -> bool:
 
 
 def _check_domain_ssl_sync(domain: str, port: int = 443, timeout: float = 4.0) -> dict[str, Any]:
-    """Synchronous SSL certificate inspection."""
-    clean_host = domain.strip()
-    if "://" in clean_host:
-        parsed = urllib.parse.urlparse(clean_host)
-        clean_host = parsed.hostname or clean_host
-        if parsed.port:
-            port = parsed.port
+    """Synchronous SSL certificate inspection (blocks internal/private targets)."""
+    clean_host, port = extract_host_and_port(domain, port)
+    if not clean_host or _is_internal_host(clean_host):
+        return {
+            "domain": clean_host or domain,
+            "port": port,
+            "valid": False,
+            "is_ip": is_ip_address(clean_host),
+            "days_left": None,
+            "expires_at": None,
+            "issuer": None,
+            "status": "blocked_internal",
+            "error": "دسترسی به آدرس‌های داخلی و خصوصی مجاز نیست.",
+        }
 
-    if ":" in clean_host:
-        parts = clean_host.split(":")
-        clean_host = parts[0]
-        try:
-            port = int(parts[1])
-        except ValueError:
-            pass
-
-    clean_host = clean_host.strip()
-    if not clean_host or is_ip_address(clean_host):
+    if is_ip_address(clean_host):
         return {
             "domain": clean_host or domain,
             "port": port,
@@ -51,9 +50,38 @@ def _check_domain_ssl_sync(domain: str, port: int = 443, timeout: float = 4.0) -
             "error": "آدرس IP است و گواهی SSL دامنه ندارد.",
         }
 
+    try:
+        resolved_ips = resolve_public_ips_sync(clean_host, port)
+    except ValueError:
+        return {
+            "domain": clean_host,
+            "port": port,
+            "valid": False,
+            "is_ip": False,
+            "days_left": None,
+            "expires_at": None,
+            "expires_at_jalali": None,
+            "issuer": None,
+            "status": "blocked_internal",
+            "error": "دامنه به آدرس داخلی یا خصوصی اشاره دارد و مجاز نیست.",
+        }
+    except Exception:
+        return {
+            "domain": clean_host,
+            "port": port,
+            "valid": False,
+            "is_ip": False,
+            "days_left": None,
+            "expires_at": None,
+            "expires_at_jalali": None,
+            "issuer": None,
+            "status": "unreachable",
+            "error": f"عدم برقراری ارتباط با پورت {port}",
+        }
+
     context = ssl.create_default_context()
     try:
-        with socket.create_connection((clean_host, port), timeout=timeout) as sock:
+        with socket.create_connection((resolved_ips[0], port), timeout=timeout) as sock:
             with context.wrap_socket(sock, server_hostname=clean_host) as ssock:
                 cert = ssock.getpeercert()
                 not_after_str = cert.get("notAfter")
@@ -165,16 +193,13 @@ async def get_custom_ssl_domains(session: Any) -> list[str]:
 
 
 async def add_custom_ssl_domain(session: Any, domain: str) -> list[str]:
-    """Add a custom domain to app settings."""
-    clean = domain.strip().lower()
-    if "://" in clean:
-        parsed = urllib.parse.urlparse(clean)
-        clean = parsed.hostname or clean
-    if ":" in clean:
-        clean = clean.split(":")[0]
-    clean = clean.strip()
+    """Add a custom public domain to app settings."""
+    clean, _ = extract_host_and_port(domain)
+    clean = clean.strip().lower()
     if not clean:
         return await get_custom_ssl_domains(session)
+    if _is_internal_host(clean):
+        raise ValueError("دسترسی به آدرس‌های داخلی و خصوصی مجاز نیست.")
 
     from bot.db.repositories.app_setting_repo import AppSettingRepository
     repo = AppSettingRepository(session)
@@ -208,14 +233,9 @@ async def get_system_ssl_domains(remnawave: Any, session: Any = None) -> list[di
     def _add(host_or_url: str, label: str, is_custom: bool = True):
         if not host_or_url:
             return
-        clean = host_or_url.strip()
-        if "://" in clean:
-            parsed = urllib.parse.urlparse(clean)
-            clean = parsed.hostname or clean
-        if ":" in clean:
-            clean = clean.split(":")[0]
+        clean, _ = extract_host_and_port(host_or_url)
         clean = clean.strip().lower()
-        if clean and clean not in seen:
+        if clean and not _is_internal_host(clean) and clean not in seen:
             seen.add(clean)
             items.append({"domain": clean, "label": label, "is_custom": is_custom})
 

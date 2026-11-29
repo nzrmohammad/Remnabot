@@ -17,8 +17,8 @@ _BASELINE_REV = "0001_baseline"
 _ALEMBIC_INI = Path(__file__).resolve().parents[2] / "alembic.ini"
 
 
-def _inspect_migration_state(sync_conn) -> tuple[bool, bool, bool, bool, bool]:
-    """Return (has_alembic_version, has_legacy_users, has_support_chat_messages, has_ref_commission, has_engagement)."""
+def _inspect_migration_state(sync_conn) -> tuple[bool, bool, bool, bool, bool, bool]:
+    """Return (has_alembic_version, has_legacy_users, has_support_chat_messages, has_ref_commission, has_engagement, has_gift_resolution)."""
     inspector = inspect(sync_conn)
     tables = set(inspector.get_table_names())
     has_ref_commission = False
@@ -29,12 +29,17 @@ def _inspect_migration_state(sync_conn) -> tuple[bool, bool, bool, bool, bool]:
     if "users" in tables and {"red_packets", "red_packet_claims", "wallet_transfers", "weekly_quest_progress"} <= tables:
         user_cols = {c.get("name") for c in inspector.get_columns("users")}
         has_engagement = "card_theme" in user_cols
+    has_gift_resolution = False
+    if "gift_cards" in tables:
+        gc_cols = {c.get("name") for c in inspector.get_columns("gift_cards")}
+        has_gift_resolution = {"claim_resolution", "claimed_order_id"} <= gc_cols
     return (
         "alembic_version" in tables,
         "users" in tables,
         "support_chat_messages" in tables,
         has_ref_commission,
         has_engagement,
+        has_gift_resolution,
     )
 
 
@@ -54,18 +59,25 @@ async def ensure_schema_migrated(
     engine = create_async_engine(db_url, pool_pre_ping=True)
     try:
         async with engine.connect() as conn:
-            has_alembic, has_legacy_users, has_support_chat, has_ref_commission, has_engagement = await conn.run_sync(
-                _inspect_migration_state
-            )
+            (
+                has_alembic,
+                has_legacy_users,
+                has_support_chat,
+                has_ref_commission,
+                has_engagement,
+                has_gift_resolution,
+            ) = await conn.run_sync(_inspect_migration_state)
     finally:
         await engine.dispose()
 
     if not has_alembic and has_legacy_users:
-        if has_support_chat and has_ref_commission and has_engagement:
+        if has_support_chat and has_ref_commission and has_engagement and has_gift_resolution:
             logger.info("Existing database already matches current schema; stamping Alembic head directly.")
             await asyncio.to_thread(command.stamp, cfg, "head")
             return "stamped_head"
-        if has_support_chat and has_ref_commission:
+        if has_support_chat and has_ref_commission and has_engagement:
+            stamp_rev = "0004_engagement_features"
+        elif has_support_chat and has_ref_commission:
             stamp_rev = "0003_referral_commission_total"
         elif has_support_chat:
             stamp_rev = "0002_support_chat_history"

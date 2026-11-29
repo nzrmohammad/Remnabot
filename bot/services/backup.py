@@ -6,7 +6,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from uuid import UUID
 
-from sqlalchemy import func, select, text
+from sqlalchemy import delete, func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from bot.common import admin_thread_kwargs
@@ -27,6 +27,8 @@ from bot.db.models import (
     KnownDevice,
     NodeCost,
     Order,
+    RedPacket,
+    RedPacketClaim,
     ReferralReward,
     ReportSettings,
     RetentionState,
@@ -37,6 +39,8 @@ from bot.db.models import (
     TopupStatus,
     User,
     Wallet,
+    WalletTransfer,
+    WeeklyQuestProgress,
 )
 from bot.services.formatting import now_tz
 
@@ -67,6 +71,7 @@ _SERIAL_ID_MODELS = (
     User, Service, Order, Topup, CryptoInvoice, Coupon, CouponUsage,
     ReferralReward, AdminLog, KnownDevice, CardAutoInvoice, BankSmsLog,
     NodeCost, HourlyTrafficSnapshot, Campaign, GiftCard,
+    RedPacket, RedPacketClaim, WalletTransfer, WeeklyQuestProgress,
 )
 
 
@@ -101,8 +106,13 @@ async def create_database_backup(
     session: AsyncSession,
     out_dir: str | Path | None = None,
     password: str | None = None,
+    *,
+    require_password: bool = False,
 ) -> Path:
     """Export all primary database tables to a JSON backup file."""
+    pwd_clean = (password or "").strip()
+    if require_password and not pwd_clean:
+        raise RuntimeError("BACKUP_PASSWORD is required to create an encrypted backup archive.")
     now = datetime.now(timezone.utc)
     timestamp = now.strftime("%Y%m%d_%H%M%S")
 
@@ -127,6 +137,7 @@ async def create_database_backup(
             "wheel_last_spin_at": _serialize_val(u.wheel_last_spin_at),
             "wheel_streak": u.wheel_streak,
             "spin_tickets": getattr(u, "spin_tickets", 0),
+            "card_theme": getattr(u, "card_theme", None),
             "last_active_at": _serialize_val(u.last_active_at),
             "created_at": _serialize_val(u.created_at),
         }
@@ -462,6 +473,8 @@ async def create_database_backup(
             "message": gc.message,
             "is_claimed": gc.is_claimed,
             "claimed_at": _serialize_val(gc.claimed_at),
+            "claim_resolution": getattr(gc, "claim_resolution", None),
+            "claimed_order_id": getattr(gc, "claimed_order_id", None),
             "created_at": _serialize_val(gc.created_at),
         }
         for gc in gifts_res.scalars().all()
@@ -505,6 +518,72 @@ async def create_database_backup(
         for bsl in bank_sms_raw
     ]
 
+    # 25. RedPacket
+    rp_raw = await _stream_all(session, select(RedPacket))
+    red_packets = [
+        {
+            "id": rp.id,
+            "code": rp.code,
+            "sender_telegram_id": rp.sender_telegram_id,
+            "sender_name": rp.sender_name,
+            "split_mode": rp.split_mode,
+            "total_amount": rp.total_amount,
+            "remaining_amount": rp.remaining_amount,
+            "max_claims": rp.max_claims,
+            "claimed_count": rp.claimed_count,
+            "message": rp.message,
+            "is_refunded": rp.is_refunded,
+            "expires_at": _serialize_val(rp.expires_at),
+            "created_at": _serialize_val(rp.created_at),
+        }
+        for rp in rp_raw
+    ]
+
+    # 26. RedPacketClaim
+    rpc_raw = await _stream_all(session, select(RedPacketClaim))
+    red_packet_claims = [
+        {
+            "id": rpc.id,
+            "packet_id": rpc.packet_id,
+            "telegram_id": rpc.telegram_id,
+            "claimer_name": rpc.claimer_name,
+            "amount": rpc.amount,
+            "claimed_at": _serialize_val(rpc.claimed_at),
+        }
+        for rpc in rpc_raw
+    ]
+
+    # 27. WalletTransfer
+    wt_raw = await _stream_all(session, select(WalletTransfer))
+    wallet_transfers = [
+        {
+            "id": wt.id,
+            "sender_telegram_id": wt.sender_telegram_id,
+            "receiver_telegram_id": wt.receiver_telegram_id,
+            "amount": wt.amount,
+            "note": wt.note,
+            "created_at": _serialize_val(wt.created_at),
+        }
+        for wt in wt_raw
+    ]
+
+    # 28. WeeklyQuestProgress
+    wqp_raw = await _stream_all(session, select(WeeklyQuestProgress))
+    weekly_quest_progress = [
+        {
+            "id": wqp.id,
+            "telegram_id": wqp.telegram_id,
+            "week_key": wqp.week_key,
+            "quest_id": wqp.quest_id,
+            "progress": wqp.progress,
+            "target": wqp.target,
+            "is_claimed": wqp.is_claimed,
+            "claimed_at": _serialize_val(wqp.claimed_at),
+            "updated_at": _serialize_val(wqp.updated_at),
+        }
+        for wqp in wqp_raw
+    ]
+
     data = {
         "export_date": now.isoformat(),
         "users": users,
@@ -532,6 +611,10 @@ async def create_database_backup(
         "gift_cards": gift_cards,
         "card_auto_invoices": card_auto_invoices,
         "bank_sms_logs": bank_sms_logs,
+        "red_packets": red_packets,
+        "red_packet_claims": red_packet_claims,
+        "wallet_transfers": wallet_transfers,
+        "weekly_quest_progress": weekly_quest_progress,
     }
 
     target_dir = Path(out_dir) if out_dir else Path.cwd() / "backups"
@@ -567,10 +650,65 @@ async def create_database_backup(
     return file_path
 
 
+_BACKUP_SECTIONS: tuple[tuple[str, type], ...] = (
+    ("users", User),
+    ("wallets", Wallet),
+    ("services", Service),
+    ("orders", Order),
+    ("coupons", Coupon),
+    ("settings", AppSetting),
+    ("topups", Topup),
+    ("crypto_invoices", CryptoInvoice),
+    ("coupon_usages", CouponUsage),
+    ("referral_rewards", ReferralReward),
+    ("support_messages", SupportMessage),
+    ("support_chat_messages", SupportChatMessage),
+    ("alert_settings", AlertSettings),
+    ("report_settings", ReportSettings),
+    ("admin_logs", AdminLog),
+    ("alert_states", AlertState),
+    ("expiry_states", ExpiryState),
+    ("known_devices", KnownDevice),
+    ("retention_states", RetentionState),
+    ("node_costs", NodeCost),
+    ("traffic_snapshots", HourlyTrafficSnapshot),
+    ("campaigns", Campaign),
+    ("gift_cards", GiftCard),
+    ("card_auto_invoices", CardAutoInvoice),
+    ("bank_sms_logs", BankSmsLog),
+    ("red_packets", RedPacket),
+    ("red_packet_claims", RedPacketClaim),
+    ("wallet_transfers", WalletTransfer),
+    ("weekly_quest_progress", WeeklyQuestProgress),
+)
+
+
+def _validate_backup_payload(data: object) -> dict:
+    """Validate decoded backup structure before writing any records to the database."""
+    if not isinstance(data, dict):
+        raise ValueError("Invalid backup payload: expected JSON object.")
+    section_keys = {k for k, _ in _BACKUP_SECTIONS}
+    if "export_date" not in data and not any(k in data for k in section_keys):
+        raise ValueError("Invalid backup payload: unrecognized backup format.")
+    for key, _ in _BACKUP_SECTIONS:
+        if key not in data:
+            continue
+        rows = data[key]
+        if key == "settings":
+            if not isinstance(rows, dict):
+                raise ValueError("Invalid backup payload section 'settings': expected object.")
+            continue
+        if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+            raise ValueError(f"Invalid backup payload section '{key}': expected list of objects.")
+    return data
+
+
 async def restore_database_backup(
     session: AsyncSession,
     file_path: str | Path,
     password: str | None = None,
+    *,
+    replace_existing: bool = False,
 ) -> dict[str, int]:
     """Restore database records from a JSON or password-protected ZIP backup file."""
     path = Path(file_path).resolve()
@@ -597,6 +735,8 @@ async def restore_database_backup(
                         raise ValueError("No JSON dump found inside ZIP archive")
                     with zf.open(json_names[0]) as jf:
                         return json.load(jf)
+            except ValueError:
+                raise
             except (ImportError, Exception) as zip_exc:
                 import zipfile
                 with zipfile.ZipFile(path, "r") as zf:
@@ -611,35 +751,14 @@ async def restore_database_backup(
             with open(path, encoding="utf-8") as f:
                 return json.load(f)
 
-    data = await asyncio.to_thread(_read_file)
+    data = _validate_backup_payload(await asyncio.to_thread(_read_file))
 
-    stats = {
-        "users": 0,
-        "wallets": 0,
-        "services": 0,
-        "orders": 0,
-        "coupons": 0,
-        "settings": 0,
-        "topups": 0,
-        "crypto_invoices": 0,
-        "coupon_usages": 0,
-        "referral_rewards": 0,
-        "support_messages": 0,
-        "support_chat_messages": 0,
-        "alert_settings": 0,
-        "report_settings": 0,
-        "admin_logs": 0,
-        "alert_states": 0,
-        "expiry_states": 0,
-        "known_devices": 0,
-        "retention_states": 0,
-        "node_costs": 0,
-        "traffic_snapshots": 0,
-        "campaigns": 0,
-        "gift_cards": 0,
-        "card_auto_invoices": 0,
-        "bank_sms_logs": 0,
-    }
+    if replace_existing:
+        for _, model_cls in reversed(_BACKUP_SECTIONS):
+            await session.execute(delete(model_cls))
+        await session.flush()
+
+    stats = {key: 0 for key, _ in _BACKUP_SECTIONS}
 
     def _parse_dt(val):
         if not val or not isinstance(val, str):
@@ -674,6 +793,8 @@ async def restore_database_backup(
             existing_u.wheel_streak = u_data.get("wheel_streak", existing_u.wheel_streak)
             if "spin_tickets" in u_data:
                 existing_u.spin_tickets = int(u_data.get("spin_tickets") or 0)
+            if "card_theme" in u_data:
+                existing_u.card_theme = u_data.get("card_theme")
             existing_u.wheel_last_spin_at = _parse_dt(u_data.get("wheel_last_spin_at")) or existing_u.wheel_last_spin_at
             existing_u.last_active_at = _parse_dt(u_data.get("last_active_at")) or existing_u.last_active_at
         else:
@@ -694,6 +815,7 @@ async def restore_database_backup(
                     menu_message_id=u_data.get("menu_message_id"),
                     wheel_streak=u_data.get("wheel_streak", 0),
                     spin_tickets=int(u_data.get("spin_tickets") or 0),
+                    card_theme=u_data.get("card_theme"),
                     wheel_last_spin_at=_parse_dt(u_data.get("wheel_last_spin_at")),
                     last_active_at=_parse_dt(u_data.get("last_active_at")),
                     created_at=_parse_dt(u_data.get("created_at")),
@@ -1156,6 +1278,8 @@ async def restore_database_backup(
                     message=gc_data.get("message"),
                     is_claimed=gc_data.get("is_claimed", False),
                     claimed_at=_parse_dt(gc_data.get("claimed_at")),
+                    claim_resolution=gc_data.get("claim_resolution"),
+                    claimed_order_id=gc_data.get("claimed_order_id"),
                     created_at=_parse_dt(gc_data.get("created_at")),
                 )
             )
@@ -1221,6 +1345,121 @@ async def restore_database_backup(
             bsl_row = await session.get(BankSmsLog, bsl_id)
             if bsl_row:
                 bsl_row.matched_invoice_id = matched_inv_id
+
+    # 25. RedPacket
+    for rp_data in data.get("red_packets", []):
+        rp_code = rp_data.get("code")
+        if not rp_code:
+            continue
+        rp_id = rp_data.get("id")
+        existing_rp = await session.get(RedPacket, rp_id) if rp_id else None
+        if not existing_rp:
+            existing_rp = (
+                await session.execute(select(RedPacket).where(RedPacket.code == rp_code))
+            ).scalar_one_or_none()
+        if not existing_rp:
+            session.add(
+                RedPacket(
+                    id=rp_id,
+                    code=rp_code,
+                    sender_telegram_id=rp_data.get("sender_telegram_id"),
+                    sender_name=rp_data.get("sender_name"),
+                    split_mode=rp_data.get("split_mode", "RANDOM"),
+                    total_amount=rp_data.get("total_amount", 0),
+                    remaining_amount=rp_data.get("remaining_amount", 0),
+                    max_claims=rp_data.get("max_claims", 1),
+                    claimed_count=rp_data.get("claimed_count", 0),
+                    message=rp_data.get("message"),
+                    is_refunded=rp_data.get("is_refunded", False),
+                    expires_at=_parse_dt(rp_data.get("expires_at")) or datetime.now(timezone.utc),
+                    created_at=_parse_dt(rp_data.get("created_at")),
+                )
+            )
+            stats["red_packets"] += 1
+
+    await session.flush()
+
+    # 26. RedPacketClaim
+    for rpc_data in data.get("red_packet_claims", []):
+        rpc_id = rpc_data.get("id")
+        pkt_id = rpc_data.get("packet_id")
+        tid = rpc_data.get("telegram_id")
+        if not pkt_id or not tid:
+            continue
+        existing_rpc = await session.get(RedPacketClaim, rpc_id) if rpc_id else None
+        if not existing_rpc:
+            existing_rpc = (
+                await session.execute(
+                    select(RedPacketClaim).where(
+                        RedPacketClaim.packet_id == pkt_id,
+                        RedPacketClaim.telegram_id == tid,
+                    )
+                )
+            ).scalar_one_or_none()
+        if not existing_rpc:
+            session.add(
+                RedPacketClaim(
+                    id=rpc_id,
+                    packet_id=pkt_id,
+                    telegram_id=tid,
+                    claimer_name=rpc_data.get("claimer_name"),
+                    amount=rpc_data.get("amount", 0),
+                    claimed_at=_parse_dt(rpc_data.get("claimed_at")),
+                )
+            )
+            stats["red_packet_claims"] += 1
+
+    # 27. WalletTransfer
+    for wt_data in data.get("wallet_transfers", []):
+        wt_id = wt_data.get("id")
+        existing_wt = await session.get(WalletTransfer, wt_id) if wt_id else None
+        if not existing_wt:
+            session.add(
+                WalletTransfer(
+                    id=wt_id,
+                    sender_telegram_id=wt_data.get("sender_telegram_id"),
+                    receiver_telegram_id=wt_data.get("receiver_telegram_id"),
+                    amount=wt_data.get("amount", 0),
+                    note=wt_data.get("note"),
+                    created_at=_parse_dt(wt_data.get("created_at")),
+                )
+            )
+            stats["wallet_transfers"] += 1
+
+    # 28. WeeklyQuestProgress
+    for wqp_data in data.get("weekly_quest_progress", []):
+        wqp_id = wqp_data.get("id")
+        tid = wqp_data.get("telegram_id")
+        w_key = wqp_data.get("week_key")
+        q_id = wqp_data.get("quest_id")
+        if not tid or not w_key or not q_id:
+            continue
+        existing_wqp = await session.get(WeeklyQuestProgress, wqp_id) if wqp_id else None
+        if not existing_wqp:
+            existing_wqp = (
+                await session.execute(
+                    select(WeeklyQuestProgress).where(
+                        WeeklyQuestProgress.telegram_id == tid,
+                        WeeklyQuestProgress.week_key == w_key,
+                        WeeklyQuestProgress.quest_id == q_id,
+                    )
+                )
+            ).scalar_one_or_none()
+        if not existing_wqp:
+            session.add(
+                WeeklyQuestProgress(
+                    id=wqp_id,
+                    telegram_id=tid,
+                    week_key=w_key,
+                    quest_id=q_id,
+                    progress=wqp_data.get("progress", 0),
+                    target=wqp_data.get("target", 1),
+                    is_claimed=wqp_data.get("is_claimed", False),
+                    claimed_at=_parse_dt(wqp_data.get("claimed_at")),
+                    updated_at=_parse_dt(wqp_data.get("updated_at")),
+                )
+            )
+            stats["weekly_quest_progress"] += 1
 
     await session.flush()
     await _sync_postgres_sequences(session)
@@ -1333,7 +1572,9 @@ async def auto_backup_loop(bot, session_factory) -> None:
                             logger.warning("Failed alerting admin about missing BACKUP_PASSWORD: %s", alert_err)
                         continue
 
-                    backup_path = await create_database_backup(session, password=backup_pwd)
+                    backup_path = await create_database_backup(
+                        session, password=backup_pwd, require_password=True
+                    )
                     if not backup_path or not backup_path.is_file():
                         logger.error("Failed to generate encrypted backup archive.")
                         continue
