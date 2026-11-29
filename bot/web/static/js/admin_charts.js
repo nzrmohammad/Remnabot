@@ -1267,7 +1267,7 @@ openHighRiskUsersModal() {
                 </div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
-                <button type="button" data-tg-id="${escapeHtml(String(tgId))}" data-account-name="${escapeHtml(String(u.name || u.username || 'کاربر'))}" data-p-user-id="${escapeHtml(String(pUserId))}" onclick="window.adminActions.inspectHighRiskUser(this.dataset.tgId, this.dataset.accountName, this.dataset.pUserId)" class="px-2.5 py-1.5 rounded-xl bg-transparent hover:bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/40 text-[11px] font-bold transition active:scale-95 flex items-center gap-1">
+                <button type="button" data-tg-id="${escapeHtml(String(tgId))}" data-account-name="${escapeHtml(String(u.name || u.username || 'کاربر'))}" data-p-user-id="${escapeHtml(String(pUserId))}" data-act="adminActions.inspectHighRiskUser" data-args="${escapeHtml(JSON.stringify([String(tgId), String(u.name || u.username || 'کاربر'), String(pUserId)]))}" class="px-2.5 py-1.5 rounded-xl bg-transparent hover:bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/40 text-[11px] font-bold transition active:scale-95 flex items-center gap-1">
                   <img src="/static/img/icons/search.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span>بررسی</span>
                 </button>
               </div>
@@ -1284,8 +1284,11 @@ openHighRiskUsersModal() {
       $('highRiskUsersModal')?.classList.add('hidden');
     },
 
-    inspectHighRiskUser(telegramId, name, panelUserId = null) {
+    async inspectHighRiskUser(telegramId, name, panelUserId = null) {
       this.closeHighRiskUsersModal();
+      if (typeof window.ensureFeatureScript === 'function') {
+        await window.ensureFeatureScript('admin_users');
+      }
       if (this.openHwidModal) {
         this.openHwidModal(telegramId, name || telegramId, 'hwid', panelUserId);
       } else if (this.openModifyModal) {

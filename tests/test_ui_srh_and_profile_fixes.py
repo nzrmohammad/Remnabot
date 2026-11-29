@@ -631,7 +631,7 @@ async def test_node_billing_inline_rows_due_date_ui_plan_align_and_due_alert(ses
     billing_modal = admin_html[admin_html.find('id="nodeBillingModal"'):admin_html.find('id="campaignDetailModal"')]
     assert "node-date-input" in billing_modal
     assert "[color-scheme:dark]" not in billing_modal
-    assert "addDaysToNodeBillingDueDate(30)" in billing_modal
+    assert 'data-act="adminActions.addDaysToNodeBillingDueDate" data-args="[30]"' in billing_modal
     assert ">توضیحات سرور:</label>" in billing_modal
     assert "توضیحات سرور در پنل:" not in billing_modal
     assert "یادداشت و مشخصات:" not in billing_modal
@@ -855,8 +855,8 @@ def test_admin_plan_card_and_picker_ltr_and_shop_compact_price():
 
     # 3. Create user Plan Picker uses RTL for custom manual option, and LTR balanced layout for packages; Squad Picker removes right 🧩 icon
     plan_picker_section = admin_users_js[admin_users_js.find("openPlanPickerModal"):admin_users_js.find("closePlanPickerModal")]
-    assert "selectCreateUserPlan('custom')\" dir=\"rtl\" class=\"p-3 rounded-2xl" in plan_picker_section
-    assert "selectCreateUserPlan('${p.id}')\" dir=\"ltr\"" in plan_picker_section
+    assert 'data-act="adminActions.selectCreateUserPlan" data-arg="custom" dir="rtl" class="p-3 rounded-2xl' in plan_picker_section
+    assert 'data-act="adminActions.selectCreateUserPlan" data-arg="${escapeHtml(String(p.id))}" dir="ltr"' in plan_picker_section
 
     squad_picker_section = admin_users_js[admin_users_js.find("openSquadPickerModal"):admin_users_js.find("closeSquadPickerModal")]
     assert 'dir="ltr" class="p-3 rounded-2xl' in squad_picker_section
@@ -1161,8 +1161,8 @@ def test_plan_duplicate_and_reorder_frontend_contracts():
 
     # Card includes semantic colored duplicate button and accessible move up/down buttons
     assert "t-purple" in admin_plans_js
-    assert "movePlan(${p.id}, 'up')" in admin_plans_js
-    assert "movePlan(${p.id}, 'down')" in admin_plans_js
+    assert 'data-act="adminActions.movePlan" data-args=\'[${Number(p.id)}, "up"]\'' in admin_plans_js
+    assert 'data-act="adminActions.movePlan" data-args=\'[${Number(p.id)}, "down"]\'' in admin_plans_js
     assert "data-move-up" in admin_plans_js
     assert "data-move-down" in admin_plans_js
     assert "window.api.reorderAdminPlans" in admin_plans_js
@@ -1198,7 +1198,7 @@ async def test_family_dns_hosts_pagination_and_referral_ui_contracts(session_fac
     assert "'cleanbrowsing'" in app_js
     assert "lowerName.includes('family')" in app_js
     assert "if (_currentDnsCategory === 'family') return d.isFamily;" in app_js
-    assert "setDnsCategory('family')" in app_js
+    assert 'data-act="setDnsCategory" data-arg="family"' in app_js
     assert "(Family IPv6)" in app_js
 
     # 2. Hosts pagination controls & export

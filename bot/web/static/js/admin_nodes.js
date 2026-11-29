@@ -52,7 +52,7 @@
       return `
         <div class="card rounded-2xl border border-card-border overflow-hidden transition shadow-sm">
           <!-- Accordion Header -->
-          <div class="p-3 flex justify-between items-center cursor-pointer hover:bg-slate-500/10 transition select-none" onclick="window.toggleNodeAccordion(${idx})">
+          <div class="p-3 flex justify-between items-center cursor-pointer hover:bg-slate-500/10 transition select-none" data-act="toggleNodeAccordion" data-args="[${idx}]">
             <div class="flex items-center gap-2.5">
               <span class="text-xl flex-shrink-0">${typeof renderFlagHtml === 'function' ? renderFlagHtml(flag, 'w-5 h-3.5 inline-block rounded-xs shadow-xs object-cover align-middle') : flag}</span>
               <div>
@@ -295,7 +295,7 @@
       container.innerHTML = `
         <div class="card p-6 rounded-2xl border border-card-border text-center space-y-2.5 text-xs">
           <div class="t-muted">سروری مطابق این فیلتر یافت نشد.</div>
-          <button type="button" onclick="window.adminActions.setNodesFilter('all')" class="px-3 py-1.5 rounded-xl border border-cyan-500/35 bg-cyan-500/10 t-accent font-bold text-[11px] hover:bg-cyan-500/15 transition">نمایش همه سرورها</button>
+          <button type="button" data-act="adminActions.setNodesFilter" data-arg="all" class="px-3 py-1.5 rounded-xl border border-cyan-500/35 bg-cyan-500/10 t-accent font-bold text-[11px] hover:bg-cyan-500/15 transition">نمایش همه سرورها</button>
         </div>
       `;
       return;
@@ -367,7 +367,7 @@
           <div class="absolute top-0 right-0 left-0 h-[2px] ${isOnline ? 'bg-gradient-to-r from-emerald-500/0 via-emerald-400/50 to-emerald-500/0' : 'bg-gradient-to-r from-rose-500/0 via-rose-500/40 to-rose-500/0'}"></div>
 
           <!-- Header: Flag, Name, Status & Chevron (Clickable) -->
-          <div class="node-header p-3.5 flex justify-between items-center cursor-pointer select-none hover:bg-slate-500/10 transition active:scale-[0.99]" onclick="window.adminActions.toggleSettingsBox('${boxId}')">
+          <div class="node-header p-3.5 flex justify-between items-center cursor-pointer select-none hover:bg-slate-500/10 transition active:scale-[0.99]" data-act="adminActions.toggleSettingsBox" data-arg="${escapeHtml(boxId)}">
             <!-- Right: Flag and Server Name -->
             <div class="flex items-center gap-2.5 min-w-0">
               <span class="text-2xl flex-shrink-0 filter drop-shadow">${typeof renderFlagHtml === 'function' ? renderFlagHtml(flag, 'w-6 h-4 inline-block rounded-xs shadow-xs object-cover align-middle') : flag}</span>
@@ -444,7 +444,7 @@
                   <span class="font-sans font-bold ${cpu > 80 ? 't-danger' : 't-main'}">${cpuDisplay}</span>
                 </div>
                 <div class="w-full h-1.5 bg-slate-500/20 rounded-full overflow-hidden">
-                  <div class="h-full ${cpuBarColor} ${cpu > 80 ? 'shimmer-bar' : ''} transition-all duration-500" style="width: ${Math.min(100, Math.max(0, isOnline ? (cpu > 0 ? cpu : 1) : 0))}%"></div>
+                  <div class="h-full ${cpuBarColor} ${cpu > 80 ? 'shimmer-bar' : ''} transition-all duration-500" data-style-w="${Math.min(100, Math.max(0, isOnline ? (cpu > 0 ? cpu : 1) : 0))}"></div>
                 </div>
               </div>
 
@@ -455,7 +455,7 @@
                   <span class="font-sans font-bold ${ram > 80 ? 't-danger' : 't-main'}">${ramDisplay}</span>
                 </div>
                 <div class="w-full h-1.5 bg-slate-500/20 rounded-full overflow-hidden">
-                  <div class="h-full ${ramBarColor} ${ram > 80 ? 'shimmer-bar' : ''} transition-all duration-500" style="width: ${Math.min(100, Math.max(0, isOnline ? (ram > 0 ? ram : 1) : 0))}%"></div>
+                  <div class="h-full ${ramBarColor} ${ram > 80 ? 'shimmer-bar' : ''} transition-all duration-500" data-style-w="${Math.min(100, Math.max(0, isOnline ? (ram > 0 ? ram : 1) : 0))}"></div>
                 </div>
               </div>
 
@@ -472,7 +472,7 @@
                       <span class="font-sans font-bold ${tPct >= notifyAt ? 't-warn' : 't-success'} num-bidi" dir="ltr">${fmtTraffic(usedGb, { html: false })} / ${fmtTraffic(limitGb, { html: false })} (${toEnglishDigits(tPct)}%)</span>
                     </div>
                     <div class="w-full h-1.5 bg-slate-700/60 rounded-full overflow-hidden">
-                      <div class="h-full ${barCls} transition-all duration-500" style="width: ${tPct}%"></div>
+                      <div class="h-full ${barCls} transition-all duration-500" data-style-w="${tPct}"></div>
                     </div>
                   </div>
                 `;

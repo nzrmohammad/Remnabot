@@ -1391,12 +1391,9 @@ async def get_user_topup_trx_redirect(request: web.Request) -> web.Response:
     safe_tron_uri = html.escape(tron_uri)
     safe_addr = html.escape(address)
     safe_amt = html.escape(amount)
-    safe_tronlink_url_js = (
-        json.dumps(tronlink_url)
-        .replace("<", "\\u003c")
-        .replace(">", "\\u003e")
-        .replace("&", "\\u0026")
-    )
+    from bot.web.server import build_bridge_asset_tags
+    is_dev = bool(request.app.get("is_dev", False)) if getattr(request, "app", None) is not None else False
+    asset_tags = build_bridge_asset_tags(is_dev=is_dev)
 
     page_html = f"""<!DOCTYPE html>
 <html lang="fa" dir="rtl">
@@ -1404,83 +1401,20 @@ async def get_user_topup_trx_redirect(request: web.Request) -> web.Response:
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>انتقال با کیف پول ترون</title>
-  <style>
-    * {{ box-sizing: border-box; }}
-    body {{
-      background: #080d1a;
-      color: #f8fafc;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Vazirmatn", sans-serif;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 100vh;
-      margin: 0;
-      padding: 16px;
-    }}
-    .card {{
-      background: #0f172a;
-      border: 1px solid rgba(51, 65, 85, 0.8);
-      border-radius: 24px;
-      padding: 24px;
-      max-width: 380px;
-      width: 100%;
-      text-align: center;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
-    }}
-    .icon {{ font-size: 40px; margin-bottom: 12px; }}
-    h2 {{ font-size: 16px; margin: 0 0 8px; font-weight: 800; }}
-    p {{ font-size: 12px; color: #94a3b8; line-height: 1.6; margin: 0 0 20px; }}
-    .btn {{
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      text-decoration: none;
-      font-weight: 700;
-      font-size: 13px;
-      padding: 12px;
-      border-radius: 14px;
-      margin-bottom: 10px;
-      transition: all 0.2s;
-    }}
-    .btn-tronlink {{
-      background: linear-gradient(135deg, #dc2626, #e11d48, #f59e0b);
-      color: #ffffff;
-    }}
-    .btn-secondary-wallet {{
-      background: #1e293b;
-      color: #cbd5e1;
-      border: 1px solid #334155;
-    }}
-    .info-box {{
-      background: rgba(15, 23, 42, 0.8);
-      border: 1px dashed rgba(51, 65, 85, 0.9);
-      border-radius: 14px;
-      padding: 10px;
-      margin-top: 14px;
-      font-size: 11px;
-      color: #cbd5e1;
-      word-break: break-all;
-    }}
-  </style>
+  {asset_tags}
 </head>
-<body>
-  <div class="card">
-    <div class="icon">⚡️</div>
-    <h2>انتقال مستقیم با کیف پول ترون</h2>
-    <p>در حال هدایت به کیف پول ترون... اگر به صورت خودکار باز نشد، دکمه زیر را لمس فرمایید:</p>
+<body data-auto-open-url="{safe_tronlink_url}" data-auto-open-delay="120">
+  <div class="card card-tron">
+    <div class="bridge-icon">⚡️</div>
+    <h2 class="bridge-title">انتقال مستقیم با کیف پول ترون</h2>
+    <p class="bridge-desc bridge-desc-muted">در حال هدایت به کیف پول ترون... اگر به صورت خودکار باز نشد، دکمه زیر را لمس فرمایید:</p>
     <a href="{safe_tronlink_url}" data-fallback="{safe_tron_uri}" class="btn btn-tronlink">⚡️ باز کردن مستقیم در ترون‌لینک (TronLink)</a>
     <a href="{safe_tron_uri}" class="btn btn-secondary-wallet">باز کردن در Trust Wallet / سایر کیف پول‌ها</a>
     <div class="info-box">
-      <div>مبلغ: <b style="color:#22d3ee;font-family:'Vazirmatn',sans-serif;">{safe_amt} TRX</b></div>
-      <div style="margin-top:4px;font-family:'Vazirmatn',sans-serif;font-size:10px;color:#94a3b8;">{safe_addr}</div>
+      <div>مبلغ: <b class="amt-highlight">{safe_amt} TRX</b></div>
+      <div class="addr-line">{safe_addr}</div>
     </div>
   </div>
-  <script>
-    setTimeout(function() {{
-      window.location.href = {safe_tronlink_url_js};
-    }}, 120);
-  </script>
 </body>
 </html>"""
     return web.Response(text=page_html, content_type="text/html", charset="utf-8")

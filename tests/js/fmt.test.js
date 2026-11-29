@@ -631,6 +631,65 @@ test('Currency input converters round-trip TON <-> Toman accurately and applyApp
   }
 });
 
+test('CSP declarative action dispatcher & applyDataStyles work securely without inline handlers or style=', async () => {
+  const { applyDataStyles, initDeclarativeActions, _invokeDeclarativeAction, _lookupActionTarget } = require('../../bot/web/static/js/utils.js');
+  const listeners = {};
+  const called = [];
+  const bar = {
+    nodeType: 1,
+    style: {},
+    attrs: { 'data-style-w': '140', 'data-style-grad': '#38bdf8|#6366f1' },
+    getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; },
+    querySelectorAll: () => [],
+  };
+  const unsafeBar = {
+    nodeType: 1,
+    style: {},
+    attrs: { 'data-style-grad': 'url(javascript:alert(1))|#000' },
+    getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; },
+    querySelectorAll: () => [],
+  };
+  applyDataStyles(bar);
+  applyDataStyles(unsafeBar);
+  assert.strictEqual(bar.style.width, '100%');
+  assert.strictEqual(bar.style.background, 'linear-gradient(135deg, #38bdf8, #6366f1)');
+  assert.strictEqual(unsafeBar.style.background, undefined);
+
+  global.window = {
+    eval: () => { throw new Error('must never run'); },
+    fetch: () => { throw new Error('must never run'); },
+    demoFn: (a, b, selfEl) => { called.push([a, b, selfEl?.id]); },
+    adminActions: { ping: (x) => { called.push(['admin', x]); } },
+  };
+  global.document = {
+    documentElement: { dataset: {} },
+    addEventListener: (ev, fn, cap) => { listeners[`${ev}:${Boolean(cap)}`] = fn; },
+    getElementById: () => null,
+  };
+  try {
+    assert.strictEqual(_lookupActionTarget('eval'), null);
+    assert.strictEqual(_lookupActionTarget('fetch'), null);
+    assert.strictEqual(_lookupActionTarget('constructor'), null);
+    initDeclarativeActions();
+    assert.strictEqual(typeof listeners['click:false'], 'function');
+    assert.strictEqual(typeof listeners['error:true'], 'function');
+
+    const btnEl = {
+      id: 'b1',
+      getAttribute: (k) => ({ 'data-act': 'demoFn', 'data-args': '["hi", 7, "$this"]' }[k] ?? null),
+    };
+    await _invokeDeclarativeAction(btnEl, 'data-act', {});
+    const admEl = {
+      getAttribute: (k) => ({ 'data-act': 'adminActions.ping', 'data-arg': 'ok' }[k] ?? null),
+    };
+    await _invokeDeclarativeAction(admEl, 'data-act', {});
+    assert.deepStrictEqual(called, [['hi', 7, 'b1'], ['admin', 'ok']]);
+  } finally {
+    delete global.window;
+    delete global.document;
+  }
+});
+
 (async () => {
   for (const t of testsQueue) {
     try {

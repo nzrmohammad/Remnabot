@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fa" dir="rtl" class="dark">
+<html lang="fa" dir="rtl" class="dark" data-theme-key="remna_user_theme" data-lang-key="remna_user_lang">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -10,29 +10,7 @@
   <link rel="stylesheet" href="/static/css/base.css">
   <link rel="stylesheet" href="/static/css/tailwind.min.css">
   <link rel="stylesheet" href="/static/css/components.css">
-  <script>
-    try {
-      var savedTheme = localStorage.getItem('remna_user_theme');
-      var isDarkTheme = true;
-      if (savedTheme) {
-        isDarkTheme = (savedTheme === 'dark');
-      } else if (window.Telegram?.WebApp?.colorScheme) {
-        isDarkTheme = (window.Telegram.WebApp.colorScheme === 'dark');
-      } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
-        isDarkTheme = false;
-      }
-      if (!isDarkTheme) {
-        document.documentElement.classList.remove('dark');
-        document.documentElement.classList.add('theme-light');
-      }
-      var savedLang = localStorage.getItem('remna_user_lang') || 'fa';
-      var normLang = String(savedLang).trim().toLowerCase().split(/[-_]/)[0];
-      if (normLang === 'en') {
-        document.documentElement.lang = 'en';
-        document.documentElement.dir = 'ltr';
-      }
-    } catch(e) {}
-  </script>
+  <script src="/static/js/bootstrap.js"></script>
   <link rel="stylesheet" href="/static/css/app.css">
 </head>
 <body id="appBody" class="w-full min-w-full h-screen h-[100dvh] overflow-hidden flex justify-center items-center antialiased transition-colors duration-300">
@@ -43,38 +21,23 @@
     <!-- ======================================================== -->
     <!-- 0. SPLASH / INITIAL LOADING SCREEN                       -->
     <!-- ======================================================== -->
-    <div id="splashScreen" class="absolute inset-0 z-50 flex flex-col items-center justify-center p-6 text-center transition-opacity duration-500" style="background: var(--page-bg); color: var(--text-main);">
+    <div id="splashScreen" class="absolute inset-0 z-50 flex flex-col items-center justify-center p-6 text-center transition-opacity duration-500 bg-[var(--page-bg)] text-[var(--text-main)]">
       <div class="relative mb-6">
         <div class="w-24 h-24 rounded-3xl bg-gradient-to-tr from-cyan-600 via-sky-600 to-blue-500 flex items-center justify-center shadow-xl shadow-cyan-500/25 pulse-glow">
           <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-10 h-10 mx-auto" width="40" height="40" alt="" />
         </div>
-        <div class="absolute -bottom-1 -right-1 w-7 h-7 bg-[var(--c-success)] rounded-full border-4 flex items-center justify-center text-xs text-white font-bold" style="border-color: var(--page-bg);">
+        <div class="absolute -bottom-1 -right-1 w-7 h-7 bg-[var(--c-success)] rounded-full border-4 border-[var(--page-bg)] flex items-center justify-center text-xs text-white font-bold">
           <img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
         </div>
       </div>
       <h2 class="text-xl font-extrabold t-main tracking-wide">RemnaStore Bot</h2>
       <p class="text-xs t-muted mt-1">سامانه اختصاصی مدیریت اشتراک و پروکسی</p>
 
-      <div class="w-48 h-1.5 rounded-full overflow-hidden mt-8" style="background: var(--card-inner-bg); border: 1px solid var(--card-border);">
+      <div class="w-48 h-1.5 rounded-full overflow-hidden mt-8 splash-progress-track">
         <div id="splashBar" class="h-full bg-gradient-to-r from-cyan-500 to-sky-600 w-0 transition-all duration-1000 ease-out"></div>
       </div>
       <span class="text-[11px] t-subtle mt-2 font-sans">در حال بارگذاری اطلاعات حساب و نشست‌ها...</span>
     </div>
-
-
-
-
-    <script>
-      // Fail-safe auto-dismiss splash screen after max 650ms
-      setTimeout(function() {
-        var s = document.getElementById('splashScreen');
-        if (s && !s.classList.contains('hidden')) {
-          s.style.opacity = '0';
-          s.style.pointerEvents = 'none';
-          setTimeout(function() { s.classList.add('hidden'); }, 220);
-        }
-      }, 650);
-    </script>
 
     <!-- ======================================================== -->
     <!-- 1. TELEGRAM WEBAPP TOP HEADER (UNIFIED & RESPONSIVE)      -->
@@ -82,13 +45,13 @@
     <div id="topHeaderBar" class="top-nav-bar px-4 pt-[max(1.125rem,calc(var(--tg-content-safe-area-inset-top,var(--tg-safe-area-inset-top,env(safe-area-inset-top,0px)))+8px))] pb-1.5 flex items-center justify-between z-20 transition-all duration-200">
       <!-- Right Side (in RTL): Avatar + Active Account + Switch Btn -->
       <div class="flex items-center gap-2 min-w-0">
-        <div id="headerUserAvatar" onclick="window.triggerLogoEasterEgg && window.triggerLogoEasterEgg()" class="w-7 h-7 rounded-full bg-gradient-to-tr from-blue-500 to-indigo-500 flex items-center justify-center text-xs font-bold text-white shadow overflow-hidden flex-shrink-0 cursor-pointer active:scale-90 transition select-none" title="پروفایل کاربری (لمس متوالی برای وضعیت VIP)" data-i18n-title="header_avatar_title">
+        <div id="headerUserAvatar" data-act="triggerLogoEasterEgg" class="w-7 h-7 rounded-full bg-gradient-to-tr from-blue-500 to-indigo-500 flex items-center justify-center text-xs font-bold text-white shadow overflow-hidden flex-shrink-0 cursor-pointer active:scale-90 transition select-none" title="پروفایل کاربری (لمس متوالی برای وضعیت VIP)" data-i18n-title="header_avatar_title">
           <img id="headerUserAvatarImg" class="w-full h-full object-cover hidden" alt="Avatar" referrerpolicy="no-referrer" width="28" height="28">
           <span id="headerUserAvatarInitial">U</span>
         </div>
         <div class="flex items-center gap-1.5 min-w-0">
           <span id="headerUsername" class="font-bold t-accent text-xs max-w-[100px] truncate font-sans">کاربر</span>
-          <span id="headerLoyaltyBadge" role="button" tabindex="0" onclick="window.openLoyaltyModal && window.openLoyaltyModal()" class="hidden w-7 h-7 flex items-center justify-center bg-transparent border-0 transition cursor-pointer active:scale-95 shrink-0 select-none" title="سطح وفاداری شما" aria-label="سطح وفاداری شما" data-i18n-title="header_loyalty_title" data-i18n-aria="header_loyalty_title">
+          <span id="headerLoyaltyBadge" role="button" tabindex="0" data-act="openLoyaltyModal" class="hidden w-7 h-7 flex items-center justify-center bg-transparent border-0 transition cursor-pointer active:scale-95 shrink-0 select-none" title="سطح وفاداری شما" aria-label="سطح وفاداری شما" data-i18n-title="header_loyalty_title" data-i18n-aria="header_loyalty_title">
             <img src="/static/img/icons/medal-silver.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" alt="" aria-hidden="true" loading="eager" width="20" height="20">
           </span>
           <button id="switchAccountBtn" class="hidden inline-flex items-center justify-center min-w-[32px] min-h-[32px] -mx-1 t-muted hover:t-main active:scale-95 text-[11px] cursor-pointer transition flex-shrink-0 rounded-lg" title="تعویض اکانت" aria-label="تعویض اکانت" data-i18n-title="switch_account_title" data-i18n-aria="switch_account_title">
@@ -150,7 +113,7 @@
 
           <!-- Optional Support Action (Hidden if no support contact configured) -->
           <div id="maintSupportBox" class="mt-6 w-full hidden">
-            <button type="button" onclick="window.openSupportContact()" class="btn-plan-bestseller w-full py-2.5 px-4 rounded-xl text-white font-bold text-xs shadow-md transition active:scale-95 flex items-center justify-center gap-2">
+            <button type="button" data-act="openSupportContact" class="btn-plan-bestseller w-full py-2.5 px-4 rounded-xl text-white font-bold text-xs shadow-md transition active:scale-95 flex items-center justify-center gap-2">
               <img src="/static/img/icons/chat.svg?v=fl2" class="ui-icon-img w-4 h-4" alt="" aria-hidden="true" loading="eager" width="16" height="16">
               <span>تماس با پشتیبانی</span>
             </button>
@@ -189,7 +152,7 @@
 
           <!-- Optional Support Action (Hidden if no support contact configured) -->
           <div id="inviteSupportBox" class="mt-6 w-full hidden">
-            <button type="button" onclick="window.openSupportContact()" class="btn btn-primary w-full py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2">
+            <button type="button" data-act="openSupportContact" class="btn btn-primary w-full py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2">
               <img src="/static/img/icons/chat.svg?v=fl2" class="ui-icon-img w-4 h-4" alt="" aria-hidden="true" loading="eager" width="16" height="16">
               <span>تماس با پشتیبانی</span>
             </button>
@@ -228,14 +191,14 @@
               <img src="/static/img/icons/bell.svg?v=fl2" class="ui-icon-img w-4 h-4" alt="" aria-hidden="true" loading="eager" width="16" height="16">
               <span>عضویت در کانال</span>
             </a>
-            <button type="button" id="joinGateRecheckBtn" onclick="window.checkJoinGateMembership && window.checkJoinGateMembership()" class="btn btn-secondary w-full py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition active:scale-95">
+            <button type="button" id="joinGateRecheckBtn" data-act="checkJoinGateMembership" class="btn btn-secondary w-full py-2.5 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition active:scale-95">
               <img src="/static/img/icons/sync.svg?v=fl2" class="ui-icon-img w-4 h-4" alt="" aria-hidden="true" loading="eager" width="16" height="16">
               <span>تأیید عضویت و ورود</span>
             </button>
           </div>
 
           <div id="joinGateSupportBox" class="mt-3 w-full hidden">
-            <button type="button" onclick="window.openSupportContact()" class="text-[11px] t-muted hover:t-main transition inline-flex items-center gap-1">
+            <button type="button" data-act="openSupportContact" class="text-[11px] t-muted hover:t-main transition inline-flex items-center gap-1">
               <span>نیاز به راهنمایی دارید؟ تماس با پشتیبانی</span>
             </button>
           </div>
@@ -265,7 +228,7 @@
           </span>
 
           <div id="bannedSupportBox" class="mt-6 w-full hidden">
-            <button type="button" onclick="window.openSupportContact()" class="w-full py-2.5 px-4 rounded-xl btn-danger font-bold text-xs shadow-lg transition active:scale-95 flex items-center justify-center gap-2">
+            <button type="button" data-act="openSupportContact" class="w-full py-2.5 px-4 rounded-xl btn-danger font-bold text-xs shadow-lg transition active:scale-95 flex items-center justify-center gap-2">
               <img src="/static/img/icons/chat.svg?v=fl2" class="ui-icon-img w-4 h-4" alt="" aria-hidden="true" loading="eager" width="16" height="16">
               <span>تماس با پشتیبانی</span>
             </button>
@@ -280,7 +243,7 @@
 
         <!-- Quick Interactive Action Cards (گردونه شانس و راهنمای اتصال) -->
         <div class="grid grid-cols-2 gap-2.5">
-          <button id="openLuckyWheelBtn" type="button" onclick="window.openLuckyWheel && window.openLuckyWheel()" class="card lucky-wheel-entry-btn hover:bg-slate-500/5 dark:hover:bg-slate-800/25 p-2.5 sm:p-3 rounded-2xl border border-card-border text-right flex items-center justify-between transition shadow-sm group active:scale-95 min-h-[48px]">
+          <button id="openLuckyWheelBtn" type="button" data-act="openLuckyWheel" class="card lucky-wheel-entry-btn hover:bg-slate-500/5 dark:hover:bg-slate-800/25 p-2.5 sm:p-3 rounded-2xl border border-card-border text-right flex items-center justify-between transition shadow-sm group active:scale-95 min-h-[48px]">
             <div class="flex items-center gap-1.5 lucky-wheel-title">
               <img src="/static/img/icons/wheel.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" alt="" aria-hidden="true" loading="eager" width="16" height="16">
               <span class="text-xs font-bold t-main" data-i18n="dash_wheel_card">گردونه شانس</span>
@@ -290,7 +253,7 @@
             </div>
           </button>
 
-          <button id="openTutorialModalBtn" type="button" onclick="window.openTutorialModal()" class="card tutorial-entry-btn hover:bg-slate-500/5 dark:hover:bg-slate-800/25 p-2.5 sm:p-3 rounded-2xl border border-card-border text-right flex items-center justify-between transition shadow-sm group active:scale-95 min-h-[48px]">
+          <button id="openTutorialModalBtn" type="button" data-act="openTutorialModal" class="card tutorial-entry-btn hover:bg-slate-500/5 dark:hover:bg-slate-800/25 p-2.5 sm:p-3 rounded-2xl border border-card-border text-right flex items-center justify-between transition shadow-sm group active:scale-95 min-h-[48px]">
             <div class="flex items-center gap-1.5 tutorial-title">
               <img src="/static/img/icons/phone.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" alt="" aria-hidden="true" loading="eager" width="16" height="16">
               <span class="text-xs font-bold t-main" data-i18n="dash_guide_card">راهنمای اتصال</span>
@@ -304,7 +267,7 @@
         </div>
 
         <!-- Birthday Countdown Card (Hidden if birthday not set) -->
-        <div role="button" tabindex="0" id="dashboardBirthdayCard" onclick="window.openBirthdayCountdownModal()" class="card hidden hover:bg-slate-500/5 dark:hover:bg-slate-800/25 rounded-2xl p-3 border border-card-border shadow-sm flex items-center justify-between cursor-pointer active:scale-[0.98] transition select-none" title="مشاهده شمارش معکوس زادروز" data-i18n-title="bday_card_box_title">
+        <div role="button" tabindex="0" id="dashboardBirthdayCard" data-act="openBirthdayCountdownModal" class="card hidden hover:bg-slate-500/5 dark:hover:bg-slate-800/25 rounded-2xl p-3 border border-card-border shadow-sm flex items-center justify-between cursor-pointer active:scale-[0.98] transition select-none" title="مشاهده شمارش معکوس زادروز" data-i18n-title="bday_card_box_title">
           <span id="birthdayCardTitle" class="text-xs font-bold t-main flex items-center gap-1.5">
             <img src="/static/img/icons/cake.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
             <span data-i18n="bday_card_title">شمارش معکوس زادروز</span>
@@ -416,7 +379,7 @@
 
           <!-- Expiry & Today's Metric Chips -->
           <div class="grid grid-cols-2 gap-2 mt-3.5 text-center">
-            <div role="button" tabindex="0" onclick="window.openExpiryCountdownModal()" class="bg-transparent rounded-2xl p-2.5 border border-card-border cursor-pointer hover:border-amber-500/50 hover:bg-slate-500/10 transition active:scale-95 group" title="مشاهده تایمر شمارش معکوس زنده" data-i18n-title="expiry_box_title">
+            <div role="button" tabindex="0" data-act="openExpiryCountdownModal" class="bg-transparent rounded-2xl p-2.5 border border-card-border cursor-pointer hover:border-amber-500/50 hover:bg-slate-500/10 transition active:scale-95 group" title="مشاهده تایمر شمارش معکوس زنده" data-i18n-title="expiry_box_title">
               <div class="text-[11px] t-muted group-hover:t-warn flex items-center justify-center gap-1 font-medium transition">
                 <img src="/static/img/icons/clock.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" aria-hidden="true" /> <span data-i18n="service_expiry_label">انقضای سرویس</span>
               </div>
@@ -505,22 +468,22 @@
               <span class="text-[11px] t-muted block mb-2 font-medium" data-i18n="auto_connect_hint">اتصال خودکار به کلاینت دلخواه</span>
               <div class="grid grid-cols-6 gap-1.5 sm:gap-2 text-center">
                 <button id="appImportIncy" type="button" class="client-import-btn p-0.5 rounded-2xl flex items-center justify-center transition group active:scale-90 hover:scale-105" title="Incy">
-                  <img src="/static/img/apps/incy.webp" alt="Incy" class="w-11 h-11 sm:w-13 sm:h-13 rounded-2xl object-cover drop-shadow-sm group-hover:drop-shadow-md transition flex-shrink-0" onerror="this.src='/static/img/apps/incy.png'" width="48" height="48" />
+                  <img src="/static/img/apps/incy.webp" alt="Incy" class="w-11 h-11 sm:w-13 sm:h-13 rounded-2xl object-cover drop-shadow-sm group-hover:drop-shadow-md transition flex-shrink-0" data-img-fallback="src" data-fallback-src="/static/img/apps/incy.png" width="48" height="48" />
                 </button>
                 <button id="appImportHapp" type="button" class="client-import-btn p-0.5 rounded-2xl flex items-center justify-center transition group active:scale-90 hover:scale-105" title="Happ">
-                  <img src="/static/img/apps/happ.webp" alt="Happ" class="w-11 h-11 sm:w-13 sm:h-13 rounded-2xl object-cover drop-shadow-sm group-hover:drop-shadow-md transition flex-shrink-0" onerror="this.src='/static/img/apps/happ.png'" width="48" height="48" />
+                  <img src="/static/img/apps/happ.webp" alt="Happ" class="w-11 h-11 sm:w-13 sm:h-13 rounded-2xl object-cover drop-shadow-sm group-hover:drop-shadow-md transition flex-shrink-0" data-img-fallback="src" data-fallback-src="/static/img/apps/happ.png" width="48" height="48" />
                 </button>
                 <button id="appImportV2ray" type="button" class="client-import-btn p-0.5 rounded-2xl flex items-center justify-center transition group active:scale-90 hover:scale-105" title="v2rayNG">
-                  <img src="/static/img/apps/v2rayng.webp" alt="v2rayNG" class="w-11 h-11 sm:w-13 sm:h-13 rounded-2xl object-cover drop-shadow-sm group-hover:drop-shadow-md transition flex-shrink-0" onerror="this.src='/static/img/apps/v2rayng.png'" width="48" height="48" />
+                  <img src="/static/img/apps/v2rayng.webp" alt="v2rayNG" class="w-11 h-11 sm:w-13 sm:h-13 rounded-2xl object-cover drop-shadow-sm group-hover:drop-shadow-md transition flex-shrink-0" data-img-fallback="src" data-fallback-src="/static/img/apps/v2rayng.png" width="48" height="48" />
                 </button>
                 <button id="appImportHiddify" type="button" class="client-import-btn p-0.5 rounded-2xl flex items-center justify-center transition group active:scale-90 hover:scale-105" title="Hiddify">
-                  <img src="/static/img/apps/hiddify.webp" alt="Hiddify" class="w-11 h-11 sm:w-13 sm:h-13 rounded-2xl object-cover drop-shadow-sm group-hover:drop-shadow-md transition flex-shrink-0" onerror="this.src='/static/img/apps/hiddify.png'" width="48" height="48" />
+                  <img src="/static/img/apps/hiddify.webp" alt="Hiddify" class="w-11 h-11 sm:w-13 sm:h-13 rounded-2xl object-cover drop-shadow-sm group-hover:drop-shadow-md transition flex-shrink-0" data-img-fallback="src" data-fallback-src="/static/img/apps/hiddify.png" width="48" height="48" />
                 </button>
                 <button id="appImportStreisand" type="button" class="client-import-btn p-0.5 rounded-2xl flex items-center justify-center transition group active:scale-90 hover:scale-105" title="Streisand">
-                  <img src="/static/img/apps/streisand.webp" alt="Streisand" class="w-11 h-11 sm:w-13 sm:h-13 rounded-2xl object-cover drop-shadow-sm group-hover:drop-shadow-md transition flex-shrink-0" onerror="this.src='/static/img/apps/streisand.png'" width="48" height="48" />
+                  <img src="/static/img/apps/streisand.webp" alt="Streisand" class="w-11 h-11 sm:w-13 sm:h-13 rounded-2xl object-cover drop-shadow-sm group-hover:drop-shadow-md transition flex-shrink-0" data-img-fallback="src" data-fallback-src="/static/img/apps/streisand.png" width="48" height="48" />
                 </button>
                 <button id="appImportV2box" type="button" class="client-import-btn p-0.5 rounded-2xl flex items-center justify-center transition group active:scale-90 hover:scale-105" title="V2Box">
-                  <img src="/static/img/apps/v2box.webp" alt="V2Box" class="w-11 h-11 sm:w-13 sm:h-13 rounded-2xl object-cover drop-shadow-sm group-hover:drop-shadow-md transition flex-shrink-0" onerror="this.src='/static/img/apps/v2box.png'" width="48" height="48" />
+                  <img src="/static/img/apps/v2box.webp" alt="V2Box" class="w-11 h-11 sm:w-13 sm:h-13 rounded-2xl object-cover drop-shadow-sm group-hover:drop-shadow-md transition flex-shrink-0" data-img-fallback="src" data-fallback-src="/static/img/apps/v2box.png" width="48" height="48" />
                 </button>
               </div>
             </div>
@@ -561,7 +524,7 @@
           <div id="sessionsAccordionBody" class="hidden px-4 pb-4 pt-1 space-y-3 text-xs border-t border-card-border">
             <div class="flex justify-between items-center pt-2 gap-2">
               <span class="text-[11px] t-muted min-w-0" data-i18n="active_devices_hint">دستگاه‌های فعال روی این اکانت (HWID):</span>
-              <button id="killAllBtn" type="button" onclick="window.openKillAllSessionsModal && window.openKillAllSessionsModal()" class="inline-flex items-center gap-1 text-[11px] t-danger hover:text-rose-300 bg-transparent hover:bg-rose-950/30 border border-rose-800/60 px-2.5 py-1 rounded-lg font-medium transition active:scale-95 shrink-0 whitespace-nowrap">
+              <button id="killAllBtn" type="button" data-act="openKillAllSessionsModal" class="inline-flex items-center gap-1 text-[11px] t-danger hover:text-rose-300 bg-transparent hover:bg-rose-950/30 border border-rose-800/60 px-2.5 py-1 rounded-lg font-medium transition active:scale-95 shrink-0 whitespace-nowrap">
                 <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg>
                 <span data-i18n="kill_all_btn">قطع همه</span>
               </button>
@@ -577,7 +540,7 @@
         </div>
 
         <!-- Speed & Quality Test Entry Banner Card -->
-        <button id="openSpeedTestModalBtn" type="button" onclick="window.openSpeedTestModal()" class="card w-full speedtest-entry-btn hover:bg-slate-500/5 dark:hover:bg-slate-800/25 p-3 rounded-2xl border border-card-border text-right flex items-center justify-between transition shadow-sm group active:scale-[0.98]">
+        <button id="openSpeedTestModalBtn" type="button" data-act="openSpeedTestModal" class="card w-full speedtest-entry-btn hover:bg-slate-500/5 dark:hover:bg-slate-800/25 p-3 rounded-2xl border border-card-border text-right flex items-center justify-between transition shadow-sm group active:scale-[0.98]">
           <span class="text-xs font-bold t-main flex items-center gap-1.5 speedtest-title">
             <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" alt="" aria-hidden="true" loading="eager" width="16" height="16">
             <span data-i18n="speedtest_banner_title">تست سرعت اینترنت</span>
@@ -756,7 +719,7 @@
                 <img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" />
                 <span data-i18n="ach_card_title">هدایا و دستاوردهای من</span>
               </span>
-              <button type="button" onclick="window.openLuckyWheel()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-amber-600 dark:text-amber-400 bg-transparent border border-card-border hover:border-amber-500/40 hover:bg-slate-500/10 transition flex items-center gap-1 active:scale-95">
+              <button type="button" data-act="openLuckyWheel" class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-amber-600 dark:text-amber-400 bg-transparent border border-card-border hover:border-amber-500/40 hover:bg-slate-500/10 transition flex items-center gap-1 active:scale-95">
                 <img src="/static/img/icons/wheel.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /> <span data-i18n="dash_wheel_card">گردونه شانس</span>
               </button>
             </div>
@@ -773,14 +736,14 @@
               <div class="card-inset rounded-xl p-2.5 flex flex-col items-center justify-between">
                 <span class="text-[11px] t-muted block mb-1" data-i18n="ach_coupons">کدهای تخفیف</span>
                 <b id="achieveWonCoupons" class="font-sans t-success text-xs font-bold" dir="rtl">0 کد</b>
-                <button type="button" id="achieveCouponsAction" class="hidden text-[11px] t-success mt-0.5 font-medium hover:underline bg-transparent border-0 p-0" onclick="window.copyActiveCoupon()"></button>
+                <button type="button" id="achieveCouponsAction" class="hidden text-[11px] t-success mt-0.5 font-medium hover:underline bg-transparent border-0 p-0" data-act="copyActiveCoupon"></button>
               </div>
 
               <!-- Birthday Status -->
               <div class="card-inset rounded-xl p-2.5 flex flex-col items-center justify-between">
                 <span class="text-[11px] t-muted block mb-1" data-i18n="ach_birthday">هدیه زادروز</span>
                 <b id="achieveBdayStatus" class="t-warn text-[11px] font-bold truncate max-w-full">ثبت نشده</b>
-                <button id="achieveBdayBtn" type="button" onclick="window.openBirthdayModal()" class="text-[11px] t-warn mt-0.5 hover:underline bg-transparent border-0 p-0" data-i18n="register_date_btn">ثبت تاریخ</button>
+                <button id="achieveBdayBtn" type="button" data-act="openBirthdayModal" class="text-[11px] t-warn mt-0.5 hover:underline bg-transparent border-0 p-0" data-i18n="register_date_btn">ثبت تاریخ</button>
               </div>
             </div>
 
@@ -844,19 +807,19 @@
               </div>
               <!-- Period Switcher: Daily / Nightly / 7-Day / 30-Day / Monthly (Full Width 5 Columns) -->
               <div class="w-full grid grid-cols-5 gap-1 p-1 card-inset rounded-xl text-[11px] sm:text-xs font-bold">
-                <button type="button" id="userLbTabDaily" onclick="window.switchUserLeaderboardPeriod('daily')" class="w-full py-2 px-0.5 rounded-lg font-medium transition t-muted hover:t-main text-center text-[11px] sm:text-xs whitespace-nowrap" data-i18n="lb_tab_daily">
+                <button type="button" id="userLbTabDaily" data-act="switchUserLeaderboardPeriod" data-arg="daily" class="w-full py-2 px-0.5 rounded-lg font-medium transition t-muted hover:t-main text-center text-[11px] sm:text-xs whitespace-nowrap" data-i18n="lb_tab_daily">
                   روزانه
                 </button>
-                <button type="button" id="userLbTabNightly" onclick="window.switchUserLeaderboardPeriod('nightly')" class="w-full py-2 px-0.5 rounded-lg font-medium transition t-muted hover:t-main text-center text-[11px] sm:text-xs whitespace-nowrap" data-i18n="lb_tab_nightly">
+                <button type="button" id="userLbTabNightly" data-act="switchUserLeaderboardPeriod" data-arg="nightly" class="w-full py-2 px-0.5 rounded-lg font-medium transition t-muted hover:t-main text-center text-[11px] sm:text-xs whitespace-nowrap" data-i18n="lb_tab_nightly">
                   شبانه
                 </button>
-                <button type="button" id="userLbTabWeekly" onclick="window.switchUserLeaderboardPeriod('weekly')" class="w-full py-2 px-0.5 rounded-lg font-bold transition bg-cyan-600 text-white shadow text-center text-[11px] sm:text-xs whitespace-nowrap" data-i18n="lb_tab_7d">
+                <button type="button" id="userLbTabWeekly" data-act="switchUserLeaderboardPeriod" data-arg="weekly" class="w-full py-2 px-0.5 rounded-lg font-bold transition bg-cyan-600 text-white shadow text-center text-[11px] sm:text-xs whitespace-nowrap" data-i18n="lb_tab_7d">
                   7 روز
                 </button>
-                <button type="button" id="userLbTabMonthly30d" onclick="window.switchUserLeaderboardPeriod('monthly_30d')" class="w-full py-2 px-0.5 rounded-lg font-medium transition t-muted hover:t-main text-center text-[11px] sm:text-xs whitespace-nowrap" data-i18n="lb_tab_30d">
+                <button type="button" id="userLbTabMonthly30d" data-act="switchUserLeaderboardPeriod" data-arg="monthly_30d" class="w-full py-2 px-0.5 rounded-lg font-medium transition t-muted hover:t-main text-center text-[11px] sm:text-xs whitespace-nowrap" data-i18n="lb_tab_30d">
                   30 روز
                 </button>
-                <button type="button" id="userLbTabMonthly" onclick="window.switchUserLeaderboardPeriod('monthly')" class="w-full py-2 px-0.5 rounded-lg font-medium transition t-muted hover:t-main text-center text-[11px] sm:text-xs whitespace-nowrap" data-i18n="lb_tab_monthly">
+                <button type="button" id="userLbTabMonthly" data-act="switchUserLeaderboardPeriod" data-arg="monthly" class="w-full py-2 px-0.5 rounded-lg font-medium transition t-muted hover:t-main text-center text-[11px] sm:text-xs whitespace-nowrap" data-i18n="lb_tab_monthly">
                   ماهانه
                 </button>
               </div>
@@ -864,14 +827,14 @@
 
             <!-- Month Navigator (هنگام مرور ماهانه) -->
             <div id="userLbMonthBar" class="hidden flex items-center justify-between card rounded-2xl px-2.5 py-1.5 border border-card-border text-xs shadow-xs">
-              <button id="userLbMonthPrevBtn" type="button" onclick="window.navigateUserLbMonth(-1)" class="px-2.5 py-1 rounded-xl text-xs font-bold t-main card-inset hover:border-cyan-500/50 transition flex items-center gap-1 active:scale-95" title="ماه قبل">
+              <button id="userLbMonthPrevBtn" type="button" data-act="navigateUserLbMonth" data-args="[-1]" class="px-2.5 py-1 rounded-xl text-xs font-bold t-main card-inset hover:border-cyan-500/50 transition flex items-center gap-1 active:scale-95" title="ماه قبل">
                 <span>▶</span>
                 <span id="userLbMonthPrevLabel" data-i18n="rep_prev_month">ماه قبل</span>
               </button>
               <div class="text-center px-1">
                 <span id="userLbMonthCurrentLabel" class="text-xs font-black t-accent block font-sans">--</span>
               </div>
-              <button id="userLbMonthNextBtn" type="button" onclick="window.navigateUserLbMonth(1)" class="px-2.5 py-1 rounded-xl text-xs font-bold t-main card-inset hover:border-cyan-500/50 transition flex items-center gap-1 active:scale-95 opacity-40 cursor-not-allowed" disabled title="ماه بعد">
+              <button id="userLbMonthNextBtn" type="button" data-act="navigateUserLbMonth" data-args="[1]" class="px-2.5 py-1 rounded-xl text-xs font-bold t-main card-inset hover:border-cyan-500/50 transition flex items-center gap-1 active:scale-95 opacity-40 cursor-not-allowed" disabled title="ماه بعد">
                 <span id="userLbMonthNextLabel" data-i18n="rep_next_month">ماه بعد</span>
                 <span>◀</span>
               </button>
@@ -879,11 +842,11 @@
 
             <!-- 4-Week Monthly Breakdown Filter (تفکیک 4 هفته‌ای ماه) -->
             <div id="userLbWeekBar" class="hidden grid grid-cols-5 gap-1 p-0.5 card-inset rounded-xl text-[11px] font-bold">
-              <button type="button" id="userLbWeekAllBtn" onclick="window.switchUserLbWeek('all')" class="py-1 rounded-lg bg-cyan-600 text-white shadow text-center transition" data-i18n="lb_week_all">کل ماه</button>
-              <button type="button" id="userLbWeek1Btn" onclick="window.switchUserLbWeek('week1')" class="py-1 rounded-lg t-muted hover:t-main text-center transition" data-i18n="lb_week_1">هفته 1</button>
-              <button type="button" id="userLbWeek2Btn" onclick="window.switchUserLbWeek('week2')" class="py-1 rounded-lg t-muted hover:t-main text-center transition" data-i18n="lb_week_2">هفته 2</button>
-              <button type="button" id="userLbWeek3Btn" onclick="window.switchUserLbWeek('week3')" class="py-1 rounded-lg t-muted hover:t-main text-center transition" data-i18n="lb_week_3">هفته 3</button>
-              <button type="button" id="userLbWeek4Btn" onclick="window.switchUserLbWeek('week4')" class="py-1 rounded-lg t-muted hover:t-main text-center transition" data-i18n="lb_week_4">هفته 4</button>
+              <button type="button" id="userLbWeekAllBtn" data-act="switchUserLbWeek" data-arg="all" class="py-1 rounded-lg bg-cyan-600 text-white shadow text-center transition" data-i18n="lb_week_all">کل ماه</button>
+              <button type="button" id="userLbWeek1Btn" data-act="switchUserLbWeek" data-arg="week1" class="py-1 rounded-lg t-muted hover:t-main text-center transition" data-i18n="lb_week_1">هفته 1</button>
+              <button type="button" id="userLbWeek2Btn" data-act="switchUserLbWeek" data-arg="week2" class="py-1 rounded-lg t-muted hover:t-main text-center transition" data-i18n="lb_week_2">هفته 2</button>
+              <button type="button" id="userLbWeek3Btn" data-act="switchUserLbWeek" data-arg="week3" class="py-1 rounded-lg t-muted hover:t-main text-center transition" data-i18n="lb_week_3">هفته 3</button>
+              <button type="button" id="userLbWeek4Btn" data-act="switchUserLbWeek" data-arg="week4" class="py-1 rounded-lg t-muted hover:t-main text-center transition" data-i18n="lb_week_4">هفته 4</button>
             </div>
 
             <!-- Dynamic User Status / Rank Notice -->
@@ -912,9 +875,9 @@
               <span id="repPeakHourBadge" class="text-[11px] font-sans font-bold t-accent bg-transparent p-0" dir="ltr">---</span>
             </div>
             <div class="grid grid-cols-3 gap-1 card-inset p-1 rounded-xl border border-card-border" role="tablist" aria-label="حالت نمایش ساعات اوج مصرف">
-              <button type="button" id="repPeakModeTodayBtn" onclick="window.switchUserPeakHoursMode('today')" class="py-1 px-2 rounded-lg font-bold text-[11px] bg-amber-500 text-slate-950 shadow-sm transition" data-i18n="peak_today">امروز</button>
-              <button type="button" id="repPeakModeYesterdayBtn" onclick="window.switchUserPeakHoursMode('yesterday')" class="py-1 px-2 rounded-lg font-medium text-[11px] t-muted hover:t-main bg-transparent transition" data-i18n="peak_yesterday">دیروز</button>
-              <button type="button" id="repPeakModeCompareBtn" onclick="window.switchUserPeakHoursMode('compare')" class="py-1 px-2 rounded-lg font-medium text-[11px] t-muted hover:t-main bg-transparent transition" data-i18n="peak_compare">دیروز تا امروز</button>
+              <button type="button" id="repPeakModeTodayBtn" data-act="switchUserPeakHoursMode" data-arg="today" class="py-1 px-2 rounded-lg font-bold text-[11px] bg-amber-500 text-slate-950 shadow-sm transition" data-i18n="peak_today">امروز</button>
+              <button type="button" id="repPeakModeYesterdayBtn" data-act="switchUserPeakHoursMode" data-arg="yesterday" class="py-1 px-2 rounded-lg font-medium text-[11px] t-muted hover:t-main bg-transparent transition" data-i18n="peak_yesterday">دیروز</button>
+              <button type="button" id="repPeakModeCompareBtn" data-act="switchUserPeakHoursMode" data-arg="compare" class="py-1 px-2 rounded-lg font-medium text-[11px] t-muted hover:t-main bg-transparent transition" data-i18n="peak_compare">دیروز تا امروز</button>
             </div>
             <div class="h-36 w-full p-1 bg-transparent rounded-xl relative flex items-center justify-center">
               <canvas id="repPeakHoursChartCanvas" dir="ltr" class="w-full h-full"></canvas>
@@ -1040,16 +1003,16 @@
 
         <!-- Smart Shop Sub-tabs (سرویس کامل / افزایش حجم / افزایش زمان / بسته دلخواه) -->
         <div class="flex items-center p-1 card-inset rounded-2xl text-xs gap-1">
-          <button type="button" onclick="window.switchShopCategory('full')" id="shopCategoryBtn-full" class="flex-1 py-1.5 px-2 rounded-xl font-bold transition flex items-center justify-center gap-1 bg-blue-600 text-white shadow">
+          <button type="button" data-act="switchShopCategory" data-arg="full" id="shopCategoryBtn-full" class="flex-1 py-1.5 px-2 rounded-xl font-bold transition flex items-center justify-center gap-1 bg-blue-600 text-white shadow">
             <img src="/static/img/icons/diamond.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span data-i18n="shop_tab_full">سرویس کامل</span>
           </button>
-          <button type="button" onclick="window.switchShopCategory('traffic')" id="shopCategoryBtn-traffic" class="flex-1 py-1.5 px-2 rounded-xl font-medium transition flex items-center justify-center gap-1 t-muted hover:t-main">
+          <button type="button" data-act="switchShopCategory" data-arg="traffic" id="shopCategoryBtn-traffic" class="flex-1 py-1.5 px-2 rounded-xl font-medium transition flex items-center justify-center gap-1 t-muted hover:t-main">
             <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span data-i18n="shop_tab_traffic">افزایش حجم</span>
           </button>
-          <button type="button" onclick="window.switchShopCategory('time')" id="shopCategoryBtn-time" class="flex-1 py-1.5 px-2 rounded-xl font-medium transition flex items-center justify-center gap-1 t-muted hover:t-main">
+          <button type="button" data-act="switchShopCategory" data-arg="time" id="shopCategoryBtn-time" class="flex-1 py-1.5 px-2 rounded-xl font-medium transition flex items-center justify-center gap-1 t-muted hover:t-main">
             <img src="/static/img/icons/clock.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" aria-hidden="true" /> <span data-i18n="shop_tab_time">افزایش زمان</span>
           </button>
-          <button type="button" onclick="window.switchShopCategory('custom')" id="shopCategoryBtn-custom" class="hidden flex-1 py-1.5 px-2 rounded-xl font-medium transition flex items-center justify-center gap-1 t-muted hover:t-main">
+          <button type="button" data-act="switchShopCategory" data-arg="custom" id="shopCategoryBtn-custom" class="hidden flex-1 py-1.5 px-2 rounded-xl font-medium transition flex items-center justify-center gap-1 t-muted hover:t-main">
             <img src="/static/img/icons/settings.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" aria-hidden="true" /> <span data-i18n="shop_tab_custom">بسته دلخواه</span>
           </button>
         </div>
@@ -1166,7 +1129,7 @@
             </div>
           </div>
 
-          <button id="submitCustomPlanBtn" type="button" onclick="window.purchaseCustomPlan && window.purchaseCustomPlan()" class="btn btn-primary w-full py-2.5 rounded-xl text-xs font-bold shadow-md flex items-center justify-center gap-2">
+          <button id="submitCustomPlanBtn" type="button" data-act="purchaseCustomPlan" class="btn btn-primary w-full py-2.5 rounded-xl text-xs font-bold shadow-md flex items-center justify-center gap-2">
             <img src="/static/img/icons/rocket.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /> <span data-i18n="custom_submit_btn">خرید و فعال‌سازی آنی بسته اختصاصی</span>
           </button>
           </div>
@@ -1205,7 +1168,7 @@
       <div id="tab-wallet" class="tab-pane space-y-4 hidden">
         <!-- 3D Holographic Graphic Wallet Card Container -->
         <div id="userWalletGraphicBox" class="space-y-3">
-          <div role="button" tabindex="0" class="user-wallet-card-container select-none" onclick="window.flipUserWalletCard && window.flipUserWalletCard(this)" title="برای چرخش کارت ضربه بزنید" data-i18n-title="wallet_card_flip_title">
+          <div role="button" tabindex="0" class="user-wallet-card-container select-none" data-act="flipUserWalletCard" data-arg="$this" title="برای چرخش کارت ضربه بزنید" data-i18n-title="wallet_card_flip_title">
             <div class="user-wallet-card-flipper">
               <!-- FRONT FACE -->
               <div class="user-wallet-card-face user-wallet-card-front surface-dark on-dark p-4 sm:p-5 flex flex-col justify-between shadow-2xl relative overflow-hidden" dir="ltr">
@@ -1213,17 +1176,17 @@
                 <div class="user-wallet-card-sheen"></div>
 
                 <!-- Currency Switcher Icon Button (Top-Right Corner) -->
-                <button type="button" onclick="event.stopPropagation(); window.openWalletCurrencyModal ? window.openWalletCurrencyModal() : (window.cycleWalletCurrency && window.cycleWalletCurrency());" class="user-wallet-currency-btn" title="تغییر واحد پول" data-i18n-title="wallet_currency_title">
+                <button type="button" data-stop="1" data-act="_openWalletCurrencyOrCycle" class="user-wallet-currency-btn" title="تغییر واحد پول" data-i18n-title="wallet_currency_title">
                   <img src="/static/img/icons/sync.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 invert brightness-0 opacity-80" width="14" height="14" alt="" />
                 </button>
 
                 <!-- Sparkle stars (scattered across card - clear of balance, name, and ID) -->
-                <div class="user-wallet-sparkle" style="top: 45%; left: 34%;">✦</div>
-                <div class="user-wallet-sparkle" style="top: 56%; left: 18%;">✦</div>
-                <div class="user-wallet-sparkle" style="top: 66%; left: 12%;">✦</div>
-                <div class="user-wallet-sparkle" style="top: 30%; right: 34%;">✦</div>
-                <div class="user-wallet-sparkle" style="top: 52%; right: 30%;">✦</div>
-                <div class="user-wallet-sparkle" style="bottom: 32%; right: 26%;">✦</div>
+                <div class="user-wallet-sparkle" data-sp="f1">✦</div>
+                <div class="user-wallet-sparkle" data-sp="f2">✦</div>
+                <div class="user-wallet-sparkle" data-sp="f3">✦</div>
+                <div class="user-wallet-sparkle" data-sp="f4">✦</div>
+                <div class="user-wallet-sparkle" data-sp="f5">✦</div>
+                <div class="user-wallet-sparkle" data-sp="f6">✦</div>
 
                 <!-- Metallic Smart Chip with micro-pattern (Positioned on the Right) -->
                 <div class="user-wallet-chip">
@@ -1237,7 +1200,7 @@
 
                 <!-- Top / Balance section (Left-aligned) -->
                 <div class="relative z-10 flex items-center gap-2 max-w-[210px] sm:max-w-[230px]">
-                  <img src="/static/img/icons/diamond.svg?v=fl2" onclick="event.stopPropagation(); if (window.triggerLogoEasterEgg) window.triggerLogoEasterEgg();" class="w-8 h-8 sm:w-9 sm:h-9 shrink-0 drop-shadow-md select-none cursor-pointer active:scale-90 transition" alt="Diamond" title="الماس رمنا" />
+                  <img src="/static/img/icons/diamond.svg?v=fl2" data-stop="1" data-act="triggerLogoEasterEgg" class="w-8 h-8 sm:w-9 sm:h-9 shrink-0 drop-shadow-md select-none cursor-pointer active:scale-90 transition" alt="Diamond" title="الماس رمنا" />
                   <span id="userWalletCardBalance" class="text-xl sm:text-2xl font-black text-white tracking-tight font-sans drop-shadow select-none whitespace-nowrap">
                     0 تومان
                   </span>
@@ -1250,7 +1213,7 @@
                       USER
                     </span>
                   </div>
-                  <div role="button" tabindex="0" onclick="event.stopPropagation(); if (window.copyUserCardId) window.copyUserCardId();" class="flex flex-col items-end cursor-pointer active:scale-95 transition select-none" title="کپی شناسه کاربری (جهت دریافت هدیه)" data-i18n-title="wallet_copy_id_title">
+                  <div role="button" tabindex="0" data-stop="1" data-act="copyUserCardId" class="flex flex-col items-end cursor-pointer active:scale-95 transition select-none" title="کپی شناسه کاربری (جهت دریافت هدیه)" data-i18n-title="wallet_copy_id_title">
                     <span id="userWalletCardNumber" class="font-sans text-xs sm:text-[13px] font-bold text-cyan-300 drop-shadow-sm tracking-widest" dir="ltr">
                       ------
                     </span>
@@ -1264,12 +1227,12 @@
                 <div class="user-wallet-card-sheen"></div>
 
                 <!-- Sparkle stars (scattered across back face - moved down from magnetic stripe) -->
-                <div class="user-wallet-sparkle" style="top: 36%; left: 36%;">✦</div>
-                <div class="user-wallet-sparkle" style="top: 54%; left: 18%;">✦</div>
-                <div class="user-wallet-sparkle" style="top: 72%; left: 24%;">✦</div>
-                <div class="user-wallet-sparkle" style="top: 38%; right: 28%;">✦</div>
-                <div class="user-wallet-sparkle" style="top: 58%; right: 18%;">✦</div>
-                <div class="user-wallet-sparkle" style="bottom: 18%; right: 34%;">✦</div>
+                <div class="user-wallet-sparkle" data-sp="b1">✦</div>
+                <div class="user-wallet-sparkle" data-sp="b2">✦</div>
+                <div class="user-wallet-sparkle" data-sp="b3">✦</div>
+                <div class="user-wallet-sparkle" data-sp="b4">✦</div>
+                <div class="user-wallet-sparkle" data-sp="b5">✦</div>
+                <div class="user-wallet-sparkle" data-sp="b6">✦</div>
 
                 <!-- Magnetic Stripe -->
                 <div class="w-full h-8 sm:h-9 bg-slate-950/90 shadow-inner mt-4 border-y border-white/5 shrink-0"></div>
@@ -1284,16 +1247,16 @@
 
           <!-- Quick Action Buttons: Charge (Full Row), Transfer & Gift -->
           <div class="space-y-2">
-            <button id="chargeWalletBtn" onclick="window.openTopupModal && window.openTopupModal()" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold text-xs py-2.5 px-3 rounded-xl transition shadow active:scale-[0.99] flex items-center justify-center gap-1.5">
+            <button id="chargeWalletBtn" data-act="openTopupModal" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold text-xs py-2.5 px-3 rounded-xl transition shadow active:scale-[0.99] flex items-center justify-center gap-1.5">
               <img src="/static/img/icons/credit-card.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
               <span class="whitespace-nowrap" data-i18n="charge_wallet_btn">شارژ کیف پول</span>
             </button>
             <div class="grid grid-cols-2 gap-2">
-              <button id="transferWalletBtn" type="button" onclick="window.openWalletTransferModal && window.openWalletTransferModal()" class="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs py-2.5 px-3 rounded-xl transition shadow active:scale-95 flex items-center justify-center gap-1.5">
+              <button id="transferWalletBtn" type="button" data-act="openWalletTransferModal" class="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs py-2.5 px-3 rounded-xl transition shadow active:scale-95 flex items-center justify-center gap-1.5">
                 <img src="/static/img/icons/arrow-left.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 ltr:rotate-180" width="16" height="16" alt="" />
                 <span class="whitespace-nowrap" data-i18n="transfer_wallet_btn">انتقال موجودی</span>
               </button>
-              <button id="walletSendGiftBtn" type="button" onclick="window.openGiftModal && window.openGiftModal()" class="bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-500 hover:to-rose-500 text-white font-bold text-xs py-2.5 px-3 rounded-xl transition shadow active:scale-95 flex items-center justify-center gap-1.5">
+              <button id="walletSendGiftBtn" type="button" data-act="openGiftModal" class="bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-500 hover:to-rose-500 text-white font-bold text-xs py-2.5 px-3 rounded-xl transition shadow active:scale-95 flex items-center justify-center gap-1.5">
                 <img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
                 <span class="whitespace-nowrap" data-i18n="send_gift_btn">ارسال هدیه</span>
               </button>
@@ -1307,7 +1270,7 @@
             <span class="flex items-center gap-1.5 font-medium">
               <img src="/static/img/icons/wallet.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0 inline-block" width="20" height="20" alt="" /> <span data-i18n="wallet_classic_title">موجودی کیف پول شما</span>
             </span>
-            <button type="button" onclick="window.openWalletCurrencyModal && window.openWalletCurrencyModal()" class="flex items-center gap-1.5 text-[11px] font-bold t-accent card-inset px-2.5 py-1 rounded-xl border border-card-border hover:border-cyan-500/40 transition active:scale-95 shadow-2xs" title="تغییر واحد پول نمایش" data-i18n-title="wallet_currency_title">
+            <button type="button" data-act="openWalletCurrencyModal" class="flex items-center gap-1.5 text-[11px] font-bold t-accent card-inset px-2.5 py-1 rounded-xl border border-card-border hover:border-cyan-500/40 transition active:scale-95 shadow-2xs" title="تغییر واحد پول نمایش" data-i18n-title="wallet_currency_title">
               <span id="classicWalletCurrencyDisplay">تومان</span>
               <img src="/static/img/icons/sync.svg?v=fl2" class="ui-icon-img w-3 h-3 shrink-0 opacity-80" width="12" height="12" alt="" />
             </button>
@@ -1321,16 +1284,16 @@
           </div>
 
           <div class="space-y-2 pt-2 border-t border-card-border">
-            <button onclick="window.openTopupModal && window.openTopupModal()" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold text-xs py-2.5 px-3 rounded-xl transition shadow active:scale-[0.99] flex items-center justify-center gap-1.5">
+            <button data-act="openTopupModal" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold text-xs py-2.5 px-3 rounded-xl transition shadow active:scale-[0.99] flex items-center justify-center gap-1.5">
               <img src="/static/img/icons/credit-card.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
               <span data-i18n="charge_wallet_btn" class="whitespace-nowrap">شارژ کیف پول</span>
             </button>
             <div class="grid grid-cols-2 gap-2">
-              <button type="button" onclick="window.openWalletTransferModal && window.openWalletTransferModal()" class="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs py-2.5 px-3 rounded-xl transition shadow active:scale-95 flex items-center justify-center gap-1.5">
+              <button type="button" data-act="openWalletTransferModal" class="bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs py-2.5 px-3 rounded-xl transition shadow active:scale-95 flex items-center justify-center gap-1.5">
                 <img src="/static/img/icons/arrow-left.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 ltr:rotate-180" width="16" height="16" alt="" />
                 <span data-i18n="transfer_wallet_btn" class="whitespace-nowrap">انتقال موجودی</span>
               </button>
-              <button type="button" onclick="window.openGiftModal && window.openGiftModal()" class="bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-500 hover:to-rose-500 text-white font-bold text-xs py-2.5 px-3 rounded-xl transition shadow active:scale-95 flex items-center justify-center gap-1.5">
+              <button type="button" data-act="openGiftModal" class="bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-500 hover:to-rose-500 text-white font-bold text-xs py-2.5 px-3 rounded-xl transition shadow active:scale-95 flex items-center justify-center gap-1.5">
                 <img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
                 <span data-i18n="send_gift_btn" class="whitespace-nowrap">ارسال هدیه</span>
               </button>
@@ -1401,7 +1364,7 @@
         
         <!-- User Avatar & Identity Card -->
         <div class="profile-hero-card card p-5 shadow-xl text-center relative overflow-hidden">
-          <div id="profileAvatarBtn" onclick="if (window.triggerLogoEasterEgg) window.triggerLogoEasterEgg();" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); if (window.triggerLogoEasterEgg) window.triggerLogoEasterEgg(); }" role="button" tabindex="0" aria-label="آواتار کاربری" data-i18n-aria="profile_avatar_aria" class="relative w-20 h-20 mx-auto mb-3 cursor-pointer active:scale-95 transition select-none">
+          <div id="profileAvatarBtn" data-act="triggerLogoEasterEgg" data-keys="enter-space" data-keydown="triggerLogoEasterEgg" role="button" tabindex="0" aria-label="آواتار کاربری" data-i18n-aria="profile_avatar_aria" class="relative w-20 h-20 mx-auto mb-3 cursor-pointer active:scale-95 transition select-none">
             <div class="w-full h-full rounded-full p-1 bg-gradient-to-tr from-cyan-400 via-blue-500 to-indigo-600 shadow-lg flex items-center justify-center overflow-hidden">
               <img id="profileAvatarImg" class="w-full h-full rounded-full object-cover hidden pointer-events-none" alt="Avatar" referrerpolicy="no-referrer" width="80" height="80">
               <div id="profileAvatarInitial" class="w-full h-full rounded-full bg-slate-900 flex items-center justify-center text-3xl font-extrabold text-white pointer-events-none">
@@ -1462,7 +1425,7 @@
                 با تأیید شماره تماس، حساب شما نشان رسمی اعتماد دریافت کرده و دسترسی به پرداخت کارت‌به‌کارت و جوایز دوره‌ای فعال می‌شود.
               </p>
               <div class="pt-1.5">
-                <button type="button" onclick="window.verifyPhoneNative()" class="w-full sm:w-auto px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-black text-xs shadow-md transition active:scale-95 flex items-center justify-center gap-1.5">
+                <button type="button" data-act="verifyPhoneNative" class="w-full sm:w-auto px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-black text-xs shadow-md transition active:scale-95 flex items-center justify-center gap-1.5">
                   <span><img src="/static/img/icons/phone.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle" width="16" height="16" alt="" /></span>
                   <span data-i18n="phone_verify_now">تأیید فوری شماره تماس</span>
                 </button>
@@ -1473,7 +1436,7 @@
 
         <!-- 1. Box: مشخصات حساب کاربری -->
         <div class="settings-box shadow transition-all">
-          <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none transition" onclick="window.toggleSettingsBox('userBoxIdentity')">
+          <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none transition" data-act="toggleSettingsBox" data-arg="userBoxIdentity">
             <div class="flex items-center gap-2.5">
               <div class="w-8 h-8 flex items-center justify-center flex-shrink-0">
                 <img src="/static/img/icons/profile.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
@@ -1506,7 +1469,7 @@
               <span class="t-muted flex items-center gap-1.5"><img src="/static/img/icons/phone.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /> <span data-i18n="prof_phone_label">شماره همراه</span></span>
               <div id="profilePhoneContainer" class="flex items-center gap-1.5">
                 <span id="profilePhone" class="t-muted font-medium font-sans" dir="ltr">وارد نشده</span>
-                <button id="verifyPhoneInBotBtn" type="button" onclick="window.verifyPhoneNative()" class="hidden px-2 py-0.5 rounded-lg bg-transparent text-amber-600 dark:text-amber-300 border border-amber-500/60 text-xs font-black hover:bg-amber-500/10 transition active:scale-95 flex items-center gap-1">
+                <button id="verifyPhoneInBotBtn" type="button" data-act="verifyPhoneNative" class="hidden px-2 py-0.5 rounded-lg bg-transparent text-amber-600 dark:text-amber-300 border border-amber-500/60 text-xs font-black hover:bg-amber-500/10 transition active:scale-95 flex items-center gap-1">
                   <span><img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle" width="16" height="16" alt="" /></span>
                   <span data-i18n="prof_verify_btn">تأیید</span>
                 </button>
@@ -1516,19 +1479,19 @@
             <div class="flex justify-between items-center py-1 border-t border-card-border pt-1.5">
               <span class="t-muted flex items-center gap-1.5"><img src="/static/img/icons/clock.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /> <span data-i18n="prof_join_date_label">تاریخ عضویت</span></span>
               <div class="flex items-center gap-1.5">
-                <span id="profileJoinDaysBadge" onclick="window.openMembershipModal && window.openMembershipModal()" class="hidden px-2 py-0.5 rounded-lg card-inset border border-card-border text-[11px] t-accent font-sans font-bold cursor-pointer hover:border-accent transition" title="مشاهده کارنامه همراهی" data-i18n-title="prof_view_milestone_title"></span>
-                <span id="profileJoinDate" class="t-main font-medium font-sans cursor-pointer hover:t-accent transition" dir="ltr" onclick="window.openMembershipModal && window.openMembershipModal()" title="مشاهده کارنامه همراهی" data-i18n-title="prof_view_milestone_title">--</span>
+                <span id="profileJoinDaysBadge" data-act="openMembershipModal" class="hidden px-2 py-0.5 rounded-lg card-inset border border-card-border text-[11px] t-accent font-sans font-bold cursor-pointer hover:border-accent transition" title="مشاهده کارنامه همراهی" data-i18n-title="prof_view_milestone_title"></span>
+                <span id="profileJoinDate" class="t-main font-medium font-sans cursor-pointer hover:t-accent transition" dir="ltr" data-act="openMembershipModal" title="مشاهده کارنامه همراهی" data-i18n-title="prof_view_milestone_title">--</span>
               </div>
             </div>
 
             <div class="flex justify-between items-center py-1 border-t border-card-border pt-1.5">
               <span class="t-muted flex items-center gap-1.5"><img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /> <span data-i18n="prof_bday_label">تاریخ تولد</span></span>
               <div class="flex items-center gap-1.5">
-                <button id="openBirthdayModalBtn" type="button" onclick="window.openBirthdayModal()" class="t-pink hover:text-pink-300 text-xs transition active:scale-95 bg-transparent border-0 p-0 shadow-none" title="ثبت تاریخ تولد" data-i18n-title="prof_bday_title">
+                <button id="openBirthdayModalBtn" type="button" data-act="openBirthdayModal" class="t-pink hover:text-pink-300 text-xs transition active:scale-95 bg-transparent border-0 p-0 shadow-none" title="ثبت تاریخ تولد" data-i18n-title="prof_bday_title">
                   <span><img src="/static/img/icons/edit.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle" width="16" height="16" alt="" /></span>
                 </button>
-                <span id="profileBirthdayCountdownBadge" onclick="window.openBirthdayCountdownModal && window.openBirthdayCountdownModal()" class="hidden px-2 py-0.5 rounded-lg card-inset border border-card-border text-[11px] t-accent font-sans font-bold cursor-pointer hover:border-accent transition" title="مشاهده شمارش معکوس زادروز" data-i18n-title="bday_card_box_title"></span>
-                <span id="profileBirthDate" class="t-main font-medium font-sans cursor-pointer hover:t-accent transition" dir="ltr" onclick="window.openBirthdayCountdownModal && window.openBirthdayCountdownModal()">ثبت‌نشده</span>
+                <span id="profileBirthdayCountdownBadge" data-act="openBirthdayCountdownModal" class="hidden px-2 py-0.5 rounded-lg card-inset border border-card-border text-[11px] t-accent font-sans font-bold cursor-pointer hover:border-accent transition" title="مشاهده شمارش معکوس زادروز" data-i18n-title="bday_card_box_title"></span>
+                <span id="profileBirthDate" class="t-main font-medium font-sans cursor-pointer hover:t-accent transition" dir="ltr" data-act="openBirthdayCountdownModal">ثبت‌نشده</span>
               </div>
             </div>
 
@@ -1541,7 +1504,7 @@
 
         <!-- VIP Loyalty Tier & Club Accordion Box (باشگاه مشتریان و سطح وفاداری) -->
         <div id="profileLoyaltyCard" class="settings-box shadow transition-all">
-          <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none transition" onclick="window.toggleSettingsBox('userBoxLoyalty')">
+          <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none transition" data-act="toggleSettingsBox" data-arg="userBoxLoyalty">
             <div class="flex items-center gap-2.5">
               <div class="w-8 h-8 flex items-center justify-center flex-shrink-0 text-base">
                 <span id="loyaltyTierIcon" class="inline-flex items-center"><img src="/static/img/icons/medal-bronze.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" /></span>
@@ -1570,7 +1533,7 @@
                 <span id="loyaltyProgressPct" class="font-sans font-bold t-main num-bidi" dir="ltr">0%</span>
               </div>
               <div class="w-full bg-slate-700/30 dark:bg-slate-700/50 rounded-full h-2 overflow-hidden card-inset">
-                <div id="loyaltyProgressBar" class="bg-gradient-to-r from-amber-500 to-yellow-400 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+                <div id="loyaltyProgressBar" class="bg-gradient-to-r from-amber-500 to-yellow-400 h-2 rounded-full transition-all duration-500 loyalty-progress-initial"></div>
               </div>
               <div class="flex justify-between items-center text-[11px] t-muted font-sans num-bidi">
                 <span id="loyaltyTotalSpent">مجموع خرید: 0 تومان</span>
@@ -1585,7 +1548,7 @@
             </div>
 
             <!-- Call to Action button to open modal -->
-            <button type="button" onclick="window.openLoyaltyModal && window.openLoyaltyModal()" class="w-full bg-amber-500/10 hover:bg-amber-500/20 t-warn border border-amber-500/30 font-bold text-xs py-2 px-3 rounded-xl transition flex items-center justify-between shadow-sm active:scale-[0.99]">
+            <button type="button" data-act="openLoyaltyModal" class="w-full bg-amber-500/10 hover:bg-amber-500/20 t-warn border border-amber-500/30 font-bold text-xs py-2 px-3 rounded-xl transition flex items-center justify-between shadow-sm active:scale-[0.99]">
               <span class="flex items-center gap-1.5">
                 <span><img src="/static/img/icons/crown.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle" width="16" height="16" alt="" /></span>
                 <span data-i18n="prof_loyalty_cta">مشاهده سطوح 7‌گانه و جزئیات تخفیف</span>
@@ -1597,7 +1560,7 @@
 
         <!-- Referral & Invite Card (دعوت) as a Boxed Card -->
         <div id="profileReferralCard" class="settings-box shadow transition-all">
-          <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none transition" onclick="window.toggleSettingsBox('userBoxReferral')">
+          <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none transition" data-act="toggleSettingsBox" data-arg="userBoxReferral">
             <div class="flex items-center gap-2.5">
               <span class="w-8 h-8 flex items-center justify-center shrink-0">
                 <img src="/static/img/icons/users.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
@@ -1663,7 +1626,7 @@
 
         <!-- 2. Box: هشدارهای تلگرام و گزارش‌های دوره‌ای -->
         <div class="settings-box shadow transition-all">
-          <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none transition" onclick="window.toggleSettingsBox('userBoxReports')">
+          <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none transition" data-act="toggleSettingsBox" data-arg="userBoxReports">
             <div class="flex items-center gap-2.5">
               <div class="w-8 h-8 flex items-center justify-center flex-shrink-0">
                 <img src="/static/img/icons/reports.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
@@ -1736,7 +1699,7 @@
 
         <!-- 3. Box: هشدارهای ترافیک و اعتبار سرویس -->
         <div class="settings-box shadow transition-all">
-          <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none transition" onclick="window.toggleSettingsBox('userBoxWarnings')">
+          <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none transition" data-act="toggleSettingsBox" data-arg="userBoxWarnings">
             <div class="flex items-center gap-2.5">
               <div class="w-8 h-8 flex items-center justify-center flex-shrink-0">
                 <img src="/static/img/icons/warning.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
@@ -1757,7 +1720,7 @@
               </div>
               <div class="flex items-center gap-2 relative">
                 <input type="hidden" id="settingTrafficPercentSelect" value="80">
-                <button id="trafficPercentTriggerBtn" type="button" onclick="window.openAlertPickerModal('traffic')" class="card-inset hover:border-cyan-500/50 t-accent text-[11px] rounded-lg px-2.5 py-1 outline-none font-sans font-bold flex items-center gap-1 transition active:scale-95 shadow-sm">
+                <button id="trafficPercentTriggerBtn" type="button" data-act="openAlertPickerModal" data-arg="traffic" class="card-inset hover:border-cyan-500/50 t-accent text-[11px] rounded-lg px-2.5 py-1 outline-none font-sans font-bold flex items-center gap-1 transition active:scale-95 shadow-sm">
                   <span id="trafficPercentDisplay">80%</span>
                   <img src="/static/img/icons/settings.svg?v=fl2" class="ui-icon-img w-3 h-3 shrink-0" width="12" height="12" alt="" aria-hidden="true" />
                 </button>
@@ -1778,7 +1741,7 @@
               </div>
               <div class="flex items-center gap-2 relative">
                 <input type="hidden" id="settingExpireDaysSelect" value="3">
-                <button id="expireDaysTriggerBtn" type="button" onclick="window.openAlertPickerModal('expire')" class="card-inset hover:border-amber-500/50 t-warn text-[11px] rounded-lg px-2.5 py-1 outline-none font-sans font-bold flex items-center gap-1 transition active:scale-95 shadow-sm">
+                <button id="expireDaysTriggerBtn" type="button" data-act="openAlertPickerModal" data-arg="expire" class="card-inset hover:border-amber-500/50 t-warn text-[11px] rounded-lg px-2.5 py-1 outline-none font-sans font-bold flex items-center gap-1 transition active:scale-95 shadow-sm">
                   <span id="expireDaysDisplay">3 روز</span>
                   <img src="/static/img/icons/settings.svg?v=fl2" class="ui-icon-img w-3 h-3 shrink-0" width="12" height="12" alt="" aria-hidden="true" />
                 </button>
@@ -1795,7 +1758,7 @@
 
         <!-- 4. Box: یادآور گردونه شانس و زبان -->
         <div class="settings-box shadow transition-all">
-          <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none transition" onclick="window.toggleSettingsBox('userBoxPreferences')">
+          <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none transition" data-act="toggleSettingsBox" data-arg="userBoxPreferences">
             <div class="flex items-center gap-2.5">
               <div class="w-8 h-8 flex items-center justify-center flex-shrink-0">
                 <img src="/static/img/icons/wheel.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
@@ -1829,7 +1792,7 @@
                 <span class="text-[11px] t-muted" data-i18n="set_sound_d">پخش صدای ملایم لمس، کپی و جوایز</span>
               </div>
               <label dir="ltr" class="relative inline-flex items-center cursor-pointer">
-                <input type="checkbox" id="settingToggleSoundFx" class="sr-only switch-checkbox" checked onchange="window.toggleSoundFx && window.toggleSoundFx(this.checked)">
+                <input type="checkbox" id="settingToggleSoundFx" class="sr-only switch-checkbox" checked data-change="toggleSoundFx" data-arg="$checked">
                 <div class="switch-label w-11 h-6 bg-slate-700 rounded-full transition-colors duration-200 flex items-center px-0.5">
                   <div class="switch-ball w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200"></div>
                 </div>
@@ -1866,7 +1829,7 @@
 
         <!-- 5. Box: نمایش و تنظیمات کیف پول -->
         <div class="settings-box shadow transition-all">
-          <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none transition" onclick="window.toggleSettingsBox('userBoxWalletSettings')">
+          <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none transition" data-act="toggleSettingsBox" data-arg="userBoxWalletSettings">
             <div class="flex items-center gap-2.5">
               <div class="w-8 h-8 flex items-center justify-center flex-shrink-0">
                 <img src="/static/img/icons/wallet.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
@@ -1886,7 +1849,7 @@
                 <span class="text-[11px] t-muted" data-i18n="set_wallet_graphic_d">نمایش کارت سه‌بعدی متالیک به جای کادر ساده</span>
               </div>
               <label dir="ltr" class="relative inline-flex items-center cursor-pointer">
-                <input type="checkbox" id="settingToggleWalletCardView" class="sr-only switch-checkbox" checked onchange="window.toggleWalletCardView && window.toggleWalletCardView(this.checked)">
+                <input type="checkbox" id="settingToggleWalletCardView" class="sr-only switch-checkbox" checked data-change="toggleWalletCardView" data-arg="$checked">
                 <div class="switch-label w-11 h-6 bg-slate-700 rounded-full transition-colors duration-200 flex items-center px-0.5">
                   <div class="switch-ball w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200"></div>
                 </div>
@@ -1901,7 +1864,7 @@
               </div>
               <div class="flex items-center gap-2 relative">
                 <input type="hidden" id="userCurrencyInput" value="toman">
-                <button id="userCurrencyTriggerBtn" type="button" onclick="window.openWalletCurrencyModal && window.openWalletCurrencyModal()" class="card-inset hover:border-cyan-500/50 t-accent text-[11px] rounded-lg px-2.5 py-1 outline-none font-sans font-bold flex items-center gap-1 transition active:scale-95 shadow-sm">
+                <button id="userCurrencyTriggerBtn" type="button" data-act="openWalletCurrencyModal" class="card-inset hover:border-cyan-500/50 t-accent text-[11px] rounded-lg px-2.5 py-1 outline-none font-sans font-bold flex items-center gap-1 transition active:scale-95 shadow-sm">
                   <span id="userCurrencyDisplay">تومان</span>
                   <img src="/static/img/icons/settings.svg?v=fl2" class="ui-icon-img w-3 h-3 shrink-0" width="12" height="12" alt="" aria-hidden="true" />
                 </button>
@@ -1915,12 +1878,12 @@
                 <span id="userWalletColorSubtext" class="text-[11px] t-muted font-medium">طرح فعال: آبی رویال</span>
               </div>
               <div class="flex items-center justify-between gap-2 pt-0.5" dir="ltr">
-                <button type="button" data-color="blue" onclick="window.setUserWalletCardColor && window.setUserWalletCardColor('blue')" class="wallet-card-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" style="background: radial-gradient(circle, #1e88e5, #0d47a1);" title="آبی رویال" aria-label="آبی رویال"></button>
-                <button type="button" data-color="black" onclick="window.setUserWalletCardColor && window.setUserWalletCardColor('black')" class="wallet-card-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" style="background: radial-gradient(circle, #3f3f46, #09090b);" title="مشکی کربن" aria-label="مشکی کربن"></button>
-                <button type="button" data-color="green" onclick="window.setUserWalletCardColor && window.setUserWalletCardColor('green')" class="wallet-card-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" style="background: radial-gradient(circle, #00897b, #004d40);" title="سبز یشمی" aria-label="سبز یشمی"></button>
-                <button type="button" data-color="red" onclick="window.setUserWalletCardColor && window.setUserWalletCardColor('red')" class="wallet-card-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" style="background: radial-gradient(circle, #e53935, #b71c1c);" title="قرمز یاقوتی" aria-label="قرمز یاقوتی"></button>
-                <button type="button" data-color="purple" onclick="window.setUserWalletCardColor && window.setUserWalletCardColor('purple')" class="wallet-card-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" style="background: radial-gradient(circle, #8e24aa, #4a148c);" title="بنفش نئونی" aria-label="بنفش نئونی"></button>
-                <button type="button" data-color="yellow" onclick="window.setUserWalletCardColor && window.setUserWalletCardColor('yellow')" class="wallet-card-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" style="background: radial-gradient(circle, #fb8c00, #bf360c);" title="طلایی متالیک" aria-label="طلایی متالیک"></button>
+                <button type="button" data-color="blue" data-act="setUserWalletCardColor" data-arg="blue" class="wallet-card-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="آبی رویال" aria-label="آبی رویال"></button>
+                <button type="button" data-color="black" data-act="setUserWalletCardColor" data-arg="black" class="wallet-card-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="مشکی کربن" aria-label="مشکی کربن"></button>
+                <button type="button" data-color="green" data-act="setUserWalletCardColor" data-arg="green" class="wallet-card-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="سبز یشمی" aria-label="سبز یشمی"></button>
+                <button type="button" data-color="red" data-act="setUserWalletCardColor" data-arg="red" class="wallet-card-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="قرمز یاقوتی" aria-label="قرمز یاقوتی"></button>
+                <button type="button" data-color="purple" data-act="setUserWalletCardColor" data-arg="purple" class="wallet-card-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="بنفش نئونی" aria-label="بنفش نئونی"></button>
+                <button type="button" data-color="yellow" data-act="setUserWalletCardColor" data-arg="yellow" class="wallet-card-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="طلایی متالیک" aria-label="طلایی متالیک"></button>
               </div>
             </div>
           </div>
@@ -1928,7 +1891,7 @@
 
         <!-- 6. Box: امنیت و تغییر لینک اشتراک -->
         <div class="settings-box shadow transition-all">
-          <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none transition" onclick="window.toggleSettingsBox('userBoxSecurity')">
+          <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none transition" data-act="toggleSettingsBox" data-arg="userBoxSecurity">
             <div class="flex items-center gap-2.5">
               <div class="w-8 h-8 flex items-center justify-center flex-shrink-0">
                 <img src="/static/img/icons/shield.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
@@ -1957,31 +1920,31 @@
     <!-- 3. BOTTOM NAVIGATION BAR (5 Standard Tabs)               -->
     <!-- ======================================================== -->
     <div id="navBottom" class="absolute bottom-0 inset-x-0 backdrop-blur-md px-2 pt-1.5 pb-[calc(0.625rem+env(safe-area-inset-bottom,0px))] flex justify-around items-center z-30 transition-colors">
-      <button class="nav-btn is-active flex flex-col items-center justify-center min-h-[44px] min-w-[48px] py-0.5 gap-0.5 transition cursor-pointer active:scale-95" data-tab="tab-dashboard" onclick="window.switchTab && window.switchTab('tab-dashboard')" aria-label="تب داشبورد" aria-selected="true">
+      <button class="nav-btn is-active flex flex-col items-center justify-center min-h-[44px] min-w-[48px] py-0.5 gap-0.5 transition cursor-pointer active:scale-95" data-tab="tab-dashboard" data-act="switchTab" data-arg="tab-dashboard" aria-label="تب داشبورد" aria-selected="true">
         <span class="nav-icon-pill">
           <img src="/static/img/icons/dashboard.svg?v=fl2" class="ui-icon-img w-6 h-6 shrink-0" alt="" aria-hidden="true" loading="eager" width="24" height="24">
         </span>
         <span class="text-[11px] font-bold">داشبورد</span>
       </button>
-      <button class="nav-btn flex flex-col items-center justify-center min-h-[44px] min-w-[48px] py-0.5 gap-0.5 transition cursor-pointer active:scale-95" data-tab="tab-reports" onclick="window.switchTab && window.switchTab('tab-reports')" aria-label="تب گزارش‌ها" aria-selected="false">
+      <button class="nav-btn flex flex-col items-center justify-center min-h-[44px] min-w-[48px] py-0.5 gap-0.5 transition cursor-pointer active:scale-95" data-tab="tab-reports" data-act="switchTab" data-arg="tab-reports" aria-label="تب گزارش‌ها" aria-selected="false">
         <span class="nav-icon-pill">
           <img src="/static/img/icons/reports.svg?v=fl2" class="ui-icon-img w-6 h-6 shrink-0" alt="" aria-hidden="true" loading="eager" width="24" height="24">
         </span>
         <span class="text-[11px] font-medium">گزارش‌ها</span>
       </button>
-      <button class="nav-btn flex flex-col items-center justify-center min-h-[44px] min-w-[48px] py-0.5 gap-0.5 transition cursor-pointer active:scale-95" data-tab="tab-shop" onclick="window.switchTab && window.switchTab('tab-shop')" aria-label="تب فروشگاه" aria-selected="false">
+      <button class="nav-btn flex flex-col items-center justify-center min-h-[44px] min-w-[48px] py-0.5 gap-0.5 transition cursor-pointer active:scale-95" data-tab="tab-shop" data-act="switchTab" data-arg="tab-shop" aria-label="تب فروشگاه" aria-selected="false">
         <span class="nav-icon-pill">
           <img src="/static/img/icons/shop.svg?v=fl2" class="ui-icon-img w-6 h-6 shrink-0" alt="" aria-hidden="true" loading="eager" width="24" height="24">
         </span>
         <span class="text-[11px] font-medium">فروشگاه</span>
       </button>
-      <button class="nav-btn flex flex-col items-center justify-center min-h-[44px] min-w-[48px] py-0.5 gap-0.5 transition cursor-pointer active:scale-95" data-tab="tab-wallet" onclick="window.switchTab && window.switchTab('tab-wallet')" aria-label="تب کیف پول" aria-selected="false">
+      <button class="nav-btn flex flex-col items-center justify-center min-h-[44px] min-w-[48px] py-0.5 gap-0.5 transition cursor-pointer active:scale-95" data-tab="tab-wallet" data-act="switchTab" data-arg="tab-wallet" aria-label="تب کیف پول" aria-selected="false">
         <span class="nav-icon-pill">
           <img src="/static/img/icons/wallet.svg?v=fl2" class="ui-icon-img w-6 h-6 shrink-0" alt="" aria-hidden="true" loading="eager" width="24" height="24">
         </span>
         <span class="text-[11px] font-medium">کیف پول</span>
       </button>
-      <button class="nav-btn flex flex-col items-center justify-center min-h-[44px] min-w-[48px] py-0.5 gap-0.5 transition cursor-pointer active:scale-95" data-tab="tab-profile" onclick="window.switchTab && window.switchTab('tab-profile')" aria-label="تب حساب من" aria-selected="false">
+      <button class="nav-btn flex flex-col items-center justify-center min-h-[44px] min-w-[48px] py-0.5 gap-0.5 transition cursor-pointer active:scale-95" data-tab="tab-profile" data-act="switchTab" data-arg="tab-profile" aria-label="تب حساب من" aria-selected="false">
         <span class="nav-icon-pill">
           <img src="/static/img/icons/profile.svg?v=fl2" class="ui-icon-img w-6 h-6 shrink-0" alt="" aria-hidden="true" loading="eager" width="24" height="24">
         </span>
@@ -1992,7 +1955,7 @@
     <!-- ======================================================== -->
     <!-- 4. MODAL: REVOKE SUBSCRIPTION CONFIRMATION               -->
     <!-- ======================================================== -->
-    <div id="revokeModal" role="dialog" aria-modal="true" onclick="if(event.target === this) window.closeModal && window.closeModal('revokeModal')" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-5 hidden animate-fadeIn">
+    <div id="revokeModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeModal" data-arg="revokeModal" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-5 hidden animate-fadeIn">
       <div class="modal-card border border-rose-500/50 rounded-3xl p-5 w-full text-center space-y-4 shadow-2xl relative">
         <div class="w-14 h-14 bg-rose-500/20 rounded-full flex items-center justify-center mx-auto border border-rose-500/40">
           <img src="/static/img/icons/warning.svg?v=fl2" class="ui-icon-img w-7 h-7" width="28" height="28" alt="" />
@@ -2121,9 +2084,9 @@
     <!-- ======================================================== -->
     <!-- 4.2 MODAL: TOP-UP WALLET (افزایش موجودی کیف پول)          -->
     <!-- ======================================================== -->
-    <div id="topupModal" role="dialog" aria-modal="true" onclick="if(event.target === this) window.closeModal && window.closeModal('topupModal')" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4 hidden animate-fadeIn overflow-y-auto">
+    <div id="topupModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeModal" data-arg="topupModal" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4 hidden animate-fadeIn overflow-y-auto">
       <div class="modal-card border border-indigo-500/50 rounded-3xl p-5 w-full space-y-4 shadow-2xl relative max-w-[370px] my-auto text-xs">
-        <button id="closeTopupModalBtn" onclick="window.closeModal && window.closeModal('topupModal')" class="modal-close-btn absolute top-3 end-3" title="بستن" aria-label="بستن پنجره افزایش موجودی"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        <button id="closeTopupModalBtn" data-act="closeModal" data-arg="topupModal" class="modal-close-btn absolute top-3 end-3" title="بستن" aria-label="بستن پنجره افزایش موجودی"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
         
         <div class="border-b border-card-border pb-2">
           <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold t-info p-0 bg-transparent border-0 inline-flex items-center gap-1">
@@ -2189,7 +2152,7 @@
             <p class="text-xs text-slate-800 dark:text-slate-200 leading-relaxed font-semibold text-justify" data-i18n="topup_phone_desc">
               جهت استفاده از درگاه پرداخت کارت‌به‌کارت و جلوگیری از سوءاستفاده‌های بانکی (فیشینگ)، تأیید شماره همراه الزامی می‌باشد.
             </p>
-            <button type="button" onclick="window.verifyPhoneNative()" class="w-full bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-bold text-xs py-2.5 rounded-xl transition shadow active:scale-95 flex items-center justify-center gap-1.5">
+            <button type="button" data-act="verifyPhoneNative" class="w-full bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-bold text-xs py-2.5 rounded-xl transition shadow active:scale-95 flex items-center justify-center gap-1.5">
               <img src="/static/img/icons/phone.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /> <span data-i18n="topup_phone_btn">تأیید شماره همراه</span>
             </button>
           </div>
@@ -2205,7 +2168,7 @@
                 <p class="text-[11px] t-muted leading-relaxed" data-i18n="card_auto_desc">
                   با ایجاد فاکتور هوشمند، مبلغ دقیق و اختصاصی به شما اختصاص می‌یابد و پس از واریز از همراه بانک، کیف پول شما در کمتر از 10 ثانیه بدون نیاز به ارسال فیش شارژ می‌شود.
                 </p>
-                <button type="button" id="createCardAutoInvoiceBtn" onclick="window.createCardAutoInvoice()" class="btn w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold py-2.5 rounded-xl transition shadow active:scale-[0.98] text-xs flex items-center justify-center gap-1.5 border-0">
+                <button type="button" id="createCardAutoInvoiceBtn" data-act="createCardAutoInvoice" class="btn w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold py-2.5 rounded-xl transition shadow active:scale-[0.98] text-xs flex items-center justify-center gap-1.5 border-0">
                   <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block icon-white" width="16" height="16" alt="" /> <span class="text-white">ایجاد فاکتور پرداخت آنی کارت‌به‌کارت</span>
                 </button>
               </div>
@@ -2240,10 +2203,10 @@
                   <div class="card-inset rounded-2xl p-3 border border-[var(--card-border)] space-y-1.5">
                     <span class="text-[11px] t-muted block text-right" data-i18n="card_number_label">شماره کارت مقصد:</span>
                     <div class="flex items-center justify-between">
-                      <button id="copyCardAutoBtn" type="button" onclick="window.copyCardNumber(this)" class="p-1 rounded-lg bg-transparent border-0 shadow-none hover:bg-transparent t-accent transition active:scale-95 flex items-center justify-center shrink-0" title="کپی شماره کارت" aria-label="کپی شماره کارت">
+                      <button id="copyCardAutoBtn" type="button" data-act="copyCardNumber" data-arg="$this" class="p-1 rounded-lg bg-transparent border-0 shadow-none hover:bg-transparent t-accent transition active:scale-95 flex items-center justify-center shrink-0" title="کپی شماره کارت" aria-label="کپی شماره کارت">
                         <img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
                       </button>
-                      <b id="cardAutoCardNumber" onclick="window.copyCardNumber(document.getElementById('copyCardAutoBtn'))" class="font-bold t-main text-base sm:text-lg font-sans tracking-widest select-all num-bidi cursor-pointer block" dir="ltr" title="کلیک برای کپی شماره کارت">---- ---- ---- ----</b>
+                      <b id="cardAutoCardNumber" data-act="copyCardNumber" data-arg="$el:copyCardAutoBtn" class="font-bold t-main text-base sm:text-lg font-sans tracking-widest select-all num-bidi cursor-pointer block" dir="ltr" title="کلیک برای کپی شماره کارت">---- ---- ---- ----</b>
                     </div>
                   </div>
 
@@ -2255,7 +2218,7 @@
                   <div class="card-inset rounded-2xl p-3 border border-[var(--card-border)] space-y-1.5">
                     <span class="text-[11px] t-muted block text-right" data-i18n="card_rial_label">مبلغ قابل پرداخت به ریال (همراه‌بانک):</span>
                     <div class="flex items-center justify-between">
-                      <button type="button" onclick="window.copyCardAutoAmount('rial')" class="p-1 rounded-lg bg-transparent border-0 shadow-none hover:bg-transparent t-accent transition active:scale-95 flex items-center justify-center shrink-0" title="کپی مبلغ به ریال" aria-label="کپی مبلغ به ریال">
+                      <button type="button" data-act="copyCardAutoAmount" data-arg="rial" class="p-1 rounded-lg bg-transparent border-0 shadow-none hover:bg-transparent t-accent transition active:scale-95 flex items-center justify-center shrink-0" title="کپی مبلغ به ریال" aria-label="کپی مبلغ به ریال">
                         <img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
                       </button>
                       <b id="cardAutoExactRial" class="t-accent text-sm sm:text-base font-bold inline-flex items-center gap-1.5" dir="rtl"><span class="font-sans font-bold">--</span> <span class="text-xs font-medium">ریال</span></b>
@@ -2266,7 +2229,7 @@
                   <div class="card-inset rounded-2xl p-3 border border-[var(--card-border)] space-y-1.5">
                     <span class="text-[11px] t-muted block text-right" data-i18n="card_toman_label">مبلغ قابل پرداخت به تومان:</span>
                     <div class="flex items-center justify-between">
-                      <button type="button" onclick="window.copyCardAutoAmount('toman')" class="p-1 rounded-lg bg-transparent border-0 shadow-none hover:bg-transparent t-success transition active:scale-95 flex items-center justify-center shrink-0" title="کپی مبلغ به تومان" aria-label="کپی مبلغ به تومان">
+                      <button type="button" data-act="copyCardAutoAmount" data-arg="toman" class="p-1 rounded-lg bg-transparent border-0 shadow-none hover:bg-transparent t-success transition active:scale-95 flex items-center justify-center shrink-0" title="کپی مبلغ به تومان" aria-label="کپی مبلغ به تومان">
                         <img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
                       </button>
                       <b id="cardAutoExactToman" class="t-success text-sm sm:text-base font-bold inline-flex items-center gap-1.5" dir="rtl"><span class="font-sans font-bold">--</span> <span class="text-xs font-medium">تومان</span></b>
@@ -2275,10 +2238,10 @@
                 </div>
 
                 <!-- Graphical Bank Card (3D Realistic Flip View when enabled) -->
-                <div role="button" tabindex="0" id="cardAutoGraphicBox" class="card-graphic-box blu-card-perspective-box hidden my-2 select-none" onclick="window.flipBluCard(this)">
+                <div role="button" tabindex="0" id="cardAutoGraphicBox" class="card-graphic-box blu-card-perspective-box hidden my-2 select-none" data-act="flipBluCard" data-arg="$this">
                   <div class="blu-card-flipper">
                     <!-- FRONT FACE -->
-                    <div class="blu-card-face blu-card-front surface-dark on-dark p-3.5 sm:p-4 text-white flex flex-col justify-between shadow-2xl relative overflow-hidden" style="background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);">
+                    <div class="blu-card-face blu-card-front surface-dark on-dark p-3.5 sm:p-4 text-white flex flex-col justify-between shadow-2xl relative overflow-hidden">
                       <!-- Card Header (LTR: SamanBank on left, Bank Logo on right) -->
                       <div class="flex items-center justify-between z-10" dir="ltr">
                         <div id="graphicBankTitleContainer" class="flex items-center gap-1.5">
@@ -2297,13 +2260,13 @@
                           <b id="graphicCardHolderDisplay" class="font-bold text-xs sm:text-sm drop-shadow truncate max-w-[260px] inline-block tracking-wide">مدیریت سامانه</b>
                         </div>
                         <div dir="ltr">
-                          <span id="graphicCardNumberDisplay" class="font-sans text-base sm:text-lg font-black tracking-widest drop-shadow select-all text-white" style="color: #ffffff;">---- ---- ---- ----</span>
+                          <span id="graphicCardNumberDisplay" class="font-sans text-base sm:text-lg font-black tracking-widest drop-shadow select-all text-white">---- ---- ---- ----</span>
                         </div>
                       </div>
                     </div>
 
                     <!-- BACK FACE -->
-                    <div class="blu-card-face blu-card-back surface-dark on-dark p-3.5 sm:p-4 text-white flex flex-col justify-between shadow-2xl relative overflow-hidden" style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);">
+                    <div class="blu-card-face blu-card-back surface-dark on-dark p-3.5 sm:p-4 text-white flex flex-col justify-between shadow-2xl relative overflow-hidden">
                       <!-- Black Magnetic Stripe (Edge-to-Edge across entire card width) -->
                       <div class="absolute inset-x-0 top-3 sm:top-4 h-7 bg-slate-950/90 shadow-inner"></div>
                       <div class="h-7 shrink-0"></div>
@@ -2343,11 +2306,11 @@
 
                 <!-- Action Buttons: Positioned below guide -->
                 <div class="grid grid-cols-2 gap-2 pt-1">
-                  <button type="button" id="checkCardAutoStatus" onclick="window.checkCardAutoStatus(true)" class="btn btn-primary w-full py-2.5 px-3 rounded-xl font-bold flex items-center justify-center gap-1.5 text-xs active:scale-95 transition shadow-sm">
+                  <button type="button" id="checkCardAutoStatus" data-act="checkCardAutoStatus" data-args="[true]" class="btn btn-primary w-full py-2.5 px-3 rounded-xl font-bold flex items-center justify-center gap-1.5 text-xs active:scale-95 transition shadow-sm">
                     <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                     <span data-i18n="check_status_btn">بررسی وضعیت</span>
                   </button>
-                  <button type="button" onclick="window.cancelCardAutoInvoice()" class="w-full bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-600 dark:text-rose-400 font-bold py-2.5 px-3 rounded-xl text-xs transition active:scale-95 flex items-center justify-center gap-1.5 shadow-xs">
+                  <button type="button" data-act="cancelCardAutoInvoice" class="w-full bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-600 dark:text-rose-400 font-bold py-2.5 px-3 rounded-xl text-xs transition active:scale-95 flex items-center justify-center gap-1.5 shadow-xs">
                     <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
                     <span data-i18n="cancel_btn">انصراف</span>
                   </button>
@@ -2357,7 +2320,7 @@
 
             <!-- Manual Card Details & Receipt Accordion Toggle (works both as auto fallback and standalone manual mode) -->
             <div id="manualReceiptToggleWrapper" class="pt-1">
-              <button id="toggleManualReceiptBtn" type="button" onclick="window.toggleManualReceiptUpload()" class="w-full bg-slate-100 dark:bg-slate-800/80 border border-slate-300 dark:border-card-border hover:border-cyan-500/50 t-main font-bold py-2.5 px-3 rounded-xl transition flex items-center justify-center gap-1.5 text-xs shadow-sm active:scale-[0.98]">
+              <button id="toggleManualReceiptBtn" type="button" data-act="toggleManualReceiptUpload" class="w-full bg-slate-100 dark:bg-slate-800/80 border border-slate-300 dark:border-card-border hover:border-cyan-500/50 t-main font-bold py-2.5 px-3 rounded-xl transition flex items-center justify-center gap-1.5 text-xs shadow-sm active:scale-[0.98]">
                 <img src="/static/img/icons/chat.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /> <span id="manualToggleBtnText" data-i18n="manual_toggle_btn">ارسال دستی تصویر فیش واریزی (اختیاری)</span> <span id="manualReceiptToggleChevron" class="text-[11px] t-muted transition-transform duration-200">▾</span>
               </button>
             </div>
@@ -2385,10 +2348,10 @@
               <div class="card-inset rounded-2xl p-3 border border-[var(--card-border)] space-y-1.5">
                 <span class="text-[11px] t-muted block text-right" data-i18n="card_number_label">شماره کارت مقصد:</span>
                 <div class="flex items-center justify-between">
-                  <button id="copyTopupCardBtn" type="button" onclick="window.copyCardNumber(this)" class="p-1 rounded-lg bg-transparent border-0 shadow-none hover:bg-transparent t-accent transition active:scale-95 flex items-center justify-center shrink-0" title="کپی شماره کارت" aria-label="کپی شماره کارت">
+                  <button id="copyTopupCardBtn" type="button" data-act="copyCardNumber" data-arg="$this" class="p-1 rounded-lg bg-transparent border-0 shadow-none hover:bg-transparent t-accent transition active:scale-95 flex items-center justify-center shrink-0" title="کپی شماره کارت" aria-label="کپی شماره کارت">
                     <img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
                   </button>
-                  <b id="topupCardNumber" onclick="window.copyCardNumber(document.getElementById('copyTopupCardBtn'))" class="font-bold t-main text-base sm:text-lg font-sans tracking-widest select-all num-bidi cursor-pointer block" dir="ltr" title="کلیک برای کپی شماره کارت">---- ---- ---- ----</b>
+                  <b id="topupCardNumber" data-act="copyCardNumber" data-arg="$el:copyTopupCardBtn" class="font-bold t-main text-base sm:text-lg font-sans tracking-widest select-all num-bidi cursor-pointer block" dir="ltr" title="کلیک برای کپی شماره کارت">---- ---- ---- ----</b>
                 </div>
               </div>
 
@@ -2407,10 +2370,10 @@
               </div>
 
               <!-- Graphical Bank Card (3D Realistic Flip View for Manual Mode) -->
-              <div role="button" tabindex="0" id="manualCardGraphicBox" class="card-graphic-box blu-card-perspective-box hidden my-2 select-none" onclick="window.flipBluCard(this)">
+              <div role="button" tabindex="0" id="manualCardGraphicBox" class="card-graphic-box blu-card-perspective-box hidden my-2 select-none" data-act="flipBluCard" data-arg="$this">
                 <div class="blu-card-flipper">
                   <!-- FRONT FACE -->
-                  <div class="blu-card-face blu-card-front surface-dark on-dark p-3.5 sm:p-4 text-white flex flex-col justify-between shadow-2xl relative overflow-hidden" style="background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);">
+                  <div class="blu-card-face blu-card-front surface-dark on-dark p-3.5 sm:p-4 text-white flex flex-col justify-between shadow-2xl relative overflow-hidden">
                     <div class="flex items-center justify-between z-10" dir="ltr">
                       <div class="flex items-center gap-1.5">
                         <span class="graphicBankTitle text-xs sm:text-sm font-extrabold tracking-tight select-none">SamanBank</span>
@@ -2424,12 +2387,12 @@
                         <b id="manualGraphicCardHolderDisplay" class="graphicCardHolderDisplay font-bold text-xs sm:text-sm drop-shadow truncate max-w-[260px] inline-block tracking-wide">مدیریت سامانه</b>
                       </div>
                       <div dir="ltr">
-                        <span id="manualGraphicCardNumberDisplay" class="graphicCardNumberDisplay font-sans text-base sm:text-lg font-black tracking-widest drop-shadow select-all text-white" style="color: #ffffff;">---- ---- ---- ----</span>
+                        <span id="manualGraphicCardNumberDisplay" class="graphicCardNumberDisplay font-sans text-base sm:text-lg font-black tracking-widest drop-shadow select-all text-white">---- ---- ---- ----</span>
                       </div>
                     </div>
                   </div>
                   <!-- BACK FACE -->
-                  <div class="blu-card-face blu-card-back surface-dark on-dark p-3.5 sm:p-4 text-white flex flex-col justify-between shadow-2xl relative overflow-hidden" style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);">
+                  <div class="blu-card-face blu-card-back surface-dark on-dark p-3.5 sm:p-4 text-white flex flex-col justify-between shadow-2xl relative overflow-hidden">
                     <div class="absolute inset-x-0 top-3 sm:top-4 h-7 bg-slate-950/90 shadow-inner"></div>
                     <div class="h-7 shrink-0"></div>
                     <div class="my-auto px-2 z-10 text-center">
@@ -2557,7 +2520,7 @@
                   <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                   <span data-i18n="check_status_btn">بررسی وضعیت</span>
                 </button>
-                <button id="cryptoCancelInvoiceBtn" type="button" onclick="window.cancelCryptoInvoice && window.cancelCryptoInvoice()" class="w-full bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-600 dark:text-rose-400 font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 active:scale-95 transition shadow-xs">
+                <button id="cryptoCancelInvoiceBtn" type="button" data-act="cancelCryptoInvoice" class="w-full bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-600 dark:text-rose-400 font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 active:scale-95 transition shadow-xs">
                   <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
                   <span data-i18n="cancel_new_btn">انصراف و جدید</span>
                 </button>
@@ -2729,7 +2692,7 @@
     <!-- ======================================================== -->
     <div id="checkoutConfirmModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4 hidden animate-fadeIn overflow-y-auto">
       <div class="modal-card border border-blue-500/40 rounded-3xl p-5 w-full space-y-4 shadow-2xl relative max-w-[350px] my-auto text-xs text-start">
-        <button id="closeCheckoutModalBtn" class="modal-close-btn absolute top-3 end-3" onclick="closeModal('checkoutConfirmModal')" title="انصراف" aria-label="انصراف و بستن پیش‌فاکتور"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        <button id="closeCheckoutModalBtn" class="modal-close-btn absolute top-3 end-3" data-act="closeModal" data-arg="checkoutConfirmModal" title="انصراف" aria-label="انصراف و بستن پیش‌فاکتور"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
         <div class="border-b border-card-border pb-2">
           <span class="text-[11px] font-black t-accent uppercase tracking-wide inline-block">
             <img src="/static/img/icons/cart.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" aria-hidden="true" /><span data-i18n="checkout_badge">تایید سفارش</span>
@@ -2819,7 +2782,7 @@
           <button id="checkoutTopupBtn" class="hidden w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold py-2.5 rounded-xl transition shadow active:scale-[0.98] flex items-center justify-center gap-1.5">
             <img src="/static/img/icons/credit-card.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" aria-hidden="true" /><span data-i18n="charge_wallet_btn">شارژ کیف پول</span>
           </button>
-          <button id="cancelCheckoutBtn" class="btn btn-secondary w-full py-2 text-xs font-medium" onclick="closeModal('checkoutConfirmModal')" data-i18n="cancel_btn">
+          <button id="cancelCheckoutBtn" class="btn btn-secondary w-full py-2 text-xs font-medium" data-act="closeModal" data-arg="checkoutConfirmModal" data-i18n="cancel_btn">
             انصراف
           </button>
         </div>
@@ -2831,7 +2794,7 @@
     <!-- ======================================================== -->
     <div id="shopGuidanceModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4 hidden animate-fadeIn overflow-y-auto">
       <div class="modal-card border border-cyan-500/40 rounded-3xl p-5 w-full space-y-4 shadow-2xl relative max-w-[340px] my-auto text-xs text-start">
-        <button id="closeGuidanceModalBtn" class="modal-close-btn absolute top-3.5 end-3.5" onclick="closeModal('shopGuidanceModal')" title="انصراف" aria-label="بستن پنجره راهنما"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        <button id="closeGuidanceModalBtn" class="modal-close-btn absolute top-3.5 end-3.5" data-act="closeModal" data-arg="shopGuidanceModal" title="انصراف" aria-label="بستن پنجره راهنما"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
         <div class="border-b border-card-border pb-2">
           <span id="shopGuidanceBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border border-cyan-500/40 inline-flex items-center gap-1 leading-none w-fit">
             <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" />
@@ -2848,7 +2811,7 @@
           <button id="shopGuidanceActionBtn" type="button" class="w-full bg-sky-600 hover:bg-sky-500 text-white font-bold py-2.5 rounded-xl transition shadow active:scale-[0.98] flex items-center justify-center gap-1.5" data-i18n="guidance_confirm_btn">
             تایید و هدایت
           </button>
-          <button id="shopGuidanceSecondaryBtn" type="button" class="w-full btn btn-secondary text-xs py-2 rounded-xl transition" onclick="closeModal('shopGuidanceModal')" data-i18n="cancel_btn">
+          <button id="shopGuidanceSecondaryBtn" type="button" class="w-full btn btn-secondary text-xs py-2 rounded-xl transition" data-act="closeModal" data-arg="shopGuidanceModal" data-i18n="cancel_btn">
             انصراف
           </button>
         </div>
@@ -2883,7 +2846,7 @@
               <img src="/static/img/icons/ticket.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /> <span id="wheelTicketsText">0 تیکت</span>
             </span>
             <span class="text-slate-300 dark:text-slate-600">|</span>
-            <button id="wheelQuestsOpenBtn" type="button" onclick="window.openWeeklyQuestsModal && window.openWeeklyQuestsModal()" class="inline-flex items-center gap-1 text-cyan-600 dark:text-cyan-300 hover:underline bg-transparent border-0 p-0">
+            <button id="wheelQuestsOpenBtn" type="button" data-act="openWeeklyQuestsModal" class="inline-flex items-center gap-1 text-cyan-600 dark:text-cyan-300 hover:underline bg-transparent border-0 p-0">
               <img src="/static/img/icons/sparkles.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
               <span id="wheelQuestsBadge" data-i18n="wheel_quests_btn">مأموریت‌ها</span>
             </button>
@@ -2954,7 +2917,7 @@
                   <path d="M-5 -8 C-2 -8 -1 -5 -1 -5 C-1 -5 -2 -2 -5 -5 C-6 -6 -6 -7 -5 -8 Z" fill="#38bdf8" />
                   <path d="M5 -8 C2 -8 1 -5 1 -5 C1 -5 2 -2 5 -5 C6 -6 6 -7 5 -8 Z" fill="#38bdf8" />
                 </g>
-                <text x="100" y="54" text-anchor="middle" dominant-baseline="central" fill="#ffffff" font-size="10" font-weight="900" direction="ltr" style="direction: ltr; font-family: sans-serif;" filter="url(#sliceShadow)">1 GB</text>
+                <text class="wheel-slice-text" x="100" y="54" text-anchor="middle" dominant-baseline="central" fill="#ffffff" font-size="10" font-weight="900" direction="ltr" filter="url(#sliceShadow)">1 GB</text>
               </g>
 
               <!-- Slice 1: ❌ پوچ (60 deg) -->
@@ -2976,7 +2939,7 @@
                   <circle cx="10" cy="0" r="2.5" fill="#9a3412" />
                   <text x="0" y="3.5" text-anchor="middle" fill="#854d0e" font-size="9" font-weight="900" font-family="sans-serif">%</text>
                 </g>
-                <text x="100" y="54" text-anchor="middle" dominant-baseline="central" fill="#ffffff" font-size="10" font-weight="900" direction="ltr" style="direction: ltr; font-family: sans-serif;" filter="url(#sliceShadow)">10%</text>
+                <text class="wheel-slice-text" x="100" y="54" text-anchor="middle" dominant-baseline="central" fill="#ffffff" font-size="10" font-weight="900" direction="ltr" filter="url(#sliceShadow)">10%</text>
               </g>
 
               <!-- Slice 3: ⚡️ 500 MB (180 deg) -->
@@ -2985,7 +2948,7 @@
                 <g transform="translate(100, 37) scale(0.68)" filter="url(#sliceShadow)">
                   <path d="M1 -9 L-6 1 L0 1 L-2 9 L7 -2 L1 -2 Z" fill="#facc15" stroke="#ca8a04" stroke-width="1" stroke-linejoin="round" />
                 </g>
-                <text x="100" y="54" text-anchor="middle" dominant-baseline="central" fill="#ffffff" font-size="9" font-weight="900" direction="ltr" style="direction: ltr; font-family: sans-serif;" filter="url(#sliceShadow)">500 MB</text>
+                <text class="wheel-slice-text" x="100" y="54" text-anchor="middle" dominant-baseline="central" fill="#ffffff" font-size="9" font-weight="900" direction="ltr" filter="url(#sliceShadow)">500 MB</text>
               </g>
 
               <!-- Slice 4: 👑 2 GB (240 deg) -->
@@ -2998,7 +2961,7 @@
                   <circle cx="-7" cy="-5" r="1" fill="#ffffff" />
                   <circle cx="7" cy="-5" r="1" fill="#ffffff" />
                 </g>
-                <text x="100" y="54" text-anchor="middle" dominant-baseline="central" fill="#ffffff" font-size="10" font-weight="900" direction="ltr" style="direction: ltr; font-family: sans-serif;" filter="url(#sliceShadow)">2 GB</text>
+                <text class="wheel-slice-text" x="100" y="54" text-anchor="middle" dominant-baseline="central" fill="#ffffff" font-size="10" font-weight="900" direction="ltr" filter="url(#sliceShadow)">2 GB</text>
               </g>
 
               <!-- Slice 5: 🔄 دوباره (300 deg) -->
@@ -3218,7 +3181,7 @@
             مشاهده در داشبورد
           </button>
         </div>
-          <button id="psvcShareCardBtn" type="button" onclick="window.downloadPurchaseSuccessCard()" class="btn btn-secondary w-full py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 shadow-sm">
+          <button id="psvcShareCardBtn" type="button" data-act="downloadPurchaseSuccessCard" class="btn btn-secondary w-full py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 shadow-sm">
           <img src="/static/img/icons/sparkles.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle ml-1" width="14" height="14" alt="" />
           <span data-i18n="send_receipt_img_btn">ارسال تصویر رسید در چت تلگرام</span>
         </button>
@@ -3346,10 +3309,10 @@
     <!-- ======================================================== -->
     <!-- 9. MODAL: SPEED & PING TEST (تست سرعت اینترنت)          -->
     <!-- ======================================================== -->
-    <div id="speedTestModal" role="dialog" aria-modal="true" onclick="if(event.target === this) window.closeSpeedTestModal()" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4 hidden animate-fadeIn overflow-y-auto">
+    <div id="speedTestModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeSpeedTestModal" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4 hidden animate-fadeIn overflow-y-auto">
       <div class="modal-card border border-emerald-500/40 rounded-3xl p-4 sm:p-5 w-full max-w-[420px] sm:max-w-[450px] shadow-2xl relative my-auto text-xs h-[86vh] max-h-[92vh] flex flex-col justify-between space-y-3">
         <!-- Close Button -->
-        <button id="closeSpeedTestModalBtn" type="button" onclick="window.closeSpeedTestModal()" class="modal-close-btn absolute top-3.5 end-3.5" title="بستن" aria-label="بستن تست سرعت"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        <button id="closeSpeedTestModalBtn" type="button" data-act="closeSpeedTestModal" class="modal-close-btn absolute top-3.5 end-3.5" title="بستن" aria-label="بستن تست سرعت"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
 
         <!-- Modal Header -->
         <div class="flex items-center gap-2.5 pb-1.5 border-b border-card-border pe-10 flex-shrink-0">
@@ -3395,7 +3358,7 @@
             <circle class="speed-gauge-track" cx="100" cy="100" r="75" fill="none" stroke="var(--gauge-track, rgba(148, 163, 184, 0.35))" stroke-width="12" stroke-linecap="round" stroke-dasharray="314.16 471.24" transform="rotate(150 100 100)" />
 
             <!-- Progress Colored Arc -->
-            <circle id="speedGaugeProgressArc" cx="100" cy="100" r="75" fill="none" stroke="url(#speedArcGrad)" stroke-width="12" stroke-linecap="round" stroke-dasharray="314.16 471.24" stroke-dashoffset="314.16" transform="rotate(150 100 100)" filter="url(#gaugeGlow)" style="transition: stroke-dashoffset 0.15s ease-out;" />
+            <circle id="speedGaugeProgressArc" class="speed-gauge-arc" cx="100" cy="100" r="75" fill="none" stroke="url(#speedArcGrad)" stroke-width="12" stroke-linecap="round" stroke-dasharray="314.16 471.24" stroke-dashoffset="314.16" transform="rotate(150 100 100)" filter="url(#gaugeGlow)" />
 
             <!-- Gauge Scale Labels -->
             <text class="speed-scale-lbl" x="36" y="146" fill="#64748b" font-size="9" font-family="Vazirmatn" text-anchor="middle">0</text>
@@ -3405,7 +3368,7 @@
             <text class="speed-scale-lbl" x="164" y="146" fill="#64748b" font-size="9" font-family="Vazirmatn" text-anchor="middle">100+</text>
 
             <!-- Needle -->
-            <g id="speedGaugeNeedle" transform="rotate(-210, 100, 100)" style="transition: transform 0.08s ease-out;">
+            <g id="speedGaugeNeedle" class="speed-gauge-needle" transform="rotate(-210, 100, 100)">
               <polygon points="90,98 165,100 90,102" fill="url(#speedNeedleGrad)" />
               <circle class="speed-needle-pivot" cx="100" cy="100" r="7" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5" />
             </g>
@@ -3465,7 +3428,7 @@
 
         <!-- Action Button -->
         <div class="pt-0.5 flex-shrink-0">
-          <button id="startSpeedTestBtn" type="button" onclick="window.toggleSpeedTest()" class="w-full bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-black text-xs py-3 rounded-2xl transition active:scale-95 shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2">
+          <button id="startSpeedTestBtn" type="button" data-act="toggleSpeedTest" class="w-full bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-black text-xs py-3 rounded-2xl transition active:scale-95 shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2">
             <span><img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle" width="16" height="16" alt="" /></span>
             <span id="startSpeedTestBtnText" class="flex items-center justify-center gap-1.5"><span data-i18n="speed_start_btn">شروع تست سرعت</span> <img src="/static/img/icons/rocket.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /></span>
           </button>
@@ -3476,9 +3439,9 @@
     <!-- ======================================================== -->
     <!-- 10. MODAL: LUCKY WHEEL RESULT (نتیجه شانس گردونه)          -->
     <!-- ======================================================== -->
-    <div id="wheelResultModal" role="dialog" aria-modal="true" onclick="if(event.target === this) window.closeWheelResultModal()" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop hidden animate-fadeIn">
+    <div id="wheelResultModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeWheelResultModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop hidden animate-fadeIn">
       <div class="modal-card border border-amber-500/50 rounded-3xl p-5 w-full max-w-[320px] text-center shadow-2xl relative my-auto space-y-3">
-        <button type="button" onclick="window.closeWheelResultModal()" class="modal-close-btn absolute top-3 end-3" title="بستن" aria-label="بستن نتیجه شانس"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        <button type="button" data-act="closeWheelResultModal" class="modal-close-btn absolute top-3 end-3" title="بستن" aria-label="بستن نتیجه شانس"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
         
         <div id="wheelResultModalIconBox" class="w-16 h-16 rounded-2xl mx-auto flex items-center justify-center text-3xl shadow-lg border border-amber-500/30 bg-amber-500/10 mt-1">
           <span id="wheelResultModalIcon" class="inline-flex items-center justify-center"><img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-8 h-8 shrink-0" width="32" height="32" alt="" /></span>
@@ -3504,7 +3467,7 @@
           <span class="text-[11px] font-bold t-warn block mt-1"><img src="/static/img/icons/clock.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" aria-hidden="true" /> <span data-i18n="wheel_res_coupon_ttl">مهلت استفاده: 7 روز در تب فروشگاه</span></span>
         </div>
 
-        <button type="button" onclick="window.closeWheelResultModal()" class="w-full bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-bold text-xs py-2.5 rounded-xl transition active:scale-95 shadow-md" data-i18n="understood_btn">
+        <button type="button" data-act="closeWheelResultModal" class="w-full bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-bold text-xs py-2.5 rounded-xl transition active:scale-95 shadow-md" data-i18n="understood_btn">
           متوجه شدم
         </button>
       </div>
@@ -3513,9 +3476,9 @@
     <!-- ======================================================== -->
     <!-- 11. MODAL: SPEED TEST RESULTS SUMMARY (گزارش نهایی تست)    -->
     <!-- ======================================================== -->
-    <div id="speedResultsModal" role="dialog" aria-modal="true" onclick="if(event.target === this) window.closeSpeedResultsModal()" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop hidden animate-fadeIn">
+    <div id="speedResultsModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeSpeedResultsModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop hidden animate-fadeIn">
       <div class="modal-card border border-emerald-500/50 rounded-3xl p-5 w-full max-w-[360px] text-center shadow-2xl relative my-auto space-y-3.5">
-        <button type="button" onclick="window.closeSpeedResultsModal()" class="modal-close-btn absolute top-3 end-3" title="بستن" aria-label="بستن نتیجه تست کیفیت شبکه"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        <button type="button" data-act="closeSpeedResultsModal" class="modal-close-btn absolute top-3 end-3" title="بستن" aria-label="بستن نتیجه تست کیفیت شبکه"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
         
         <div class="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center shadow-lg border border-emerald-500/30 bg-emerald-500/10 mt-1">
           <img src="/static/img/icons/rocket.svg?v=fl2" class="ui-icon-img w-8 h-8" width="32" height="32" alt="" />
@@ -3566,18 +3529,18 @@
         </div>
 
         <div class="pt-1">
-          <button type="button" onclick="window.closeSpeedResultsModal(); window.toggleSpeedTest();" class="w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold text-xs py-2.5 rounded-2xl transition active:scale-[0.98] shadow-md shadow-emerald-500/20 flex items-center justify-center" data-i18n="retest_btn">
+          <button type="button" data-act="_retestSpeed" class="w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold text-xs py-2.5 rounded-2xl transition active:scale-[0.98] shadow-md shadow-emerald-500/20 flex items-center justify-center" data-i18n="retest_btn">
             تست مجدد
           </button>
         </div>
       </div>
     </div>
     <!-- 12. MODAL: JALALI BIRTHDAY PICKER (ثبت تاریخ زادروز) -->
-    <div id="birthdayModal" role="dialog" aria-modal="true" onclick="if(event.target === this) window.closeBirthdayModal()" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 modal-backdrop hidden animate-fadeIn overflow-y-auto">
+    <div id="birthdayModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeBirthdayModal" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 modal-backdrop hidden animate-fadeIn overflow-y-auto">
       <div class="modal-card border border-indigo-500/40 rounded-3xl p-4 sm:p-5 w-full max-w-[360px] max-h-[88vh] flex flex-col text-center shadow-2xl relative my-auto space-y-3">
         
         <div class="w-10 h-1 bg-slate-700/60 rounded-full mx-auto -mt-1 mb-1"></div>
-        <button type="button" onclick="window.closeBirthdayModal()" class="modal-close-btn absolute top-3.5 end-3.5" title="بستن" aria-label="بستن پنجره زادروز"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        <button type="button" data-act="closeBirthdayModal" class="modal-close-btn absolute top-3.5 end-3.5" title="بستن" aria-label="بستن پنجره زادروز"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
 
         <!-- Header -->
         <div class="flex flex-col items-center">
@@ -3607,13 +3570,13 @@
 
         <!-- 3 Segmented Tabs: [روز] [ماه] [سال] -->
         <div class="bday-tabs-bar card-inset p-1 rounded-2xl border border-card-border flex items-center gap-1" dir="rtl">
-          <button type="button" id="bdayTabDay" onclick="window.switchBdayPickerTab('day')" class="flex-1 py-1.5 rounded-xl font-bold text-xs bg-indigo-600 text-white shadow transition flex items-center justify-center gap-1">
+          <button type="button" id="bdayTabDay" data-act="switchBdayPickerTab" data-arg="day" class="flex-1 py-1.5 rounded-xl font-bold text-xs bg-indigo-600 text-white shadow transition flex items-center justify-center gap-1">
             <span><img src="/static/img/icons/calendar.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle ml-1" width="14" height="14" alt="" /><span data-i18n="bday_day_tab">روز:</span></span> <span id="bdayDayPillVal">1</span>
           </button>
-          <button type="button" id="bdayTabMonth" onclick="window.switchBdayPickerTab('month')" class="flex-1 py-1.5 rounded-xl font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1">
+          <button type="button" id="bdayTabMonth" data-act="switchBdayPickerTab" data-arg="month" class="flex-1 py-1.5 rounded-xl font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1">
             <span><img src="/static/img/icons/moon.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle ml-1" width="14" height="14" alt="" /><span data-i18n="bday_month_tab">ماه:</span></span> <span id="bdayMonthPillVal">فروردین</span>
           </button>
-          <button type="button" id="bdayTabYear" onclick="window.switchBdayPickerTab('year')" class="flex-1 py-1.5 rounded-xl font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1">
+          <button type="button" id="bdayTabYear" data-act="switchBdayPickerTab" data-arg="year" class="flex-1 py-1.5 rounded-xl font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1">
             <span><img src="/static/img/icons/calendar.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle ml-1" width="14" height="14" alt="" /><span data-i18n="bday_year_tab">سال:</span></span> <span id="bdayYearPillVal">1375</span>
           </button>
         </div>
@@ -3629,13 +3592,13 @@
         </div>
 
         <!-- Pane 3: Years Grid (5 columns, quick selectable years) -->
-        <div id="bdayPaneYear" class="bday-pane hidden card-inset rounded-2xl p-2 border border-card-border h-[260px] max-h-[260px] overflow-y-auto overscroll-contain custom-scroll" style="-webkit-overflow-scrolling: touch; touch-action: pan-y;">
+        <div id="bdayPaneYear" class="bday-pane bday-pane-touch hidden card-inset rounded-2xl p-2 border border-card-border h-[260px] max-h-[260px] overflow-y-auto overscroll-contain custom-scroll">
           <div class="grid grid-cols-5 gap-1" id="bdayYearsGrid"></div>
         </div>
 
         <!-- Actions -->
         <div class="pt-1">
-          <button id="saveBirthdayBtn" type="button" onclick="window.saveBirthday()" class="w-full bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs py-2.5 rounded-xl transition active:scale-95 shadow-lg flex items-center justify-center gap-1.5">
+          <button id="saveBirthdayBtn" type="button" data-act="saveBirthday" class="w-full bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs py-2.5 rounded-xl transition active:scale-95 shadow-lg flex items-center justify-center gap-1.5">
             <span data-i18n="bday_save_btn">ثبت تاریخ تولد</span> <img src="/static/img/icons/cake.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle mr-1" width="16" height="16" alt="" />
           </button>
         </div>
@@ -3643,11 +3606,11 @@
     </div>
 
     <!-- 12.1 MODAL: ALERT THRESHOLD PICKER (تنظیم آستانه هشدار ترافیک و انقضا) -->
-    <div id="alertThresholdModal" role="dialog" aria-modal="true" onclick="if(event.target === this) window.closeAlertThresholdModal()" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 modal-backdrop hidden animate-fadeIn overflow-y-auto">
+    <div id="alertThresholdModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeAlertThresholdModal" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 modal-backdrop hidden animate-fadeIn overflow-y-auto">
       <div class="modal-card border border-cyan-500/40 rounded-3xl p-5 w-full max-w-[380px] max-h-[88vh] flex flex-col shadow-2xl relative my-auto space-y-3.5 text-start">
         
         <div class="w-10 h-1 bg-slate-700/60 rounded-full mx-auto -mt-1 mb-1"></div>
-        <button type="button" onclick="window.closeAlertThresholdModal()" class="modal-close-btn absolute top-3.5 end-3.5" title="بستن" aria-label="بستن پنجره"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        <button type="button" data-act="closeAlertThresholdModal" class="modal-close-btn absolute top-3.5 end-3.5" title="بستن" aria-label="بستن پنجره"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
 
         <div class="flex items-center gap-2.5 pb-2 border-b border-card-border pe-10 shrink-0">
           <div id="alertThresholdIconBox" class="w-10 h-10 rounded-2xl bg-cyan-500/20 t-accent border border-cyan-500/30 flex items-center justify-center text-lg flex-shrink-0">
@@ -3666,10 +3629,10 @@
     </div>
 
     <!-- 12.2 MODAL: WALLET CURRENCY PICKER (انتخاب واحد پول نمایش کیف پول) -->
-    <div id="walletCurrencyModal" role="dialog" aria-modal="true" onclick="if(event.target === this) window.closeWalletCurrencyModal && window.closeWalletCurrencyModal()" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 modal-backdrop hidden animate-fadeIn overflow-y-auto">
+    <div id="walletCurrencyModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeWalletCurrencyModal" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 modal-backdrop hidden animate-fadeIn overflow-y-auto">
       <div class="modal-card border border-cyan-500/40 rounded-3xl p-5 w-full max-w-[380px] max-h-[88vh] flex flex-col shadow-2xl relative my-auto space-y-3.5 text-start">
         <div class="w-10 h-1 bg-slate-700/60 rounded-full mx-auto -mt-1 mb-1"></div>
-        <button type="button" onclick="window.closeWalletCurrencyModal && window.closeWalletCurrencyModal()" class="modal-close-btn absolute top-3.5 end-3.5" title="بستن" aria-label="بستن پنجره"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        <button type="button" data-act="closeWalletCurrencyModal" class="modal-close-btn absolute top-3.5 end-3.5" title="بستن" aria-label="بستن پنجره"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
 
         <div class="flex items-center gap-2.5 pb-2 border-b border-card-border pe-10 shrink-0">
           <div class="w-10 h-10 rounded-2xl bg-cyan-500/20 t-accent border border-cyan-500/30 flex items-center justify-center text-lg flex-shrink-0">
@@ -3688,9 +3651,9 @@
     </div>
 
     <!-- 13. MODAL: SERVICE EXPIRY COUNTDOWN (شمارش معکوس زنده پایان اعتبار) -->
-    <div id="expiryCountdownModal" role="dialog" aria-modal="true" onclick="if(event.target === this) window.closeExpiryCountdownModal()" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop hidden animate-fadeIn">
+    <div id="expiryCountdownModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeExpiryCountdownModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop hidden animate-fadeIn">
       <div class="modal-card border border-amber-500/50 rounded-3xl p-5 w-full max-w-[350px] text-center shadow-2xl relative my-auto space-y-4">
-        <button type="button" onclick="window.closeExpiryCountdownModal()" class="modal-close-btn absolute top-3 end-3" title="بستن" aria-label="بستن پنجره پایان اعتبار"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        <button type="button" data-act="closeExpiryCountdownModal" class="modal-close-btn absolute top-3 end-3" title="بستن" aria-label="بستن پنجره پایان اعتبار"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
 
         <div class="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center shadow-lg border border-amber-500/30 bg-amber-500/10 mt-1">
           <img src="/static/img/icons/clock.svg?v=fl2" class="ui-icon-img w-8 h-8 shrink-0" width="32" height="32" alt="" aria-hidden="true" />
@@ -3761,7 +3724,7 @@
 
         <!-- Quick Action: Renew / Buy Plan Button -->
         <div class="pt-1">
-          <button type="button" onclick="window.closeExpiryCountdownModal(); window.switchTab('tab-shop');" class="w-full bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-xs py-2.5 rounded-xl transition active:scale-95 shadow flex items-center justify-center gap-1.5">
+          <button type="button" data-act="_closeExpiryAndShop" class="w-full bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-xs py-2.5 rounded-xl transition active:scale-95 shadow flex items-center justify-center gap-1.5">
             <img src="/static/img/icons/lightning.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" aria-hidden="true" /><span data-i18n="renew_now_btn">تمدید یا خرید اشتراک جدید</span>
           </button>
         </div>
@@ -3769,9 +3732,9 @@
     </div>
 
     <!-- 14. MODAL: LIVE BIRTHDAY COUNTDOWN & TRAITS (شمارش معکوس زنده زادروز و طالع) -->
-    <div id="birthdayCountdownModal" role="dialog" aria-modal="true" onclick="if(event.target === this) window.closeBirthdayCountdownModal()" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop hidden animate-fadeIn">
+    <div id="birthdayCountdownModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeBirthdayCountdownModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop hidden animate-fadeIn">
       <div class="modal-card border border-pink-500/50 rounded-3xl p-5 w-full max-w-[350px] text-center shadow-2xl relative my-auto space-y-4">
-        <button type="button" onclick="window.closeBirthdayCountdownModal()" class="modal-close-btn absolute top-3 end-3" title="بستن" aria-label="بستن شمارش معکوس زادروز"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        <button type="button" data-act="closeBirthdayCountdownModal" class="modal-close-btn absolute top-3 end-3" title="بستن" aria-label="بستن شمارش معکوس زادروز"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
 
         <div class="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center shadow-lg border border-pink-500/30 bg-pink-500/10 mt-1">
           <img src="/static/img/icons/cake.svg?v=fl2" class="ui-icon-img w-8 h-8" width="32" height="32" alt="" />
@@ -3832,9 +3795,9 @@
     </div>
 
     <!-- 14.1 MODAL: MEMBERSHIP MILESTONE & STATS (روزهای همراهی و کارنامه کاربری) -->
-    <div id="membershipModal" role="dialog" aria-modal="true" onclick="if(event.target === this) window.closeMembershipModal()" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop hidden animate-fadeIn">
+    <div id="membershipModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeMembershipModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop hidden animate-fadeIn">
       <div class="modal-card border border-sky-500/50 rounded-3xl p-5 w-full max-w-[350px] text-center shadow-2xl relative my-auto space-y-4">
-        <button type="button" onclick="window.closeMembershipModal()" class="modal-close-btn absolute top-3 end-3" title="بستن" aria-label="بستن مودال عضویت"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        <button type="button" data-act="closeMembershipModal" class="modal-close-btn absolute top-3 end-3" title="بستن" aria-label="بستن مودال عضویت"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
 
         <div class="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center shadow-lg border border-amber-500/30 bg-amber-500/10 mt-1">
           <img id="membershipModalHeaderIcon" src="/static/img/icons/crown.svg?v=fl2" class="ui-icon-img w-8 h-8" width="32" height="32" alt="" />
@@ -3891,7 +3854,7 @@
 <!-- ======================================================== -->
     <!-- 8.1 MODAL: KILL ALL SESSIONS CONFIRMATION (قطع همه نشست‌ها) -->
     <!-- ======================================================== -->
-    <div id="killAllSessionsModal" role="dialog" aria-modal="true" onclick="if(event.target === this) window.closeKillAllSessionsModal()" class="fixed inset-0 modal-backdrop z-[85] flex items-center justify-center p-3 sm:p-4 hidden animate-fadeIn overflow-y-auto">
+    <div id="killAllSessionsModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeKillAllSessionsModal" class="fixed inset-0 modal-backdrop z-[85] flex items-center justify-center p-3 sm:p-4 hidden animate-fadeIn overflow-y-auto">
       <div class="modal-card border border-rose-500/40 rounded-3xl p-4 sm:p-5 w-full text-right space-y-3.5 shadow-2xl relative max-w-[360px] my-auto">
         <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-card-border">
           <div class="flex items-center gap-2.5 min-w-0">
@@ -3903,7 +3866,7 @@
               <span class="text-[11px] t-muted block mt-0.5" data-i18n="kill_all_sub">ابطال نشست‌ها و صدور شناسه اتصال امن جدید</span>
             </div>
           </div>
-          <button type="button" onclick="window.closeKillAllSessionsModal()" class="modal-close-btn shrink-0" title="بستن" aria-label="بستن پنجره"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+          <button type="button" data-act="closeKillAllSessionsModal" class="modal-close-btn shrink-0" title="بستن" aria-label="بستن پنجره"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
         </div>
         <div class="space-y-2 text-xs leading-relaxed card-inset p-3 rounded-2xl border border-card-border">
           <p class="t-main font-medium" data-i18n="kill_all_q">
@@ -3914,7 +3877,7 @@
           </p>
         </div>
         <div class="pt-1">
-          <button id="confirmKillAllSessionsBtn" type="button" onclick="window.confirmKillAllSessions()" class="btn btn-danger w-full py-2.5 rounded-xl text-xs font-bold shadow flex items-center justify-center gap-1.5">
+          <button id="confirmKillAllSessionsBtn" type="button" data-act="confirmKillAllSessions" class="btn btn-danger w-full py-2.5 rounded-xl text-xs font-bold shadow flex items-center justify-center gap-1.5">
             <img src="/static/img/icons/ban.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" aria-hidden="true" /> <span data-i18n="kill_all_confirm">بله، همه را قطع کن</span>
           </button>
         </div>
@@ -3924,7 +3887,7 @@
     <!-- ======================================================== -->
     <!-- 8.2 MODAL: KILL SINGLE DEVICE CONFIRMATION (قطع نشست تکی)  -->
     <!-- ======================================================== -->
-    <div id="killSingleDeviceModal" role="dialog" aria-modal="true" onclick="if(event.target === this) window.closeKillSingleDeviceModal()" class="fixed inset-0 modal-backdrop z-[86] flex items-center justify-center p-3 sm:p-4 hidden animate-fadeIn overflow-y-auto">
+    <div id="killSingleDeviceModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeKillSingleDeviceModal" class="fixed inset-0 modal-backdrop z-[86] flex items-center justify-center p-3 sm:p-4 hidden animate-fadeIn overflow-y-auto">
       <div class="modal-card border border-rose-500/40 rounded-3xl p-4 sm:p-5 w-full text-right space-y-3.5 shadow-2xl relative max-w-[360px] my-auto">
         <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-card-border">
           <div class="flex items-center gap-2.5 min-w-0">
@@ -3936,7 +3899,7 @@
               <span class="text-[11px] t-muted block mt-0.5" data-i18n="kill_one_sub">ابطال دسترسی این دستگاه به اشتراک</span>
             </div>
           </div>
-          <button type="button" onclick="window.closeKillSingleDeviceModal()" class="modal-close-btn shrink-0" title="بستن" aria-label="بستن پنجره"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+          <button type="button" data-act="closeKillSingleDeviceModal" class="modal-close-btn shrink-0" title="بستن" aria-label="بستن پنجره"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
         </div>
         <div class="space-y-1 text-xs leading-relaxed card-inset p-3 rounded-2xl border border-card-border">
           <div class="data-row data-row-sm">
@@ -3952,7 +3915,7 @@
           </p>
         </div>
         <div class="pt-1">
-          <button id="confirmKillSingleDeviceBtn" type="button" onclick="window.confirmKillSingleDevice()" class="btn btn-danger w-full py-2.5 rounded-xl text-xs font-bold shadow flex items-center justify-center gap-1.5">
+          <button id="confirmKillSingleDeviceBtn" type="button" data-act="confirmKillSingleDevice" class="btn btn-danger w-full py-2.5 rounded-xl text-xs font-bold shadow flex items-center justify-center gap-1.5">
             <img src="/static/img/icons/ban.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" aria-hidden="true" /> <span data-i18n="kill_one_confirm">بله، قطع کن</span>
           </button>
         </div>
@@ -3960,9 +3923,9 @@
     </div>
 
         <!-- 15. MODAL: GIFT TO FRIENDS (ارسال هدیه به دوستان) -->
-    <div id="giftModal" role="dialog" aria-modal="true" onclick="if(event.target === this) window.closeGiftModal()" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-3 sm:p-4 hidden animate-fadeIn overflow-y-auto">
+    <div id="giftModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeGiftModal" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-3 sm:p-4 hidden animate-fadeIn overflow-y-auto">
       <div class="modal-card border border-pink-500/40 rounded-3xl p-4 sm:p-5 w-full text-start shadow-2xl relative max-w-[390px] sm:max-w-[420px] max-h-[88vh] flex flex-col my-auto">
-        <button type="button" onclick="window.closeGiftModal()" class="modal-close-btn absolute top-3 end-3 z-10" title="بستن" aria-label="بستن مودال هدیه"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        <button type="button" data-act="closeGiftModal" class="modal-close-btn absolute top-3 end-3 z-10" title="بستن" aria-label="بستن مودال هدیه"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
 
         <!-- Header -->
         <div class="flex items-center gap-2.5 pe-10 shrink-0 pb-1">
@@ -3977,10 +3940,10 @@
 
         <!-- Gift Modal Tabs (ارسال هدیه / تاریخچه) -->
         <div class="flex items-center p-1 card-inset rounded-2xl text-xs gap-1 border-0 shrink-0 my-2" role="tablist">
-          <button type="button" onclick="window.switchGiftModalTab('new')" id="giftTabBtn-new" role="tab" aria-selected="true" class="flex-1 py-2 px-3 rounded-xl font-bold transition flex items-center justify-center gap-1.5 text-xs bg-pink-600 text-white shadow-sm border-0">
+          <button type="button" data-act="switchGiftModalTab" data-arg="new" id="giftTabBtn-new" role="tab" aria-selected="true" class="flex-1 py-2 px-3 rounded-xl font-bold transition flex items-center justify-center gap-1.5 text-xs bg-pink-600 text-white shadow-sm border-0">
             <img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span data-i18n="gift_tab_new">هدیه جدید</span>
           </button>
-          <button type="button" onclick="window.switchGiftModalTab('history')" id="giftTabBtn-history" role="tab" aria-selected="false" class="flex-1 py-2 px-3 rounded-xl font-medium transition flex items-center justify-center gap-1.5 text-xs t-muted hover:t-main bg-transparent border-0">
+          <button type="button" data-act="switchGiftModalTab" data-arg="history" id="giftTabBtn-history" role="tab" aria-selected="false" class="flex-1 py-2 px-3 rounded-xl font-medium transition flex items-center justify-center gap-1.5 text-xs t-muted hover:t-main bg-transparent border-0">
             <img src="/static/img/icons/receipt.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span data-i18n="gift_tab_history">تاریخچه</span>
           </button>
         </div>
@@ -3991,13 +3954,13 @@
           <div class="space-y-1">
             <span class="text-[11px] t-muted block" data-i18n="gift_type_label">نوع هدیه:</span>
             <div class="grid grid-cols-2 gap-1.5">
-              <button type="button" onclick="window.setGiftType('BALANCE')" id="giftTypeBtn-balance" class="py-2 px-2.5 rounded-xl bg-pink-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition shadow-sm border border-pink-500/40">
+              <button type="button" data-act="setGiftType" data-arg="BALANCE" id="giftTypeBtn-balance" class="py-2 px-2.5 rounded-xl bg-pink-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition shadow-sm border border-pink-500/40">
                 <img src="/static/img/icons/finance.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span class="whitespace-nowrap text-[11px]" data-i18n="gift_wallet_type">شارژ کیف پول</span>
               </button>
-              <button type="button" onclick="window.setGiftType('SERVICE')" id="giftTypeBtn-service" class="py-2 px-2.5 rounded-xl card-inset border border-card-border t-muted hover:t-main font-medium text-xs flex items-center justify-center gap-1.5 transition">
+              <button type="button" data-act="setGiftType" data-arg="SERVICE" id="giftTypeBtn-service" class="py-2 px-2.5 rounded-xl card-inset border border-card-border t-muted hover:t-main font-medium text-xs flex items-center justify-center gap-1.5 transition">
                 <img src="/static/img/icons/package.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span class="whitespace-nowrap text-[11px]" data-i18n="gift_plan_type">بسته اشتراک</span>
               </button>
-              <button type="button" onclick="window.setGiftType('RED_PACKET')" id="giftTypeBtn-redpacket" class="col-span-2 py-2 px-2.5 rounded-xl card-inset border border-card-border t-muted hover:t-main font-medium text-xs flex items-center justify-center gap-1.5 transition">
+              <button type="button" data-act="setGiftType" data-arg="RED_PACKET" id="giftTypeBtn-redpacket" class="col-span-2 py-2 px-2.5 rounded-xl card-inset border border-card-border t-muted hover:t-main font-medium text-xs flex items-center justify-center gap-1.5 transition">
                 <img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span class="whitespace-nowrap text-[11px]">پاکت گروهی</span>
               </button>
             </div>
@@ -4006,19 +3969,19 @@
           <!-- Balance Specific Inputs -->
           <div id="giftBalanceSection" class="space-y-1.5">
             <label for="giftBalanceAmount" id="giftBalanceAmountLabel" class="text-[11px] t-muted block" data-i18n="gift_bal_amt_lbl">مبلغ هدیه (تومان):</label>
-            <input type="number" id="giftBalanceAmount" min="10000" step="5000" placeholder="مثال: 50,000" class="input-base w-full p-2.5 rounded-xl text-xs outline-none num-bidi font-sans" data-i18n-placeholder="gift_amt_ph" oninput="window.updateGiftCostDisplay()" />
+            <input type="number" id="giftBalanceAmount" min="10000" step="5000" placeholder="مثال: 50,000" class="input-base w-full p-2.5 rounded-xl text-xs outline-none num-bidi font-sans" data-i18n-placeholder="gift_amt_ph" data-input="updateGiftCostDisplay" />
             <div id="giftBalancePresetsGrid" class="grid grid-cols-4 gap-1 text-[11px] font-sans font-medium">
-              <button type="button" data-toman="20000" onclick="window.setGiftBalancePreset(20000)" class="gift-balance-preset-btn py-1 px-1 rounded-lg card-inset border border-card-border text-center hover:border-pink-500 transition num-bidi">20K</button>
-              <button type="button" data-toman="50000" onclick="window.setGiftBalancePreset(50000)" class="gift-balance-preset-btn py-1 px-1 rounded-lg card-inset border border-card-border text-center hover:border-pink-500 transition num-bidi">50K</button>
-              <button type="button" data-toman="100000" onclick="window.setGiftBalancePreset(100000)" class="gift-balance-preset-btn py-1 px-1 rounded-lg card-inset border border-card-border text-center hover:border-pink-500 transition num-bidi">100K</button>
-              <button type="button" data-toman="200000" onclick="window.setGiftBalancePreset(200000)" class="gift-balance-preset-btn py-1 px-1 rounded-lg card-inset border border-card-border text-center hover:border-pink-500 transition num-bidi">200K</button>
+              <button type="button" data-toman="20000" data-act="setGiftBalancePreset" data-args="[20000]" class="gift-balance-preset-btn py-1 px-1 rounded-lg card-inset border border-card-border text-center hover:border-pink-500 transition num-bidi">20K</button>
+              <button type="button" data-toman="50000" data-act="setGiftBalancePreset" data-args="[50000]" class="gift-balance-preset-btn py-1 px-1 rounded-lg card-inset border border-card-border text-center hover:border-pink-500 transition num-bidi">50K</button>
+              <button type="button" data-toman="100000" data-act="setGiftBalancePreset" data-args="[100000]" class="gift-balance-preset-btn py-1 px-1 rounded-lg card-inset border border-card-border text-center hover:border-pink-500 transition num-bidi">100K</button>
+              <button type="button" data-toman="200000" data-act="setGiftBalancePreset" data-args="[200000]" class="gift-balance-preset-btn py-1 px-1 rounded-lg card-inset border border-card-border text-center hover:border-pink-500 transition num-bidi">200K</button>
             </div>
           </div>
 
           <!-- Service Specific Visual Card (Opens dedicated selection modal) -->
           <div id="giftServiceSection" class="space-y-1.5 hidden">
             <span class="text-[11px] t-muted block" data-i18n="gift_plan_lbl">بسته اشتراک هدیه:</span>
-            <div role="button" tabindex="0" id="giftSelectedServiceCard" onclick="window.openGiftServiceSelectModal && window.openGiftServiceSelectModal()" class="card-inset p-3 rounded-2xl border border-pink-500/30 flex items-center justify-between gap-2.5 cursor-pointer hover:border-pink-500 transition">
+            <div role="button" tabindex="0" id="giftSelectedServiceCard" data-act="openGiftServiceSelectModal" class="card-inset p-3 rounded-2xl border border-pink-500/30 flex items-center justify-between gap-2.5 cursor-pointer hover:border-pink-500 transition">
               <div class="flex items-center gap-2 min-w-0 flex-1 text-start">
                 <span id="giftSelectedServiceIcon" class="shrink-0 flex items-center justify-center"><img src="/static/img/icons/package.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" /></span>
                 <div class="min-w-0 flex-1">
@@ -4035,12 +3998,12 @@
           <div id="giftRedPacketSection" class="space-y-2 hidden">
             <div class="space-y-1">
               <label for="redPacketAmountInput" id="redPacketAmountLabel" class="text-[11px] t-muted block" data-i18n="rp_amt_lbl">مبلغ کل پاکت شانس گروهی (تومان):</label>
-              <input type="number" id="redPacketAmountInput" min="10000" step="5000" placeholder="حداقل 5,000 به ازای هر نفر" data-i18n-placeholder="rp_amt_ph" class="input-base w-full p-2.5 rounded-xl text-xs outline-none num-bidi font-sans" oninput="window.updateGiftCostDisplay()" />
+              <input type="number" id="redPacketAmountInput" min="10000" step="5000" placeholder="حداقل 5,000 به ازای هر نفر" data-i18n-placeholder="rp_amt_ph" class="input-base w-full p-2.5 rounded-xl text-xs outline-none num-bidi font-sans" data-input="updateGiftCostDisplay" />
               <div id="redPacketPresetsGrid" class="grid grid-cols-4 gap-1 text-[11px] font-sans font-medium">
-                <button type="button" data-toman="50000" onclick="window.setRedPacketAmountPreset(50000)" class="rp-amt-preset-btn py-1 rounded-lg card-inset border border-card-border hover:border-amber-500 transition num-bidi">50K</button>
-                <button type="button" data-toman="100000" onclick="window.setRedPacketAmountPreset(100000)" class="rp-amt-preset-btn py-1 rounded-lg card-inset border border-card-border hover:border-amber-500 transition num-bidi">100K</button>
-                <button type="button" data-toman="200000" onclick="window.setRedPacketAmountPreset(200000)" class="rp-amt-preset-btn py-1 rounded-lg card-inset border border-card-border hover:border-amber-500 transition num-bidi">200K</button>
-                <button type="button" data-toman="500000" onclick="window.setRedPacketAmountPreset(500000)" class="rp-amt-preset-btn py-1 rounded-lg card-inset border border-card-border hover:border-amber-500 transition num-bidi">500K</button>
+                <button type="button" data-toman="50000" data-act="setRedPacketAmountPreset" data-args="[50000]" class="rp-amt-preset-btn py-1 rounded-lg card-inset border border-card-border hover:border-amber-500 transition num-bidi">50K</button>
+                <button type="button" data-toman="100000" data-act="setRedPacketAmountPreset" data-args="[100000]" class="rp-amt-preset-btn py-1 rounded-lg card-inset border border-card-border hover:border-amber-500 transition num-bidi">100K</button>
+                <button type="button" data-toman="200000" data-act="setRedPacketAmountPreset" data-args="[200000]" class="rp-amt-preset-btn py-1 rounded-lg card-inset border border-card-border hover:border-amber-500 transition num-bidi">200K</button>
+                <button type="button" data-toman="500000" data-act="setRedPacketAmountPreset" data-args="[500000]" class="rp-amt-preset-btn py-1 rounded-lg card-inset border border-card-border hover:border-amber-500 transition num-bidi">500K</button>
               </div>
             </div>
             <div class="grid grid-cols-2 gap-2 items-end">
@@ -4051,8 +4014,8 @@
               <div class="space-y-1 flex flex-col justify-between">
                 <span class="text-[11px] t-muted block" data-i18n="rp_split_lbl">نحوه تقسیم مبلغ:</span>
                 <div class="grid grid-cols-2 gap-1">
-                  <button type="button" id="rpSplitBtn-random" onclick="window.setRedPacketSplitMode('RANDOM')" class="h-[38px] py-0 px-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs flex items-center justify-center transition shadow-sm" data-i18n="rp_random">تصادفی</button>
-                  <button type="button" id="rpSplitBtn-equal" onclick="window.setRedPacketSplitMode('EQUAL')" class="h-[38px] py-0 px-2 rounded-xl card-inset border border-card-border t-muted hover:t-main font-medium text-xs flex items-center justify-center transition" data-i18n="rp_equal">مساوی</button>
+                  <button type="button" id="rpSplitBtn-random" data-act="setRedPacketSplitMode" data-arg="RANDOM" class="h-[38px] py-0 px-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs flex items-center justify-center transition shadow-sm" data-i18n="rp_random">تصادفی</button>
+                  <button type="button" id="rpSplitBtn-equal" data-act="setRedPacketSplitMode" data-arg="EQUAL" class="h-[38px] py-0 px-2 rounded-xl card-inset border border-card-border t-muted hover:t-main font-medium text-xs flex items-center justify-center transition" data-i18n="rp_equal">مساوی</button>
                 </div>
               </div>
             </div>
@@ -4062,10 +4025,10 @@
           <div id="giftDeliveryModelSection" class="space-y-1">
             <span class="text-[11px] t-muted block" data-i18n="gift_delivery_lbl">نحوه تحویل هدیه:</span>
             <div class="grid grid-cols-2 gap-1.5">
-              <button type="button" onclick="window.setGiftDeliveryType('DIRECT')" id="giftDeliveryBtn-direct" class="py-2 px-3 rounded-xl bg-pink-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition shadow-sm border border-pink-500/40">
+              <button type="button" data-act="setGiftDeliveryType" data-arg="DIRECT" id="giftDeliveryBtn-direct" class="py-2 px-3 rounded-xl bg-pink-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition shadow-sm border border-pink-500/40">
                 <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span class="whitespace-nowrap text-[11px] sm:text-xs" data-i18n="gift_direct_btn">ارسال مستقیم تلگرام</span>
               </button>
-              <button type="button" onclick="window.setGiftDeliveryType('LINK')" id="giftDeliveryBtn-link" class="py-2 px-3 rounded-xl card-inset border border-card-border t-muted hover:t-main font-medium text-xs flex items-center justify-center gap-1.5 transition">
+              <button type="button" data-act="setGiftDeliveryType" data-arg="LINK" id="giftDeliveryBtn-link" class="py-2 px-3 rounded-xl card-inset border border-card-border t-muted hover:t-main font-medium text-xs flex items-center justify-center gap-1.5 transition">
                 <img src="/static/img/icons/link.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span class="whitespace-nowrap text-[11px] sm:text-xs" data-i18n="gift_link_btn">ساخت لینک هدیه</span>
               </button>
             </div>
@@ -4106,7 +4069,7 @@
           </div>
 
           <!-- Submit Button -->
-          <button id="submitCreateGiftBtn" type="button" onclick="window.submitCreateGift()" class="btn btn-primary w-full py-2.5 rounded-xl text-xs font-bold shadow flex items-center justify-center gap-2 border-0">
+          <button id="submitCreateGiftBtn" type="button" data-act="submitCreateGift" class="btn btn-primary w-full py-2.5 rounded-xl text-xs font-bold shadow flex items-center justify-center gap-2 border-0">
             <img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span data-i18n="gift_submit_btn">ایجاد و ارسال هدیه</span>
           </button>
 
@@ -4118,14 +4081,14 @@
             <div id="giftCreatedCodeRow" class="space-y-1">
               <span class="text-[11px] t-muted block" data-i18n="gift_code_lbl">کد هدیه اختصاصی:</span>
               <div class="flex items-center gap-1.5">
-                <button type="button" onclick="window.copyGiftCode()" class="btn btn-secondary text-xs p-2.5 rounded-xl shrink-0 font-bold active:scale-95 flex items-center gap-1" title="کپی کد هدیه"><img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle ml-1" width="14" height="14" alt="" /> <span data-i18n="copy_code_btn">کپی کد</span></button>
+                <button type="button" data-act="copyGiftCode" class="btn btn-secondary text-xs p-2.5 rounded-xl shrink-0 font-bold active:scale-95 flex items-center gap-1" title="کپی کد هدیه"><img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle ml-1" width="14" height="14" alt="" /> <span data-i18n="copy_code_btn">کپی کد</span></button>
                 <input type="text" id="giftCreatedCodeInput" readonly class="input-base text-xs font-sans num-bidi p-2.5 rounded-xl flex-1 select-all text-left" dir="ltr" />
               </div>
             </div>
             <div id="giftCreatedLinkRow" class="space-y-1">
               <span class="text-[11px] t-muted block" data-i18n="gift_link_hint">لینک دریافت هدیه برای ارسال به دوستتان:</span>
               <div class="flex items-center gap-1.5">
-                <button type="button" onclick="window.copyGiftShareLink()" class="btn btn-secondary text-xs p-2.5 rounded-xl shrink-0 font-bold active:scale-95" title="کپی لینک"><img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle ml-1" width="14" height="14" alt="" /> <span data-i18n="copy_link_btn">کپی لینک</span></button>
+                <button type="button" data-act="copyGiftShareLink" class="btn btn-secondary text-xs p-2.5 rounded-xl shrink-0 font-bold active:scale-95" title="کپی لینک"><img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle ml-1" width="14" height="14" alt="" /> <span data-i18n="copy_link_btn">کپی لینک</span></button>
                 <input type="text" id="giftCreatedLinkInput" readonly class="input-base text-xs font-sans num-bidi p-2.5 rounded-xl flex-1 select-all text-left" dir="ltr" />
               </div>
             </div>
@@ -4153,9 +4116,9 @@
     </div>
 
     <!-- 15.1 MODAL: SELECT SUBSCRIPTION FOR GIFT (انتخاب بسته اشتراک هدیه) -->
-    <div id="giftServiceSelectModal" role="dialog" aria-modal="true" onclick="if(event.target === this) window.closeGiftServiceSelectModal()" class="fixed inset-0 modal-backdrop z-[90] flex items-center justify-center p-3 sm:p-4 hidden animate-fadeIn overflow-y-auto">
+    <div id="giftServiceSelectModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeGiftServiceSelectModal" class="fixed inset-0 modal-backdrop z-[90] flex items-center justify-center p-3 sm:p-4 hidden animate-fadeIn overflow-y-auto">
       <div class="modal-card border border-pink-500/40 rounded-3xl p-4 sm:p-5 w-full text-start space-y-3 shadow-2xl relative max-w-[420px] max-h-[88vh] flex flex-col my-auto">
-        <button type="button" onclick="window.closeGiftServiceSelectModal()" class="modal-close-btn absolute top-3.5 end-3.5 z-10" title="بستن" aria-label="بستن پنجره انتخاب بسته"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        <button type="button" data-act="closeGiftServiceSelectModal" class="modal-close-btn absolute top-3.5 end-3.5 z-10" title="بستن" aria-label="بستن پنجره انتخاب بسته"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
         <div class="border-b border-card-border pb-2.5 flex items-center gap-2 pe-10 shrink-0">
           <img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0 inline-block align-middle" width="20" height="20" alt="" />
           <div>
@@ -4171,7 +4134,7 @@
     <!-- ======================================================== -->
     <!-- 16. MODAL: DIGITAL INVOICE & OFFICIAL RECEIPT (فاکتور رسمی) -->
     <!-- ======================================================== -->
-    <div id="invoiceModal" role="dialog" aria-modal="true" onclick="if(event.target === this) window.closeInvoiceModal()" class="fixed inset-0 modal-backdrop z-[80] flex items-center justify-center p-3 sm:p-4 hidden animate-fadeIn overflow-y-auto">
+    <div id="invoiceModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeInvoiceModal" class="fixed inset-0 modal-backdrop z-[80] flex items-center justify-center p-3 sm:p-4 hidden animate-fadeIn overflow-y-auto">
       <div class="modal-card border border-cyan-500/40 rounded-3xl p-4 sm:p-5 w-full text-right space-y-3.5 shadow-2xl relative max-w-[390px] my-auto">
         <!-- Official Header -->
         <div class="border-b border-card-border pb-3 flex items-start justify-between gap-3 pt-1">
@@ -4255,15 +4218,15 @@
 
         <!-- Action Buttons -->
         <div class="pt-1 space-y-2">
-          <button id="downloadInvoiceCardBtn" type="button" onclick="window.downloadInvoiceShareCard()" class="btn btn-primary w-full py-2.5 rounded-xl text-xs font-bold shadow flex items-center justify-center gap-1.5 active:scale-[0.98]">
+          <button id="downloadInvoiceCardBtn" type="button" data-act="downloadInvoiceShareCard" class="btn btn-primary w-full py-2.5 rounded-xl text-xs font-bold shadow flex items-center justify-center gap-1.5 active:scale-[0.98]">
             <img src="/static/img/icons/sparkles.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle" width="16" height="16" alt="" />
             <span data-i18n="inv_send_img_btn">ارسال تصویر فاکتور رسمی در چت</span>
           </button>
-          <button id="sendInvoiceTelegramBtn" type="button" onclick="window.sendCurrentInvoiceTelegram()" class="btn btn-secondary w-full py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 active:scale-[0.98]">
+          <button id="sendInvoiceTelegramBtn" type="button" data-act="sendCurrentInvoiceTelegram" class="btn btn-secondary w-full py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 active:scale-[0.98]">
             <span><img src="/static/img/icons/chat.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle" width="16" height="16" alt="" /></span>
             <span data-i18n="inv_send_tg_btn">ارسال رسید رسمی به تلگرام من</span>
           </button>
-          <button type="button" onclick="window.closeInvoiceModal()" class="btn btn-secondary w-full py-2 rounded-xl text-xs font-medium flex items-center justify-center gap-1 active:scale-[0.98]">
+          <button type="button" data-act="closeInvoiceModal" class="btn btn-secondary w-full py-2 rounded-xl text-xs font-medium flex items-center justify-center gap-1 active:scale-[0.98]">
             <span data-i18n="inv_close_btn">بستن فاکتور</span>
           </button>
         </div>
@@ -4273,9 +4236,9 @@
     <!-- ======================================================== -->
     <!-- VIP Loyalty Club Modal (باشگاه مشتریان و سطوح وفاداری) -->
     <!-- ======================================================== -->
-    <div id="loyaltyModal" role="dialog" aria-modal="true" onclick="if(event.target === this) window.closeLoyaltyModal()" class="fixed inset-0 modal-backdrop z-[80] flex items-center justify-center p-3 sm:p-4 hidden animate-fadeIn overflow-y-auto">
+    <div id="loyaltyModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeLoyaltyModal" class="fixed inset-0 modal-backdrop z-[80] flex items-center justify-center p-3 sm:p-4 hidden animate-fadeIn overflow-y-auto">
       <div class="modal-card border border-amber-500/40 rounded-3xl p-4 sm:p-5 w-full text-start space-y-4 shadow-2xl relative max-w-[390px] my-auto">
-        <button type="button" onclick="window.closeLoyaltyModal()" class="modal-close-btn absolute top-3.5 end-3.5 z-10" title="بستن" aria-label="بستن مودال"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        <button type="button" data-act="closeLoyaltyModal" class="modal-close-btn absolute top-3.5 end-3.5 z-10" title="بستن" aria-label="بستن مودال"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
 
         <!-- Header -->
         <div class="border-b border-card-border pb-3 flex items-center gap-2.5 pe-10">
@@ -4419,9 +4382,9 @@
     <!-- ======================================================== -->
     <!-- 17. MODAL: P2P WALLET TRANSFER (انتقال مستقیم کیف پول)  -->
     <!-- ======================================================== -->
-    <div id="walletTransferModal" role="dialog" aria-modal="true" onclick="if(event.target === this) window.closeWalletTransferModal && window.closeWalletTransferModal()" class="fixed inset-0 modal-backdrop z-[85] flex items-center justify-center p-3 sm:p-4 hidden animate-fadeIn overflow-y-auto">
+    <div id="walletTransferModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeWalletTransferModal" class="fixed inset-0 modal-backdrop z-[85] flex items-center justify-center p-3 sm:p-4 hidden animate-fadeIn overflow-y-auto">
       <div class="modal-card border border-emerald-500/40 rounded-3xl p-4 sm:p-5 w-full text-start space-y-3 shadow-2xl relative max-w-[390px] my-auto">
-        <button type="button" onclick="window.closeWalletTransferModal && window.closeWalletTransferModal()" class="modal-close-btn absolute top-3.5 end-3.5 z-10" title="بستن" aria-label="بستن انتقال کیف پول"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        <button type="button" data-act="closeWalletTransferModal" class="modal-close-btn absolute top-3.5 end-3.5 z-10" title="بستن" aria-label="بستن انتقال کیف پول"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
         <div class="flex items-center gap-2.5 pe-10 pb-1">
           <div class="w-10 h-10 rounded-2xl s-success-soft border border-emerald-500/30 flex items-center justify-center shrink-0">
             <img src="/static/img/icons/finance.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
@@ -4439,10 +4402,10 @@
           <label for="transferAmountInput" id="transferAmountLabel" class="text-[11px] t-muted block" data-i18n="transfer_amt_lbl">مبلغ انتقال (حداقل 5,000 تومان):</label>
           <input type="number" id="transferAmountInput" min="5000" max="50000000" step="5000" placeholder="50000" dir="ltr" class="input-base w-full p-2.5 rounded-xl text-xs outline-none font-sans ltr-input text-left" />
           <div id="transferPresetsGrid" class="grid grid-cols-4 gap-1 text-[11px] font-sans font-medium">
-            <button type="button" data-toman="20000" onclick="window.setTransferAmountPreset(20000)" class="transfer-preset-btn py-1 rounded-lg card-inset border border-card-border hover:border-emerald-500 transition num-bidi">20K</button>
-            <button type="button" data-toman="50000" onclick="window.setTransferAmountPreset(50000)" class="transfer-preset-btn py-1 rounded-lg card-inset border border-card-border hover:border-emerald-500 transition num-bidi">50K</button>
-            <button type="button" data-toman="100000" onclick="window.setTransferAmountPreset(100000)" class="transfer-preset-btn py-1 rounded-lg card-inset border border-card-border hover:border-emerald-500 transition num-bidi">100K</button>
-            <button type="button" data-toman="200000" onclick="window.setTransferAmountPreset(200000)" class="transfer-preset-btn py-1 rounded-lg card-inset border border-card-border hover:border-emerald-500 transition num-bidi">200K</button>
+            <button type="button" data-toman="20000" data-act="setTransferAmountPreset" data-args="[20000]" class="transfer-preset-btn py-1 rounded-lg card-inset border border-card-border hover:border-emerald-500 transition num-bidi">20K</button>
+            <button type="button" data-toman="50000" data-act="setTransferAmountPreset" data-args="[50000]" class="transfer-preset-btn py-1 rounded-lg card-inset border border-card-border hover:border-emerald-500 transition num-bidi">50K</button>
+            <button type="button" data-toman="100000" data-act="setTransferAmountPreset" data-args="[100000]" class="transfer-preset-btn py-1 rounded-lg card-inset border border-card-border hover:border-emerald-500 transition num-bidi">100K</button>
+            <button type="button" data-toman="200000" data-act="setTransferAmountPreset" data-args="[200000]" class="transfer-preset-btn py-1 rounded-lg card-inset border border-card-border hover:border-emerald-500 transition num-bidi">200K</button>
           </div>
         </div>
         <div class="space-y-1">
@@ -4458,7 +4421,7 @@
             <span id="transferCurrentBalance" dir="ltr" class="num-bidi">0</span><span>تومان</span>
           </div>
         </div>
-        <button id="submitWalletTransferBtn" type="button" onclick="window.submitWalletTransfer && window.submitWalletTransfer()" class="btn btn-primary w-full py-2.5 rounded-xl text-xs font-bold shadow flex items-center justify-center gap-2">
+        <button id="submitWalletTransferBtn" type="button" data-act="submitWalletTransfer" class="btn btn-primary w-full py-2.5 rounded-xl text-xs font-bold shadow flex items-center justify-center gap-2">
           <img src="/static/img/icons/arrow-left.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 ltr:rotate-180" width="14" height="14" alt="" />
           <span data-i18n="transfer_submit_btn">تایید و انتقال آنی</span>
         </button>
@@ -4468,9 +4431,9 @@
     <!-- ======================================================== -->
     <!-- 18. MODAL: WEEKLY QUESTS (مأموریت‌های هفتگی گردونه)      -->
     <!-- ======================================================== -->
-    <div id="weeklyQuestsModal" role="dialog" aria-modal="true" onclick="if(event.target === this) window.closeWeeklyQuestsModal && window.closeWeeklyQuestsModal()" class="fixed inset-0 modal-backdrop z-[85] flex items-center justify-center p-3 sm:p-4 hidden animate-fadeIn overflow-y-auto">
+    <div id="weeklyQuestsModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeWeeklyQuestsModal" class="fixed inset-0 modal-backdrop z-[85] flex items-center justify-center p-3 sm:p-4 hidden animate-fadeIn overflow-y-auto">
       <div class="modal-card border border-cyan-500/40 rounded-3xl p-4 sm:p-5 w-full text-start space-y-3 shadow-2xl relative max-w-[390px] my-auto">
-        <button type="button" onclick="window.closeWeeklyQuestsModal && window.closeWeeklyQuestsModal()" class="modal-close-btn absolute top-3.5 end-3.5 z-10" title="بستن" aria-label="بستن مأموریت‌های هفتگی"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        <button type="button" data-act="closeWeeklyQuestsModal" class="modal-close-btn absolute top-3.5 end-3.5 z-10" title="بستن" aria-label="بستن مأموریت‌های هفتگی"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
         <div class="flex items-center gap-2.5 pb-1 pe-10 border-b border-card-border">
           <div class="w-10 h-10 rounded-2xl s-accent-soft border border-cyan-500/30 flex items-center justify-center shrink-0">
             <img src="/static/img/icons/sparkles.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
@@ -4485,15 +4448,12 @@
     </div>
   </div>
 
-  <!-- Modular Frontend Architecture (DRY; Chart.js, story.js & speedtest.js lazy-loaded on demand) -->
+  <!-- Modular Frontend Architecture (DRY; Chart.js, charts.js, shop.js, wheel.js, story.js & speedtest.js lazy-loaded on demand) -->
   <script src="/static/js/icons.js" defer></script>
   <script src="/static/js/i18n.js" defer></script>
   <script src="/static/js/utils.js" defer></script>
   <script src="/static/js/api.js" defer></script>
-  <script src="/static/js/charts.js" defer></script>
-  <script src="/static/js/shop.js" defer></script>
   <script src="/static/js/wallet.js" defer></script>
-  <script src="/static/js/wheel.js" defer></script>
   <script src="/static/js/engagement.js" defer></script>
   <script src="/static/js/app.js" defer></script>
 </body>

@@ -133,7 +133,7 @@ def test_shop_guidance_toast_and_dns_presets():
     assert "HTTPS URL - اختیاری" not in admin_settings_js
     assert "TLS Hostname - اختیاری" not in admin_settings_js
     # Ensure collapsed row button only shows name and badge, not primary address
-    dns_row_header = admin_settings_js.split('onclick="window.adminActions.toggleAppCard(this)"')[1].split('</button>')[0]
+    dns_row_header = admin_settings_js.split('data-act="adminActions.toggleAppCard"')[1].split('</button>')[0]
     assert "item.primary" not in dns_row_header
 
     # DNS Categorization and Badges in app.js and admin_settings.js

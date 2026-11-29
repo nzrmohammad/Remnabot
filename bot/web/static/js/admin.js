@@ -183,7 +183,7 @@
   const adminTabPanes = document.querySelectorAll('.admin-tab-pane');
 
   adminNavButtons.forEach(btn => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
       const targetId = btn.getAttribute('data-admin-tab');
       adminTabPanes.forEach(pane => {
         if (pane.id === targetId) {
@@ -207,11 +207,13 @@
         window.adminCharts?.resizeAll();
       }
 
-      // Lazy load tab data
+      const loadMod = (m) => (typeof window.ensureFeatureScript === 'function' ? window.ensureFeatureScript(m) : Promise.resolve());
+
+      // Lazy load tab modules & data on demand
       if (targetId === 'tab-admin-nodes') {
-        if (window.panelCtrl?.fetchOverview) {
-          window.panelCtrl.fetchOverview(false);
-        }
+        loadMod('admin_panel').then(() => {
+          window.panelCtrl?.fetchOverview?.(false);
+        }).catch(() => {});
         const nodesListEl = $('adminOverviewNodesList') || $('adminNodesFullList');
         if (nodesListEl?.children.length <= 1) {
           if (window.syncAdminOverview) window.syncAdminOverview(false);
@@ -221,13 +223,16 @@
         }
         if (window.fetchAdminSystemHealth) window.fetchAdminSystemHealth(false);
       } else if (targetId === 'tab-admin-users') {
+        await loadMod('admin_users');
         if ($('adminUsersList')?.children.length <= 1) {
           if (window.fetchAdminUsers) window.fetchAdminUsers(1);
         }
       } else if (targetId === 'tab-admin-plans') {
+        await loadMod('admin_plans');
         if (window.fetchAdminPlans) window.fetchAdminPlans();
         if (window.fetchAdminCoupons) window.fetchAdminCoupons();
       } else if (targetId === 'tab-admin-finance' || targetId === 'tab-admin-tickets') {
+        await loadMod('admin_finance');
         if (window.fetchAdminTopups) window.fetchAdminTopups();
       } else if (targetId === 'tab-admin-support') {
         if (window.fetchTicketThreads) window.fetchTicketThreads();
@@ -414,29 +419,36 @@
   });
 
 
-  window.closeModifyModal = () => window.adminActions.closeModifyModal();
-  window.applyUserModification = () => window.adminActions.applyUserModification();
-  window.openModifyUserModal = (id, name, type) => window.adminActions.openModifyUser(id, name, type);
-  window.killUserSessions = (id, name) => window.adminActions.killSessions(id, name);
-  window.toggleUserBan = (id, ban) => window.adminActions.toggleBan(id, ban);
-  window.handleTopupAction = (id, app) => window.adminActions.handleTopup(id, app);
-  window.openSubModal = (id, name, url) => window.adminActions.openSubModal(id, name, url);
-  window.closeSubModal = () => window.adminActions.closeSubModal();
-  window.copySubLink = () => window.adminActions.copySubLink();
-  window.confirmRegenerateSub = () => window.adminActions.confirmRegenerateSub();
-  window.killSessionsFromModal = () => window.adminActions.killSessionsFromModal();
+  const _lazyAdm = (mod, method) => async (...args) => {
+    if (typeof window.adminActions?.[method] !== 'function' && mod && typeof window.ensureFeatureScript === 'function') {
+      await window.ensureFeatureScript(mod);
+    }
+    return window.adminActions?.[method]?.(...args);
+  };
+
+  window.closeModifyModal = _lazyAdm('admin_users', 'closeModifyModal');
+  window.applyUserModification = _lazyAdm('admin_users', 'applyUserModification');
+  window.openModifyUserModal = _lazyAdm('admin_users', 'openModifyUser');
+  window.killUserSessions = _lazyAdm('admin_users', 'killSessions');
+  window.toggleUserBan = _lazyAdm('admin_users', 'toggleBan');
+  window.handleTopupAction = _lazyAdm('admin_finance', 'handleTopup');
+  window.openSubModal = _lazyAdm('admin_users', 'openSubModal');
+  window.closeSubModal = _lazyAdm('admin_users', 'closeSubModal');
+  window.copySubLink = _lazyAdm('admin_users', 'copySubLink');
+  window.confirmRegenerateSub = _lazyAdm('admin_users', 'confirmRegenerateSub');
+  window.killSessionsFromModal = _lazyAdm('admin_users', 'killSessionsFromModal');
   window.quickCopy = (text, label) => window.adminActions.quickCopy(text, label);
-  window.openCreateUserModal = () => window.adminActions.openCreateUserModal();
-  window.closeCreateUserModal = () => window.adminActions.closeCreateUserModal();
-  window.openPlanPickerModal = () => window.adminActions.openPlanPickerModal();
-  window.closePlanPickerModal = () => window.adminActions.closePlanPickerModal();
-  window.selectCreateUserPlan = (id) => window.adminActions.selectCreateUserPlan(id);
-  window.onUsernameInput = (val) => window.adminActions.onUsernameInput(val);
-  window.submitCreateUser = () => window.adminActions.submitCreateUser();
-  window.onPlanSelectChange = () => window.adminActions.onPlanSelectChange();
-  window.openBulkUsersModal = () => window.adminActions.openBulkUsersModal();
-  window.onBulkTargetChange = (target) => window.adminActions.onBulkTargetChange(target);
-  window.closeBulkUsersModal = () => window.adminActions.closeBulkUsersModal();
+  window.openCreateUserModal = _lazyAdm('admin_users', 'openCreateUserModal');
+  window.closeCreateUserModal = _lazyAdm('admin_users', 'closeCreateUserModal');
+  window.openPlanPickerModal = _lazyAdm('admin_users', 'openPlanPickerModal');
+  window.closePlanPickerModal = _lazyAdm('admin_users', 'closePlanPickerModal');
+  window.selectCreateUserPlan = _lazyAdm('admin_users', 'selectCreateUserPlan');
+  window.onUsernameInput = _lazyAdm('admin_users', 'onUsernameInput');
+  window.submitCreateUser = _lazyAdm('admin_users', 'submitCreateUser');
+  window.onPlanSelectChange = _lazyAdm('admin_users', 'onPlanSelectChange');
+  window.openBulkUsersModal = _lazyAdm('admin_users', 'openBulkUsersModal');
+  window.onBulkTargetChange = _lazyAdm('admin_users', 'onBulkTargetChange');
+  window.closeBulkUsersModal = _lazyAdm('admin_users', 'closeBulkUsersModal');
   window.openNodeBillingModal = (...args) => window.adminActions.openNodeBillingModal(...args);
   window.closeNodeBillingModal = () => window.adminActions.closeNodeBillingModal();
   window.saveNodeBilling = () => window.adminActions.saveNodeBilling();
@@ -457,8 +469,8 @@
   window.fetchAdminCampaigns = () => window.adminActions.fetchAdminCampaigns();
   window.deleteSslDomain = (domain) => window.adminActions.deleteSslDomain(domain);
   window.editSslDomain = (domain) => window.adminActions.editSslDomain(domain);
-  window.openUserProfileModal = (id) => window.adminActions.openUserProfileModal(id);
-  window.closeUserProfileModal = () => window.adminActions.closeUserProfileModal();
+  window.openUserProfileModal = _lazyAdm('admin_users', 'openUserProfileModal');
+  window.closeUserProfileModal = _lazyAdm('admin_users', 'closeUserProfileModal');
 
 
   // Safe global delegation for administrative action buttons (prevents inline handler XSS)

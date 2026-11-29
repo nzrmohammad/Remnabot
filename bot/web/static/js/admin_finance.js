@@ -281,7 +281,7 @@ openCryptoRatesModal() {
               <span class="t-main font-medium text-[11px]">${escapeHtml(src)}</span>
               <div class="flex items-center gap-2">
                 <span class="font-sans font-bold t-main text-[11px] num-bidi">${formatNumber(p)} <span class="text-[11px] t-muted font-sans">تومان</span></span>
-                <button onclick="window.adminActions.applySpecificRate('usdt', ${p}, this)" class="bg-transparent hover:bg-emerald-500/10 t-success hover:text-emerald-600 dark:hover:text-emerald-300 border border-emerald-500/40 text-[11px] font-bold px-2 py-0.5 rounded-lg transition active:scale-95">
+                <button type="button" data-act="adminActions.applySpecificRate" data-args='["usdt", ${Number(p)}, "$this"]' class="bg-transparent hover:bg-emerald-500/10 t-success hover:text-emerald-600 dark:hover:text-emerald-300 border border-emerald-500/40 text-[11px] font-bold px-2 py-0.5 rounded-lg transition active:scale-95">
                   اعمال
                 </button>
               </div>
@@ -296,7 +296,7 @@ openCryptoRatesModal() {
               <span class="t-main font-medium text-[11px]">${escapeHtml(src)}</span>
               <div class="flex items-center gap-2">
                 <span class="font-sans font-bold t-main text-[11px] num-bidi">${formatNumber(p)} <span class="text-[11px] t-muted font-sans">تومان</span></span>
-                <button onclick="window.adminActions.applySpecificRate('eur', ${p}, this)" class="bg-transparent hover:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300 border border-indigo-500/40 text-[11px] font-bold px-2 py-0.5 rounded-lg transition active:scale-95">
+                <button type="button" data-act="adminActions.applySpecificRate" data-args='["eur", ${Number(p)}, "$this"]' class="bg-transparent hover:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300 border border-indigo-500/40 text-[11px] font-bold px-2 py-0.5 rounded-lg transition active:scale-95">
                   اعمال
                 </button>
               </div>
@@ -311,7 +311,7 @@ openCryptoRatesModal() {
               <span class="t-main font-medium text-[11px]">${escapeHtml(src)}</span>
               <div class="flex items-center gap-2">
                 <span class="font-sans font-bold t-main text-[11px] num-bidi">${formatNumber(p)} <span class="text-[11px] t-muted font-sans">تومان</span></span>
-                <button onclick="window.adminActions.applySpecificRate('ton', ${p}, this)" class="bg-transparent hover:bg-cyan-500/10 t-accent hover:text-cyan-600 dark:hover:text-cyan-300 border border-cyan-500/40 text-[11px] font-bold px-2 py-0.5 rounded-lg transition active:scale-95">
+                <button type="button" data-act="adminActions.applySpecificRate" data-args='["ton", ${Number(p)}, "$this"]' class="bg-transparent hover:bg-cyan-500/10 t-accent hover:text-cyan-600 dark:hover:text-cyan-300 border border-cyan-500/40 text-[11px] font-bold px-2 py-0.5 rounded-lg transition active:scale-95">
                   اعمال
                 </button>
               </div>
@@ -328,7 +328,7 @@ openCryptoRatesModal() {
               <div class="flex items-center gap-2">
                 <span class="font-sans font-bold text-cyan-600 dark:text-cyan-300 text-[11px] num-bidi">${Number(binanceUsd).toFixed(2)}</span>
                 ${tonTomanBinance ? `
-                <button onclick="window.adminActions.applySpecificRate('ton', ${tonTomanBinance}, this)" class="bg-transparent hover:bg-cyan-500/10 t-accent hover:text-cyan-600 dark:hover:text-cyan-300 border border-cyan-500/40 text-[11px] font-bold px-2 py-0.5 rounded-lg transition active:scale-95">
+                <button type="button" data-act="adminActions.applySpecificRate" data-args='["ton", ${Number(tonTomanBinance)}, "$this"]' class="bg-transparent hover:bg-cyan-500/10 t-accent hover:text-cyan-600 dark:hover:text-cyan-300 border border-cyan-500/40 text-[11px] font-bold px-2 py-0.5 rounded-lg transition active:scale-95">
                   اعمال
                 </button>` : ''}
               </div>
@@ -343,7 +343,7 @@ openCryptoRatesModal() {
               <span class="t-main font-medium text-[11px]">${escapeHtml(src)}</span>
               <div class="flex items-center gap-2">
                 <span class="font-sans font-bold t-main text-[11px] num-bidi">${formatNumber(p)} <span class="text-[11px] t-muted font-sans">تومان</span></span>
-                <button onclick="window.adminActions.applySpecificRate('trx', ${p}, this)" class="bg-transparent hover:bg-rose-500/10 t-danger border border-rose-500/40 text-[11px] font-bold px-2 py-0.5 rounded-lg transition active:scale-95">
+                <button type="button" data-act="adminActions.applySpecificRate" data-args='["trx", ${Number(p)}, "$this"]' class="bg-transparent hover:bg-rose-500/10 t-danger border border-rose-500/40 text-[11px] font-bold px-2 py-0.5 rounded-lg transition active:scale-95">
                   اعمال
                 </button>
               </div>
@@ -359,7 +359,7 @@ openCryptoRatesModal() {
               <div class="flex items-center gap-2">
                 <span class="font-sans font-bold text-rose-600 dark:text-rose-300 text-[11px] num-bidi">${Number(binanceTrxUsd).toFixed(4)}</span>
                 ${trxTomanBinance ? `
-                <button onclick="window.adminActions.applySpecificRate('trx', ${trxTomanBinance}, this)" class="bg-transparent hover:bg-rose-500/10 t-danger border border-rose-500/40 text-[11px] font-bold px-2 py-0.5 rounded-lg transition active:scale-95">
+                <button type="button" data-act="adminActions.applySpecificRate" data-args='["trx", ${Number(trxTomanBinance)}, "$this"]' class="bg-transparent hover:bg-rose-500/10 t-danger border border-rose-500/40 text-[11px] font-bold px-2 py-0.5 rounded-lg transition active:scale-95">
                   اعمال
                 </button>` : ''}
               </div>
@@ -374,7 +374,7 @@ openCryptoRatesModal() {
               <span class="t-main font-medium text-[11px]">${escapeHtml(src)}</span>
               <div class="flex items-center gap-2">
                 <span class="font-sans font-bold t-main text-[11px] num-bidi">${formatNumber(p)} <span class="text-[11px] t-muted font-sans">تومان</span></span>
-                <button onclick="window.adminActions.applySpecificRate('pol', ${p}, this)" class="bg-transparent hover:bg-purple-500/10 t-purple border border-purple-500/40 text-[11px] font-bold px-2 py-0.5 rounded-lg transition active:scale-95">
+                <button type="button" data-act="adminActions.applySpecificRate" data-args='["pol", ${Number(p)}, "$this"]' class="bg-transparent hover:bg-purple-500/10 t-purple border border-purple-500/40 text-[11px] font-bold px-2 py-0.5 rounded-lg transition active:scale-95">
                   اعمال
                 </button>
               </div>
@@ -390,7 +390,7 @@ openCryptoRatesModal() {
               <div class="flex items-center gap-2">
                 <span class="font-sans font-bold t-purple text-[11px] num-bidi">$${Number(binancePolUsd).toFixed(4)}</span>
                 ${polTomanBinance ? `
-                <button onclick="window.adminActions.applySpecificRate('pol', ${polTomanBinance}, this)" class="bg-transparent hover:bg-purple-500/10 t-purple border border-purple-500/40 text-[11px] font-bold px-2 py-0.5 rounded-lg transition active:scale-95">
+                <button type="button" data-act="adminActions.applySpecificRate" data-args='["pol", ${Number(polTomanBinance)}, "$this"]' class="bg-transparent hover:bg-purple-500/10 t-purple border border-purple-500/40 text-[11px] font-bold px-2 py-0.5 rounded-lg transition active:scale-95">
                   اعمال
                 </button>` : ''}
               </div>
@@ -726,7 +726,7 @@ openCryptoRatesModal() {
                   <span class="font-bold">${escapeHtml(initial)}</span>
                 </div>
                 <div class="min-w-0 space-y-0.5">
-                  <b class="t-main text-xs font-bold block truncate max-w-[140px] cursor-pointer hover:t-accent" data-copy="${escapeHtml(uLabel)}" onclick="window.adminActions.quickCopy(this.dataset.copy, 'نام')" title="${escapeHtml(uLabel)}">${escapeHtml(uLabel)}</b>
+                  <b class="t-main text-xs font-bold block truncate max-w-[140px] cursor-pointer hover:t-accent" data-copy="${escapeHtml(uLabel)}" data-act="adminActions.quickCopy" data-args="${escapeHtml(JSON.stringify([uLabel, 'نام']))}" title="${escapeHtml(uLabel)}">${escapeHtml(uLabel)}</b>
                   <div class="flex items-baseline gap-1 t-success font-bold" dir="rtl">
                     <span class="text-sm font-black font-sans leading-none">${formatNumber(t.amount || 0)}</span>
                     <span class="text-[11px] t-success font-sans">تومان</span>
@@ -736,32 +736,32 @@ openCryptoRatesModal() {
 
               <!-- Left column: Username on line 1, Numeric ID on line 2 (بدون ID: و کاملاً چسبیده به چپ بدون فاصله) -->
               <div class="flex flex-col items-start justify-center gap-0.5 font-sans text-[11px] t-muted flex-shrink-0 text-left" dir="ltr">
-                ${t.username ? `<span data-copy="@${escapeHtml(t.username)}" onclick="window.adminActions.quickCopy(this.dataset.copy, 'نام کاربری')" class="cursor-pointer hover:t-accent t-muted font-sans truncate max-w-[130px] block leading-tight" title="@${escapeHtml(t.username)}">@${escapeHtml(t.username)}</span>` : ''}
-                <span class="cursor-pointer hover:t-accent t-subtle font-sans block leading-tight" data-copy="${t.telegram_id}" onclick="window.adminActions.quickCopy(this.dataset.copy, 'شناسه عددی')" title="شناسه عددی">${t.telegram_id}</span>
+                ${t.username ? `<span data-copy="@${escapeHtml(t.username)}" data-act="adminActions.quickCopy" data-args="${escapeHtml(JSON.stringify(['@' + t.username, 'نام کاربری']))}" class="cursor-pointer hover:t-accent t-muted font-sans truncate max-w-[130px] block leading-tight" title="@${escapeHtml(t.username)}">@${escapeHtml(t.username)}</span>` : ''}
+                <span class="cursor-pointer hover:t-accent t-subtle font-sans block leading-tight" data-copy="${t.telegram_id}" data-act="adminActions.quickCopy" data-args="${escapeHtml(JSON.stringify([String(t.telegram_id), 'شناسه عددی']))}" title="شناسه عددی">${t.telegram_id}</span>
               </div>
             </div>
 
             <!-- Action Buttons: Chat on right, Photo icon & Action buttons on left (همه بدون پس‌زمینه) -->
             <div class="flex items-center justify-between gap-2 pt-1 border-t border-card-border">
-              <button data-action="chat" data-tgid="${t.telegram_id}" data-name="${escapeHtml(uLabel)}" data-tag="${escapeHtml(usernameTag || ('#' + t.telegram_id))}" data-topupid="${t.id}" onclick="window.adminActions.openUserChat(this.dataset.tgid, this.dataset.name, this.dataset.tag, this.dataset.topupid)" class="btn btn-secondary px-3 py-1.5 rounded-xl text-xs font-medium transition flex items-center gap-1.5 active:scale-95" title="گفتگوی مستقیم با کاربر">
+              <button type="button" data-action="chat" data-tgid="${t.telegram_id}" data-name="${escapeHtml(uLabel)}" data-tag="${escapeHtml(usernameTag || ('#' + t.telegram_id))}" data-topupid="${t.id}" data-act="adminActions.openUserChat" data-args="${escapeHtml(JSON.stringify([String(t.telegram_id), uLabel, usernameTag || ('#' + t.telegram_id), String(t.id)]))}" class="btn btn-secondary px-3 py-1.5 rounded-xl text-xs font-medium transition flex items-center gap-1.5 active:scale-95" title="گفتگوی مستقیم با کاربر">
                 <img src="/static/img/icons/chat.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" alt="" />
                 <span>چت با کاربر</span>
               </button>
 
               <div class="flex items-center gap-1.5">
                 ${hasPhoto ? `
-                  <button type="button" data-photo-url="${escapeHtml(photoUrl)}" data-topupid="${t.id}" onclick="window.adminActions.openReceiptImageModal(this.dataset.photoUrl, Number(this.dataset.topupid))" class="w-8 h-8 rounded-xl bg-transparent hover:bg-cyan-500/10 t-accent border border-cyan-500/40 flex items-center justify-center transition active:scale-95 shadow-sm" title="مشاهده تصویر فیش">
+                  <button type="button" data-photo-url="${escapeHtml(photoUrl)}" data-topupid="${t.id}" data-act="adminActions.openReceiptImageModal" data-args="${escapeHtml(JSON.stringify([photoUrl, Number(t.id)]))}" class="w-8 h-8 rounded-xl bg-transparent hover:bg-cyan-500/10 t-accent border border-cyan-500/40 flex items-center justify-center transition active:scale-95 shadow-sm" title="مشاهده تصویر فیش">
                     <img src="/static/img/icons/photo.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="تصویر فیش" />
                   </button>
                 ` : `
-                  <button type="button" data-action="receipt-info" data-topupid="${t.id}" data-hash="${escapeHtml(t.receipt_hash || '')}" data-amount="${formatNumber(t.amount || 0)}" onclick="window.adminActions.showReceiptInfoModal(this.dataset.topupid, this.dataset.hash, this.dataset.amount)" class="w-8 h-8 rounded-xl bg-transparent hover:bg-cyan-500/10 t-accent border border-cyan-500/40 flex items-center justify-center transition active:scale-95 shadow-sm" title="مشاهده مشخصات رسید / کد پیگیری">
+                  <button type="button" data-action="receipt-info" data-topupid="${t.id}" data-hash="${escapeHtml(t.receipt_hash || '')}" data-amount="${formatNumber(t.amount || 0)}" data-act="adminActions.showReceiptInfoModal" data-args="${escapeHtml(JSON.stringify([String(t.id), String(t.receipt_hash || ''), formatNumber(t.amount || 0)]))}" class="w-8 h-8 rounded-xl bg-transparent hover:bg-cyan-500/10 t-accent border border-cyan-500/40 flex items-center justify-center transition active:scale-95 shadow-sm" title="مشاهده مشخصات رسید / کد پیگیری">
                     <img src="/static/img/icons/receipt.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="مشخصات فیش" />
                   </button>
                 `}
-                <button type="button" onclick="window.adminActions.handleTopup(${t.id}, false)" class="w-8 h-8 rounded-xl bg-transparent hover:bg-rose-500/10 text-rose-500 hover:t-danger border border-rose-500/40 flex items-center justify-center transition active:scale-95 font-bold text-sm shadow-sm" title="رد فیش">
+                <button type="button" data-act="adminActions.handleTopup" data-args="[${Number(t.id)}, false]" class="w-8 h-8 rounded-xl bg-transparent hover:bg-rose-500/10 text-rose-500 hover:t-danger border border-rose-500/40 flex items-center justify-center transition active:scale-95 font-bold text-sm shadow-sm" title="رد فیش">
                   <img src="/static/img/icons/cross.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5" alt="رد" />
                 </button>
-                <button type="button" onclick="window.adminActions.handleTopup(${t.id}, true)" class="w-8 h-8 rounded-xl bg-transparent hover:bg-emerald-500/10 t-success hover:text-emerald-300 border border-emerald-500/40 flex items-center justify-center transition active:scale-95 font-bold text-sm shadow-sm" title="تایید و شارژ موجودی">
+                <button type="button" data-act="adminActions.handleTopup" data-args="[${Number(t.id)}, true]" class="w-8 h-8 rounded-xl bg-transparent hover:bg-emerald-500/10 t-success hover:text-emerald-300 border border-emerald-500/40 flex items-center justify-center transition active:scale-95 font-bold text-sm shadow-sm" title="تایید و شارژ موجودی">
                   <img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5" alt="تایید" />
                 </button>
               </div>

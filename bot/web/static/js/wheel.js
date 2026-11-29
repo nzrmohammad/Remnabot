@@ -378,8 +378,9 @@ function updateWheelUIState(canSpin, hasActiveSub, nextSeconds, streak, multipli
 }
 
 function setupLuckyWheel() {
+  if (window._luckyWheelSetupDone) return;
+  window._luckyWheelSetupDone = true;
   const luckyWheelModal = document.getElementById('luckyWheelModal');
-  const openLuckyWheelBtn = document.getElementById('openLuckyWheelBtn');
   const closeLuckyWheelBtn = document.getElementById('closeLuckyWheelBtn');
   const spinWheelBtn = document.getElementById('spinWheelBtn');
   const wheelContainer = document.getElementById('wheelContainer');
@@ -410,8 +411,6 @@ function setupLuckyWheel() {
     }
   }
   window.openLuckyWheel = openLuckyWheel;
-
-  openLuckyWheelBtn?.addEventListener('click', openLuckyWheel);
 
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) checkAndUpdateWheelCooldown();

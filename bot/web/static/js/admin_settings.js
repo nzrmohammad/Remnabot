@@ -95,15 +95,15 @@
             <input type="text" id="appDownloadPortable_${os}_${appId}" dir="ltr" placeholder="لینک نسخه پرتابل (اختیاری)" class="input-base input-compact font-sans num-bidi text-amber-700 dark:text-amber-300" />
           </div>` : '';
         const ghBtn = meta.hasGithub ? `
-          <button type="button" onclick="window.fetchGithubAppVersion('${appId}', '${os}')" class="hit-area-expand text-[11px] t-accent hover:t-main flex items-center justify-center p-1 rounded-lg card-inset border border-card-border active:scale-95 transition" title="استعلام آخرین نسخه از گیت‌هاب" aria-label="استعلام از گیت‌هاب">
+          <button type="button" data-act="fetchGithubAppVersion" data-args="${escapeHtml(JSON.stringify([appId, os]))}" class="hit-area-expand text-[11px] t-accent hover:t-main flex items-center justify-center p-1 rounded-lg card-inset border border-card-border active:scale-95 transition" title="استعلام آخرین نسخه از گیت‌هاب" aria-label="استعلام از گیت‌هاب">
             <img src="/static/img/icons/github.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="GitHub" />
           </button>` : '';
         return `
           <div class="admin-app-card p-3 rounded-2xl border border-[var(--card-border)] bg-transparent">
-            <button type="button" dir="ltr" onclick="window.adminActions.toggleAppCard(this)" class="w-full flex items-center justify-between text-left p-0 bg-transparent border-0 cursor-pointer">
+            <button type="button" dir="ltr" data-act="adminActions.toggleAppCard" data-arg="$this" class="w-full flex items-center justify-between text-left p-0 bg-transparent border-0 cursor-pointer">
               <div class="flex items-center gap-2">
-                <img src="/static/img/apps/${appId}.webp?v=fl4" onerror="if(!this.dataset.triedPng){this.dataset.triedPng='1';this.src='/static/img/apps/${appId}.png?v=fl4';}else{this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline';}" class="w-5 h-5 rounded-md object-contain shrink-0" width="20" height="20" alt="${meta.name}" loading="lazy" />
-                <span class="text-sm leading-none hidden" style="display:none;">${meta.icon || '📱'}</span>
+                <img src="/static/img/apps/${appId}.webp?v=fl4" data-img-fallback="src" data-fallback-src="/static/img/apps/${escapeHtml(appId)}.png?v=fl4" data-fallback-next="inline" class="w-5 h-5 rounded-md object-contain shrink-0" width="20" height="20" alt="${meta.name}" loading="lazy" />
+                <span class="text-sm leading-none hidden">${meta.icon || '📱'}</span>
                 <b class="t-main text-xs font-bold font-sans">${meta.name}</b>
               </div>
               <div class="flex items-center gap-2">
@@ -378,7 +378,7 @@
       return `
       <div class="admin-tv-dns-row admin-app-card p-3 rounded-2xl border border-[var(--card-border)] bg-transparent space-y-2 transition">
         <div class="flex items-center justify-between gap-2" dir="ltr">
-          <button type="button" onclick="window.adminActions.toggleAppCard(this)" class="flex items-center gap-2 flex-1 min-w-0 text-left bg-transparent border-0 cursor-pointer p-0">
+          <button type="button" data-act="adminActions.toggleAppCard" data-arg="$this" class="flex items-center gap-2 flex-1 min-w-0 text-left bg-transparent border-0 cursor-pointer p-0">
             <div class="w-7 h-7 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center shrink-0 text-cyan-600 dark:text-cyan-400">
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
             </div>
@@ -386,9 +386,9 @@
               <b class="t-main text-xs font-bold font-sans truncate">${escapeHtml(item.name || 'DNS Server')}</b>
               ${protoBadge}
             </div>
-            <svg class="admin-app-card-chevron w-4 h-4 t-muted transition-transform duration-200 shrink-0 ml-auto" style="transform:${isNew ? 'rotate(180deg)' : 'rotate(0deg)'}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+            <svg class="admin-app-card-chevron w-4 h-4 t-muted transition-transform duration-200 shrink-0 ml-auto${isNew ? ' rotate-180' : ''}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
           </button>
-          <button type="button" onclick="window.adminActions.deleteAdminTvDnsRow(${i})" class="w-7 h-7 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 flex items-center justify-center shrink-0 transition active:scale-95 border border-rose-500/20" title="حذف این DNS">
+          <button type="button" data-act="adminActions.deleteAdminTvDnsRow" data-args="[${Number(i)}]" class="w-7 h-7 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 flex items-center justify-center shrink-0 transition active:scale-95 border border-rose-500/20" title="حذف این DNS">
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
           </button>
         </div>
@@ -447,7 +447,7 @@
         : 'bg-emerald-500/15 border-emerald-500/30 text-emerald-600 dark:text-emerald-400';
       return `
         <div class="admin-app-card p-3 rounded-2xl border border-[var(--card-border)] bg-transparent space-y-2 transition">
-          <button type="button" dir="ltr" onclick="window.adminActions.toggleAppCard(this)" class="w-full flex items-center justify-between text-left p-0 bg-transparent border-0 cursor-pointer">
+          <button type="button" dir="ltr" data-act="adminActions.toggleAppCard" data-arg="$this" class="w-full flex items-center justify-between text-left p-0 bg-transparent border-0 cursor-pointer">
             <div class="flex items-center gap-2">
               <div class="w-7 h-7 rounded-xl ${iconBoxColor} border flex items-center justify-center shrink-0">
                 ${iconSvg}
@@ -469,7 +469,7 @@
             </div>
             <div>
               <label class="text-[11px] t-muted block mb-1 text-right">نسخه نرم‌افزار (Version):</label>
-              <input type="text" id="appDnsToolVersion_${tool.id}" value="${escapeHtml(ver)}" dir="ltr" oninput="const b = this.closest('.admin-app-card')?.querySelector('.admin-app-card-ver-badge'); if(b) b.textContent = this.value.trim() || '—';" placeholder="${escapeHtml(tool.version)}" class="input-base text-xs font-mono py-1.5 px-2.5 w-full text-amber-600 dark:text-amber-300 font-bold" />
+              <input type="text" id="appDnsToolVersion_${tool.id}" value="${escapeHtml(ver)}" dir="ltr" data-input="_syncClosestVerBadge" data-arg="$this" placeholder="${escapeHtml(tool.version)}" class="input-base text-xs font-mono py-1.5 px-2.5 w-full text-amber-600 dark:text-amber-300 font-bold" />
             </div>
           </div>
         </div>
@@ -494,7 +494,7 @@
           const ver = cfg.version !== undefined ? cfg.version : item.version;
           return `
             <div class="admin-app-card p-3 rounded-2xl border border-[var(--card-border)] bg-transparent space-y-2 transition">
-              <button type="button" dir="ltr" onclick="window.adminActions.toggleAppCard(this)" class="w-full flex items-center justify-between text-left p-0 bg-transparent border-0 cursor-pointer">
+              <button type="button" dir="ltr" data-act="adminActions.toggleAppCard" data-arg="$this" class="w-full flex items-center justify-between text-left p-0 bg-transparent border-0 cursor-pointer">
                 <div class="flex items-center gap-2 min-w-0">
                   <div class="w-7 h-7 rounded-xl bg-purple-500/15 border border-purple-500/30 flex items-center justify-center shrink-0 text-purple-600 dark:text-purple-400">
                     <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -521,7 +521,7 @@
                 </div>
                 <div>
                   <label class="text-[11px] t-muted block mb-1 text-right">نسخه نرم‌افزار (Version):</label>
-                  <input type="text" id="appPrereqVersion_${item.id}" value="${escapeHtml(ver)}" dir="ltr" oninput="const b = this.closest('.admin-app-card')?.querySelector('.admin-app-card-ver-badge'); if(b) b.textContent = this.value.trim() || '—';" placeholder="${escapeHtml(item.version)}" class="input-base text-xs font-mono py-1.5 px-2.5 w-full text-amber-600 dark:text-amber-300 font-bold" />
+                  <input type="text" id="appPrereqVersion_${item.id}" value="${escapeHtml(ver)}" dir="ltr" data-input="_syncClosestVerBadge" data-arg="$this" placeholder="${escapeHtml(item.version)}" class="input-base text-xs font-mono py-1.5 px-2.5 w-full text-amber-600 dark:text-amber-300 font-bold" />
                 </div>
               </div>
             </div>
@@ -578,7 +578,7 @@
         const isHidden = body.classList.contains('hidden');
         body.classList.toggle('hidden', !isHidden);
         if (chevron) {
-          chevron.style.transform = isHidden ? 'rotate(180deg)' : 'rotate(0deg)';
+          chevron.classList.toggle('rotate-180', isHidden);
         }
       }
     },
@@ -633,7 +633,7 @@
 
       const currentVal = $('settingBluBankColor')?.value || 'red';
       list.innerHTML = BLUBANK_COLOR_OPTIONS.map(c => `
-        <div onclick="window.adminActions.selectCardColor('${c.id}', '${c.name}', '${c.icon}')" dir="rtl" class="p-3 rounded-2xl border transition cursor-pointer flex items-center justify-between gap-3 ${currentVal === c.id ? 'bg-blue-600/15 border-blue-500 shadow-sm' : 'card-inset hover:border-slate-500/50'}">
+        <div data-act="adminActions.selectCardColor" data-args="${escapeHtml(JSON.stringify([c.id, c.name, c.icon]))}" dir="rtl" class="p-3 rounded-2xl border transition cursor-pointer flex items-center justify-between gap-3 ${currentVal === c.id ? 'bg-blue-600/15 border-blue-500 shadow-sm' : 'card-inset hover:border-slate-500/50'}">
           <div class="flex items-center gap-2.5">
             <span class="text-base">${c.icon}</span>
             <div>
@@ -681,7 +681,7 @@
       list.innerHTML = zones.map(z => {
         const isSelected = currentVal === z.id;
         return `
-          <div onclick="window.adminActions.selectTimezone('${z.id}')" dir="ltr" class="p-3 rounded-2xl border transition cursor-pointer flex items-center justify-between gap-3 mx-0.5 ${isSelected ? 'bg-blue-600/15 border-blue-500 shadow-sm' : 'card-inset border-card-border hover:border-slate-500/50'}">
+          <div data-act="adminActions.selectTimezone" data-arg="${escapeHtml(z.id)}" dir="ltr" class="p-3 rounded-2xl border transition cursor-pointer flex items-center justify-between gap-3 mx-0.5 ${isSelected ? 'bg-blue-600/15 border-blue-500 shadow-sm' : 'card-inset border-card-border hover:border-slate-500/50'}">
             <div class="flex items-center gap-2.5">
               <span class="text-base">${typeof renderFlagHtml === 'function' ? renderFlagHtml(z.flag, 'w-5 h-3.5 inline-block rounded-xs shadow-xs object-cover align-middle') : z.flag}</span>
               <span class="text-xs font-sans num-bidi font-bold ${isSelected ? 'text-blue-600 dark:text-blue-400 font-black' : 't-main'}">${z.name}</span>
@@ -750,7 +750,7 @@
       const squads = await this._ensureAdminInternalSquads();
 
       let html = `
-        <div onclick="window.adminActions.selectDefaultSquad('', 'انتخاب کنید')" dir="ltr" class="p-3 rounded-2xl border transition cursor-pointer flex items-center justify-between gap-3 ${currentVal === '' ? 'bg-blue-600/15 border-blue-500 shadow-sm' : 'card-inset border-card-border hover:border-slate-500/50'}">
+        <div data-act="adminActions.selectDefaultSquad" data-args='["", "انتخاب کنید"]' dir="ltr" class="p-3 rounded-2xl border transition cursor-pointer flex items-center justify-between gap-3 ${currentVal === '' ? 'bg-blue-600/15 border-blue-500 shadow-sm' : 'card-inset border-card-border hover:border-slate-500/50'}">
           <div class="flex items-center gap-2.5 min-w-0">
             <img src="/static/img/icons/nodes.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 opacity-60" width="16" height="16" alt="" />
             <div>
@@ -935,7 +935,7 @@ openUserChat(telegram_id, name, tag, topup_id) {
       }
 
       const idEl = $('activeChatUserId');
-      if (idEl) idEl.innerHTML = `<span onclick="window.adminActions.quickCopy('${telegram_id}', 'شناسه عددی')" class="cursor-pointer hover:text-cyan-300 transition">${telegram_id}</span>`;
+      if (idEl) idEl.innerHTML = `<span data-act="adminActions.quickCopy" data-args="${escapeHtml(JSON.stringify([String(telegram_id), 'شناسه عددی']))}" class="cursor-pointer hover:text-cyan-300 transition">${telegram_id}</span>`;
 
       loadUserChatMessages(telegram_id);
 
@@ -1311,7 +1311,7 @@ openUserChat(telegram_id, name, tag, topup_id) {
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
                   </button>
                   <!-- Details / Modal Icon Button -->
-                  <button type="button" onclick="window.adminActions.openCampaignDetailModal(${c.id})" class="hit-area-expand w-8 h-8 min-w-[32px] min-h-[32px] bg-transparent hover:bg-blue-500/10 t-info border border-blue-500/40 rounded-xl flex items-center justify-center transition active:scale-95 shadow-sm" title="جزئیات و تحلیل مالی" aria-label="جزئیات و تحلیل مالی">
+                  <button type="button" data-act="adminActions.openCampaignDetailModal" data-args="[${Number(c.id)}]" class="hit-area-expand w-8 h-8 min-w-[32px] min-h-[32px] bg-transparent hover:bg-blue-500/10 t-info border border-blue-500/40 rounded-xl flex items-center justify-center transition active:scale-95 shadow-sm" title="جزئیات و تحلیل مالی" aria-label="جزئیات و تحلیل مالی">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
                   </button>
                   <!-- Delete Campaign Button -->
@@ -1488,7 +1488,7 @@ openUserChat(telegram_id, name, tag, topup_id) {
       const currentVal = $(inputId)?.value || '';
       const appIds = OS_APPS_MAP[os] || [];
       let html = `
-        <button type="button" onclick="window.adminActions.selectRecommendedApp('${os}', '', '${emptyLabel}', '${pickerRole}')" dir="rtl" class="w-full p-3 rounded-2xl border transition flex items-center justify-between ${!currentVal ? 'bg-cyan-500/15 border-cyan-500/40 text-cyan-700 dark:text-cyan-300 font-bold' : 'card-inset border-card-border t-muted hover:t-main'} active:scale-95">
+        <button type="button" data-act="adminActions.selectRecommendedApp" data-args="${escapeHtml(JSON.stringify([os, '', emptyLabel, pickerRole]))}" dir="rtl" class="w-full p-3 rounded-2xl border transition flex items-center justify-between ${!currentVal ? 'bg-cyan-500/15 border-cyan-500/40 text-cyan-700 dark:text-cyan-300 font-bold' : 'card-inset border-card-border t-muted hover:t-main'} active:scale-95">
           <div class="flex items-center gap-2.5">
             <img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 opacity-60" width="16" height="16" alt="" />
             <span class="text-xs font-sans font-medium">${emptyLabel}</span>
@@ -1503,7 +1503,7 @@ openUserChat(telegram_id, name, tag, topup_id) {
         html += `
           <button type="button" data-os="${escapeHtml(os)}" data-app-id="${escapeHtml(appId)}" data-app-name="${escapeHtml(appName)}" data-role="${escapeHtml(pickerRole)}" dir="ltr" class="btn-pick-rec-app w-full p-3 rounded-2xl border transition flex items-center justify-between ${isSelected ? 'bg-cyan-500/15 border-cyan-500/40 text-cyan-700 dark:text-cyan-300 font-bold' : 'card-inset border-card-border t-muted hover:t-main'} active:scale-95">
             <div class="flex items-center gap-2.5">
-              <img src="/static/img/apps/${appId}.webp?v=fl4" onerror="if(!this.dataset.triedPng){this.dataset.triedPng='1';this.src='/static/img/apps/${appId}.png?v=fl4';}else{this.style.display='none';}" class="w-6 h-6 rounded-lg object-contain shrink-0" alt="${escapeHtml(appName)}" loading="lazy" />
+              <img src="/static/img/apps/${appId}.webp?v=fl4" data-img-fallback="src" data-fallback-src="/static/img/apps/${escapeHtml(appId)}.png?v=fl4" class="w-6 h-6 rounded-lg object-contain shrink-0" alt="${escapeHtml(appName)}" loading="lazy" />
               <span class="font-sans font-bold text-xs">${escapeHtml(appName)}</span>
             </div>
             ${isSelected ? '<span class="w-5 h-5 rounded-full bg-cyan-500/20 text-cyan-400 border border-cyan-500/40 flex items-center justify-center shrink-0"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>' : ''}
@@ -1604,7 +1604,7 @@ openUserChat(telegram_id, name, tag, topup_id) {
         tagEl.style.display = user.username ? 'block' : 'none';
       }
       const idEl = $('activeChatUserId');
-      if (idEl) idEl.innerHTML = `<span onclick="window.adminActions.quickCopy('${telegram_id}', 'شناسه عددی')" class="cursor-pointer hover:text-cyan-300 transition">${telegram_id}</span>`;
+      if (idEl) idEl.innerHTML = `<span data-act="adminActions.quickCopy" data-args="${escapeHtml(JSON.stringify([String(telegram_id), 'شناسه عددی']))}" class="cursor-pointer hover:text-cyan-300 transition">${telegram_id}</span>`;
       const avatarEl = $('activeChatUserAvatar');
       if (avatarEl) {
         const initial = ((user.full_name || user.username || String(telegram_id)).replace('@', '')[0] || 'U').toUpperCase();
@@ -3082,7 +3082,7 @@ openUserChat(telegram_id, name, tag, topup_id) {
           <div dir="ltr" class="flex items-center justify-between gap-2.5">
             <div class="flex items-center gap-2.5 min-w-0">
               <div class="w-10 h-10 rounded-xl card-inset p-1.5 flex items-center justify-center shrink-0 overflow-hidden shadow-inner">
-                <img src="/static/img/apps/${appId}.webp?v=fl4" onerror="if(!this.dataset.triedPng){this.dataset.triedPng='1';this.src='/static/img/apps/${appId}.png?v=fl4';}else{this.style.display='none';}" class="w-full h-full object-contain rounded-lg" alt="${escapeHtml(appName)}" loading="lazy" />
+                <img src="/static/img/apps/${appId}.webp?v=fl4" data-img-fallback="src" data-fallback-src="/static/img/apps/${escapeHtml(appId)}.png?v=fl4" class="w-full h-full object-contain rounded-lg" alt="${escapeHtml(appName)}" loading="lazy" />
               </div>
               <div class="min-w-0 text-left">
                 <b class="text-sm t-main font-bold truncate block font-sans tracking-wide">${escapeHtml(appName)}</b>
@@ -3097,11 +3097,11 @@ openUserChat(telegram_id, name, tag, topup_id) {
 
           <!-- Row 3: Action Buttons (Right: اعمال, Left: استعلام) -->
           <div dir="rtl" class="flex items-center justify-between pt-1 border-t border-[var(--card-border)]">
-            <button type="button" onclick="window.applySingleAppGithubToForm('${appId}')" class="btn btn-primary text-xs py-1.5 px-3 rounded-xl font-bold flex items-center gap-1.5 shadow-sm transition active:scale-95" title="اعمال به فرم تنظیمات">
+            <button type="button" data-act="applySingleAppGithubToForm" data-arg="${escapeHtml(appId)}" class="btn btn-primary text-xs py-1.5 px-3 rounded-xl font-bold flex items-center gap-1.5 shadow-sm transition active:scale-95" title="اعمال به فرم تنظیمات">
               <img src="${applyIcon}" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
               <span>اعمال</span>
             </button>
-            <button type="button" id="githubAppFetchBtn_${appId}" onclick="window.fetchSingleAppGithubInModal('${appId}')" class="btn btn-secondary text-xs p-2 rounded-xl font-bold flex items-center justify-center shadow-sm transition active:scale-95" title="استعلام آخرین نسخه از گیت‌هاب" aria-label="استعلام">
+            <button type="button" id="githubAppFetchBtn_${appId}" data-act="fetchSingleAppGithubInModal" data-arg="${escapeHtml(appId)}" class="btn btn-secondary text-xs p-2 rounded-xl font-bold flex items-center justify-center shadow-sm transition active:scale-95" title="استعلام آخرین نسخه از گیت‌هاب" aria-label="استعلام">
               <img src="/static/img/icons/github.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="استعلام" />
             </button>
           </div>

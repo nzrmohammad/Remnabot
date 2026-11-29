@@ -3,7 +3,6 @@
 Integrates seamlessly into the same asyncio event loop as aiogram.
 """
 import html
-import json
 import logging
 import re
 import time
@@ -277,11 +276,11 @@ async def cors_and_security_middleware(request: web.Request, handler):
     response.headers["Access-Control-Allow-Headers"] = (
         "Content-Type, Authorization, X-Telegram-Init-Data, X-Dev-Mode"
     )
-    # Telegram Mini Apps run inside iframe in web.telegram.org with hardened CSP
+    # Telegram Mini Apps run inside iframe in web.telegram.org with strict CSP (zero unsafe-inline)
     response.headers["Content-Security-Policy"] = (
         "default-src 'self'; "
-        "script-src 'self' 'unsafe-inline' https://telegram.org; "
-        "style-src 'self' 'unsafe-inline'; "
+        "script-src 'self' https://telegram.org; "
+        "style-src 'self'; "
         "img-src 'self' data: blob: https:; "
         "font-src 'self' data:; "
         "connect-src 'self' https://api.telegram.org https://*.telegram.org https://ipwho.is https://speed.cloudflare.com; "
@@ -549,6 +548,18 @@ async def serve_media_upload(request: web.Request) -> web.StreamResponse:
     return web.Response(body=data, content_type=content_type, headers=base_headers)
 
 
+def build_bridge_asset_tags(is_dev: bool = False) -> str:
+    """Return versioned external stylesheet and script tags for lightweight HTML bridge pages."""
+    version = get_static_asset_version(is_dev=is_dev)
+    js_path = "/static/js/bridge.js"
+    if not is_dev and (STATIC_DIR / "js" / "dist" / "bridge.min.js").is_file():
+        js_path = "/static/js/dist/bridge.min.js"
+    return (
+        f'<link rel="stylesheet" href="/static/css/bridge.css?v={version}">\n'
+        f'  <script src="{js_path}?v={version}" defer></script>'
+    )
+
+
 async def serve_open_client(request: web.Request) -> web.Response:
     """Serve a smart OS-detecting bridge page to launch VPN clients from Telegram/Bot."""
     from urllib.parse import quote
@@ -594,98 +605,33 @@ async def serve_open_client(request: web.Request) -> web.Response:
     if not any(scheme.lower().startswith(s) for s in safe_schemes):
         return web.Response(text="طرح‌واره نامعتبر است.", status=400)
 
+    is_dev = bool(request.app.get("is_dev", False)) if getattr(request, "app", None) is not None else False
+    asset_tags = build_bridge_asset_tags(is_dev=is_dev)
+    safe_scheme = html.escape(scheme)
+    safe_name = html.escape(name)
+    safe_sub_url = html.escape(sub_url)
+
     html_content = f"""<!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>اتصال به {html.escape(name)}</title>
-  <style>
-    body {{
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Vazirmatn", sans-serif;
-      background: #0f172a;
-      color: #f8fafc;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 100vh;
-      margin: 0;
-      padding: 1rem;
-      box-sizing: border-box;
-      text-align: center;
-    }}
-    .card {{
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 1.5rem;
-      padding: 2rem 1.5rem;
-      max-width: 400px;
-      width: 100%;
-      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
-    }}
-    .btn {{
-      display: block;
-      width: 100%;
-      padding: 0.75rem 1rem;
-      margin-top: 0.75rem;
-      border-radius: 0.75rem;
-      font-weight: bold;
-      font-size: 0.875rem;
-      text-decoration: none;
-      cursor: pointer;
-      box-sizing: border-box;
-      transition: all 0.2s;
-    }}
-    .btn-primary {{
-      background: #0284c7;
-      color: #ffffff;
-      border: none;
-    }}
-    .btn-primary:hover {{
-      background: #0369a1;
-    }}
-    .btn-secondary {{
-      background: transparent;
-      border: 1px solid #475569;
-      color: #94a3b8;
-    }}
-    .btn-secondary:hover {{
-      background: #334155;
-      color: #ffffff;
-    }}
-    .hint {{
-      font-size: 0.75rem;
-      color: #94a3b8;
-      margin-top: 1rem;
-      line-height: 1.6;
-    }}
-  </style>
+  <title>اتصال به {safe_name}</title>
+  {asset_tags}
 </head>
-<body>
+<body data-auto-open-url="{safe_scheme}" data-auto-open-delay="0">
   <div class="card">
-    <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">🚀</div>
-    <h2 style="font-size: 1.125rem; margin-bottom: 0.5rem;">در حال انتقال به {html.escape(name)}...</h2>
-    <p style="font-size: 0.8125rem; color: #cbd5e1; margin-bottom: 1.25rem;">
+    <div class="bridge-icon">🚀</div>
+    <h2 class="bridge-title">در حال انتقال به {safe_name}...</h2>
+    <p class="bridge-desc">
       در صورت باز نشدن خودکار برنامه، دکمه زیر را لمس نمایید یا از گزینه کپی لینک استفاده کنید.
     </p>
-    <a href="{html.escape(scheme)}" class="btn btn-primary" id="launchBtn">باز کردن برنامه {html.escape(name)}</a>
-    <button type="button" class="btn btn-secondary" id="copyBtn">📋 کپی لینک اشتراک</button>
+    <a href="{safe_scheme}" class="btn btn-primary" id="launchBtn">باز کردن برنامه {safe_name}</a>
+    <button type="button" class="btn btn-secondary" id="copyBtn" data-copy-text="{safe_sub_url}" data-copied-msg="لینک اشتراک با موفقیت کپی شد.">📋 کپی لینک اشتراک</button>
     <p class="hint">
       اگر برنامه روی دستگاه شما نصب نیست، ابتدا آن را نصب کرده و سپس اشتراک را ایمپورت کنید.
     </p>
   </div>
-  <script>
-    const scheme = {json.dumps(scheme).replace("<", "\\u003c").replace(">", "\\u003e")};
-    const subUrl = {json.dumps(sub_url).replace("<", "\\u003c").replace(">", "\\u003e")};
-    try {{
-      window.location.href = scheme;
-    }} catch(e) {{}}
-    document.getElementById('copyBtn').addEventListener('click', () => {{
-      if (navigator.clipboard && subUrl) {{
-        navigator.clipboard.writeText(subUrl).then(() => alert('لینک اشتراک با موفقیت کپی شد.'));
-      }}
-    }});
-  </script>
 </body>
 </html>"""
     return web.Response(text=html_content, content_type="text/html", charset="utf-8")

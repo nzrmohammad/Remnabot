@@ -135,7 +135,7 @@
             <img src="/static/img/icons/package.svg?v=fl2" class="empty-state-icon" width="40" height="40" alt="" />
             <span class="empty-state-title">هیچ سرویس یا تعرفه‌ای هنوز ثبت نشده است</span>
             <span class="empty-state-desc">برای شروع فروش، اولین بسته اشتراک را تعریف فرمایید.</span>
-            <button type="button" onclick="window.adminActions.openPlanModal()" class="btn btn-primary text-xs py-2 px-4 rounded-xl mt-2">
+            <button type="button" data-act="adminActions.openPlanModal" class="btn btn-primary text-xs py-2 px-4 rounded-xl mt-2">
               + ایجاد اولین سرویس
             </button>
           </div>
@@ -271,10 +271,10 @@
                   ${statusBadge ? `<div class="flex-shrink-0">${statusBadge}</div>` : ''}
                 </div>
                 <div class="flex items-center gap-2 shrink-0 px-1" dir="ltr">
-                  <button type="button" data-move-up onclick="window.adminActions.movePlan(${p.id}, 'up')" class="hit-area-expand w-7 h-7 rounded-lg card-inset border border-card-border hover:border-cyan-500/50 t-main hover:t-accent transition flex items-center justify-center active:scale-95" title="انتقال به بالا" aria-label="انتقال به بالا">
+                  <button type="button" data-move-up data-act="adminActions.movePlan" data-args='[${Number(p.id)}, "up"]' class="hit-area-expand w-7 h-7 rounded-lg card-inset border border-card-border hover:border-cyan-500/50 t-main hover:t-accent transition flex items-center justify-center active:scale-95" title="انتقال به بالا" aria-label="انتقال به بالا">
                     <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 15l7-7 7 7"/></svg>
                   </button>
-                  <button type="button" data-move-down onclick="window.adminActions.movePlan(${p.id}, 'down')" class="hit-area-expand w-7 h-7 rounded-lg card-inset border border-card-border hover:border-cyan-500/50 t-main hover:t-accent transition flex items-center justify-center active:scale-95" title="انتقال به پایین" aria-label="انتقال به پایین">
+                  <button type="button" data-move-down data-act="adminActions.movePlan" data-args='[${Number(p.id)}, "down"]' class="hit-area-expand w-7 h-7 rounded-lg card-inset border border-card-border hover:border-cyan-500/50 t-main hover:t-accent transition flex items-center justify-center active:scale-95" title="انتقال به پایین" aria-label="انتقال به پایین">
                     <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
                   </button>
                 </div>
@@ -299,15 +299,15 @@
 
             <!-- 3 Action Buttons + Duplicate with Compact Elegant Spacing -->
             <div class="grid grid-cols-4 gap-1 pt-1">
-              <button onclick="window.adminActions.openPlanModal(${p.id})" class="card-inset hover:border-cyan-500/40 t-main border border-card-border py-2 px-0.5 rounded-xl transition flex items-center justify-center gap-1 active:scale-95 leading-none" title="ویرایش بسته" aria-label="ویرایش بسته">
+              <button type="button" data-act="adminActions.openPlanModal" data-args="[${Number(p.id)}]" class="card-inset hover:border-cyan-500/40 t-main border border-card-border py-2 px-0.5 rounded-xl transition flex items-center justify-center gap-1 active:scale-95 leading-none" title="ویرایش بسته" aria-label="ویرایش بسته">
                 ${uiIcon('edit', 'w-3.5 h-3.5 t-accent shrink-0')}
                 <span class="text-[11px] font-semibold leading-none truncate">ویرایش</span>
               </button>
-              <button type="button" onclick="window.adminActions.duplicatePlan(${p.id})" class="card-inset hover:border-purple-500/40 t-main border border-card-border py-2 px-0.5 rounded-xl transition flex items-center justify-center gap-1 active:scale-95 leading-none" title="تکثیر / کپی بسته" aria-label="تکثیر بسته">
+              <button type="button" data-act="adminActions.duplicatePlan" data-args="[${Number(p.id)}]" class="card-inset hover:border-purple-500/40 t-main border border-card-border py-2 px-0.5 rounded-xl transition flex items-center justify-center gap-1 active:scale-95 leading-none" title="تکثیر / کپی بسته" aria-label="تکثیر بسته">
                 ${uiIcon('copy', 'w-3.5 h-3.5 t-purple shrink-0')}
                 <span class="text-[11px] font-semibold leading-none truncate">تکثیر</span>
               </button>
-              <button onclick="window.adminActions.togglePlan(${p.id}, ${p.is_active})" class="card-inset ${p.is_active ? 't-main hover:border-amber-500/40 hover:t-warn' : 't-success hover:border-emerald-500/50'} border border-card-border py-2 px-0.5 rounded-xl transition flex items-center justify-center gap-1 active:scale-95 leading-none" title="${p.is_active ? 'غیرفعال‌سازی بسته' : 'فعال‌سازی بسته'}" aria-label="${p.is_active ? 'غیرفعال‌سازی بسته' : 'فعال‌سازی بسته'}">
+              <button type="button" data-act="adminActions.togglePlan" data-args="[${Number(p.id)}, ${Boolean(p.is_active)}]" class="card-inset ${p.is_active ? 't-main hover:border-amber-500/40 hover:t-warn' : 't-success hover:border-emerald-500/50'} border border-card-border py-2 px-0.5 rounded-xl transition flex items-center justify-center gap-1 active:scale-95 leading-none" title="${p.is_active ? 'غیرفعال‌سازی بسته' : 'فعال‌سازی بسته'}" aria-label="${p.is_active ? 'غیرفعال‌سازی بسته' : 'فعال‌سازی بسته'}">
                 ${p.is_active
                   ? `${uiIcon('pause', 'w-3.5 h-3.5 t-warn shrink-0')}<span class="text-[11px] font-semibold leading-none truncate">غیرفعال</span>`
                   : `${uiIcon('play_btn', 'w-3.5 h-3.5 t-success shrink-0')}<span class="text-[11px] font-semibold leading-none truncate">فعال‌سازی</span>`}
@@ -557,7 +557,7 @@
       list.innerHTML = Object.entries(PLAN_BADGE_MAP).map(([key, label]) => {
         const isSelected = currentVal === key;
         return `
-          <div onclick="window.adminActions.selectPlanBadge('${key}')" class="p-3 rounded-2xl border transition cursor-pointer flex items-center justify-between gap-3 ${isSelected ? 'bg-blue-600/15 border-blue-500 shadow-sm' : 'card-inset hover:border-slate-500/50'}">
+          <div data-act="adminActions.selectPlanBadge" data-arg="${escapeHtml(key)}" class="p-3 rounded-2xl border transition cursor-pointer flex items-center justify-between gap-3 ${isSelected ? 'bg-blue-600/15 border-blue-500 shadow-sm' : 'card-inset hover:border-slate-500/50'}">
             <span class="text-xs font-bold ${isSelected ? 't-info' : 't-main'}">${escapeHtml(label)}</span>
             ${isSelected ? '<span class="w-5 h-5 rounded-full bg-blue-500/20 text-blue-400 border border-blue-500/40 flex items-center justify-center shrink-0"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>' : ''}
           </div>
@@ -760,7 +760,7 @@
               <img src="/static/img/icons/ticket.svg?v=fl2" class="empty-state-icon" width="40" height="40" alt="" />
               <span class="empty-state-title">هیچ کد تخفیفی ایجاد نشده است</span>
               <span class="empty-state-desc">برای ارائه تخفیف به کاربران، یک کوپن جدید تعریف فرمایید.</span>
-              <button type="button" onclick="window.adminActions.openCouponModal()" class="btn btn-primary text-xs py-2 px-4 rounded-xl mt-2">
+              <button type="button" data-act="adminActions.openCouponModal" class="btn btn-primary text-xs py-2 px-4 rounded-xl mt-2">
                 + ایجاد اولین کد تخفیف
               </button>
             </div>
@@ -804,7 +804,7 @@
                 <span class="text-[11px] font-bold t-muted whitespace-nowrap">بدون مصرف</span>
               </div>`;
 
-          const toggleBtnHtml = `<button onclick="window.adminActions.toggleCoupon(${c.id}, ${c.is_active})" class="btn-secondary flex-1 py-2 px-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1 active:scale-95 shadow-sm ${
+          const toggleBtnHtml = `<button type="button" data-act="adminActions.toggleCoupon" data-args="[${Number(c.id)}, ${Boolean(c.is_active)}]" class="btn-secondary flex-1 py-2 px-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1 active:scale-95 shadow-sm ${
             c.is_active ? 'hover:border-amber-500/50' : 'hover:border-emerald-500/50'
           }" title="${c.is_active ? 'غیرفعال‌سازی کد تخفیف' : 'فعال‌سازی کد تخفیف'}" aria-label="${c.is_active ? 'غیرفعال‌سازی کد تخفیف' : 'فعال‌سازی کد تخفیف'}">
             ${c.is_active
@@ -1089,7 +1089,7 @@
                     <span class="font-bold">${escapeHtml(initial)}</span>
                   </div>
                   <div class="min-w-0 space-y-0.5">
-                    <b class="t-main text-xs font-bold block truncate max-w-[130px] sm:max-w-[160px] cursor-pointer hover:t-pink" data-copy="${escapeHtml(displayName)}" onclick="window.adminActions.quickCopy(this.dataset.copy, 'نام کاربر')" title="${escapeHtml(displayName)}">${escapeHtml(displayName)}</b>
+                    <b class="t-main text-xs font-bold block truncate max-w-[130px] sm:max-w-[160px] cursor-pointer hover:t-pink" data-copy="${escapeHtml(displayName)}" data-act="adminActions.quickCopy" data-args="${escapeHtml(JSON.stringify([displayName, 'نام کاربر']))}" title="${escapeHtml(displayName)}">${escapeHtml(displayName)}</b>
                     <div class="flex items-baseline gap-1 t-success font-bold" dir="rtl">
                       <span class="text-xs font-black font-sans leading-none">${formatNumber(u.discount_applied || 0)}</span>
                       <span class="text-[11px] text-emerald-600/90 dark:text-emerald-500/90 font-sans">تومان</span>
@@ -1100,11 +1100,11 @@
                 <!-- Left column: Username on line 1, Numeric ID on line 2 (سمت چپ‌ترین نقطه، بالا و بدون ID:) -->
                 <div class="flex flex-col items-start justify-center gap-0.5 font-sans text-[11px] t-muted flex-shrink-0 text-left" dir="ltr">
                   ${hasUsername ? `
-                    <div class="text-[11px] t-pink font-sans cursor-pointer hover:underline truncate max-w-[130px] leading-tight" data-copy="@${escapeHtml(u.username)}" onclick="window.adminActions.quickCopy(this.dataset.copy, 'نام کاربری')" title="@${escapeHtml(u.username)}">
+                    <div class="text-[11px] t-pink font-sans cursor-pointer hover:underline truncate max-w-[130px] leading-tight" data-copy="@${escapeHtml(u.username)}" data-act="adminActions.quickCopy" data-args="${escapeHtml(JSON.stringify(['@' + u.username, 'نام کاربری']))}" title="@${escapeHtml(u.username)}">
                       @${escapeHtml(u.username)}
                     </div>
                   ` : ''}
-                  <div class="cursor-pointer hover:text-cyan-500 dark:hover:text-cyan-300 t-muted font-sans leading-tight" onclick="window.adminActions.quickCopy('${u.telegram_id}', 'شناسه عددی')" title="شناسه عددی">
+                  <div class="cursor-pointer hover:text-cyan-500 dark:hover:text-cyan-300 t-muted font-sans leading-tight" data-act="adminActions.quickCopy" data-args="${escapeHtml(JSON.stringify([String(u.telegram_id), 'شناسه عددی']))}" title="شناسه عددی">
                     ${u.telegram_id}
                   </div>
                 </div>

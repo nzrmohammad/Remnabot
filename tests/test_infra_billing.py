@@ -600,7 +600,7 @@ async def test_admin_node_panel_endpoints_and_ui_fixes(session_factory):
     assert "لغو انتخاب همه" in panel_js
     assert "sub: ''" in panel_js
     assert panel_js.find("${escapeHtml(h.remark || 'Host')}") < panel_js.rfind("${statusIcon}")
-    assert "panelCtrl.openHostSquadsModal()" in admin_html
+    assert 'data-act="panelCtrl.openHostSquadsModal"' in admin_html
     assert panel_js.find("${inbounds.length} اینباند") < panel_js.find("${escapeHtml(p.name || 'Profile')}")
     infra_section = panel_js[panel_js.find("function renderInfraProviders"):]
     assert (

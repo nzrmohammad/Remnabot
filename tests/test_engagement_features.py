@@ -402,8 +402,8 @@ def test_ui_engagement_and_admin_panel_polish_markup():
     assert "(Internal Squads)" not in admin_html
     assert "(External Squads)" not in admin_html
     assert "(Bill Records)" not in admin_html
-    assert 'panelCtrl.toggleAccordion(\'panelInfraProvidersBody\', \'panelInfraProvidersChevron\')' in admin_html
-    assert 'panelCtrl.toggleAccordion(\'panelInfraBillsBody\', \'panelInfraBillsChevron\')' in admin_html
+    assert 'data-act="panelCtrl.toggleAccordion" data-args="[&quot;panelInfraProvidersBody&quot;, &quot;panelInfraProvidersChevron&quot;]"' in admin_html
+    assert 'data-act="panelCtrl.toggleAccordion" data-args="[&quot;panelInfraBillsBody&quot;, &quot;panelInfraBillsChevron&quot;]"' in admin_html
     assert "قبلی</button>" not in admin_panel_js and "بعدی</button>" not in admin_panel_js
     assert "صفحه <span class=\"font-bold t-main num-bidi\">${hostsPage}</span> از <span class=\"num-bidi\">${totalPages}</span>" in admin_panel_js
     assert "${startIdx + 1}-${endIdx}" not in admin_panel_js

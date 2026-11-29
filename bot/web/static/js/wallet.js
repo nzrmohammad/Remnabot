@@ -15,7 +15,7 @@ function renderBluCardNumber(el, num) {
   const isGraphic = el.id === 'graphicCardNumberDisplay' || Boolean(el.closest && el.closest('.blu-card-perspective-box'));
   if (clean.length === 16) {
     if (isGraphic) {
-      el.innerHTML = `<span class="tracking-wide font-black text-white" style="color: #ffffff;">${clean.slice(0, 4)}</span>&nbsp;<span class="tracking-wide font-black text-white" style="color: #ffffff;">${clean.slice(4, 8)}</span>&nbsp;<span class="tracking-wide font-black text-white" style="color: #ffffff;">${clean.slice(8, 12)}</span>&nbsp;<span class="tracking-wide font-black text-white" style="color: #ffffff;">${clean.slice(12, 16)}</span>`;
+      el.innerHTML = `<span class="tracking-wide font-black text-white">${clean.slice(0, 4)}</span>&nbsp;<span class="tracking-wide font-black text-white">${clean.slice(4, 8)}</span>&nbsp;<span class="tracking-wide font-black text-white">${clean.slice(8, 12)}</span>&nbsp;<span class="tracking-wide font-black text-white">${clean.slice(12, 16)}</span>`;
     } else {
       el.innerHTML = `<span class="tracking-wide font-black">${clean.slice(0, 4)}</span>&nbsp;<span class="tracking-wide font-black">${clean.slice(4, 8)}</span>&nbsp;<span class="tracking-wide font-black">${clean.slice(8, 12)}</span>&nbsp;<span class="tracking-wide font-black">${clean.slice(12, 16)}</span>`;
     }
@@ -111,7 +111,7 @@ window.openWalletCurrencyModal = function() {
     const oName = isEn ? opt.nameEn : opt.name;
     const oDesc = isEn ? opt.descEn : opt.desc;
     return `
-      <div onclick="window.selectWalletCurrency && window.selectWalletCurrency('${opt.id}')" class="alert-picker-option cursor-pointer p-2.5 rounded-2xl border transition flex items-center justify-between ${isAct ? 'active-alert-opt s-accent-soft' : 'card-inset t-main hover:border-slate-500'}">
+      <div data-act="selectWalletCurrency" data-arg="${escapeHtml(opt.id)}" class="alert-picker-option cursor-pointer p-2.5 rounded-2xl border transition flex items-center justify-between ${isAct ? 'active-alert-opt s-accent-soft' : 'card-inset t-main hover:border-slate-500'}">
         <div class="flex items-center gap-2.5">
           <div class="w-8 h-8 rounded-xl ${isAct ? 'bg-cyan-500/20 border-cyan-500/30' : 'bg-slate-500/10 border-card-border'} border flex items-center justify-center shrink-0">
             <img src="${opt.icon}" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
@@ -684,7 +684,7 @@ function renderWalletTransactions(transactions) {
     }
 
     const invoiceBtn = isOrder ? `
-      <button type="button" onclick="event.stopPropagation(); window.openInvoiceModal && window.openInvoiceModal(${tx.id}, '${tx.type || 'order'}');" class="text-[10px] text-cyan-600 dark:text-cyan-400 hover:underline flex items-center gap-0.5 font-bold" title="${_wTr('مشاهده و دانلود فاکتور رسمی', 'View and download official invoice')}">
+      <button type="button" data-stop="1" data-act="openInvoiceModal" data-args="${escapeHtml(JSON.stringify([tx.id, tx.type || 'order']))}" class="text-[10px] text-cyan-600 dark:text-cyan-400 hover:underline flex items-center gap-0.5 font-bold" title="${_wTr('مشاهده و دانلود فاکتور رسمی', 'View and download official invoice')}">
         <span>🧾</span> <span>${_wTr('فاکتور', 'Invoice')}</span>
       </button>
     ` : '';
@@ -703,7 +703,7 @@ function renderWalletTransactions(transactions) {
       ? window.translateUiPhrase(rawStatus)
       : rawStatus;
     return `
-    <div class="card-inset rounded-2xl p-4 sm:p-4.5 flex items-center justify-between text-xs sm:text-[13px] gap-3 min-h-[72px] ${isOrder ? 'cursor-pointer hover:border-cyan-500/40 transition active:scale-[0.99]' : ''}" ${isOrder ? `onclick="window.openInvoiceModal && window.openInvoiceModal(${tx.id}, '${tx.type || 'order'}');"` : ''}>
+    <div class="card-inset rounded-2xl p-4 sm:p-4.5 flex items-center justify-between text-xs sm:text-[13px] gap-3 min-h-[72px] ${isOrder ? 'cursor-pointer hover:border-cyan-500/40 transition active:scale-[0.99]' : ''}" ${isOrder ? `data-act="openInvoiceModal" data-args="${escapeHtml(JSON.stringify([tx.id, tx.type || 'order']))}"` : ''}>
       <div class="flex items-center gap-2.5 min-w-0 flex-1">
         <span class="text-xl shrink-0">${txIcon}</span>
         <div class="min-w-0 flex-1 space-y-1">

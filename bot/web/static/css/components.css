@@ -1719,5 +1719,37 @@ html.vkb-open #adminContentArea {
   }
 }
 
+/* --- Strict CSP Utility Classes (Extracted from Inline Styles) --- */
+.splash-progress-track { background: var(--card-inner-bg); border: 1px solid var(--card-border); }
+.loyalty-progress-initial { width: 0%; }
+.bidi-isolate { unicode-bidi: isolate; }
+.quick-diag-port-inp { width: 72px; min-width: 72px; max-width: 72px; }
+.bday-pane-touch { -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+.wheel-slice-text { direction: ltr; font-family: sans-serif; }
+.speed-gauge-arc { transition: stroke-dashoffset 0.15s ease-out; }
+.speed-gauge-needle { transition: transform 0.08s ease-out; }
+.blu-card-front { background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); }
+.blu-card-back { background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); }
+
+.wallet-card-color-swatch[data-color="blue"] { background: radial-gradient(circle, #1e88e5, #0d47a1); }
+.wallet-card-color-swatch[data-color="black"] { background: radial-gradient(circle, #3f3f46, #09090b); }
+.wallet-card-color-swatch[data-color="green"] { background: radial-gradient(circle, #00897b, #004d40); }
+.wallet-card-color-swatch[data-color="red"] { background: radial-gradient(circle, #e53935, #b71c1c); }
+.wallet-card-color-swatch[data-color="purple"] { background: radial-gradient(circle, #8e24aa, #4a148c); }
+.wallet-card-color-swatch[data-color="yellow"] { background: radial-gradient(circle, #fb8c00, #bf360c); }
+
+.user-wallet-sparkle[data-sp="f1"] { top: 45%; left: 34%; }
+.user-wallet-sparkle[data-sp="f2"] { top: 56%; left: 18%; }
+.user-wallet-sparkle[data-sp="f3"] { top: 66%; left: 12%; }
+.user-wallet-sparkle[data-sp="f4"] { top: 30%; right: 34%; }
+.user-wallet-sparkle[data-sp="f5"] { top: 52%; right: 30%; }
+.user-wallet-sparkle[data-sp="f6"] { bottom: 32%; right: 26%; }
+.user-wallet-sparkle[data-sp="b1"] { top: 36%; left: 36%; }
+.user-wallet-sparkle[data-sp="b2"] { top: 54%; left: 18%; }
+.user-wallet-sparkle[data-sp="b3"] { top: 72%; left: 24%; }
+.user-wallet-sparkle[data-sp="b4"] { top: 38%; right: 28%; }
+.user-wallet-sparkle[data-sp="b5"] { top: 58%; right: 18%; }
+.user-wallet-sparkle[data-sp="b6"] { bottom: 18%; right: 34%; }
+
 
 

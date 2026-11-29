@@ -58,10 +58,13 @@
   // ------------------------------------------------------------------
   // 1. Smart Renewal Advisor
   // ------------------------------------------------------------------
-  function applySmartRenewalAdvisor(recGb, recDays) {
+  async function applySmartRenewalAdvisor(recGb, recDays) {
     _haptic('selection');
     if (typeof window.switchTab === 'function') {
-      window.switchTab('tab-shop');
+      await window.switchTab('tab-shop');
+    }
+    if (typeof window.ensureFeatureScript === 'function') {
+      await window.ensureFeatureScript('shop');
     }
     if (typeof window.switchShopCategory === 'function') {
       window.switchShopCategory('custom');
@@ -124,7 +127,7 @@
           <p class="text-[11px] t-muted leading-relaxed">${_esc(advisor.summary)}</p>
         </div>
         ${canCustom ? `
-          <button type="button" onclick="window.applySmartRenewalAdvisor(${recGb}, ${recDays})" class="btn btn-primary w-full py-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 active:scale-[0.98] transition mt-2">
+          <button type="button" data-act="applySmartRenewalAdvisor" data-args="[${Number(recGb)}, ${Number(recDays)}]" class="btn btn-primary w-full py-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 active:scale-[0.98] transition mt-2">
             ${typeof uiIcon === 'function' ? uiIcon('zap', 'w-3.5 h-3.5 shrink-0') : ''}
             <span>${_esc(advisor.cta_label)}</span>
           </button>
@@ -138,7 +141,7 @@
       if (showDashAlert) {
         const recTraffic = typeof fmtTraffic === 'function' ? fmtTraffic(recGb, { html: false }) : `${recGb}`;
         dashChip.innerHTML = `
-          <button type="button" onclick="window.applySmartRenewalAdvisor(${recGb}, ${recDays})" class="w-full s-warn-soft border border-amber-500/35 rounded-xl px-3 py-2 text-[11px] font-bold flex items-center justify-between gap-2 active:scale-[0.99] transition">
+          <button type="button" data-act="applySmartRenewalAdvisor" data-args="[${Number(recGb)}, ${Number(recDays)}]" class="w-full s-warn-soft border border-amber-500/35 rounded-xl px-3 py-2 text-[11px] font-bold flex items-center justify-between gap-2 active:scale-[0.99] transition">
             <span class="flex items-center gap-1.5 truncate">
               ${typeof uiIcon === 'function' ? uiIcon('sparkles', 'w-3.5 h-3.5 shrink-0') : ''}
               <span class="truncate">${_esc(advisor.title)}: <b class="font-sans num-bidi" dir="ltr">${_esc(recTraffic)}</b></span>
@@ -210,8 +213,8 @@
         ? (_isEn() ? `${dispName} (Requires ${dispMinTier})` : `${dispName} (نیازمند سطح ${dispMinTier})`)
         : dispName;
       return `
-        <button type="button" onclick="window.selectUserCardTheme('${_esc(t.id)}')" title="${_esc(titleText)}" class="flex flex-col items-center gap-1 p-1 rounded-xl border transition active:scale-95 ${isSelected ? 'border-cyan-400 s-accent-soft' : 'border-card-border card-inset'} ${isLocked ? 'opacity-65' : ''}">
-          <span class="w-7 h-7 rounded-full border border-white/40 shadow-sm flex items-center justify-center" style="background: linear-gradient(135deg, ${_esc(t.accent)}, ${_esc(t.secondary)});">${lockBadge}</span>
+        <button type="button" data-act="selectUserCardTheme" data-arg="${_esc(t.id)}" title="${_esc(titleText)}" class="flex flex-col items-center gap-1 p-1 rounded-xl border transition active:scale-95 ${isSelected ? 'border-cyan-400 s-accent-soft' : 'border-card-border card-inset'} ${isLocked ? 'opacity-65' : ''}">
+          <span class="w-7 h-7 rounded-full border border-white/40 shadow-sm flex items-center justify-center" data-style-grad="${_esc(t.accent)}|${_esc(t.secondary)}">${lockBadge}</span>
           <span class="text-[10px] t-muted truncate max-w-[54px] font-medium">${_esc(dispName)}</span>
         </button>
       `;
@@ -316,7 +319,7 @@
       if (q.is_claimed) {
         actionHtml = `<span class="px-2 py-1 rounded-lg s-success-soft border border-emerald-500/30 text-[10px] font-bold shrink-0">✓ ${_isEn() ? 'Claimed' : 'دریافت شد'}</span>`;
       } else if (q.can_claim) {
-        actionHtml = `<button type="button" onclick="window.claimWeeklyQuest('${_esc(q.id)}')" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-[11px] shadow-sm active:scale-95 transition shrink-0 inline-flex items-center gap-1"><span dir="ltr" class="inline-block font-sans num-bidi font-black">+${_esc(q.reward_tickets)}</span><span>🎟</span></button>`;
+        actionHtml = `<button type="button" data-act="claimWeeklyQuest" data-arg="${_esc(q.id)}" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-[11px] shadow-sm active:scale-95 transition shrink-0 inline-flex items-center gap-1"><span dir="ltr" class="inline-block font-sans num-bidi font-black">+${_esc(q.reward_tickets)}</span><span>🎟</span></button>`;
       } else {
         actionHtml = `<span class="px-2 py-1 rounded-lg card-inset border border-card-border text-[10px] font-sans font-bold t-muted shrink-0 num-bidi" dir="ltr">${prog}/${target}</span>`;
       }
@@ -336,7 +339,7 @@
             ${actionHtml}
           </div>
           <div class="w-full h-1.5 rounded-full bg-slate-500/15 overflow-hidden">
-            <div class="h-full rounded-full bg-gradient-to-r from-amber-400 to-cyan-400 transition-all duration-300" style="width: ${pct}%;"></div>
+            <div class="h-full rounded-full bg-gradient-to-r from-amber-400 to-cyan-400 transition-all duration-300" data-style-w="${pct}"></div>
           </div>
         </div>
       `;
@@ -571,7 +574,7 @@
       }
       box.innerHTML = sent.map(rp => {
         const refundBtn = rp.can_refund
-          ? `<button type="button" onclick="window.refundRedPacketItem(${Number(rp.id)})" class="px-2 py-0.5 rounded-lg s-warn-soft border border-amber-500/30 text-[10px] font-bold active:scale-95 transition">${_isEn() ? 'Refund' : 'استرداد'}</button>`
+          ? `<button type="button" data-act="refundRedPacketItem" data-args="[${Number(rp.id)}]" class="px-2 py-0.5 rounded-lg s-warn-soft border border-amber-500/30 text-[10px] font-bold active:scale-95 transition">${_isEn() ? 'Refund' : 'استرداد'}</button>`
           : '';
         return `
           <div class="card-inset p-2.5 rounded-xl border border-card-border space-y-1 text-xs">

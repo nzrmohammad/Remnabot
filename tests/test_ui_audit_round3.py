@@ -280,7 +280,7 @@ def test_asn_lookup_ui_layout_and_copy_button():
     assert 'id="asnResultsBox" class="hidden space-y-2 pt-2 w-full"' in admin_html
     # Copy button is after filter input (on the left side of the flex row)
     assert 'id="asnFilterInput"' in admin_html
-    assert 'button type="button" onclick="window.copyAllAsnPrefixes()"' in admin_html
+    assert 'button type="button" data-act="copyAllAsnPrefixes"' in admin_html
     # Prefixes list has w-full
     assert 'id="asnPrefixesList" class="w-full' in admin_html
     # Prefix chips use tokenized t-purple
@@ -326,10 +326,10 @@ def test_ui_polish_round4():
     assert 'class="sr-only switch-checkbox" id="planModalActive" checked' in admin_html
 
     # 6. Announced prefixes copy button is icon-only and in title group on the right; badge uses font-sans
-    assert 'button type="button" onclick="window.copyAllAsnPrefixes()" class="btn btn-secondary w-7 h-7 p-0 rounded-xl flex items-center justify-center transition active:scale-95 shadow-xs"' in admin_html
+    assert 'button type="button" data-act="copyAllAsnPrefixes" class="btn btn-secondary w-7 h-7 p-0 rounded-xl flex items-center justify-center transition active:scale-95 shadow-xs"' in admin_html
     assert "<span>کپی همه</span>" not in admin_html
     assert 'id="asnCountBadge" class="badge badge-info font-sans">0 رنج</span>' in admin_html
-    assert 'id="asnFilterInput" type="text" oninput="window.filterAsnPrefixes(this.value)" placeholder="فیلتر رنج..." dir="ltr" class="input-base px-2.5 py-1 text-xs font-sans rounded-xl w-full flex-1 outline-none"' in admin_html
+    assert 'id="asnFilterInput" type="text" data-input="filterAsnPrefixes" data-arg="$value" placeholder="فیلتر رنج..." dir="ltr" class="input-base px-2.5 py-1 text-xs font-sans rounded-xl w-full flex-1 outline-none"' in admin_html
 
 
 def test_vazirmatn_typography_guard():
@@ -358,7 +358,7 @@ def test_topup_empty_default_and_manual_graphic_card():
     wallet_js = Path("bot/web/static/js/wallet.js").read_text(encoding="utf-8")
 
     # In app.html and wallet.js, chargeWalletBtn opens topup modal without hardcoded amount
-    assert 'id="chargeWalletBtn" onclick="window.openTopupModal && window.openTopupModal()"' in app_html
+    assert 'id="chargeWalletBtn" data-act="openTopupModal"' in app_html
     assert "document.getElementById('chargeWalletBtn')?.addEventListener('click', () => {\n    openTopupModal();\n  });" in wallet_js
 
     # In app.html, manual card mode has manualCardGraphicBox

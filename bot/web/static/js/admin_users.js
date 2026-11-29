@@ -190,7 +190,7 @@
               </div>
               <!-- Vercel-Style Glass Track -->
               <div class="w-full h-1.5 rounded-full card-inset border border-card-border overflow-hidden relative" dir="ltr">
-                <div class="h-full rounded-full bg-gradient-to-r ${barGradient} ${barGlow} transition-all duration-500" style="width: ${percentUsed}%;"></div>
+                <div class="h-full rounded-full bg-gradient-to-r ${barGradient} ${barGlow} transition-all duration-500" data-style-w="${percentUsed}"></div>
               </div>
             </div>
 
@@ -230,8 +230,8 @@
 
       const isSelected = window.selectedAdminUsers.has(u.telegram_id) || window.selectedAdminUsers.has(String(u.telegram_id));
       const checkboxHtml = `
-        <div class="flex-shrink-0 ${window.adminUserSelectMode ? '' : 'hidden'} user-select-checkbox-wrap" onclick="event.stopPropagation()">
-          <input type="checkbox" ${isSelected ? 'checked' : ''} onchange="window.adminActions.toggleUserSelect('${u.telegram_id}')" class="w-4 h-4 rounded text-teal-600 bg-surface-inner border-card-border focus:ring-teal-500 cursor-pointer" />
+        <div class="flex-shrink-0 ${window.adminUserSelectMode ? '' : 'hidden'} user-select-checkbox-wrap" data-stop="1">
+          <input type="checkbox" ${isSelected ? 'checked' : ''} data-change="adminActions.toggleUserSelect" data-arg="${escapeHtml(String(u.telegram_id))}" class="w-4 h-4 rounded text-teal-600 bg-surface-inner border-card-border focus:ring-teal-500 cursor-pointer" />
         </div>
       `;
 
@@ -239,7 +239,7 @@
         <div class="card rounded-2xl p-3.5 border ${isSelected ? 'border-teal-500/80 shadow-[0_0_12px_rgba(20,184,166,0.2)]' : 'border-card-border'} space-y-2.5 shadow transition relative">
           <div class="flex items-center justify-between gap-3">
             <!-- Right: Checkbox + Avatar + Profile Name + Status Badge -->
-            <div class="flex items-center gap-2.5 min-w-0 cursor-pointer group select-none" onclick="window.adminUserSelectMode ? window.adminActions.toggleUserSelect('${u.telegram_id}') : window.adminActions.openUserProfileModal(${u.telegram_id})" title="مشاهده شناسنامه و پروفایل کاربر">
+            <div class="flex items-center gap-2.5 min-w-0 cursor-pointer group select-none" data-act="_openUserOrSelect" data-arg="${escapeHtml(String(u.telegram_id))}" title="مشاهده شناسنامه و پروفایل کاربر">
               ${checkboxHtml}
               <!-- User Profile Avatar with Online/Offline indicator badge at bottom-left -->
               <div class="relative flex-shrink-0">
@@ -262,7 +262,7 @@
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
                   <span class="text-xs font-bold t-main truncate max-w-[120px] sm:max-w-[160px] group-hover:t-accent transition">
-                    ${(displayName || '').startsWith('@') ? `<span class="truncate inline-block font-sans" dir="ltr" style="unicode-bidi: isolate;">${escapeHtml(displayName)}</span>` : `<span class="truncate">${escapeHtml(displayName)}</span>`}
+                    ${(displayName || '').startsWith('@') ? `<span class="truncate inline-block font-sans bidi-isolate" dir="ltr">${escapeHtml(displayName)}</span>` : `<span class="truncate">${escapeHtml(displayName)}</span>`}
                   </span>
                   <div class="flex-shrink-0">${statusBadge}</div>
                   ${expiringBadgeHtml}
@@ -287,29 +287,29 @@
           <!-- Quick Action Buttons: 3x2 Symmetrical Grid -->
           <div class="space-y-1.5 pt-1">
             <div class="grid grid-cols-3 gap-1.5 text-center text-[11px]">
-              <button class="bg-transparent hover:bg-blue-500/10 text-blue-500 dark:text-blue-400 border border-blue-500/30 hover:border-blue-400/60 py-1.5 rounded-xl transition active:scale-95 font-medium flex items-center justify-center gap-1" data-action="modify" data-tgid="${u.telegram_id}" data-username="${escapeHtml(u.username || '')}" data-name="${escapeHtml(displayName)}" onclick="window.adminActions.openModifyUser(this.dataset.tgid, this.dataset.username, this.dataset.name)" title="افزایش حجم یا تمدید زمان">
+              <button type="button" class="bg-transparent hover:bg-blue-500/10 text-blue-500 dark:text-blue-400 border border-blue-500/30 hover:border-blue-400/60 py-1.5 rounded-xl transition active:scale-95 font-medium flex items-center justify-center gap-1" data-action="modify" data-tgid="${u.telegram_id}" data-username="${escapeHtml(u.username || '')}" data-name="${escapeHtml(displayName)}" data-act="adminActions.openModifyUser" data-args="${escapeHtml(JSON.stringify([String(u.telegram_id), String(u.username || ''), displayName]))}" title="افزایش حجم یا تمدید زمان">
                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
                 <span>حجم و تمدید</span>
               </button>
-              <button class="bg-transparent hover:bg-emerald-500/10 t-success border border-emerald-500/30 hover:border-emerald-400/60 py-1.5 rounded-xl transition active:scale-95 font-medium flex items-center justify-center gap-1" data-action="wallet" data-tgid="${u.telegram_id}" data-name="${escapeHtml(displayName)}" onclick="window.adminActions.openWalletModal(this.dataset.tgid, this.dataset.name)" title="شارژ یا کسر موجودی">
+              <button type="button" class="bg-transparent hover:bg-emerald-500/10 t-success border border-emerald-500/30 hover:border-emerald-400/60 py-1.5 rounded-xl transition active:scale-95 font-medium flex items-center justify-center gap-1" data-action="wallet" data-tgid="${u.telegram_id}" data-name="${escapeHtml(displayName)}" data-act="adminActions.openWalletModal" data-args="${escapeHtml(JSON.stringify([String(u.telegram_id), displayName]))}" title="شارژ یا کسر موجودی">
                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
                 <span>موجودی</span>
               </button>
-              <button class="bg-transparent hover:bg-purple-500/10 t-purple border border-purple-500/30 hover:border-purple-400/60 py-1.5 rounded-xl transition active:scale-95 font-medium flex items-center justify-center gap-1" data-action="trial" data-tgid="${u.telegram_id}" data-username="${escapeHtml(u.username || '')}" data-name="${escapeHtml(displayName)}" onclick="window.adminActions.openTrialModal(this.dataset.tgid, this.dataset.username, this.dataset.name)" title="فعال‌سازی مجدد تست">
+              <button type="button" class="bg-transparent hover:bg-purple-500/10 t-purple border border-purple-500/30 hover:border-purple-400/60 py-1.5 rounded-xl transition active:scale-95 font-medium flex items-center justify-center gap-1" data-action="trial" data-tgid="${u.telegram_id}" data-username="${escapeHtml(u.username || '')}" data-name="${escapeHtml(displayName)}" data-act="adminActions.openTrialModal" data-args="${escapeHtml(JSON.stringify([String(u.telegram_id), String(u.username || ''), displayName]))}" title="فعال‌سازی مجدد تست">
                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 01-2-2V7a2 2 0 012-2h14a2 2 0 012 2v3a2 2 0 01-2 2M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/></svg>
                 <span>اکانت تست</span>
               </button>
             </div>
             <div class="grid grid-cols-3 gap-1.5 text-center text-[11px]">
-              <button class="bg-transparent hover:bg-cyan-500/10 t-accent border border-cyan-500/30 hover:border-cyan-400/60 py-1.5 rounded-xl transition active:scale-95 font-medium flex items-center justify-center gap-1" data-action="sub" data-tgid="${u.telegram_id}" data-name="${escapeHtml(displayName)}" data-suburl="${escapeHtml(p?.subscription_url || '')}" onclick="window.adminActions.openSubModal(this.dataset.tgid, this.dataset.name, this.dataset.suburl)" title="لینک سابسکریپشن">
+              <button type="button" class="bg-transparent hover:bg-cyan-500/10 t-accent border border-cyan-500/30 hover:border-cyan-400/60 py-1.5 rounded-xl transition active:scale-95 font-medium flex items-center justify-center gap-1" data-action="sub" data-tgid="${u.telegram_id}" data-name="${escapeHtml(displayName)}" data-suburl="${escapeHtml(p?.subscription_url || '')}" data-act="adminActions.openSubModal" data-args="${escapeHtml(JSON.stringify([String(u.telegram_id), displayName, String(p?.subscription_url || '')]))}" title="لینک سابسکریپشن">
                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>
                 <span>لینک ساب</span>
               </button>
-              <button class="bg-transparent hover:bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/30 hover:border-teal-400/60 py-1.5 rounded-xl transition active:scale-95 font-medium flex items-center justify-center gap-1" data-action="hwid" data-tgid="${u.telegram_id}" data-name="${escapeHtml(displayName)}" onclick="window.adminActions.openHwidModal(this.dataset.tgid, this.dataset.name)" title="دستگاه‌های فعال و نشست‌ها">
+              <button type="button" class="bg-transparent hover:bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/30 hover:border-teal-400/60 py-1.5 rounded-xl transition active:scale-95 font-medium flex items-center justify-center gap-1" data-action="hwid" data-tgid="${u.telegram_id}" data-name="${escapeHtml(displayName)}" data-act="adminActions.openHwidModal" data-args="${escapeHtml(JSON.stringify([String(u.telegram_id), displayName]))}" title="دستگاه‌های فعال و نشست‌ها">
                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
                 <span>دستگاه‌ها</span>
               </button>
-              <button class="${u.is_banned ? 't-success border-emerald-500/30 hover:border-emerald-400/60 hover:bg-emerald-500/10' : 't-danger border-rose-500/30 hover:border-rose-400/60 hover:bg-rose-500/10'} bg-transparent border py-1.5 rounded-xl transition active:scale-95 font-medium flex items-center justify-center gap-1" onclick="window.adminActions.toggleBan(${u.telegram_id}, ${u.is_banned})">
+              <button type="button" class="${u.is_banned ? 't-success border-emerald-500/30 hover:border-emerald-400/60 hover:bg-emerald-500/10' : 't-danger border-rose-500/30 hover:border-rose-400/60 hover:bg-rose-500/10'} bg-transparent border py-1.5 rounded-xl transition active:scale-95 font-medium flex items-center justify-center gap-1" data-act="adminActions.toggleBan" data-args="[${Number(u.telegram_id)}, ${Boolean(u.is_banned)}]">
                 ${u.is_banned ? '<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg><span>آزاد</span>' : '<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg><span>مسدود</span>'}
               </button>
             </div>
@@ -1426,7 +1426,7 @@ async applyUserModification() {
       };
 
       let html = `
-        <div onclick="window.adminActions.selectCreateUserPlan('custom')" dir="rtl" class="p-3 rounded-2xl border transition cursor-pointer flex items-center justify-between gap-3 ${selectedId === 'custom' ? 'bg-blue-600/15 border-blue-500 shadow-sm' : 'card-inset hover:border-slate-500/50'}">
+        <div data-act="adminActions.selectCreateUserPlan" data-arg="custom" dir="rtl" class="p-3 rounded-2xl border transition cursor-pointer flex items-center justify-between gap-3 ${selectedId === 'custom' ? 'bg-blue-600/15 border-blue-500 shadow-sm' : 'card-inset hover:border-slate-500/50'}">
           <div class="min-w-0 flex-1 text-right">
             <span class="font-bold t-main text-xs block">تنظیمات سفارشی (دستی)</span>
             <span class="text-[11px] t-muted block mt-0.5">تعیین دستی حجم، روز و محدودیت دلخواه</span>
@@ -1457,7 +1457,7 @@ async applyUserModification() {
           const priceLabel = p.price ? (typeof fmtMoney === 'function' ? fmtMoney(p.price) : `${p.price} تومان`) : '';
 
           return `
-            <div onclick="window.adminActions.selectCreateUserPlan('${p.id}')" dir="ltr" class="p-3 rounded-2xl border transition cursor-pointer flex items-center justify-between gap-2.5 ${isSelected ? 'bg-blue-600/15 border-blue-500 shadow-sm' : 'card-inset hover:border-slate-500/50'}">
+            <div data-act="adminActions.selectCreateUserPlan" data-arg="${escapeHtml(String(p.id))}" dir="ltr" class="p-3 rounded-2xl border transition cursor-pointer flex items-center justify-between gap-2.5 ${isSelected ? 'bg-blue-600/15 border-blue-500 shadow-sm' : 'card-inset hover:border-slate-500/50'}">
               <div class="min-w-0 flex-1 text-left space-y-1">
                 <div class="flex items-center gap-1.5 min-w-0">
                   <span class="font-bold t-main text-xs whitespace-nowrap">${escapeHtml(p.name)}</span>
@@ -1799,7 +1799,7 @@ async applyUserModification() {
       list.innerHTML = options.map(opt => {
         const isSelected = currentStatus === opt.value;
         return `
-          <div onclick="window.adminActions.selectBulkStatus('${opt.value}')" class="p-3 rounded-2xl border transition cursor-pointer flex items-center justify-between gap-3 ${isSelected ? opt.activeCls : 'card-inset hover:border-slate-500/50'} active:scale-[0.98]">
+          <div data-act="adminActions.selectBulkStatus" data-arg="${escapeHtml(String(opt.value))}" class="p-3 rounded-2xl border transition cursor-pointer flex items-center justify-between gap-3 ${isSelected ? opt.activeCls : 'card-inset hover:border-slate-500/50'} active:scale-[0.98]">
             <div class="flex items-center gap-2.5 min-w-0">
               <span class="text-lg shrink-0">${opt.icon}</span>
               <div class="min-w-0">

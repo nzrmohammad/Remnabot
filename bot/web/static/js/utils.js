@@ -28,6 +28,133 @@ if (typeof window !== 'undefined') {
 
 // Toast notification utility with Clean Code auto-icon injection & DRY type handling
 const _featureScriptPromises = new Map();
+const _featureLoadHooks = new Map();
+const _lazyStubFns = new WeakSet();
+
+const _ACTION_LAZY_MODULES = {
+  openLuckyWheel: 'wheel',
+  closeWheelResultModal: 'wheel',
+  openSpeedTestModal: 'speedtest',
+  closeSpeedTestModal: 'speedtest',
+  openSpeedResultsModal: 'speedtest',
+  closeSpeedResultsModal: 'speedtest',
+  startSpeedTest: 'speedtest',
+  stopSpeedTest: 'speedtest',
+  toggleSpeedTest: 'speedtest',
+  _retestSpeed: 'speedtest',
+  openStoryCard: 'story',
+  switchShopCategory: 'shop',
+  purchaseCustomPlan: 'shop',
+  applyCouponCodeDirectly: 'shop',
+  openShopGuidanceModal: 'shop',
+  openCheckoutConfirmModal: 'shop',
+  switchServicesSubtab: 'admin_plans',
+  switchFinanceSubtab: 'admin_finance',
+};
+
+const _ADMIN_ACTIONS_LAZY_MODULES = {
+  applyLiveCryptoRates: 'admin_finance',
+  applyWalletModification: 'admin_finance',
+  closeCryptoRatesModal: 'admin_finance',
+  closeReceiptPhotoModal: 'admin_finance',
+  closeWalletModal: 'admin_finance',
+  openWalletModal: 'admin_finance',
+  refreshLiveCryptoRates: 'admin_finance',
+  handleTopup: 'admin_finance',
+  applySpecificRate: 'admin_finance',
+  openReceiptImageModal: 'admin_finance',
+  showReceiptInfoModal: 'admin_finance',
+  openUserChat: 'admin_finance',
+  closeBatchVoucherModal: 'admin_plans',
+  closeCouponModal: 'admin_plans',
+  closeCouponUsagesModal: 'admin_plans',
+  closeDeleteCouponModal: 'admin_plans',
+  closeDeletePlanModal: 'admin_plans',
+  closePlanBadgePickerModal: 'admin_plans',
+  closePlanModal: 'admin_plans',
+  closePlanSquadPickerModal: 'admin_plans',
+  copyBatchCodes: 'admin_plans',
+  executeDeleteCoupon: 'admin_plans',
+  executeDeletePlan: 'admin_plans',
+  filterPlans: 'admin_plans',
+  generateBatchVouchers: 'admin_plans',
+  openBatchVoucherModal: 'admin_plans',
+  openCouponModal: 'admin_plans',
+  openPlanBadgePickerModal: 'admin_plans',
+  openPlanModal: 'admin_plans',
+  openPlanSquadPickerModal: 'admin_plans',
+  saveCoupon: 'admin_plans',
+  savePlan: 'admin_plans',
+  setPlanType: 'admin_plans',
+  movePlan: 'admin_plans',
+  duplicatePlan: 'admin_plans',
+  togglePlan: 'admin_plans',
+  selectPlanBadge: 'admin_plans',
+  toggleCoupon: 'admin_plans',
+  applyUserModification: 'admin_users',
+  clearSelectedUsers: 'admin_users',
+  closeBulkStatusPickerModal: 'admin_users',
+  closeBulkUsersModal: 'admin_users',
+  closeCreateUserModal: 'admin_users',
+  closeHwidModal: 'admin_users',
+  closeModifyModal: 'admin_users',
+  closePlanPickerModal: 'admin_users',
+  closeSquadPickerModal: 'admin_users',
+  closeSubModal: 'admin_users',
+  closeTrialModal: 'admin_users',
+  closeUserProfileModal: 'admin_users',
+  confirmRegenerateSub: 'admin_users',
+  confirmResetTrial: 'admin_users',
+  copySubLink: 'admin_users',
+  killSessionsFromModal: 'admin_users',
+  onBulkTargetChange: 'admin_users',
+  onUsernameInput: 'admin_users',
+  openBulkStatusPickerModal: 'admin_users',
+  openBulkUsersModal: 'admin_users',
+  openCreateUserModal: 'admin_users',
+  openHwidModal: 'admin_users',
+  openModifyUser: 'admin_users',
+  openPlanPickerModal: 'admin_users',
+  openSquadPickerModal: 'admin_users',
+  openSubModal: 'admin_users',
+  openTrialModal: 'admin_users',
+  openUserProfileModal: 'admin_users',
+  saveUserProfileEdit: 'admin_users',
+  selectAllVisibleUsers: 'admin_users',
+  selectBulkStatus: 'admin_users',
+  selectCreateUserPlan: 'admin_users',
+  setBulkActionType: 'admin_users',
+  setModifyDays: 'admin_users',
+  setModifyTraffic: 'admin_users',
+  submitBulkUsersAction: 'admin_users',
+  submitCreateUser: 'admin_users',
+  switchDeviceModalTab: 'admin_users',
+  toggleUserProfileEdit: 'admin_users',
+  toggleUserSelect: 'admin_users',
+  toggleUserSelectMode: 'admin_users',
+  _openUserOrSelect: 'admin_users',
+};
+
+function registerFeatureOnLoad(featureName, fn) {
+  if (featureName && typeof fn === 'function') {
+    _featureLoadHooks.set(featureName, fn);
+  }
+}
+
+function bindLazyGlobal(featureName, fnName, onLoaded) {
+  if (onLoaded) registerFeatureOnLoad(featureName, onLoaded);
+  if (typeof window === 'undefined' || typeof window[fnName] === 'function') return;
+  const stub = async function (...args) {
+    await ensureFeatureScript(featureName);
+    const realFn = window[fnName];
+    if (typeof realFn === 'function' && realFn !== stub) {
+      return realFn.apply(this, args);
+    }
+  };
+  _lazyStubFns.add(stub);
+  window[fnName] = stub;
+}
+
 function ensureFeatureScript(featureName) {
   const clean = String(featureName || '').replace(/[^a-zA-Z0-9_-]/g, '');
   if (!clean || typeof document === 'undefined') return Promise.resolve();
@@ -40,18 +167,28 @@ function ensureFeatureScript(featureName) {
   const verSuffix = verMatch ? `?v=${verMatch[1]}` : '';
   const srcUrl = isDist ? `/static/js/dist/${clean}.min.js${verSuffix}` : `/static/js/${clean}.js${verSuffix}`;
 
+  const runHook = () => {
+    const hook = _featureLoadHooks.get(clean);
+    if (typeof hook === 'function') {
+      try { hook(); } catch (e) { console.warn('[lazy] Hook failed for', clean, e); }
+    }
+  };
+
   const promise = new Promise((resolve, reject) => {
     const existing = document.querySelector(`script[src*="/${clean}."][src*=".js"]`);
     if (existing) {
-      if (existing.dataset.loaded === '1') return resolve();
-      existing.addEventListener('load', () => resolve(), { once: true });
+      if (existing.dataset.loaded === '1') {
+        runHook();
+        return resolve();
+      }
+      existing.addEventListener('load', () => { existing.dataset.loaded = '1'; runHook(); resolve(); }, { once: true });
       existing.addEventListener('error', (err) => { _featureScriptPromises.delete(clean); reject(err); }, { once: true });
       return;
     }
     const s = document.createElement('script');
     s.src = srcUrl;
     s.async = true;
-    s.onload = () => { s.dataset.loaded = '1'; resolve(); };
+    s.onload = () => { s.dataset.loaded = '1'; runHook(); resolve(); };
     s.onerror = (err) => { _featureScriptPromises.delete(clean); reject(err); };
     document.head.appendChild(s);
   });
@@ -60,6 +197,11 @@ function ensureFeatureScript(featureName) {
 }
 if (typeof window !== 'undefined') {
   window.ensureFeatureScript = ensureFeatureScript;
+  window.registerFeatureOnLoad = registerFeatureOnLoad;
+  window.bindLazyGlobal = bindLazyGlobal;
+  window._LAZY_STUB_FNS = _lazyStubFns;
+  window._ACTION_LAZY_MAP = _ACTION_LAZY_MODULES;
+  window._ADMIN_ACTION_LAZY_MAP = _ADMIN_ACTIONS_LAZY_MODULES;
 }
 
 let _appToastTimer = null;
@@ -1502,7 +1644,7 @@ function renderFlagHtml(countryCodeOrEmoji, className = 'w-4 h-3 inline-block ro
   if (cc && cc.length === 2) {
     const code = cc.toLowerCase();
     const fallback = getFlagEmoji(cc);
-    return `<img src="/static/img/flags/${code}.svg" class="${className}" alt="${cc}" title="${cc}" onerror="this.outerHTML='<span>${fallback}</span>'" loading="lazy" />`;
+    return `<img src="/static/img/flags/${code}.svg" class="${className}" alt="${cc}" title="${cc}" data-img-fallback="text" data-fallback-text="${escapeHtml(fallback)}" loading="lazy" />`;
   }
   return `<span class="inline-block">${escapeHtml(str)}</span>`;
 }
@@ -2176,7 +2318,6 @@ function delegateClick(containerOrId, selector, handler) {
 }
 
 function renderModalPickerRow({
-  onClick = '',
   data = null,
   title,
   sub = '',
@@ -2199,9 +2340,8 @@ function renderModalPickerRow({
       .map(([k, v]) => ` data-${k.replace(/[A-Z]/g, m => '-' + m.toLowerCase())}="${esc(v ?? '')}"`)
       .join('');
   }
-  const onclickAttr = onClick ? ` onclick="${onClick}"` : '';
   return `
-    <button type="button"${dirAttr}${dataAttrs} class="${baseCls} ${extraRowCls}"${onclickAttr}>
+    <button type="button"${dirAttr}${dataAttrs} class="${baseCls} ${extraRowCls}">
       <div class="min-w-0 flex-1 ${alignCls}" dir="${txtDir}">
         <span class="font-bold t-main block truncate">${esc(title)}</span>
         ${sub ? `<span class="text-[10px] t-muted block truncate" dir="${esc(subDir)}">${esc(sub)}</span>` : ''}
@@ -2352,7 +2492,7 @@ async function _runQuickDiagnostic() {
           <div class="font-bold">${_utilsTr('احتمالاً پینگ ICMP روی فایروال این سرور بسته است.', 'ICMP ping is likely blocked by this server firewall.')}</div>
           <div class="flex items-center justify-between gap-2">
             <span class="t-muted">${_utilsTr('پورت 443 یا پورت Xray سرور را با TCP تست کنید:', 'Test port 443 or your Xray port using TCP:')}</span>
-            <button type="button" onclick="window.setQuickDiagnosticMode('tcp')" class="px-2.5 py-1 rounded-lg bg-cyan-600 text-white font-bold shrink-0">${_utilsTr('تست TCP :443', 'Test TCP :443')}</button>
+            <button type="button" data-act="setQuickDiagnosticMode" data-arg="tcp" class="px-2.5 py-1 rounded-lg bg-cyan-600 text-white font-bold shrink-0">${_utilsTr('تست TCP :443', 'Test TCP :443')}</button>
           </div>
         </div>
       ` : '';
@@ -2401,6 +2541,265 @@ async function openQuickDiagnosticModal(rawHost, rawPort = null, label = '') {
   modal.classList.remove('hidden');
   if (window.hapticFeedback) window.hapticFeedback('selection');
   await _runQuickDiagnostic();
+}
+
+// Apply dynamic width/gradient data attributes via CSSOM without inline style attributes (strict CSP)
+const _SAFE_CSS_COLOR_RE = /^(?:#[0-9a-fA-F]{3,8}|rgba?\([0-9.,\s]+\))$/;
+function applyDataStyles(root = typeof document !== 'undefined' ? document : null) {
+  if (!root || typeof root.querySelectorAll !== 'function') return;
+  const applyOne = (el) => {
+    const w = el.getAttribute?.('data-style-w');
+    if (w !== null) {
+      const pct = Math.max(0, Math.min(100, Number(w) || 0));
+      el.style.width = `${pct}%`;
+    }
+    const grad = el.getAttribute?.('data-style-grad');
+    if (grad) {
+      const [c1 = '', c2 = ''] = grad.split('|');
+      if (_SAFE_CSS_COLOR_RE.test(c1.trim()) && _SAFE_CSS_COLOR_RE.test(c2.trim())) {
+        el.style.background = `linear-gradient(135deg, ${c1.trim()}, ${c2.trim()})`;
+      }
+    }
+  };
+  if (root.nodeType === 1) applyOne(root);
+  root.querySelectorAll('[data-style-w], [data-style-grad]').forEach(applyOne);
+}
+if (typeof window !== 'undefined') {
+  window.applyDataStyles = applyDataStyles;
+  if (typeof document !== 'undefined' && typeof MutationObserver !== 'undefined') {
+    const _installStyleObserver = () => {
+      applyDataStyles(document);
+      if (!document.body || document.body.dataset?.styleObsBound) return;
+      document.body.dataset.styleObsBound = '1';
+      const obs = new MutationObserver((mutations) => {
+        for (const m of mutations) {
+          for (const node of m.addedNodes) {
+            if (node.nodeType === 1) applyDataStyles(node);
+          }
+        }
+      });
+      obs.observe(document.body, { childList: true, subtree: true });
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', _installStyleObserver, { once: true });
+    } else {
+      _installStyleObserver();
+    }
+  }
+}
+
+// CSP-safe declarative event & fallback dispatcher (replaces all inline on* handlers)
+const _SAFE_ACT_RE = /^(?:(?:adminActions|panelCtrl)\.)?[a-zA-Z_][a-zA-Z0-9_]*$/;
+const _BLOCKED_WIN_ACTS = new Set([
+  'eval', 'Function', 'constructor', 'fetch', 'open', 'close', 'alert', 'confirm',
+  'prompt', 'setTimeout', 'setInterval', 'XMLHttpRequest', 'WebSocket', 'Worker',
+  'importScripts', 'postMessage', 'print', 'stop', 'focus', 'blur',
+]);
+
+const _BUILTIN_UI_ACTIONS = {
+  _setInputValue(id, val) {
+    const inp = document.getElementById(String(id || ''));
+    if (inp) inp.value = String(val ?? '');
+  },
+  _showPicker(el) {
+    if (el && typeof el.showPicker === 'function') {
+      try { el.showPicker(); } catch (e) {}
+    }
+  },
+  _toggleClosestHidden(el, containerSel, targetSel) {
+    const t = el?.closest?.(String(containerSel || ''))?.querySelector?.(String(targetSel || ''));
+    if (t) t.classList.toggle('hidden');
+  },
+  _syncClosestVerBadge(el) {
+    const b = el?.closest?.('.admin-app-card')?.querySelector?.('.admin-app-card-ver-badge');
+    if (b) b.textContent = String(el.value || '').trim() || '—';
+  },
+  _closeExpiryAndShop() {
+    if (typeof window.closeExpiryCountdownModal === 'function') window.closeExpiryCountdownModal();
+    if (typeof window.switchTab === 'function') window.switchTab('tab-shop');
+  },
+  _retestSpeed() {
+    if (typeof window.closeSpeedResultsModal === 'function') window.closeSpeedResultsModal();
+    if (typeof window.toggleSpeedTest === 'function') window.toggleSpeedTest();
+  },
+  _openWalletCurrencyOrCycle() {
+    if (typeof window.openWalletCurrencyModal === 'function') {
+      window.openWalletCurrencyModal();
+    } else if (typeof window.cycleWalletCurrency === 'function') {
+      window.cycleWalletCurrency();
+    }
+  },
+  _openUserOrSelect(tgId) {
+    if (window.adminUserSelectMode) {
+      window.adminActions?.toggleUserSelect?.(String(tgId));
+    } else {
+      window.adminActions?.openUserProfileModal?.(Number(tgId));
+    }
+  },
+};
+
+function _resolveActionModule(actName, el) {
+  const explicit = el?.getAttribute?.('data-mod');
+  if (explicit) return explicit;
+  if (actName.startsWith('panelCtrl.')) return 'admin_panel';
+  if (actName.startsWith('adminActions.')) {
+    return window._ADMIN_ACTION_LAZY_MAP?.[actName.slice('adminActions.'.length)] || '';
+  }
+  return window._ACTION_LAZY_MAP?.[actName] || '';
+}
+
+function _lookupActionTarget(actName) {
+  if (!actName || typeof window === 'undefined') return null;
+  if (Object.prototype.hasOwnProperty.call(_BUILTIN_UI_ACTIONS, actName)) {
+    return { ctx: _BUILTIN_UI_ACTIONS, fn: _BUILTIN_UI_ACTIONS[actName] };
+  }
+  if (!_SAFE_ACT_RE.test(actName)) return null;
+  if (actName.startsWith('adminActions.')) {
+    const fnName = actName.slice('adminActions.'.length);
+    const fn = window.adminActions?.[fnName];
+    return typeof fn === 'function' ? { ctx: window.adminActions, fn } : null;
+  }
+  if (actName.startsWith('panelCtrl.')) {
+    const fnName = actName.slice('panelCtrl.'.length);
+    const fn = window.panelCtrl?.[fnName];
+    return typeof fn === 'function' ? { ctx: window.panelCtrl, fn } : null;
+  }
+  if (_BLOCKED_WIN_ACTS.has(actName)) return null;
+  const fn = window[actName];
+  return typeof fn === 'function' ? { ctx: window, fn } : null;
+}
+
+function _extractActionArgs(el, ev) {
+  const subst = (v) => {
+    if (v === '$this') return el;
+    if (v === '$event') return ev;
+    if (v === '$value') return el?.value;
+    if (v === '$checked') return Boolean(el?.checked);
+    if (typeof v === 'string' && v.startsWith('$el:')) {
+      return document.getElementById(v.slice(4));
+    }
+    if (typeof v === 'string' && v.startsWith('$text:')) {
+      return document.getElementById(v.slice(6))?.innerText || '';
+    }
+    return v;
+  };
+  const rawArgs = el.getAttribute('data-args');
+  if (rawArgs !== null) {
+    try {
+      const parsed = JSON.parse(rawArgs);
+      if (Array.isArray(parsed)) return parsed.map(subst);
+    } catch (e) {}
+    return [];
+  }
+  const singleArg = el.getAttribute('data-arg');
+  if (singleArg !== null) return [subst(singleArg)];
+  return [];
+}
+
+async function _invokeDeclarativeAction(el, attrName, ev) {
+  const actName = el?.getAttribute?.(attrName);
+  if (!actName) return;
+  let target = _lookupActionTarget(actName);
+  const lazyMod = _resolveActionModule(actName, el);
+  if ((!target || window._LAZY_STUB_FNS?.has?.(target.fn)) && lazyMod && typeof ensureFeatureScript === 'function') {
+    try {
+      await ensureFeatureScript(lazyMod);
+      target = _lookupActionTarget(actName);
+    } catch (err) {
+      console.warn('[ui-actions] Failed loading lazy module:', lazyMod, err);
+    }
+  }
+  if (!target) return;
+  const args = _extractActionArgs(el, ev);
+  return target.fn.apply(target.ctx, args);
+}
+
+function _handleImgFallback(img) {
+  if (!img || img.tagName !== 'IMG') return;
+  const mode = img.getAttribute('data-img-fallback');
+  if (!mode) return;
+  if (mode === 'src') {
+    const fallbackSrc = img.getAttribute('data-fallback-src');
+    if (fallbackSrc && !img.dataset.triedFallback) {
+      img.dataset.triedFallback = '1';
+      img.src = fallbackSrc;
+      return;
+    }
+    img.style.display = 'none';
+    const nextMode = img.getAttribute('data-fallback-next');
+    if (nextMode && img.nextElementSibling) {
+      img.nextElementSibling.classList.remove('hidden');
+      img.nextElementSibling.style.display = nextMode;
+    }
+  } else if (mode === 'hide') {
+    img.style.display = 'none';
+  } else if (mode === 'next') {
+    img.classList.add('hidden');
+    if (img.nextElementSibling) img.nextElementSibling.classList.remove('hidden');
+  } else if (mode === 'text') {
+    const span = document.createElement('span');
+    span.textContent = img.getAttribute('data-fallback-text') || '🌐';
+    img.replaceWith(span);
+  }
+}
+
+function initDeclarativeActions() {
+  if (typeof document === 'undefined' || document.documentElement.dataset.uiActionsBound) return;
+  document.documentElement.dataset.uiActionsBound = '1';
+
+  document.addEventListener('click', (e) => {
+    const stopEl = e.target?.closest?.('[data-stop="1"]');
+    if (stopEl) e.stopPropagation();
+    const el = e.target?.closest?.('[data-act]');
+    if (!el) return;
+    if (stopEl && stopEl !== el && el.contains(stopEl)) return;
+    if (el.getAttribute('data-self-only') === '1' && e.target !== el) return;
+    if (el.getAttribute('data-prevent') === '1') e.preventDefault();
+    _invokeDeclarativeAction(el, 'data-act', e);
+  });
+
+  document.addEventListener('change', (e) => {
+    const el = e.target?.closest?.('[data-change]');
+    if (!el) return;
+    _invokeDeclarativeAction(el, 'data-change', e);
+  });
+
+  document.addEventListener('input', (e) => {
+    const el = e.target?.closest?.('[data-input]');
+    if (!el) return;
+    _invokeDeclarativeAction(el, 'data-input', e);
+  });
+
+  document.addEventListener('submit', (e) => {
+    const form = e.target?.closest?.('[data-submit]');
+    if (!form) return;
+    e.preventDefault();
+    _invokeDeclarativeAction(form, 'data-submit', e);
+  });
+
+  document.addEventListener('keydown', (e) => {
+    const el = e.target?.closest?.('[data-keydown]');
+    if (!el) return;
+    const keys = el.getAttribute('data-keys') || 'enter-space';
+    const match = keys === 'enter'
+      ? e.key === 'Enter'
+      : (e.key === 'Enter' || e.key === ' ');
+    if (!match) return;
+    e.preventDefault();
+    _invokeDeclarativeAction(el, 'data-keydown', e);
+  });
+
+  // Capture-phase listener because resource error events do not bubble
+  document.addEventListener('error', (e) => {
+    if (e.target && e.target.tagName === 'IMG') {
+      _handleImgFallback(e.target);
+    }
+  }, true);
+}
+
+if (typeof window !== 'undefined') {
+  window.initDeclarativeActions = initDeclarativeActions;
+  if (typeof document !== 'undefined') initDeclarativeActions();
 }
 
 if (typeof window !== 'undefined') {
@@ -2479,6 +2878,10 @@ if (typeof module !== 'undefined' && module.exports) {
     syncTelegramThemeParams,
     syncTelegramChromeColors,
     nativeConfirm,
+    applyDataStyles,
+    initDeclarativeActions,
+    _invokeDeclarativeAction,
+    _lookupActionTarget,
   };
 }
 

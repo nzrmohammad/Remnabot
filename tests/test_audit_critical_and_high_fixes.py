@@ -100,9 +100,11 @@ def test_admin_charts_xss_prevention():
 
 
 def test_utils_flag_onerror_syntax():
-    """Verify renderFlagHtml does not have broken inner single quotes in onerror."""
+    """Verify renderFlagHtml uses CSP-safe data-img-fallback attributes instead of raw inline onerror JS."""
     code = Path("bot/web/static/js/utils.js").read_text(encoding="utf-8")
-    assert "onerror=\"this.outerHTML='<span>${fallback}</span>'\"" in code
+    assert 'data-img-fallback="text"' in code
+    assert 'data-fallback-text="${escapeHtml(fallback)}"' in code
+    assert "onerror=" not in code
 
 
 def test_admin_tickets_finance_tab_navigation():

@@ -1,0 +1,44 @@
+/**
+ * Pre-paint theme/locale bootstrap and splash screen fail-safe dismissal.
+ * Replaces inline <script> blocks in app.html and admin.html for strict CSP.
+ */
+(function () {
+  'use strict';
+  const root = document.documentElement;
+  const themeKey = root.getAttribute('data-theme-key') || 'remna_user_theme';
+  const langKey = root.getAttribute('data-lang-key') || '';
+
+  try {
+    const savedTheme = localStorage.getItem(themeKey);
+    let isDarkTheme = true;
+    if (savedTheme) {
+      isDarkTheme = savedTheme === 'dark';
+    } else if (window.Telegram?.WebApp?.colorScheme) {
+      isDarkTheme = window.Telegram.WebApp.colorScheme === 'dark';
+    } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
+      isDarkTheme = false;
+    }
+    if (!isDarkTheme) {
+      root.classList.remove('dark');
+      root.classList.add('theme-light');
+    }
+
+    if (langKey) {
+      const savedLang = localStorage.getItem(langKey) || 'fa';
+      const normLang = String(savedLang).trim().toLowerCase().split(/[-_]/)[0];
+      if (normLang === 'en') {
+        root.lang = 'en';
+        root.dir = 'ltr';
+      }
+    }
+  } catch (e) {}
+
+  setTimeout(() => {
+    const splash = document.getElementById('splashScreen');
+    if (splash && !splash.classList.contains('hidden')) {
+      splash.style.opacity = '0';
+      splash.style.pointerEvents = 'none';
+      setTimeout(() => splash.classList.add('hidden'), 220);
+    }
+  }, 650);
+})();

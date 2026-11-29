@@ -2522,7 +2522,7 @@ def test_latest_ui_refinements():
     assert "🥇</span>" in app_js
 
     # 5. Admin crypto refresh button border and force refresh
-    assert 'onclick="window.adminActions.refreshLiveCryptoRates()"' in admin_html
+    assert 'data-act="adminActions.refreshLiveCryptoRates"' in admin_html
     assert "border-slate-300" in admin_html
     assert "getAdminCryptoRates(force" in api_js
     assert "force_refresh=force" in admin_api

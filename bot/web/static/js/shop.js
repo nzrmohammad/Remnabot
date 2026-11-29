@@ -646,7 +646,7 @@ function renderFilteredShopPlans() {
         <img src="/static/img/icons/search.svg?v=fl2" class="empty-state-icon" width="40" height="40" alt="" />
         <span class="empty-state-title">${_shopIsEn() ? `No plans found in "${escapeHtml(curLabel)}"` : `بسته‌ای در بخش «${escapeHtml(curLabel)}» یافت نشد`}</span>
         <span class="empty-state-desc">${_shopTr('می‌توانید سایر سرویس‌های فعال را بررسی نمایید.', 'You can browse other available categories.')}</span>
-        <button type="button" onclick="window.switchShopCategory('full')" class="btn btn-primary text-xs py-2 px-4 rounded-xl mt-2">
+        <button type="button" data-act="switchShopCategory" data-arg="full" class="btn btn-primary text-xs py-2 px-4 rounded-xl mt-2">
           ${_shopTr('مشاهده سرویس‌های کامل', 'View Full Plans')}
         </button>
       </div>
@@ -836,7 +836,7 @@ function renderFilteredShopPlans() {
           <span class="font-sans num-bidi" dir="ltr">${isEn ? `${toEnglishDigits(remCap)} / ${toEnglishDigits(maxCap)} left` : `${toEnglishDigits(remCap)} / ${toEnglishDigits(maxCap)} باقی‌مانده`}</span>
         </div>
         <div class="w-full h-1 rounded-full bg-slate-500/20 overflow-hidden">
-          <div class="h-full rounded-full ${capBarCls} transition-all duration-300" style="width:${capPct}%"></div>
+          <div class="h-full rounded-full ${capBarCls} transition-all duration-300" data-style-w="${capPct}"></div>
         </div>
       </div>
     ` : '';
@@ -849,7 +849,7 @@ function renderFilteredShopPlans() {
                 <span class="price-slash-strike t-main text-base font-black leading-tight num-bidi" dir="ltr">${formattedOriginal}</span>
                 <span class="text-[11px] t-muted font-sans leading-none">${origDisp.unit}</span>
                 ${hasDiscountBadges ? `
-                  <button type="button" class="plan-discount-toggle-btn inline-flex items-center justify-center text-xs transition active:scale-90 cursor-pointer p-0.5 mr-0.5 shrink-0 bg-transparent border-0" title="${_shopTr('مشاهده جزئیات تخفیف', 'View discount breakdown')}" onclick="const p = this.closest('.shop-plan-card')?.querySelector('.plan-discounts-box'); if (p) p.classList.toggle('hidden');">
+                  <button type="button" class="plan-discount-toggle-btn inline-flex items-center justify-center text-xs transition active:scale-90 cursor-pointer p-0.5 mr-0.5 shrink-0 bg-transparent border-0" title="${_shopTr('مشاهده جزئیات تخفیف', 'View discount breakdown')}" data-act="_toggleClosestHidden" data-args='["$this", ".shop-plan-card", ".plan-discounts-box"]'>
                     <span>🏷️</span>
                   </button>
                 ` : ''}

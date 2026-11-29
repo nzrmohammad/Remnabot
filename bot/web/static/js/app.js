@@ -181,7 +181,87 @@ function updateMonthlyReportView(index) {
 window.updateMonthlyReportView = updateMonthlyReportView;
 
 // 2. Tab Navigation (5 Tabs)
+const _dirtyTabs = { reports: false, shop: false, wallet: false };
+
+function isTabVisible(tabId) {
+  const el = $(tabId);
+  return Boolean(el && !el.classList.contains('hidden'));
+}
+
+function updateDashboardWheelBadge(canSpin, nextSeconds, tickets, hasActiveSub) {
+  const badge = document.getElementById('luckyWheelBadge');
+  if (!badge) return;
+  badge.classList.remove('hidden');
+  if (hasActiveSub === false) {
+    badge.className = 'w-2 h-2 rounded-full bg-slate-400/40 inline-flex items-center justify-center';
+    badge.innerHTML = '';
+    return;
+  }
+  const rem = typeof nextSeconds === 'number' ? nextSeconds : 0;
+  if (tickets > 0 && rem > 0) {
+    badge.className = 'text-[10px] font-sans font-bold px-1.5 py-0.5 rounded-lg border border-cyan-500/30 bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 leading-tight whitespace-nowrap inline-flex items-center justify-center';
+    badge.innerText = _appTr(`${tickets} تیکت`, `${tickets} tickets`);
+  } else if (rem > 0) {
+    badge.className = 'text-[10px] font-sans font-bold px-1.5 py-0.5 rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400 leading-tight whitespace-nowrap inline-flex items-center justify-center';
+    badge.innerText = typeof formatCountdown === 'function' ? formatCountdown(rem) : `${Math.ceil(rem / 60)}m`;
+  } else {
+    badge.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 relative inline-flex items-center justify-center';
+    badge.innerHTML = '<span class="absolute inset-0 rounded-full bg-emerald-400 animate-ping opacity-75"></span>';
+  }
+}
+window.updateDashboardWheelBadge = updateDashboardWheelBadge;
+
+function _initShopModuleOnce() {
+  if (!window._shopModuleInitialized) {
+    window._shopModuleInitialized = true;
+    if (typeof window.setupCouponInput === 'function') window.setupCouponInput();
+  }
+}
+
+function _syncShopTabIfDirty(force = false) {
+  if (!force && !_dirtyTabs.shop) return;
+  const d = window.lastUserData;
+  if (!d) return;
+  if (typeof window.renderShopPlans === 'function') {
+    _dirtyTabs.shop = false;
+    window.renderShopPlans(d);
+  }
+  if (typeof window.updateCustomPlanCalculation === 'function') {
+    window.updateCustomPlanCalculation();
+  }
+}
+
+function _syncWalletTabIfDirty(force = false) {
+  if (!force && !_dirtyTabs.wallet) return;
+  const d = window.lastUserData;
+  if (!d || typeof window.renderWalletTransactions !== 'function') return;
+  _dirtyTabs.wallet = false;
+  window.renderWalletTransactions(d.transactions || []);
+}
+
+async function _syncReportsTabIfDirty(force = false) {
+  if (typeof window.ensureFeatureScript === 'function') {
+    await window.ensureFeatureScript('charts');
+  }
+  const d = window.lastUserData;
+  if (!d) return;
+  if (force || _dirtyTabs.reports) {
+    _dirtyTabs.reports = false;
+    if (typeof window.renderReportsHubData === 'function') {
+      window.renderReportsHubData(d);
+    }
+    if (typeof window.renderUserLeaderboard === 'function') {
+      window.renderUserLeaderboard(d.leaderboard, window.currentUserLbPeriod || 'weekly');
+    }
+    renderReportsCharts(d.active_sub);
+  }
+}
+
 function renderReportsCharts(sub) {
+  if (!isTabVisible('tab-reports')) {
+    _dirtyTabs.reports = true;
+    return;
+  }
   const currentSub = sub || window.lastUserData?.active_sub;
   const hasActiveSub = Boolean(window.lastUserData?.has_active_sub && currentSub);
   if (!hasActiveSub) {
@@ -255,7 +335,7 @@ function renderReportsCharts(sub) {
 }
 window.renderReportsCharts = renderReportsCharts;
 
-function switchTab(targetId) {
+async function switchTab(targetId) {
   if (!targetId || window.isSystemBlocked) return;
   const navButtons = document.querySelectorAll('.nav-btn');
   const tabPanes = document.querySelectorAll('.tab-pane');
@@ -278,10 +358,6 @@ function switchTab(targetId) {
     }
   }
 
-  if (targetId === 'tab-reports') {
-    setTimeout(() => renderReportsCharts(), 60);
-  }
-
   navButtons.forEach(b => {
     const isTarget = b.getAttribute('data-tab') === targetId;
     b.classList.toggle('is-active', isTarget);
@@ -291,6 +367,21 @@ function switchTab(targetId) {
     syncTelegramBackButton();
   }
   document.getElementById('contentArea')?.scrollTo({ top: 0, behavior: 'instant' });
+
+  if (targetId === 'tab-shop') {
+    if (typeof window.ensureFeatureScript === 'function') {
+      await window.ensureFeatureScript('shop');
+    }
+    _initShopModuleOnce();
+    _syncShopTabIfDirty();
+    if (typeof window.showShopGuidanceToast === 'function') {
+      window.showShopGuidanceToast();
+    }
+  } else if (targetId === 'tab-reports') {
+    setTimeout(() => { _syncReportsTabIfDirty(); }, 40);
+  } else if (targetId === 'tab-wallet') {
+    _syncWalletTabIfDirty();
+  }
 }
 window.switchTab = switchTab;
 
@@ -1715,11 +1806,11 @@ function renderTutorialApps(osKey) {
     const isEn = _appIsEn();
     const dnsFilterTabsHtml = `
       <div class="flex items-center gap-1.5 overflow-x-auto pb-1 custom-scroll" dir="${isEn ? 'ltr' : 'rtl'}">
-        <button type="button" onclick="window.setDnsCategory && window.setDnsCategory('all')" class="px-2.5 py-1 rounded-xl text-[11px] font-bold transition active:scale-95 whitespace-nowrap ${_currentDnsCategory === 'all' ? 'bg-cyan-600 text-white shadow-xs' : 'card-inset t-muted hover:t-main border border-card-border'}">${_appTr('همه', 'All')} (${totalCount})</button>
-        <button type="button" onclick="window.setDnsCategory && window.setDnsCategory('antisanction')" class="px-2.5 py-1 rounded-xl text-[11px] font-bold transition active:scale-95 whitespace-nowrap ${_currentDnsCategory === 'antisanction' ? 'bg-cyan-600 text-white shadow-xs' : 'card-inset t-muted hover:t-main border border-card-border'}">${_appTr('ضدتحریم', 'Anti-Sanction')} 🇮🇷 (${iranCount})</button>
-        <button type="button" onclick="window.setDnsCategory && window.setDnsCategory('global')" class="px-2.5 py-1 rounded-xl text-[11px] font-bold transition active:scale-95 whitespace-nowrap ${_currentDnsCategory === 'global' ? 'bg-cyan-600 text-white shadow-xs' : 'card-inset t-muted hover:t-main border border-card-border'}">${_appTr('بین‌المللی', 'Global')} 🌐 (${globalCount})</button>
-        <button type="button" onclick="window.setDnsCategory && window.setDnsCategory('family')" class="px-2.5 py-1 rounded-xl text-[11px] font-bold transition active:scale-95 whitespace-nowrap ${_currentDnsCategory === 'family' ? 'bg-cyan-600 text-white shadow-xs' : 'card-inset t-muted hover:t-main border border-card-border'}">${_appTr('خانواده', 'Family')} 👨‍👩‍👧 (${familyCount})</button>
-        <button type="button" onclick="window.setDnsCategory && window.setDnsCategory('secure')" class="px-2.5 py-1 rounded-xl text-[11px] font-bold transition active:scale-95 whitespace-nowrap ${_currentDnsCategory === 'secure' ? 'bg-cyan-600 text-white shadow-xs' : 'card-inset t-muted hover:t-main border border-card-border'}">DoH / DoT 🔒 (${secureCount})</button>
+        <button type="button" data-act="setDnsCategory" data-arg="all" class="px-2.5 py-1 rounded-xl text-[11px] font-bold transition active:scale-95 whitespace-nowrap ${_currentDnsCategory === 'all' ? 'bg-cyan-600 text-white shadow-xs' : 'card-inset t-muted hover:t-main border border-card-border'}">${_appTr('همه', 'All')} (${totalCount})</button>
+        <button type="button" data-act="setDnsCategory" data-arg="antisanction" class="px-2.5 py-1 rounded-xl text-[11px] font-bold transition active:scale-95 whitespace-nowrap ${_currentDnsCategory === 'antisanction' ? 'bg-cyan-600 text-white shadow-xs' : 'card-inset t-muted hover:t-main border border-card-border'}">${_appTr('ضدتحریم', 'Anti-Sanction')} 🇮🇷 (${iranCount})</button>
+        <button type="button" data-act="setDnsCategory" data-arg="global" class="px-2.5 py-1 rounded-xl text-[11px] font-bold transition active:scale-95 whitespace-nowrap ${_currentDnsCategory === 'global' ? 'bg-cyan-600 text-white shadow-xs' : 'card-inset t-muted hover:t-main border border-card-border'}">${_appTr('بین‌المللی', 'Global')} 🌐 (${globalCount})</button>
+        <button type="button" data-act="setDnsCategory" data-arg="family" class="px-2.5 py-1 rounded-xl text-[11px] font-bold transition active:scale-95 whitespace-nowrap ${_currentDnsCategory === 'family' ? 'bg-cyan-600 text-white shadow-xs' : 'card-inset t-muted hover:t-main border border-card-border'}">${_appTr('خانواده', 'Family')} 👨‍👩‍👧 (${familyCount})</button>
+        <button type="button" data-act="setDnsCategory" data-arg="secure" class="px-2.5 py-1 rounded-xl text-[11px] font-bold transition active:scale-95 whitespace-nowrap ${_currentDnsCategory === 'secure' ? 'bg-cyan-600 text-white shadow-xs' : 'card-inset t-muted hover:t-main border border-card-border'}">DoH / DoT 🔒 (${secureCount})</button>
       </div>
     `;
 
@@ -1971,8 +2062,8 @@ function renderTutorialApps(osKey) {
           <!-- Left side: App Icon + Name -->
           <div class="flex items-center gap-2.5 min-w-0">
             <div class="w-10 h-10 rounded-2xl flex items-center justify-center flex-shrink-0 shadow-sm overflow-hidden relative">
-              <img src="/static/img/apps/${app.id}.webp?v=fl4" alt="${escapeHtml(app.name)}" class="w-full h-full object-cover rounded-2xl" onerror="if(!this.dataset.triedPng){this.dataset.triedPng='1';this.src='/static/img/apps/${app.id}.png?v=fl4';}else{this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='flex';}" />
-              <span class="text-xl items-center justify-center hidden" style="display:none;">${app.icon || '📱'}</span>
+              <img src="/static/img/apps/${app.id}.webp?v=fl4" alt="${escapeHtml(app.name)}" class="w-full h-full object-cover rounded-2xl" data-img-fallback="src" data-fallback-src="/static/img/apps/${escapeHtml(app.id)}.png?v=fl4" data-fallback-next="flex" />
+              <span class="text-xl items-center justify-center hidden">${app.icon || '📱'}</span>
             </div>
             <div class="min-w-0 flex-1 text-left">
               <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
@@ -2426,7 +2517,7 @@ function openAlertPickerModal(type) {
           { val: 95, label: '95% — هشدار اضطراری', desc: 'آخرین فرصت پیش از قطع دسترسی اینترنت' },
         ];
     listEl.innerHTML = options.map(opt => `
-      <div onclick="window.selectAlertSetting('traffic', ${opt.val})" class="alert-picker-option cursor-pointer p-2.5 rounded-2xl border transition flex items-center justify-between ${opt.val === currentVal ? 'active-alert-opt s-accent-soft' : 'card-inset t-main hover:border-slate-500'}">
+      <div data-act="selectAlertSetting" data-args='["traffic", ${Number(opt.val)}]' class="alert-picker-option cursor-pointer p-2.5 rounded-2xl border transition flex items-center justify-between ${opt.val === currentVal ? 'active-alert-opt s-accent-soft' : 'card-inset t-main hover:border-slate-500'}">
         <div>
           <b class="text-xs block">${opt.label}</b>
           <span class="text-[11px] t-muted block mt-0.5">${opt.desc}</span>
@@ -2460,7 +2551,7 @@ function openAlertPickerModal(type) {
           { val: 7, label: '7 روز قبل از پایان', desc: 'اطلاع‌رسانی یک هفته قبل از اتمام زمان سرویس' },
         ];
     listEl.innerHTML = options.map(opt => `
-      <div onclick="window.selectAlertSetting('expire', ${opt.val})" class="alert-picker-option cursor-pointer p-2.5 rounded-2xl border transition flex items-center justify-between ${opt.val === currentVal ? 'active-alert-opt s-warn-soft' : 'card-inset t-main hover:border-slate-500'}">
+      <div data-act="selectAlertSetting" data-args='["expire", ${Number(opt.val)}]' class="alert-picker-option cursor-pointer p-2.5 rounded-2xl border transition flex items-center justify-between ${opt.val === currentVal ? 'active-alert-opt s-warn-soft' : 'card-inset t-main hover:border-slate-500'}">
         <div>
           <b class="text-xs block">${opt.label}</b>
           <span class="text-[11px] t-muted block mt-0.5">${opt.desc}</span>
@@ -2980,7 +3071,7 @@ function renderProfileBadges(data) {
       : 'border-card-border card-inset t-muted opacity-40 grayscale';
     const selectedRing = _selectedBadgeId === b.id ? 'ring-2 ring-cyan-400/70' : '';
     return `
-      <button type="button" onclick="window.showProfileBadgeDetail && window.showProfileBadgeDetail('${b.id}')" class="aspect-square rounded-2xl border flex flex-col items-center justify-center p-1 transition-all duration-200 cursor-pointer active:scale-90 ${stateCls} ${selectedRing}" title="${escapeHtml(b.title)}" aria-label="${escapeHtml(b.title)}">
+      <button type="button" data-act="showProfileBadgeDetail" data-arg="${escapeHtml(b.id)}" class="aspect-square rounded-2xl border flex flex-col items-center justify-center p-1 transition-all duration-200 cursor-pointer active:scale-90 ${stateCls} ${selectedRing}" title="${escapeHtml(b.title)}" aria-label="${escapeHtml(b.title)}">
         ${uiIcon(b.icon, 'w-5 h-5 shrink-0')}
       </button>
     `;
@@ -3269,11 +3360,12 @@ function setupThemeToggle() {
         });
       }
 
-      const repTab = document.getElementById('tab-reports');
-      if (repTab && !repTab.classList.contains('hidden')) {
+      if (isTabVisible('tab-reports')) {
         if (typeof renderReportsCharts === 'function') {
           renderReportsCharts();
         }
+      } else {
+        _dirtyTabs.reports = true;
       }
     }, 60);
   };
@@ -3669,17 +3761,20 @@ function setupProfileHandlers() {
         if (typeof window.renderUserWalletCard === 'function') {
           try { window.renderUserWalletCard(); } catch (_) {}
         }
-        if (typeof window.renderWalletTransactions === 'function') {
-          try { window.renderWalletTransactions(); } catch (_) {}
+        if (isTabVisible('tab-wallet')) {
+          _syncWalletTabIfDirty(true);
+        } else {
+          _dirtyTabs.wallet = true;
         }
-        if (typeof window.renderShopPlans === 'function' && window.lastUserData) {
-          try { window.renderShopPlans(window.lastUserData); } catch (_) {}
+        if (isTabVisible('tab-shop')) {
+          _syncShopTabIfDirty(true);
+        } else {
+          _dirtyTabs.shop = true;
         }
-        if (typeof window.renderUserLeaderboard === 'function') {
-          try { window.renderUserLeaderboard(cachedUserLeaderboardData, window.currentUserLbPeriod || 'weekly'); } catch (_) {}
-        }
-        if (typeof updateMonthlyReportView === 'function') {
-          try { updateMonthlyReportView(currentMonthlyIndex); } catch (_) {}
+        if (isTabVisible('tab-reports')) {
+          _syncReportsTabIfDirty(true);
+        } else {
+          _dirtyTabs.reports = true;
         }
         if (typeof window.renderEngagementFeatures === 'function' && window.lastUserData) {
           window.renderEngagementFeatures(window.lastUserData);
@@ -3689,17 +3784,13 @@ function setupProfileHandlers() {
         if (typeof window.applyAppLocale === 'function') {
           try { window.applyAppLocale(appliedLang); } catch (_) {}
         }
-        if (typeof cachedPeakHoursSub !== 'undefined' && cachedPeakHoursSub && typeof updateUserPeakHoursView === 'function') {
-          try { updateUserPeakHoursView(cachedPeakHoursSub); } catch (_) {}
-        }
-        if (typeof renderReportsCharts === 'function') {
-          try { renderReportsCharts(); } catch (_) {}
-        }
-        if (typeof updateMonthlyReportView === 'function') {
-          try { updateMonthlyReportView(currentMonthlyIndex); } catch (_) {}
-        }
-        if (typeof window.renderUserLeaderboard === 'function') {
-          try { window.renderUserLeaderboard(cachedUserLeaderboardData, window.currentUserLbPeriod || 'weekly'); } catch (_) {}
+        if (isTabVisible('tab-reports')) {
+          if (typeof cachedPeakHoursSub !== 'undefined' && cachedPeakHoursSub && typeof updateUserPeakHoursView === 'function') {
+            try { updateUserPeakHoursView(cachedPeakHoursSub); } catch (_) {}
+          }
+          _syncReportsTabIfDirty(true);
+        } else {
+          _dirtyTabs.reports = true;
         }
       } else {
         showToast(window.t ? window.t('lang_save_error', '❌ خطا در ذخیره تنظیمات زبان.') : '❌ خطا در ذخیره تنظیمات زبان.', 'error');
@@ -4331,11 +4422,16 @@ function renderWalletAndShopCurrency(data = window.lastUserData) {
   if (typeof window.renderUserWalletCard === 'function') {
     window.renderUserWalletCard(user);
   }
-  if (typeof window.renderShopPlans === 'function' && data) {
-    window.renderShopPlans(data);
-  }
-  if (typeof window.updateCustomPlanCalculation === 'function') {
-    window.updateCustomPlanCalculation();
+  if (isTabVisible('tab-shop')) {
+    _dirtyTabs.shop = false;
+    if (typeof window.renderShopPlans === 'function' && data) {
+      window.renderShopPlans(data);
+    }
+    if (typeof window.updateCustomPlanCalculation === 'function') {
+      window.updateCustomPlanCalculation();
+    }
+  } else {
+    _dirtyTabs.shop = true;
   }
 }
 
@@ -4952,8 +5048,13 @@ function hydrateUserInterface(data) {
 
   // --- PHASE 4: Wallet Transactions History (DB Data) ---
   safeStep('transactions', () => {
-    if (typeof renderWalletTransactions === 'function') {
-      renderWalletTransactions(data.transactions || []);
+    if (isTabVisible('tab-wallet')) {
+      _dirtyTabs.wallet = false;
+      if (typeof renderWalletTransactions === 'function') {
+        renderWalletTransactions(data.transactions || []);
+      }
+    } else {
+      _dirtyTabs.wallet = true;
     }
   });
 
@@ -5289,6 +5390,66 @@ function hydrateUserInterface(data) {
       }
     }
 
+    if (isTabVisible('tab-reports')) {
+      _dirtyTabs.reports = false;
+      renderReportsHubData(data);
+    } else {
+      _dirtyTabs.reports = true;
+    }
+  });
+
+  // --- PHASE 9: Gamification & Extras (Wheel & Birthday) ---
+  safeStep('perksAndGamification', () => {
+    // Wheel Status (lightweight dashboard badge even before wheel.js loads)
+    if (data.wheel_status) {
+      const ws = data.wheel_status;
+      if (typeof updateWheelUIState === 'function') {
+        updateWheelUIState(
+          ws.can_spin,
+          ws.has_active_sub,
+          ws.next_spin_seconds || 0,
+          ws.streak || 0,
+          ws.streak_multiplier || 1.0,
+          ws.spin_tickets || 0
+        );
+      } else {
+        updateDashboardWheelBadge(
+          ws.can_spin,
+          ws.next_spin_seconds || 0,
+          ws.spin_tickets || 0,
+          ws.has_active_sub
+        );
+      }
+    }
+
+    // Dashboard Birthday Countdown
+    if (data.user && typeof renderDashboardBirthdayCountdown === 'function') {
+      renderDashboardBirthdayCountdown(data.user);
+    }
+
+    // User Achievements & Perks Card
+    if (typeof renderUserAchievements === 'function') {
+      renderUserAchievements(data);
+    }
+
+    // User Leaderboard (Top 20 Consumers - defer Chart canvas render until Reports tab is visible)
+    if (data?.leaderboard) cachedUserLeaderboardData = data.leaderboard;
+    if (isTabVisible('tab-reports') && typeof renderUserLeaderboard === 'function') {
+      renderUserLeaderboard(data?.leaderboard, window.currentUserLbPeriod || 'weekly');
+    } else if (data?.leaderboard) {
+      _dirtyTabs.reports = true;
+    }
+
+    // Tutorial App Updates Badge
+    if (typeof checkTutorialAppUpdates === 'function') {
+      checkTutorialAppUpdates();
+    }
+  });
+}
+
+function renderReportsHubData(data) {
+  if (!data || typeof data !== 'object') return;
+  const sub = data.active_sub || window.currentSub;
     // Reports Hub
     if (data.today_jalali) {
       const repDailyDateEl = $('repDailyDate');
@@ -5349,53 +5510,6 @@ function hydrateUserInterface(data) {
       if (repWeeklyBusiest) {
         repWeeklyBusiest.innerHTML = `${escapeHtml(sub.busiest_day_name || '—')} <span class="font-sans t-accent font-bold num-bidi">(${escapeHtml(fmtTraffic(sub.busiest_day_amount || '0 GB', { html: false }))})</span>`;
       }
-
-      if (typeof renderBarChart === 'function') {
-        try {
-          renderBarChart(
-            'repWeeklyChartCanvas',
-            sub.week_daily_totals_gb || [0, 0, 0, 0, 0, 0, 0],
-            sub.week_day_labels || (_appIsEn() ? ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'] : ['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج']),
-            false
-          );
-        } catch (e) {
-          console.warn('Could not render weekly chart:', e);
-        }
-      }
-
-      if (typeof updateMonthlyReportView === 'function') {
-        updateMonthlyReportView(currentMonthlyIndex);
-      } else {
-        const repMonthlyTitle = $('repMonthlyTitle');
-        if (repMonthlyTitle) {
-          const iconHtml = typeof uiIcon === 'function' ? uiIcon('reports', 'w-4 h-4') : '';
-          const locMonth = escapeHtml(toLocalizedMonthName(sub.current_month_name || ''));
-          repMonthlyTitle.innerHTML = _appIsEn()
-            ? `${iconHtml}<span>${locMonth} Monthly Report</span>`
-            : `${iconHtml}<span>گزارش جامع ماه ${locMonth}</span>`;
-        }
-        const repMonthlyTotal = $('repMonthlyTotal');
-        if (repMonthlyTotal) repMonthlyTotal.innerHTML = fmtTraffic(sub.month_used_gb ?? '0.00', { html: true });
-        if (typeof renderBarChart === 'function') {
-          try {
-            renderBarChart(
-              'repMonthlyChartCanvas',
-              sub.month_weeks_totals_gb || [0, 0, 0, 0],
-              _appIsEn() ? ['Week 1', 'Week 2', 'Week 3', 'Week 4'] : ['هفته 1', 'هفته 2', 'هفته 3', 'هفته 4'],
-              true
-            );
-          } catch (e) {
-            console.warn('Could not render monthly chart:', e);
-          }
-        }
-      }
-
-      // Advanced Analytics
-      try {
-        renderActiveSubAnalytics(sub);
-      } catch (e) {
-        console.warn('Could not render active sub analytics:', e);
-      }
     } else {
       const noSubHtml = `<div class="col-span-2 text-center py-2.5 t-muted text-[11px]" dir="${_appIsEn() ? 'ltr' : 'rtl'}">${_appTr('اشتراک فعالی برای نمایش تفکیک مصرف وجود ندارد.', 'No active subscription for usage breakdown.')}</div>`;
       ['repDailyNodesContainer', 'repNightlyNodesContainer', 'repWeeklyNodesContainer', 'repMonthlyNodesContainer'].forEach(cId => {
@@ -5406,43 +5520,8 @@ function hydrateUserInterface(data) {
         resetActiveSubAnalytics();
       }
     }
-  });
-
-  // --- PHASE 9: Gamification & Extras (Wheel & Birthday) ---
-  safeStep('perksAndGamification', () => {
-    // Wheel Status
-    if (data.wheel_status && typeof updateWheelUIState === 'function') {
-      updateWheelUIState(
-        data.wheel_status.can_spin,
-        data.wheel_status.has_active_sub,
-        data.wheel_status.next_spin_seconds || 0,
-        data.wheel_status.streak || 0,
-        data.wheel_status.streak_multiplier || 1.0,
-        data.wheel_status.spin_tickets || 0
-      );
-    }
-
-    // Dashboard Birthday Countdown
-    if (data.user && typeof renderDashboardBirthdayCountdown === 'function') {
-      renderDashboardBirthdayCountdown(data.user);
-    }
-
-    // User Achievements & Perks Card
-    if (typeof renderUserAchievements === 'function') {
-      renderUserAchievements(data);
-    }
-
-    // User Leaderboard (Top 20 Consumers)
-    if (typeof renderUserLeaderboard === 'function') {
-      renderUserLeaderboard(data?.leaderboard, window.currentUserLbPeriod || 'weekly');
-    }
-
-    // Tutorial App Updates Badge
-    if (typeof checkTutorialAppUpdates === 'function') {
-      checkTutorialAppUpdates();
-    }
-  });
 }
+window.renderReportsHubData = renderReportsHubData;
 
 function renderUserAchievements(data) {
   const ach = data?.achievements || {};
@@ -5634,6 +5713,10 @@ window.switchUserLbWeek = switchUserLbWeek;
 
 async function renderUserLeaderboard(leaderboardData, period = currentUserLbPeriod) {
   if (leaderboardData) cachedUserLeaderboardData = leaderboardData;
+  if (!isTabVisible('tab-reports')) {
+    _dirtyTabs.reports = true;
+    return;
+  }
 
   const avail = cachedUserLeaderboardData?.available_months || [];
   let periodData = null;
@@ -6069,14 +6152,18 @@ function applySyncedUserData(data) {
 
   _updatePendingTopupPoller(_hasPendingTopupTransactions(data));
 
-  if (data.active_sub && typeof renderActiveSubAnalytics === 'function') {
-    try {
-      renderActiveSubAnalytics(data.active_sub);
-    } catch (analyticsErr) {
-      console.warn('[applySyncedUserData] Error rendering analytics:', analyticsErr);
+  if (isTabVisible('tab-reports')) {
+    if (data.active_sub && typeof renderActiveSubAnalytics === 'function') {
+      try {
+        renderActiveSubAnalytics(data.active_sub);
+      } catch (analyticsErr) {
+        console.warn('[applySyncedUserData] Error rendering analytics:', analyticsErr);
+      }
+    } else if (typeof resetActiveSubAnalytics === 'function') {
+      resetActiveSubAnalytics();
     }
-  } else if (typeof resetActiveSubAnalytics === 'function') {
-    resetActiveSubAnalytics();
+  } else {
+    _dirtyTabs.reports = true;
   }
 
   if (typeof window.renderEngagementFeatures === 'function') {
@@ -6281,36 +6368,29 @@ function initApp() {
   safeRun('setupLiveSyncListeners', setupLiveSyncListeners);
   safeRun('setupAccountSwitcher', setupAccountSwitcher);
   safeRun('setupProfileHandlers', setupProfileHandlers);
-  safeRun('setupCouponInput', setupCouponInput);
   safeRun('setupWalletListeners', setupWalletListeners);
-  safeRun('setupLuckyWheel', () => { if (typeof setupLuckyWheel === 'function') setupLuckyWheel(); });
 
-  const _lazyOpenSpeedTest = async function () {
-    if (typeof window.ensureFeatureScript === 'function') {
-      await window.ensureFeatureScript('speedtest');
-      if (typeof window.openSpeedTestModal === 'function' && window.openSpeedTestModal !== _lazyOpenSpeedTest) {
-        return window.openSpeedTestModal();
-      }
-    }
-  };
-  if (typeof window.openSpeedTestModal !== 'function') {
-    window.openSpeedTestModal = _lazyOpenSpeedTest;
-  }
-
-  const _lazyOpenStoryCard = async function () {
-    if (typeof window.ensureFeatureScript === 'function') {
-      await window.ensureFeatureScript('story');
+  if (typeof window.registerFeatureOnLoad === 'function') {
+    window.registerFeatureOnLoad('shop', () => {
+      _initShopModuleOnce();
+      if (isTabVisible('tab-shop')) _syncShopTabIfDirty(true);
+    });
+    window.registerFeatureOnLoad('wheel', () => {
+      if (typeof window.setupLuckyWheel === 'function') window.setupLuckyWheel();
+    });
+    window.registerFeatureOnLoad('story', () => {
       if (typeof window.setupStoryCard === 'function' && !window._storyCardBound) {
         window._storyCardBound = true;
         window.setupStoryCard();
       }
-      if (typeof window.openStoryCard === 'function' && window.openStoryCard !== _lazyOpenStoryCard) {
-        return window.openStoryCard();
-      }
-    }
-  };
-  if (typeof window.openStoryCard !== 'function') {
-    window.openStoryCard = _lazyOpenStoryCard;
+    });
+  }
+  if (typeof window.bindLazyGlobal === 'function') {
+    window.bindLazyGlobal('wheel', 'openLuckyWheel');
+    window.bindLazyGlobal('shop', 'switchShopCategory');
+    window.bindLazyGlobal('shop', 'purchaseCustomPlan');
+    window.bindLazyGlobal('speedtest', 'openSpeedTestModal');
+    window.bindLazyGlobal('story', 'openStoryCard');
   }
 
   // DRY accordions
@@ -6596,7 +6676,7 @@ function renderGiftServiceSelectModalList() {
     `;
 
     return `
-      <div onclick="window.selectGiftService(${p.id})" dir="${isEn ? 'ltr' : 'rtl'}" class="cursor-pointer card-inset p-3 rounded-2xl border ${isSelected ? 'border-pink-500 bg-pink-500/10' : 'border-card-border hover:border-pink-500/50'} flex items-center justify-between gap-2.5 transition">
+      <div data-act="selectGiftService" data-args="[${Number(p.id)}]" dir="${isEn ? 'ltr' : 'rtl'}" class="cursor-pointer card-inset p-3 rounded-2xl border ${isSelected ? 'border-pink-500 bg-pink-500/10' : 'border-card-border hover:border-pink-500/50'} flex items-center justify-between gap-2.5 transition">
         ${isEn ? `${infoHtml}${priceHtml}` : `${priceHtml}${infoHtml}`}
       </div>
     `;

@@ -229,13 +229,13 @@
         paginationEl.classList.remove('hidden');
         paginationEl.setAttribute('dir', 'ltr');
         paginationEl.innerHTML = `
-          <button type="button" aria-label="قبلی" title="قبلی" onclick="window.panelCtrl.setHostsPage(${hostsPage - 1})" class="w-8 h-8 rounded-xl card-inset border border-card-border t-main flex items-center justify-center transition active:scale-95 ${prevDisabled}" ${hostsPage <= 1 ? 'disabled' : ''}>
+          <button type="button" aria-label="قبلی" title="قبلی" data-act="panelCtrl.setHostsPage" data-args="[${hostsPage - 1}]" class="w-8 h-8 rounded-xl card-inset border border-card-border t-main flex items-center justify-center transition active:scale-95 ${prevDisabled}" ${hostsPage <= 1 ? 'disabled' : ''}>
             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
           </button>
           <div class="text-[11px] t-muted font-medium text-center" dir="rtl">
             صفحه <span class="font-bold t-main num-bidi">${hostsPage}</span> از <span class="num-bidi">${totalPages}</span>
           </div>
-          <button type="button" aria-label="بعدی" title="بعدی" onclick="window.panelCtrl.setHostsPage(${hostsPage + 1})" class="w-8 h-8 rounded-xl card-inset border border-card-border t-main flex items-center justify-center transition active:scale-95 ${nextDisabled}" ${hostsPage >= totalPages ? 'disabled' : ''}>
+          <button type="button" aria-label="بعدی" title="بعدی" data-act="panelCtrl.setHostsPage" data-args="[${hostsPage + 1}]" class="w-8 h-8 rounded-xl card-inset border border-card-border t-main flex items-center justify-center transition active:scale-95 ${nextDisabled}" ${hostsPage >= totalPages ? 'disabled' : ''}>
             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
           </button>
         `;
@@ -1250,7 +1250,7 @@
           </div>
           <div class="min-w-0 text-left flex-1" dir="ltr">
             <div class="flex items-center gap-1.5 min-w-0">
-              ${iconHref ? `<img src="${escapeHtml(iconHref)}" alt="" class="w-4 h-4 rounded shrink-0 object-contain" onerror="this.style.display='none'" />` : ''}
+              ${iconHref ? `<img src="${escapeHtml(iconHref)}" alt="" class="w-4 h-4 rounded shrink-0 object-contain" data-img-fallback="hide" />` : ''}
               <b class="text-xs t-main block truncate font-en">${escapeHtml(p.name || '')}</b>
             </div>
             <span class="text-[10.5px] t-muted block mt-0.5 truncate" dir="rtl"><span class="num-bidi font-bold">${linkedCount}</span> سرور متصل</span>
