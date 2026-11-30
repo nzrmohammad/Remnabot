@@ -91,10 +91,11 @@
       setTimeout(() => builder.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
     }
     if (typeof showToast === 'function') {
+      const recGbText = typeof fmtTraffic === 'function' ? fmtTraffic(recGb) : `${recGb}`;
       showToast(
         _isEn()
-          ? `Suggested custom plan (${recGb} GB / ${recDays} days) applied.`
-          : `پیشنهاد هوشمند (${recGb} GB / ${recDays} روز) روی بسته دلخواه تنظیم شد.`,
+          ? `Suggested custom plan (${recGbText} / ${recDays} days) applied.`
+          : `پیشنهاد هوشمند (${recGbText} / ${recDays} روز) روی بسته دلخواه تنظیم شد.`,
         'success'
       );
     }
@@ -418,7 +419,10 @@
   }
   window.celebrateReadyQuestsIfAny = celebrateReadyQuestsIfAny;
 
-  window.openWeeklyQuestsModal = function () {
+  window.openWeeklyQuestsModal = async function () {
+    if (typeof window.ensureHtmlPartial === 'function') {
+      await window.ensureHtmlPartial('app', 'commerce_modals');
+    }
     renderWeeklyQuests(window.lastUserData);
     celebrateReadyQuestsIfAny(window.lastUserData);
     if (typeof openModal === 'function') openModal('weeklyQuestsModal');
@@ -692,8 +696,11 @@
     }
   };
 
-  window.openWalletTransferModal = function () {
+  window.openWalletTransferModal = async function () {
     _haptic('selection');
+    if (typeof window.ensureHtmlPartial === 'function') {
+      await window.ensureHtmlPartial('app', 'wallet_modals');
+    }
     const recEl = document.getElementById('transferRecipientInput');
     const amtEl = document.getElementById('transferAmountInput');
     const noteEl = document.getElementById('transferNoteInput');

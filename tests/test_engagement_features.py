@@ -383,8 +383,14 @@ async def test_web_engagement_endpoints_integration(session_factory):
 def test_ui_engagement_and_admin_panel_polish_markup():
     from pathlib import Path
 
-    app_html = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
-    admin_html = Path("bot/web/templates/admin.html").read_text(encoding="utf-8")
+    app_html = "\n".join([
+        Path("bot/web/templates/app.html").read_text(encoding="utf-8"),
+        *(p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/app").glob("*.html"))),
+    ])
+    admin_html = "\n".join([
+        Path("bot/web/templates/admin.html").read_text(encoding="utf-8"),
+        *(p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/admin").glob("*.html"))),
+    ])
     admin_panel_js = Path("bot/web/static/js/admin_panel.js").read_text(encoding="utf-8")
     engagement_js = Path("bot/web/static/js/engagement.js").read_text(encoding="utf-8")
 

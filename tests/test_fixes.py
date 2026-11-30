@@ -2460,11 +2460,32 @@ def test_parse_subscription_text_enhanced():
     assert cfgs_b64[0]["name"] == "SS-Node"
 
 
+def _read_app_composite_html() -> str:
+    from pathlib import Path
+    return "\n".join(
+        [Path("bot/web/templates/app.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/app").glob("*.html"))]
+    )
+
+
+def _read_admin_composite_html() -> str:
+    from pathlib import Path
+    return "\n".join(
+        [Path("bot/web/templates/admin.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/admin").glob("*.html"))]
+    )
+
+
+def _read_js_group(*names: str) -> str:
+    from pathlib import Path
+    return "\n".join(Path(f"bot/web/static/js/{n}.js").read_text(encoding="utf-8") for n in names)
+
+
 def test_ui_improvements_verification():
     from pathlib import Path
-    html_text = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
+    html_text = _read_app_composite_html()
     css_text = Path("bot/web/static/css/app.css").read_text(encoding="utf-8") + Path("bot/web/static/css/components.css").read_text(encoding="utf-8")
-    js_text = Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
+    js_text = _read_js_group("app", "profile_modals")
 
     # 1. Birthday picker is 4-column compact grid with smooth scrollable panes
     assert 'grid grid-cols-4 gap-1.5" id="bdayDaysGrid"' in html_text
@@ -2484,7 +2505,7 @@ def test_ui_improvements_verification():
 
     # 4. Configs modal has copyAllConfigsBtn
     assert "copyAllConfigsBtn" in html_text
-    assert "copyAllConfigsBtn?.addEventListener" in js_text
+    assert "$('copyAllConfigsBtn')?.addEventListener" in js_text or "copyAllConfigsBtn?.addEventListener" in js_text
 
     # 5. VIP badge in light theme retains regal rose/fuchsia gradient
     assert "html.theme-light .shop-plan-card .shop-plan-badge.badge-vip" in css_text
@@ -2494,12 +2515,12 @@ def test_ui_improvements_verification():
 
 def test_latest_ui_refinements():
     from pathlib import Path
-    html_text = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
-    admin_html = Path("bot/web/templates/admin.html").read_text(encoding="utf-8")
+    html_text = _read_app_composite_html()
+    admin_html = _read_admin_composite_html()
     css_text = Path("bot/web/static/css/app.css").read_text(encoding="utf-8")
     wheel_text = Path("bot/web/static/js/wheel.js").read_text(encoding="utf-8")
-    app_js = Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
-    admin_js = Path("bot/web/static/js/admin.js").read_text(encoding="utf-8")
+    app_js = _read_js_group("app", "profile_modals")
+    admin_js = _read_js_group("admin", "admin_finance", "admin_plans", "admin_settings", "admin_charts")
     api_js = Path("bot/web/static/js/api.js").read_text(encoding="utf-8")
     admin_api = Path("bot/web/admin_settings_api.py").read_text(encoding="utf-8")
 
@@ -2531,11 +2552,14 @@ def test_latest_ui_refinements():
 
 def test_backup_permissions_and_invite_and_chart_empty_states():
     from pathlib import Path
-    html_text = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
+    html_text = _read_app_composite_html()
     css_text = Path("bot/web/static/css/app.css").read_text(encoding="utf-8")
-    js_text = Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
+    js_text = _read_js_group("app", "reports_hub")
     charts_js = Path("bot/web/static/js/charts.js").read_text(encoding="utf-8")
-    backup_py = Path("bot/services/backup.py").read_text(encoding="utf-8")
+    backup_py = "\n".join(
+        Path(p).read_text(encoding="utf-8")
+        for p in ("bot/services/backup.py", "bot/services/backup_export.py", "bot/services/backup_restore.py")
+    )
     profile_py = Path("bot/web/user_profile.py").read_text(encoding="utf-8")
     dockerfile = Path("Dockerfile").read_text(encoding="utf-8")
 
@@ -2570,10 +2594,10 @@ def test_backup_permissions_and_invite_and_chart_empty_states():
 def test_admin_plans_filter_and_birthday_ux_enhancements():
     from pathlib import Path
     import jdatetime
-    html_text = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
-    admin_html = Path("bot/web/templates/admin.html").read_text(encoding="utf-8")
-    app_js = Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
-    admin_js = Path("bot/web/static/js/admin.js").read_text(encoding="utf-8")
+    html_text = _read_app_composite_html()
+    admin_html = _read_admin_composite_html()
+    app_js = _read_js_group("app", "profile_modals")
+    admin_js = _read_js_group("admin", "admin_plans")
     profile_py = Path("bot/web/user_profile.py").read_text(encoding="utf-8")
 
     # 1. Admin Net Profit Card layout (no text squishing)
@@ -2681,10 +2705,10 @@ def test_maintenance_invite_overlays_and_traffic_split_fix():
 @pytest.mark.anyio
 async def test_new_7_features_and_fixes():
     from pathlib import Path
-    html_text = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
-    admin_html = Path("bot/web/templates/admin.html").read_text(encoding="utf-8")
-    app_js = Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
-    admin_js = Path("bot/web/static/js/admin.js").read_text(encoding="utf-8")
+    html_text = _read_app_composite_html()
+    admin_html = _read_admin_composite_html()
+    app_js = _read_js_group("app", "profile_modals")
+    admin_js = _read_js_group("admin", "admin_charts", "admin_plans", "admin_settings")
     charts_js = Path("bot/web/static/js/charts.js").read_text(encoding="utf-8")
     user_sub_py = Path("bot/web/user_subscription.py").read_text(encoding="utf-8")
     overview_py = Path("bot/web/admin_overview_charts.py").read_text(encoding="utf-8")

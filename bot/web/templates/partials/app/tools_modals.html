@@ -1,0 +1,286 @@
+    <!-- 6. MODAL: STORY CARD (کارت وضعیت شیشه‌ای استوری)         -->
+    <!-- ======================================================== -->
+    <div id="storyCardModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-3 hidden animate-fadeIn overflow-y-auto">
+      <div class="modal-card relative w-full max-w-[330px] flex flex-col items-center space-y-3 my-auto">
+        <button id="closeStoryCardBtn" class="modal-close-btn absolute -top-3.5 end-0 z-20" title="بستن" aria-label="بستن کارت استوری"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+
+        <!-- Redesigned Premium Glassmorphic Card Container -->
+        <div id="exportableStoryCard" class="surface-dark on-dark w-full rounded-[28px] p-4 border border-indigo-500/30 shadow-[0_20px_50px_rgba(0,0,0,0.7)] relative overflow-hidden text-center flex flex-col justify-between transition-all duration-300 bg-gradient-to-b from-[#131b2e] via-[#0d1322] to-[#0a0f1d] backdrop-blur-md">
+          <!-- Background decorative glows -->
+          <div id="storyGlow1" class="absolute -top-10 -right-10 w-36 h-36 bg-cyan-500/20 rounded-full blur-2xl pointer-events-none"></div>
+          <div id="storyGlow2" class="absolute -bottom-10 -left-10 w-36 h-36 bg-purple-500/25 rounded-full blur-2xl pointer-events-none"></div>
+          <div class="absolute inset-0 bg-[radial-gradient(#38bdf8_1px,transparent_1px)] [background-size:16px_16px] opacity-[0.04] pointer-events-none"></div>
+
+          <!-- Top Brand Header -->
+          <div class="flex items-center justify-between border-b border-slate-700/60 pb-2.5 z-10 relative">
+            <div class="flex items-center gap-1.5">
+              <span id="storyBrandIcon" class="shrink-0 flex items-center justify-center"><img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-4 h-4" width="16" height="16" alt="" /></span>
+              <span id="storyBrandTitle" class="font-black text-xs text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-sky-300 to-indigo-400">RemnaStore Pro</span>
+            </div>
+            <span id="storyBrandBadge" class="text-[11px] font-sans font-extrabold text-amber-300 bg-amber-500/15 border border-amber-500/40 px-2 py-0.5 rounded-full shadow-sm flex items-center gap-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span> VIP PASS
+            </span>
+          </div>
+
+          <!-- User Info & Metrics -->
+          <div class="py-3 z-10 space-y-2.5 relative">
+            <div id="storyAvatarBorder" class="w-16 h-16 rounded-full p-[2px] bg-gradient-to-tr from-cyan-400 via-indigo-500 to-purple-500 mx-auto shadow-lg shadow-indigo-500/25 flex items-center justify-center transition-all duration-300 overflow-hidden">
+              <img id="storyCardAvatarImg" class="w-full h-full rounded-full object-cover hidden" alt="Avatar" crossorigin="anonymous" loading="lazy" width="64" height="64">
+              <div id="storyCardAvatarInitial" class="w-full h-full rounded-full bg-slate-900 flex items-center justify-center text-xl font-black text-white">U</div>
+            </div>
+            <div>
+              <div class="flex items-center justify-center gap-1">
+                <h4 id="storyCardName" class="text-sm font-black t-main">کاربر</h4>
+                <svg class="w-3.5 h-3.5 t-accent shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+              </div>
+              <span id="storyCardUsername" dir="ltr" class="text-[11px] text-sky-400 font-sans inline-block mt-0.5 font-medium">@user</span>
+              <span id="storyChampionBadge" class="hidden mt-1.5 inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-black bg-amber-500/20 text-amber-300 border border-amber-400/40"></span>
+            </div>
+
+            <!-- Modern Metric Card -->
+            <div id="storyMetricsStandard" class="bg-slate-900/80 border border-slate-700/70 rounded-2xl p-3 my-1 shadow-inner relative overflow-hidden">
+              <span class="text-[11px] text-slate-400 font-medium block" data-i18n="story_metric_remain">ترافیک باقی‌مانده اشتراک:</span>
+              <div id="storyCardTraffic" class="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-cyan-300 font-sans mt-0.5 tracking-tight num-bidi" dir="ltr">
+                -- GB
+              </div>
+              <div class="flex items-center justify-center gap-2.5 text-[11px] text-slate-300 mt-1.5 pt-1.5 border-t border-slate-800/80">
+                <span id="storyCardDays" class="font-semibold text-slate-200">-- روز اعتبار</span>
+                <span class="text-slate-500">•</span>
+                <span class="t-success font-semibold flex items-center gap-1">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> <span data-i18n="story_uptime">پایداری 100%</span>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Viral Referral QR Card -->
+          <div id="storyCardQrBox" class="bg-slate-900/85 border border-slate-700/70 rounded-2xl p-2.5 z-10 flex items-center gap-2.5 text-right relative">
+            <!-- Dynamic Mini QR for Referral Link -->
+            <img id="storyCardQr" src="" class="w-12 h-12 rounded-xl bg-white p-1 shrink-0 shadow-sm" alt="QR" crossorigin="anonymous" loading="lazy" width="48" height="48">
+            <div class="text-[11px] space-y-0.5 leading-snug">
+              <span class="font-extrabold text-white block" data-i18n="story_promo_title">اتصال امن و اینترنت آزاد</span>
+              <span id="storyCardRewardText" class="t-success block text-[11px] font-bold">
+                <img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle ml-1" width="16" height="16" alt="" />با این کارت <span id="storyCardRewardGb" class="font-sans">5</span> گیگابایت هدیه بگیرید
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Theme Swatches Picker (Loyalty Tier Unlocked Themes) -->
+        <div class="w-full space-y-1.5 text-right">
+          <span id="storyThemePickerLabel" class="text-[11px] t-muted font-bold block">🎨 تم کارت استوری و اشتراک:</span>
+          <div id="storyThemePickerBar" class="grid grid-cols-5 gap-1.5"></div>
+        </div>
+
+        <!-- Gamification Banner (پاداش دعوت در ازای استوری) -->
+        <div id="storyGamificationBanner" class="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-2.5 w-full text-right text-[11px] t-main leading-relaxed shadow-sm">
+          <span class="font-black block text-amber-700 dark:text-amber-300 mb-0.5"><img src="/static/img/icons/award.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle ml-1" width="16" height="16" alt="" />پاداش استوری و اشتراک‌گذاری:</span>
+          با انتشار این تصویر در استوری تلگرام، دوستانتان عضو شده و پس از اولین خریدشان، <b id="storyRewardBannerGb" class="text-amber-700 dark:text-amber-300 font-sans">5</b> گیگابایت پاداش معرف برای شما واریز می‌شود!
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex gap-2 w-full">
+          <button id="downloadStoryBtn" class="flex-1 bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs py-2.5 rounded-xl transition shadow active:scale-95 flex items-center justify-center gap-1.5">
+            <img src="/static/img/icons/download.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+            <span data-i18n="save_poster_btn">ذخیره پوستر</span>
+          </button>
+          <button id="shareTelegramStoryBtn" class="flex-1 bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs py-2.5 rounded-xl transition shadow active:scale-95 flex items-center justify-center gap-1.5">
+            <img src="/static/img/icons/rocket.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+            <span data-i18n="send_tg_btn">ارسال به تلگرام</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- 9. MODAL: SPEED & PING TEST (تست سرعت اینترنت)          -->
+    <!-- ======================================================== -->
+    <div id="speedTestModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeSpeedTestModal" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4 hidden animate-fadeIn overflow-y-auto">
+      <div class="modal-card border border-emerald-500/40 rounded-3xl p-4 sm:p-5 w-full max-w-[420px] sm:max-w-[450px] shadow-2xl relative my-auto text-xs h-[86vh] max-h-[92vh] flex flex-col justify-between space-y-3">
+        <!-- Close Button -->
+        <button id="closeSpeedTestModalBtn" type="button" data-act="closeSpeedTestModal" class="modal-close-btn absolute top-3.5 end-3.5" title="بستن" aria-label="بستن تست سرعت"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+
+        <!-- Modal Header -->
+        <div class="flex items-center gap-2.5 pb-1.5 border-b border-card-border pe-10 flex-shrink-0">
+          <div class="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center flex-shrink-0">
+            <img src="/static/img/icons/lightning.svg?v=fl2" class="ui-icon-img w-5 h-5" width="20" height="20" alt="" />
+          </div>
+          <div class="flex-1">
+            <h3 class="font-bold t-main text-sm" data-i18n="speedtest_title">تست سرعت اینترنت</h3>
+            <p class="text-[11px] t-muted mt-0.5" data-i18n="speedtest_sub">سنجش دقیق پهنای‌باند دانلود، آپلود و پینگ واقعی شبکه</p>
+          </div>
+        </div>
+
+        <!-- Connected IP Box -->
+        <div id="speedNetworkInfoBox" class="speed-network-box card-inset py-2 px-3 rounded-2xl border border-card-border flex items-center justify-between text-[11px] transition">
+          <div class="flex items-center gap-2">
+            <img src="/static/img/icons/globe.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+            <span class="text-[11px] t-muted font-medium" data-i18n="your_ip_label">آدرس آی‌پی شما:</span>
+          </div>
+          <span id="speedUserIp" class="font-sans text-cyan-300 font-bold text-xs select-all" dir="ltr">--.--.--.--</span>
+        </div>
+
+        <!-- Speedometer Gauge Area -->
+        <div class="flex flex-col items-center justify-center py-0.5 relative">
+          <svg class="w-52 h-40 overflow-visible" viewBox="0 0 200 160">
+            <defs>
+              <linearGradient id="speedArcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#10b981" />
+                <stop offset="40%" stop-color="#06b6d4" />
+                <stop offset="75%" stop-color="#3b82f6" />
+                <stop offset="100%" stop-color="#a855f7" />
+              </linearGradient>
+              <linearGradient id="speedNeedleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#64748b" />
+                <stop offset="100%" stop-color="#38bdf8" />
+              </linearGradient>
+              <filter id="gaugeGlow" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="3" result="blur" />
+                <feComposite in="SourceGraphic" in2="blur" operator="over" />
+              </filter>
+            </defs>
+
+            <!-- Background Track Arc (240 deg, r=75, cx=100, cy=100, rotated 150 deg) -->
+            <circle class="speed-gauge-track" cx="100" cy="100" r="75" fill="none" stroke="var(--gauge-track, rgba(148, 163, 184, 0.35))" stroke-width="12" stroke-linecap="round" stroke-dasharray="314.16 471.24" transform="rotate(150 100 100)" />
+
+            <!-- Progress Colored Arc -->
+            <circle id="speedGaugeProgressArc" class="speed-gauge-arc" cx="100" cy="100" r="75" fill="none" stroke="url(#speedArcGrad)" stroke-width="12" stroke-linecap="round" stroke-dasharray="314.16 471.24" stroke-dashoffset="314.16" transform="rotate(150 100 100)" filter="url(#gaugeGlow)" />
+
+            <!-- Gauge Scale Labels -->
+            <text class="speed-scale-lbl" x="36" y="146" fill="#64748b" font-size="9" font-family="Vazirmatn" text-anchor="middle">0</text>
+            <text class="speed-scale-lbl" x="35" y="75" fill="#64748b" font-size="9" font-family="Vazirmatn" text-anchor="middle">10</text>
+            <text class="speed-scale-lbl" x="100" y="18" fill="#64748b" font-size="9" font-family="Vazirmatn" text-anchor="middle">50</text>
+            <text class="speed-scale-lbl" x="165" y="75" fill="#64748b" font-size="9" font-family="Vazirmatn" text-anchor="middle">80</text>
+            <text class="speed-scale-lbl" x="164" y="146" fill="#64748b" font-size="9" font-family="Vazirmatn" text-anchor="middle">100+</text>
+
+            <!-- Needle -->
+            <g id="speedGaugeNeedle" class="speed-gauge-needle" transform="rotate(-210, 100, 100)">
+              <polygon points="90,98 165,100 90,102" fill="url(#speedNeedleGrad)" />
+              <circle class="speed-needle-pivot" cx="100" cy="100" r="7" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5" />
+            </g>
+          </svg>
+
+          <!-- Digital Readout Display -->
+          <div class="flex flex-col items-center justify-center -mt-6">
+            <span id="speedPhaseLabel" class="text-[11px] t-accent font-bold mb-0.5" data-i18n="speed_ready">آماده شروع</span>
+            <div class="flex items-baseline gap-1.5" dir="ltr">
+              <span id="speedDisplayVal" class="text-4xl font-black text-white font-sans tracking-tight leading-none drop-shadow-md">0.0</span>
+              <span id="speedUnitVal" class="text-xs font-bold t-muted">Mbps</span>
+            </div>
+            <span id="speedDataUsedText" class="text-[11px] t-muted mt-1 font-medium inline-flex items-center justify-center gap-1">
+              <span data-i18n="data_used_label">مصرف داده:</span>
+              <span class="inline-flex flex-row-reverse items-baseline gap-1 font-bold t-muted" dir="ltr">
+                <span class="text-[11px] t-muted font-normal" data-i18n="mb_unit">مگابایت</span>
+                <span id="speedDataUsed" class="font-sans">0.0</span>
+              </span>
+            </span>
+          </div>
+        </div>
+
+        <!-- 4 Metric Chips: Download, Upload, Ping, Jitter -->
+        <div class="grid grid-cols-4 gap-1.5">
+          <div class="speed-chip-card card-inset p-2 rounded-2xl border border-card-border text-center flex flex-col items-center">
+            <span class="text-[11px] t-muted font-medium flex items-center gap-0.5"><img src="/static/img/icons/inbox.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span data-i18n="dl_label">دانلود</span></span>
+            <div class="flex items-baseline gap-0.5 mt-0.5" dir="ltr">
+              <span id="speedDownloadVal" class="text-xs font-bold t-success font-sans">--</span>
+              <span class="text-[11px] t-muted font-sans">Mbps</span>
+            </div>
+          </div>
+          <div class="speed-chip-card card-inset p-2 rounded-2xl border border-card-border text-center flex flex-col items-center">
+            <span class="text-[11px] t-muted font-medium flex items-center gap-0.5"><img src="/static/img/icons/rocket.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span data-i18n="ul_label">آپلود</span></span>
+            <div class="flex items-baseline gap-0.5 mt-0.5" dir="ltr">
+              <span id="speedUploadVal" class="text-xs font-bold t-accent font-sans">--</span>
+              <span class="text-[11px] t-muted font-sans">Mbps</span>
+            </div>
+          </div>
+          <div class="speed-chip-card card-inset p-2 rounded-2xl border border-card-border text-center flex flex-col items-center">
+            <span class="text-[11px] t-muted font-medium flex items-center gap-0.5"><img src="/static/img/icons/nodes.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span data-i18n="ping_label">پینگ</span></span>
+            <div class="flex items-baseline gap-0.5 mt-0.5" dir="ltr">
+              <span id="speedPingVal" class="text-xs font-bold text-teal-400 font-sans">--</span>
+              <span class="text-[11px] t-muted font-sans">ms</span>
+            </div>
+          </div>
+          <div class="speed-chip-card card-inset p-2 rounded-2xl border border-card-border text-center flex flex-col items-center">
+            <span class="text-[11px] t-muted font-medium flex items-center gap-0.5"><span>〰️</span> <span data-i18n="jitter_label">نوسان</span></span>
+            <div class="flex items-baseline gap-0.5 mt-0.5" dir="ltr">
+              <span id="speedJitterVal" class="text-xs font-bold text-indigo-400 font-sans">--</span>
+              <span class="text-[11px] t-muted font-sans">ms</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Status & Verdict Badge -->
+        <div id="speedStatusBadge" class="py-2 px-3 rounded-xl card-inset text-[11px] t-muted font-medium text-center transition min-h-[38px] hidden items-center justify-center"></div>
+
+        <!-- Action Button -->
+        <div class="pt-0.5 flex-shrink-0">
+          <button id="startSpeedTestBtn" type="button" data-act="toggleSpeedTest" class="w-full bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-black text-xs py-3 rounded-2xl transition active:scale-95 shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2">
+            <span><img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle" width="16" height="16" alt="" /></span>
+            <span id="startSpeedTestBtnText" class="flex items-center justify-center gap-1.5"><span data-i18n="speed_start_btn">شروع تست سرعت</span> <img src="/static/img/icons/rocket.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /></span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- 11. MODAL: SPEED TEST RESULTS SUMMARY (گزارش نهایی تست)    -->
+    <!-- ======================================================== -->
+    <div id="speedResultsModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeSpeedResultsModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop hidden animate-fadeIn">
+      <div class="modal-card border border-emerald-500/50 rounded-3xl p-5 w-full max-w-[360px] text-center shadow-2xl relative my-auto space-y-3.5">
+        <button type="button" data-act="closeSpeedResultsModal" class="modal-close-btn absolute top-3 end-3" title="بستن" aria-label="بستن نتیجه تست کیفیت شبکه"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        
+        <div class="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center shadow-lg border border-emerald-500/30 bg-emerald-500/10 mt-1">
+          <img src="/static/img/icons/rocket.svg?v=fl2" class="ui-icon-img w-8 h-8" width="32" height="32" alt="" />
+        </div>
+
+        <div>
+          <h3 class="text-sm font-extrabold t-main" data-i18n="speed_res_title">نتیجه نهایی تست کیفیت شبکه</h3>
+          <span id="speedResultRatingBadge" class="inline-block mt-1 text-[11px] font-bold t-success" data-i18n="speed_res_rating_ok">🟢 کیفیت عالی</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 text-center text-xs">
+          <div class="card-inset p-2.5 rounded-2xl">
+            <span class="text-[11px] t-muted block mb-0.5 flex items-center gap-1 justify-center"><img src="/static/img/icons/download.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /><span data-i18n="dl_label">دانلود</span></span>
+            <div class="flex items-baseline justify-center gap-1" dir="ltr">
+              <b id="finalDownloadVal" class="text-base font-black t-success font-sans">0.0</b>
+              <span class="text-[11px] t-muted">Mbps</span>
+            </div>
+          </div>
+          <div class="card-inset p-2.5 rounded-2xl">
+            <span class="text-[11px] t-muted block mb-0.5 flex items-center gap-1 justify-center"><img src="/static/img/icons/rocket.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /><span data-i18n="ul_label">آپلود</span></span>
+            <div class="flex items-baseline justify-center gap-1" dir="ltr">
+              <b id="finalUploadVal" class="text-base font-black t-accent font-sans">0.0</b>
+              <span class="text-[11px] t-muted">Mbps</span>
+            </div>
+          </div>
+          <div class="card-inset p-2.5 rounded-2xl">
+            <span class="text-[11px] t-muted block mb-0.5 flex items-center gap-1 justify-center"><img src="/static/img/icons/signal.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /><span data-i18n="ping_label">پینگ (Ping)</span></span>
+            <div class="flex items-baseline justify-center gap-1" dir="ltr">
+              <b id="finalPingVal" class="text-base font-black text-teal-400 font-sans">--</b>
+              <span class="text-[11px] t-muted">ms</span>
+            </div>
+          </div>
+          <div class="card-inset p-2.5 rounded-2xl">
+            <span class="text-[11px] t-muted block mb-0.5" data-i18n="speed_res_jitter">〰️ نوسان (Jitter)</span>
+            <div class="flex items-baseline justify-center gap-1" dir="ltr">
+              <b id="finalJitterVal" class="text-base font-black text-indigo-400 font-sans">--</b>
+              <span class="text-[11px] t-muted">ms</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-inset p-2 rounded-xl text-xs t-muted flex items-center justify-between px-3">
+          <span class="t-muted" data-i18n="speed_res_data">حجم مصرفی تست:</span>
+          <div class="flex items-baseline gap-1" dir="ltr">
+            <b id="finalDataUsedVal" class="font-sans t-main font-bold">0.0</b>
+            <span class="text-[11px] font-sans t-muted" data-i18n="mb_unit">مگابایت</span>
+          </div>
+        </div>
+
+        <div class="pt-1">
+          <button type="button" data-act="_retestSpeed" class="w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold text-xs py-2.5 rounded-2xl transition active:scale-[0.98] shadow-md shadow-emerald-500/20 flex items-center justify-center" data-i18n="retest_btn">
+            تست مجدد
+          </button>
+        </div>
+      </div>
+    </div>

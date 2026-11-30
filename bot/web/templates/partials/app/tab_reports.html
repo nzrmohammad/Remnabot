@@ -1,0 +1,484 @@
+      <div id="tab-reports" class="tab-pane space-y-4 hidden">
+        
+        <!-- ACTIVE DEVICES ACCORDION (کادری که باز می‌شود) -->
+        <div class="card shadow-md overflow-hidden transition-all duration-300">
+          <button id="toggleSessionsAccordionBtn" class="w-full p-4 flex justify-between items-center text-right hover:bg-slate-500/10 transition active:scale-[0.99]">
+            <div class="flex items-center gap-2">
+              <span id="sessionsChevron" class="text-xs t-muted transition-transform duration-300 transform">◀</span>
+              <span class="text-xs font-bold t-main flex items-center gap-1.5">
+                <img src="/static/img/icons/phone.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" alt="" aria-hidden="true" loading="eager" width="16" height="16">
+                <span data-i18n="active_sessions_title">نشست‌های فعال</span>
+              </span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="reportsSessionsBadge" class="text-[11px] font-bold t-success bg-transparent border-0 px-0 py-0 font-sans">0 دستگاه</span>
+            </div>
+          </button>
+
+          <!-- Collapsible Content (Hidden by default, opens on click) -->
+          <div id="sessionsAccordionBody" class="hidden px-4 pb-4 pt-1 space-y-3 text-xs border-t border-card-border">
+            <div class="flex justify-between items-center pt-2 gap-2">
+              <span class="text-[11px] t-muted min-w-0" data-i18n="active_devices_hint">دستگاه‌های فعال روی این اکانت (HWID):</span>
+              <button id="killAllBtn" type="button" data-act="openKillAllSessionsModal" class="inline-flex items-center gap-1 text-[11px] t-danger hover:text-rose-300 bg-transparent hover:bg-rose-950/30 border border-rose-800/60 px-2.5 py-1 rounded-lg font-medium transition active:scale-95 shrink-0 whitespace-nowrap">
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg>
+                <span data-i18n="kill_all_btn">قطع همه</span>
+              </button>
+            </div>
+
+            <!-- Dynamic Devices Container -->
+            <div id="activeDevicesContainer" class="space-y-2">
+              <div class="p-4 rounded-2xl card-inset border border-card-border text-center text-xs t-muted" data-i18n="loading_devices">
+                در حال بارگذاری دستگاه‌ها...
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Speed & Quality Test Entry Banner Card -->
+        <button id="openSpeedTestModalBtn" type="button" data-act="openSpeedTestModal" class="card w-full speedtest-entry-btn hover:bg-slate-500/5 dark:hover:bg-slate-800/25 p-3 rounded-2xl border border-card-border text-right flex items-center justify-between transition shadow-sm group active:scale-[0.98]">
+          <span class="text-xs font-bold t-main flex items-center gap-1.5 speedtest-title">
+            <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" alt="" aria-hidden="true" loading="eager" width="16" height="16">
+            <span data-i18n="speedtest_banner_title">تست سرعت اینترنت</span>
+          </span>
+          <span class="hidden speedtest-sub"></span>
+          <div class="flex items-center gap-1 t-muted group-hover:t-main font-medium text-xs card-inset px-2.5 py-1.5 rounded-xl border border-card-border transition">
+            <span data-i18n="start_btn">شروع</span>
+          </div>
+        </button>
+
+        <!-- Periodic Reports Sub-Tabs (5 items: uniform mobile icon-above-text & single-row desktop) -->
+        <div class="card p-1 rounded-2xl border border-card-border shadow-sm flex items-center text-[10px] sm:text-xs gap-1">
+          <button id="repSubDaily" class="flex-1 min-w-0 py-1.5 px-1 rounded-xl font-bold bg-blue-600 text-white shadow-sm transition text-center flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap text-[10px] sm:text-xs"><img src="/static/img/icons/sun.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span data-i18n="rep_daily">روزانه</span></button>
+          <button id="repSubNightly" class="flex-1 min-w-0 py-1.5 px-1 rounded-xl font-medium t-muted hover:t-main transition text-center flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap text-[10px] sm:text-xs"><img src="/static/img/icons/moon.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span data-i18n="rep_nightly">شبانه</span></button>
+          <button id="repSubWeekly" class="flex-1 min-w-0 py-1.5 px-1 rounded-xl font-medium t-muted hover:t-main transition text-center flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap text-[10px] sm:text-xs"><img src="/static/img/icons/reports.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span data-i18n="rep_weekly">هفتگی</span></button>
+          <button id="repSubMonthly" class="flex-1 min-w-0 py-1.5 px-1 rounded-xl font-medium t-muted hover:t-main transition text-center flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap text-[10px] sm:text-xs"><img src="/static/img/icons/calendar.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span data-i18n="rep_monthly">ماهانه</span></button>
+          <button id="repSubAnalytics" class="flex-1 min-w-0 py-1.5 px-1 rounded-xl font-medium t-muted hover:t-main transition text-center flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap text-[10px] sm:text-xs"><img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span data-i18n="rep_analytics">تحلیل</span></button>
+        </div>
+
+        <!-- 0. Daily Report Card -->
+        <div id="viewRepDaily" class="card p-4 space-y-3 shadow-md">
+          <div class="flex justify-between items-center border-b border-card-border pb-2">
+            <span class="text-xs font-bold t-main flex items-center gap-1.5">
+              <img src="/static/img/icons/sun.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /> <span data-i18n="rep_daily_title">گزارش روزانه</span>
+            </span>
+            <span id="repDailyDate" class="text-[11px] font-sans num-bidi t-muted">--/--/-- - 23:59</span>
+          </div>
+
+          <div class="space-y-1.5 text-xs t-muted">
+            <div class="flex justify-between"><span class="flex items-center gap-1"><img src="/static/img/icons/package.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span data-i18n="rep_total_traffic">حجم کل بسته:</span></span><b id="repDailyTotal" class="font-sans t-main num-bidi" dir="ltr">-- GB</b></div>
+            <div class="flex justify-between"><span class="flex items-center gap-1"><img src="/static/img/icons/flame.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span data-i18n="rep_used_traffic">حجم مصرف‌شده:</span></span><b id="repDailyUsed" class="font-sans t-warn num-bidi" dir="ltr">-- GB</b></div>
+            <div class="flex justify-between"><span class="flex items-center gap-1"><img src="/static/img/icons/inbox.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span data-i18n="rep_remain_traffic">حجم باقیمانده:</span></span><b id="repDailyRemain" class="font-sans t-success num-bidi" dir="ltr">-- GB</b></div>
+            <div class="flex justify-between"><span class="flex items-center gap-1"><img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span data-i18n="rep_today_total">مجموع مصرف امروز:</span></span><b id="repDailyToday" class="font-sans t-accent text-sm num-bidi" dir="ltr">0.00 GB</b></div>
+            <div class="flex justify-between"><span class="flex items-center gap-1"><img src="/static/img/icons/clock.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span data-i18n="rep_expiry_label">انقضا:</span></span><span id="repDailyExpire" class="font-semibold t-main">--</span></div>
+          </div>
+
+          <!-- Daily Hourly Bar Chart (نمودار مصرف ساعتی امروز) -->
+          <div class="pt-2 border-t border-card-border">
+            <span class="text-[11px] t-muted font-medium block mb-2" data-i18n="rep_daily_chart_title">نمودار مصرف ساعتی امروز (24 ساعت):</span>
+            <div class="h-36 w-full p-2 bg-transparent rounded-xl relative flex items-center justify-center">
+              <canvas id="repDailyChartCanvas" dir="ltr" class="w-full h-full"></canvas>
+              <div id="repDailyEmptyState" class="hidden text-center py-6 text-xs t-muted">
+                <span data-i18n="rep_daily_empty">ℹ️ اشتراک فعالی برای نمایش نمودار امروز وجود ندارد.</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Daily Per-Server Breakdown (تفکیک مصرف سرورها) -->
+          <div class="pt-2 border-t border-card-border text-xs">
+            <span class="t-muted font-medium block mb-1" data-i18n="rep_nodes_breakdown">تفکیک مصرف سرورها:</span>
+            <div id="repDailyNodesContainer" dir="ltr" class="grid grid-cols-2 gap-1.5 font-sans text-[11px]">
+              <div class="col-span-2 text-center py-2 t-muted text-[11px]" dir="rtl" data-i18n="rep_loading_data">...در حال دریافت داده‌ها</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 1. Nightly Report Card (مشابه هفتگی و ماهانه) -->
+        <div id="viewRepNightly" class="card p-4 space-y-3 shadow-md hidden">
+          <div class="flex justify-between items-center border-b border-card-border pb-2">
+            <span class="text-xs font-bold t-main flex items-center gap-1.5">
+              <img src="/static/img/icons/moon.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /> <span data-i18n="rep_nightly_title">گزارش شبانه</span>
+            </span>
+            <span id="repNightlyDate" class="text-[11px] font-sans num-bidi t-muted">--/--/-- - 23:59</span>
+          </div>
+
+          <div class="space-y-1.5 text-xs t-muted">
+            <div class="flex justify-between"><span class="flex items-center gap-1"><img src="/static/img/icons/package.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span data-i18n="rep_total_traffic">حجم کل بسته:</span></span><b id="repNightlyTotal" class="font-sans t-main num-bidi" dir="ltr">-- GB</b></div>
+            <div class="flex justify-between"><span class="flex items-center gap-1"><img src="/static/img/icons/flame.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span data-i18n="rep_used_traffic">حجم مصرف‌شده:</span></span><b id="repNightlyUsed" class="font-sans t-warn num-bidi" dir="ltr">-- GB</b></div>
+            <div class="flex justify-between"><span class="flex items-center gap-1"><img src="/static/img/icons/inbox.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span data-i18n="rep_remain_traffic">حجم باقیمانده:</span></span><b id="repNightlyRemain" class="font-sans t-success num-bidi" dir="ltr">-- GB</b></div>
+            <div class="flex justify-between"><span class="flex items-center gap-1"><img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span data-i18n="rep_yesterday_total">مجموع مصرف دیروز:</span></span><b id="repNightlyYesterday" class="font-sans t-accent text-sm num-bidi" dir="ltr">0.00 GB</b></div>
+            <div class="flex justify-between"><span class="flex items-center gap-1"><img src="/static/img/icons/clock.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span data-i18n="rep_expiry_label">انقضا:</span></span><span id="repNightlyExpire" class="font-semibold t-main">--</span></div>
+          </div>
+
+          <!-- Nightly Hourly Bar Chart (نمودار مصرف ساعتی دیشب / شبانه) -->
+          <div class="pt-2 border-t border-card-border">
+            <span class="text-[11px] t-muted font-medium block mb-2" data-i18n="rep_nightly_chart_title">نمودار مصرف ساعتی دیشب (24 ساعت):</span>
+            <div class="h-36 w-full p-2 bg-transparent rounded-xl relative flex items-center justify-center">
+              <canvas id="repNightlyChartCanvas" dir="ltr" class="w-full h-full"></canvas>
+              <div id="repNightlyEmptyState" class="hidden text-center py-6 text-xs t-muted">
+                <span data-i18n="rep_nightly_empty">ℹ️ اشتراک فعالی برای نمایش نمودار شبانه وجود ندارد.</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Nightly Per-Server Breakdown (تفکیک مصرف سرورها) -->
+          <div class="pt-2 border-t border-card-border text-xs">
+            <span class="t-muted font-medium block mb-1" data-i18n="rep_nodes_breakdown">تفکیک مصرف سرورها:</span>
+            <div id="repNightlyNodesContainer" dir="ltr" class="grid grid-cols-2 gap-1.5 font-sans text-[11px]">
+              <div class="col-span-2 text-center py-2 t-muted text-[11px]" dir="rtl" data-i18n="rep_loading_data">...در حال دریافت داده‌ها</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Weekly Report Card -->
+        <div id="viewRepWeekly" class="card p-4 space-y-3 shadow-md hidden">
+          <div class="flex justify-between items-center border-b border-card-border pb-2">
+            <span class="text-xs font-bold t-main flex items-center gap-1"><img src="/static/img/icons/reports.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle ml-1" width="16" height="16" alt="" /><span data-i18n="rep_weekly_title">گزارش جامع 7 روز گذشته</span></span>
+            <span class="text-[11px] t-muted font-sans num-bidi" data-i18n="rep_weekly_badge">7 روز اخیر</span>
+          </div>
+          <div class="space-y-1.5 text-xs t-muted">
+            <div class="flex justify-between"><span class="flex items-center gap-1"><img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span data-i18n="rep_weekly_total">کل مصرف این هفته:</span></span><b id="repWeeklyTotal" class="font-sans t-accent text-sm num-bidi" dir="ltr">-- GB</b></div>
+            <div class="flex justify-between"><span class="flex items-center gap-1"><img src="/static/img/icons/trophy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span data-i18n="rep_weekly_busiest">پرمصرف‌ترین روز شما:</span></span><span id="repWeeklyBusiest" class="font-bold t-main">—</span></div>
+          </div>
+          <div class="pt-2 border-t border-card-border">
+            <span class="text-[11px] t-muted font-medium block mb-2" data-i18n="rep_weekly_chart_title">نمودار مصرف هفتگی (7 روز اخیر):</span>
+            <div class="h-36 w-full p-2 bg-transparent rounded-xl relative flex items-center justify-center">
+              <canvas id="repWeeklyChartCanvas" dir="ltr" class="w-full h-full"></canvas>
+              <div id="repWeeklyEmptyState" class="hidden text-center py-6 text-xs t-muted">
+                <span data-i18n="rep_weekly_empty">ℹ️ اشتراک فعالی برای نمایش نمودار 7 روز گذشته وجود ندارد.</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Weekly Per-Server Breakdown (تفکیک مصرف سرورهای هفته - اول سمت چپ بعد سمت راست) -->
+          <div class="pt-2 border-t border-card-border text-xs">
+            <span class="t-muted font-medium block mb-1" data-i18n="rep_weekly_nodes_title">تفکیک مصرف سرورها در 7 روز گذشته:</span>
+            <div id="repWeeklyNodesContainer" dir="ltr" class="grid grid-cols-2 gap-1.5 font-sans text-[11px]">
+              <div class="col-span-2 text-center py-2 t-muted text-[11px]" dir="rtl" data-i18n="rep_loading_data">...در حال دریافت داده‌ها</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Monthly Report Card -->
+        <div id="viewRepMonthly" class="card p-4 space-y-3 shadow-md hidden">
+          <div class="flex justify-between items-center border-b border-card-border pb-2">
+            <span id="repMonthlyTitle" class="text-xs font-bold t-main flex items-center gap-1.5"><img src="/static/img/icons/reports.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" alt="" aria-hidden="true" loading="eager" width="16" height="16"><span>گزارش جامع ماهانه</span></span>
+            <span id="repMonthlyPeriodBadge" class="text-[11px] t-muted font-sans" data-i18n="rep_current_month">ماه جاری</span>
+          </div>
+
+          <!-- Month Navigation Switcher (جا‌به‌جایی بین ماه‌های سال با فلش) -->
+          <div class="flex items-center justify-between card rounded-2xl px-2.5 py-1.5 border border-card-border shadow-xs">
+            <button id="repMonthPrevBtn" type="button" class="px-2.5 py-1 rounded-xl text-xs font-bold t-main card-inset hover:border-cyan-500/50 transition flex items-center gap-1 active:scale-95" title="ماه قبل">
+              <span>▶</span>
+              <span id="repMonthPrevLabel" data-i18n="rep_prev_month">ماه قبل</span>
+            </button>
+            <div class="text-center px-1">
+              <span id="repMonthlyCurrentLabel" class="text-xs font-black t-main block">—</span>
+            </div>
+            <button id="repMonthNextBtn" type="button" class="px-2.5 py-1 rounded-xl text-xs font-bold t-main card-inset hover:border-cyan-500/50 transition flex items-center gap-1 active:scale-95 opacity-40 cursor-not-allowed" disabled title="ماه بعد">
+              <span id="repMonthNextLabel" data-i18n="rep_next_month">ماه بعد</span>
+              <span>◀</span>
+            </button>
+          </div>
+
+          <div class="space-y-1.5 text-xs t-muted">
+            <div class="flex justify-between"><span class="flex items-center gap-1"><img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span data-i18n="rep_monthly_total">کل مصرف ماهانه اکانت:</span></span><b id="repMonthlyTotal" class="font-sans t-purple text-sm num-bidi" dir="ltr">-- GB</b></div>
+          </div>
+
+          <!-- Monthly 4-Week Chart (نمودار مصرف هفته‌های ماه) -->
+          <div class="pt-2 border-t border-card-border">
+            <span id="repMonthlyChartTitle" class="text-[11px] t-muted font-medium block mb-2" data-i18n="rep_monthly_chart_title">نمودار مصرف هفته‌های ماه:</span>
+            <div class="h-36 w-full p-1 bg-transparent rounded-xl relative flex items-center justify-center">
+              <canvas id="repMonthlyChartCanvas" dir="ltr" class="w-full h-full"></canvas>
+              <div id="repMonthlyEmptyState" class="hidden text-center py-6 text-xs t-muted">
+                <span data-i18n="rep_monthly_empty">ℹ️ اشتراک فعالی برای نمایش نمودار این ماه وجود ندارد.</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Monthly Per-Server Breakdown (تفکیک مصرف سرورهای ماه) -->
+          <div class="pt-2 border-t border-card-border text-xs">
+            <span class="t-muted font-medium block mb-1" data-i18n="rep_nodes_breakdown">تفکیک مصرف سرورها:</span>
+            <div id="repMonthlyNodesContainer" dir="ltr" class="grid grid-cols-2 gap-1.5 font-sans text-[11px]">
+              <div class="col-span-2 text-center py-2 t-muted text-[11px]" dir="rtl" data-i18n="rep_loading_data">...در حال دریافت داده‌ها</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. Advanced Analytics & Visualizers (تحلیل هوشمند مصرف) -->
+        <div id="viewRepAnalytics" class="space-y-3 hidden">
+
+          <!-- Gamified Gifts & Achievements Card (هدایا و دستاوردهای من) -->
+          <div id="userAchievementsCard" class="card rounded-2xl p-4 space-y-3 shadow-md border border-indigo-500/30">
+            <div class="flex justify-between items-center border-b border-card-border pb-2">
+              <span class="text-xs font-bold t-main flex items-center gap-1.5">
+                <img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" />
+                <span data-i18n="ach_card_title">هدایا و دستاوردهای من</span>
+              </span>
+              <button type="button" data-act="openLuckyWheel" class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-amber-600 dark:text-amber-400 bg-transparent border border-card-border hover:border-amber-500/40 hover:bg-slate-500/10 transition flex items-center gap-1 active:scale-95">
+                <img src="/static/img/icons/wheel.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /> <span data-i18n="dash_wheel_card">گردونه شانس</span>
+              </button>
+            </div>
+
+            <!-- 3-Pillar Gamification Stats -->
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <!-- Gift Traffic Won -->
+              <div class="card-inset rounded-xl p-2.5 flex flex-col items-center justify-between">
+                <span class="text-[11px] t-muted block mb-1" data-i18n="ach_won_traffic">حجم هدیه برنده</span>
+                <b id="achieveGiftTraffic" class="font-sans t-accent text-xs font-bold num-bidi" dir="ltr">0.0 GB</b>
+              </div>
+
+              <!-- Active Won Coupons -->
+              <div class="card-inset rounded-xl p-2.5 flex flex-col items-center justify-between">
+                <span class="text-[11px] t-muted block mb-1" data-i18n="ach_coupons">کدهای تخفیف</span>
+                <b id="achieveWonCoupons" class="font-sans t-success text-xs font-bold" dir="rtl">0 کد</b>
+                <button type="button" id="achieveCouponsAction" class="hidden text-[11px] t-success mt-0.5 font-medium hover:underline bg-transparent border-0 p-0" data-act="copyActiveCoupon"></button>
+              </div>
+
+              <!-- Birthday Status -->
+              <div class="card-inset rounded-xl p-2.5 flex flex-col items-center justify-between">
+                <span class="text-[11px] t-muted block mb-1" data-i18n="ach_birthday">هدیه زادروز</span>
+                <b id="achieveBdayStatus" class="t-warn text-[11px] font-bold truncate max-w-full">ثبت نشده</b>
+                <button id="achieveBdayBtn" type="button" data-act="openBirthdayModal" class="text-[11px] t-warn mt-0.5 hover:underline bg-transparent border-0 p-0" data-i18n="register_date_btn">ثبت تاریخ</button>
+              </div>
+            </div>
+
+            <!-- Streak & Spin tickets footer -->
+            <div class="grid grid-cols-2 gap-2 text-[11px]">
+              <div class="card-inset rounded-xl px-2.5 py-2 flex items-center justify-between gap-1.5 min-w-0">
+                <span class="flex items-center gap-1 t-muted min-w-0 truncate"><img src="/static/img/icons/flame.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /> <span class="truncate" data-i18n="ach_streak">روزهای متوالی چرخش:</span></span>
+                <b id="achieveStreakCount" class="font-sans t-warn font-bold whitespace-nowrap shrink-0" dir="auto">0 روز</b>
+              </div>
+              <div class="card-inset rounded-xl px-2.5 py-2 flex items-center justify-between gap-1.5 min-w-0">
+                <span class="flex items-center gap-1 t-muted min-w-0 truncate"><img src="/static/img/icons/ticket.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /> <span class="truncate" data-i18n="ach_tickets">بلیط گردونه:</span></span>
+                <b id="achieveSpinTickets" class="font-sans t-info font-bold whitespace-nowrap shrink-0" dir="auto">0 عدد</b>
+              </div>
+            </div>
+
+            <!-- Weekly Quests Strip (Rewards Spin Tickets & Visual Badges Only) -->
+            <div id="userWeeklyQuestsSection" class="border-t border-card-border pt-2.5 space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-bold t-main flex items-center gap-1.5">
+                  <img src="/static/img/icons/sparkles.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" />
+                  <span id="weeklyQuestsInlineTitle" data-i18n="quests_card_title">مأموریت‌های هفتگی</span>
+                </span>
+                <span id="userWeeklyQuestsCount" dir="ltr" class="text-[11px] font-sans font-bold px-2 py-0.5 rounded-full card-inset border border-card-border t-accent">0 / 4</span>
+              </div>
+              <div id="userWeeklyQuestsList" class="space-y-1.5"></div>
+            </div>
+          </div>
+
+          <!-- Chart 2: Burn-Rate & Projected Expiry (پیش‌بینی هوشمند اتمام حجم) -->
+          <div class="card rounded-2xl p-4 space-y-2.5 shadow-md">
+            <div class="flex justify-between items-center border-b border-card-border pb-2">
+              <span class="text-xs font-bold t-main flex items-center gap-1.5">
+                <img src="/static/img/icons/clock.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" aria-hidden="true" /> <span data-i18n="burn_title">پیش‌بینی هوشمند اتمام حجم</span>
+              </span>
+              <span id="repBurnSpeedBadge" class="text-[11px] font-sans font-bold t-accent bg-transparent p-0" dir="ltr">-- GB</span>
+            </div>
+
+            <div class="space-y-2">
+              <div class="grid grid-cols-2 gap-2 text-xs">
+                <div class="card-inset rounded-xl p-2.5 space-y-1">
+                  <span class="text-[11px] t-muted block" data-i18n="burn_avg_label">میانگین مصرف 3 روز اخیر:</span>
+                  <b id="repBurnAvgDaily" class="font-sans t-accent text-xs num-bidi" dir="ltr">-- GB</b>
+                </div>
+                <div class="card-inset rounded-xl p-2.5 space-y-1">
+                  <span class="text-[11px] t-muted block" data-i18n="burn_est_label">تخمین حجم باقی‌مانده:</span>
+                  <b id="repBurnProjectedDays" class="font-sans t-success text-xs" dir="rtl">-- روز</b>
+                </div>
+              </div>
+              <div id="smartRenewalAdvisorBox" class="hidden card-inset rounded-xl p-3 border border-cyan-500/30 space-y-1.5"></div>
+            </div>
+          </div>
+
+          <!-- Chart: Top 20 Users Leaderboard (رده‌بندی 20 کاربر برتر دوره) -->
+          <div id="userLeaderboardCard" class="card rounded-2xl p-4 space-y-3 shadow-md border border-cyan-500/20">
+            <div class="space-y-2 border-b border-card-border pb-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold t-main flex items-center gap-1.5">
+                  <img src="/static/img/icons/trophy.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle" width="16" height="16" alt="" />
+                  <span data-i18n="lb_title">برترین مصرف‌کنندگان دوره</span>
+                </span>
+              </div>
+              <!-- Period Switcher: Daily / Nightly / 7-Day / 30-Day / Monthly (Full Width 5 Columns) -->
+              <div class="w-full grid grid-cols-5 gap-1 p-1 card-inset rounded-xl text-[11px] sm:text-xs font-bold">
+                <button type="button" id="userLbTabDaily" data-act="switchUserLeaderboardPeriod" data-arg="daily" class="w-full py-2 px-0.5 rounded-lg font-medium transition t-muted hover:t-main text-center text-[11px] sm:text-xs whitespace-nowrap" data-i18n="lb_tab_daily">
+                  روزانه
+                </button>
+                <button type="button" id="userLbTabNightly" data-act="switchUserLeaderboardPeriod" data-arg="nightly" class="w-full py-2 px-0.5 rounded-lg font-medium transition t-muted hover:t-main text-center text-[11px] sm:text-xs whitespace-nowrap" data-i18n="lb_tab_nightly">
+                  شبانه
+                </button>
+                <button type="button" id="userLbTabWeekly" data-act="switchUserLeaderboardPeriod" data-arg="weekly" class="w-full py-2 px-0.5 rounded-lg font-bold transition bg-cyan-600 text-white shadow text-center text-[11px] sm:text-xs whitespace-nowrap" data-i18n="lb_tab_7d">
+                  7 روز
+                </button>
+                <button type="button" id="userLbTabMonthly30d" data-act="switchUserLeaderboardPeriod" data-arg="monthly_30d" class="w-full py-2 px-0.5 rounded-lg font-medium transition t-muted hover:t-main text-center text-[11px] sm:text-xs whitespace-nowrap" data-i18n="lb_tab_30d">
+                  30 روز
+                </button>
+                <button type="button" id="userLbTabMonthly" data-act="switchUserLeaderboardPeriod" data-arg="monthly" class="w-full py-2 px-0.5 rounded-lg font-medium transition t-muted hover:t-main text-center text-[11px] sm:text-xs whitespace-nowrap" data-i18n="lb_tab_monthly">
+                  ماهانه
+                </button>
+              </div>
+            </div>
+
+            <!-- Month Navigator (هنگام مرور ماهانه) -->
+            <div id="userLbMonthBar" class="hidden flex items-center justify-between card rounded-2xl px-2.5 py-1.5 border border-card-border text-xs shadow-xs">
+              <button id="userLbMonthPrevBtn" type="button" data-act="navigateUserLbMonth" data-args="[-1]" class="px-2.5 py-1 rounded-xl text-xs font-bold t-main card-inset hover:border-cyan-500/50 transition flex items-center gap-1 active:scale-95" title="ماه قبل">
+                <span>▶</span>
+                <span id="userLbMonthPrevLabel" data-i18n="rep_prev_month">ماه قبل</span>
+              </button>
+              <div class="text-center px-1">
+                <span id="userLbMonthCurrentLabel" class="text-xs font-black t-accent block font-sans">--</span>
+              </div>
+              <button id="userLbMonthNextBtn" type="button" data-act="navigateUserLbMonth" data-args="[1]" class="px-2.5 py-1 rounded-xl text-xs font-bold t-main card-inset hover:border-cyan-500/50 transition flex items-center gap-1 active:scale-95 opacity-40 cursor-not-allowed" disabled title="ماه بعد">
+                <span id="userLbMonthNextLabel" data-i18n="rep_next_month">ماه بعد</span>
+                <span>◀</span>
+              </button>
+            </div>
+
+            <!-- 4-Week Monthly Breakdown Filter (تفکیک 4 هفته‌ای ماه) -->
+            <div id="userLbWeekBar" class="hidden grid grid-cols-5 gap-1 p-0.5 card-inset rounded-xl text-[11px] font-bold">
+              <button type="button" id="userLbWeekAllBtn" data-act="switchUserLbWeek" data-arg="all" class="py-1 rounded-lg bg-cyan-600 text-white shadow text-center transition" data-i18n="lb_week_all">کل ماه</button>
+              <button type="button" id="userLbWeek1Btn" data-act="switchUserLbWeek" data-arg="week1" class="py-1 rounded-lg t-muted hover:t-main text-center transition" data-i18n="lb_week_1">هفته 1</button>
+              <button type="button" id="userLbWeek2Btn" data-act="switchUserLbWeek" data-arg="week2" class="py-1 rounded-lg t-muted hover:t-main text-center transition" data-i18n="lb_week_2">هفته 2</button>
+              <button type="button" id="userLbWeek3Btn" data-act="switchUserLbWeek" data-arg="week3" class="py-1 rounded-lg t-muted hover:t-main text-center transition" data-i18n="lb_week_3">هفته 3</button>
+              <button type="button" id="userLbWeek4Btn" data-act="switchUserLbWeek" data-arg="week4" class="py-1 rounded-lg t-muted hover:t-main text-center transition" data-i18n="lb_week_4">هفته 4</button>
+            </div>
+
+            <!-- Dynamic User Status / Rank Notice -->
+            <div id="userLeaderboardNotice" class="p-2.5 rounded-xl text-xs t-muted flex items-start gap-2 bg-transparent border border-card-border">
+              <span id="userLbNoticeIcon" class="shrink-0 flex items-center"><img src="/static/img/icons/reports.svg?v=fl2" class="ui-icon-img w-4 h-4" width="16" height="16" alt="" /></span>
+              <span id="userLbNoticeText" class="text-[11px] leading-relaxed t-main" data-i18n="lb_loading">در حال بارگذاری رتبه‌بندی...</span>
+            </div>
+
+            <!-- Chart Canvas -->
+            <div class="h-52 w-full p-1 bg-transparent rounded-xl relative flex items-center justify-center overflow-hidden">
+              <canvas id="userLeaderboardChartCanvas" dir="ltr" class="w-full h-full"></canvas>
+              <div id="userLeaderboardEmptyState" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center p-3 t-muted space-y-1 card-inset rounded-xl">
+                <img src="/static/img/icons/trophy.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0 inline-block align-middle" width="20" height="20" alt="" />
+                <span class="text-[11px] font-medium t-muted" data-i18n="lb_empty_title">داده‌ای برای رده‌بندی ثبت نشده است</span>
+                <span class="text-[11px] t-muted" data-i18n="lb_empty_desc">پس از مصرف ترافیک در این بازه، نمودار رسم خواهد شد.</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Chart 2: 24h Peak Usage Curve (ساعات اوج مصرف شبانه‌روز) -->
+          <div class="card rounded-2xl p-4 space-y-2.5 shadow-md">
+            <div class="flex justify-between items-center border-b border-card-border pb-2">
+              <span class="text-xs font-bold t-main flex items-center gap-1.5">
+                <img src="/static/img/icons/reports.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /> <span data-i18n="peak_title">منحنی ساعات اوج مصرف</span>
+              </span>
+              <span id="repPeakHourBadge" class="text-[11px] font-sans font-bold t-accent bg-transparent p-0" dir="ltr">---</span>
+            </div>
+            <div class="grid grid-cols-3 gap-1 card-inset p-1 rounded-xl border border-card-border" role="tablist" aria-label="حالت نمایش ساعات اوج مصرف">
+              <button type="button" id="repPeakModeTodayBtn" data-act="switchUserPeakHoursMode" data-arg="today" class="py-1 px-2 rounded-lg font-bold text-[11px] bg-amber-500 text-slate-950 shadow-sm transition" data-i18n="peak_today">امروز</button>
+              <button type="button" id="repPeakModeYesterdayBtn" data-act="switchUserPeakHoursMode" data-arg="yesterday" class="py-1 px-2 rounded-lg font-medium text-[11px] t-muted hover:t-main bg-transparent transition" data-i18n="peak_yesterday">دیروز</button>
+              <button type="button" id="repPeakModeCompareBtn" data-act="switchUserPeakHoursMode" data-arg="compare" class="py-1 px-2 rounded-lg font-medium text-[11px] t-muted hover:t-main bg-transparent transition" data-i18n="peak_compare">دیروز تا امروز</button>
+            </div>
+            <div class="h-36 w-full p-1 bg-transparent rounded-xl relative flex items-center justify-center">
+              <canvas id="repPeakHoursChartCanvas" dir="ltr" class="w-full h-full"></canvas>
+              <div id="repPeakHoursEmptyState" class="hidden absolute inset-0 z-10 flex flex-col items-center justify-center text-center p-3 t-muted space-y-1 card-inset rounded-xl">
+                <img src="/static/img/icons/reports.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0 inline-block align-middle" width="20" height="20" alt="" />
+                <span class="text-[11px] font-medium t-muted" data-i18n="peak_empty_title">داده‌ای برای ساعات اوج مصرف ثبت نشده است</span>
+                <span class="text-[11px] t-muted" data-i18n="peak_empty_desc">پس از مصرف ترافیک در طول شبانه‌روز، منحنی اوج مصرف رسم می‌شود.</span>
+              </div>
+            </div>
+
+            <!-- Bar Chart: Hourly Interval Consumption -->
+            <div id="repPeakHoursBarContainer" class="pt-2 border-t border-card-border space-y-2">
+              <div class="flex justify-between items-center px-1">
+                <span class="text-[11px] font-semibold t-muted flex items-center gap-1">
+                  <img src="/static/img/icons/reports.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span data-i18n="peak_bar_title">توزیع مصرف بازه‌ها</span>
+                </span>
+                <span class="text-[11px] t-muted font-sans" data-i18n="peak_bar_unit">حجم مصرف (GB)</span>
+              </div>
+              <div class="h-32 w-full p-1 bg-transparent rounded-xl relative flex items-center justify-center">
+                <canvas id="repPeakHoursBarCanvas" dir="ltr" class="w-full h-full"></canvas>
+              </div>
+
+              <!-- 4 Diurnal Intervals Breakdown Summary -->
+              <div id="repHourlyPeriodsSummary" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-1 font-sans text-[11px]">
+                <div class="card-inset p-2.5 rounded-xl flex flex-col justify-between gap-1.5">
+                  <div class="flex items-center justify-between gap-1 text-[11px] font-sans">
+                    <span class="flex items-center gap-1 min-w-0 t-muted font-medium"><img src="/static/img/icons/moon.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span class="truncate" data-i18n="diurnal_dawn">بامداد</span></span>
+                    <span id="periodDawnPercent" class="t-accent font-bold font-sans shrink-0">0%</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-1">
+                    <b id="periodDawnVal" class="text-white text-xs font-sans num-bidi" dir="ltr">0.00 GB</b>
+                    <span dir="ltr" class="font-sans text-[10px] t-muted shrink-0">(00-06)</span>
+                  </div>
+                </div>
+                <div class="card-inset p-2.5 rounded-xl flex flex-col justify-between gap-1.5">
+                  <div class="flex items-center justify-between gap-1 text-[11px] font-sans">
+                    <span class="flex items-center gap-1 min-w-0 t-muted font-medium"><img src="/static/img/icons/sunrise.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span class="truncate" data-i18n="diurnal_morning">صبح</span></span>
+                    <span id="periodMorningPercent" class="t-success font-bold font-sans shrink-0">0%</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-1">
+                    <b id="periodMorningVal" class="text-white text-xs font-sans num-bidi" dir="ltr">0.00 GB</b>
+                    <span dir="ltr" class="font-sans text-[10px] t-muted shrink-0">(06-12)</span>
+                  </div>
+                </div>
+                <div class="card-inset p-2.5 rounded-xl flex flex-col justify-between gap-1.5">
+                  <div class="flex items-center justify-between gap-1 text-[11px] font-sans">
+                    <span class="flex items-center gap-1 min-w-0 t-muted font-medium"><img src="/static/img/icons/sun.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span class="truncate" data-i18n="diurnal_afternoon">عصر</span></span>
+                    <span id="periodAfternoonPercent" class="t-warn font-bold font-sans shrink-0">0%</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-1">
+                    <b id="periodAfternoonVal" class="text-white text-xs font-sans num-bidi" dir="ltr">0.00 GB</b>
+                    <span dir="ltr" class="font-sans text-[10px] t-muted shrink-0">(12-18)</span>
+                  </div>
+                </div>
+                <div class="card-inset p-2.5 rounded-xl flex flex-col justify-between gap-1.5">
+                  <div class="flex items-center justify-between gap-1 text-[11px] font-sans">
+                    <span class="flex items-center gap-1 min-w-0 t-muted font-medium"><img src="/static/img/icons/sunset.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span class="truncate" data-i18n="diurnal_night">شب</span></span>
+                    <span id="periodNightPercent" class="t-purple font-bold font-sans shrink-0">0%</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-1">
+                    <b id="periodNightVal" class="text-white text-xs font-sans num-bidi" dir="ltr">0.00 GB</b>
+                    <span dir="ltr" class="font-sans text-[10px] t-muted shrink-0">(18-24)</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dual Cards: Country Share Donut + Device Platform Share -->
+          <div class="grid grid-cols-1 gap-3">
+            <!-- Chart 3: Country Share Donut (سهم لوکیشن‌ها) -->
+            <div class="card rounded-2xl p-4 space-y-2 shadow-md">
+              <div class="flex justify-between items-center border-b border-card-border pb-2">
+                <span class="text-xs font-bold t-main flex items-center gap-1.5">
+                  <img src="/static/img/icons/globe.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /> <span data-i18n="country_share_title">سهم منطقه‌ها و کشورها</span>
+                </span>
+                <span class="text-[11px] t-muted font-sans" data-i18n="country_share_sub">تفکیک جغرافیایی</span>
+              </div>
+              <div class="h-44 w-full p-2 bg-transparent rounded-xl relative flex items-center justify-center">
+                <canvas id="repCountryChartCanvas" dir="ltr" class="w-full h-full"></canvas>
+                <div id="repCountryEmptyState" class="hidden flex flex-col items-center justify-center text-center p-3 t-muted space-y-1">
+                  <img src="/static/img/icons/globe.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0 inline-block align-middle" width="20" height="20" alt="" />
+                  <span class="text-[11px] font-bold t-main" data-i18n="country_share_empty_t">داده‌ای برای تفکیک موقعیت جغرافیایی ثبت نشده است</span>
+                  <span class="text-[11px] t-muted" data-i18n="country_share_empty_d">پس از اتصال و مصرف ترافیک روی سرورها، سهم مصرف کشورها رسم می‌شود.</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Chart 4: Device & OS Platform Share (توزیع سیستم‌عامل‌ها) -->
+            <div class="card rounded-2xl p-4 space-y-2 shadow-md">
+              <div class="flex justify-between items-center border-b border-card-border pb-2">
+                <span class="text-xs font-bold t-main flex items-center gap-1.5">
+                  <img src="/static/img/icons/phone.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /> <span data-i18n="device_share_title">توزیع پلتفرم و دستگاه‌ها</span>
+                </span>
+                <span class="text-[11px] t-muted font-sans" data-i18n="device_share_sub">سهم نشست‌ها</span>
+              </div>
+              <div class="h-40 w-full p-2 bg-transparent rounded-xl relative flex items-center justify-center">
+                <canvas id="repDeviceChartCanvas" dir="ltr" class="w-full h-full"></canvas>
+                <div id="repDeviceEmptyState" class="hidden flex flex-col items-center justify-center text-center p-3 t-muted space-y-1">
+                  <img src="/static/img/icons/phone.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0 inline-block align-middle" width="20" height="20" alt="" />
+                  <span class="text-[11px] font-bold t-main" data-i18n="device_share_empty_t">دستگاه یا پلتفرم فعالی ثبت نشده است</span>
+                  <span class="text-[11px] t-muted" data-i18n="device_share_empty_d">با اتصال دستگاه‌ها به اشتراک، توزیع پلتفرم‌ها رسم خواهد شد.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>

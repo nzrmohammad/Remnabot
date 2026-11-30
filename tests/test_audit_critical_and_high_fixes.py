@@ -39,7 +39,7 @@ def test_user_shop_squad_fail_closed():
 
     from bot.services.app_settings import resolve_custom_plan_squad
 
-    code = Path("bot/web/user_shop.py").read_text(encoding="utf-8")
+    code = Path("bot/web/user_shop_custom.py").read_text(encoding="utf-8")
     assert "resolve_custom_plan_squad(" in code
     assert "panel_squad_uuids = set()" in code
     assert 'squad_err == "squad_not_allowed"' in code
@@ -86,8 +86,8 @@ def test_wallet_crypto_cancel_api():
 
 
 def test_app_gift_copy_safe_attributes():
-    """Verify app.js uses data attributes instead of unescaped onclick string interpolation."""
-    code = Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
+    """Verify gift_invoice.js uses data attributes instead of unescaped onclick string interpolation."""
+    code = Path("bot/web/static/js/gift_invoice.js").read_text(encoding="utf-8")
     assert "btn-copy-gift-link" in code
     assert "btn-copy-gift-code" in code
     assert 'onclick="copyToClipboard(\'${shareUrl}\')' not in code

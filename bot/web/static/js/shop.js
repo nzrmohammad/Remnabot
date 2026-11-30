@@ -912,7 +912,10 @@ function renderFilteredShopPlans() {
   setupBuyButtons();
 }
 
-function openCheckoutConfirmModal(plan) {
+async function openCheckoutConfirmModal(plan) {
+  if (typeof window.ensureHtmlPartial === 'function') {
+    await window.ensureHtmlPartial('app', 'commerce_modals');
+  }
   currentPendingPlan = plan;
   const userBalance = window.lastUserData?.user?.wallet_balance || 0;
   const planPrice = plan.price;
@@ -1078,7 +1081,10 @@ function openCheckoutConfirmModal(plan) {
   openModal('checkoutConfirmModal');
 }
 
-function openShopGuidanceModal({ title, badgeText, badgeClass, message, actionText, onAction, secondaryText = _shopTr('انصراف', 'Cancel'), onSecondary = null, allowHtml = false }) {
+async function openShopGuidanceModal({ title, badgeText, badgeClass, message, actionText, onAction, secondaryText = _shopTr('انصراف', 'Cancel'), onSecondary = null, allowHtml = false }) {
+  if (typeof window.ensureHtmlPartial === 'function') {
+    await window.ensureHtmlPartial('app', 'commerce_modals');
+  }
   const modal = document.getElementById('shopGuidanceModal');
   if (!modal) return;
 
@@ -1436,7 +1442,10 @@ Proceed to checkout preview?`
   });
 }
 
-function showPurchaseModal(res, fallbackPlanName, fallbackPlanPrice) {
+async function showPurchaseModal(res, fallbackPlanName, fallbackPlanPrice) {
+  if (typeof window.ensureHtmlPartial === 'function') {
+    await window.ensureHtmlPartial('app', 'commerce_modals');
+  }
   window.lastPurchaseOrderId = res?.order_id || null;
   const isEn = _shopIsEn();
   const moneyUnit = _shopTr('تومان', 'Toman');

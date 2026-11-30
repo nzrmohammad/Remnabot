@@ -12,6 +12,11 @@ LRM_CHAR = "\u200E"
 FRONTEND_JS_DIR = Path("bot/web/static/js")
 CHECKED_FILES = [
     "app.js",
+    "gift_invoice.js",
+    "reports_hub.js",
+    "profile_modals.js",
+    "engagement.js",
+    "speedtest.js",
     "admin.js",
     "admin_charts.js",
     "admin_nodes.js",

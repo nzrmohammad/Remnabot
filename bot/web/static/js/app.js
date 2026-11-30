@@ -70,123 +70,19 @@ function _appTr(fa, en) {
     ? window.trText(fa, en)
     : (_appIsEn() ? en : fa);
 }
-
-let currentMonthlyIndex = 0;
-
-function updateMonthlyReportView(index) {
-  if (typeof index === 'number') currentMonthlyIndex = index;
-  const sub = window.lastUserData?.active_sub || window.currentSub;
-  if (!sub) return;
-  const isEn = _appIsEn();
-
-  const history = (Array.isArray(sub.monthly_history) && sub.monthly_history.length > 0)
-    ? sub.monthly_history
-    : [{
-        month_name: sub.current_month_name || _appTr('ماه جاری', 'Current Month'),
-        full_name: sub.current_month_name || _appTr('ماه جاری', 'Current Month'),
-        total_used_gb: sub.month_used_gb ?? '0.00',
-        month_weeks_totals_gb: sub.month_weeks_totals_gb || [0, 0, 0, 0],
-        nodes_breakdown: sub.week_breakdown || sub.today_breakdown || [],
-      }];
-
-  if (currentMonthlyIndex < 0) currentMonthlyIndex = 0;
-  if (currentMonthlyIndex >= history.length) currentMonthlyIndex = history.length - 1;
-
-  const mData = history[currentMonthlyIndex];
-
-  const mNameRaw = mData.month_name || '';
-  const mNameLoc = toLocalizedMonthName(mNameRaw);
-  const mFullLoc = toLocalizedMonthName(mData.full_name || mNameRaw || '');
-
-  const repMonthlyTitle = $('repMonthlyTitle');
-  if (repMonthlyTitle) {
-    const iconHtml = typeof uiIcon === 'function' ? uiIcon('reports', 'w-4 h-4') : '';
-    const mName = escapeHtml(mNameLoc);
-    repMonthlyTitle.innerHTML = isEn
-      ? `${iconHtml}<span>Monthly Report — ${mName}</span>`
-      : `${iconHtml}<span>گزارش جامع ماه ${mName}</span>`;
-  }
-
-  const repMonthlyCurrentLabel = $('repMonthlyCurrentLabel');
-  if (repMonthlyCurrentLabel) repMonthlyCurrentLabel.innerText = mFullLoc || mNameLoc || _appTr('ماه جاری', 'Current Month');
-
-  const repMonthlyPeriodBadge = $('repMonthlyPeriodBadge');
-  if (repMonthlyPeriodBadge) {
-    repMonthlyPeriodBadge.innerText = (currentMonthlyIndex === 0)
-      ? _appTr('ماه جاری', 'Current Month')
-      : _appTr('آرشیو گذشته', 'Archive');
-  }
-
-  const repMonthlyTotal = $('repMonthlyTotal');
-  if (repMonthlyTotal) repMonthlyTotal.innerHTML = fmtTraffic(mData.total_used_gb ?? '0.00', { html: true });
-
-  const monthlyCanvas = $('repMonthlyChartCanvas');
-  const monthlyEmpty = $('repMonthlyEmptyState');
-  if (monthlyCanvas && monthlyEmpty) {
-    monthlyCanvas.classList.remove('hidden');
-    monthlyEmpty.classList.add('hidden');
-  }
-
-  if (typeof renderBarChart === 'function') {
-    try {
-      renderBarChart(
-        'repMonthlyChartCanvas',
-        mData.month_weeks_totals_gb || [0, 0, 0, 0],
-        isEn ? ['Week 1', 'Week 2', 'Week 3', 'Week 4'] : ['هفته 1', 'هفته 2', 'هفته 3', 'هفته 4'],
-        true
-      );
-    } catch (e) {
-      console.warn('Could not render monthly chart:', e);
-    }
-  }
-
-  if (typeof renderNodeBreakdown === 'function') {
-    renderNodeBreakdown(
-      'repMonthlyNodesContainer',
-      mData.nodes_breakdown || [],
-      isEn
-        ? `No traffic recorded for ${mNameLoc || 'this month'}.`
-        : `مصرفی در ماه ${mNameLoc || ''} ثبت نشده است.`
-    );
-  }
-
-  const prevBtn = $('repMonthPrevBtn');
-  const nextBtn = $('repMonthNextBtn');
-  const prevLabel = $('repMonthPrevLabel');
-  const nextLabel = $('repMonthNextLabel');
-
-  const hasPrev = currentMonthlyIndex < history.length - 1;
-  const hasNext = currentMonthlyIndex > 0;
-
-  if (prevBtn) {
-    prevBtn.disabled = !hasPrev;
-    prevBtn.classList.toggle('opacity-40', !hasPrev);
-    prevBtn.classList.toggle('cursor-not-allowed', !hasPrev);
-  }
-  if (prevLabel) {
-    const prevName = toLocalizedMonthName(history[currentMonthlyIndex + 1]?.month_name || '');
-    prevLabel.innerText = hasPrev ? (prevName || _appTr('ماه قبل', 'Prev Month')) : _appTr('ماه قبل', 'Prev Month');
-  }
-
-  if (nextBtn) {
-    nextBtn.disabled = !hasNext;
-    nextBtn.classList.toggle('opacity-40', !hasNext);
-    nextBtn.classList.toggle('cursor-not-allowed', !hasNext);
-  }
-  if (nextLabel) {
-    const nextName = toLocalizedMonthName(history[currentMonthlyIndex - 1]?.month_name || '');
-    nextLabel.innerText = hasNext ? (nextName || _appTr('ماه بعد', 'Next Month')) : _appTr('ماه بعد', 'Next Month');
-  }
-}
-window.updateMonthlyReportView = updateMonthlyReportView;
+window.$app = $;
+window._appIsEn = _appIsEn;
+window._appTr = _appTr;
 
 // 2. Tab Navigation (5 Tabs)
 const _dirtyTabs = { reports: false, shop: false, wallet: false };
+window._dirtyTabs = _dirtyTabs;
 
 function isTabVisible(tabId) {
   const el = $(tabId);
   return Boolean(el && !el.classList.contains('hidden'));
 }
+window.isTabVisible = isTabVisible;
 
 function updateDashboardWheelBadge(canSpin, nextSeconds, tickets, hasActiveSub) {
   const badge = document.getElementById('luckyWheelBadge');
@@ -218,6 +114,18 @@ function _initShopModuleOnce() {
   }
 }
 
+function _initWalletModuleOnce() {
+  if (window._walletModuleInitialized) return;
+  if (typeof window.setupWalletListeners !== 'function') return;
+  window._walletModuleInitialized = true;
+  window.setupWalletListeners();
+  if (window.lastUserData) {
+    window.renderUserWalletCard?.(window.lastUserData.user);
+    window.applyUserWalletCardColor?.();
+    window.syncWalletCurrencySelectorUi?.();
+  }
+}
+
 function _syncShopTabIfDirty(force = false) {
   if (!force && !_dirtyTabs.shop) return;
   const d = window.lastUserData;
@@ -240,9 +148,11 @@ function _syncWalletTabIfDirty(force = false) {
 }
 
 async function _syncReportsTabIfDirty(force = false) {
-  if (typeof window.ensureFeatureScript === 'function') {
-    await window.ensureFeatureScript('charts');
-  }
+  await Promise.all([
+    typeof window.ensureFeatureScript === 'function' ? window.ensureFeatureScript('charts') : Promise.resolve(),
+    typeof window.ensureFeatureScript === 'function' ? window.ensureFeatureScript('reports_hub') : Promise.resolve(),
+    typeof window.ensureHtmlPartial === 'function' ? window.ensureHtmlPartial('app', 'tab_reports', 'tab-reports') : Promise.resolve(),
+  ]);
   const d = window.lastUserData;
   if (!d) return;
   if (force || _dirtyTabs.reports) {
@@ -265,8 +175,8 @@ function renderReportsCharts(sub) {
   const currentSub = sub || window.lastUserData?.active_sub;
   const hasActiveSub = Boolean(window.lastUserData?.has_active_sub && currentSub);
   if (!hasActiveSub) {
-    if (typeof resetActiveSubAnalytics === 'function') {
-      resetActiveSubAnalytics();
+    if (typeof window.resetActiveSubAnalytics === 'function') {
+      window.resetActiveSubAnalytics();
     }
     return;
   }
@@ -319,8 +229,8 @@ function renderReportsCharts(sub) {
       false
     );
   }
-  if (typeof updateMonthlyReportView === 'function') {
-    updateMonthlyReportView(currentMonthlyIndex);
+  if (typeof window.updateMonthlyReportView === 'function') {
+    window.updateMonthlyReportView(window._currentMonthlyIndex || 0);
   } else if (typeof renderBarChart === 'function') {
     renderBarChart(
       'repMonthlyChartCanvas',
@@ -329,8 +239,8 @@ function renderReportsCharts(sub) {
       true
     );
   }
-  if (typeof renderActiveSubAnalytics === 'function') {
-    renderActiveSubAnalytics(currentSub);
+  if (typeof window.renderActiveSubAnalytics === 'function') {
+    window.renderActiveSubAnalytics(currentSub);
   }
 }
 window.renderReportsCharts = renderReportsCharts;
@@ -378,8 +288,12 @@ async function switchTab(targetId) {
       window.showShopGuidanceToast();
     }
   } else if (targetId === 'tab-reports') {
-    setTimeout(() => { _syncReportsTabIfDirty(); }, 40);
+    _syncReportsTabIfDirty();
   } else if (targetId === 'tab-wallet') {
+    if (typeof window.ensureFeatureScript === 'function') {
+      await window.ensureFeatureScript('wallet');
+    }
+    _initWalletModuleOnce();
     _syncWalletTabIfDirty();
   }
 }
@@ -400,6 +314,8 @@ window.setupTabNavigation = setupTabNavigation;
 // 3. Sub-tabs in Reports Hub
 function setupReportsSubtabs() {
   const repSubDaily = $('repSubDaily');
+  if (!repSubDaily || repSubDaily.dataset.repSubBound === '1') return;
+  repSubDaily.dataset.repSubBound = '1';
   const repSubNightly = $('repSubNightly');
   const repSubWeekly = $('repSubWeekly');
   const repSubMonthly = $('repSubMonthly');
@@ -430,8 +346,8 @@ function setupReportsSubtabs() {
   repSubWeekly?.addEventListener('click', () => setRepSub(repSubWeekly, viewRepWeekly));
   repSubMonthly?.addEventListener('click', () => {
     setRepSub(repSubMonthly, viewRepMonthly);
-    if (typeof updateMonthlyReportView === 'function') {
-      updateMonthlyReportView(currentMonthlyIndex);
+    if (typeof window.updateMonthlyReportView === 'function') {
+      window.updateMonthlyReportView(window._currentMonthlyIndex || 0);
     }
   });
   repSubAnalytics?.addEventListener('click', () => {
@@ -442,14 +358,14 @@ function setupReportsSubtabs() {
   });
 
   $('repMonthPrevBtn')?.addEventListener('click', () => {
-    if (typeof updateMonthlyReportView === 'function') {
-      updateMonthlyReportView(currentMonthlyIndex + 1);
+    if (typeof window.updateMonthlyReportView === 'function') {
+      window.updateMonthlyReportView((window._currentMonthlyIndex || 0) + 1);
     }
     if (typeof hapticFeedback === 'function') hapticFeedback('selection');
   });
   $('repMonthNextBtn')?.addEventListener('click', () => {
-    if (typeof updateMonthlyReportView === 'function') {
-      updateMonthlyReportView(currentMonthlyIndex - 1);
+    if (typeof window.updateMonthlyReportView === 'function') {
+      window.updateMonthlyReportView((window._currentMonthlyIndex || 0) - 1);
     }
     if (typeof hapticFeedback === 'function') hapticFeedback('selection');
   });
@@ -498,33 +414,37 @@ function setupSubscriptionActions() {
   });
 }
 
-// 5. Toggle QR Code (Dedicated Modern Modal)
-function setupQrToggle() {
-  const qrToggleBtn = $('qrToggleBtn');
-  const closeQrModalBtn = $('closeQrModalBtn');
-  const copySubFromQrModalBtn = $('copySubFromQrModalBtn');
+function syncMainQrModalImage(uriOverride = null) {
+  const targetUri = (uriOverride || window.currentModalQrUri || window.lastUserData?.active_sub?.subscription_url || $('subInput')?.value || '').trim();
+  const modalQrImg = $('modalQrImage');
+  if (!modalQrImg || !targetUri || _isUnsetSubPlaceholder(targetUri)) return;
+  if (typeof window.setAuthQrImage === 'function') {
+    window.setAuthQrImage(modalQrImg, targetUri);
+  } else {
+    modalQrImg.src = `/api/user/qr?text=${encodeURIComponent(targetUri)}`;
+  }
+}
+
+function _bindQrModalInner() {
   const qrModal = $('qrModal');
+  if (!qrModal || qrModal.dataset.qrBound === '1') return;
+  qrModal.dataset.qrBound = '1';
+  syncMainQrModalImage();
 
-  qrToggleBtn?.addEventListener('click', () => {
-    window.currentModalQrUri = null;
-    openModal('qrModal');
-    syncTelegramBackButton();
-  });
-
-  closeQrModalBtn?.addEventListener('click', () => {
+  $('closeQrModalBtn')?.addEventListener('click', () => {
     window.currentModalQrUri = null;
     closeModal('qrModal');
     syncTelegramBackButton();
   });
 
-  copySubFromQrModalBtn?.addEventListener('click', () => {
+  $('copySubFromQrModalBtn')?.addEventListener('click', () => {
     const url = (window.currentModalQrUri || $('subInput')?.value || '').trim();
     if (url && !_isUnsetSubPlaceholder(url)) {
       copyToClipboard(url, _appTr('📋 لینک اشتراک با موفقیت در کلیپ‌بورد کپی شد.', '📋 Subscription link copied to clipboard.'));
     }
   });
 
-  qrModal?.addEventListener('click', (e) => {
+  qrModal.addEventListener('click', (e) => {
     if (e.target === qrModal) {
       window.currentModalQrUri = null;
       closeModal('qrModal');
@@ -533,25 +453,78 @@ function setupQrToggle() {
   });
 }
 
+// 5. Toggle QR Code (Dedicated Modern Modal)
+function setupQrToggle() {
+  const qrToggleBtn = $('qrToggleBtn');
+
+  qrToggleBtn?.addEventListener('click', async () => {
+    if (typeof window.ensureHtmlPartial === 'function') {
+      await window.ensureHtmlPartial('app', 'account_modals');
+    }
+    _bindQrModalInner();
+    window.currentModalQrUri = null;
+    syncMainQrModalImage();
+    openModal('qrModal');
+    syncTelegramBackButton();
+  });
+
+  _bindQrModalInner();
+}
+
 // 5.1 Subscription Configs Modal
+let _currentConfigsList = [];
+let _loadAndRenderConfigsFn = null;
+
+function _bindConfigsModalInner() {
+  const configsModal = $('configsModal');
+  if (!configsModal || configsModal.dataset.cfgBound === '1') return;
+  configsModal.dataset.cfgBound = '1';
+
+  $('closeConfigsModalBtn')?.addEventListener('click', () => {
+    closeModal('configsModal');
+    syncTelegramBackButton();
+  });
+
+  configsModal.addEventListener('click', (e) => {
+    if (e.target === configsModal) {
+      closeModal('configsModal');
+      syncTelegramBackButton();
+    }
+  });
+
+  $('copyAllConfigsBtn')?.addEventListener('click', () => {
+    if (!_currentConfigsList || _currentConfigsList.length === 0) {
+      showToast(_appTr('⚠️ کانفیگی برای کپی یافت نشد.', '⚠️ No configs available to copy.'));
+      return;
+    }
+    const allUris = _currentConfigsList.map(c => c.uri).filter(Boolean).join('\n');
+    if (allUris) {
+      copyToClipboard(
+        allUris,
+        _appTr(
+          `📋 مجموع ${_currentConfigsList.length} کانفیگ با موفقیت در کلیپ‌بورد کپی شد.`,
+          `📋 All ${_currentConfigsList.length} configs copied to clipboard.`
+        )
+      );
+      hapticFeedback('success');
+    }
+  });
+}
+
 function setupConfigsModal() {
   const openConfigsModalBtn = $('openConfigsModalBtn');
-  const closeConfigsModalBtn = $('closeConfigsModalBtn');
-  const configsModal = $('configsModal');
-  const configsModalList = $('configsModalList');
-  const configsModalCount = $('configsModalCount');
-  const copyAllConfigsBtn = $('copyAllConfigsBtn');
-
-  let currentConfigsList = [];
 
   const renderConfigsCards = (configs) => {
-    currentConfigsList = configs;
+    const configsModalList = $('configsModalList');
+    const configsModalCount = $('configsModalCount');
+    _currentConfigsList = configs;
     const isEn = _appIsEn();
     if (configsModalCount) {
-      configsModalCount.innerText = isEn ? `${currentConfigsList.length} configs` : `${currentConfigsList.length} کانفیگ`;
+      configsModalCount.innerText = isEn ? `${_currentConfigsList.length} configs` : `${_currentConfigsList.length} کانفیگ`;
     }
+    if (!configsModalList) return;
 
-    configsModalList.innerHTML = currentConfigsList.map(c => {
+    configsModalList.innerHTML = _currentConfigsList.map(c => {
       const safeName = escapeHtml(c.name || _appTr('کانفیگ سرور', 'Server Config'));
       const protoBadge = escapeHtml((c.protocol || 'vpn').toUpperCase());
       const flag = c.flag || '🌐';
@@ -616,6 +589,8 @@ function setupConfigsModal() {
   };
 
   const loadAndRenderConfigs = async () => {
+    const configsModalList = $('configsModalList');
+    const configsModalCount = $('configsModalCount');
     if (!configsModalList) return;
     if (!window.lastUserData?.active_sub) {
       configsModalList.innerHTML = `
@@ -643,7 +618,7 @@ function setupConfigsModal() {
       if (configs && configs.length > 0) {
         renderConfigsCards(configs);
       } else {
-        currentConfigsList = [];
+        _currentConfigsList = [];
         if (configsModalCount) configsModalCount.innerText = _appTr('0 کانفیگ', '0 configs');
         const msg = resData?.message || res?.message || resData?.error || res?.error || _appTr('کانفیگی در پنل رمنانو یافت نشد.', 'No configs found in panel.');
         configsModalList.innerHTML = `
@@ -676,53 +651,65 @@ function setupConfigsModal() {
       $('retryConfigsBtnErr')?.addEventListener('click', loadAndRenderConfigs);
     }
   };
+  _loadAndRenderConfigsFn = loadAndRenderConfigs;
 
-  openConfigsModalBtn?.addEventListener('click', () => {
+  openConfigsModalBtn?.addEventListener('click', async () => {
+    if (typeof window.ensureHtmlPartial === 'function') {
+      await window.ensureHtmlPartial('app', 'account_modals');
+    }
+    _bindConfigsModalInner();
     openModal('configsModal');
     syncTelegramBackButton();
     loadAndRenderConfigs();
   });
 
-  closeConfigsModalBtn?.addEventListener('click', () => {
-    closeModal('configsModal');
-    syncTelegramBackButton();
-  });
+  _bindConfigsModalInner();
+}
 
-  configsModal?.addEventListener('click', (e) => {
-    if (e.target === configsModal) {
-      closeModal('configsModal');
-      syncTelegramBackButton();
-    }
-  });
+// 6. Revoke Modal & Kill All Logic
+function _bindRevokeModalInner() {
+  const revokeModal = $('revokeModal');
+  if (!revokeModal || revokeModal.dataset.revokeBound === '1') return;
+  revokeModal.dataset.revokeBound = '1';
 
-  copyAllConfigsBtn?.addEventListener('click', () => {
-    if (!currentConfigsList || currentConfigsList.length === 0) {
-      showToast(_appTr('⚠️ کانفیگی برای کپی یافت نشد.', '⚠️ No configs available to copy.'));
-      return;
-    }
-    const allUris = currentConfigsList.map(c => c.uri).filter(Boolean).join('\n');
-    if (allUris) {
-      copyToClipboard(
-        allUris,
-        _appTr(
-          `📋 مجموع ${currentConfigsList.length} کانفیگ با موفقیت در کلیپ‌بورد کپی شد.`,
-          `📋 All ${currentConfigsList.length} configs copied to clipboard.`
-        )
-      );
-      hapticFeedback('success');
+  const cancelRevokeBtn = $('cancelRevokeBtn');
+  const confirmRevokeBtn = $('confirmRevokeBtn');
+
+  cancelRevokeBtn?.addEventListener('click', () => closeModal('revokeModal'));
+
+  confirmRevokeBtn?.addEventListener('click', async () => {
+    const subInput = $('subInput');
+    confirmRevokeBtn.disabled = true;
+    confirmRevokeBtn.innerText = _appTr('در حال صدور لینک جدید...', 'Issuing new link...');
+    try {
+      const res = await window.api.revokeSub(window.currentAccountId);
+      if (res.ok && res.subscription_url) {
+        if (subInput) subInput.value = res.subscription_url;
+        closeModal('revokeModal');
+        showToast(_appTr('🎉 لینک اشتراک قبلی ابطال و لینک جدید با موفقیت صادر شد.', '🎉 Previous link revoked and a new link has been issued.'));
+        syncUserDataWithApi();
+      } else {
+        showToast(res.error || _appTr('خطا در تغییر لینک اشتراک.', 'Error changing subscription link.'), 'error');
+      }
+    } catch (err) {
+      showToast(_appTr('خطا در برقراری ارتباط با سرور.', 'Server connection error.'), 'error');
+    } finally {
+      confirmRevokeBtn.disabled = false;
+      confirmRevokeBtn.innerText = _appTr('✅ بله، لینک جدید صادر کن', '✅ Yes, Issue New Link');
+      closeModal('revokeModal');
     }
   });
 }
 
-// 6. Revoke Modal & Kill All Logic
 function setupRevokeAndKill() {
   const openRevokeModalBtn = $('openRevokeModalBtn');
   const revokeSubBtnTop = $('revokeSubBtnTop');
-  const cancelRevokeBtn = $('cancelRevokeBtn');
-  const confirmRevokeBtn = $('confirmRevokeBtn');
-  const subInput = $('subInput');
 
-  function prepareAndOpenRevokeModal() {
+  async function prepareAndOpenRevokeModal() {
+    if (typeof window.ensureHtmlPartial === 'function') {
+      await window.ensureHtmlPartial('app', 'account_modals');
+    }
+    _bindRevokeModalInner();
     const targetEl = $('revokeTargetAccountName');
     const curAcc = window.currentAccountId;
     const accounts = window.lastUserData?.accounts || [];
@@ -745,33 +732,7 @@ function setupRevokeAndKill() {
 
   openRevokeModalBtn?.addEventListener('click', prepareAndOpenRevokeModal);
   revokeSubBtnTop?.addEventListener('click', prepareAndOpenRevokeModal);
-  cancelRevokeBtn?.addEventListener('click', () => closeModal('revokeModal'));
-
-  confirmRevokeBtn?.addEventListener('click', async () => {
-    confirmRevokeBtn.disabled = true;
-    confirmRevokeBtn.innerText = _appTr('در حال صدور لینک جدید...', 'Issuing new link...');
-    try {
-      const res = await window.api.revokeSub(window.currentAccountId);
-      if (res.ok && res.subscription_url) {
-        if (subInput) subInput.value = res.subscription_url;
-        closeModal('revokeModal');
-        showToast(_appTr('🎉 لینک اشتراک قبلی ابطال و لینک جدید با موفقیت صادر شد.', '🎉 Previous link revoked and a new link has been issued.'));
-        syncUserDataWithApi();
-      } else {
-        showToast(res.error || _appTr('خطا در تغییر لینک اشتراک.', 'Error changing subscription link.'), 'error');
-      }
-    } catch (err) {
-      showToast(_appTr('خطا در برقراری ارتباط با سرور.', 'Server connection error.'), 'error');
-    } finally {
-      confirmRevokeBtn.disabled = false;
-      confirmRevokeBtn.innerText = _appTr('✅ بله، لینک جدید صادر کن', '✅ Yes, Issue New Link');
-      closeModal('revokeModal');
-    }
-  });
-
-  $('killAllBtn')?.addEventListener('click', () => {
-    openKillAllSessionsModal();
-  });
+  _bindRevokeModalInner();
 }
 
 // 7. 1-Click Client Importers & Tutorial Guide System
@@ -783,6 +744,7 @@ const getSubUrl = () => {
   }
   return url;
 };
+window.getSubUrl = getSubUrl;
 
 const copyAndLaunch = (makeUri, appName) => {
   const url = getSubUrl();
@@ -1550,7 +1512,8 @@ window.setDnsCategory = function(cat) {
   if (typeof hapticFeedback === 'function') {
     hapticFeedback('selection');
   }
-};
+}
+window.renderDashboardBirthdayCountdown = renderDashboardBirthdayCountdown;;
 
 function renderTutorialApps(osKey) {
   currentTutorialOS = osKey || 'ios';
@@ -2289,655 +2252,6 @@ function verifyPhoneNative() {
 }
 window.verifyPhoneNative = verifyPhoneNative;
 
-const JALALI_MONTHS = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'];
-const JALALI_MONTHS_EN = ['Farvardin', 'Ordibehesht', 'Khordad', 'Tir', 'Mordad', 'Shahrivar', 'Mehr', 'Aban', 'Azar', 'Dey', 'Bahman', 'Esfand'];
-
-let currentBdayTab = 'day';
-
-function switchBdayPickerTab(tab) {
-  currentBdayTab = tab;
-  ['day', 'month', 'year'].forEach(t => {
-    const pane = $(`bdayPane${t.charAt(0).toUpperCase() + t.slice(1)}`);
-    const tabBtn = $(`bdayTab${t.charAt(0).toUpperCase() + t.slice(1)}`);
-    if (t === tab) {
-      if (pane) pane.classList.remove('hidden');
-      if (tabBtn) {
-        tabBtn.className = 'flex-1 py-1.5 rounded-xl font-bold text-xs bg-indigo-600 text-white shadow transition flex items-center justify-center gap-1';
-      }
-    } else {
-      if (pane) pane.classList.add('hidden');
-      if (tabBtn) {
-        tabBtn.className = 'flex-1 py-1.5 rounded-xl font-medium text-xs text-slate-400 hover:text-white transition flex items-center justify-center gap-1';
-      }
-    }
-  });
-  if (tab === 'year') {
-    setTimeout(() => {
-      const yPane = $('bdayPaneYear');
-      const curYear = $('birthdayYearSelect')?.value || '1375';
-      const activeYearBtn = yPane?.querySelector('.active-bday-item') || yPane?.querySelector(`[data-val="${curYear}"]`);
-      if (yPane && activeYearBtn) {
-        const topPos = activeYearBtn.offsetTop - yPane.offsetTop - (yPane.clientHeight / 2) + (activeYearBtn.clientHeight / 2);
-        if (typeof yPane.scrollTo === 'function') {
-          yPane.scrollTo({ top: Math.max(0, topPos), behavior: 'smooth' });
-        } else if (typeof activeYearBtn.scrollIntoView === 'function') {
-          activeYearBtn.scrollIntoView({ block: 'center' });
-        }
-      }
-    }, 40);
-  }
-  hapticFeedback('selection');
-}
-window.switchBdayPickerTab = switchBdayPickerTab;
-
-function selectBdayItem(type, val, displayText, autoAdvance = false) {
-  const hiddenInp = $(`birthday${type.charAt(0).toUpperCase() + type.slice(1)}Select`);
-  if (hiddenInp) hiddenInp.value = String(val);
-  
-  const disp = $(`bday${type.charAt(0).toUpperCase() + type.slice(1)}Display`);
-  const pillVal = $(`bday${type.charAt(0).toUpperCase() + type.slice(1)}PillVal`);
-  const showText = displayText || String(val);
-  if (disp) disp.innerText = showText;
-  if (pillVal) pillVal.innerText = showText;
-
-  const container = $(`bday${type.charAt(0).toUpperCase() + type.slice(1)}sGrid`);
-  if (container) {
-    container.querySelectorAll('.bday-grid-btn').forEach(btn => {
-      const bVal = btn.getAttribute('data-val');
-      if (String(bVal) === String(val)) {
-        btn.classList.add('active-bday-item', 'bg-indigo-600', 'text-white', 'font-bold', 'border-indigo-400');
-        btn.classList.remove('t-main', 'card-inset', 'border-card-border');
-      } else {
-        btn.classList.remove('active-bday-item', 'bg-indigo-600', 'text-white', 'font-bold', 'border-indigo-400');
-        btn.classList.add('t-main', 'card-inset', 'border-card-border');
-      }
-    });
-  }
-
-  hapticFeedback('selection');
-
-  if (autoAdvance) {
-    if (type === 'year') {
-      switchBdayPickerTab('month');
-    } else if (type === 'month') {
-      switchBdayPickerTab('day');
-    }
-  }
-
-  if (type === 'year' || type === 'month') {
-    updateBdayDaysGrid();
-  }
-}
-window.selectBdayItem = selectBdayItem;
-
-function isJalaliLeapYear(jy) {
-  // Standard 33-year Jalali cycle (Ahmad Birashk / jalaali-js standard)
-  const rem = ((jy % 33) + 33) % 33;
-  return rem === 1 || rem === 5 || rem === 9 || rem === 13 || rem === 17 || rem === 22 || rem === 26 || rem === 30;
-}
-
-function getJalaliMonthDays(year, month) {
-  const m = parseInt(month, 10);
-  const y = parseInt(year, 10);
-  if (m >= 1 && m <= 6) return 31;
-  if (m >= 7 && m <= 11) return 30;
-  if (m === 12) return isJalaliLeapYear(y) ? 30 : 29;
-  return 31;
-}
-
-function updateBdayDaysGrid() {
-  const dayGrid = $('bdayDaysGrid');
-  if (!dayGrid) return;
-  const m = parseInt($('birthdayMonthSelect')?.value || '1', 10);
-  const y = parseInt($('birthdayYearSelect')?.value || '1375', 10);
-  const maxDays = getJalaliMonthDays(y, m);
-
-  const currentDay = parseInt($('birthdayDaySelect')?.value || '1', 10);
-  if (currentDay > maxDays) {
-    selectBdayItem('day', maxDays, String(maxDays), false);
-  }
-
-  dayGrid.querySelectorAll('.bday-grid-btn').forEach(btn => {
-    const d = parseInt(btn.getAttribute('data-val'), 10);
-    if (d > maxDays) {
-      btn.classList.add('hidden');
-    } else {
-      btn.classList.remove('hidden');
-    }
-  });
-}
-
-function initBirthdaySelects() {
-  const dayGrid = $('bdayDaysGrid');
-  const monthGrid = $('bdayMonthsGrid');
-  const yearGrid = $('bdayYearsGrid');
-
-  if (dayGrid && dayGrid.children.length === 0) {
-    for (let d = 1; d <= 31; d++) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.setAttribute('data-val', d);
-      btn.className = 'bday-grid-btn py-1.5 px-1 h-8 min-h-[32px] text-center text-xs font-bold t-main card-inset hover:t-accent border border-card-border rounded-xl transition font-sans active:scale-95 flex items-center justify-center';
-      btn.textContent = String(d);
-      btn.onclick = () => selectBdayItem('day', d, String(d), false);
-      dayGrid.appendChild(btn);
-    }
-  }
-
-  if (monthGrid) {
-    const langKey = _appIsEn() ? 'en' : 'fa';
-    if (monthGrid.dataset.lang !== langKey || monthGrid.children.length === 0) {
-      monthGrid.innerHTML = '';
-      monthGrid.dataset.lang = langKey;
-      const monthNames = _appIsEn() ? JALALI_MONTHS_EN : JALALI_MONTHS;
-      monthNames.forEach((mName, idx) => {
-        const mVal = idx + 1;
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.setAttribute('data-val', mVal);
-        btn.className = 'bday-grid-btn py-2 px-1 text-center text-xs t-main card-inset hover:t-accent border border-card-border rounded-xl transition font-medium active:scale-95';
-        btn.textContent = mName;
-        btn.onclick = () => selectBdayItem('month', mVal, mName, false);
-        monthGrid.appendChild(btn);
-      });
-    }
-  }
-
-  if (yearGrid && yearGrid.children.length === 0) {
-    for (let y = 1406; y >= 1350; y--) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.setAttribute('data-val', y);
-      btn.className = 'bday-grid-btn py-1.5 px-0.5 text-center text-xs t-main card-inset hover:t-accent border border-card-border rounded-xl transition font-sans active:scale-95';
-      btn.textContent = String(y);
-      btn.onclick = () => selectBdayItem('year', y, String(y), false);
-      yearGrid.appendChild(btn);
-    }
-  }
-}
-
-function openBirthdayModal() {
-  const existingDate = window.lastUserData?.user?.birth_date || '';
-  if (existingDate && String(existingDate).trim()) {
-    if (typeof window.openBirthdayCountdownModal === 'function') {
-      window.openBirthdayCountdownModal();
-    } else {
-      showToast(_appTr('تاریخ تولد شما قبلاً ثبت شده و قابل تغییر نیست.', 'Your birth date is already saved and cannot be changed.'));
-    }
-    return;
-  }
-  initBirthdaySelects();
-  selectBdayItem('year', 1375, '1375', false);
-  selectBdayItem('month', 1, _appTr('فروردین', 'Farvardin'), false);
-  selectBdayItem('day', 1, '1', false);
-  updateBdayDaysGrid();
-  switchBdayPickerTab('day');
-  openModal('birthdayModal');
-  hapticFeedback('selection');
-}
-
-function closeBirthdayModal() {
-  closeModal('birthdayModal');
-}
-window.openBirthdayModal = openBirthdayModal;
-window.closeBirthdayModal = closeBirthdayModal;
-
-function openAlertPickerModal(type) {
-  const modal = $('alertThresholdModal');
-  const titleEl = $('alertThresholdModalTitle');
-  const subEl = $('alertThresholdModalSubtitle');
-  const iconBox = $('alertThresholdIconBox');
-  const listEl = $('alertThresholdOptionsList');
-  if (!modal || !listEl) return;
-  const isEn = _appIsEn();
-
-  if (type === 'traffic') {
-    if (titleEl) titleEl.innerText = _appTr('تنظیم درصد هشدار مصرف ترافیک', 'Data Usage Alert Threshold');
-    if (subEl) subEl.innerText = _appTr('هنگامی که مصرف بسته به این درصد برسد، ربات پیام هشدار ارسال می‌کند.', 'Receive a bot alert when your data usage reaches this percentage.');
-    if (iconBox) {
-      iconBox.className = 'w-10 h-10 rounded-2xl bg-cyan-500/20 t-accent border border-cyan-500/30 flex items-center justify-center text-lg flex-shrink-0';
-      iconBox.innerHTML = '<img src="/static/img/icons/warning.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />';
-    }
-    const currentVal = parseInt($('settingTrafficPercentSelect')?.value || '80', 10);
-    const options = isEn
-      ? [
-          { val: 70, label: '70% — Early Alert', desc: 'Send alert when 70% of data quota is used' },
-          { val: 75, label: '75% — Three-Quarters Used', desc: 'Send alert at 75% data consumption' },
-          { val: 80, label: '80% — Standard (Recommended ⭐)', desc: 'Best balance to renew or add data on time' },
-          { val: 85, label: '85% — High Usage', desc: 'Warn when approaching your traffic cap' },
-          { val: 90, label: '90% — Almost Exhausted', desc: 'Immediate warning when 10% data remains' },
-          { val: 95, label: '95% — Urgent Alert', desc: 'Last warning before service disconnects' },
-        ]
-      : [
-          { val: 70, label: '70% — هشدار زودهنگام', desc: 'ارسال هشدار هنگام مصرف 70% حجم بسته' },
-          { val: 75, label: '75% — سه‌چهارم حجم', desc: 'ارسال هشدار هنگام مصرف سه‌چهارم ترافیک' },
-          { val: 80, label: '80% — حد استاندارد (پیشنهادی ⭐)', desc: 'بهترین تعادل برای خرید یا تمدید به‌موقع' },
-          { val: 85, label: '85% — مصرف بالا', desc: 'ارسال هشدار در آستانه اتمام حجم' },
-          { val: 90, label: '90% — نزدیک به پایان کامل', desc: 'هشدار فوری هنگام باقی‌ماندن 10% حجم' },
-          { val: 95, label: '95% — هشدار اضطراری', desc: 'آخرین فرصت پیش از قطع دسترسی اینترنت' },
-        ];
-    listEl.innerHTML = options.map(opt => `
-      <div data-act="selectAlertSetting" data-args='["traffic", ${Number(opt.val)}]' class="alert-picker-option cursor-pointer p-2.5 rounded-2xl border transition flex items-center justify-between ${opt.val === currentVal ? 'active-alert-opt s-accent-soft' : 'card-inset t-main hover:border-slate-500'}">
-        <div>
-          <b class="text-xs block">${opt.label}</b>
-          <span class="text-[11px] t-muted block mt-0.5">${opt.desc}</span>
-        </div>
-        <div class="w-6 h-6 rounded-full flex items-center justify-center border transition-all ${opt.val === currentVal ? 'bg-cyan-500 border-cyan-500 text-white shadow-xs' : 'border-card-border bg-slate-500/5'}">
-          ${opt.val === currentVal ? '<svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
-        </div>
-      </div>
-    `).join('');
-  } else if (type === 'expire') {
-    if (titleEl) titleEl.innerText = _appTr('تنظیم زمان هشدار پایان اعتبار سرویس', 'Expiry Reminder Timing');
-    if (subEl) subEl.innerText = _appTr('چند روز مانده به پایان مدت اشتراک پیام یادآوری تمدید ارسال شود؟', 'How many days before expiration should the bot remind you?');
-    if (iconBox) {
-      iconBox.className = 'w-10 h-10 rounded-2xl s-warn-soft border flex items-center justify-center text-lg flex-shrink-0';
-      iconBox.innerHTML = '<img src="/static/img/icons/clock.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />';
-    }
-    const currentVal = parseInt($('settingExpireDaysSelect')?.value || '3', 10);
-    const options = isEn
-      ? [
-          { val: 1, label: '1 day before expiry', desc: 'Send reminder on your final day of validity' },
-          { val: 2, label: '2 days before expiry', desc: 'Notify 2 days before subscription ends' },
-          { val: 3, label: '3 days before expiry (Recommended ⭐)', desc: 'Ideal timing to avoid any interruption' },
-          { val: 5, label: '5 days before expiry', desc: 'Early reminder 5 days before expiry' },
-          { val: 7, label: '7 days before expiry', desc: 'One week notice before plan expiration' },
-        ]
-      : [
-          { val: 1, label: '1 روز قبل از پایان', desc: 'ارسال پیام یادآوری در روز پایانی اعتبار' },
-          { val: 2, label: '2 روز قبل از پایان', desc: 'ارسال پیام دو روز مانده به انقضای اشتراک' },
-          { val: 3, label: '3 روز قبل از پایان (پیشنهادی ⭐)', desc: 'زمان استاندارد جهت جلوگیری از قطعی اتصال' },
-          { val: 5, label: '5 روز قبل از پایان', desc: 'اطلاع‌رسانی زودهنگام 5 روز مانده به انقضا' },
-          { val: 7, label: '7 روز قبل از پایان', desc: 'اطلاع‌رسانی یک هفته قبل از اتمام زمان سرویس' },
-        ];
-    listEl.innerHTML = options.map(opt => `
-      <div data-act="selectAlertSetting" data-args='["expire", ${Number(opt.val)}]' class="alert-picker-option cursor-pointer p-2.5 rounded-2xl border transition flex items-center justify-between ${opt.val === currentVal ? 'active-alert-opt s-warn-soft' : 'card-inset t-main hover:border-slate-500'}">
-        <div>
-          <b class="text-xs block">${opt.label}</b>
-          <span class="text-[11px] t-muted block mt-0.5">${opt.desc}</span>
-        </div>
-        <div class="w-6 h-6 rounded-full flex items-center justify-center border transition-all ${opt.val === currentVal ? 'bg-amber-500 border-amber-500 text-white shadow-xs' : 'border-card-border bg-slate-500/5'}">
-          ${opt.val === currentVal ? '<svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
-        </div>
-      </div>
-    `).join('');
-  }
-
-  openModal('alertThresholdModal');
-  hapticFeedback('selection');
-}
-window.openAlertPickerModal = openAlertPickerModal;
-
-function closeAlertThresholdModal() {
-  closeModal('alertThresholdModal');
-}
-window.closeAlertThresholdModal = closeAlertThresholdModal;
-
-async function selectAlertSetting(type, val) {
-  closeAlertThresholdModal();
-  const isEn = _appIsEn();
-
-  if (type === 'traffic') {
-    const hiddenInp = $('settingTrafficPercentSelect');
-    if (hiddenInp) hiddenInp.value = String(val);
-    const disp = $('trafficPercentDisplay');
-    if (disp) disp.innerText = `${val}%`;
-    const trafSub = $('settingTrafficSubtext');
-    if (trafSub) {
-      trafSub.innerText = isEn
-        ? `Alert before data limit (${toEnglishDigits(val)}%)`
-        : `هشدار قبل از پایان ترافیک (${toEnglishDigits(val)}%)`;
-    }
-
-    try {
-      const res = await window.api.saveSetting('traffic_percent', val);
-      if (res && res.ok) {
-        showToast(isEn ? `✅ Usage alert threshold set to ${val}%.` : `✅ درصد هشدار مصرف روی ${val}% تنظیم شد.`);
-        hapticFeedback('success');
-      } else {
-        showToast(_appTr('❌ خطا در ذخیره تنظیمات', '❌ Failed to save settings'));
-      }
-    } catch (e) {
-      showToast(_appTr('خطا در برقراری ارتباط با سرور.', 'Server connection error.'));
-    }
-  } else if (type === 'expire') {
-    const hiddenInp = $('settingExpireDaysSelect');
-    if (hiddenInp) hiddenInp.value = String(val);
-    const disp = $('expireDaysDisplay');
-    if (disp) disp.innerText = isEn ? `${val} days` : `${val} روز`;
-    const expSub = $('settingExpireSubtext');
-    if (expSub) {
-      expSub.innerText = isEn
-        ? `Notify ${toEnglishDigits(val)} day${Number(val) === 1 ? '' : 's'} before expiry`
-        : `اطلاع‌رسانی ${toEnglishDigits(val)} روز مانده به انقضا`;
-    }
-
-    try {
-      const res = await window.api.saveSetting('expire_days', val);
-      if (res && res.ok) {
-        showToast(isEn ? `✅ Expiry alert set to ${val} day${Number(val) === 1 ? '' : 's'} before.` : `✅ مهلت هشدار انقضا روی ${val} روز تنظیم شد.`);
-        hapticFeedback('success');
-      } else {
-        showToast(_appTr('❌ خطا در ذخیره تنظیمات', '❌ Failed to save settings'));
-      }
-    } catch (e) {
-      showToast(_appTr('خطا در برقراری ارتباط با سرور.', 'Server connection error.'));
-    }
-  }
-}
-window.selectAlertSetting = selectAlertSetting;
-
-async function saveBirthday() {
-  const day = parseInt($('birthdayDaySelect')?.value || '1', 10);
-  const month = parseInt($('birthdayMonthSelect')?.value || '1', 10);
-  const year = parseInt($('birthdayYearSelect')?.value || '1375', 10);
-
-  const formattedDate = `${year}/${String(month).padStart(2, '0')}/${String(day).padStart(2, '0')}`;
-  const saveBtn = $('saveBirthdayBtn');
-  if (saveBtn) {
-    saveBtn.disabled = true;
-    saveBtn.innerText = _appTr('در حال ذخیره...', 'Saving...');
-  }
-
-  try {
-    const res = await window.api.setBirthday(formattedDate);
-    const isOk = res.ok && (res.data ? res.data.ok !== false : true);
-    if (isOk) {
-      showToast(_appTr('🎉 تاریخ زادروز شما با موفقیت ثبت گردید.', '🎉 Your birth date has been saved!'));
-      hapticFeedback('success');
-      closeBirthdayModal();
-
-      // Immediately reflect in UI without delay
-      const profBirth = $('profileBirthDate');
-      if (profBirth) profBirth.innerText = toEnglishDigits(formattedDate);
-      const bdayBtn = $('openBirthdayModalBtn');
-      if (bdayBtn) bdayBtn.classList.add('hidden');
-
-      if (window.lastUserData?.user) {
-        window.lastUserData.user.birth_date = formattedDate;
-        renderDashboardBirthdayCountdown(window.lastUserData.user);
-      }
-
-      if (typeof syncUserDataWithApi === 'function') {
-        syncUserDataWithApi(window.currentAccountId);
-      }
-    } else {
-      const errMsg = res.data?.error || res.data?.message || _appTr('خطا در ثبت تاریخ تولد', 'Error saving birth date');
-      showToast(`⚠️ ${errMsg}`);
-      hapticFeedback('error');
-    }
-  } catch (err) {
-    showToast(_appTr('خطای شبکه در ذخیره تاریخ زادروز', 'Network error while saving birth date'));
-  } finally {
-    if (saveBtn) {
-      saveBtn.disabled = false;
-      saveBtn.innerText = _appTr('ثبت تاریخ تولد 🎉', 'Save Birth Date 🎉');
-    }
-  }
-}
-
-window.openBirthdayModal = openBirthdayModal;
-window.closeBirthdayModal = closeBirthdayModal;
-window.saveBirthday = saveBirthday;
-
-const PERSIAN_MONTH_TRAITS = {
-  1: {
-    name: 'فروردین',
-    nameEn: 'Farvardin',
-    symbol: 'قوچ ♈️',
-    symbolEn: 'Aries ♈️',
-    description: 'پرانرژی، پیشرو، شجاع و بااراده آهنین. متولدین فروردین ماجراجو، باانگیزه و رهبرانی پرشور و مثبت‌اندیش هستند.',
-    descriptionEn: 'Energetic, bold, determined, and a natural pioneer. Born under the spring equinox with an adventurous and inspiring spirit.'
-  },
-  2: {
-    name: 'اردیبهشت',
-    nameEn: 'Ordibehesht',
-    symbol: 'گاو ♉️',
-    symbolEn: 'Taurus ♉️',
-    description: 'صبور، وفادار، پرمحبت، آرام و قابل اعتماد. متولدین اردیبهشت اهل عمل، زیبایی‌دوست و تکیه‌گاهی امن و استوارند.',
-    descriptionEn: 'Patient, loyal, warm-hearted, calm, and dependable. Appreciates harmony, craftsmanship, and steady dedication.'
-  },
-  3: {
-    name: 'خرداد',
-    nameEn: 'Khordad',
-    symbol: 'دوقلو ♊️',
-    symbolEn: 'Gemini ♊️',
-    description: 'باهوش، خلاق، کنجکاو، اجتماعی و خوش‌بیان. متولدین خرداد سازگار با تغییرات، شوخ‌طبع و سرشار از ایده‌های تازه و نوآورانه‌اند.',
-    descriptionEn: 'Bright, creative, curious, witty, and adaptable. Quick thinkers brimming with fresh ideas and lively conversation.'
-  },
-  4: {
-    name: 'تیر',
-    nameEn: 'Tir',
-    symbol: 'خرچنگ ♋️',
-    symbolEn: 'Cancer ♋️',
-    description: 'مهربان، فداکار، بااحساس و دارای حس ششم قوی. متولدین تیر خانواده‌دوست، حامی، دل‌رحم و صاحب قلبی بسیار زلال و باوفا هستند.',
-    descriptionEn: 'Caring, intuitive, devoted, and deeply empathetic. Protects loved ones with genuine warmth and quiet strength.'
-  },
-  5: {
-    name: 'مرداد',
-    nameEn: 'Mordad',
-    symbol: 'شیر ♌️',
-    symbolEn: 'Leo ♌️',
-    description: 'شجاع، سخاوتمند، جذاب، باوقار و پرتو‌افشان. متولدین مرداد پرصلابت، وفادار، الهام‌بخش و مدیرانی کاردان و حامی اطرافیانند.',
-    descriptionEn: 'Courageous, generous, charismatic, and dignified. Radiates confidence and uplifts everyone around them.'
-  },
-  6: {
-    name: 'شهریور',
-    nameEn: 'Shahrivar',
-    symbol: 'خوشه ♍️',
-    symbolEn: 'Virgo ♍️',
-    description: 'دقیق، منظم، متفکر، تحلیل‌گر و یاری‌رسان. متولدین شهریور با تدبیر و هوش سرشار خویش همواره راه‌حل‌های بی‌نقص می‌آفرینند.',
-    descriptionEn: 'Precise, organized, thoughtful, and analytical. Always spots details others miss and delivers smart solutions.'
-  },
-  7: {
-    name: 'مهر',
-    nameEn: 'Mehr',
-    symbol: 'ترازو ♎️',
-    symbolEn: 'Libra ♎️',
-    description: 'باانصاف، صلح‌طلب، جذاب، خوش‌سلیقه و اهل دوستی. متولدین مهر مظهر تعادل، عدالت، مهربانی و درک عمیق دیگران هستند.',
-    descriptionEn: 'Fair-minded, graceful, diplomatic, and friendly. Values balance, kindness, and deep mutual understanding.'
-  },
-  8: {
-    name: 'آبان',
-    nameEn: 'Aban',
-    symbol: 'عقرب ♏️',
-    symbolEn: 'Scorpio ♏️',
-    description: 'وفادار، رازدار، بااراده، پرشور و پرجاذبه. متولدین آبان مصمم، تیزبین و دارای قدرتی درونی برای فائق آمدن بر هر چالشی هستند.',
-    descriptionEn: 'Loyal, perceptive, passionate, and resilient. Possesses quiet inner strength capable of overcoming any challenge.'
-  },
-  9: {
-    name: 'آذر',
-    nameEn: 'Azar',
-    symbol: 'کماندار ♐️',
-    symbolEn: 'Sagittarius ♐️',
-    description: 'آزادی‌خواه، خوش‌بین، پرانرژی، صادق و ماجراجو. متولدین آذر گشاده‌رو، روشن‌بین، اهل سفر و یادگیری و سرشار از امیدند.',
-    descriptionEn: 'Optimistic, sincere, adventurous, and free-spirited. Loves exploration, continuous learning, and big horizons.'
-  },
-  10: {
-    name: 'دی',
-    nameEn: 'Dey',
-    symbol: 'بز ♑️',
-    symbolEn: 'Capricorn ♑️',
-    description: 'هدفمند، صبور، مستقل، باانضباط و خستگی‌ناپذیر. متولدین دی با پشتکار بی‌نظیر، پختگی و دوراندیشی قله‌های موفقیت را فتح می‌کنند.',
-    descriptionEn: 'Ambitious, disciplined, wise, and tireless. Climbs steadily toward every goal with patience and foresight.'
-  },
-  11: {
-    name: 'بهمن',
-    nameEn: 'Bahman',
-    symbol: 'دلو ♒️',
-    symbolEn: 'Aquarius ♒️',
-    description: 'نوآور، آینده‌نگر، مستقل، پیشرو و انسان‌دوست. متولدین بهمن مبتکر، خلاق، بدون تعصب و پرچمدار تغییرات مثبت و بنیادین هستند.',
-    descriptionEn: 'Innovative, forward-thinking, independent, and humanitarian. Champions creative breakthroughs and positive change.'
-  },
-  12: {
-    name: 'اسفند',
-    nameEn: 'Esfand',
-    symbol: 'ماهی ♓️',
-    symbolEn: 'Pisces ♓️',
-    description: 'خلاق، خیال‌پرداز، مهربان، دل‌نازک و سرشار از شهود معنوی. متولدین اسفند زلال، باگذشت، عاطفی و الهام‌بخش اطرافیان خود هستند.',
-    descriptionEn: 'Imaginative, compassionate, artistic, and intuitive. Pure-hearted dreamers who inspire empathy everywhere.'
-  }
-};
-
-let bdayCountdownInterval = null;
-
-function openBirthdayCountdownModal() {
-  const user = window.lastUserData?.user;
-  if (!user || !user.birth_date) {
-    openBirthdayModal();
-    return;
-  }
-
-  const isEn = _appIsEn();
-  const parts = user.birth_date.replace(/-/g, '/').split('/').map(Number);
-  const monthNum = parts.length >= 2 ? parts[1] : 1;
-  const trait = PERSIAN_MONTH_TRAITS[monthNum] || PERSIAN_MONTH_TRAITS[1];
-
-  const monthEl = $('bdayTraitMonthName');
-  if (monthEl) {
-    monthEl.innerText = isEn ? `${trait.nameEn} (${trait.symbolEn})` : `${trait.name} (${trait.symbol})`;
-  }
-  const descEl = $('bdayTraitDescription');
-  if (descEl) descEl.innerText = isEn ? trait.descriptionEn : trait.description;
-
-  const daysLeft = Number(user.days_until_birthday ?? 0);
-  const isToday = Boolean(user.is_birthday_today || daysLeft === 0);
-
-  const titleEl = $('bdayModalUserTitle');
-  if (isToday) {
-    if (titleEl) titleEl.innerText = _appTr('🎉 امروز روز زادروز شماست! مبارک باد 🎂', '🎉 Happy Birthday! Enjoy Your Special Day 🎂');
-  } else {
-    if (titleEl) {
-      titleEl.innerText = isEn
-        ? `Only ${toEnglishDigits(daysLeft)} day${Number(daysLeft) === 1 ? '' : 's'} left until your birthday`
-        : `تنها ${toEnglishDigits(daysLeft)} روز تا روز زادروز شما باقی است`;
-    }
-  }
-
-  const now = new Date();
-  const midnightToday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0).getTime();
-  const msUntilMidnight = Math.max(0, midnightToday - now.getTime());
-  const extraDays = Math.max(0, daysLeft - 1);
-  const totalRemainingMs = isToday ? 0 : (extraDays * 86400000) + msUntilMidnight;
-  const targetEpoch = Date.now() + totalRemainingMs;
-
-  function updateTicker() {
-    if (isToday) {
-      if ($('bdayCountdownDays')) $('bdayCountdownDays').innerText = '0';
-      if ($('bdayCountdownHours')) $('bdayCountdownHours').innerText = '00';
-      if ($('bdayCountdownMinutes')) $('bdayCountdownMinutes').innerText = '00';
-      if ($('bdayCountdownSeconds')) $('bdayCountdownSeconds').innerText = '00';
-      return;
-    }
-    const diff = Math.max(0, targetEpoch - Date.now());
-    const d = Math.floor(diff / (1000 * 60 * 60 * 24));
-    const h = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-    const m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-    const s = Math.floor((diff % (1000 * 60)) / 1000);
-
-    if ($('bdayCountdownDays')) $('bdayCountdownDays').innerText = String(d);
-    if ($('bdayCountdownHours')) $('bdayCountdownHours').innerText = String(h).padStart(2, '0');
-    if ($('bdayCountdownMinutes')) $('bdayCountdownMinutes').innerText = String(m).padStart(2, '0');
-    if ($('bdayCountdownSeconds')) $('bdayCountdownSeconds').innerText = String(s).padStart(2, '0');
-  }
-
-  updateTicker();
-  if (bdayCountdownInterval) clearInterval(bdayCountdownInterval);
-  bdayCountdownInterval = setInterval(updateTicker, 1000);
-
-  openModal('birthdayCountdownModal');
-  hapticFeedback('selection');
-}
-
-function closeBirthdayCountdownModal() {
-  if (bdayCountdownInterval) {
-    clearInterval(bdayCountdownInterval);
-    bdayCountdownInterval = null;
-  }
-  closeModal('birthdayCountdownModal');
-}
-
-window.openBirthdayCountdownModal = openBirthdayCountdownModal;
-window.closeBirthdayCountdownModal = closeBirthdayCountdownModal;
-
-function openMembershipModal() {
-  const user = window.lastUserData?.user;
-  const sub = window.lastUserData?.active_sub || window.lastUserData?.active_subscription || window.lastUserData?.subscription || {};
-  if (!user) return;
-
-  const joinEl = $('membershipDaysCount');
-  const sinceEl = $('membershipSinceDate');
-  const spentEl = $('membershipTotalSpent');
-  const trafEl = $('membershipTotalTraffic');
-  const tierEl = $('membershipLoyaltyTier');
-  const nameEl = $('membershipUserName');
-  const titleEl = $('membershipUserTitle');
-
-  const isEn = _appIsEn();
-  const moneyUnit = _appTr('تومان', 'Toman');
-  const displayName = sub?.username || user.first_name || user.username || _appTr('کاربر گرامی', 'Valued User');
-  if (nameEl) nameEl.innerText = displayName;
-  if (titleEl) titleEl.innerText = _appTr('همسفر همیشگی رمنا', 'Remna Companion Member');
-
-  let daysPassed = 1;
-  if (user.created_at) {
-    const createdTime = new Date(user.created_at).getTime();
-    if (!isNaN(createdTime) && createdTime > 0) {
-      daysPassed = Math.max(1, Math.floor((Date.now() - createdTime) / (1000 * 60 * 60 * 24)));
-    }
-  }
-  if (joinEl) joinEl.innerText = toEnglishDigits(daysPassed);
-  if (sinceEl) {
-    const joinedDateStr = isEn
-      ? (user.created_at ? new Date(user.created_at).toLocaleDateString('en-US') : '')
-      : (user.created_at_jalali || (user.created_at && window.formatDateToJalali ? window.formatDateToJalali(user.created_at) : ''));
-    sinceEl.innerText = joinedDateStr
-      ? (isEn ? `Since ${toEnglishDigits(joinedDateStr)}` : `از تاریخ ${toEnglishDigits(joinedDateStr)}`)
-      : _appTr('عضویت از روز نخست', 'Member since day one');
-  }
-
-  let totalSpentVal = Number(window.lastUserData?.loyalty?.total_spent ?? 0);
-  if (totalSpentVal <= 0) {
-    totalSpentVal = Number(user.total_spent || user.total_payments || user.lifetime_spent || 0);
-  }
-  if (totalSpentVal <= 0 && Array.isArray(window.lastUserData?.transactions)) {
-    totalSpentVal = window.lastUserData.transactions
-      .filter(tx => tx.type === 'order' || (tx.status && (tx.status === 'موفق' || tx.status === 'تایید شده' || tx.status === 'Paid' || tx.status === 'Approved')))
-      .reduce((sum, tx) => sum + (Number(tx.amount) || 0), 0);
-  }
-  if (spentEl) {
-    const spentDisp = typeof window.formatDisplayMoneyParts === 'function'
-      ? window.formatDisplayMoneyParts(totalSpentVal)
-      : { valueText: totalSpentVal.toLocaleString('en-US'), unit: moneyUnit };
-    spentEl.dir = isEn ? 'ltr' : 'rtl';
-    spentEl.innerHTML = `<span class="font-sans font-bold num-bidi" dir="ltr">${spentDisp.valueText}</span> <span>${spentDisp.unit}</span>`;
-  }
-
-  let usedGb = Number(sub?.lifetime_used_traffic_gb ?? sub?.traffic_used_gb ?? sub?.used_traffic_gb ?? 0);
-  if (usedGb <= 0 && sub?.traffic_total_gb && sub?.traffic_remaining_gb) {
-    usedGb = Math.max(0, Number(sub.traffic_total_gb) - Number(sub.traffic_remaining_gb));
-  }
-  if (usedGb <= 0) {
-    const rawBytes = Number(user.total_traffic_bytes || user.lifetime_used_bytes || user.used_traffic_bytes || sub?.used_traffic_bytes || 0);
-    if (rawBytes > 0) usedGb = rawBytes / (1024 * 1024 * 1024);
-  }
-  if (trafEl) {
-    trafEl.innerHTML = fmtTraffic(usedGb.toFixed(2), { html: false });
-  }
-
-  const tierName = window.lastUserData?.loyalty?.name || window.lastUserData?.loyalty?.current_tier?.name || user.loyalty_tier_name || _appTr('کاربر همراه', 'Member');
-  if (tierEl) tierEl.innerText = tierName;
-
-  openModal('membershipModal');
-  hapticFeedback('selection');
-}
-
-function closeMembershipModal() {
-  closeModal('membershipModal');
-}
-
-window.openMembershipModal = openMembershipModal;
-window.closeMembershipModal = closeMembershipModal;
 
 function renderDashboardBirthdayCountdown(user) {
   const card = $('dashboardBirthdayCard');
@@ -2978,6 +2292,7 @@ function renderDashboardBirthdayCountdown(user) {
     }
   }
 }
+window.renderDashboardBirthdayCountdown = renderDashboardBirthdayCountdown;
 
 let _renderedBadgesList = [];
 let _selectedBadgeId = null;
@@ -3132,130 +2447,15 @@ window.showProfileBadgeDetail = function(badgeId, silent = false) {
       });
     }
   }
-};
-
-let expiryCountdownInterval = null;
-
-function openExpiryCountdownModal() {
-  const sub = window.lastUserData?.active_sub;
-  const daysLeft = sub?.days_left ?? 0;
-  const expireTimestamp = sub?.expire_timestamp;
-  const expireAt = sub?.expire_at;
-  const expireJalali = sub?.expire_jalali;
-  const trafficRemainingGb = sub?.traffic_remaining_gb ?? 0;
-
-  const isEn = _appIsEn();
-  const modalAccountName = $('modalExpiryAccountName');
-  if (modalAccountName) {
-    const cleanUsername = sub?.username ? String(sub.username).replace(/^@+/, '') : '';
-    modalAccountName.innerHTML = cleanUsername
-      ? `${_appTr('سرویس', 'Plan')} <bdi dir="ltr" class="font-sans font-bold select-all">${escapeHtml(cleanUsername)}</bdi>`
-      : _appTr('اشتراک فعال شما', 'Your active subscription');
-  }
-
-  const exactDateEl = $('modalExpiryExactDate');
-  if (exactDateEl) {
-    const expDate = isEn && expireAt
-      ? new Date(expireAt).toLocaleDateString('en-US')
-      : expireJalali;
-    exactDateEl.innerText = expDate ? expDate : _appTr('نامحدود / بدون انقضا', 'Unlimited / Never expires');
-  }
-
-  const allowanceEl = $('modalExpiryDailyAllowance');
-  if (allowanceEl) {
-    if (daysLeft > 0 && trafficRemainingGb > 0) {
-      const dailyGb = (trafficRemainingGb / daysLeft).toFixed(2);
-      allowanceEl.innerHTML = fmtTraffic(dailyGb, { html: true });
-    } else {
-      allowanceEl.innerText = _appTr('نامحدود', 'Unlimited');
-    }
-  }
-
-  const paceStatusEl = $('modalExpiryPaceStatus');
-  if (paceStatusEl) {
-    if (daysLeft <= 3 && daysLeft > 0) {
-      paceStatusEl.className = 'font-bold text-[11px] t-warn';
-      paceStatusEl.innerText = _appTr('مهلت رو به پایان است', 'Expiring soon');
-    } else if (daysLeft === 0) {
-      paceStatusEl.className = 'font-bold text-[11px] t-danger';
-      paceStatusEl.innerText = _appTr('منقضی شده', 'Expired');
-    } else {
-      paceStatusEl.className = 'font-bold text-[11px] t-success';
-      paceStatusEl.innerText = _appTr('بهینه', 'Healthy');
-    }
-  }
-
-  function tickCountdown() {
-    let targetTime = null;
-    if (expireTimestamp && !isNaN(expireTimestamp)) {
-      targetTime = expireTimestamp * 1000;
-    } else if (expireAt) {
-      targetTime = new Date(expireAt).getTime();
-    } else if (daysLeft > 0) {
-      targetTime = Date.now() + daysLeft * 86400 * 1000;
-    }
-
-    if (!targetTime || isNaN(targetTime)) {
-      if ($('countdownDays')) $('countdownDays').innerText = '∞';
-      if ($('countdownHours')) $('countdownHours').innerText = '∞';
-      if ($('countdownMinutes')) $('countdownMinutes').innerText = '∞';
-      if ($('countdownSeconds')) $('countdownSeconds').innerText = '∞';
-      return;
-    }
-
-    const diff = targetTime - Date.now();
-    if (diff <= 0) {
-      if ($('countdownDays')) $('countdownDays').innerText = '00';
-      if ($('countdownHours')) $('countdownHours').innerText = '00';
-      if ($('countdownMinutes')) $('countdownMinutes').innerText = '00';
-      if ($('countdownSeconds')) $('countdownSeconds').innerText = '00';
-      if (expiryCountdownInterval) clearInterval(expiryCountdownInterval);
-      return;
-    }
-
-    const d = Math.floor(diff / (1000 * 60 * 60 * 24));
-    const h = Math.floor((diff / (1000 * 60 * 60)) % 24);
-    const m = Math.floor((diff / (1000 * 60)) % 60);
-    const s = Math.floor((diff / 1000) % 60);
-
-    const pad = n => String(n).padStart(2, '0');
-    if ($('countdownDays')) $('countdownDays').innerText = pad(d);
-    if ($('countdownHours')) $('countdownHours').innerText = pad(h);
-    if ($('countdownMinutes')) $('countdownMinutes').innerText = pad(m);
-    if ($('countdownSeconds')) $('countdownSeconds').innerText = pad(s);
-  }
-
-  tickCountdown();
-  if (expiryCountdownInterval) clearInterval(expiryCountdownInterval);
-  expiryCountdownInterval = setInterval(tickCountdown, 1000);
-
-  openModal('expiryCountdownModal');
-  hapticFeedback('selection');
 }
+window.renderDashboardBirthdayCountdown = renderDashboardBirthdayCountdown;;
 
-function closeExpiryCountdownModal() {
-  if (expiryCountdownInterval) {
-    clearInterval(expiryCountdownInterval);
-    expiryCountdownInterval = null;
-  }
-  closeModal('expiryCountdownModal');
-}
 
-window.openExpiryCountdownModal = openExpiryCountdownModal;
-window.closeExpiryCountdownModal = closeExpiryCountdownModal;
-
-function openTutorialModal() {
+function _bindTutorialModalInner() {
   const modal = $('tutorialModal');
-  if (!modal) return;
+  if (!modal || modal.dataset.tutBound === '1') return;
+  modal.dataset.tutBound = '1';
 
-  renderTutorialApps(detectUserOS());
-  markTutorialAppsSeen();
-  openModal('tutorialModal');
-  syncTelegramBackButton();
-  hapticFeedback('selection');
-}
-
-function setupTutorialModal() {
   document.querySelectorAll('.tutorial-os-tab').forEach(tab => {
     tab.addEventListener('click', () => {
       const os = tab.getAttribute('data-os');
@@ -3278,16 +2478,33 @@ function setupTutorialModal() {
     hapticFeedback('success');
   });
 
-  const modal = $('tutorialModal');
-  modal?.addEventListener('click', (e) => {
+  modal.addEventListener('click', (e) => {
     if (e.target === modal) {
       closeModal('tutorialModal');
       syncTelegramBackButton();
     }
   });
+}
 
+async function openTutorialModal() {
+  if (typeof window.ensureHtmlPartial === 'function') {
+    await window.ensureHtmlPartial('app', 'account_modals');
+  }
+  _bindTutorialModalInner();
+  const modal = $('tutorialModal');
+  if (!modal) return;
+
+  renderTutorialApps(detectUserOS());
+  markTutorialAppsSeen();
+  openModal('tutorialModal');
+  syncTelegramBackButton();
+  hapticFeedback('selection');
+}
+
+function setupTutorialModal() {
   $('openTutorialModalBtn')?.addEventListener('click', openTutorialModal);
   window.openTutorialModal = openTutorialModal;
+  _bindTutorialModalInner();
 }
 
 // 8. Dark / Light Mode Toggle
@@ -3402,15 +2619,10 @@ function setupThemeToggle() {
 }
 
 // 10. Support Chat Center
+let _bindSupportModalInnerFn = null;
+
 function setupSupportChat() {
   const openSupportBtn = $('openSupportBtn');
-  const closeSupportChatBtn = $('closeSupportChatBtn');
-  const chatInput = $('chatInput');
-  const sendMessageBtn = $('sendMessageBtn');
-  const dynamicChatContainer = $('dynamicChatContainer');
-  const chatMessages = $('chatMessages');
-  const chatLoadingState = $('chatLoadingState');
-  const chatEmptyState = $('chatEmptyState');
 
   let pollInterval = null;
   let lastMessageCount = 0;
@@ -3443,6 +2655,10 @@ function setupSupportChat() {
   }
 
   async function loadChatMessages(isSilent = false) {
+    const chatLoadingState = $('chatLoadingState');
+    const chatEmptyState = $('chatEmptyState');
+    const dynamicChatContainer = $('dynamicChatContainer');
+    const chatMessages = $('chatMessages');
     try {
       if (!isSilent && chatLoadingState) {
         chatLoadingState.classList.remove('hidden');
@@ -3494,18 +2710,12 @@ function setupSupportChat() {
     }
   }
 
-  openSupportBtn?.addEventListener('click', () => {
-    openModal('supportChatModal');
-    startPolling();
-  });
-
-  closeSupportChatBtn?.addEventListener('click', () => {
-    stopPolling();
-    closeModal('supportChatModal');
-  });
-
   async function handleSendMessage(text) {
     if (!text || !text.trim()) return;
+    const chatInput = $('chatInput');
+    const chatEmptyState = $('chatEmptyState');
+    const dynamicChatContainer = $('dynamicChatContainer');
+    const chatMessages = $('chatMessages');
     const cleanText = text.trim();
     if (chatInput) chatInput.value = '';
 
@@ -3531,16 +2741,42 @@ function setupSupportChat() {
     }
   }
 
-  sendMessageBtn?.addEventListener('click', () => handleSendMessage(chatInput?.value));
-  chatInput?.addEventListener('keypress', (e) => {
-    if (e.key === 'Enter') handleSendMessage(chatInput?.value);
+  const bindSupportInner = () => {
+    const modal = $('supportChatModal');
+    if (!modal || modal.dataset.supportBound === '1') return;
+    modal.dataset.supportBound = '1';
+    const closeSupportChatBtn = $('closeSupportChatBtn');
+    const chatInput = $('chatInput');
+    const sendMessageBtn = $('sendMessageBtn');
+
+    closeSupportChatBtn?.addEventListener('click', () => {
+      stopPolling();
+      closeModal('supportChatModal');
+    });
+
+    sendMessageBtn?.addEventListener('click', () => handleSendMessage($('chatInput')?.value));
+    chatInput?.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') handleSendMessage($('chatInput')?.value);
+    });
+
+    document.querySelectorAll('.quick-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        handleSendMessage(chip.innerText.replace(/^[^\w\s\u0600-\u06FF]+/, '').trim());
+      });
+    });
+  };
+  _bindSupportModalInnerFn = bindSupportInner;
+
+  openSupportBtn?.addEventListener('click', async () => {
+    if (typeof window.ensureHtmlPartial === 'function') {
+      await window.ensureHtmlPartial('app', 'account_modals');
+    }
+    bindSupportInner();
+    openModal('supportChatModal');
+    startPolling();
   });
 
-  document.querySelectorAll('.quick-chip').forEach(chip => {
-    chip.addEventListener('click', () => {
-      handleSendMessage(chip.innerText.replace(/^[^\w\s\u0600-\u06FF]+/, '').trim());
-    });
-  });
+  bindSupportInner();
 }
 
 // 11. Telegram WebApp SDK Lifecycle & BackButton
@@ -3599,6 +2835,7 @@ function syncTelegramBackButton() {
     tg.BackButton.hide();
   }
 }
+window.syncTelegramBackButton = syncTelegramBackButton;
 
 function setupTelegramSDK() {
   if (tg) {
@@ -3685,15 +2922,26 @@ function setupTelegramSDK() {
   }
 }
 
+function _bindSwitchAccountModalInner() {
+  const modal = $('switchAccountModal');
+  if (!modal || modal.dataset.switchAccBound === '1') return;
+  modal.dataset.switchAccBound = '1';
+  $('closeSwitchAccountBtn')?.addEventListener('click', () => {
+    closeModal('switchAccountModal');
+  });
+}
+
 // 12. Multi-Account Switcher
 function setupAccountSwitcher() {
-  const switchAccountModal = $('switchAccountModal');
   const switchAccountBtn = $('switchAccountBtn');
-  const closeSwitchAccountBtn = $('closeSwitchAccountBtn');
-  const switchAccountList = $('switchAccountList');
 
-  switchAccountBtn?.addEventListener('click', () => {
+  switchAccountBtn?.addEventListener('click', async () => {
+    if (typeof window.ensureHtmlPartial === 'function') {
+      await window.ensureHtmlPartial('app', 'account_modals');
+    }
+    _bindSwitchAccountModalInner();
     const accounts = window.lastUserData?.accounts || [];
+    const switchAccountList = $('switchAccountList');
     if (!switchAccountList) return;
     switchAccountList.innerHTML = accounts.map(acc => {
       const usedStr = fmtTraffic(acc.used_gb, { html: false });
@@ -3724,9 +2972,7 @@ function setupAccountSwitcher() {
     openModal('switchAccountModal');
   });
 
-  closeSwitchAccountBtn?.addEventListener('click', () => {
-    closeModal('switchAccountModal');
-  });
+  _bindSwitchAccountModalInner();
 }
 
 // 13. Profile Switches & Actions
@@ -3785,8 +3031,8 @@ function setupProfileHandlers() {
           try { window.applyAppLocale(appliedLang); } catch (_) {}
         }
         if (isTabVisible('tab-reports')) {
-          if (typeof cachedPeakHoursSub !== 'undefined' && cachedPeakHoursSub && typeof updateUserPeakHoursView === 'function') {
-            try { updateUserPeakHoursView(cachedPeakHoursSub); } catch (_) {}
+          if (window.cachedPeakHoursSub && typeof window.updateUserPeakHoursView === 'function') {
+            try { window.updateUserPeakHoursView(window.cachedPeakHoursSub); } catch (_) {}
           }
           _syncReportsTabIfDirty(true);
         } else {
@@ -3856,444 +3102,6 @@ function setupProfileHandlers() {
   });
 }
 
-function resetActiveSubAnalytics() {
-  // 1. Destroy all charts to prevent ghost/dummy rendering
-  ['repDailyChartCanvas', 'repNightlyChartCanvas', 'repWeeklyChartCanvas', 'repMonthlyChartCanvas', 'repPeakHoursChartCanvas', 'repPeakHoursBarCanvas', 'userLeaderboardChartCanvas'].forEach(id => {
-    if (window.chartInstances && window.chartInstances[id]) {
-      try { window.chartInstances[id].destroy(); } catch(e) {}
-      delete window.chartInstances[id];
-    }
-  });
-
-  // 2. Hide canvases and display clean empty states on daily, nightly, weekly & monthly cards
-  const dailyCanvas = $('repDailyChartCanvas');
-  const dailyEmpty = $('repDailyEmptyState');
-  if (dailyCanvas) dailyCanvas.classList.add('hidden');
-  if (dailyEmpty) dailyEmpty.classList.remove('hidden');
-
-  const nightlyCanvas = $('repNightlyChartCanvas');
-  const nightlyEmpty = $('repNightlyEmptyState');
-  if (nightlyCanvas) nightlyCanvas.classList.add('hidden');
-  if (nightlyEmpty) nightlyEmpty.classList.remove('hidden');
-
-  const weeklyCanvas = $('repWeeklyChartCanvas');
-  const weeklyEmpty = $('repWeeklyEmptyState');
-  if (weeklyCanvas) weeklyCanvas.classList.add('hidden');
-  if (weeklyEmpty) weeklyEmpty.classList.remove('hidden');
-
-  const monthlyCanvas = $('repMonthlyChartCanvas');
-  const monthlyEmpty = $('repMonthlyEmptyState');
-  if (monthlyCanvas) monthlyCanvas.classList.add('hidden');
-  if (monthlyEmpty) monthlyEmpty.classList.remove('hidden');
-
-  const canvasEl = $('repPeakHoursChartCanvas');
-  const emptyStateEl = $('repPeakHoursEmptyState');
-  const peakBadge = $('repPeakHourBadge');
-  const barContainer = $('repPeakHoursBarContainer');
-  if (canvasEl) {
-    canvasEl.classList.add('hidden');
-    canvasEl.style.display = 'none';
-  }
-  if (barContainer) barContainer.classList.add('hidden');
-  if (emptyStateEl) emptyStateEl.classList.remove('hidden');
-  if (peakBadge) peakBadge.innerText = _appTr('بدون داده', 'No data');
-  if (window.chartInstances) {
-    if (window.chartInstances['repPeakHoursChartCanvas']) {
-      try { window.chartInstances['repPeakHoursChartCanvas'].destroy(); } catch (e) {}
-      delete window.chartInstances['repPeakHoursChartCanvas'];
-    }
-    if (window.chartInstances['repPeakHoursBarCanvas']) {
-      try { window.chartInstances['repPeakHoursBarCanvas'].destroy(); } catch (e) {}
-      delete window.chartInstances['repPeakHoursBarCanvas'];
-    }
-  }
-
-  const repSessionsBadge = $('reportsSessionsBadge');
-  if (repSessionsBadge) {
-    repSessionsBadge.dir = _appIsEn() ? 'ltr' : 'rtl';
-    repSessionsBadge.innerText = _appTr('0 دستگاه', '0 devices');
-  }
-
-  const devContainer = $('activeDevicesContainer');
-  if (devContainer) {
-    devContainer.innerHTML = `
-      <div class="card-inset p-4 rounded-2xl border border-card-border text-center text-xs t-muted">
-        <span>${_appTr('📱 در حال حاضر هیچ اشتراک یا دستگاه فعالی روی حساب شما وجود ندارد.', '📱 No active subscription or online device found on your account.')}</span>
-      </div>
-    `;
-  }
-
-  // Clear report breakdown containers from 'در حال دریافت داده‌ها...'
-  ['repNightlyNodesContainer', 'repWeeklyNodesContainer', 'repMonthlyNodesContainer'].forEach(id => {
-    const el = $(id);
-    if (el) {
-      el.innerHTML = `<div class="col-span-2 text-center py-3 t-muted text-xs">${_appTr('اشتراک فعالی برای نمایش آمار وجود ندارد.', 'No active subscription to display statistics.')}</div>`;
-    }
-  });
-
-  const repNightlyTotal = $('repNightlyTotal');
-  if (repNightlyTotal) repNightlyTotal.innerText = '0 GB';
-  const repNightlyUsed = $('repNightlyUsed');
-  if (repNightlyUsed) repNightlyUsed.innerText = '0 GB';
-  const repNightlyRemain = $('repNightlyRemain');
-  if (repNightlyRemain) repNightlyRemain.innerText = '0 GB';
-  const repNightlyYesterday = $('repNightlyYesterday');
-  if (repNightlyYesterday) repNightlyYesterday.innerText = '0 GB';
-  const repNightlyExpire = $('repNightlyExpire');
-  if (repNightlyExpire) repNightlyExpire.innerText = _appTr('غیرفعال', 'Inactive');
-  const repWeeklyTotal = $('repWeeklyTotal');
-  if (repWeeklyTotal) repWeeklyTotal.innerText = '0 GB';
-  const repWeeklyBusiest = $('repWeeklyBusiest');
-  if (repWeeklyBusiest) repWeeklyBusiest.innerText = '—';
-  const repMonthlyTotal = $('repMonthlyTotal');
-  if (repMonthlyTotal) repMonthlyTotal.innerText = '0 GB';
-  currentMonthlyIndex = 0;
-  const repMonthlyCurrentLabel = $('repMonthlyCurrentLabel');
-  if (repMonthlyCurrentLabel) repMonthlyCurrentLabel.innerText = '—';
-  const repMonthlyPeriodBadge = $('repMonthlyPeriodBadge');
-  if (repMonthlyPeriodBadge) repMonthlyPeriodBadge.innerText = _appTr('ماه جاری', 'Current month');
-  const prevMonthBtn = $('repMonthPrevBtn');
-  const nextMonthBtn = $('repMonthNextBtn');
-  if (prevMonthBtn) {
-    prevMonthBtn.disabled = true;
-    prevMonthBtn.classList.add('opacity-40', 'cursor-not-allowed');
-  }
-  if (nextMonthBtn) {
-    nextMonthBtn.disabled = true;
-    nextMonthBtn.classList.add('opacity-40', 'cursor-not-allowed');
-  }
-
-  // 3. Reset Burn Rate & Analytics
-  const speedBadge = document.getElementById('repBurnSpeedBadge');
-  if (speedBadge) speedBadge.innerText = _appTr('غیرفعال', 'Inactive');
-  const avgDailyEl = document.getElementById('repBurnAvgDaily');
-  if (avgDailyEl) avgDailyEl.innerText = '0 GB';
-  const projectedDaysEl = document.getElementById('repBurnProjectedDays');
-  if (projectedDaysEl) {
-    projectedDaysEl.innerText = '—';
-    projectedDaysEl.className = 'font-sans text-slate-400 text-xs';
-  }
-  const analysisTextEl = document.getElementById('repBurnAnalysisText');
-  if (analysisTextEl) analysisTextEl.innerText = _appTr('اشتراک فعالی برای تحلیل الگوی مصرف ثبت نشده است.', 'No active subscription found to analyze usage patterns.');
-  const statusIconEl = document.getElementById('repBurnStatusIcon');
-  if (statusIconEl) statusIconEl.innerText = 'ℹ️';
-  const analysisBox = document.getElementById('repBurnAnalysisBox');
-  if (analysisBox) analysisBox.className = 'p-2 rounded-xl text-xs t-muted flex items-start gap-2 bg-transparent border-0';
-
-  ['periodDawnVal', 'periodMorningVal', 'periodAfternoonVal', 'periodNightVal',
-   'repDailyPeriodDawnVal', 'repDailyPeriodMornVal', 'repDailyPeriodAftVal', 'repDailyPeriodNgtVal',
-   'repNightlyPeriodDawnVal', 'repNightlyPeriodMornVal', 'repNightlyPeriodAftVal', 'repNightlyPeriodNgtVal'
-  ].forEach(id => { const el = $(id); if (el) el.innerText = '0.00 GB'; });
-
-  ['periodDawnPercent', 'periodMorningPercent', 'periodAfternoonPercent', 'periodNightPercent',
-   'repDailyPeriodDawnPct', 'repDailyPeriodMornPct', 'repDailyPeriodAftPct', 'repDailyPeriodNgtPct',
-   'repNightlyPeriodDawnPct', 'repNightlyPeriodMornPct', 'repNightlyPeriodAftPct', 'repNightlyPeriodNgtPct'
-  ].forEach(id => { const el = $(id); if (el) el.innerText = '0%'; });
-
-  const countryCanvas = $('repCountryChartCanvas');
-  const countryEmpty = $('repCountryEmptyState');
-  if (countryCanvas) countryCanvas.classList.add('hidden');
-  if (countryEmpty) countryEmpty.classList.remove('hidden');
-
-  const devCanvas = $('repDeviceChartCanvas');
-  const devEmpty = $('repDeviceEmptyState');
-  if (devCanvas) devCanvas.classList.add('hidden');
-  if (devEmpty) devEmpty.classList.remove('hidden');
-}
-window.resetActiveSubAnalytics = resetActiveSubAnalytics;
-
-// 14. Active Subscription Analytics Visualizers
-let currentUserPeakHoursMode = 'today';
-let cachedPeakHoursSub = null;
-
-function formatSinglePeakHour(rawPeak, labels24, dataArr, limitLen = null) {
-  if (Array.isArray(dataArr) && dataArr.length > 0) {
-    const end = limitLen !== null ? Math.min(dataArr.length, limitLen + 1) : dataArr.length;
-    let bestIdx = 0;
-    let bestVal = -1;
-    for (let i = 0; i < end; i++) {
-      const v = Number(dataArr[i]) || 0;
-      if (v > bestVal) {
-        bestVal = v;
-        bestIdx = i;
-      }
-    }
-    if (bestVal > 0 && labels24?.[bestIdx]) {
-      return toEnglishDigits(String(labels24[bestIdx]));
-    }
-  }
-  if (!rawPeak) return '';
-  const clean = toEnglishDigits(String(rawPeak).trim());
-  const firstMatch = clean.match(/\d{2}:\d{2}/);
-  return firstMatch ? firstMatch[0] : clean;
-}
-
-function updateUserPeakHoursView(sub) {
-  if (!sub) return;
-  cachedPeakHoursSub = sub;
-
-  const yBtn = $('repPeakModeYesterdayBtn');
-  const tBtn = $('repPeakModeTodayBtn');
-  const cBtn = $('repPeakModeCompareBtn');
-  const activeCls = 'py-1 px-2 rounded-lg font-bold text-[11px] bg-amber-500 text-slate-950 shadow-sm transition';
-  const inactiveCls = 'py-1 px-2 rounded-lg font-medium text-[11px] t-muted hover:t-main bg-transparent transition';
-  if (yBtn) yBtn.className = currentUserPeakHoursMode === 'yesterday' ? activeCls : inactiveCls;
-  if (tBtn) tBtn.className = currentUserPeakHoursMode === 'today' ? activeCls : inactiveCls;
-  if (cBtn) cBtn.className = currentUserPeakHoursMode === 'compare' ? activeCls : inactiveCls;
-
-  const canvasEl = $('repPeakHoursChartCanvas');
-  const emptyStateEl = $('repPeakHoursEmptyState');
-  const peakBadge = $('repPeakHourBadge');
-  const barContainer = $('repPeakHoursBarContainer');
-
-  const labels12 = sub.hourly_usage?.labels || [
-    '00-02','02-04','04-06','06-08','08-10','10-12',
-    '12-14','14-16','16-18','18-20','20-22','22-24'
-  ];
-  const labels24 = sub.hourly_usage?.hourly_labels_24 || Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, '0')}:00`);
-  const today12 = sub.hourly_usage?.data || Array(12).fill(0);
-  const yest12 = sub.yesterday_hourly_usage?.data || Array(12).fill(0);
-  const today24 = sub.hourly_usage?.hourly_data_24 || today12.flatMap(v => [Number(v) / 2, Number(v) / 2]);
-  const yest24 = sub.yesterday_hourly_usage?.hourly_data_24 || yest12.flatMap(v => [Number(v) / 2, Number(v) / 2]);
-  const currHour = Number.isInteger(sub.hourly_usage?.current_hour) ? sub.hourly_usage.current_hour : 23;
-
-  let plotLabels = labels24;
-  let plotData = today24;
-  let barData = today12;
-  let barLabels = labels12;
-  let peakHour = null;
-  let extraOpts = {};
-
-  if (currentUserPeakHoursMode === 'yesterday') {
-    plotLabels = sub.yesterday_hourly_usage?.hourly_labels_24 || labels24;
-    plotData = yest24;
-    barData = yest12;
-    peakHour = formatSinglePeakHour(sub.yesterday_hourly_usage?.peak_hour, plotLabels, plotData, 23);
-  } else if (currentUserPeakHoursMode === 'compare') {
-    // Continuous rolling 24h timeline: yesterday (currHour+1..23) -> today (0..currHour).
-    // As each new hour arrives, today's hour replaces that hour from yesterday cleanly.
-    const todayCount = Math.min(24, Math.max(1, currHour + 1));
-    const yLabels = sub.yesterday_hourly_usage?.hourly_labels_24 || labels24;
-    const rollingLabels = [];
-    const rollingData = [];
-    const rollingTooltipTitles = [];
-    const rawHours = [];
-    for (let h = currHour + 1; h < 24; h++) {
-      const lbl = yLabels[h] || `${String(h).padStart(2, '0')}:00`;
-      rollingLabels.push(h === currHour + 1 ? `${_appTr('دیروز', 'Yesterday')} ${lbl}` : lbl);
-      rollingData.push(Number(yest24[h]) || 0);
-      rollingTooltipTitles.push(_appTr(`دیروز - ساعت ${toEnglishDigits(lbl)}`, `Yesterday - ${toEnglishDigits(lbl)}`));
-      rawHours.push({ hour: h, val: Number(yest24[h]) || 0 });
-    }
-    const splitTodayIndex = rollingLabels.length;
-    for (let h = 0; h < todayCount; h++) {
-      const lbl = labels24[h] || `${String(h).padStart(2, '0')}:00`;
-      rollingLabels.push(h === 0 ? `${_appTr('امروز', 'Today')} ${lbl}` : lbl);
-      rollingData.push(Number(today24[h]) || 0);
-      rollingTooltipTitles.push(_appTr(`امروز - ساعت ${toEnglishDigits(lbl)}`, `Today - ${toEnglishDigits(lbl)}`));
-      rawHours.push({ hour: h, val: Number(today24[h]) || 0 });
-    }
-
-    plotLabels = rollingLabels;
-    plotData = rollingData;
-    extraOpts = {
-      tooltipTitles: rollingTooltipTitles,
-      splitTodayIndex,
-    };
-    peakHour = formatSinglePeakHour(
-      null,
-      rawHours.map(item => `${String(item.hour).padStart(2, '0')}:00`),
-      plotData,
-      plotData.length - 1,
-    );
-    barLabels = [];
-    barData = [];
-    const groupHoursIntoBars = (slice) => {
-      for (let i = 0; i < slice.length; i += 2) {
-        const a = slice[i];
-        const b = slice[i + 1];
-        const endH = ((b ? b.hour : a.hour) + 1) % 24;
-        barLabels.push(`${String(a.hour).padStart(2, '0')}-${String(endH).padStart(2, '0')}`);
-        barData.push(Number(((a.val || 0) + (b?.val || 0)).toFixed(3)));
-      }
-    };
-    groupHoursIntoBars(rawHours.slice(0, splitTodayIndex));
-    groupHoursIntoBars(rawHours.slice(splitTodayIndex));
-  } else {
-    plotLabels = labels24;
-    plotData = today24;
-    barData = today12;
-    extraOpts = { cutoffIndex: currHour };
-    peakHour = formatSinglePeakHour(sub.hourly_usage?.peak_hour, plotLabels, plotData, currHour);
-  }
-
-  const hasModeTraffic = Array.isArray(plotData) && plotData.some(v => Number(v) > 0);
-  if (!hasModeTraffic) {
-    if (canvasEl) {
-      canvasEl.classList.add('hidden');
-      canvasEl.style.display = 'none';
-    }
-    if (barContainer) barContainer.classList.add('hidden');
-    if (emptyStateEl) emptyStateEl.classList.remove('hidden');
-    if (peakBadge) peakBadge.innerText = _appTr('بدون داده', 'No data');
-    if (window.chartInstances) {
-      if (window.chartInstances['repPeakHoursChartCanvas']) {
-        try { window.chartInstances['repPeakHoursChartCanvas'].destroy(); } catch (e) {}
-        delete window.chartInstances['repPeakHoursChartCanvas'];
-      }
-      if (window.chartInstances['repPeakHoursBarCanvas']) {
-        try { window.chartInstances['repPeakHoursBarCanvas'].destroy(); } catch (e) {}
-        delete window.chartInstances['repPeakHoursBarCanvas'];
-      }
-    }
-  } else {
-    if (canvasEl) {
-      canvasEl.classList.remove('hidden');
-      canvasEl.style.display = '';
-    }
-    if (barContainer) barContainer.classList.remove('hidden');
-    if (emptyStateEl) emptyStateEl.classList.add('hidden');
-    if (typeof renderLineCurveChart === 'function') {
-      renderLineCurveChart('repPeakHoursChartCanvas', plotLabels, plotData, peakHour, extraOpts);
-    }
-    if (peakBadge) {
-      peakBadge.innerText = peakHour ? `Peak: ${toEnglishDigits(peakHour)}` : '---';
-    }
-  }
-
-  if (typeof renderBarChart === 'function') {
-    if (hasModeTraffic) {
-      renderBarChart('repPeakHoursBarCanvas', barData, barLabels, false);
-    }
-    renderBarChart('repDailyChartCanvas', today12, labels12, false);
-    const hasY = Boolean((sub.yesterday_used_gb && Number(sub.yesterday_used_gb) > 0) || yest12.some(v => Number(v) > 0));
-    const nCanvas = $('repNightlyChartCanvas');
-    const nEmpty = $('repNightlyEmptyState');
-    if (nCanvas) nCanvas.classList.toggle('hidden', !hasY);
-    if (nEmpty) nEmpty.classList.toggle('hidden', hasY);
-    if (hasY) {
-      renderBarChart('repNightlyChartCanvas', yest12, labels12, false);
-    }
-  }
-
-  try {
-    let dawnSum = 0, morningSum = 0, afternoonSum = 0, nightSum = 0;
-    barLabels.forEach((lbl, idx) => {
-      const val = parseFloat(barData[idx]) || 0;
-      const startHour = parseInt(String(lbl).split('-')[0] || String(idx * 2), 10);
-      if (startHour >= 0 && startHour < 6) dawnSum += val;
-      else if (startHour >= 6 && startHour < 12) morningSum += val;
-      else if (startHour >= 12 && startHour < 18) afternoonSum += val;
-      else nightSum += val;
-    });
-    const totalPeriods = (dawnSum + morningSum + afternoonSum + nightSum) || 1;
-    const dawnPct = `${Math.round((dawnSum / totalPeriods) * 100)}%`;
-    const mornPct = `${Math.round((morningSum / totalPeriods) * 100)}%`;
-    const aftPct = `${Math.round((afternoonSum / totalPeriods) * 100)}%`;
-    const ngtPct = `${Math.round((nightSum / totalPeriods) * 100)}%`;
-
-    const dawnTraffic = fmtTraffic(dawnSum, { isBytes: false });
-    const mornTraffic = fmtTraffic(morningSum, { isBytes: false });
-    const aftTraffic = fmtTraffic(afternoonSum, { isBytes: false });
-    const ngtTraffic = fmtTraffic(nightSum, { isBytes: false });
-
-    ['periodDawnVal', 'repDailyPeriodDawnVal', 'repNightlyPeriodDawnVal'].forEach(id => { const el = $(id); if (el) el.innerHTML = dawnTraffic; });
-    ['periodDawnPercent', 'repDailyPeriodDawnPct', 'repNightlyPeriodDawnPct'].forEach(id => { const el = $(id); if (el) el.innerText = dawnPct; });
-
-    ['periodMorningVal', 'repDailyPeriodMornVal', 'repNightlyPeriodMornVal'].forEach(id => { const el = $(id); if (el) el.innerHTML = mornTraffic; });
-    ['periodMorningPercent', 'repDailyPeriodMornPct', 'repNightlyPeriodMornPct'].forEach(id => { const el = $(id); if (el) el.innerText = mornPct; });
-
-    ['periodAfternoonVal', 'repDailyPeriodAftVal', 'repNightlyPeriodAftVal'].forEach(id => { const el = $(id); if (el) el.innerHTML = aftTraffic; });
-    ['periodAfternoonPercent', 'repDailyPeriodAftPct', 'repNightlyPeriodAftPct'].forEach(id => { const el = $(id); if (el) el.innerText = aftPct; });
-
-    ['periodNightVal', 'repDailyPeriodNgtVal', 'repNightlyPeriodNgtVal'].forEach(id => { const el = $(id); if (el) el.innerHTML = ngtTraffic; });
-    ['periodNightPercent', 'repDailyPeriodNgtPct', 'repNightlyPeriodNgtPct'].forEach(id => { const el = $(id); if (el) el.innerText = ngtPct; });
-  } catch (perr) {
-    console.debug('Error computing diurnal periods:', perr);
-  }
-}
-
-window.switchUserPeakHoursMode = function (mode = 'today') {
-  currentUserPeakHoursMode = ['yesterday', 'today', 'compare'].includes(mode) ? mode : 'today';
-  if (cachedPeakHoursSub) {
-    updateUserPeakHoursView(cachedPeakHoursSub);
-  }
-  if (typeof hapticFeedback === 'function') hapticFeedback('selection');
-};
-
-function renderActiveSubAnalytics(sub) {
-  if (!sub) {
-    resetActiveSubAnalytics();
-    return;
-  }
-
-  // 1. Traffic Split (Download vs Upload)
-  if (typeof renderTrafficSplit === 'function') {
-    try {
-      renderTrafficSplit(sub.traffic_split);
-    } catch (e) {
-      console.warn('Error rendering traffic split', e);
-    }
-  }
-
-  // 1.5 Burn Rate & Projected Expiry
-  if (typeof renderBurnRate === 'function') {
-    try {
-      renderBurnRate(sub.burn_rate, sub);
-    } catch (e) {
-      console.warn('Error rendering burn rate', e);
-    }
-  }
-
-  // 2. 24h Peak Usage Area Curve
-  try {
-    updateUserPeakHoursView(sub);
-  } catch (e) {
-    console.warn('Error rendering peak hours chart', e);
-  }
-
-  // 3. Country / Cluster Donut Chart
-  if (typeof renderDonutChart === 'function') {
-    try {
-      const countryCanvas = $('repCountryChartCanvas');
-      const countryEmpty = $('repCountryEmptyState');
-      const countryLabels = sub.country_share?.labels?.length ? sub.country_share.labels : [];
-      const countryData = sub.country_share?.data?.length ? sub.country_share.data : [];
-      const hasCountryData = countryData.some(v => Number(v) > 0);
-
-      if (!hasCountryData) {
-        if (countryCanvas) countryCanvas.classList.add('hidden');
-        if (countryEmpty) countryEmpty.classList.remove('hidden');
-      } else {
-        if (countryCanvas) countryCanvas.classList.remove('hidden');
-        if (countryEmpty) countryEmpty.classList.add('hidden');
-        renderDonutChart('repCountryChartCanvas', countryLabels, countryData, false);
-      }
-    } catch (e) {
-      console.warn('Error rendering country donut chart', e);
-    }
-
-    // 4. Device Platform Donut Chart
-    try {
-      const devCanvas = $('repDeviceChartCanvas');
-      const devEmpty = $('repDeviceEmptyState');
-      const devLabels = sub.device_share?.labels?.length ? sub.device_share.labels : [];
-      const devData = sub.device_share?.data?.length ? sub.device_share.data : [];
-      const hasDevData = devData.some(v => Number(v) > 0);
-
-      if (!hasDevData) {
-        if (devCanvas) devCanvas.classList.add('hidden');
-        if (devEmpty) devEmpty.classList.remove('hidden');
-      } else {
-        if (devCanvas) devCanvas.classList.remove('hidden');
-        if (devEmpty) devEmpty.classList.add('hidden');
-        renderDonutChart('repDeviceChartCanvas', devLabels, devData, true);
-      }
-    } catch (e) {
-      console.warn('Error rendering device donut chart', e);
-    }
-  }
-}
 
 // 15. Phased, Resilient UI Hydration Logic
 function applySystemBlockScreen(mode, data = {}) {
@@ -4407,6 +3215,7 @@ function _appFmtMoney(amt, opts = {}) {
   const valStr = Number(amt || 0).toLocaleString('en-US');
   return { valueText: valStr, unit, fullText: `${valStr} ${unit}` };
 }
+window._appFmtMoney = _appFmtMoney;
 
 function renderWalletAndShopCurrency(data = window.lastUserData) {
   const user = data?.user || {};
@@ -4920,10 +3729,8 @@ function hydrateUserInterface(data) {
 
     // Auto-Renew Toggle Wiring
     const autoRenewToggle = $('settingToggleAutoRenew');
-    const modalAutoRenewToggle = $('modalExpiryAutoRenewSwitch');
     const autoRenewVal = Boolean(user.auto_renew);
     if (autoRenewToggle) autoRenewToggle.checked = autoRenewVal;
-    if (modalAutoRenewToggle) modalAutoRenewToggle.checked = autoRenewVal;
 
     const handleAutoRenewChange = async (newVal, sourceEl) => {
       try {
@@ -4931,8 +3738,9 @@ function hydrateUserInterface(data) {
         if (res && res.ok) {
           showToast(res.message || (newVal ? _appTr('تمدید خودکار فعال شد.', 'Auto-renew enabled.') : _appTr('تمدید خودکار غیرفعال شد.', 'Auto-renew disabled.')), 'success');
           hapticFeedback('success');
+          const mToggle = $('modalExpiryAutoRenewSwitch');
           if (autoRenewToggle) autoRenewToggle.checked = newVal;
-          if (modalAutoRenewToggle) modalAutoRenewToggle.checked = newVal;
+          if (mToggle) mToggle.checked = newVal;
           user.auto_renew = newVal;
         } else {
           sourceEl.checked = !newVal;
@@ -4943,13 +3751,22 @@ function hydrateUserInterface(data) {
         showToast(_appTr('خطا در برقراری ارتباط با سرور.', 'Server connection error.'), 'error');
       }
     };
+    window._handleAutoRenewChange = handleAutoRenewChange;
+    window.syncModalExpiryAutoRenewState = function () {
+      const mToggle = $('modalExpiryAutoRenewSwitch');
+      const curUser = window.lastUserData?.user;
+      if (!mToggle) return;
+      if (curUser) mToggle.checked = Boolean(curUser.auto_renew);
+      if (!mToggle.dataset.autoRenewBound) {
+        mToggle.dataset.autoRenewBound = '1';
+        mToggle.onchange = () => window._handleAutoRenewChange?.(mToggle.checked, mToggle);
+      }
+    };
 
     if (autoRenewToggle) {
       autoRenewToggle.onchange = () => handleAutoRenewChange(autoRenewToggle.checked, autoRenewToggle);
     }
-    if (modalAutoRenewToggle) {
-      modalAutoRenewToggle.onchange = () => handleAutoRenewChange(modalAutoRenewToggle.checked, modalAutoRenewToggle);
-    }
+    window.syncModalExpiryAutoRenewState();
 
     // Alert Subtexts & Selects
     const tr = (key, vars, faFallback) => (typeof window.t === 'function' ? window.t(key, vars, faFallback) : faFallback);
@@ -5037,7 +3854,11 @@ function hydrateUserInterface(data) {
       if (curSub && curLabels[curVal]) curSub.innerText = `${tr('primary_unit_prefix', null, 'واحد اصلی:')} ${curLabels[curVal].full}`;
     }
 
-    // Wallet Card Graphic/Classic View Toggle Sync
+    // Wallet Card Graphic/Classic View & Sound Toggle Sync
+    const soundToggle = $('settingToggleSoundFx');
+    if (soundToggle) {
+      soundToggle.checked = localStorage.getItem('user_sound_fx_disabled') !== '1';
+    }
     const isGraphicWallet = localStorage.getItem('user_wallet_card_view') !== 'classic';
     const walletViewToggle = $('settingToggleWalletCardView');
     if (walletViewToggle) walletViewToggle.checked = isGraphicWallet;
@@ -5050,8 +3871,8 @@ function hydrateUserInterface(data) {
   safeStep('transactions', () => {
     if (isTabVisible('tab-wallet')) {
       _dirtyTabs.wallet = false;
-      if (typeof renderWalletTransactions === 'function') {
-        renderWalletTransactions(data.transactions || []);
+      if (typeof window.renderWalletTransactions === 'function') {
+        window.renderWalletTransactions(data.transactions || []);
       }
     } else {
       _dirtyTabs.wallet = true;
@@ -5144,8 +3965,8 @@ function hydrateUserInterface(data) {
         noSubNameEl.innerText = user.first_name || user.username || tgUser?.first_name || _appTr('کاربر', 'User');
       }
 
-      if (typeof resetActiveSubAnalytics === 'function') {
-        resetActiveSubAnalytics();
+      if (typeof window.resetActiveSubAnalytics === 'function') {
+        window.resetActiveSubAnalytics();
       }
 
       const noSubMsg = _appTr(
@@ -5173,10 +3994,11 @@ function hydrateUserInterface(data) {
   });
 
   // --- PHASE 6: Active Devices & Sessions (Panel Data) ---
-  safeStep('devicesAndSessions', () => {
+  window.renderActiveSessionsViews = function (targetData) {
+    const activeSub = targetData?.active_sub || window.lastUserData?.active_sub;
     const isEn = _appIsEn();
-    const devices = sub?.devices || [];
-    const activeDevCount = sub?.devices_count ?? devices.length;
+    const devices = activeSub?.devices || [];
+    const activeDevCount = activeSub?.devices_count ?? devices.length;
     const devLabel = isEn
       ? `${toEnglishDigits(activeDevCount)} ${Number(activeDevCount) === 1 ? 'device' : 'devices'}`
       : `${toEnglishDigits(activeDevCount)} دستگاه`;
@@ -5278,7 +4100,7 @@ function hydrateUserInterface(data) {
           const model = btn.getAttribute('data-model') || _appTr('دستگاه متصل', 'Connected Device');
           const ip = btn.getAttribute('data-ip') || '';
           if (!hwid) return;
-          openKillSingleDeviceModal(hwid, model, ip);
+          window.openKillSingleDeviceModal?.(hwid, model, ip);
         };
       });
     }
@@ -5295,13 +4117,17 @@ function hydrateUserInterface(data) {
     const modalKillAllBtn = $('modalKillAllBtn');
     if (modalKillAllBtn) {
       modalKillAllBtn.onclick = () => {
-        $('killAllBtn')?.click();
+        window.openKillAllSessionsModal?.();
       };
     }
-  });
+  };
+  safeStep('devicesAndSessions', () => window.renderActiveSessionsViews(data));
 
   // --- PHASE 7: Story Card & Referral Rewards ---
-  safeStep('storyAndReferrals', () => {
+  window.renderStoryCardData = function (targetData) {
+    const tUser = targetData?.user || {};
+    const tSub = targetData?.active_sub;
+    const tTgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
     const storyName = $('storyCardName');
     const storyUser = $('storyCardUsername');
     const storyAvatarImg = $('storyCardAvatarImg');
@@ -5309,25 +4135,25 @@ function hydrateUserInterface(data) {
     const storyTraffic = $('storyCardTraffic');
     const storyDays = $('storyCardDays');
     const storyQr = $('storyCardQr');
-    const displayName = sub?.username || user.first_name || user.username || _appTr('کاربر گرامی', 'Valued User');
+    const displayName = tSub?.username || tUser.first_name || tUser.username || _appTr('کاربر گرامی', 'Valued User');
     if (storyName) storyName.innerText = displayName;
     if (storyUser) {
-      if (user.username) {
-        storyUser.innerText = `@${user.username.replace(/^@/, '')}`;
+      if (tUser.username) {
+        storyUser.innerText = `@${tUser.username.replace(/^@/, '')}`;
       } else {
-        storyUser.innerText = `ID: ${user.id || ''}`;
+        storyUser.innerText = `ID: ${tUser.id || ''}`;
       }
       storyUser.dir = 'ltr';
     }
 
-    const rewardGb = data.referral_reward_gb ?? 5;
+    const rewardGb = targetData?.referral_reward_gb ?? 5;
     const rewardEl = $('storyCardRewardGb');
     if (rewardEl) rewardEl.innerText = toEnglishDigits(rewardGb);
     const bannerRewardEl = $('storyRewardBannerGb');
     if (bannerRewardEl) bannerRewardEl.innerText = toEnglishDigits(rewardGb);
 
-    const uid = user.id || tgUser?.id;
-    const tgPhotoUrl = tgUser?.photo_url || user.photo_url || '';
+    const uid = tUser.id || tTgUser?.id;
+    const tgPhotoUrl = tTgUser?.photo_url || tUser.photo_url || '';
     if (storyAvatar) {
       storyAvatar.innerText = displayName.charAt(0).toUpperCase();
     }
@@ -5338,26 +4164,27 @@ function hydrateUserInterface(data) {
       storyAvatar.classList.remove('hidden');
     }
 
-    if (storyTraffic) storyTraffic.innerText = fmtTraffic(sub?.traffic_remaining_gb, { html: false });
+    if (storyTraffic) storyTraffic.innerText = fmtTraffic(tSub?.traffic_remaining_gb, { html: false });
     if (storyDays) {
-      const sDays = sub?.days_left ?? 0;
+      const sDays = tSub?.days_left ?? 0;
       storyDays.innerText = _appIsEn()
         ? `${toEnglishDigits(sDays)} ${sDays === 1 ? 'day' : 'days'} left`
         : `${toEnglishDigits(sDays)} روز اعتبار`;
     }
-    const botUsername = data.bot_username || window.Telegram?.WebApp?.initDataUnsafe?.bot?.username || '';
-    const refLink = typeof window.buildRefLink === 'function' ? window.buildRefLink(botUsername, user.id) : '';
+    const botUsername = targetData?.bot_username || window.Telegram?.WebApp?.initDataUnsafe?.bot?.username || '';
+    const refLink = typeof window.buildRefLink === 'function' ? window.buildRefLink(botUsername, tUser.id) : '';
     window.currentReferralLink = refLink;
     if (storyQr && refLink) {
-      if (data.referral_qr_url) {
-        storyQr.src = data.referral_qr_url;
+      if (targetData?.referral_qr_url) {
+        storyQr.src = targetData.referral_qr_url;
       } else if (typeof window.setAuthQrImage === 'function') {
         window.setAuthQrImage(storyQr, refLink);
       } else {
         storyQr.src = `/api/user/qr?text=${encodeURIComponent(refLink)}`;
       }
     }
-  });
+  };
+  safeStep('storyAndReferrals', () => window.renderStoryCardData(data));
 
   // --- PHASE 8: Reports Hub & Usage Breakdowns (Panel Data) ---
   safeStep('reportsAndAnalytics', () => {
@@ -5392,7 +4219,7 @@ function hydrateUserInterface(data) {
 
     if (isTabVisible('tab-reports')) {
       _dirtyTabs.reports = false;
-      renderReportsHubData(data);
+      window.renderReportsHubData?.(data);
     } else {
       _dirtyTabs.reports = true;
     }
@@ -5428,14 +4255,14 @@ function hydrateUserInterface(data) {
     }
 
     // User Achievements & Perks Card
-    if (typeof renderUserAchievements === 'function') {
-      renderUserAchievements(data);
+    if (typeof window.renderUserAchievements === 'function') {
+      window.renderUserAchievements(data);
     }
 
     // User Leaderboard (Top 20 Consumers - defer Chart canvas render until Reports tab is visible)
-    if (data?.leaderboard) cachedUserLeaderboardData = data.leaderboard;
-    if (isTabVisible('tab-reports') && typeof renderUserLeaderboard === 'function') {
-      renderUserLeaderboard(data?.leaderboard, window.currentUserLbPeriod || 'weekly');
+    if (data?.leaderboard) window._cachedUserLeaderboardData = data.leaderboard;
+    if (isTabVisible('tab-reports') && typeof window.renderUserLeaderboard === 'function') {
+      window.renderUserLeaderboard(data?.leaderboard, window.currentUserLbPeriod || 'weekly');
     } else if (data?.leaderboard) {
       _dirtyTabs.reports = true;
     }
@@ -5447,557 +4274,6 @@ function hydrateUserInterface(data) {
   });
 }
 
-function renderReportsHubData(data) {
-  if (!data || typeof data !== 'object') return;
-  const sub = data.active_sub || window.currentSub;
-    // Reports Hub
-    if (data.today_jalali) {
-      const repDailyDateEl = $('repDailyDate');
-      if (repDailyDateEl) repDailyDateEl.innerText = `${toEnglishDigits(data.today_jalali)} - 23:59`;
-    }
-    if (data.yesterday_jalali) {
-      const repDateEl = $('repNightlyDate');
-      if (repDateEl) repDateEl.innerText = `${toEnglishDigits(data.yesterday_jalali)} - 23:59`;
-    }
-
-    if (sub && data.has_active_sub) {
-      const weeklyCanvas = $('repWeeklyChartCanvas');
-      const weeklyEmpty = $('repWeeklyEmptyState');
-      if (weeklyCanvas) weeklyCanvas.classList.remove('hidden');
-      if (weeklyEmpty) weeklyEmpty.classList.add('hidden');
-
-      const monthlyCanvas = $('repMonthlyChartCanvas');
-      const monthlyEmpty = $('repMonthlyEmptyState');
-      if (monthlyCanvas) monthlyCanvas.classList.remove('hidden');
-      if (monthlyEmpty) monthlyEmpty.classList.add('hidden');
-
-      // Daily report card
-      const repDailyTotal = $('repDailyTotal');
-      if (repDailyTotal) repDailyTotal.innerText = fmtTraffic(sub.traffic_total_gb, { html: false });
-      const repDailyUsed = $('repDailyUsed');
-      if (repDailyUsed) repDailyUsed.innerText = fmtTraffic(sub.traffic_used_gb, { html: false });
-      const repDailyRemain = $('repDailyRemain');
-      if (repDailyRemain) repDailyRemain.innerText = fmtTraffic(sub.traffic_remaining_gb, { html: false });
-      const repDailyToday = $('repDailyToday');
-      if (repDailyToday) repDailyToday.innerText = fmtTraffic(sub.today_used_gb ?? '0.00', { html: false });
-      const expFormatted = _appIsEn()
-        ? `${toEnglishDigits(sub.days_left ?? 0)} ${Number(sub.days_left ?? 0) === 1 ? 'day' : 'days'} (${toEnglishDigits(sub.expire_jalali || 'Unlimited')})`
-        : `${toEnglishDigits(sub.days_left ?? 0)} روز (${toEnglishDigits(sub.expire_jalali || 'نامحدود')})`;
-      const repDailyExpire = $('repDailyExpire');
-      if (repDailyExpire) repDailyExpire.innerText = expFormatted;
-
-      // Nightly report card
-      const repTotal = $('repNightlyTotal');
-      if (repTotal) repTotal.innerText = fmtTraffic(sub.traffic_total_gb, { html: false });
-      const repUsed = $('repNightlyUsed');
-      if (repUsed) repUsed.innerText = fmtTraffic(sub.traffic_used_gb, { html: false });
-      const repRemain = $('repNightlyRemain');
-      if (repRemain) repRemain.innerText = fmtTraffic(sub.traffic_remaining_gb, { html: false });
-      const repYesterday = $('repNightlyYesterday');
-      if (repYesterday) repYesterday.innerText = fmtTraffic(sub.yesterday_used_gb ?? '0.00', { html: false });
-      const repExpire = $('repNightlyExpire');
-      if (repExpire) repExpire.innerText = expFormatted;
-
-      if (typeof renderNodeBreakdown === 'function') {
-        renderNodeBreakdown('repDailyNodesContainer', sub.today_breakdown || [], _appTr('امروز مصرفی روی سرورها ثبت نشده است.', 'No server usage recorded today.'));
-        renderNodeBreakdown('repNightlyNodesContainer', sub.yesterday_breakdown || sub.today_breakdown || [], _appTr('دیشب مصرفی روی سرورها ثبت نشده است.', 'No server usage recorded yesterday.'));
-        renderNodeBreakdown('repWeeklyNodesContainer', sub.week_breakdown || [], _appTr('مصرفی در 7 روز گذشته ثبت نشده است.', 'No usage recorded in the past 7 days.'));
-      }
-
-      const repWeeklyTotal = $('repWeeklyTotal');
-      if (repWeeklyTotal) repWeeklyTotal.innerHTML = fmtTraffic(sub.week_used_gb ?? '0.00', { html: true });
-      const repWeeklyBusiest = $('repWeeklyBusiest');
-      if (repWeeklyBusiest) {
-        repWeeklyBusiest.innerHTML = `${escapeHtml(sub.busiest_day_name || '—')} <span class="font-sans t-accent font-bold num-bidi">(${escapeHtml(fmtTraffic(sub.busiest_day_amount || '0 GB', { html: false }))})</span>`;
-      }
-    } else {
-      const noSubHtml = `<div class="col-span-2 text-center py-2.5 t-muted text-[11px]" dir="${_appIsEn() ? 'ltr' : 'rtl'}">${_appTr('اشتراک فعالی برای نمایش تفکیک مصرف وجود ندارد.', 'No active subscription for usage breakdown.')}</div>`;
-      ['repDailyNodesContainer', 'repNightlyNodesContainer', 'repWeeklyNodesContainer', 'repMonthlyNodesContainer'].forEach(cId => {
-        const el = $(cId);
-        if (el) el.innerHTML = noSubHtml;
-      });
-      if (typeof resetActiveSubAnalytics === 'function') {
-        resetActiveSubAnalytics();
-      }
-    }
-}
-window.renderReportsHubData = renderReportsHubData;
-
-function renderUserAchievements(data) {
-  const ach = data?.achievements || {};
-  const wonCoupons = data?.won_coupons || [];
-
-  const giftTrafficEl = $('achieveGiftTraffic');
-  if (giftTrafficEl) {
-    const traf = Number(ach.total_gift_traffic_gb || 0);
-    giftTrafficEl.innerText = typeof fmtTraffic === 'function' ? fmtTraffic(traf, { html: false }) : `${traf.toFixed(1)}`;
-  }
-
-  const wonCouponsEl = $('achieveWonCoupons');
-  const couponsActionEl = $('achieveCouponsAction');
-  if (wonCouponsEl) {
-    const count = Number(ach.active_coupons_count ?? wonCoupons.length);
-    wonCouponsEl.innerText = _appIsEn() ? `${count} ${count === 1 ? 'code' : 'codes'}` : `${count} کد`;
-    if (couponsActionEl) {
-      if (count > 0) {
-        couponsActionEl.innerText = _appTr('کپی آخرین کد', 'Copy latest code');
-        couponsActionEl.className = 'text-[11px] t-success mt-0.5 font-medium hover:underline bg-transparent border-0 p-0';
-      } else {
-        couponsActionEl.innerText = '';
-        couponsActionEl.className = 'hidden';
-      }
-    }
-  }
-
-  const bdayStatusEl = $('achieveBdayStatus');
-  const bdayBtn = $('achieveBdayBtn');
-  if (bdayStatusEl) {
-    if (ach.birthday_claimed) {
-      bdayStatusEl.innerText = _appTr('🎁 دریافت شده', '🎁 Claimed');
-      bdayStatusEl.className = 't-success text-[11px] font-bold truncate max-w-full';
-      if (bdayBtn) bdayBtn.classList.add('hidden');
-    } else if (ach.is_birthday_today) {
-      bdayStatusEl.innerText = _appTr('🎉 امروز زادروز شماست!', '🎉 Happy Birthday Today!');
-      bdayStatusEl.className = 'text-amber-500 dark:text-amber-300 text-[11px] font-bold truncate max-w-full';
-      if (bdayBtn) bdayBtn.classList.add('hidden');
-    } else if (ach.has_birthday_set) {
-      bdayStatusEl.innerText = _appTr('🎂 ثبت شده', '🎂 Saved');
-      bdayStatusEl.className = 't-accent text-[11px] font-bold truncate max-w-full';
-      if (bdayBtn) bdayBtn.classList.add('hidden');
-    } else {
-      bdayStatusEl.innerText = _appTr('ثبت نشده', 'Not set');
-      bdayStatusEl.className = 't-warn text-[11px] font-bold truncate max-w-full';
-      if (bdayBtn) {
-        bdayBtn.innerText = _appTr('ثبت تاریخ', 'Set date');
-        bdayBtn.className = 'text-[11px] t-warn mt-0.5 hover:underline bg-transparent border-0 p-0';
-        bdayBtn.onclick = () => window.openBirthdayModal();
-      }
-    }
-  }
-
-  const streakEl = $('achieveStreakCount');
-  const isEn = _appIsEn();
-  if (streakEl) {
-    const s = Number(ach.wheel_streak ?? data?.wheel_status?.streak ?? 0);
-    streakEl.dir = isEn ? 'ltr' : 'rtl';
-    streakEl.innerText = isEn ? `${s} ${s === 1 ? 'day' : 'days'}` : `${s} روز`;
-  }
-
-  const spinTicketsEl = $('achieveSpinTickets');
-  if (spinTicketsEl) {
-    const t = Number(ach.spin_tickets ?? data?.wheel_status?.spin_tickets ?? 0);
-    spinTicketsEl.dir = isEn ? 'ltr' : 'rtl';
-    spinTicketsEl.innerText = isEn ? `${t} ${t === 1 ? 'ticket' : 'tickets'}` : `${t} عدد`;
-  }
-}
-window.renderUserAchievements = renderUserAchievements;
-
-let cachedUserLeaderboardData = null;
-let currentUserLbPeriod = 'weekly';
-let currentUserLbMonthIndex = 0;
-let userLeaderboardChartInstance = null;
-
-function switchUserLeaderboardPeriod(period) {
-  currentUserLbPeriod = period;
-  window.currentUserLbPeriod = period;
-  const tabDaily = $('userLbTabDaily');
-  const tabNightly = $('userLbTabNightly');
-  const tabWeekly = $('userLbTabWeekly');
-  const tabMonthly30d = $('userLbTabMonthly30d');
-  const tabMonthly = $('userLbTabMonthly');
-  const monthBar = $('userLbMonthBar');
-
-  const tabs = [
-    { el: tabDaily, id: 'daily' },
-    { el: tabNightly, id: 'nightly' },
-    { el: tabWeekly, id: 'weekly' },
-    { el: tabMonthly30d, id: 'monthly_30d' },
-    { el: tabMonthly, id: 'monthly' },
-  ];
-
-  tabs.forEach(t => {
-    if (!t.el) return;
-    if (t.id === period) {
-      t.el.className = 'w-full py-2 px-0.5 rounded-lg font-bold transition bg-cyan-600 text-white shadow text-center text-[11px] sm:text-xs whitespace-nowrap';
-    } else {
-      t.el.className = 'w-full py-2 px-0.5 rounded-lg font-medium transition t-muted hover:t-main text-center text-[11px] sm:text-xs whitespace-nowrap';
-    }
-  });
-
-  if (monthBar) {
-    if (period === 'monthly') {
-      monthBar.classList.remove('hidden');
-      currentUserLbMonthIndex = 0;
-    } else {
-      monthBar.classList.add('hidden');
-    }
-  }
-
-  if (cachedUserLeaderboardData) {
-    renderUserLeaderboard(cachedUserLeaderboardData, period);
-  }
-}
-window.switchUserLeaderboardPeriod = switchUserLeaderboardPeriod;
-
-function navigateUserLbMonth(dir) {
-  const avail = cachedUserLeaderboardData?.available_months || [];
-  if (avail.length === 0) return;
-  // dir = -1 (prev/older month) -> index increases
-  // dir = 1 (next/newer month) -> index decreases
-  currentUserLbMonthIndex = Math.max(0, Math.min(avail.length - 1, currentUserLbMonthIndex - dir));
-  switchUserLbWeek('all');
-}
-window.navigateUserLbMonth = navigateUserLbMonth;
-
-const JALALI_MONTHS_MAP = {
-  'Farvardin': 'فروردین', 'Ordibehesht': 'اردیبهشت', 'Khordad': 'خرداد',
-  'Tir': 'تیر', 'Mordad': 'مرداد', 'Shahrivar': 'شهریور',
-  'Mehr': 'مهر', 'Aban': 'آبان', 'Azar': 'آذر',
-  'Dey': 'دی', 'Bahman': 'بهمن', 'Esfand': 'اسفند'
-};
-const JALALI_MONTHS_FA_TO_EN = Object.assign(
-  Object.fromEntries(Object.entries(JALALI_MONTHS_MAP).map(([en, fa]) => [fa, en])),
-  { 'ابان': 'Aban', 'اذر': 'Azar', 'فروردين': 'Farvardin', 'ارديبهشت': 'Ordibehesht', 'تير': 'Tir', 'شهريور': 'Shahrivar', 'دي': 'Dey' }
-);
-function _normalizeFaMonthStr(s) {
-  return String(s || '')
-    .replace(/\u064a/g, 'ی')
-    .replace(/\u0643/g, 'ک')
-    .replace(/\u200c/g, '')
-    .trim();
-}
-function toPersianMonthName(m) {
-  if (!m) return '';
-  return JALALI_MONTHS_MAP[m] || m;
-}
-function toLocalizedMonthName(m) {
-  if (!m) return '';
-  const str = _normalizeFaMonthStr(m);
-  if (_appIsEn()) {
-    const clean = str.replace(/^ماه\s+/, '');
-    if (JALALI_MONTHS_FA_TO_EN[clean]) return JALALI_MONTHS_FA_TO_EN[clean];
-    let out = clean;
-    for (const [fa, en] of Object.entries(JALALI_MONTHS_FA_TO_EN)) {
-      if (out.includes(fa)) out = out.replace(fa, en);
-    }
-    return out;
-  }
-  if (JALALI_MONTHS_MAP[str]) return JALALI_MONTHS_MAP[str];
-  let out = str;
-  for (const [en, fa] of Object.entries(JALALI_MONTHS_MAP)) {
-    if (out.includes(en)) out = out.replace(en, fa);
-  }
-  return out;
-}
-
-let currentUserLbWeek = 'all';
-
-function switchUserLbWeek(week) {
-  currentUserLbWeek = week;
-  const activeClass = 'py-1 rounded-lg bg-cyan-600 text-white shadow text-center transition font-bold';
-  const inactiveClass = 'py-1 rounded-lg t-muted hover:t-main text-center transition';
-  const weekMap = {
-    all: 'userLbWeekAllBtn',
-    week1: 'userLbWeek1Btn',
-    week2: 'userLbWeek2Btn',
-    week3: 'userLbWeek3Btn',
-    week4: 'userLbWeek4Btn',
-  };
-  Object.entries(weekMap).forEach(([w, btnId]) => {
-    const btn = $(btnId);
-    if (btn) btn.className = (w === week) ? activeClass : inactiveClass;
-  });
-  renderUserLeaderboard();
-}
-window.switchUserLbWeek = switchUserLbWeek;
-
-async function renderUserLeaderboard(leaderboardData, period = currentUserLbPeriod) {
-  if (leaderboardData) cachedUserLeaderboardData = leaderboardData;
-  if (!isTabVisible('tab-reports')) {
-    _dirtyTabs.reports = true;
-    return;
-  }
-
-  const avail = cachedUserLeaderboardData?.available_months || [];
-  let periodData = null;
-  let activeMonthName = '';
-  let hasWeeks = false;
-
-  if (period === 'monthly') {
-    activeMonthName = avail[currentUserLbMonthIndex] || avail[0] || '';
-    const fullMonthData = (activeMonthName && cachedUserLeaderboardData?.calendar_months?.[activeMonthName])
-      || cachedUserLeaderboardData?.monthly
-      || {};
-    hasWeeks = Boolean(fullMonthData.weeks && Object.keys(fullMonthData.weeks).length > 0);
-    if (currentUserLbWeek !== 'all' && fullMonthData.weeks?.[currentUserLbWeek]) {
-      periodData = fullMonthData.weeks[currentUserLbWeek];
-    } else {
-      periodData = fullMonthData;
-    }
-  } else {
-    periodData = cachedUserLeaderboardData?.[period] || cachedUserLeaderboardData?.weekly || {};
-  }
-
-  const top20 = periodData.top_20 || [];
-  const inTop20 = Boolean(periodData.in_top_20);
-  const myRank = periodData.my_rank;
-  const myUsedGb = Number(periodData.my_used_gb || 0);
-  const diffGb = Number(periodData.diff_gb || 0);
-
-  // Sync month navigation bar and 4-week breakdown
-  const monthBar = $('userLbMonthBar');
-  const weekBar = $('userLbWeekBar');
-  const prevBtn = $('userLbMonthPrevBtn');
-  const nextBtn = $('userLbMonthNextBtn');
-  const prevLabel = $('userLbMonthPrevLabel');
-  const nextLabel = $('userLbMonthNextLabel');
-  const curLabel = $('userLbMonthCurrentLabel');
-
-  if (period !== 'monthly') {
-    if (monthBar) monthBar.classList.add('hidden');
-    if (weekBar) weekBar.classList.add('hidden');
-  } else {
-    if (monthBar) monthBar.classList.remove('hidden');
-    if (weekBar) {
-      if (hasWeeks) {
-        weekBar.classList.remove('hidden');
-      } else {
-        weekBar.classList.add('hidden');
-      }
-    }
-    if (curLabel) {
-      const mLabel = toLocalizedMonthName(activeMonthName);
-      curLabel.innerText = mLabel ? (_appIsEn() ? mLabel : `ماه ${mLabel}`) : '--';
-    }
-
-    const prevMName = avail[currentUserLbMonthIndex + 1] || '';
-    const nextMName = avail[currentUserLbMonthIndex - 1] || '';
-
-    if (prevLabel) prevLabel.innerText = toLocalizedMonthName(prevMName) || '---';
-    if (nextLabel) nextLabel.innerText = toLocalizedMonthName(nextMName) || '---';
-
-    if (prevBtn) {
-      const hasPrev = Boolean(prevMName);
-      prevBtn.disabled = !hasPrev;
-      prevBtn.classList.toggle('opacity-40', !hasPrev);
-      prevBtn.classList.toggle('cursor-not-allowed', !hasPrev);
-    }
-    if (nextBtn) {
-      const hasNext = Boolean(nextMName);
-      nextBtn.disabled = !hasNext;
-      nextBtn.classList.toggle('opacity-40', !hasNext);
-      nextBtn.classList.toggle('cursor-not-allowed', !hasNext);
-    }
-  }
-
-  const noticeEl = $('userLeaderboardNotice');
-  const noticeTextEl = $('userLbNoticeText');
-  const noticeIconEl = $('userLbNoticeIcon');
-
-  const isEn = _appIsEn();
-  if (noticeTextEl) {
-    let periodLabel = periodData.period_label || _appTr('7 روز اخیر', 'Last 7 Days');
-    if (period === 'daily') {
-      periodLabel = periodData.period_label || _appTr('روزانه (امروز - 00:00 تا 23:59)', 'Daily (Today 00:00 - 23:59)');
-    } else if (period === 'nightly') {
-      periodLabel = periodData.period_label || _appTr('شبانه (روز قبل - 00:00 تا 23:59)', 'Nightly (Yesterday 00:00 - 23:59)');
-    } else if (period === 'weekly') {
-      periodLabel = _appTr('7 روز اخیر', 'Last 7 Days');
-    } else if (period === 'monthly_30d') {
-      periodLabel = _appTr('30 روز اخیر', 'Last 30 Days');
-    } else if (period === 'monthly') {
-      const mLocalized = toLocalizedMonthName(activeMonthName) || (periodData.month_name ? toLocalizedMonthName(periodData.month_name) : _appTr('ماهانه', 'Monthly'));
-      const wLabel = currentUserLbWeek === 'all' ? '' : ` - ${currentUserLbWeek.replace('week', isEn ? 'Week ' : 'هفته ')}`;
-      periodLabel = isEn ? `${mLocalized}${wLabel}` : `ماه ${mLocalized}${wLabel}`;
-    }
-
-    const isPeriodEmpty = top20.length === 0 || top20.every(u => !u.used_gb || u.used_gb <= 0);
-    const myTrafficHtml = fmtTraffic(myUsedGb, { html: true, persianDigits: false });
-
-    if (isPeriodEmpty) {
-      if (noticeEl) noticeEl.classList.add('hidden');
-    } else {
-      if (noticeEl) noticeEl.classList.remove('hidden');
-      if (inTop20 && myRank && myUsedGb > 0) {
-        if (noticeIconEl) noticeIconEl.innerText = '🎖️';
-        noticeTextEl.innerHTML = isEn
-          ? `Congrats! You rank <b class="font-sans font-bold">#${myRank}</b> out of top <b class="font-sans">20</b> users with ${myTrafficHtml}.`
-          : `تبریک! شما با مصرف ${myTrafficHtml} در رتبه <b class="font-sans font-bold">${myRank}</b> از <b class="font-sans">20</b> کاربر برتر قرار دارید.`;
-        if (noticeEl) {
-          noticeEl.className = 'p-2.5 rounded-xl text-xs flex items-start gap-2 bg-emerald-500/10 border border-emerald-500/30 text-emerald-800 dark:text-emerald-300';
-        }
-      } else if (myRank && myRank > 20 && myUsedGb > 0) {
-        if (noticeIconEl) noticeIconEl.innerText = '📊';
-        const diffTrafficHtml = fmtTraffic(diffGb, { html: true, persianDigits: false });
-        noticeTextEl.innerHTML = isEn
-          ? `You rank <b class="font-sans font-bold">#${myRank}</b> with ${myTrafficHtml}. Use ${diffTrafficHtml} more to enter the top <b class="font-sans">20</b>.`
-          : `شما با مصرف ${myTrafficHtml} در رتبه <b class="font-sans font-bold">${myRank}</b> قرار دارید. برای ورود به <b class="font-sans">20</b> کاربر برتر، به ${diffTrafficHtml} مصرف بیشتر نیاز دارید.`;
-        if (noticeEl) {
-          noticeEl.className = 'p-2.5 rounded-xl text-xs flex items-start gap-2 bg-slate-500/10 border border-card-border t-main';
-        }
-      } else if (myUsedGb > 0) {
-        if (noticeIconEl) noticeIconEl.innerText = '📈';
-        noticeTextEl.innerHTML = isEn
-          ? `Your usage is ${myTrafficHtml}. Keep using to join the top <b class="font-sans">20</b> leaderboard!`
-          : `مصرف شما برابر ${myTrafficHtml} است. با مصرف بیشتر به جمع <b class="font-sans">20</b> کاربر برتر بپیوندید!`;
-        if (noticeEl) {
-          noticeEl.className = 'p-2.5 rounded-xl text-xs flex items-start gap-2 bg-slate-500/10 border border-card-border t-main';
-        }
-      } else {
-        if (noticeIconEl) noticeIconEl.innerText = 'ℹ️';
-        noticeTextEl.innerHTML = _appTr('در این بازه هنوز مصرفی برای شما ثبت نشده است.', 'No usage recorded for you in this period yet.');
-        if (noticeEl) {
-          noticeEl.className = 'p-2.5 rounded-xl text-xs flex items-start gap-2 bg-slate-500/10 border border-card-border t-muted';
-        }
-      }
-    }
-  }
-
-  const canvas = $('userLeaderboardChartCanvas');
-  const emptyState = $('userLeaderboardEmptyState');
-  if (!canvas) return;
-
-  if (top20.length === 0 || top20.every(u => !u.used_gb || u.used_gb <= 0)) {
-    if (userLeaderboardChartInstance) {
-      userLeaderboardChartInstance.destroy();
-      userLeaderboardChartInstance = null;
-    }
-    canvas.classList.add('hidden');
-    canvas.style.display = 'none';
-    if (emptyState) emptyState.classList.remove('hidden');
-    return;
-  }
-
-  canvas.classList.remove('hidden');
-  canvas.style.display = '';
-  if (emptyState) emptyState.classList.add('hidden');
-
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
-
-  const labels = top20.map(u => u.username);
-  const values = top20.map(u => u.used_gb);
-
-  const bgColors = top20.map((u, i) => {
-    if (u.is_me) return 'rgba(16, 185, 129, 0.85)';
-    if (i === 0) return 'rgba(245, 158, 11, 0.85)';
-    return 'rgba(99, 102, 241, 0.45)';
-  });
-  const borderColors = top20.map((u, i) => {
-    if (u.is_me) return '#10b981';
-    if (i === 0) return '#fbbf24';
-    return '#818cf8';
-  });
-  const borderWidths = top20.map((u, i) => (u.is_me || i === 0 ? 2 : 1));
-
-  if (userLeaderboardChartInstance) {
-    userLeaderboardChartInstance.data.labels = labels;
-    userLeaderboardChartInstance.data.datasets[0].label = _appTr('مصرف ترافیک', 'Data Usage');
-    userLeaderboardChartInstance.data.datasets[0].data = values;
-    userLeaderboardChartInstance.data.datasets[0].backgroundColor = bgColors;
-    userLeaderboardChartInstance.data.datasets[0].borderColor = borderColors;
-    userLeaderboardChartInstance.data.datasets[0].borderWidth = borderWidths;
-    if (userLeaderboardChartInstance.options?.plugins?.tooltip) {
-      userLeaderboardChartInstance.options.plugins.tooltip.rtl = !isEn;
-    }
-    userLeaderboardChartInstance.update();
-    return;
-  }
-
-  const isLight = document.documentElement.classList.contains('theme-light');
-  const gridColor = isLight ? 'rgba(0, 0, 0, 0.05)' : 'rgba(255, 255, 255, 0.05)';
-  const tickColor = isLight ? '#475569' : '#94a3b8';
-
-  if (typeof Chart === 'undefined' && typeof window.ensureChart === 'function') {
-    try { await window.ensureChart(); } catch (e) {}
-  }
-  if (typeof Chart === 'undefined') return;
-
-  const fontFam = isEn ? 'Inter, Vazirmatn, sans-serif' : 'Vazirmatn';
-  userLeaderboardChartInstance = new Chart(ctx, {
-    type: 'bar',
-    data: {
-      labels: labels,
-      datasets: [{
-        label: _appTr('مصرف ترافیک', 'Data Usage'),
-        data: values,
-        backgroundColor: bgColors,
-        borderColor: borderColors,
-        borderWidth: borderWidths,
-        borderRadius: 4,
-        borderSkipped: false,
-      }],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: {
-        legend: { display: false },
-        tooltip: {
-          rtl: !isEn,
-          titleFont: { family: fontFam },
-          bodyFont: { family: fontFam },
-          callbacks: {
-            label: (c) => {
-              const u = top20[c.dataIndex] || {};
-              const trafVal = typeof fmtTraffic === 'function' ? fmtTraffic(c.raw, { html: false, isolate: true, persianDigits: false }) : c.raw;
-              const rankNum = c.dataIndex + 1;
-              const prefix = _appIsEn()
-                ? (u.is_me ? '👤 You: ' : (c.dataIndex === 0 ? '👑 #1: ' : `#${rankNum}: `))
-                : (u.is_me ? '👤 شما: ' : (c.dataIndex === 0 ? '👑 رتبه 1: ' : `رتبه ${rankNum}: `));
-              return `${prefix}${trafVal}`;
-            },
-          },
-        },
-      },
-      scales: {
-        x: {
-          grid: { display: false },
-          ticks: {
-            color: tickColor,
-            font: { family: fontFam, size: 9 },
-            maxRotation: 45,
-            minRotation: 0,
-          },
-        },
-        y: {
-          grid: { color: gridColor },
-          ticks: {
-            color: tickColor,
-            font: { family: fontFam, size: 9 },
-            callback: (v) => typeof fmtTraffic === 'function' ? fmtTraffic(v, { html: false, isolate: true, persianDigits: false }) : v,
-          },
-        },
-      },
-    },
-  });
-  if (!window.chartInstances) window.chartInstances = {};
-  window.chartInstances['userLeaderboardChartCanvas'] = userLeaderboardChartInstance;
-}
-window.renderUserLeaderboard = renderUserLeaderboard;
-
-function copyActiveCoupon() {
-  const coupons = window.lastUserData?.won_coupons || [];
-  if (coupons.length === 0) {
-    if (typeof showToast === 'function') {
-      showToast(_appTr('کد تخفیف فعالی برای کپی وجود ندارد', 'No active promo code to copy'), 'info');
-    }
-    return;
-  }
-  const code = coupons[0]?.code;
-  if (code) {
-    const copyMsg = _appIsEn() ? `Promo code copied:\n${code}` : `کد تخفیف کپی شد:\n${code}`;
-    if (typeof copyToClipboard === 'function') {
-      copyToClipboard(code, copyMsg);
-    } else if (navigator.clipboard) {
-      navigator.clipboard.writeText(code);
-      if (typeof showToast === 'function') showToast(copyMsg, 'success');
-    }
-    const couponInput = $('couponInput');
-    if (couponInput) couponInput.value = code;
-  }
-}
-window.copyActiveCoupon = copyActiveCoupon;
 
 // 16. Versioned Cache Storage & Retrieval with Multi-Account Isolation
 const USER_CACHE_VERSION = 5;
@@ -6153,14 +4429,14 @@ function applySyncedUserData(data) {
   _updatePendingTopupPoller(_hasPendingTopupTransactions(data));
 
   if (isTabVisible('tab-reports')) {
-    if (data.active_sub && typeof renderActiveSubAnalytics === 'function') {
+    if (data.active_sub && typeof window.renderActiveSubAnalytics === 'function') {
       try {
-        renderActiveSubAnalytics(data.active_sub);
+        window.renderActiveSubAnalytics(data.active_sub);
       } catch (analyticsErr) {
         console.warn('[applySyncedUserData] Error rendering analytics:', analyticsErr);
       }
-    } else if (typeof resetActiveSubAnalytics === 'function') {
-      resetActiveSubAnalytics();
+    } else if (typeof window.resetActiveSubAnalytics === 'function') {
+      window.resetActiveSubAnalytics();
     }
   } else {
     _dirtyTabs.reports = true;
@@ -6368,9 +4644,92 @@ function initApp() {
   safeRun('setupLiveSyncListeners', setupLiveSyncListeners);
   safeRun('setupAccountSwitcher', setupAccountSwitcher);
   safeRun('setupProfileHandlers', setupProfileHandlers);
-  safeRun('setupWalletListeners', setupWalletListeners);
+  if (typeof window.setupWalletListeners === 'function') {
+    safeRun('_initWalletModuleOnce', _initWalletModuleOnce);
+  }
+
+  if (typeof window.registerModalPartials === 'function') {
+    window.registerModalPartials(
+      'app',
+      {
+        account_modals: [
+          'revokeModal', 'qrModal', 'configsModal', 'switchAccountModal',
+          'activeSessionsModal', 'supportChatModal', 'tutorialModal', 'birthdayModal',
+          'alertThresholdModal', 'expiryCountdownModal', 'birthdayCountdownModal',
+          'membershipModal', 'killAllSessionsModal', 'killSingleDeviceModal',
+        ],
+        wallet_modals: ['topupModal', 'walletCurrencyModal', 'walletTransferModal'],
+        commerce_modals: [
+          'checkoutConfirmModal', 'shopGuidanceModal', 'purchaseSuccessModal',
+          'giftModal', 'giftServiceSelectModal', 'invoiceModal', 'loyaltyModal',
+          'weeklyQuestsModal',
+        ],
+        wheel_modals: ['luckyWheelModal', 'wheelResultModal'],
+        tools_modals: ['storyCardModal', 'speedTestModal', 'speedResultsModal'],
+      },
+      {
+        openBirthdayModal: 'account_modals',
+        openBirthdayCountdownModal: 'account_modals',
+        openAlertPickerModal: 'account_modals',
+        openExpiryCountdownModal: 'account_modals',
+        openMembershipModal: 'account_modals',
+        openKillAllSessionsModal: 'account_modals',
+        openKillSingleDeviceModal: 'account_modals',
+        openTutorialModal: 'account_modals',
+        openTopupModal: 'wallet_modals',
+        openWalletCurrencyModal: 'wallet_modals',
+        openWalletTransferModal: 'wallet_modals',
+        openGiftModal: 'commerce_modals',
+        openGiftServiceSelectModal: 'commerce_modals',
+        openInvoiceModal: 'commerce_modals',
+        openLoyaltyModal: 'commerce_modals',
+        openWeeklyQuestsModal: 'commerce_modals',
+        openLuckyWheel: 'wheel_modals',
+        openStoryCard: 'tools_modals',
+        openSpeedTestModal: 'tools_modals',
+      }
+    );
+  }
+
+  if (typeof window.registerPartialOnLoad === 'function') {
+    window.registerPartialOnLoad('app/tab_reports', () => {
+      setupReportsSubtabs();
+      setupAccordion('toggleSessionsAccordionBtn', 'sessionsAccordionBody', 'sessionsChevron');
+      if (window.lastUserData) {
+        window.renderActiveSessionsViews?.(window.lastUserData);
+      }
+      _dirtyTabs.reports = true;
+      if (isTabVisible('tab-reports')) {
+        _syncReportsTabIfDirty(true);
+      }
+    });
+    window.registerPartialOnLoad('app/account_modals', () => {
+      _bindQrModalInner();
+      _bindConfigsModalInner();
+      _bindRevokeModalInner();
+      _bindTutorialModalInner();
+      _bindSupportModalInnerFn?.();
+      _bindSwitchAccountModalInner();
+      window.syncModalExpiryAutoRenewState?.();
+      if (window.lastUserData) {
+        window.renderActiveSessionsViews?.(window.lastUserData);
+      }
+    });
+    window.registerPartialOnLoad('app/tools_modals', () => {
+      if (window.lastUserData) {
+        window.renderStoryCardData?.(window.lastUserData);
+      }
+    });
+  }
 
   if (typeof window.registerFeatureOnLoad === 'function') {
+    window.registerFeatureOnLoad('wallet', () => {
+      _initWalletModuleOnce();
+      if (isTabVisible('tab-wallet')) _syncWalletTabIfDirty(true);
+    });
+    window.registerFeatureOnLoad('reports_hub', () => {
+      if (isTabVisible('tab-reports')) _syncReportsTabIfDirty(true);
+    });
     window.registerFeatureOnLoad('shop', () => {
       _initShopModuleOnce();
       if (isTabVisible('tab-shop')) _syncShopTabIfDirty(true);
@@ -6386,17 +4745,35 @@ function initApp() {
     });
   }
   if (typeof window.bindLazyGlobal === 'function') {
-    window.bindLazyGlobal('wheel', 'openLuckyWheel');
+    window.bindLazyGlobal('wallet', 'openTopupModal', null, { scope: 'app', name: 'wallet_modals' });
+    window.bindLazyGlobal('wallet', 'openWalletCurrencyModal', null, { scope: 'app', name: 'wallet_modals' });
+    window.bindLazyGlobal('gift_invoice', 'openGiftModal', null, { scope: 'app', name: 'commerce_modals' });
+    window.bindLazyGlobal('gift_invoice', 'openGiftServiceSelectModal', null, { scope: 'app', name: 'commerce_modals' });
+    window.bindLazyGlobal('gift_invoice', 'openInvoiceModal', null, { scope: 'app', name: 'commerce_modals' });
+    window.bindLazyGlobal('profile_modals', 'openBirthdayModal', null, { scope: 'app', name: 'account_modals' });
+    window.bindLazyGlobal('profile_modals', 'openBirthdayCountdownModal', null, { scope: 'app', name: 'account_modals' });
+    window.bindLazyGlobal('profile_modals', 'openAlertPickerModal', null, { scope: 'app', name: 'account_modals' });
+    window.bindLazyGlobal('profile_modals', 'openMembershipModal', null, { scope: 'app', name: 'account_modals' });
+    window.bindLazyGlobal('profile_modals', 'openExpiryCountdownModal', null, { scope: 'app', name: 'account_modals' });
+    window.bindLazyGlobal('profile_modals', 'openLoyaltyModal', null, { scope: 'app', name: 'commerce_modals' });
+    window.bindLazyGlobal('profile_modals', 'openKillAllSessionsModal', null, { scope: 'app', name: 'account_modals' });
+    window.bindLazyGlobal('profile_modals', 'openKillSingleDeviceModal', null, { scope: 'app', name: 'account_modals' });
+    window.bindLazyGlobal('reports_hub', 'renderUserLeaderboard');
+    window.bindLazyGlobal('reports_hub', 'updateMonthlyReportView');
+    window.bindLazyGlobal('reports_hub', 'switchUserLeaderboardPeriod');
+    window.bindLazyGlobal('reports_hub', 'switchUserLbWeek');
+    window.bindLazyGlobal('reports_hub', 'navigateUserLbMonth');
+    window.bindLazyGlobal('reports_hub', 'copyActiveCoupon');
+    window.bindLazyGlobal('wheel', 'openLuckyWheel', null, { scope: 'app', name: 'wheel_modals' });
     window.bindLazyGlobal('shop', 'switchShopCategory');
     window.bindLazyGlobal('shop', 'purchaseCustomPlan');
-    window.bindLazyGlobal('speedtest', 'openSpeedTestModal');
-    window.bindLazyGlobal('story', 'openStoryCard');
+    window.bindLazyGlobal('speedtest', 'openSpeedTestModal', null, { scope: 'app', name: 'tools_modals' });
+    window.bindLazyGlobal('story', 'openStoryCard', null, { scope: 'app', name: 'tools_modals' });
   }
 
   // DRY accordions
   safeRun('setupAccordions', () => {
     setupAccordion('toggleCountryBreakdownBtn', 'countryBreakdownBody', 'countryChevron');
-    setupAccordion('toggleSessionsAccordionBtn', 'sessionsAccordionBody', 'sessionsChevron');
     setupAccordion('toggleSubAccordionBtn', 'subAccordionBody', 'subChevron');
     setupAccordion('toggleProfileBadgesBtn', 'profileBadgesBody', 'profileBadgesChevron');
   });
@@ -6426,7 +4803,6 @@ if (document.readyState === 'loading') {
 
 window.syncUserDataWithApi = syncUserDataWithApi;
 window.hydrateUserInterface = hydrateUserInterface;
-window.renderActiveSubAnalytics = renderActiveSubAnalytics;
 window.saveUserCache = saveUserCache;
 window.loadUserCache = loadUserCache;
 
@@ -6490,1250 +4866,6 @@ async function checkJoinGateMembership() {
 }
 window.checkJoinGateMembership = checkJoinGateMembership;
 
-// ========================================================
-// GIFT TO FRIENDS SYSTEM (ارسال هدیه به دوستان)
-// ========================================================
-let currentGiftType = 'BALANCE';
-let currentGiftDelivery = 'DIRECT';
-
-function _applyCurrencyPresetGrid(gridId, presets, inputId, activeCurr) {
-  const grid = $(gridId);
-  if (!grid || !Array.isArray(presets)) return;
-  const btns = grid.querySelectorAll('button[data-toman]');
-  btns.forEach((btn, idx) => {
-    const item = presets[idx];
-    if (!item) return;
-    btn.innerText = item.label;
-    btn.title = String(item.value);
-  });
-  const inp = inputId ? $(inputId) : null;
-  if (inp) {
-    const prevCurr = inp.dataset.curCurrency;
-    if (prevCurr && prevCurr !== activeCurr && inp.value && typeof window.convertDisplayNumberToToman === 'function') {
-      const prevToman = window.convertDisplayNumberToToman(inp.value, { currency: prevCurr });
-      if (prevToman > 0) {
-        const nextVal = window.convertTomanToDisplayNumber(prevToman, { currency: activeCurr });
-        inp.value = nextVal > 0 ? String(nextVal) : '';
-      }
-    }
-    inp.dataset.curCurrency = activeCurr;
-  }
-}
-
-function syncGiftModalCurrencyUI() {
-  const balCfg = typeof window.buildCurrencyInputConfig === 'function'
-    ? window.buildCurrencyInputConfig([20000, 50000, 100000, 200000], 10000, { tomanStep: 5000 })
-    : { currency: 'toman', isToman: true, unit: _appTr('تومان', 'Toman'), minDisp: 10000, stepAttr: '5000', presets: [] };
-  const balLabel = $('giftBalanceAmountLabel');
-  if (balLabel) {
-    balLabel.innerText = _appTr(`مبلغ هدیه (${balCfg.unit}):`, `Gift Amount (${balCfg.unit}):`);
-  }
-  const balInp = $('giftBalanceAmount');
-  if (balInp) {
-    _applyCurrencyPresetGrid('giftBalancePresetsGrid', balCfg.presets, 'giftBalanceAmount', balCfg.currency);
-    balInp.min = String(balCfg.minDisp);
-    balInp.step = balCfg.stepAttr;
-    balInp.placeholder = balCfg.isToman
-      ? '50,000'
-      : String(window.convertTomanToDisplayNumber?.(50000, { currency: balCfg.currency }) || balCfg.minDisp);
-    balInp.dir = 'ltr';
-  }
-
-  const rpCfg = typeof window.buildCurrencyInputConfig === 'function'
-    ? window.buildCurrencyInputConfig([50000, 100000, 200000, 500000], 10000, { tomanStep: 5000 })
-    : { currency: 'toman', isToman: true, unit: _appTr('تومان', 'Toman'), minDisp: 10000, stepAttr: '5000', presets: [] };
-  const rpLabel = $('redPacketAmountLabel');
-  if (rpLabel) {
-    rpLabel.innerText = _appTr(`مبلغ کل پاکت شانس گروهی (${rpCfg.unit}):`, `Total Red Packet Pool (${rpCfg.unit}):`);
-  }
-  const rpInp = $('redPacketAmountInput');
-  if (rpInp) {
-    _applyCurrencyPresetGrid('redPacketPresetsGrid', rpCfg.presets, 'redPacketAmountInput', rpCfg.currency);
-    rpInp.min = String(rpCfg.minDisp);
-    rpInp.step = rpCfg.stepAttr;
-    const minPerSlotStr = typeof window.formatDisplayMoney === 'function'
-      ? window.formatDisplayMoney(5000)
-      : `5,000 ${_appTr('تومان', 'Toman')}`;
-    rpInp.placeholder = _appTr(`حداقل ${minPerSlotStr} به ازای هر نفر`, `Min ${minPerSlotStr} per person`);
-    rpInp.dir = 'ltr';
-  }
-
-  const bal = window.lastUserData?.user?.wallet_balance || 0;
-  const balDisp = _appFmtMoney(bal, { floorStars: true });
-  const currBalEl = $('giftCurrentBalanceDisplay');
-  const currBalUnit = $('giftBalanceUnit');
-  if (currBalEl) currBalEl.innerText = balDisp.valueText;
-  if (currBalUnit) currBalUnit.innerText = balDisp.unit;
-  updateGiftCostDisplay();
-}
-window.syncGiftModalCurrencyUI = syncGiftModalCurrencyUI;
-
-function openGiftModal() {
-  const modal = $('giftModal');
-  if (!modal) return;
-  modal.classList.remove('hidden');
-  switchGiftModalTab('new');
-  setGiftType('BALANCE');
-  setGiftDeliveryType('DIRECT');
-  populateGiftServices();
-  syncGiftModalCurrencyUI();
-  $('giftCreatedSuccessBox')?.classList.add('hidden');
-}
-
-function closeGiftModal() {
-  $('giftModal')?.classList.add('hidden');
-}
-
-function switchGiftModalTab(tab) {
-  $('giftNewView')?.classList.toggle('hidden', tab !== 'new');
-  $('giftHistoryView')?.classList.toggle('hidden', tab !== 'history');
-
-  const activeClass = 'flex-1 py-2 px-3 rounded-xl font-bold transition flex items-center justify-center gap-1.5 text-xs bg-pink-600 text-white shadow-sm border-0';
-  const inactiveClass = 'flex-1 py-2 px-3 rounded-xl font-medium transition flex items-center justify-center gap-1.5 text-xs t-muted hover:t-main bg-transparent border-0';
-
-  const btnNew = $('giftTabBtn-new');
-  const btnHistory = $('giftTabBtn-history');
-
-  if (btnNew) {
-    btnNew.className = tab === 'new' ? activeClass : inactiveClass;
-    btnNew.setAttribute('aria-selected', tab === 'new' ? 'true' : 'false');
-  }
-  if (btnHistory) {
-    btnHistory.className = tab === 'history' ? activeClass : inactiveClass;
-    btnHistory.setAttribute('aria-selected', tab === 'history' ? 'true' : 'false');
-  }
-
-  if (tab === 'history') {
-    loadGiftsHistory();
-  }
-}
-
-let _giftSelectedService = null;
-
-function openGiftServiceSelectModal() {
-  const modal = $('giftServiceSelectModal');
-  if (!modal) return;
-  modal.classList.remove('hidden');
-  renderGiftServiceSelectModalList();
-}
-window.openGiftServiceSelectModal = openGiftServiceSelectModal;
-
-function closeGiftServiceSelectModal() {
-  $('giftServiceSelectModal')?.classList.add('hidden');
-}
-window.closeGiftServiceSelectModal = closeGiftServiceSelectModal;
-
-function renderGiftServiceSelectModalList() {
-  const container = $('giftServiceSelectModalList');
-  if (!container) return;
-  const isEn = _appIsEn();
-  const plans = window.lastUserData?.plans || [];
-  if (!plans.length) {
-    container.innerHTML = `<div class="p-4 rounded-xl card-inset text-center text-xs t-muted">${_appTr('هیچ بسته فعالی یافت نشد.', 'No active plans found.')}</div>`;
-    return;
-  }
-
-  container.innerHTML = plans.map(p => {
-    const isSelected = _giftSelectedService && _giftSelectedService.id === p.id;
-    const baseGiftPrice = Number(p.original_price ?? p.price ?? 0);
-    const giftDisp = typeof window.formatDisplayMoneyParts === 'function'
-      ? window.formatDisplayMoneyParts(baseGiftPrice)
-      : { valueText: baseGiftPrice.toLocaleString('en-US'), unit: _appTr('تومان', 'Toman') };
-    const priceStr = giftDisp.valueText;
-    const giftUnit = giftDisp.unit;
-    const isTimeOnly = p.plan_type === 'time' || (p.duration_days > 0 && (!p.traffic_gb || p.traffic_gb <= 0));
-    const isTrafficOnly = p.plan_type === 'traffic' || (p.traffic_gb > 0 && (!p.duration_days || p.duration_days <= 0));
-    const daysWord = _appTr('روز', p.duration_days === 1 ? 'day' : 'days');
-    const unlimLabel = _appTr('نامحدود', 'Unlimited');
-    const durLabel = p.duration_days > 0 ? `${p.duration_days} ${daysWord}` : unlimLabel;
-    const trafLabel = p.traffic_gb > 0 ? fmtTraffic(p.traffic_gb, { html: false }) : unlimLabel;
-
-    let specsHtml = '';
-    if (isTimeOnly) {
-      specsHtml = `<span class="inline-flex items-center gap-1 font-sans"><img src="/static/img/icons/clock.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 inline-block" alt="" /><b class="t-main">${durLabel}</b></span>`;
-    } else if (isTrafficOnly) {
-      specsHtml = `<span class="inline-flex items-center gap-1 font-sans" dir="ltr"><img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 inline-block" alt="" /><b class="font-sans num-bidi t-main">${fmtTraffic(p.traffic_gb, { html: false })}</b></span>`;
-    } else {
-      specsHtml = `
-        <span class="inline-flex items-center gap-1 font-sans"><img src="/static/img/icons/clock.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 inline-block" alt="" /><b class="t-main">${durLabel}</b></span>
-        <span class="inline-flex items-center gap-1 font-sans" dir="ltr"><img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 inline-block" alt="" /><b class="font-sans num-bidi t-main">${trafLabel}</b></span>
-      `;
-    }
-
-    const priceHtml = `
-      <div class="flex items-center gap-1 shrink-0" dir="${isEn ? 'ltr' : 'rtl'}">
-        <span class="text-xs font-bold t-pink font-sans num-bidi">${priceStr}</span>
-        <span class="text-[11px] t-muted">${giftUnit}</span>
-      </div>
-    `;
-    const infoHtml = `
-      <div class="space-y-1 min-w-0 ${isEn ? 'text-left' : 'text-left pl-1'} flex-1">
-        <b class="text-xs t-main block truncate">${formatPlanTitle(p.name, { iconPosition: 'left' })}</b>
-        <div class="flex items-center justify-start gap-2 text-[11px] t-muted" dir="ltr">
-          ${specsHtml}
-        </div>
-      </div>
-    `;
-
-    return `
-      <div data-act="selectGiftService" data-args="[${Number(p.id)}]" dir="${isEn ? 'ltr' : 'rtl'}" class="cursor-pointer card-inset p-3 rounded-2xl border ${isSelected ? 'border-pink-500 bg-pink-500/10' : 'border-card-border hover:border-pink-500/50'} flex items-center justify-between gap-2.5 transition">
-        ${isEn ? `${infoHtml}${priceHtml}` : `${priceHtml}${infoHtml}`}
-      </div>
-    `;
-  }).join('');
-}
-
-function selectGiftService(serviceId) {
-  const plans = window.lastUserData?.plans || [];
-  const chosen = plans.find(p => p.id === serviceId);
-  if (!chosen) return;
-  _giftSelectedService = chosen;
-
-  const titleEl = $('giftSelectedServiceTitle');
-  const specsEl = $('giftSelectedServiceSpecs');
-  const hiddenInp = $('giftServiceSelect');
-
-  const iconEl = $('giftSelectedServiceIcon');
-
-  if (titleEl) titleEl.innerHTML = formatPlanTitle(chosen.name, { iconPosition: 'left' });
-  if (iconEl) iconEl.classList.add('hidden');
-  if (specsEl) {
-    const parts = [];
-    if (chosen.duration_days > 0) parts.push(`${chosen.duration_days} ${_appTr('روز', chosen.duration_days === 1 ? 'day' : 'days')}`);
-    if (chosen.traffic_gb > 0) parts.push(fmtTraffic(chosen.traffic_gb, { html: false }));
-    const priceText = _appFmtMoney(chosen.original_price ?? chosen.price ?? 0).fullText;
-    parts.push(priceText);
-    specsEl.innerText = parts.join(' • ');
-    specsEl.classList.remove('hidden');
-  }
-  if (hiddenInp) hiddenInp.value = chosen.id;
-
-  updateGiftCostDisplay();
-  closeGiftServiceSelectModal();
-  hapticFeedback('selection');
-}
-window.selectGiftService = selectGiftService;
-
-function setGiftType(type) {
-  currentGiftType = type;
-  const isBal = type === 'BALANCE';
-  const isSvc = type === 'SERVICE';
-  const isDrop = type === 'RED_PACKET';
-  $('giftBalanceSection')?.classList.toggle('hidden', !isBal);
-  $('giftServiceSection')?.classList.toggle('hidden', !isSvc);
-  $('giftRedPacketSection')?.classList.toggle('hidden', !isDrop);
-  $('giftDeliveryModelSection')?.classList.toggle('hidden', isDrop);
-  if (isDrop) {
-    $('giftReceiverSection')?.classList.add('hidden');
-  } else {
-    $('giftReceiverSection')?.classList.toggle('hidden', currentGiftDelivery !== 'DIRECT');
-  }
-
-  const activeBtnClass = 'py-2 px-2.5 rounded-xl bg-pink-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition shadow-sm border border-pink-500/40';
-  const inactiveBtnClass = 'py-2 px-2.5 rounded-xl card-inset border border-card-border t-muted hover:t-main font-medium text-xs flex items-center justify-center gap-1.5 transition';
-
-  const btnBal = $('giftTypeBtn-balance');
-  const btnSvc = $('giftTypeBtn-service');
-  const btnDrop = $('giftTypeBtn-redpacket');
-  if (btnBal) {
-    btnBal.className = isBal ? activeBtnClass : inactiveBtnClass;
-    btnBal.setAttribute('aria-selected', isBal ? 'true' : 'false');
-  }
-  if (btnSvc) {
-    btnSvc.className = isSvc ? activeBtnClass : inactiveBtnClass;
-    btnSvc.setAttribute('aria-selected', isSvc ? 'true' : 'false');
-  }
-  if (btnDrop) {
-    btnDrop.className = `col-span-2 ${isDrop ? activeBtnClass : inactiveBtnClass}`;
-    btnDrop.setAttribute('aria-selected', isDrop ? 'true' : 'false');
-  }
-  updateGiftCostDisplay();
-}
-
-function setGiftDeliveryType(type) {
-  currentGiftDelivery = type;
-  const isDirect = type === 'DIRECT';
-  $('giftReceiverSection')?.classList.toggle('hidden', !isDirect);
-
-  const activeBtnClass = 'py-2.5 px-3 rounded-xl bg-pink-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition shadow-sm border border-pink-500/40';
-  const inactiveBtnClass = 'py-2.5 px-3 rounded-xl card-inset border border-card-border t-muted hover:t-main font-medium text-xs flex items-center justify-center gap-1.5 transition';
-
-  const btnDir = $('giftDeliveryBtn-direct');
-  const btnLink = $('giftDeliveryBtn-link');
-  if (btnDir) {
-    btnDir.className = isDirect ? activeBtnClass : inactiveBtnClass;
-    btnDir.setAttribute('aria-selected', isDirect ? 'true' : 'false');
-  }
-  if (btnLink) {
-    btnLink.className = !isDirect ? activeBtnClass : inactiveBtnClass;
-    btnLink.setAttribute('aria-selected', !isDirect ? 'true' : 'false');
-  }
-}
-
-function setGiftBalancePreset(amount) {
-  const inp = $('giftBalanceAmount');
-  if (inp) {
-    const val = typeof window.convertTomanToDisplayNumber === 'function'
-      ? window.convertTomanToDisplayNumber(amount)
-      : amount;
-    inp.value = val > 0 ? String(val) : '';
-    updateGiftCostDisplay();
-  }
-}
-
-function populateGiftServices() {
-  const plans = window.lastUserData?.plans || [];
-  if (plans.length > 0 && !_giftSelectedService) {
-    selectGiftService(plans[0].id);
-  }
-}
-
-function _readTomanFromDisplayInput(el) {
-  if (!el) return 0;
-  return typeof window.convertDisplayNumberToToman === 'function'
-    ? window.convertDisplayNumberToToman(el.value)
-    : Math.max(0, Math.round(Number(el.value || 0)));
-}
-
-function updateGiftCostDisplay() {
-  let cost = 0;
-  if (currentGiftType === 'BALANCE') {
-    cost = Math.max(0, _readTomanFromDisplayInput($('giftBalanceAmount')));
-  } else if (currentGiftType === 'RED_PACKET') {
-    cost = Math.max(0, _readTomanFromDisplayInput($('redPacketAmountInput')));
-  } else {
-    cost = Math.max(0, Number(_giftSelectedService?.original_price ?? _giftSelectedService?.price ?? 0));
-  }
-  const costDisp = _appFmtMoney(cost);
-  const costEl = $('giftCostDisplay');
-  const costUnit = $('giftCostUnit');
-  if (costEl) costEl.innerText = costDisp.valueText;
-  if (costUnit) costUnit.innerText = costDisp.unit;
-}
-
-async function submitCreateGift() {
-  if (currentGiftType === 'RED_PACKET') {
-    if (typeof window.submitCreateRedPacket === 'function') {
-      return window.submitCreateRedPacket();
-    }
-    return;
-  }
-  const btn = $('submitCreateGiftBtn');
-  if (btn) btn.disabled = true;
-
-  try {
-    const payload = {
-      delivery_type: currentGiftDelivery,
-      gift_type: currentGiftType,
-      message: $('giftMessageInput')?.value.trim() || ''
-    };
-
-    if (currentGiftType === 'BALANCE') {
-      const amt = _readTomanFromDisplayInput($('giftBalanceAmount'));
-      if (!amt || amt < 10000) {
-        const minDispStr = _appFmtMoney(10000).fullText;
-        showToast(_appTr(`⚠️ حداقل مبلغ هدیه اعتبار ${minDispStr} می‌باشد.`, `⚠️ Minimum balance gift amount is ${minDispStr}.`));
-        if (btn) btn.disabled = false;
-        return;
-      }
-      payload.amount = amt;
-    } else {
-      const svcId = _giftSelectedService?.id || $('giftServiceSelect')?.value;
-      if (!svcId) {
-        showToast(_appTr('⚠️ لطفاً بسته مورد نظر را انتخاب فرمایید.', '⚠️ Please select a plan.'));
-        if (btn) btn.disabled = false;
-        return;
-      }
-      payload.service_id = Number(svcId);
-    }
-
-    if (currentGiftDelivery === 'DIRECT') {
-      let rec = $('giftReceiverInput')?.value.trim() || '';
-      if (!rec) {
-        showToast(_appTr('⚠️ لطفاً آیدی یا شناسه عددی تلگرام گیرنده را وارد فرمایید.', '⚠️ Please enter the recipient Telegram @username or numeric ID.'));
-        if (btn) btn.disabled = false;
-        return;
-      }
-      rec = rec.replace(/^@+/, '');
-      payload.receiver = rec;
-      payload.receiver_target = rec;
-    }
-
-    const res = await window.api.createGift(payload);
-    if (!res || !res.ok) {
-      const errMsg = res?.message || res?.data?.message || _appTr('خطا در ثبت هدیه', 'Failed to create gift');
-      showToast(`❌ ${errMsg}`);
-      hapticFeedback('error');
-      return;
-    }
-
-    hapticFeedback('success');
-    showToast(_appTr('🎉 کارت هدیه با موفقیت صادر شد!', '🎉 Gift created successfully!'));
-
-    const d = res.data || res || {};
-    const successBox = $('giftCreatedSuccessBox');
-    if (successBox) {
-      successBox.classList.remove('hidden');
-      const codeInput = $('giftCreatedCodeInput');
-      if (codeInput) codeInput.value = d.code || '';
-      const linkInput = $('giftCreatedLinkInput');
-      if (linkInput) linkInput.value = d.share_url || d.claim_url || (d.code ? `https://t.me/${window.botUsername || ''}?start=gift_${d.code}` : '');
-      const notice = $('giftCreatedNotice');
-      if (notice) {
-        if (currentGiftDelivery === 'DIRECT') {
-          notice.innerText = _appTr(
-            'هدیه به دوستتان تحویل شد و پیام تبریک به همراه دکمه فعال‌سازی در تلگرام برای ایشان ارسال گردید.',
-            'The gift has been delivered! Your friend received a Telegram notification with a button to claim it.'
-          );
-        } else {
-          notice.innerText = _appTr(
-            'لینک بالا را کپی کرده و برای دوستتان ارسال نمایید تا با یک کلیک هدیه را دریافت کند.',
-            'Copy the link above and send it to your friend so they can claim it with one click.'
-          );
-        }
-      }
-    }
-
-    if (d.cost) {
-      const balEl = $('giftCurrentBalanceDisplay');
-      const balUnitEl = $('giftBalanceUnit');
-      if (balEl) {
-        const cur = Number(window.lastUserData?.user?.wallet_balance || 0);
-        const updDisp = _appFmtMoney(Math.max(0, cur - d.cost), { floorStars: true });
-        balEl.innerText = updDisp.valueText;
-        if (balUnitEl) balUnitEl.innerText = updDisp.unit;
-      }
-    }
-
-    try {
-      if (typeof window.syncUserDataWithApi === 'function') {
-        window.syncUserDataWithApi();
-      }
-    } catch (e) {
-      console.warn('Error syncing after gift create:', e);
-    }
-  } catch (err) {
-    console.error('submitCreateGift error:', err);
-    showToast(_appTr('❌ خطا در ارتباط با سرور.', '❌ Server connection error.'));
-  } finally {
-    if (btn) btn.disabled = false;
-  }
-}
-
-function copyGiftShareLink() {
-  const linkInp = $('giftCreatedLinkInput');
-  if (!linkInp || !linkInp.value) return;
-  copyToClipboard(linkInp.value);
-  showToast(_appTr('📋 لینک هدیه در کلیپ‌بورد کپی شد!', '📋 Gift link copied to clipboard!'));
-  hapticFeedback('selection');
-}
-
-function copyGiftCode() {
-  const codeInp = $('giftCreatedCodeInput');
-  if (!codeInp || !codeInp.value) return;
-  copyToClipboard(codeInp.value);
-  showToast(_appTr('📋 کد اختصاصی هدیه کپی شد!', '📋 Gift code copied to clipboard!'));
-  hapticFeedback('selection');
-}
-
-async function submitClaimVoucher() {
-  const inp = $('claimVoucherInput') || $('voucherCodeInput');
-  const code = inp?.value.trim().toUpperCase();
-  if (!code) {
-    showToast(_appTr('⚠️ لطفاً کد هدیه را وارد فرمایید.', '⚠️ Please enter the gift code.'));
-    return;
-  }
-
-  try {
-    const res = await window.api.claimGift(code);
-    if (!res || !res.ok) {
-      showToast(`❌ ${res?.message || _appTr('کد هدیه نامعتبر است یا قبلاً استفاده شده.', 'Invalid or already used gift code.')}`);
-      hapticFeedback('error');
-      return;
-    }
-    hapticFeedback('success');
-    const isEn = _appIsEn();
-    const giftType = res.gift_type || res.data?.gift_type;
-    const amount = res.amount || res.data?.amount;
-    const serviceName = res.service_name || res.data?.service_name;
-    const balDispText = _appFmtMoney(amount || 0).fullText;
-    const giftTitle = giftType === 'BALANCE'
-      ? (isEn ? `${balDispText} wallet credit` : `${balDispText} اعتبار کیف پول`)
-      : (isEn ? `"${serviceName || 'Plan'}" subscription` : `اشتراک «${serviceName || 'سرویس'}»`);
-    showToast(isEn ? `🎉 Congrats! Gift (${giftTitle}) claimed and added to your account!` : `🎉 تبریک! هدیه ${giftTitle} دریافت و به حسابتان اضافه شد!`);
-    inp.value = '';
-    try {
-      if (typeof window.syncUserDataWithApi === 'function') window.syncUserDataWithApi();
-    } catch (e) {
-      console.warn('Error syncing after claim voucher:', e);
-    }
-    loadGiftsHistory();
-  } catch (err) {
-    showToast(_appTr('❌ خطا در دریافت کد هدیه.', '❌ Failed to claim gift code.'));
-  }
-}
-
-async function loadGiftsHistory() {
-  if (typeof window.renderRedPacketsHistory === 'function') {
-    window.renderRedPacketsHistory();
-  }
-  const container = $('giftsHistoryContainer');
-  if (!container) return;
-  container.innerHTML = `<div class="p-3 rounded-xl card-inset text-center text-xs t-muted">${_appTr('در حال دریافت تاریخچه...', 'Loading history...')}</div>`;
-
-  try {
-    const isEn = _appIsEn();
-    const res = await window.api.getGiftsHistory();
-    const giftsObj = res?.gifts || res?.data?.gifts;
-    const sent = giftsObj?.sent || res?.sent_gifts || res?.data?.sent_gifts || (Array.isArray(giftsObj) ? giftsObj : []);
-    if (!res || !res.ok || !sent.length) {
-      container.innerHTML = `<div class="p-3 rounded-xl card-inset text-center text-xs t-muted">${_appTr('هنوز هدیه‌ای ارسال نکرده‌اید.', 'You have not sent any gifts yet.')}</div>`;
-      return;
-    }
-    container.innerHTML = sent.map(g => {
-      const isClaimed = g.is_claimed;
-      const statusBadge = isClaimed
-        ? `<span class="text-emerald-500 font-bold text-[11px] bg-emerald-500/10 px-2 py-0.5 rounded-full inline-flex items-center gap-1"><img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-3 h-3 inline-block" alt="" />${_appTr('دریافت شده', 'Claimed')}</span>`
-        : `<span class="text-amber-500 font-bold text-[11px] bg-amber-500/10 px-2 py-0.5 rounded-full inline-flex items-center gap-1"><img src="/static/img/icons/clock.svg?v=fl2" class="ui-icon-img w-3 h-3 inline-block" alt="" />${_appTr('در انتظار دریافت', 'Pending')}</span>`;
-      const desc = g.gift_type === 'BALANCE'
-        ? (isEn ? `${_appFmtMoney(g.amount).fullText} wallet credit` : `${_appFmtMoney(g.amount).fullText} شارژ کیف پول`)
-        : (isEn ? `${escapeHtml(g.service_name || 'Plan')} subscription` : `اشتراک ${escapeHtml(g.service_name || 'سرویس')}`);
-      const rec = g.receiver_username
-        ? `<span dir="ltr">@${escapeHtml(g.receiver_username)}</span>`
-        : (g.receiver_telegram_id ? `<span dir="ltr">${escapeHtml(String(g.receiver_telegram_id))}</span>` : _appTr('از طریق لینک هدیه', 'Via gift link'));
-      const dateStr = g.created_at_jalali || (g.created_at && window.formatDateToJalali ? window.formatDateToJalali(g.created_at) : '');
-      const shareUrl = g.share_url || `https://t.me?start=gift_${g.code}`;
-      return `
-        <div class="card-inset p-2.5 rounded-xl space-y-1.5 text-xs">
-          <div class="flex justify-between items-center">
-            <b class="t-main text-[11px]">${desc}</b>
-            ${statusBadge}
-          </div>
-          <div class="flex justify-between items-center text-[11px] t-muted">
-            <span>${_appTr('گیرنده:', 'Recipient:')} <code class="font-sans num-bidi">${rec}</code></span>
-            <span dir="ltr" class="font-sans num-bidi">${toEnglishDigits(dateStr)}</span>
-          </div>
-          <div class="flex items-center justify-between text-[11px] border-t border-card-border pt-1 gap-2" dir="ltr">
-            <div class="flex items-center gap-1.5 min-w-0">
-              <span class="font-sans num-bidi t-muted text-[11px] select-all">${escapeHtml(g.code || '')}</span>
-              <button type="button" data-copy-code="${escapeHtml(g.code || '')}" class="btn-copy-gift-code p-1 rounded-md t-accent hover:text-cyan-300 hover:bg-cyan-500/10 active:scale-95 transition shrink-0" title="${_appTr('کپی کد', 'Copy code')}"><img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" alt="${_appTr('کپی', 'Copy')}" /></button>
-            </div>
-            ${!isClaimed ? `<button type="button" data-copy-link="${escapeHtml(shareUrl)}" class="btn-copy-gift-link text-[11px] t-pink hover:text-pink-300 font-bold flex items-center gap-1 active:scale-95 transition shrink-0" title="${_appTr('کپی لینک', 'Copy link')}"><img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" alt="" /> ${_appTr('کپی لینک', 'Copy Link')}</button>` : '<span></span>'}
-          </div>
-        </div>
-      `;
-    }).join('');
-
-    container.querySelectorAll('.btn-copy-gift-link').forEach(btn => {
-      btn.onclick = () => {
-        if (btn.dataset.copyLink) {
-          copyToClipboard(btn.dataset.copyLink);
-          showToast(_appTr('لینک کپی شد!', 'Link copied!'));
-        }
-      };
-    });
-    container.querySelectorAll('.btn-copy-gift-code').forEach(btn => {
-      btn.onclick = () => {
-        if (btn.dataset.copyCode) {
-          copyToClipboard(btn.dataset.copyCode);
-          showToast(_appTr('کد کپی شد!', 'Code copied!'));
-        }
-      };
-    });
-  } catch (err) {
-    container.innerHTML = `<div class="p-3 rounded-xl card-inset text-center text-xs t-muted">${_appTr('خطا در بارگذاری تاریخچه.', 'Failed to load history.')}</div>`;
-  }
-}
-
-window.openGiftModal = openGiftModal;
-window.closeGiftModal = closeGiftModal;
-window.switchGiftModalTab = switchGiftModalTab;
-window.setGiftType = setGiftType;
-window.setGiftDeliveryType = setGiftDeliveryType;
-window.setGiftBalancePreset = setGiftBalancePreset;
-window.updateGiftCostDisplay = updateGiftCostDisplay;
-window.submitCreateGift = submitCreateGift;
-window.copyGiftShareLink = copyGiftShareLink;
-window.copyGiftCode = copyGiftCode;
-window.submitClaimVoucher = submitClaimVoucher;
-window.loadGiftsHistory = loadGiftsHistory;
-window.populateGiftServices = populateGiftServices;
-
-// ========================================================
-// DIGITAL INVOICE & OFFICIAL RECEIPT CONTROLLERS
-// ========================================================
-let currentInvoiceData = null;
-let currentInvoiceType = '';
-
-const invoiceClientCache = new Map();
-
-function renderInvoiceModalFields(inv, orderId) {
-  currentInvoiceData = inv;
-  $('invNumberDisplay').innerText = inv.invoice_number || `INV-${orderId}`;
-  $('invDateDisplay').innerText = `${inv.date_jalali} - ${inv.time_jalali}`;
-  $('invSellerName').innerText = inv.seller?.name || _appTr('سرویس ابری رمنا', 'Remna Cloud Service');
-  if ($('invSellerDefaultIcon')) $('invSellerDefaultIcon').classList.remove('hidden');
-  const bName = inv.buyer?.name || _appTr('کاربر گرامی', 'Valued User');
-  const bId = inv.buyer?.telegram_id || '';
-  if ($('invBuyerName')) $('invBuyerName').innerText = bName;
-  if ($('invBuyerId')) {
-    $('invBuyerId').innerText = bId ? String(bId) : '';
-    $('invBuyerId').className = bId ? 'text-[11px] text-slate-400 font-sans block w-full select-all text-left' : 'hidden';
-  }
-
-  const rawItemTitle = (inv.item?.title || _appTr('بسته اشتراک', 'Subscription Plan')).trim();
-  const emojiRegex = /([\uD800-\uDBFF][\uDC00-\uDFFF]|[\u2600-\u27BF]|\p{Extended_Pictographic}|\p{Emoji_Presentation})/gu;
-  const emojiMatches = rawItemTitle.match(emojiRegex);
-  let cleanItemTitle = rawItemTitle.replace(emojiRegex, '').trim() || rawItemTitle;
-  cleanItemTitle = cleanItemTitle.replace(/\s*\([^)]*(?:GB|روز|day)[^)]*\)/gi, '').trim();
-  let itemIcon = (emojiMatches && emojiMatches[0]) ? emojiMatches[0] : 'package';
-  if (!emojiMatches || !emojiMatches.length) {
-    const lowerTitle = rawItemTitle.toLowerCase();
-    if (lowerTitle.includes('طلایی') || lowerTitle.includes('gold')) itemIcon = 'medal-gold';
-    else if (lowerTitle.includes('نقره') || lowerTitle.includes('silver')) itemIcon = 'medal-silver';
-    else if (lowerTitle.includes('برنز') || lowerTitle.includes('bronze')) itemIcon = 'medal-bronze';
-    else if (lowerTitle.includes('الماس') || lowerTitle.includes('diamond')) itemIcon = 'diamond';
-    else if (lowerTitle.includes('ویژه') || lowerTitle.includes('vip')) itemIcon = 'crown';
-    else if (lowerTitle.includes('حجم') || inv.item?.badge === 'traffic') itemIcon = 'zap';
-    else if (lowerTitle.includes('زمان') || lowerTitle.includes('روز') || inv.item?.badge === 'time') itemIcon = 'clock';
-  }
-
-  $('invItemTitle').innerText = cleanItemTitle;
-  if ($('invItemIcon')) {
-    $('invItemIcon').innerHTML = typeof uiEmojiIcon === 'function' ? uiEmojiIcon(itemIcon, 'w-5 h-5 inline-block') : itemIcon;
-  }
-  $('invItemSpecs').innerText = `${inv.item?.traffic_text || ''} | ${inv.item?.duration_text || ''}`;
-  const invAmtRaw = Number(inv.payment?.amount_toman || 0);
-  const invDisp = _appFmtMoney(invAmtRaw);
-  $('invItemAmount').innerText = invDisp.fullText;
-
-  $('invFinalAmountToman').innerText = invDisp.valueText;
-  if ($('invFinalAmountUnit')) $('invFinalAmountUnit').innerText = invDisp.unit;
-  const rialEl = $('invFinalAmountRial');
-  if (rialEl) {
-    rialEl.classList.toggle('hidden', invDisp.currency !== 'toman');
-    rialEl.innerHTML = `(<span class="num-bidi font-sans">${Number(invAmtRaw * 10).toLocaleString('en-US')}</span> ${_appTr('ریال', 'Rial')})`;
-  }
-  $('invTrackingCode').innerText = inv.payment?.tracking_code || `TRX-${orderId}`;
-
-  const statusEl = $('invPaymentStatus');
-  if (statusEl) {
-    let statusText = inv.payment?.status || inv.payment?.status_label || _appTr('پرداخت شده', 'Paid');
-    if (statusText === 'پرداخت شده و فعال') statusText = _appIsEn() ? 'Paid & Active' : 'پرداخت شده';
-    const lowerStatus = String(statusText).toLowerCase();
-    let iconSvg = '<img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-3 h-3 inline-block" alt="" />';
-    let badgeClass = 'bg-emerald-500/15 border-emerald-500/30 text-emerald-600 dark:text-emerald-400';
-    if (lowerStatus.includes('ناموفق') || lowerStatus.includes('لغو') || lowerStatus.includes('fail') || lowerStatus.includes('cancel') || lowerStatus.includes('reject')) {
-      iconSvg = '<img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3 h-3 inline-block" alt="" />';
-      badgeClass = 'bg-rose-500/15 border-rose-500/30 text-rose-600 dark:text-rose-400';
-    } else if (lowerStatus.includes('انتظار') || lowerStatus.includes('pending')) {
-      iconSvg = '<img src="/static/img/icons/clock.svg?v=fl2" class="ui-icon-img w-3 h-3 inline-block" alt="" />';
-      badgeClass = 'bg-amber-500/15 border-amber-500/30 text-amber-600 dark:text-amber-400';
-    } else if (lowerStatus.includes('مسترد') || lowerStatus.includes('refund')) {
-      iconSvg = '<img src="/static/img/icons/sync.svg?v=fl2" class="ui-icon-img w-3 h-3 inline-block" alt="" />';
-      badgeClass = 'bg-purple-500/15 border-purple-500/30 text-purple-600 dark:text-purple-400';
-    }
-    let icon = iconSvg;
-    statusEl.className = 'inline-block';
-    statusEl.innerHTML = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border ${badgeClass} text-[11px] font-bold shadow-xs select-none"><span>${escapeHtml(statusText)}</span> <span>${icon}</span></span>`;
-  }
-
-  const dedStatusEl = $('invWalletDeductionStatus');
-  if (dedStatusEl) {
-    const note = inv.payment?.deduction_note || (inv.payment?.is_paid ? _appTr('کسر شده از موجودی کیف پول', 'Deducted from wallet balance') : _appTr('هیچ هزینه‌ای کسر نشده است', 'No amount deducted'));
-    const isPaid = inv.payment?.is_paid;
-    dedStatusEl.innerText = note;
-    dedStatusEl.className = `text-xs font-semibold ${isPaid ? 'text-emerald-500' : 'text-slate-400'}`;
-  }
-}
-
-async function openInvoiceModal(orderId, itemType = '') {
-  if (!orderId) return;
-  const modal = $('invoiceModal');
-  if (!modal) return;
-  window.activeInvoiceModalOrderId = String(orderId);
-
-  let effectiveType = itemType || '';
-  if (!effectiveType) {
-    const tx = (window.lastUserData?.transactions || []).find(t => String(t.id) === String(orderId));
-    if (tx && tx.type) effectiveType = tx.type;
-  }
-  const clientKey = `${effectiveType || 'ord'}:${orderId}`;
-
-  // SWR: Instant render if cached in client memory (0ms perceived wait)
-  if (invoiceClientCache.has(clientKey) || invoiceClientCache.has(orderId)) {
-    currentInvoiceType = effectiveType;
-    const cachedData = invoiceClientCache.get(clientKey);
-    if (cachedData) {
-      renderInvoiceModalFields(cachedData, orderId);
-    } else {
-      renderInvoiceModalFields(invoiceClientCache.get(orderId), orderId);
-    }
-    modal.classList.remove('hidden');
-    // Silently revalidate in background
-    window.api.getInvoice(orderId, effectiveType).then(res => {
-      if (res && res.ok && res.data) {
-        invoiceClientCache.set(clientKey, res.data);
-        if (window.activeInvoiceModalOrderId === String(orderId)) {
-          renderInvoiceModalFields(res.data, orderId);
-        }
-      }
-    }).catch(() => {});
-    return;
-  }
-
-  // SWR 2: Immediate synthesize from transaction history in memory for 0ms perceived latency
-  const tx = (window.lastUserData?.transactions || []).find(t => String(t.id) === String(orderId));
-  if (tx) {
-    if (!effectiveType && tx.type) effectiveType = tx.type;
-    const fallbackInv = {
-      order_id: tx.id,
-      invoice_number: `INV-${String(tx.id).padStart(5, '0')}`,
-      date_jalali: tx.date_jalali ? String(tx.date_jalali).split(' ')[0] : '—',
-      time_jalali: tx.date_jalali && String(tx.date_jalali).includes('-') ? String(tx.date_jalali).split('-')[1]?.trim() : '—',
-      seller: {
-        name: _appTr('سرویس ابری رمنا', 'Remna Cloud Service'),
-        support: _appTr('پشتیبانی ربات تلگرام', 'Telegram Bot Support'),
-      },
-      buyer: {
-        name: window.lastUserData?.user?.first_name || window.lastUserData?.user?.username || _appTr('کاربر گرامی', 'Valued User'),
-        telegram_id: window.lastUserData?.user?.id,
-        phone: window.lastUserData?.user?.phone_number || '—'
-      },
-      item: {
-        title: tx.title || (tx.type === 'order' ? (_appIsEn() ? `Subscription Order #${tx.id}` : `سفارش اشتراک #${tx.id}`) : _appTr('تراکنش کیف پول', 'Wallet Transaction')),
-        specs: tx.traffic_gb ? `${fmtTraffic(tx.traffic_gb, { html: false })} — ${tx.duration_days || 30} ${_appTr('روز', 'days')}` : _appTr('خدمات شبکه ابری', 'Cloud Network Services'),
-        amount_toman: tx.amount || 0,
-        amount_rial: (tx.amount || 0) * 10
-      },
-      payment: {
-        is_paid: tx.status === 'موفق' || tx.status === 'تایید شده' || tx.status === 'approved' || tx.status === 'paid' || tx.status === 'Completed' || tx.status === 'Success',
-        status: tx.status || (tx.type === 'topup' ? _appTr('تایید و شارژ شده', 'Confirmed & Credited') : _appTr('پرداخت شده', 'Paid')),
-        status_label: tx.status || _appTr('موفق', 'Success'),
-        tracking_code: tx.type === 'topup'
-          ? `TRX-TOP-${String(((Number(tx.id) || 1) * 7919) % 100000000).padStart(8, '0')}`
-          : `TRX-${String(((Number(tx.id) || 1) * 7919) % 100000000).padStart(8, '0')}`,
-        deduction_note: tx.type === 'topup' ? _appTr('واریز به موجودی کیف پول', 'Added to wallet balance') : _appTr('کسر شده از موجودی کیف پول', 'Deducted from wallet balance')
-      }
-    };
-    invoiceClientCache.set(clientKey, fallbackInv);
-    currentInvoiceType = effectiveType;
-    renderInvoiceModalFields(fallbackInv, orderId);
-    modal.classList.remove('hidden');
-
-    window.api.getInvoice(orderId, effectiveType).then(res => {
-      if (res && res.ok && res.data) {
-        invoiceClientCache.set(clientKey, res.data);
-        if (window.activeInvoiceModalOrderId === String(orderId)) {
-          renderInvoiceModalFields(res.data, orderId);
-        }
-      }
-    }).catch(() => {});
-    return;
-  }
-
-  modal.classList.remove('hidden');
-  $('invNumberDisplay').innerText = _appTr('در حال استخراج...', 'Loading...');
-  $('invDateDisplay').innerText = '--';
-  $('invSellerName').innerText = '...';
-  if ($('invBuyerName')) $('invBuyerName').innerText = '...';
-  if ($('invBuyerId')) $('invBuyerId').innerText = '--';
-  $('invItemTitle').innerText = _appTr('در حال دریافت اطلاعات فاکتور...', 'Fetching invoice details...');
-  $('invItemSpecs').innerText = '';
-  $('invItemAmount').innerText = '--';
-  $('invFinalAmountToman').innerText = '--';
-  $('invFinalAmountRial').innerText = '';
-  $('invTrackingCode').innerText = 'TRX-........';
-
-  try {
-    const res = await window.api.getInvoice(orderId, effectiveType);
-    if (!res || !res.ok || !res.data) {
-      showToast(`❌ ${res?.message || _appTr('فاکتور یافت نشد.', 'Invoice not found.')}`);
-      closeInvoiceModal();
-      return;
-    }
-
-    currentInvoiceType = effectiveType || res.data.type || '';
-    invoiceClientCache.set(clientKey, res.data);
-    renderInvoiceModalFields(res.data, orderId);
-  } catch (err) {
-    console.warn('Failed loading invoice:', err);
-    showToast(_appTr('❌ خطا در بارگذاری اطلاعات فاکتور.', '❌ Failed to load invoice details.'));
-    closeInvoiceModal();
-  }
-}
-
-function closeInvoiceModal() {
-  $('invoiceModal')?.classList.add('hidden');
-}
-
-async function sendCurrentInvoiceTelegram() {
-  if (!currentInvoiceData || !currentInvoiceData.order_id) {
-    showToast(_appTr('⚠️ اطلاعات فاکتور در دسترس نیست.', '⚠️ Invoice details unavailable.'));
-    return;
-  }
-  const btn = $('sendInvoiceTelegramBtn');
-  if (btn) btn.disabled = true;
-
-  try {
-    const res = await window.api.sendInvoiceToTelegram(
-      currentInvoiceData.order_id,
-      currentInvoiceType || currentInvoiceData.type || ''
-    );
-    if (res && res.ok) {
-      hapticFeedback('success');
-      showToast(_appTr('🎉 فاکتور رسمی به پیوی تلگرام شما ارسال شد!', '🎉 Official invoice sent to your Telegram DM!'));
-    } else {
-      showToast(`❌ ${res?.message || _appTr('خطا در ارسال پیام به تلگرام', 'Failed to send message to Telegram')}`);
-    }
-  } catch (err) {
-    showToast(_appTr('❌ خطا در ارتباط با سرور.', '❌ Server connection error.'));
-  } finally {
-    if (btn) btn.disabled = false;
-  }
-}
-
-async function generateInvoiceShareCard(invData) {
-  const inv = invData || currentInvoiceData;
-  if (!inv) return null;
-
-  const canvas = document.createElement('canvas');
-  canvas.width = 640;
-  canvas.height = 840;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return null;
-
-  // 1. Dark Luxury Obsidian Gradient Background
-  const bgGrad = ctx.createLinearGradient(0, 0, 640, 840);
-  bgGrad.addColorStop(0, '#0a0f1d');
-  bgGrad.addColorStop(0.5, '#0f172a');
-  bgGrad.addColorStop(1, '#1e1b4b');
-  ctx.fillStyle = bgGrad;
-  ctx.fillRect(0, 0, 640, 840);
-
-  // 2. Ambient Glowing Orbs
-  const glow1 = ctx.createRadialGradient(80, 80, 10, 80, 80, 240);
-  glow1.addColorStop(0, 'rgba(6, 182, 212, 0.22)');
-  glow1.addColorStop(1, 'transparent');
-  ctx.fillStyle = glow1;
-  ctx.fillRect(0, 0, 640, 840);
-
-  const glow2 = ctx.createRadialGradient(560, 760, 10, 560, 760, 260);
-  glow2.addColorStop(0, 'rgba(139, 92, 246, 0.22)');
-  glow2.addColorStop(1, 'transparent');
-  ctx.fillStyle = glow2;
-  ctx.fillRect(0, 0, 640, 840);
-
-  // 3. Inner Card Border & Glass Container
-  ctx.save();
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(24, 24, 592, 792);
-
-  // 4. Header Badge: Official Digital Receipt
-  const isEn = _appIsEn();
-  const canvasFont = isEn ? 'Inter, sans-serif' : 'Vazirmatn, sans-serif';
-  const primaryAlign = isEn ? 'left' : 'right';
-  const oppAlign = isEn ? 'right' : 'left';
-  const primaryOuterX = isEn ? 48 : 592;
-  const oppOuterX = isEn ? 592 : 48;
-  const boxPrimaryX = isEn ? 68 : 572;
-  const boxOppX = isEn ? 572 : 68;
-  const ticketPrimaryX = isEn ? 70 : 570;
-
-  ctx.fillStyle = '#06b6d4';
-  ctx.font = `bold 22px ${canvasFont}`;
-  ctx.textAlign = primaryAlign;
-  ctx.fillText(_appTr('⚡ رسید رسمی پرداخت و اشتراک رمنا', '⚡ Remna Official Payment Receipt'), primaryOuterX, 72);
-
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = `13px ${canvasFont}`;
-  ctx.fillText(_appTr('تاییدیه رسمی تراکنش معتبر سرویس ابری', 'Official Verified Cloud Transaction'), primaryOuterX, 98);
-
-  // Invoice Number & Date (Opposite corner)
-  ctx.textAlign = oppAlign;
-  ctx.fillStyle = '#38bdf8';
-  ctx.font = 'bold 15px sans-serif';
-  const invNumber = inv.invoice_number || `INV-${inv.order_id || '00000'}`;
-  ctx.fillText(invNumber, oppOuterX, 72);
-
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = '13px sans-serif';
-  ctx.fillText(`${inv.date_jalali || '—'} ${inv.time_jalali || ''}`, oppOuterX, 96);
-
-  // Divider Line
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
-  ctx.beginPath();
-  ctx.moveTo(48, 120);
-  ctx.lineTo(592, 120);
-  ctx.stroke();
-
-  // 5. Buyer Box
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
-  ctx.fillRect(48, 140, 544, 88);
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
-  ctx.strokeRect(48, 140, 544, 88);
-
-  ctx.textAlign = primaryAlign;
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = `13px ${canvasFont}`;
-  ctx.fillText(_appTr('👤 مشترک سرویس:', '👤 Subscriber:'), boxPrimaryX, 172);
-
-  ctx.fillStyle = '#ffffff';
-  ctx.font = `bold 16px ${canvasFont}`;
-  const buyerName = inv.buyer?.name || window.lastUserData?.user?.first_name || _appTr('کاربر گرامی', 'Valued User');
-  ctx.fillText(buyerName, boxPrimaryX, 204);
-
-  ctx.textAlign = oppAlign;
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = `12px ${canvasFont}`;
-  ctx.fillText(_appTr('شناسه کاربری:', 'User ID:'), boxOppX, 172);
-  ctx.fillStyle = '#38bdf8';
-  ctx.font = 'bold 14px sans-serif';
-  const buyerId = String(inv.buyer?.telegram_id || window.lastUserData?.user?.id || '—');
-  ctx.fillText(buyerId, boxOppX, 204);
-
-  // 6. Plan Details Section (The Cyber Ticket)
-  ctx.fillStyle = 'rgba(6, 182, 212, 0.06)';
-  ctx.fillRect(48, 252, 544, 215);
-  ctx.strokeStyle = 'rgba(6, 182, 212, 0.28)';
-  ctx.strokeRect(48, 252, 544, 215);
-
-  // Plan Title
-  ctx.textAlign = primaryAlign;
-  ctx.fillStyle = '#38bdf8';
-  ctx.font = `bold 20px ${canvasFont}`;
-  const rawItemTitle = (inv.item?.title || _appTr('اشتراک ویژه اینترنت آزاد', 'Premium Cloud Subscription')).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/gu, '').trim();
-  ctx.fillText(`🚀 ${rawItemTitle}`, ticketPrimaryX, 298);
-
-  // Specs
-  ctx.fillStyle = '#cbd5e1';
-  ctx.font = `15px ${canvasFont}`;
-  const specs = `${inv.item?.traffic_text || ''} | ${inv.item?.duration_text || ''}`;
-  ctx.fillText(specs, ticketPrimaryX, 338);
-
-  // Perforated line (Ticket Notch effect)
-  ctx.setLineDash([8, 6]);
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
-  ctx.beginPath();
-  ctx.moveTo(48, 375);
-  ctx.lineTo(592, 375);
-  ctx.stroke();
-  ctx.setLineDash([]);
-
-  // Amount
-  ctx.textAlign = primaryAlign;
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = `14px ${canvasFont}`;
-  ctx.fillText(_appTr('مبلغ پرداخت شده:', 'Amount Paid:'), ticketPrimaryX, 422);
-
-  ctx.textAlign = oppAlign;
-  ctx.fillStyle = '#10b981';
-  ctx.font = 'bold 24px sans-serif';
-  const canvasDisp = _appFmtMoney(inv.payment?.amount_toman || 0);
-  ctx.fillText(canvasDisp.fullText, boxOppX, 426);
-
-  // 7. Status & Tracking
-  ctx.fillStyle = 'rgba(16, 185, 129, 0.12)';
-  ctx.fillRect(48, 495, 544, 70);
-  ctx.strokeStyle = 'rgba(16, 185, 129, 0.35)';
-  ctx.strokeRect(48, 495, 544, 70);
-
-  ctx.textAlign = primaryAlign;
-  ctx.fillStyle = '#10b981';
-  ctx.font = `bold 15px ${canvasFont}`;
-  ctx.fillText(_appTr('وضعیت: پرداخت موفقیت‌آمیز و فعال ✅', 'Status: Paid & Active ✅'), ticketPrimaryX, 538);
-
-  ctx.textAlign = oppAlign;
-  ctx.fillStyle = '#64748b';
-  ctx.font = '12px sans-serif';
-  const trxCode = inv.payment?.tracking_code || `TRX-${inv.order_id || 'SUCCESS'}`;
-  ctx.fillText(trxCode, boxOppX, 538);
-
-  // 8. Footer Remna Seal
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#64748b';
-  ctx.font = 'bold 13px sans-serif';
-  ctx.fillText('REMNAWAVE SECURE CLOUD NETWORK • 2026', 320, 770);
-  ctx.restore();
-
-  return canvas;
-}
-
-window.generateInvoiceShareCard = generateInvoiceShareCard;
-
-async function _deliverCanvasCardToChatOrDownload(canvas, filename, { orderId = null, itemType = 'order', buttonEl = null, downloadToast = _appTr('📸 تصویر باکیفیت ذخیره شد.', '📸 High-resolution image saved.') } = {}) {
-  if (!canvas) return;
-  const dataUrl = canvas.toDataURL('image/png');
-  const inTelegramWebApp = Boolean(window.Telegram?.WebApp?.initData);
-
-  if (inTelegramWebApp && orderId && window.api?.sendInvoiceToTelegram) {
-    if (buttonEl) buttonEl.disabled = true;
-    try {
-      const res = await window.api.sendInvoiceToTelegram(orderId, itemType || '', dataUrl);
-      if (res && res.ok) {
-        if (typeof showToast === 'function') showToast(_appTr('📸 تصویر فاکتور با موفقیت به چت تلگرام شما ارسال شد!', '📸 Invoice image sent to your Telegram chat!'), 'success');
-        if (window.hapticFeedback) window.hapticFeedback('success');
-        if (typeof window.playSubtleSound === 'function') window.playSubtleSound('success');
-        return;
-      }
-      if (typeof showToast === 'function') showToast(`❌ ${res?.message || _appTr('خطا در ارسال تصویر به تلگرام', 'Failed to send image to Telegram')}`);
-      return;
-    } finally {
-      if (buttonEl) buttonEl.disabled = false;
-    }
-  }
-
-  const link = document.createElement('a');
-  link.download = filename;
-  link.href = dataUrl;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-
-  if (typeof showToast === 'function') showToast(downloadToast, 'success');
-  if (window.hapticFeedback) window.hapticFeedback('success');
-  if (typeof window.playSubtleSound === 'function') window.playSubtleSound('success');
-}
-
-window.downloadInvoiceShareCard = async function() {
-  if (!currentInvoiceData) return;
-  if (window.hapticFeedback) window.hapticFeedback('selection');
-  if (typeof window.playSubtleSound === 'function') window.playSubtleSound('tap');
-
-  try {
-    const canvas = await generateInvoiceShareCard(currentInvoiceData);
-    if (!canvas) {
-      if (typeof showToast === 'function') showToast(_appTr('خطا در تولید تصویر فاکتور', 'Failed to generate invoice image'), 'error');
-      return;
-    }
-    const invNum = currentInvoiceData.invoice_number || `INV-${currentInvoiceData.order_id || 'receipt'}`;
-    await _deliverCanvasCardToChatOrDownload(canvas, `Invoice-${invNum}.png`, {
-      orderId: currentInvoiceData.order_id || window.activeInvoiceModalOrderId,
-      itemType: currentInvoiceType || currentInvoiceData.type || '',
-      buttonEl: $('downloadInvoiceCardBtn'),
-      downloadToast: _appTr('📸 تصویر باکیفیت فاکتور رسمی ذخیره گردید.', '📸 Official invoice image downloaded.'),
-    });
-  } catch (err) {
-    console.warn('Failed to export invoice card:', err);
-    if (typeof showToast === 'function') showToast(_appTr('❌ خطا در ارسال تصویر فاکتور.', '❌ Failed to send invoice image.'));
-  }
-};
-
-window.downloadPurchaseSuccessCard = async function() {
-  if (window.hapticFeedback) window.hapticFeedback('selection');
-  if (typeof window.playSubtleSound === 'function') window.playSubtleSound('tap');
-
-  try {
-    const name = document.getElementById('psvcName')?.innerText || _appTr('اشتراک ویژه', 'Premium Subscription');
-    const traffic = document.getElementById('psvcTraffic')?.innerText || '';
-    const days = document.getElementById('psvcDays')?.innerText || '';
-    const price = document.getElementById('psvcPrice')?.innerText || '';
-    const user = document.getElementById('psvcUser')?.innerText || '';
-
-    const realOrderId = window.lastPurchaseOrderId || window.lastUserData?.transactions?.[0]?.id || null;
-    const invMock = {
-      order_id: realOrderId || Date.now().toString().slice(-6),
-      invoice_number: `REC-${realOrderId || Date.now().toString().slice(-6)}`,
-      date_jalali: new Date().toLocaleDateString(_appIsEn() ? 'en-US' : 'fa-IR'),
-      time_jalali: '',
-      item: { title: name, traffic_text: traffic, duration_text: days },
-      payment: { amount_toman: Number(String(price).replace(/[^0-9]/g, '')), status: _appTr('پرداخت شده و فعال', 'Paid & Active') },
-      buyer: { name: user, telegram_id: window.lastUserData?.user?.id }
-    };
-
-    const canvas = await generateInvoiceShareCard(invMock);
-    if (!canvas) return;
-
-    await _deliverCanvasCardToChatOrDownload(canvas, `Receipt-${invMock.order_id}.png`, {
-      orderId: realOrderId,
-      itemType: 'order',
-      buttonEl: $('psvcShareCardBtn'),
-      downloadToast: _appTr('📸 تصویر رسید سفارش ذخیره شد.', '📸 Order receipt image downloaded.'),
-    });
-  } catch (err) {
-    console.warn('Failed sending purchase card:', err);
-  }
-};
-
-function printCurrentInvoice() {
-  if (!currentInvoiceData) return;
-  hapticFeedback('selection');
-  if (typeof window.downloadInvoiceShareCard === 'function') {
-    window.downloadInvoiceShareCard();
-    return;
-  }
-  try {
-    window.print();
-  } catch (e) {}
-}
-
-window.openInvoiceModal = openInvoiceModal;
-window.closeInvoiceModal = closeInvoiceModal;
-window.sendCurrentInvoiceTelegram = sendCurrentInvoiceTelegram;
-window.printCurrentInvoice = printCurrentInvoice;
-
-// VIP Loyalty Modal Handler
-function openLoyaltyModal() {
-  const modal = $('loyaltyModal');
-  if (!modal) return;
-  const loyalty = window.lastUserData?.loyalty;
-  if (loyalty) {
-    const _loyTid = String(loyalty.tier_id || loyalty.id || '').toLowerCase();
-    const _loyPulseCls = _loyTid === 'gold'
-      ? 'medal-pulse-gold'
-      : (_loyTid === 'silver' ? 'medal-pulse-silver' : (_loyTid === 'bronze' ? 'medal-pulse-bronze' : ''));
-    if ($('loyaltyModalCurrentIcon')) {
-      $('loyaltyModalCurrentIcon').innerHTML = typeof uiEmojiIcon === 'function'
-        ? uiEmojiIcon(loyalty.icon || '🥈', `w-4 h-4 ${_loyPulseCls}`.trim())
-        : `<img src="/static/img/icons/medal-silver.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 ${_loyPulseCls}" width="16" height="16" alt="" />`;
-    }
-    const isEn = _appIsEn();
-    const _loyFmtMoney = (amt) => (typeof window.formatDisplayMoneyParts === 'function'
-      ? window.formatDisplayMoneyParts(amt).fullText
-      : `${Number(amt || 0).toLocaleString('en-US')} ${_appTr('تومان', 'Toman')}`);
-    if ($('loyaltyModalCurrentName')) $('loyaltyModalCurrentName').innerText = loyalty.name || _appTr('برنزی', 'Bronze');
-    if ($('loyaltyModalTotalSpent')) $('loyaltyModalTotalSpent').innerText = _loyFmtMoney(loyalty.total_spent || 0);
-    if ($('loyaltyModalCurrentDiscount')) {
-      const disc = toEnglishDigits(loyalty.discount_percent || 0);
-      $('loyaltyModalCurrentDiscount').innerHTML = Number(disc) > 0
-        ? (isEn ? `<span class="font-sans font-bold num-bidi" dir="ltr">${disc}%</span> OFF` : `<span class="font-sans font-bold num-bidi" dir="ltr">${disc}%</span> تخفیف`)
-        : _appTr('بدون تخفیف', 'No discount');
-      $('loyaltyModalCurrentDiscount').className = Number(disc) > 0 ? 'text-xs font-bold text-emerald-500' : 'text-xs font-medium t-muted';
-    }
-    if ($('loyaltyModalProgressText')) {
-      const isMaxTier = Boolean(loyalty.is_max_tier || (loyalty.tier_id === 'diamond'));
-      const nextTier = loyalty.next_tier || (loyalty.next_tier_name ? {
-        name: loyalty.next_tier_name,
-        remaining_amount: loyalty.amount_to_next,
-        discount_percent: loyalty.next_tier_discount,
-      } : null);
-
-      if (!isMaxTier && nextTier && nextTier.name) {
-        const neededStr = _loyFmtMoney(nextTier.remaining_amount || loyalty.amount_to_next || 0);
-        const nextDisc = toEnglishDigits(nextTier.discount_percent ?? loyalty.next_tier_discount ?? 0);
-        $('loyaltyModalProgressText').innerHTML = isEn
-          ? `Spend ${neededStr} more to reach ${escapeHtml(nextTier.name)} and unlock a <span class="num-bidi font-sans font-bold" dir="ltr">${nextDisc}%</span> discount.`
-          : `با ${neededStr} خرید دیگر، به سطح ${escapeHtml(nextTier.name)} ارتقا می‌یابید و از <span class="num-bidi font-sans font-bold" dir="ltr">${nextDisc}%</span> تخفیف بهره‌مند می‌شوید.`;
-      } else if (isMaxTier) {
-        $('loyaltyModalProgressText').innerText = _appTr(
-          'تبریک! شما به بالاترین سطح باشگاه مشتریان (الماس) دست یافته‌اید.',
-          'Congratulations! You have reached the highest Loyalty Club tier (Diamond).'
-        );
-      } else {
-        $('loyaltyModalProgressText').innerText = _appTr(
-          'با خرید بسته‌های بیشتر، سطح شما در باشگاه مشتریان ارتقا یافته و تخفیف دریافت می‌کنید.',
-          'Purchase more plans to upgrade your Loyalty Club tier and earn permanent discounts.'
-        );
-      }
-    }
-
-    // Dynamic thresholds update if all_tiers is provided
-    const bronzeSpentEl = $('loyaltyTierCard_bronze_spent');
-    if (bronzeSpentEl) {
-      bronzeSpentEl.innerText = _appIsEn() ? `From ${_loyFmtMoney(0)}` : `از ${_loyFmtMoney(0)}`;
-    }
-    if (Array.isArray(loyalty.all_tiers)) {
-      loyalty.all_tiers.forEach(t => {
-        const spentEl = $(`loyaltyTierCard_${t.id}_spent`);
-        const pctEl = $(`loyaltyTierCard_${t.id}_pct`);
-        if (spentEl && t.min_spent !== undefined) {
-          spentEl.innerText = _loyFmtMoney(t.min_spent);
-        }
-        if (pctEl && t.discount_percent !== undefined) {
-          pctEl.innerHTML = `<span class="num-bidi font-sans font-bold" dir="ltr">${toEnglishDigits(t.discount_percent)}%</span>`;
-        }
-      });
-    }
-
-    // Highlight user's active tier card
-    const activeTierId = (loyalty.tier_id || 'bronze').toLowerCase();
-    ['bronze', 'silver', 'gold', 'platinum', 'ruby', 'emerald', 'diamond'].forEach(t => {
-      const card = $(`loyaltyTierCard_${t}`);
-      if (card) {
-        if (t === activeTierId) {
-          card.classList.add('ring-2', 'ring-cyan-500', 'bg-cyan-500/10');
-          card.classList.remove('opacity-60');
-        } else {
-          card.classList.remove('ring-2', 'ring-cyan-500', 'bg-cyan-500/10');
-          card.classList.add('opacity-75');
-        }
-      }
-    });
-  }
-  hapticFeedback('selection');
-  modal.classList.remove('hidden');
-}
-
-function closeLoyaltyModal() {
-  $('loyaltyModal')?.classList.add('hidden');
-}
-
-window.openLoyaltyModal = openLoyaltyModal;
-window.closeLoyaltyModal = closeLoyaltyModal;
-
-function openKillAllSessionsModal() {
-  const m = $('killAllSessionsModal');
-  if (m) m.classList.remove('hidden');
-  hapticFeedback('warning');
-}
-
-function closeKillAllSessionsModal() {
-  const m = $('killAllSessionsModal');
-  if (m) m.classList.add('hidden');
-}
-
-async function confirmKillAllSessions() {
-  closeKillAllSessionsModal();
-  try {
-    const res = await window.api.revokeSub();
-    if (res && res.ok) {
-      showToast(_appTr('✅ تمام نشست‌های فعال مسدود و لینک اشتراک امن جدید صادر شد.', '✅ All active sessions terminated and a new secure subscription link was issued.'));
-      syncUserDataWithApi();
-    } else {
-      showToast(`❌ ${res?.error || res?.message || _appTr('خطا در قطع نشست‌ها.', 'Failed to terminate sessions.')}`);
-    }
-  } catch (err) {
-    showToast(_appTr('❌ خطا در برقراری ارتباط با سرور.', '❌ Server connection error.'));
-  }
-}
-window.openKillAllSessionsModal = openKillAllSessionsModal;
-window.closeKillAllSessionsModal = closeKillAllSessionsModal;
-window.confirmKillAllSessions = confirmKillAllSessions;
-
-let pendingKillSingleHwid = null;
-
-function openKillSingleDeviceModal(hwid, model, ip) {
-  pendingKillSingleHwid = hwid;
-  if ($('killDeviceModalModel')) $('killDeviceModalModel').innerText = model || _appTr('دستگاه متصل', 'Connected Device');
-  if ($('killDeviceModalIp')) $('killDeviceModalIp').innerText = ip || '—';
-  const m = $('killSingleDeviceModal');
-  if (m) m.classList.remove('hidden');
-  hapticFeedback('warning');
-}
-
-function closeKillSingleDeviceModal() {
-  pendingKillSingleHwid = null;
-  const m = $('killSingleDeviceModal');
-  if (m) m.classList.add('hidden');
-}
-
-async function confirmKillSingleDevice() {
-  const hwid = pendingKillSingleHwid;
-  closeKillSingleDeviceModal();
-  if (!hwid) return;
-  try {
-    const res = await window.api.killDevice(hwid, window.currentAccountId);
-    if (res && res.ok) {
-      showToast(_appTr('✅ دستگاه با موفقیت قطع شد.', '✅ Device disconnected successfully.'));
-      syncUserDataWithApi();
-    } else {
-      showToast(`❌ ${res?.error || _appTr('خطا در قطع دستگاه', 'Failed to disconnect device')}`);
-    }
-  } catch (e) {
-    showToast(_appTr('❌ خطا در برقراری ارتباط با سرور.', '❌ Server connection error.'));
-  }
-}
 
 // VIP 5-tap Avatar / Diamond Easter Egg (grants +1 Lucky Wheel ticket once)
 let _logoTapTimes = [];
@@ -7817,10 +4949,6 @@ window.triggerLogoEasterEgg = async function() {
   }
 };
 
-window.openKillSingleDeviceModal = openKillSingleDeviceModal;
-window.closeKillSingleDeviceModal = closeKillSingleDeviceModal;
-window.confirmKillSingleDevice = confirmKillSingleDevice;
-window.renderUserLeaderboard = renderUserLeaderboard;
 window.syncAllCurrencyViews = function() {
   if (_hydratingUserUi) return;
   try {
@@ -7835,11 +4963,11 @@ window.syncAllCurrencyViews = function() {
       window.renderWalletTransactions();
     }
     if ($('giftModal') && !$('giftModal').classList.contains('hidden')) {
-      syncGiftModalCurrencyUI();
-      if (typeof renderGiftServiceSelectModalList === 'function') renderGiftServiceSelectModalList();
-      if (!_giftSelectedService) populateGiftServices();
+      window.syncGiftModalCurrencyUI?.();
+      window.renderGiftServiceSelectModalList?.();
+      if (!window._giftSelectedService) window.populateGiftServices?.();
       if ($('giftHistoryView') && !$('giftHistoryView').classList.contains('hidden')) {
-        loadGiftsHistory();
+        window.loadGiftsHistory?.();
       }
     }
     if (typeof window.syncTransferModalCurrencyUI === 'function' && $('walletTransferModal') && !$('walletTransferModal').classList.contains('hidden')) {
@@ -7848,8 +4976,8 @@ window.syncAllCurrencyViews = function() {
     if (typeof window.syncTopupModalCurrencyUI === 'function' && $('topupModal') && !$('topupModal').classList.contains('hidden')) {
       window.syncTopupModalCurrencyUI();
     }
-    if ($('loyaltyModal') && !$('loyaltyModal').classList.contains('hidden') && typeof openLoyaltyModal === 'function') {
-      openLoyaltyModal();
+    if ($('loyaltyModal') && !$('loyaltyModal').classList.contains('hidden') && typeof window.openLoyaltyModal === 'function') {
+      window.openLoyaltyModal();
     }
   } catch (err) {
     console.warn('[syncAllCurrencyViews] Error:', err);

@@ -769,7 +769,10 @@
     }
   }
 
-  function openSpeedTestModal() {
+  async function openSpeedTestModal() {
+    if (typeof window.ensureHtmlPartial === 'function') {
+      await window.ensureHtmlPartial('app', 'tools_modals');
+    }
     const modal = getEl('speedTestModal');
     if (modal) {
       modal.style.backgroundColor = '';

@@ -48,6 +48,72 @@ const _ACTION_LAZY_MODULES = {
   applyCouponCodeDirectly: 'shop',
   openShopGuidanceModal: 'shop',
   openCheckoutConfirmModal: 'shop',
+  openTopupModal: 'wallet',
+  closeTopupModal: 'wallet',
+  openWalletCurrencyModal: 'wallet',
+  closeWalletCurrencyModal: 'wallet',
+  selectWalletCurrency: 'wallet',
+  cycleWalletCurrency: 'wallet',
+  toggleWalletCardView: 'wallet',
+  toggleSoundFx: 'wallet',
+  setUserWalletCardColor: 'wallet',
+  flipUserWalletCard: 'wallet',
+  flipBluCard: 'wallet',
+  copyUserCardId: 'wallet',
+  createCardAutoInvoice: 'wallet',
+  checkCardAutoStatus: 'wallet',
+  cancelCardAutoInvoice: 'wallet',
+  copyCardNumber: 'wallet',
+  copyCardAutoAmount: 'wallet',
+  toggleManualReceiptUpload: 'wallet',
+  cancelCryptoInvoice: 'wallet',
+  openGiftModal: 'gift_invoice',
+  closeGiftModal: 'gift_invoice',
+  switchGiftModalTab: 'gift_invoice',
+  openGiftServiceSelectModal: 'gift_invoice',
+  closeGiftServiceSelectModal: 'gift_invoice',
+  setGiftType: 'gift_invoice',
+  setGiftDeliveryType: 'gift_invoice',
+  setGiftBalancePreset: 'gift_invoice',
+  updateGiftCostDisplay: 'gift_invoice',
+  submitCreateGift: 'gift_invoice',
+  copyGiftShareLink: 'gift_invoice',
+  copyGiftCode: 'gift_invoice',
+  submitClaimVoucher: 'gift_invoice',
+  openInvoiceModal: 'gift_invoice',
+  closeInvoiceModal: 'gift_invoice',
+  downloadInvoiceShareCard: 'gift_invoice',
+  downloadPurchaseSuccessCard: 'gift_invoice',
+  sendCurrentInvoiceTelegram: 'gift_invoice',
+  printCurrentInvoice: 'gift_invoice',
+  updateMonthlyReportView: 'reports_hub',
+  switchUserLeaderboardPeriod: 'reports_hub',
+  navigateUserLbMonth: 'reports_hub',
+  switchUserLbWeek: 'reports_hub',
+  switchUserPeakHoursMode: 'reports_hub',
+  renderUserLeaderboard: 'reports_hub',
+  copyActiveCoupon: 'reports_hub',
+  openBirthdayModal: 'profile_modals',
+  closeBirthdayModal: 'profile_modals',
+  switchBdayPickerTab: 'profile_modals',
+  selectBdayItem: 'profile_modals',
+  saveBirthday: 'profile_modals',
+  openAlertPickerModal: 'profile_modals',
+  closeAlertThresholdModal: 'profile_modals',
+  openBirthdayCountdownModal: 'profile_modals',
+  closeBirthdayCountdownModal: 'profile_modals',
+  openMembershipModal: 'profile_modals',
+  closeMembershipModal: 'profile_modals',
+  openExpiryCountdownModal: 'profile_modals',
+  closeExpiryCountdownModal: 'profile_modals',
+  openLoyaltyModal: 'profile_modals',
+  closeLoyaltyModal: 'profile_modals',
+  openKillAllSessionsModal: 'profile_modals',
+  closeKillAllSessionsModal: 'profile_modals',
+  confirmKillAllSessions: 'profile_modals',
+  openKillSingleDeviceModal: 'profile_modals',
+  closeKillSingleDeviceModal: 'profile_modals',
+  confirmKillSingleDevice: 'profile_modals',
   switchServicesSubtab: 'admin_plans',
   switchFinanceSubtab: 'admin_finance',
 };
@@ -135,17 +201,125 @@ const _ADMIN_ACTIONS_LAZY_MODULES = {
   _openUserOrSelect: 'admin_users',
 };
 
+const _htmlPartialPromises = new Map();
+const _loadedHtmlPartials = new Set();
+const _partialLoadHooks = new Map();
+const _modalPartialMap = new Map();
+const _actionPartialMap = new Map();
+
+function _getAssetVersionMeta() {
+  if (typeof document === 'undefined') return { isDist: false, verSuffix: '' };
+  const refScript = document.querySelector('script[src*="/static/js/"]');
+  const refSrc = String(refScript?.getAttribute('src') || '');
+  const refLink = !refSrc ? document.querySelector('link[href*="/static/"]') : null;
+  const refHref = refSrc || String(refLink?.getAttribute('href') || '');
+  const isDist = refSrc.includes('/static/js/dist/');
+  const verMatch = refHref.match(/\?v=([a-zA-Z0-9_.-]+)/);
+  return { isDist, verSuffix: verMatch ? `?v=${verMatch[1]}` : '' };
+}
+
 function registerFeatureOnLoad(featureName, fn) {
   if (featureName && typeof fn === 'function') {
     _featureLoadHooks.set(featureName, fn);
   }
 }
 
-function bindLazyGlobal(featureName, fnName, onLoaded) {
+function registerPartialOnLoad(partialKey, fn) {
+  if (!partialKey || typeof fn !== 'function') return;
+  const list = _partialLoadHooks.get(partialKey) || [];
+  list.push(fn);
+  _partialLoadHooks.set(partialKey, list);
+  if (_loadedHtmlPartials.has(partialKey)) {
+    try { fn(); } catch (e) { console.warn('[partial] Hook failed for', partialKey, e); }
+  }
+}
+
+function registerModalPartials(scope, partialToModalsMap = {}, actionToPartialMap = null) {
+  if (!scope) return;
+  for (const [partialName, modalIds] of Object.entries(partialToModalsMap || {})) {
+    for (const mId of (modalIds || [])) {
+      if (mId) _modalPartialMap.set(mId, { scope, name: partialName });
+    }
+  }
+  if (actionToPartialMap && typeof actionToPartialMap === 'object') {
+    for (const [actName, partialName] of Object.entries(actionToPartialMap)) {
+      if (actName && partialName) _actionPartialMap.set(actName, { scope, name: partialName });
+    }
+  }
+}
+
+function ensureHtmlPartial(scope, name, mountTargetId = null) {
+  const cleanScope = scope === 'admin' ? 'admin' : (scope === 'app' ? 'app' : '');
+  const cleanName = String(name || '').replace(/[^a-z0-9_]/g, '');
+  if (!cleanScope || !cleanName || typeof document === 'undefined' || typeof fetch !== 'function') {
+    return Promise.resolve();
+  }
+  const key = `${cleanScope}/${cleanName}`;
+  if (_loadedHtmlPartials.has(key)) return Promise.resolve();
+  if (_htmlPartialPromises.has(key)) return _htmlPartialPromises.get(key);
+
+  const { verSuffix } = _getAssetVersionMeta();
+  const url = `/partials/${cleanScope}/${cleanName}.html${verSuffix}`;
+  const promise = fetch(url, { credentials: 'same-origin' })
+    .then((resp) => {
+      if (!resp.ok) throw new Error(`HTTP ${resp.status} loading partial ${key}`);
+      return resp.text();
+    })
+    .then((html) => {
+      const tpl = document.createElement('template');
+      tpl.innerHTML = html;
+      const mountEl = (mountTargetId ? document.getElementById(mountTargetId) : null)
+        || document.getElementById(cleanScope === 'admin' ? 'adminModalsMount' : 'appModalsMount')
+        || document.body;
+      let styleTarget = mountEl;
+      if (mountTargetId && mountEl && mountEl.getAttribute('data-partial-replace') === '1') {
+        const wasHidden = mountEl.classList.contains('hidden');
+        const firstEl = tpl.content.firstElementChild;
+        if (firstEl && wasHidden) firstEl.classList.add('hidden');
+        mountEl.replaceWith(tpl.content);
+        styleTarget = firstEl || document.getElementById(mountTargetId) || document.body;
+      } else {
+        Array.from(tpl.content.children).forEach((child) => {
+          if (child.id && document.getElementById(child.id)) child.remove();
+        });
+        mountEl.appendChild(tpl.content);
+      }
+      _loadedHtmlPartials.add(key);
+      applyDataStyles(styleTarget);
+      if (window.getAppLanguage?.() === 'en' && typeof window.applyAppLocale === 'function') {
+        window.applyAppLocale('en');
+      }
+      const hooks = _partialLoadHooks.get(key) || [];
+      for (const hookFn of hooks) {
+        try { hookFn(); } catch (e) { console.warn('[partial] Hook failed for', key, e); }
+      }
+    })
+    .catch((err) => {
+      _htmlPartialPromises.delete(key);
+      throw err;
+    });
+
+  _htmlPartialPromises.set(key, promise);
+  return promise;
+}
+
+function ensureModalReady(modalId) {
+  if (!modalId || typeof document === 'undefined') return Promise.resolve(false);
+  if (document.getElementById(modalId)) return Promise.resolve(true);
+  const spec = _modalPartialMap.get(modalId);
+  if (!spec) return Promise.resolve(false);
+  return ensureHtmlPartial(spec.scope, spec.name, spec.mountId || null).then(() => Boolean(document.getElementById(modalId)));
+}
+
+function bindLazyGlobal(featureName, fnName, onLoaded = null, partialSpec = null) {
   if (onLoaded) registerFeatureOnLoad(featureName, onLoaded);
   if (typeof window === 'undefined' || typeof window[fnName] === 'function') return;
   const stub = async function (...args) {
-    await ensureFeatureScript(featureName);
+    const tasks = [ensureFeatureScript(featureName)];
+    if (partialSpec && partialSpec.scope && partialSpec.name) {
+      tasks.push(ensureHtmlPartial(partialSpec.scope, partialSpec.name, partialSpec.mountId || null));
+    }
+    await Promise.all(tasks);
     const realFn = window[fnName];
     if (typeof realFn === 'function' && realFn !== stub) {
       return realFn.apply(this, args);
@@ -160,11 +334,7 @@ function ensureFeatureScript(featureName) {
   if (!clean || typeof document === 'undefined') return Promise.resolve();
   if (_featureScriptPromises.has(clean)) return _featureScriptPromises.get(clean);
 
-  const refScript = document.querySelector('script[src*="/static/js/"]');
-  const refSrc = String(refScript?.getAttribute('src') || '');
-  const isDist = refSrc.includes('/static/js/dist/');
-  const verMatch = refSrc.match(/\?v=([a-zA-Z0-9_.-]+)/);
-  const verSuffix = verMatch ? `?v=${verMatch[1]}` : '';
+  const { isDist, verSuffix } = _getAssetVersionMeta();
   const srcUrl = isDist ? `/static/js/dist/${clean}.min.js${verSuffix}` : `/static/js/${clean}.js${verSuffix}`;
 
   const runHook = () => {
@@ -199,6 +369,10 @@ if (typeof window !== 'undefined') {
   window.ensureFeatureScript = ensureFeatureScript;
   window.registerFeatureOnLoad = registerFeatureOnLoad;
   window.bindLazyGlobal = bindLazyGlobal;
+  window.ensureHtmlPartial = ensureHtmlPartial;
+  window.ensureModalReady = ensureModalReady;
+  window.registerModalPartials = registerModalPartials;
+  window.registerPartialOnLoad = registerPartialOnLoad;
   window._LAZY_STUB_FNS = _lazyStubFns;
   window._ACTION_LAZY_MAP = _ACTION_LAZY_MODULES;
   window._ADMIN_ACTION_LAZY_MAP = _ADMIN_ACTIONS_LAZY_MODULES;
@@ -1127,13 +1301,23 @@ function getTopOpenModal(candidateIds = null) {
   return open.length ? open[open.length - 1] : null;
 }
 
-function openModal(id) {
-  const el = document.getElementById(id);
+function _applyOpenModalEl(el) {
   if (!el) return;
   const wasHidden = el.classList.contains('hidden');
   if (wasHidden) _recordModalTrigger(el);
   el.classList.remove('hidden');
   _syncModalOpenState(el, true);
+}
+
+function openModal(id) {
+  const el = document.getElementById(id);
+  if (el) {
+    _applyOpenModalEl(el);
+    return Promise.resolve();
+  }
+  return ensureModalReady(id).then(() => {
+    _applyOpenModalEl(document.getElementById(id));
+  });
 }
 
 function closeModal(id) {
@@ -2522,6 +2706,9 @@ function setQuickDiagnosticMode(mode = 'ping') {
 }
 
 async function openQuickDiagnosticModal(rawHost, rawPort = null, label = '') {
+  if (typeof ensureHtmlPartial === 'function') {
+    await ensureHtmlPartial('admin', 'nodes_infra_modals');
+  }
   const modal = document.getElementById('quickDiagnosticModal');
   if (!modal) return;
   const cleanHost = String(rawHost || '').trim().replace(/^https?:\/\//i, '').split('/')[0].split(':')[0].trim();
@@ -2622,11 +2809,14 @@ const _BUILTIN_UI_ACTIONS = {
     if (typeof window.closeSpeedResultsModal === 'function') window.closeSpeedResultsModal();
     if (typeof window.toggleSpeedTest === 'function') window.toggleSpeedTest();
   },
-  _openWalletCurrencyOrCycle() {
+  async _openWalletCurrencyOrCycle() {
+    if (typeof window.openWalletCurrencyModal !== 'function' && typeof ensureFeatureScript === 'function') {
+      await ensureFeatureScript('wallet');
+    }
     if (typeof window.openWalletCurrencyModal === 'function') {
-      window.openWalletCurrencyModal();
+      return window.openWalletCurrencyModal();
     } else if (typeof window.cycleWalletCurrency === 'function') {
-      window.cycleWalletCurrency();
+      return window.cycleWalletCurrency();
     }
   },
   _openUserOrSelect(tgId) {
@@ -2701,12 +2891,24 @@ async function _invokeDeclarativeAction(el, attrName, ev) {
   if (!actName) return;
   let target = _lookupActionTarget(actName);
   const lazyMod = _resolveActionModule(actName, el);
+  let partialSpec = _actionPartialMap.get(actName) || null;
+  if (!partialSpec && actName === 'openModal') {
+    const argId = el.getAttribute('data-arg');
+    if (argId) partialSpec = _modalPartialMap.get(argId) || null;
+  }
+  const waiters = [];
   if ((!target || window._LAZY_STUB_FNS?.has?.(target.fn)) && lazyMod && typeof ensureFeatureScript === 'function') {
+    waiters.push(ensureFeatureScript(lazyMod));
+  }
+  if (partialSpec && !_loadedHtmlPartials.has(`${partialSpec.scope}/${partialSpec.name}`)) {
+    waiters.push(ensureHtmlPartial(partialSpec.scope, partialSpec.name, partialSpec.mountId || null));
+  }
+  if (waiters.length) {
     try {
-      await ensureFeatureScript(lazyMod);
+      await Promise.all(waiters);
       target = _lookupActionTarget(actName);
     } catch (err) {
-      console.warn('[ui-actions] Failed loading lazy module:', lazyMod, err);
+      console.warn('[ui-actions] Failed loading lazy module/partial:', lazyMod, partialSpec, err);
     }
   }
   if (!target) return;
@@ -2882,6 +3084,10 @@ if (typeof module !== 'undefined' && module.exports) {
     initDeclarativeActions,
     _invokeDeclarativeAction,
     _lookupActionTarget,
+    ensureHtmlPartial,
+    ensureModalReady,
+    registerModalPartials,
+    registerPartialOnLoad,
   };
 }
 

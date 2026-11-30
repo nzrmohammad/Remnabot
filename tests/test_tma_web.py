@@ -1978,7 +1978,41 @@ async def test_serve_versioned_html_assets():
     assert res_admin.headers.get("CDN-Cache-Control") == "no-store"
     assert "refreshNodesTabBtn" not in res_admin.text
     assert "(Infra Providers)" not in res_admin.text
-    assert 'id="panelHostSquadsModal"' in res_admin.text
+    assert 'id="adminModalsMount"' in res_admin.text
+
+    from bot.web.server import serve_html_partial
+
+    req_partial_dev = make_mocked_request(
+        "GET",
+        f"/partials/admin/nodes_infra_modals.html?v={v}",
+        match_info={"scope": "admin", "name": "nodes_infra_modals.html"},
+        app=app,
+    )
+    res_partial_dev = await serve_html_partial(req_partial_dev)
+    assert res_partial_dev.status == 200
+    assert 'id="panelHostSquadsModal"' in res_partial_dev.text
+    assert "no-store" in res_partial_dev.headers.get("Cache-Control", "")
+
+    prod_app = web.Application()
+    prod_app["is_dev"] = False
+    req_partial_prod = make_mocked_request(
+        "GET",
+        f"/partials/admin/nodes_infra_modals.html?v={v}",
+        match_info={"scope": "admin", "name": "nodes_infra_modals.html"},
+        app=prod_app,
+    )
+    res_partial_prod = await serve_html_partial(req_partial_prod)
+    assert res_partial_prod.status == 200
+    assert "immutable" in res_partial_prod.headers.get("Cache-Control", "")
+
+    req_bad = make_mocked_request(
+        "GET",
+        "/partials/admin/nonexistent",
+        match_info={"scope": "admin", "name": "../secret"},
+        app=app,
+    )
+    res_bad = await serve_html_partial(req_bad)
+    assert res_bad.status == 404
 
 
 @pytest.mark.anyio

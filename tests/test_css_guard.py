@@ -8,6 +8,15 @@ BASE_CSS_PATH = Path("bot/web/static/css/base.css")
 COMPONENTS_CSS_PATH = Path("bot/web/static/css/components.css")
 APP_HTML_PATH = Path("bot/web/templates/app.html")
 ADMIN_HTML_PATH = Path("bot/web/templates/admin.html")
+PARTIALS_DIR = Path("bot/web/templates/partials")
+
+
+def _read_template_scope(root_path: Path, scope: str) -> str:
+    parts = [root_path.read_text(encoding="utf-8")]
+    scope_dir = PARTIALS_DIR / scope
+    if scope_dir.is_dir():
+        parts.extend(p.read_text(encoding="utf-8") for p in sorted(scope_dir.glob("*.html")))
+    return "\n".join(parts)
 
 # Max allowable !important count in app.css (tightened from 45 -> 25 -> 15 -> 5; current is 0)
 MAX_IMPORTANT_ALLOWANCE = 5
@@ -124,10 +133,10 @@ def test_safety_umbrella_and_no_broad_cta_overreach():
 
 def test_soft_tint_badges_retain_color():
     """Ensure badges with soft tints (e.g. bg-emerald-500/20 text-emerald-400) exist and are untainted."""
-    app_html = APP_HTML_PATH.read_text(encoding="utf-8")
+    app_html = _read_template_scope(APP_HTML_PATH, "app")
     assert 'bg-emerald-500/20 text-emerald-400' in app_html, "Missing expected status badge in app.html"
     assert 'bg-amber-500/15' in app_html, "Missing expected icon container in app.html"
-    admin_html = ADMIN_HTML_PATH.read_text(encoding="utf-8")
+    admin_html = _read_template_scope(ADMIN_HTML_PATH, "admin")
     assert 'bg-blue-600/20 text-blue-400' in admin_html, "Missing expected filter badge in admin.html"
 
 
@@ -140,7 +149,7 @@ def test_speedtest_modal_theme_styles():
 
 def test_support_chat_modal_uses_tokenized_surfaces():
     """Ensure supportChatModal does not use hardcoded dark surfaces (bg-[#1a263e]) that break in light theme."""
-    content = APP_HTML_PATH.read_text(encoding="utf-8")
+    content = _read_template_scope(APP_HTML_PATH, "app")
     assert 'bg-[#1a263e]' not in content, "Found hardcoded bg-[#1a263e] in app.html; use .card-inset or tokens instead."
 
 
@@ -161,7 +170,7 @@ def test_settings_box_text_theme_support():
 
 def test_modal_backdrops_use_tokenized_overlay():
     """Ensure modal backdrops in HTML templates use .modal-backdrop instead of hardcoded bg-black/80."""
-    for html_path in [APP_HTML_PATH, ADMIN_HTML_PATH]:
+    for html_path in [APP_HTML_PATH, ADMIN_HTML_PATH, *sorted(PARTIALS_DIR.rglob("*.html"))]:
         content = html_path.read_text(encoding="utf-8")
         assert "bg-black/80" not in content, f"Found hardcoded bg-black/80 in {html_path.name}; use .modal-backdrop instead."
         assert "bg-black/85" not in content, f"Found hardcoded bg-black/85 in {html_path.name}; use .modal-backdrop instead."
@@ -169,7 +178,7 @@ def test_modal_backdrops_use_tokenized_overlay():
 
 def test_surface_dark_contract():
     """Ensure media cards adhere to the .surface-dark & .on-dark immersive canvas contract."""
-    content = APP_HTML_PATH.read_text(encoding="utf-8")
+    content = _read_template_scope(APP_HTML_PATH, "app")
     assert 'id="exportableStoryCard"' in content
     assert 'surface-dark on-dark' in content, "Missing surface-dark on-dark contract in app.html"
     components_css = COMPONENTS_CSS_PATH.read_text(encoding="utf-8")
@@ -179,7 +188,7 @@ def test_surface_dark_contract():
 
 def test_report_card_values_semantic_tokens():
     """Ensure report card values in app.html use high-contrast semantic tokens instead of raw low-contrast classes."""
-    content = APP_HTML_PATH.read_text(encoding="utf-8")
+    content = _read_template_scope(APP_HTML_PATH, "app")
     for bad_class in ['id="repNightlyUsed" class="font-sans text-amber-400', 'id="repNightlyRemain" class="font-sans text-emerald-400']:
         assert bad_class not in content, f"Found raw low-contrast class in report cards: {bad_class}"
     for expected_token in ['id="repNightlyUsed" class="font-sans t-warn', 'id="repNightlyRemain" class="font-sans t-success', 'id="repNightlyYesterday" class="font-sans t-accent']:
@@ -188,7 +197,7 @@ def test_report_card_values_semantic_tokens():
 
 def test_settings_box_no_raw_background_duality():
     """Ensure settings-box elements in templates rely purely on .settings-box without raw bg-slate-800 overrides."""
-    for html_path in [APP_HTML_PATH, ADMIN_HTML_PATH]:
+    for html_path in [APP_HTML_PATH, ADMIN_HTML_PATH, *sorted(PARTIALS_DIR.rglob("*.html"))]:
         content = html_path.read_text(encoding="utf-8")
         assert 'settings-box bg-slate-800' not in content, (
             f"Found dual system 'settings-box bg-slate-800' in {html_path.name}; "

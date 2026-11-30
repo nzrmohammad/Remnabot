@@ -724,8 +724,11 @@
 
   // SSL Domain & Node Billing Actions
   Object.assign(window.adminActions, {
-openEditSslDomainModal(domain) {
+async openEditSslDomainModal(domain) {
       if (!domain) return;
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'nodes_infra_modals');
+      }
       currentEditSslDomainTarget = domain;
       const curEl = $('editSslDomainCurrent');
       const inpEl = $('editSslDomainNewInput');
@@ -795,8 +798,11 @@ openEditSslDomainModal(domain) {
       this.openEditSslDomainModal(domain);
     },
 
-    openDeleteSslDomainModal(domain) {
+    async openDeleteSslDomainModal(domain) {
       if (!domain) return;
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'nodes_infra_modals');
+      }
       currentDeleteSslDomainTarget = domain;
       const targetEl = $('deleteSslDomainTarget');
       if (targetEl) targetEl.innerText = domain;
@@ -942,6 +948,9 @@ openEditSslDomainModal(domain) {
     },
 
     async openNodeProviderModal() {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'nodes_infra_modals');
+      }
       const modal = $('nodeProviderPickerModal');
       if (!modal) return;
       modal.classList.remove('hidden');
@@ -1029,6 +1038,9 @@ openEditSslDomainModal(domain) {
     },
 
     async openNodeConfigProfileModal() {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'nodes_infra_modals');
+      }
       const modal = $('nodeConfigProfilePickerModal');
       if (!modal) return;
       modal.classList.remove('hidden');
@@ -1233,7 +1245,10 @@ openEditSslDomainModal(domain) {
       }
     },
 
-    openNodeCountryModal(target = 'create') {
+    async openNodeCountryModal(target = 'create') {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'nodes_infra_modals');
+      }
       this._nodeCountryTarget = target === 'edit' ? 'edit' : 'create';
       const modal = $('nodeCountryPickerModal');
       if (!modal) return;
@@ -1289,6 +1304,9 @@ openEditSslDomainModal(domain) {
     },
 
     async openNodeCreateModal() {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'nodes_infra_modals');
+      }
       const modal = $('nodeCreateModal');
       if (!modal) return;
       if ($('panelCreateNodeName')) $('panelCreateNodeName').value = '';
@@ -1523,7 +1541,10 @@ openEditSslDomainModal(domain) {
       }
     },
 
-    openRestartNodeModal(nodeUuid, nodeName = '') {
+    async openRestartNodeModal(nodeUuid, nodeName = '') {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'nodes_infra_modals');
+      }
       const modal = $('restartNodeConfirmModal');
       if (!modal || !nodeUuid) return;
       if ($('restartNodeTargetUuid')) $('restartNodeTargetUuid').value = nodeUuid;
@@ -1577,7 +1598,10 @@ openEditSslDomainModal(domain) {
       }
     },
 
-    openNodeBillingModal(nodeUuid, nodeName, provider = '', costToman = 0, costEur = 0, dueDate = '', notes = '', flag = '', currency = 'EUR', panelMeta = {}) {
+    async openNodeBillingModal(nodeUuid, nodeName, provider = '', costToman = 0, costEur = 0, dueDate = '', notes = '', flag = '', currency = 'EUR', panelMeta = {}) {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'nodes_infra_modals');
+      }
       const modal = $('nodeBillingModal');
       if (!modal) return;
       $('nodeBillingUuid').value = nodeUuid || '';
@@ -1986,27 +2010,119 @@ openEditSslDomainModal(domain) {
     }
   }, 30000);
 
-  $('refreshSslHealthBtn')?.addEventListener('click', async () => {
-    const icon = $('refreshSslHealthIcon');
-    if (icon) icon.classList.add('animate-spin');
-    try {
-      const ok = await fetchAdminSslHealth();
-      if (ok) {
-        if (window.showToast) window.showToast('وضعیت گواهی‌های SSL به‌روزرسانی شد', 'success');
-        if (window.hapticFeedback) window.hapticFeedback('success');
-      } else {
-        if (window.showToast) window.showToast('خطا در دریافت وضعیت گواهی‌های SSL', 'error');
-        if (window.hapticFeedback) window.hapticFeedback('error');
+  function _bindAdminNodesTabListeners() {
+    const sslBtn = $('refreshSslHealthBtn');
+    const addBtn = $('addCustomSslBtn');
+    const chkBtn = $('checkCustomSslBtn');
+    const anchor = sslBtn || addBtn || chkBtn || $('subtabBtnNodesPanel');
+    if (!anchor || anchor.dataset.nodesTabBound === '1') return;
+    anchor.dataset.nodesTabBound = '1';
+
+    sslBtn?.addEventListener('click', async () => {
+      const icon = $('refreshSslHealthIcon');
+      if (icon) icon.classList.add('animate-spin');
+      try {
+        const ok = await fetchAdminSslHealth();
+        if (ok) {
+          if (window.showToast) window.showToast('وضعیت گواهی‌های SSL به‌روزرسانی شد', 'success');
+          if (window.hapticFeedback) window.hapticFeedback('success');
+        } else {
+          if (window.showToast) window.showToast('خطا در دریافت وضعیت گواهی‌های SSL', 'error');
+          if (window.hapticFeedback) window.hapticFeedback('error');
+        }
+      } finally {
+        setTimeout(() => {
+          if (icon) icon.classList.remove('animate-spin');
+        }, 500);
       }
-    } finally {
-      setTimeout(() => {
-        if (icon) icon.classList.remove('animate-spin');
-      }, 500);
-    }
-  });
+    });
+
+    const handleAddSslDomain = async () => {
+      const input = $('customSslDomainInput');
+      const domain = (input?.value || '').trim();
+      if (!domain) {
+        if (window.showToast) window.showToast('لطفاً آدرس دامنه را وارد کنید');
+        return;
+      }
+      const btn = $('addCustomSslBtn') || $('checkCustomSslBtn');
+      const prevText = btn ? btn.innerHTML : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span>درحال بررسی...</span>';
+      }
+      try {
+        const res = await window.api.addCustomSslDomain(domain);
+        if (res && res.ok && res.data) {
+          const idx = cachedSslHealthItems.findIndex(x => x.domain.toLowerCase() === res.data.domain.toLowerCase());
+          if (idx >= 0) {
+            cachedSslHealthItems[idx] = res.data;
+          } else {
+            cachedSslHealthItems.unshift(res.data);
+          }
+          renderSslHealth(cachedSslHealthItems);
+          if (input) input.value = '';
+          if (res.data.valid) {
+            if (window.showToast) window.showToast(`✅ دامنه ${domain} افزوده شد (${res.data.days_left} روز باقی‌مانده)`);
+          } else {
+            if (window.showToast) window.showToast(`⚠️ دامنه ذخیره شد اما: ${res.data.error || 'گواهی نامعتبر است'}`);
+          }
+          if (window.hapticFeedback) window.hapticFeedback('success');
+        } else {
+          if (window.showToast) window.showToast(res?.error || 'خطا در ثبت و ارزیابی دامنه');
+        }
+      } catch (err) {
+        console.error('SSL add error:', err);
+        if (window.showToast) window.showToast('خطا در ارتباط با سرور');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = prevText;
+        }
+      }
+    };
+
+    addBtn?.addEventListener('click', handleAddSslDomain);
+    chkBtn?.addEventListener('click', handleAddSslDomain);
+  }
+
+  function _bindNodesInfraModalListeners() {
+    const modal = $('nodeBillingModal');
+    if (!modal || modal.dataset.nodesModalBound === '1') return;
+    modal.dataset.nodesModalBound = '1';
+
+    const nodeCostEurInput = $('nodeBillingCostEur');
+    const nodeCostTomanInput = $('nodeBillingCostToman');
+    const nodeDueDateInput = $('nodeBillingDueDate');
+    const nodeJalaliPreview = $('nodeBillingJalaliPreview');
+
+    nodeCostEurInput?.addEventListener('input', () => {
+      window.adminActions?.updateNodeBillingConversion();
+    });
+
+    nodeCostTomanInput?.addEventListener('input', () => {
+      window.adminActions?.updateNodeBillingConversion();
+    });
+
+    nodeDueDateInput?.addEventListener('input', (e) => {
+      const d = e.target.value;
+      if (nodeJalaliPreview) {
+        nodeJalaliPreview.innerText = d ? (window.formatDateToJalali ? window.formatDateToJalali(d) : d) : '';
+      }
+    });
+  }
+
+  _bindAdminNodesTabListeners();
+  _bindNodesInfraModalListeners();
+  if (typeof window.registerPartialOnLoad === 'function') {
+    window.registerPartialOnLoad('admin/tab_nodes', _bindAdminNodesTabListeners);
+    window.registerPartialOnLoad('admin/nodes_infra_modals', _bindNodesInfraModalListeners);
+  }
 
   // Nodes Tab Subtabs Switcher
-  window.switchNodesSubtab = function(subtab) {
+  window.switchNodesSubtab = async function(subtab) {
+    if (typeof window.ensureHtmlPartial === 'function') {
+      await window.ensureHtmlPartial('admin', 'tab_nodes', 'tab-admin-nodes');
+    }
     const btnServers = $('subtabBtnNodesServers');
     const btnPanel = $('subtabBtnNodesPanel');
     const btnSsl = $('subtabBtnNodesSsl');
@@ -2041,76 +2157,6 @@ openEditSslDomainModal(domain) {
     }
   };
 
-  const handleAddSslDomain = async () => {
-    const input = $('customSslDomainInput');
-    const domain = (input?.value || '').trim();
-    if (!domain) {
-      if (window.showToast) window.showToast('لطفاً آدرس دامنه را وارد کنید');
-      return;
-    }
-    const btn = $('addCustomSslBtn') || $('checkCustomSslBtn');
-    const prevText = btn ? btn.innerHTML : '';
-    if (btn) {
-      btn.disabled = true;
-      btn.innerHTML = '<span>درحال بررسی...</span>';
-    }
-    try {
-      const res = await window.api.addCustomSslDomain(domain);
-      if (res && res.ok && res.data) {
-        const idx = cachedSslHealthItems.findIndex(x => x.domain.toLowerCase() === res.data.domain.toLowerCase());
-        if (idx >= 0) {
-          cachedSslHealthItems[idx] = res.data;
-        } else {
-          cachedSslHealthItems.unshift(res.data);
-        }
-        renderSslHealth(cachedSslHealthItems);
-        if (input) input.value = '';
-        if (res.data.valid) {
-          if (window.showToast) window.showToast(`✅ دامنه ${domain} افزوده شد (${res.data.days_left} روز باقی‌مانده)`);
-        } else {
-          if (window.showToast) window.showToast(`⚠️ دامنه ذخیره شد اما: ${res.data.error || 'گواهی نامعتبر است'}`);
-        }
-        if (window.hapticFeedback) window.hapticFeedback('success');
-      } else {
-        if (window.showToast) window.showToast(res?.error || 'خطا در ثبت و ارزیابی دامنه');
-      }
-    } catch (err) {
-      console.error('SSL add error:', err);
-      if (window.showToast) window.showToast('خطا در ارتباط با سرور');
-    } finally {
-      if (btn) {
-        btn.disabled = false;
-        btn.innerHTML = prevText;
-      }
-    }
-  };
-
-  $('addCustomSslBtn')?.addEventListener('click', handleAddSslDomain);
-  $('checkCustomSslBtn')?.addEventListener('click', handleAddSslDomain);
-
-  // Node Billing auto-convert EUR to Toman & Shamsi preview
-  const nodeCostEurInput = $('nodeBillingCostEur');
-  const nodeCostTomanInput = $('nodeBillingCostToman');
-  const nodeEurHint = $('nodeBillingEurConvertHint');
-  const nodeEurHintText = $('nodeBillingEurConvertText');
-  const nodeDueDateInput = $('nodeBillingDueDate');
-  const nodeJalaliPreview = $('nodeBillingJalaliPreview');
-
-  nodeCostEurInput?.addEventListener('input', () => {
-    window.adminActions?.updateNodeBillingConversion();
-  });
-
-  nodeCostTomanInput?.addEventListener('input', () => {
-    window.adminActions?.updateNodeBillingConversion();
-  });
-
-  nodeDueDateInput?.addEventListener('input', (e) => {
-    const d = e.target.value;
-    if (nodeJalaliPreview) {
-      nodeJalaliPreview.innerText = d ? (window.formatDateToJalali ? window.formatDateToJalali(d) : d) : '';
-    }
-  });
-
 
   // --- Network Diagnostics Tools (Check-Host & RIPE Stat) ---
   window.toggleToolsAccordion = function(boxId) {
@@ -2125,7 +2171,10 @@ openEditSslDomainModal(domain) {
     if (window.hapticFeedback) window.hapticFeedback('light');
   };
 
-  window.openCheckHostTypeModal = function() {
+  window.openCheckHostTypeModal = async function() {
+    if (typeof window.ensureHtmlPartial === 'function') {
+      await window.ensureHtmlPartial('admin', 'nodes_infra_modals');
+    }
     const m = $('checkHostTypeModal');
     if (m) m.classList.remove('hidden');
     if (window.hapticFeedback) window.hapticFeedback('light');
@@ -2157,7 +2206,10 @@ openEditSslDomainModal(domain) {
     if (window.hapticFeedback) window.hapticFeedback('selection');
   };
 
-  window.openCheckHostNodesModal = function() {
+  window.openCheckHostNodesModal = async function() {
+    if (typeof window.ensureHtmlPartial === 'function') {
+      await window.ensureHtmlPartial('admin', 'nodes_infra_modals');
+    }
     const m = $('checkHostNodesModal');
     if (m) m.classList.remove('hidden');
     if (window.hapticFeedback) window.hapticFeedback('light');

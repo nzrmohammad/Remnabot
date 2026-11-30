@@ -11,39 +11,54 @@ function _storyTr(fa, en) {
     : (_storyIsEn() ? en : fa);
 }
 
+async function openStoryCard() {
+  if (typeof window.ensureHtmlPartial === 'function') {
+    await window.ensureHtmlPartial('app', 'tools_modals');
+  }
+  setupStoryCard();
+  (window.api?.haptic || window.hapticFeedback || hapticFeedback)('selection');
+  const brandTitle = document.getElementById('storyBrandTitle');
+  const brandBadge = document.getElementById('storyBrandBadge');
+  const gamificationBanner = document.getElementById('storyGamificationBanner');
+  const rewardText = document.getElementById('storyCardRewardText');
+  const isEn = _storyIsEn();
+
+  if (brandTitle) brandTitle.innerText = 'RemnaStore Pro';
+  if (brandBadge) brandBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span> VIP PASS';
+  if (gamificationBanner) {
+    gamificationBanner.innerHTML = isEn
+      ? `<span class="font-black block text-amber-700 dark:text-amber-300 mb-0.5"><img src="/static/img/icons/award.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle mr-1" width="16" height="16" alt="" />Story & Share Reward:</span>Share this card on your Telegram Story; once your invited friends join and complete their first purchase, you'll receive a <b id="storyRewardBannerGb" class="text-amber-700 dark:text-amber-300 font-sans">5</b> GB referral bonus!`
+      : '<span class="font-black block text-amber-700 dark:text-amber-300 mb-0.5"><img src="/static/img/icons/award.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle ml-1" width="16" height="16" alt="" />پاداش استوری و اشتراک‌گذاری:</span>با انتشار این تصویر در استوری تلگرام، دوستانتان عضو شده و پس از اولین خریدشان، <b id="storyRewardBannerGb" class="text-amber-700 dark:text-amber-300 font-sans">5</b> گیگابایت پاداش معرف برای شما واریز می‌شود!';
+  }
+  if (rewardText) {
+    const rewardVal = window.lastUserData?.user?.referral_reward_gb ?? (document.getElementById('storyCardRewardGb')?.innerText || '5');
+    const rStr = toEnglishDigits(rewardVal);
+    rewardText.innerHTML = isEn
+      ? `<img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle mr-1" width="16" height="16" alt="" />Get <span id="storyCardRewardGb" class="font-sans">${rStr}</span> GB free gift with this card`
+      : `<img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle ml-1" width="16" height="16" alt="" />با این کارت <span id="storyCardRewardGb" class="font-sans">${rStr}</span> گیگابایت هدیه بگیرید`;
+  }
+  if (typeof window.renderStoryCardData === 'function' && window.lastUserData) {
+    window.renderStoryCardData(window.lastUserData);
+  }
+  if (typeof window.renderEngagementFeatures === 'function' && window.lastUserData) {
+    window.renderEngagementFeatures(window.lastUserData);
+  }
+  if (typeof window.openModal === 'function') {
+    window.openModal('storyCardModal');
+  } else {
+    document.getElementById('storyCardModal')?.classList.remove('hidden');
+  }
+  window.syncTelegramBackButton?.();
+}
+
 function setupStoryCard() {
-  const closeStoryCardBtn = document.getElementById('closeStoryCardBtn');
+  const storyCardModal = document.getElementById('storyCardModal');
+  if (!storyCardModal || storyCardModal.dataset.storyBound === '1') return;
+  storyCardModal.dataset.storyBound = '1';
   const downloadStoryBtn = document.getElementById('downloadStoryBtn');
   const shareTelegramStoryBtn = document.getElementById('shareTelegramStoryBtn');
 
-  const storyModal = bindModal('storyCardModal', 'closeStoryCardBtn');
-  window.openStoryCard = () => {
-    (window.api?.haptic || window.hapticFeedback || hapticFeedback)('selection');
-    const brandTitle = document.getElementById('storyBrandTitle');
-    const brandBadge = document.getElementById('storyBrandBadge');
-    const gamificationBanner = document.getElementById('storyGamificationBanner');
-    const rewardText = document.getElementById('storyCardRewardText');
-    const isEn = _storyIsEn();
-
-    if (brandTitle) brandTitle.innerText = 'RemnaStore Pro';
-    if (brandBadge) brandBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span> VIP PASS';
-    if (gamificationBanner) {
-      gamificationBanner.innerHTML = isEn
-        ? `<span class="font-black block text-amber-700 dark:text-amber-300 mb-0.5"><img src="/static/img/icons/award.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle mr-1" width="16" height="16" alt="" />Story & Share Reward:</span>Share this card on your Telegram Story; once your invited friends join and complete their first purchase, you'll receive a <b id="storyRewardBannerGb" class="text-amber-700 dark:text-amber-300 font-sans">5</b> GB referral bonus!`
-        : '<span class="font-black block text-amber-700 dark:text-amber-300 mb-0.5"><img src="/static/img/icons/award.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle ml-1" width="16" height="16" alt="" />پاداش استوری و اشتراک‌گذاری:</span>با انتشار این تصویر در استوری تلگرام، دوستانتان عضو شده و پس از اولین خریدشان، <b id="storyRewardBannerGb" class="text-amber-700 dark:text-amber-300 font-sans">5</b> گیگابایت پاداش معرف برای شما واریز می‌شود!';
-    }
-    if (rewardText) {
-      const rewardVal = window.lastUserData?.user?.referral_reward_gb ?? (document.getElementById('storyCardRewardGb')?.innerText || '5');
-      const rStr = toEnglishDigits(rewardVal);
-      rewardText.innerHTML = isEn
-        ? `<img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle mr-1" width="16" height="16" alt="" />Get <span id="storyCardRewardGb" class="font-sans">${rStr}</span> GB free gift with this card`
-        : `<img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle ml-1" width="16" height="16" alt="" />با این کارت <span id="storyCardRewardGb" class="font-sans">${rStr}</span> گیگابایت هدیه بگیرید`;
-    }
-    if (typeof window.renderEngagementFeatures === 'function' && window.lastUserData) {
-      window.renderEngagementFeatures(window.lastUserData);
-    }
-    storyModal.open();
-  };
+  bindModal('storyCardModal', 'closeStoryCardBtn');
 
   shareTelegramStoryBtn?.addEventListener('click', () => {
     (window.api?.haptic || window.hapticFeedback || hapticFeedback)('light');
@@ -287,3 +302,7 @@ function setupStoryCard() {
 }
 
 window.setupStoryCard = setupStoryCard;
+window.openStoryCard = openStoryCard;
+if (typeof window.registerPartialOnLoad === 'function') {
+  window.registerPartialOnLoad('app/tools_modals', setupStoryCard);
+}

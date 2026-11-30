@@ -589,7 +589,10 @@
         badge.textContent = clean ? `v${clean}` : '—';
       }
     },
-    openCardTemplateModal() {
+    async openCardTemplateModal() {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'settings_ops_modals');
+      }
       const modal = $('cardTemplateModal');
       if (!modal) return;
       const curVal = $('settingCardTemplate')?.value || 'blubank';
@@ -624,7 +627,10 @@
       if (window.hapticFeedback) window.hapticFeedback('selection');
     },
 
-    openCardColorModal() {
+    async openCardColorModal() {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'settings_ops_modals');
+      }
       const modal = $('cardColorModal');
       const list = $('cardColorList');
       if (!modal || !list) return;
@@ -657,7 +663,10 @@
       if (window.hapticFeedback) window.hapticFeedback('selection');
     },
 
-    openTimezoneModal() {
+    async openTimezoneModal() {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'settings_ops_modals');
+      }
       const modal = $('timezoneModal');
       const list = $('timezoneList');
       if (!modal || !list) return;
@@ -736,6 +745,9 @@
         .filter((v, i, a) => Boolean(v) && a.indexOf(v) === i);
     },
     async openDefaultSquadPickerModal() {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'settings_ops_modals');
+      }
       const modal = $('defaultSquadPickerModal');
       const list = $('defaultSquadPickerList');
       const title = $('defaultSquadPickerTitle');
@@ -785,6 +797,9 @@
       }
     },
     async openCustomPlanSquadsPickerModal() {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'settings_ops_modals');
+      }
       const modal = $('defaultSquadPickerModal');
       const list = $('defaultSquadPickerList');
       const title = $('defaultSquadPickerTitle');
@@ -1049,7 +1064,10 @@ openUserChat(telegram_id, name, tag, topup_id) {
     },
 
 // --- Campaign Detail & Financial Analysis Modal ---
-    openCampaignDetailModal(id) {
+    async openCampaignDetailModal(id) {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'plans_finance_modals');
+      }
       const campaigns = window._adminCampaignsData || [];
       const c = campaigns.find(item => item.id === id);
       if (!c) return;
@@ -1106,7 +1124,10 @@ openUserChat(telegram_id, name, tag, topup_id) {
     },
 
     // --- Ad Campaigns & Deep-link Tracking Actions ---
-    openCreateCampaignModal() {
+    async openCreateCampaignModal() {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'plans_finance_modals');
+      }
       const modal = $('createCampaignModal');
       if (!modal) return;
       const n = $('campaignNameInput');
@@ -1162,7 +1183,10 @@ openUserChat(telegram_id, name, tag, topup_id) {
       }
     },
 
-    openDeleteCampaignModal(id, name = '', code = '') {
+    async openDeleteCampaignModal(id, name = '', code = '') {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'plans_finance_modals');
+      }
       const campaigns = window._adminCampaignsData || [];
       const found = campaigns.find(item => item.id === id);
       const resolvedName = name || found?.name || 'کمپین انتخابی';
@@ -1366,7 +1390,10 @@ openUserChat(telegram_id, name, tag, topup_id) {
     updateStarsHint() {},
 
     // --- Access Mode Modal (حالت دسترسی ربات) ---
-    openAccessModeModal() {
+    async openAccessModeModal() {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'settings_ops_modals');
+      }
       const modal = $('accessModeModal');
       if (modal) modal.classList.remove('hidden');
       const curMode = $('settingAccessMode')?.value || 'open';
@@ -1467,7 +1494,10 @@ openUserChat(telegram_id, name, tag, topup_id) {
       }
     },
 
-    openRecommendedAppModal(os, role = 'recommended') {
+    async openRecommendedAppModal(os, role = 'recommended') {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'settings_ops_modals');
+      }
       const modal = $('recommendedAppPickerModal');
       const list = $('recommendedAppPickerList');
       const title = $('recommendedAppPickerTitle');
@@ -2574,13 +2604,7 @@ openUserChat(telegram_id, name, tag, topup_id) {
 
 
   // --- 9. Broadcast Modal & Live Report Modal ---
-  const broadcastModal = $('broadcastModal');
-  const broadcastReportModal = $('broadcastReportModal');
   const openBroadcastModalBtn = $('openBroadcastModalBtn');
-  const closeBroadcastBtn = $('closeBroadcastBtn');
-  const sendBroadcastBtn = $('sendBroadcastBtn');
-  const closeBroadcastReportBtn = $('closeBroadcastReportBtn');
-  const dismissReportModalBtn = $('dismissReportModalBtn');
 
   let broadcastPollTimer = null;
   function clearBroadcastPoll() {
@@ -2590,45 +2614,13 @@ openUserChat(telegram_id, name, tag, topup_id) {
     }
   }
 
-  openBroadcastModalBtn?.addEventListener('click', () => {
+  openBroadcastModalBtn?.addEventListener('click', async () => {
+    if (typeof window.ensureHtmlPartial === 'function') {
+      await window.ensureHtmlPartial('admin', 'settings_ops_modals');
+    }
+    const broadcastModal = $('broadcastModal');
     if (broadcastModal) broadcastModal.classList.remove('hidden');
     if (window.hapticFeedback) window.hapticFeedback('impact');
-  });
-
-  closeBroadcastBtn?.addEventListener('click', () => {
-    if (broadcastModal) broadcastModal.classList.add('hidden');
-  });
-
-  closeBroadcastReportBtn?.addEventListener('click', () => {
-    clearBroadcastPoll();
-    broadcastReportModal?.classList.add('hidden');
-  });
-  dismissReportModalBtn?.addEventListener('click', () => {
-    clearBroadcastPoll();
-    broadcastReportModal?.classList.add('hidden');
-  });
-
-  // Audience selection chips
-  document.querySelectorAll('.broadcast-audience-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.broadcast-audience-btn').forEach(b => {
-        b.className = 'broadcast-audience-btn px-2.5 py-1 rounded-xl card-inset t-muted hover:t-main text-[10.5px] font-medium transition border border-card-border';
-      });
-      btn.className = 'broadcast-audience-btn px-2.5 py-1 rounded-xl bg-blue-600 text-white font-bold text-[10.5px] transition border border-blue-500 shadow-sm';
-      currentBroadcastTarget = btn.getAttribute('data-target') || 'all';
-
-      const labelMap = {
-        all: 'کل کاربران ربات',
-        active: 'کاربران با سرویس فعال',
-        expired: 'کاربران منقضی شده',
-        buyers: 'خریداران قبلی',
-        balance: 'کاربران دارای موجودی کیف پول',
-      };
-      const targetLabel = $('broadcastTargetLabel');
-      if (targetLabel) targetLabel.innerText = labelMap[currentBroadcastTarget] || 'کاربران';
-
-      if (window.hapticFeedback) window.hapticFeedback('impact');
-    });
   });
 
   window.updateBroadcastPhotoPreview = function(url) {
@@ -2672,82 +2664,131 @@ openUserChat(telegram_id, name, tag, topup_id) {
     window.updateBroadcastPhotoPreview('');
   };
 
-  sendBroadcastBtn?.addEventListener('click', async () => {
-    const txt = $('broadcastTextArea')?.value?.trim();
-    const photo = $('broadcastPhotoInput')?.value?.trim() || '';
-    if (!txt && !photo) {
-      if (window.showToast) window.showToast('لطفاً متن یا تصویر پیام را وارد کنید.');
-      return;
-    }
-    sendBroadcastBtn.disabled = true;
-    sendBroadcastBtn.innerText = 'در حال آماده‌سازی و ارسال...';
+  function _bindBroadcastModalInner() {
+    const broadcastModal = $('broadcastModal');
+    if (!broadcastModal || broadcastModal.dataset.broadcastBound === '1') return;
+    broadcastModal.dataset.broadcastBound = '1';
+    const broadcastReportModal = $('broadcastReportModal');
+    const closeBroadcastBtn = $('closeBroadcastBtn');
+    const sendBroadcastBtn = $('sendBroadcastBtn');
+    const closeBroadcastReportBtn = $('closeBroadcastReportBtn');
+    const dismissReportModalBtn = $('dismissReportModalBtn');
 
-    try {
-      const res = await window.api.broadcastMessage(txt, currentBroadcastTarget, photo);
-      if (res && res.ok && res.broadcast_id) {
-        if (broadcastModal) broadcastModal.classList.add('hidden');
-        const txtEl = $('broadcastTextArea');
-        if (txtEl) txtEl.value = '';
-        window.clearBroadcastPhoto();
+    closeBroadcastBtn?.addEventListener('click', () => {
+      broadcastModal.classList.add('hidden');
+    });
 
-        // Open Live Progress Report Modal
-        if (broadcastReportModal) {
-          broadcastReportModal.classList.remove('hidden');
-          const targetEl = $('reportTargetLabel');
-          if (targetEl) targetEl.innerText = res.stats?.target_label || 'همه کاربران';
-          const totalEl = $('reportTotalCount');
-          if (totalEl) totalEl.innerText = `${formatNumber(res.stats?.total || 0)} نفر`;
-          const sentEl = $('reportSentCount');
-          if (sentEl) sentEl.innerText = '0 پیام';
-          const failEl = $('reportFailedCount');
-          if (failEl) failEl.innerText = '0';
-          const statusEl = $('reportStatusText');
-          if (statusEl) statusEl.innerText = 'در حال ارسال پیام‌ها...';
-          const pBar = $('reportProgressBar');
-          if (pBar) pBar.style.width = '10%';
-          const pText = $('reportPercentText');
-          if (pText) pText.innerText = '0%';
+    closeBroadcastReportBtn?.addEventListener('click', () => {
+      clearBroadcastPoll();
+      broadcastReportModal?.classList.add('hidden');
+    });
+    dismissReportModalBtn?.addEventListener('click', () => {
+      clearBroadcastPoll();
+      broadcastReportModal?.classList.add('hidden');
+    });
 
-          // Poll progress
-          const bId = res.broadcast_id;
-          clearBroadcastPoll();
-          broadcastPollTimer = setInterval(async () => {
-            try {
-              const statusRes = await window.api.getBroadcastStatus(bId);
-              if (statusRes && statusRes.ok && statusRes.stats) {
-                const s = statusRes.stats;
-                if (sentEl) sentEl.innerText = `${formatNumber(s.sent || 0)} پیام`;
-                if (failEl) failEl.innerText = formatNumber(s.failed || 0);
+    document.querySelectorAll('.broadcast-audience-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.broadcast-audience-btn').forEach(b => {
+          b.className = 'broadcast-audience-btn px-2.5 py-1 rounded-xl card-inset t-muted hover:t-main text-[10.5px] font-medium transition border border-card-border';
+        });
+        btn.className = 'broadcast-audience-btn px-2.5 py-1 rounded-xl bg-blue-600 text-white font-bold text-[10.5px] transition border border-blue-500 shadow-sm';
+        currentBroadcastTarget = btn.getAttribute('data-target') || 'all';
 
-                const total = s.total || 1;
-                const processed = (s.sent || 0) + (s.failed || 0);
-                const pct = Math.min(100, Math.round((processed / total) * 100));
+        const labelMap = {
+          all: 'کل کاربران ربات',
+          active: 'کاربران با سرویس فعال',
+          expired: 'کاربران منقضی شده',
+          buyers: 'خریداران قبلی',
+          balance: 'کاربران دارای موجودی کیف پول',
+        };
+        const targetLabel = $('broadcastTargetLabel');
+        if (targetLabel) targetLabel.innerText = labelMap[currentBroadcastTarget] || 'کاربران';
 
-                if (pBar) pBar.style.width = `${pct}%`;
-                if (pText) pText.innerText = `${pct}%`;
+        if (window.hapticFeedback) window.hapticFeedback('impact');
+      });
+    });
 
-                if (s.is_completed) {
-                  clearBroadcastPoll();
-                  if (statusEl) statusEl.innerText = '✅ ارسال پیام همگانی پایان یافت';
-                  if (window.hapticFeedback) window.hapticFeedback('success');
-                }
-              }
-            } catch (err) {
-              clearBroadcastPoll();
-            }
-          }, 600);
-        }
-      } else {
-        if (window.showToast) window.showToast(`⚠️ ${res?.error || 'خطا در ارسال پیام'}`);
-        if (window.hapticFeedback) window.hapticFeedback('error');
+    sendBroadcastBtn?.addEventListener('click', async () => {
+      const txt = $('broadcastTextArea')?.value?.trim();
+      const photo = $('broadcastPhotoInput')?.value?.trim() || '';
+      if (!txt && !photo) {
+        if (window.showToast) window.showToast('لطفاً متن یا تصویر پیام را وارد کنید.');
+        return;
       }
-    } catch (err) {
-      if (window.showToast) window.showToast('خطای شبکه در ارسال پیام همگانی');
-    } finally {
-      sendBroadcastBtn.disabled = false;
-      sendBroadcastBtn.innerHTML = '<span>🚀</span><span>شروع ارسال همگانی</span>';
-    }
-  });
+      sendBroadcastBtn.disabled = true;
+      sendBroadcastBtn.innerText = 'در حال آماده‌سازی و ارسال...';
+
+      try {
+        const res = await window.api.broadcastMessage(txt, currentBroadcastTarget, photo);
+        if (res && res.ok && res.broadcast_id) {
+          broadcastModal.classList.add('hidden');
+          const txtEl = $('broadcastTextArea');
+          if (txtEl) txtEl.value = '';
+          window.clearBroadcastPhoto();
+
+          if (broadcastReportModal) {
+            broadcastReportModal.classList.remove('hidden');
+            const targetEl = $('reportTargetLabel');
+            if (targetEl) targetEl.innerText = res.stats?.target_label || 'همه کاربران';
+            const totalEl = $('reportTotalCount');
+            if (totalEl) totalEl.innerText = `${formatNumber(res.stats?.total || 0)} نفر`;
+            const sentEl = $('reportSentCount');
+            if (sentEl) sentEl.innerText = '0 پیام';
+            const failEl = $('reportFailedCount');
+            if (failEl) failEl.innerText = '0';
+            const statusEl = $('reportStatusText');
+            if (statusEl) statusEl.innerText = 'در حال ارسال پیام‌ها...';
+            const pBar = $('reportProgressBar');
+            if (pBar) pBar.style.width = '10%';
+            const pText = $('reportPercentText');
+            if (pText) pText.innerText = '0%';
+
+            const bId = res.broadcast_id;
+            clearBroadcastPoll();
+            broadcastPollTimer = setInterval(async () => {
+              try {
+                const statusRes = await window.api.getBroadcastStatus(bId);
+                if (statusRes && statusRes.ok && statusRes.stats) {
+                  const s = statusRes.stats;
+                  if (sentEl) sentEl.innerText = `${formatNumber(s.sent || 0)} پیام`;
+                  if (failEl) failEl.innerText = formatNumber(s.failed || 0);
+
+                  const total = s.total || 1;
+                  const processed = (s.sent || 0) + (s.failed || 0);
+                  const pct = Math.min(100, Math.round((processed / total) * 100));
+
+                  if (pBar) pBar.style.width = `${pct}%`;
+                  if (pText) pText.innerText = `${pct}%`;
+
+                  if (s.is_completed) {
+                    clearBroadcastPoll();
+                    if (statusEl) statusEl.innerText = '✅ ارسال پیام همگانی پایان یافت';
+                    if (window.hapticFeedback) window.hapticFeedback('success');
+                  }
+                }
+              } catch (err) {
+                clearBroadcastPoll();
+              }
+            }, 600);
+          }
+        } else {
+          if (window.showToast) window.showToast(`⚠️ ${res?.error || 'خطا در ارسال پیام'}`);
+          if (window.hapticFeedback) window.hapticFeedback('error');
+        }
+      } catch (err) {
+        if (window.showToast) window.showToast('خطای شبکه در ارسال پیام همگانی');
+      } finally {
+        sendBroadcastBtn.disabled = false;
+        sendBroadcastBtn.innerHTML = '<span>🚀</span><span>شروع ارسال همگانی</span>';
+      }
+    });
+  }
+
+  _bindBroadcastModalInner();
+  if (typeof window.registerPartialOnLoad === 'function') {
+    window.registerPartialOnLoad('admin/settings_ops_modals', _bindBroadcastModalInner);
+  }
 
 
   function _applyGithubDownloadsForOs(appId, os, dlByOs) {
@@ -2854,7 +2895,10 @@ openUserChat(telegram_id, name, tag, topup_id) {
     appEdits: {}
   };
 
-  function openGithubAppSyncModal() {
+  async function openGithubAppSyncModal() {
+    if (typeof window.ensureHtmlPartial === 'function') {
+      await window.ensureHtmlPartial('admin', 'settings_ops_modals');
+    }
     const modal = $('githubAppSyncModal');
     if (!modal) return;
     modal.classList.remove('hidden');

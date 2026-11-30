@@ -490,7 +490,10 @@
       if (window.hapticFeedback) window.hapticFeedback('light');
     },
 
-    openPlanModal(planOrId = null, options = {}) {
+    async openPlanModal(planOrId = null, options = {}) {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'plans_finance_modals');
+      }
       const isDuplicate = Boolean(options && options.duplicate);
       let plan = planOrId;
       if (typeof planOrId === 'number') {
@@ -548,7 +551,10 @@
       $('planModal')?.classList.add('hidden');
     },
 
-    openPlanBadgePickerModal() {
+    async openPlanBadgePickerModal() {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'plans_finance_modals');
+      }
       const modal = $('planBadgePickerModal');
       const list = $('planBadgePickerList');
       if (!modal || !list) return;
@@ -579,7 +585,10 @@
       if (window.hapticFeedback) window.hapticFeedback('selection');
     },
 
-    openPlanSquadPickerModal() {
+    async openPlanSquadPickerModal() {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'plans_finance_modals');
+      }
       const modal = $('planSquadPickerModal');
       const list = $('planSquadPickerList');
       if (!modal || !list) return;
@@ -690,7 +699,10 @@
       } catch (e) {}
     },
 
-    deletePlan(id, name) {
+    async deletePlan(id, name) {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'plans_finance_modals');
+      }
       window._pendingDeletePlanId = id;
       if ($('deletePlanModalName')) $('deletePlanModalName').innerText = name || 'تعرفه انتخابی';
       if ($('deletePlanModalIcon')) {
@@ -857,7 +869,10 @@
       }
     },
 
-    openCouponModal() {
+    async openCouponModal() {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'plans_finance_modals');
+      }
       $('couponModal')?.classList.remove('hidden');
       $('couponModalCode').value = '';
       $('couponModalPercent').value = '20';
@@ -870,7 +885,10 @@
       $('couponModal')?.classList.add('hidden');
     },
 
-    openBatchVoucherModal() {
+    async openBatchVoucherModal() {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'plans_finance_modals');
+      }
       $('batchVoucherResultsBox')?.classList.add('hidden');
       $('batchVoucherModal')?.classList.remove('hidden');
     },
@@ -976,7 +994,10 @@
       } catch (e) {}
     },
 
-    openDeleteCouponModal(id, code) {
+    async openDeleteCouponModal(id, code) {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'plans_finance_modals');
+      }
       this._pendingDeleteCouponId = id;
       const el = $('deleteCouponModalCode');
       if (el) el.innerText = code || '';
@@ -1018,6 +1039,9 @@
     },
 
     async openCouponUsages(coupon_id, code) {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'plans_finance_modals');
+      }
       const modal = $('couponUsagesModal');
       const subtitle = $('couponUsagesModalSubtitle');
       const list = $('couponUsagesList');

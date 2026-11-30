@@ -275,13 +275,19 @@ async def test_phone_verify_and_topup_approval_invalidate_caches_and_support_ref
 
 def test_frontend_ux_and_speedtest_fixes_present():
     """Verify HTML/CSS/JS invariants for badges accordion, avatar egg, wheel fit, speedtest, and topup/sync hooks."""
-    html = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
+    html = "\n".join(
+        [Path("bot/web/templates/app.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/app").glob("*.html"))]
+    )
     css = Path("bot/web/static/css/components.css").read_text(encoding="utf-8")
     wheel_js = Path("bot/web/static/js/wheel.js").read_text(encoding="utf-8")
     speedtest_js = Path("bot/web/static/js/speedtest.js").read_text(encoding="utf-8")
     shop_js = Path("bot/web/static/js/shop.js").read_text(encoding="utf-8")
     wallet_js = Path("bot/web/static/js/wallet.js").read_text(encoding="utf-8")
-    app_js = Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
+    app_js = "\n".join(
+        Path(f).read_text(encoding="utf-8")
+        for f in ("bot/web/static/js/app.js", "bot/web/static/js/gift_invoice.js", "bot/web/static/js/profile_modals.js")
+    )
 
     # 1 & 2. Collapsible achievements + avatar Easter Egg
     assert 'id="toggleProfileBadgesBtn"' in html
@@ -312,7 +318,21 @@ def test_frontend_ux_and_speedtest_fixes_present():
 
 def test_admin_health_sub_and_redesigned_modals():
     """Verify Admin health accordion/title, full-width sub copy box, and redesigned plan/node billing modals."""
-    admin_html = Path("bot/web/templates/admin.html").read_text(encoding="utf-8")
+    admin_partials = {
+        p.name: p.read_text(encoding="utf-8")
+        for p in sorted(Path("bot/web/templates/partials/admin").glob("*.html"))
+    }
+    admin_html = "\n".join(
+        [
+            Path("bot/web/templates/admin.html").read_text(encoding="utf-8"),
+            admin_partials["tab_nodes.html"],
+            admin_partials["users_modals.html"],
+            admin_partials["plans_finance_modals.html"],
+            admin_partials["nodes_infra_modals.html"],
+            admin_partials["settings_ops_modals.html"],
+        ]
+    )
+    nodes_modals = admin_partials["nodes_infra_modals.html"]
     nodes_js = Path("bot/web/static/js/admin_nodes.js").read_text(encoding="utf-8")
     plans_js = Path("bot/web/static/js/admin_plans.js").read_text(encoding="utf-8")
     users_js = Path("bot/web/static/js/admin_users.js").read_text(encoding="utf-8")
@@ -345,7 +365,7 @@ def test_admin_health_sub_and_redesigned_modals():
     assert "t-muted hover:t-main" in plans_js
     assert "<span>ذخیره تعرفه</span>" in plans_js
 
-    billing_block = admin_html[admin_html.find('id="nodeBillingModal"'):admin_html.find('id="campaignDetailModal"')]
+    billing_block = nodes_modals[nodes_modals.find('id="nodeBillingModal"'):]
     assert 'w-[124px]' in billing_block
     assert 'grid-cols-2 gap-2.5' in billing_block
     assert 'min-w-0' in billing_block

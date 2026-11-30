@@ -70,7 +70,10 @@ async handleTopup(topup_id, approved) {
     },
 
 // --- Wallet Actions ---
-    openWalletModal(telegram_id, name) {
+    async openWalletModal(telegram_id, name) {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'users_modals');
+      }
       currentWalletTarget = { telegram_id, name };
       const modal = $('walletModal');
       const title = $('walletModalTitle');
@@ -140,6 +143,9 @@ async handleTopup(topup_id, approved) {
     },
 
 async openReceiptImageModal(photoUrl, topupId) {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'plans_finance_modals');
+      }
       const modal = $('receiptPhotoModal');
       const img = $('receiptModalImage');
       const spinner = $('receiptModalSpinner');
@@ -200,7 +206,10 @@ async openReceiptImageModal(photoUrl, topupId) {
       if (window.hapticFeedback) window.hapticFeedback('impact');
     },
 
-    showReceiptInfoModal(topupId, receiptHash, amount) {
+    async showReceiptInfoModal(topupId, receiptHash, amount) {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'plans_finance_modals');
+      }
       const modal = $('receiptPhotoModal');
       const img = $('receiptModalImage');
       const spinner = $('receiptModalSpinner');
@@ -233,7 +242,10 @@ async openReceiptImageModal(photoUrl, topupId) {
       if (modal) modal.classList.add('hidden');
     },
 
-openCryptoRatesModal() {
+async openCryptoRatesModal() {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'plans_finance_modals');
+      }
       const modal = $('cryptoRatesModal');
       if (modal) modal.classList.remove('hidden');
       this.refreshLiveCryptoRates();

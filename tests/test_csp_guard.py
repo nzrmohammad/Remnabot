@@ -14,7 +14,11 @@ from bot.web.cache import FastCache
 from bot.web.server import create_web_app, serve_open_client
 from bot.web.user_topup import get_user_topup_trx_redirect
 
-TEMPLATES = [Path("bot/web/templates/app.html"), Path("bot/web/templates/admin.html")]
+TEMPLATES = [
+    Path("bot/web/templates/app.html"),
+    Path("bot/web/templates/admin.html"),
+    *sorted(Path("bot/web/templates/partials").rglob("*.html")),
+]
 JS_FILES = [
     p for p in sorted(Path("bot/web/static/js").glob("*.js"))
     if p.name != "chart.umd.min.js"
@@ -102,16 +106,26 @@ def test_deeper_bundle_splitting_and_deferred_hidden_rendering():
     app_js = Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
 
     # Secondary user modules excluded from initial core bundle & template
-    for mod in ("charts", "shop", "wheel", "speedtest", "story"):
+    for mod in ("charts", "shop", "wheel", "speedtest", "story", "wallet", "gift_invoice", "reports_hub", "profile_modals"):
         assert f"/static/js/{mod}.js" not in app_html
         assert (dist_dir / f"{mod}.min.js.br").is_file()
     for sym, chunk in (
         ("function renderShopPlans", "shop.min.js"),
         ("function setupLuckyWheel", "wheel.min.js"),
         ("function renderBarChart", "charts.min.js"),
+        ("function openTopupModal", "wallet.min.js"),
+        ("function openGiftModal", "gift_invoice.min.js"),
+        ("function renderReportsHubData", "reports_hub.min.js"),
+        ("function openBirthdayModal", "profile_modals.min.js"),
     ):
         assert sym not in user_bundle
         assert sym in (dist_dir / chunk).read_text(encoding="utf-8")
+
+    # Initial HTML shells offload heavy tabs/modals to lazy partials
+    assert 'id="appModalsMount"' in app_html
+    assert 'id="adminModalsMount"' in admin_html
+    assert 'data-partial-replace="1"' in app_html
+    assert 'data-partial-replace="1"' in admin_html
 
     # Secondary admin tab modules excluded from initial core bundle & template
     for mod in ("admin_panel", "admin_plans", "admin_finance", "admin_users"):

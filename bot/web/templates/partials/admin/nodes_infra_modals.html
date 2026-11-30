@@ -1,0 +1,964 @@
+    <!-- MODAL: Edit SSL Domain (ویرایش دامنه سفارشی) -->
+    <div id="editSslDomainModal" role="dialog" aria-modal="true" class="fixed inset-0 z-50 modal-backdrop hidden flex items-center justify-center p-4 animate-fadeIn">
+      <div class="modal-card border border-[var(--card-border)] rounded-3xl p-5 max-w-sm w-full space-y-4 shadow-2xl relative">
+        <div class="flex items-center justify-between border-b border-[var(--card-border)] pb-3">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-xl bg-cyan-500/15 t-accent flex items-center justify-center border border-cyan-500/30">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+            </div>
+            <h4 class="text-xs font-bold t-main">ویرایش دامنه سفارشی SSL</h4>
+          </div>
+          <button type="button" data-act="adminActions.closeEditSslDomainModal" class="modal-close-btn" aria-label="بستن"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        </div>
+
+        <div class="space-y-3 text-xs">
+          <div>
+            <label class="text-[11px] t-muted block mb-1">دامنه فعلی:</label>
+            <div class="p-2.5 rounded-xl card-inset border border-card-border">
+              <span id="editSslDomainCurrent" class="font-sans text-xs font-bold t-muted block text-left" dir="ltr">--</span>
+            </div>
+          </div>
+          <div>
+            <label class="text-[11px] t-muted block mb-1">آدرس جدید دامنه:</label>
+            <input type="text" id="editSslDomainNewInput" dir="ltr" placeholder="sub.example.com" class="w-full input-base px-3 py-2 text-xs font-sans text-left transition" />
+          </div>
+          <p class="text-[11px] t-muted leading-relaxed">
+            گواهی امنیتی SSL و تاریخ انقضای دامنه جدید بلافاصله پس از ثبت پایش خواهد شد.
+          </p>
+        </div>
+
+        <div class="flex gap-2 pt-2 border-t border-[var(--card-border)]">
+          <button type="button" id="confirmEditSslDomainBtn" data-act="adminActions.executeEditSslDomain" class="flex-1 bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs py-2.5 rounded-xl transition shadow active:scale-95 flex items-center justify-center gap-1.5">
+            <span>ذخیره تغییرات</span>
+          </button>
+          <button type="button" data-act="adminActions.closeEditSslDomainModal" class="flex-1 btn btn-secondary text-xs py-2.5 rounded-xl transition">
+            انصراف
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: Delete SSL Domain Confirmation (حذف دامنه سفارشی) -->
+    <div id="deleteSslDomainModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 hidden flex items-center justify-center p-4">
+      <div class="modal-card border border-[var(--card-border)] rounded-3xl p-5 max-w-sm w-full space-y-4 shadow-2xl relative">
+        <div class="flex items-center justify-between border-b border-[var(--card-border)] pb-3">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-xl bg-rose-500/15 t-danger flex items-center justify-center border border-rose-500/30">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            </div>
+            <h4 class="text-xs font-bold t-main">تأیید حذف دامنه</h4>
+          </div>
+          <button type="button" data-act="adminActions.closeDeleteSslDomainModal" class="modal-close-btn" aria-label="بستن"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        </div>
+
+        <div class="space-y-2 text-xs">
+          <p class="t-main leading-relaxed">
+            آیا از حذف دامنه زیر از سیستم پایش گواهی‌های SSL اطمینان دارید؟
+          </p>
+          <div class="p-3.5 rounded-2xl card-inset border-2 border-rose-500/40 text-center shadow-inner">
+            <span id="deleteSslDomainTarget" class="font-sans text-sm font-bold t-danger block break-all" dir="ltr">--</span>
+          </div>
+          <p class="text-[11px] t-danger/90 flex items-center gap-1.5 pt-1">
+            <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+            <span>این دامنه دیگر در بررسی‌های روزانه و هشدارهای انقضای گواهی قرار نخواهد گرفت.</span>
+          </p>
+        </div>
+
+        <div class="flex gap-2 pt-2 border-t border-[var(--card-border)]">
+          <button type="button" id="confirmDeleteSslDomainBtn" data-act="adminActions.executeDeleteSslDomain" class="flex-1 bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white font-bold text-xs py-2.5 rounded-xl transition shadow active:scale-95 flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            <span>حذف دامنه</span>
+          </button>
+          <button type="button" data-act="adminActions.closeDeleteSslDomainModal" class="flex-1 btn btn-secondary text-xs py-2.5 rounded-xl transition">
+            انصراف
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: Node Billing, Config & Cost Settings Modal -->
+    <div id="nodeBillingModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-3 sm:p-4 hidden">
+      <div class="modal-card border border-card-border rounded-3xl p-5 w-full max-w-[440px] shadow-2xl relative max-h-[92vh] flex flex-col overflow-hidden">
+        <div class="flex justify-between items-center border-b border-card-border pb-3 shrink-0 gap-2">
+          <div class="flex items-center gap-2.5 min-w-0 flex-1">
+            <div class="w-9 h-9 rounded-2xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center shrink-0">
+              <span class="text-xl leading-none inline-flex items-center justify-center" id="nodeBillingModalFlag"><img src="/static/img/icons/desktop.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" /></span>
+            </div>
+            <div class="min-w-0 flex items-center gap-2 flex-1">
+              <h4 id="nodeBillingModalTitle" class="text-xs font-bold t-main shrink-0">تنظیمات سرور</h4>
+              <span id="nodeBillingServerNameLabel" class="badge badge-info text-[11px] font-bold font-en truncate max-w-[165px]" dir="ltr">—</span>
+            </div>
+          </div>
+          <button type="button" data-act="adminActions.closeNodeBillingModal" class="modal-close-btn shrink-0" aria-label="بستن"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        </div>
+
+        <!-- Top Filter Tabs -->
+        <div class="grid grid-cols-3 gap-1 card-inset border border-card-border rounded-2xl p-1 mt-2.5 shrink-0">
+          <button type="button" id="nodeBillingTabBtn_finance" data-act="adminActions.switchNodeBillingTab" data-arg="finance" class="h-8 rounded-xl text-[11px] font-bold transition bg-cyan-600 text-white shadow flex items-center justify-center gap-1.5">
+            <img src="/static/img/icons/coins.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+            <span>مالی</span>
+          </button>
+          <button type="button" id="nodeBillingTabBtn_due" data-act="adminActions.switchNodeBillingTab" data-arg="due" class="h-8 rounded-xl text-[11px] font-medium transition t-muted hover:t-main flex items-center justify-center gap-1.5">
+            <img src="/static/img/icons/calendar.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+            <span>سررسید</span>
+          </button>
+          <button type="button" id="nodeBillingTabBtn_panel" data-act="adminActions.switchNodeBillingTab" data-arg="panel" class="h-8 rounded-xl text-[11px] font-medium transition t-muted hover:t-main flex items-center justify-center gap-1.5">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            <span>تنظیمات پنل</span>
+          </button>
+        </div>
+
+        <form id="nodeBillingForm" data-submit="adminActions.saveNodeBilling" class="flex-1 flex flex-col overflow-hidden">
+          <div class="space-y-3 text-xs overflow-y-auto custom-scroll scroll-right flex-1 py-2.5 pl-1 pr-2">
+            <input type="hidden" id="nodeBillingUuid" value="" />
+            <input type="hidden" id="nodeBillingId" value="" />
+            <input type="hidden" id="nodeBillingName" value="" />
+
+            <!-- TAB 1: Finance -->
+            <div id="nodeBillingTabPane_finance" class="space-y-3">
+              <!-- Card 1: Monthly Cost & Currency Switch -->
+              <div class="card-inset border border-card-border rounded-2xl p-3 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <img src="/static/img/icons/coins.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+                    <span class="text-[11px] font-bold t-main truncate">هزینه دوره ماهانه</span>
+                  </div>
+                  <div class="flex items-center card-inset border border-card-border rounded-xl p-1 h-9 w-[124px] gap-1 shrink-0">
+                    <button type="button" id="nodeBillingCurrEur" data-act="setNodeBillingCurrency" data-arg="EUR" class="flex-1 h-full rounded-lg text-[11px] font-bold transition flex items-center justify-center bg-blue-600 text-white shadow-sm">
+                      یورو
+                    </button>
+                    <button type="button" id="nodeBillingCurrUsd" data-act="setNodeBillingCurrency" data-arg="USD" class="flex-1 h-full rounded-lg text-[11px] font-medium transition flex items-center justify-center t-muted hover:t-main">
+                      دلار
+                    </button>
+                  </div>
+                  <input type="hidden" id="nodeBillingCurrency" value="EUR" />
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div class="min-w-0">
+                    <label for="nodeBillingCostToman" class="text-[11px] t-muted block mb-1 truncate">هزینه معادل (تومان):</label>
+                    <div class="input-base flex items-center gap-2 h-10 px-3 min-w-0">
+                      <input type="number" id="nodeBillingCostToman" dir="ltr" placeholder="2500000" class="w-full min-w-0 bg-transparent border-0 p-0 text-xs font-sans num-bidi font-bold t-accent text-left outline-none" />
+                      <span class="text-[10px] t-muted font-medium select-none shrink-0">تومان</span>
+                    </div>
+                  </div>
+                  <div class="min-w-0">
+                    <label for="nodeBillingCostEur" class="text-[11px] t-muted block mb-1 truncate">مبلغ ارزی پایه:</label>
+                    <div class="input-base flex items-center gap-2 h-10 px-3 min-w-0">
+                      <input type="number" step="0.01" id="nodeBillingCostEur" dir="ltr" placeholder="35.00" class="w-full min-w-0 bg-transparent border-0 p-0 text-xs font-sans num-bidi font-bold t-info text-left outline-none" />
+                      <span id="nodeBillingCurrencySymbol" class="text-xs font-bold t-muted font-sans select-none shrink-0">€</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Auto-conversion calculation banner -->
+                <div id="nodeBillingEurConvertHint" dir="ltr" class="text-[11px] font-sans font-bold p-2 rounded-xl hidden flex items-center justify-start gap-2 border bg-emerald-500/10 border-emerald-500/30 text-emerald-800 dark:text-emerald-300 text-left">
+                  <svg class="w-3.5 h-3.5 t-success flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                  <span id="nodeBillingEurConvertText"></span>
+                </div>
+              </div>
+
+              <!-- Card 2: Provider Picker & Payment Records -->
+              <div class="card-inset border border-card-border rounded-2xl p-3 space-y-2.5">
+                <div class="min-w-0">
+                  <div class="flex items-center justify-between gap-2 mb-2">
+                    <label class="text-[11px] t-muted">ارائه‌دهنده سرور:</label>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <button type="button" data-act="adminActions.openBillFromNodeModal" class="px-2 py-1 rounded-lg border border-emerald-500/35 bg-emerald-500/10 t-success text-[10.5px] font-bold hover:bg-emerald-500/15 transition active:scale-95" title="ثبت رکورد پرداخت در پنل">+ ثبت پرداخت</button>
+                    </div>
+                  </div>
+                  <input type="hidden" id="nodeBillingProviderUuid" value="" />
+                  <button type="button" id="nodeBillingProviderPickerBtn" data-act="adminActions.openNodeProviderModal" class="input-base h-10 px-3 rounded-xl text-xs font-sans w-full flex items-center justify-between gap-2 hover:border-cyan-500/50 transition active:scale-[0.99]">
+                    <span id="nodeBillingProviderDisplay" class="t-main font-semibold truncate">بدون ارائه‌دهنده</span>
+                    <svg class="w-4 h-4 t-muted shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                  </button>
+                  <div id="nodeBillingProviderCustomWrap" class="hidden mt-1.5">
+                    <input type="text" id="nodeBillingProvider" placeholder="نام ارائه‌دهنده دستی..." class="input-base font-sans text-xs px-3 py-2 rounded-xl w-full min-w-0" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Card 3: Provider Bill Records History -->
+              <div id="nodeBillingBillsCard" class="card-inset border border-card-border rounded-2xl p-3 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] font-bold t-main">سوابق پرداخت</span>
+                  <span id="nodeBillingBillsCount" class="text-[10.5px] font-sans t-muted" dir="rtl"></span>
+                </div>
+                <div id="nodeBillingBillsList" class="space-y-1.5 max-h-36 overflow-y-auto custom-scroll scroll-right">
+                  <div class="text-[11px] t-muted text-center py-2">با انتخاب ارائه‌دهنده پنل، سوابق پرداخت نمایش داده می‌شود.</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- TAB 2: Renewal Schedule -->
+            <div id="nodeBillingTabPane_due" class="space-y-3 hidden">
+              <div class="card-inset border border-card-border rounded-2xl p-3 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5">
+                    <img src="/static/img/icons/calendar.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+                    <label for="nodeBillingDueDate" class="text-[11px] t-main font-bold">تاریخ سررسید بعدی</label>
+                  </div>
+                  <span id="nodeBillingJalaliPreview" class="text-[11px] font-sans num-bidi t-warn font-bold px-2 py-0.5 rounded-lg card border border-amber-500/20 empty:hidden" title="تاریخ به شمسی"></span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <div class="relative flex-1 min-w-0">
+                    <span class="absolute right-3 top-1/2 -translate-y-1/2 t-warn pointer-events-none flex items-center">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                    </span>
+                    <input type="date" id="nodeBillingDueDate" dir="ltr" class="node-date-input input-base w-full h-10 pr-9 pl-2.5 rounded-xl text-xs font-sans font-bold t-warn focus:border-amber-500 transition text-center cursor-pointer shadow-sm" data-act="_showPicker" data-arg="$this" />
+                  </div>
+                  <button type="button" data-act="adminActions.addDaysToNodeBillingDueDate" data-args="[30]" class="h-10 px-3 rounded-xl card border border-amber-500/30 hover:border-amber-400 t-warn font-bold text-[11px] font-sans whitespace-nowrap transition active:scale-95 leading-none shrink-0" title="تنظیم سررسید برای 30 روز آینده"><span dir="ltr" class="num-bidi font-bold">+30</span> روز</button>
+                  <button type="button" data-act="adminActions.clearNodeBillingDueDate" class="h-10 w-10 rounded-xl card border border-card-border hover:border-rose-500/40 t-muted hover:text-rose-400 flex items-center justify-center transition active:scale-95 shrink-0" title="پاک کردن تاریخ سررسید" aria-label="پاک کردن تاریخ سررسید">
+                    <img src="/static/img/icons/trash.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+                  </button>
+                </div>
+                <span class="text-[10px] t-muted block">3 روز پیش از تاریخ سررسید، هشدار تمدید در تلگرام ارسال می‌شود.</span>
+              </div>
+            </div>
+
+            <!-- TAB 2: Panel Settings (Node Identity, Multipliers, Description, Config Profile, Track Traffic Usage) -->
+            <div id="nodeBillingTabPane_panel" class="space-y-3 hidden">
+              <div class="card-inset border border-card-border rounded-2xl p-3 space-y-2.5">
+                <div class="grid grid-cols-3 gap-2">
+                  <div class="col-span-2 min-w-0">
+                    <label for="nodeBillingPanelName" class="text-[11px] t-muted block mb-1 truncate">نام سرور در پنل:</label>
+                    <input type="text" id="nodeBillingPanelName" placeholder="Netherlands-01" class="input-base h-9 px-3 rounded-xl text-xs font-sans font-semibold w-full min-w-0" />
+                  </div>
+                  <div class="min-w-0">
+                    <label class="text-[11px] t-muted block mb-1 truncate">کشور:</label>
+                    <input type="hidden" id="nodeBillingPanelCountry" value="" />
+                    <button type="button" id="nodeBillingPanelCountryBtn" data-act="adminActions.openNodeCountryModal" data-arg="edit" class="input-base h-9 px-2.5 rounded-xl text-xs font-sans w-full flex items-center justify-between gap-1 hover:border-cyan-500/50 transition">
+                      <span id="nodeBillingPanelCountryDisplay" class="t-main font-semibold truncate flex items-center gap-1.5">انتخاب...</span>
+                      <svg class="w-3.5 h-3.5 t-muted shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                    </button>
+                  </div>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                  <div class="min-w-0">
+                    <label for="nodeBillingPanelPort" class="text-[11px] t-muted block mb-1 truncate">پورت نود:</label>
+                    <input type="number" min="1" max="65535" id="nodeBillingPanelPort" dir="ltr" placeholder="2222" class="input-base h-9 px-2.5 rounded-xl text-xs font-sans num-bidi w-full min-w-0 text-left" />
+                  </div>
+                  <div class="col-span-2 min-w-0">
+                    <label for="nodeBillingPanelAddress" class="text-[11px] t-muted block mb-1 truncate">آدرس دامنه / IP:</label>
+                    <input type="text" id="nodeBillingPanelAddress" dir="ltr" placeholder="1.2.3.4" class="input-base h-9 px-3 rounded-xl text-xs font-sans num-bidi w-full min-w-0 text-left" />
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                  <div class="min-w-0">
+                    <label for="nodeBillingUserMultiplier" class="text-[11px] t-muted block mb-1 truncate">ضریب مصرف کاربر:</label>
+                    <input type="number" step="0.05" min="0" max="100" id="nodeBillingUserMultiplier" dir="ltr" placeholder="1.0" class="input-base h-9 px-3 rounded-xl text-xs font-sans num-bidi font-bold t-info w-full min-w-0 text-left" />
+                  </div>
+                  <div class="min-w-0">
+                    <label for="nodeBillingNodeMultiplier" class="text-[11px] t-muted block mb-1 truncate">ضریب مصرف سرور:</label>
+                    <input type="number" step="0.05" min="0" max="100" id="nodeBillingNodeMultiplier" dir="ltr" placeholder="1.0" class="input-base h-9 px-3 rounded-xl text-xs font-sans num-bidi font-bold t-purple w-full min-w-0 text-left" />
+                  </div>
+                </div>
+
+                <div class="min-w-0">
+                  <div class="flex items-center justify-between mb-1">
+                    <label for="nodeBillingPanelDescription" class="text-[11px] t-muted">توضیحات سرور:</label>
+                    <span class="badge-optional">پنل</span>
+                  </div>
+                  <input type="text" id="nodeBillingPanelDescription" placeholder="مثلاً: Frankfurt Dedicated" class="input-base font-sans text-xs px-3 py-2 rounded-xl w-full min-w-0" />
+                </div>
+
+                <!-- Node Config Profile & Active Inbounds -->
+                <div class="min-w-0 pt-1 border-t border-card-border space-y-1.5">
+                  <label class="text-[11px] t-muted block">پروفایل کانفیگ Xray:</label>
+                  <input type="hidden" id="nodeBillingConfigProfileSelect" value="" />
+                  <button type="button" id="nodeBillingConfigProfilePickerBtn" data-act="adminActions.openNodeConfigProfileModal" class="input-base h-9 px-3 rounded-xl text-xs font-sans w-full flex items-center justify-between gap-2 hover:border-cyan-500/50 transition active:scale-[0.99]">
+                    <span id="nodeBillingConfigProfileDisplay" class="t-main font-semibold truncate">بدون تغییر پروفایل</span>
+                    <svg class="w-4 h-4 t-muted shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                  </button>
+                  <div id="nodeBillingInboundsWrap" class="hidden grid grid-cols-2 gap-1.5 pt-1" dir="ltr"></div>
+                </div>
+              </div>
+
+              <!-- Track Traffic Usage & Panel Limit/Reset/Alert Options -->
+              <div class="card-inset border border-card-border rounded-2xl p-3 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <span class="text-[11px] font-bold t-main block">ردیابی ترافیک (Track traffic usage)</span>
+                    <span class="text-[10px] t-muted block">پایش، محدودیت و هشدار مصرف ترافیک نود در پنل</span>
+                  </div>
+                  <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                    <input type="checkbox" class="sr-only switch-checkbox" id="nodeBillingTrafficTracking" data-change="adminActions.toggleNodeTrafficTrackingOptions">
+                    <div class="switch-label w-11 h-6 bg-slate-700 rounded-full transition-colors duration-200 flex items-center px-0.5">
+                      <div class="switch-ball w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200"></div>
+                    </div>
+                  </label>
+                </div>
+
+                <div id="nodeTrafficTrackingOptions" class="hidden pt-2 border-t border-card-border space-y-2">
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div class="min-w-0">
+                      <label for="nodeBillingTrafficLimitGb" class="text-[10.5px] t-muted block mb-1">محدودیت حجم (GB)</label>
+                      <input type="number" step="1" min="0" id="nodeBillingTrafficLimitGb" dir="ltr" placeholder="0" class="input-base h-9 px-2.5 rounded-xl text-xs font-sans num-bidi font-bold t-main w-full min-w-0 text-left" />
+                    </div>
+                    <div class="min-w-0">
+                      <label for="nodeBillingTrafficResetDay" class="text-[10.5px] t-muted block mb-1">روز ریست (1-31)</label>
+                      <input type="number" step="1" min="1" max="31" id="nodeBillingTrafficResetDay" dir="ltr" placeholder="1" class="input-base h-9 px-2.5 rounded-xl text-xs font-sans num-bidi font-bold t-warn w-full min-w-0 text-left" />
+                    </div>
+                    <div class="min-w-0">
+                      <label for="nodeBillingNotifyPercent" class="text-[10.5px] t-muted block mb-1">درصد هشدار (%)</label>
+                      <input type="number" step="1" min="0" max="100" id="nodeBillingNotifyPercent" dir="ltr" placeholder="80" class="input-base h-9 px-2.5 rounded-xl text-xs font-sans num-bidi font-bold t-accent w-full min-w-0 text-left" />
+                    </div>
+                  </div>
+                  <span class="text-[10px] t-muted block">مقدار 0 در محدودیت حجم به معنای نامحدود است؛ ریست بر اساس روز انتخابی هر ماه انجام می‌شود.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Submit & Restart Buttons -->
+          <div class="pt-2.5 border-t border-card-border shrink-0 flex items-center gap-2">
+            <button type="submit" id="saveNodeBillingBtn" class="flex-1 btn btn-primary text-xs py-2.5 rounded-xl font-bold transition shadow active:scale-95 flex items-center justify-center gap-1.5 leading-none">
+              <img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+              <span>ذخیره اطلاعات سرور</span>
+            </button>
+            <button type="button" id="restartNodeFromModalBtn" data-act="adminActions.openRestartNodeFromModal" class="btn btn-secondary text-xs py-2.5 px-3 rounded-xl font-bold t-warn border-amber-500/35 hover:bg-amber-500/10 transition active:scale-95 flex items-center justify-center gap-1.5 leading-none shrink-0 whitespace-nowrap" title="ریستارت سرور">
+              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+              <span>ریستارت سرور</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL: Dedicated Node Provider Picker -->
+    <div id="nodeProviderPickerModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4 hidden">
+      <div class="modal-card border border-card-border rounded-3xl p-5 w-full max-w-[360px] space-y-3 shadow-2xl relative max-h-[80vh] flex flex-col overflow-hidden">
+        <div class="flex justify-between items-center border-b border-card-border pb-2.5 shrink-0">
+          <h4 class="text-xs font-bold t-main flex items-center gap-1.5">
+            <img src="/static/img/icons/desktop.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+            <span>انتخاب ارائه‌دهنده سرور</span>
+          </h4>
+          <button type="button" data-act="adminActions.closeNodeProviderModal" class="modal-close-btn shrink-0" aria-label="بستن"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        </div>
+        <div id="nodeProviderPickerList" class="space-y-1.5 overflow-y-auto custom-scroll flex-1 py-0.5 text-xs">
+          <div class="p-4 text-center text-xs t-muted">در حال دریافت لیست ارائه‌دهندگان...</div>
+        </div>
+        <div class="pt-2 border-t border-card-border shrink-0">
+          <button type="button" data-act="adminActions.openAddProviderFromPicker" class="w-full btn btn-secondary text-xs py-2 rounded-xl font-bold">+ افزودن ارائه‌دهنده در پنل</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: Dedicated Node Xray Config Profile Picker -->
+    <div id="nodeConfigProfilePickerModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4 hidden">
+      <div class="modal-card border border-card-border rounded-3xl p-5 w-full max-w-[380px] space-y-3 shadow-2xl relative max-h-[80vh] flex flex-col overflow-hidden">
+        <div class="flex justify-between items-center border-b border-card-border pb-2.5 shrink-0">
+          <h4 class="text-xs font-bold t-main flex items-center gap-1.5">
+            <img src="/static/img/icons/desktop.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+            <span>انتخاب پروفایل کانفیگ Xray</span>
+          </h4>
+          <button type="button" data-act="adminActions.closeNodeConfigProfileModal" class="modal-close-btn shrink-0" aria-label="بستن"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        </div>
+        <div id="nodeConfigProfilePickerList" dir="ltr" class="space-y-1.5 overflow-y-auto custom-scroll flex-1 py-0.5 pr-1 text-xs">
+          <div class="p-4 text-center text-xs t-muted" dir="rtl">در حال دریافت پروفایل‌ها...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: Confirm Node Restart -->
+    <div id="restartNodeConfirmModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4 hidden">
+      <div class="modal-card border border-card-border rounded-3xl p-5 w-full max-w-[380px] space-y-3.5 shadow-2xl relative">
+        <div class="flex justify-between items-center border-b border-card-border pb-2.5">
+          <div class="flex items-center gap-2 min-w-0">
+            <div class="w-8 h-8 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4 t-warn shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            </div>
+            <div class="min-w-0 flex items-center gap-1.5">
+              <h4 class="text-xs font-bold t-main shrink-0">تأیید ریستارت سرور</h4>
+              <span class="t-muted text-xs shrink-0">•</span>
+              <span id="restartNodeTargetName" class="text-[11px] t-accent font-bold truncate" dir="ltr">—</span>
+            </div>
+          </div>
+          <button type="button" data-act="adminActions.closeRestartNodeModal" class="modal-close-btn shrink-0" aria-label="بستن"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        </div>
+
+        <input type="hidden" id="restartNodeTargetUuid" value="" />
+        <input type="checkbox" id="restartNodeForceToggle" class="sr-only" />
+
+        <div class="space-y-2 text-xs">
+          <button type="button" id="restartModeOptSoft" data-act="adminActions.setRestartNodeMode" data-args="[false]" class="w-full text-right p-3 rounded-2xl border border-cyan-500/40 bg-cyan-500/10 transition active:scale-[0.99] space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold t-main text-[11px]">ریستارت نرم هسته Xray (پیشنهادی)</span>
+              <span id="restartModeDotSoft" class="w-3.5 h-3.5 rounded-full bg-cyan-500 border-2 border-white shadow shrink-0"></span>
+            </div>
+            <p class="text-[10.5px] t-muted leading-relaxed">فقط هسته Xray نود (در صورت تغییر پیکربندی) ریستارت می‌شود و اتصالات کاربران بدون قطعی غیرضروری پایدار می‌مانند.</p>
+          </button>
+
+          <button type="button" id="restartModeOptForce" data-act="adminActions.setRestartNodeMode" data-args="[true]" class="w-full text-right p-3 rounded-2xl border border-card-border card-inset hover:border-amber-500/40 transition active:scale-[0.99] space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold t-main text-[11px]">ریستارت کامل و اجباری سرویس (Force Restart)</span>
+              <span id="restartModeDotForce" class="w-3.5 h-3.5 rounded-full border border-card-border shrink-0"></span>
+            </div>
+            <p class="text-[10.5px] t-muted leading-relaxed">کل سرویس نود به‌صورت اجباری از نو راه‌اندازی و کانفیگ‌ها مجدداً اعمال می‌شوند (اتصالات فعال لحظه‌ای قطع خواهند شد).</p>
+          </button>
+        </div>
+
+        <div class="pt-1">
+          <button type="button" id="confirmRestartNodeBtn" data-act="adminActions.executeRestartNode" class="w-full btn btn-primary text-xs py-2.5 rounded-xl font-bold flex items-center justify-center gap-1.5">ریستارت نرم Xray</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: Panel Host Create / Edit -->
+    <div id="panelHostEditorModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4 hidden">
+      <div class="modal-card border border-card-border rounded-3xl p-5 w-full max-w-[400px] space-y-3 shadow-2xl relative max-h-[90vh] flex flex-col overflow-hidden">
+        <div class="flex justify-between items-center border-b border-card-border pb-2.5 shrink-0">
+          <h4 id="panelHostModalTitle" class="text-xs font-bold t-main">افزودن هاست جدید</h4>
+          <button type="button" data-act="panelCtrl.closeHostModal" class="modal-close-btn" aria-label="بستن"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        </div>
+        <form data-submit="panelCtrl.saveHost" class="space-y-2.5 text-xs overflow-y-auto custom-scroll flex-1 pr-0.5">
+          <input type="hidden" id="panelHostUuid" value="" />
+          <div>
+            <label for="panelHostRemark" class="text-[11px] t-muted block mb-1">نام نمایشی هاست (Remark):</label>
+            <input type="text" id="panelHostRemark" dir="ltr" placeholder="DE VLESS" class="input-base h-9 px-3 rounded-xl text-xs w-full text-left" required />
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div class="min-w-0">
+              <label for="panelHostPort" class="text-[11px] t-muted block mb-1">پورت:</label>
+              <input type="number" id="panelHostPort" min="1" max="65535" dir="ltr" placeholder="443" class="input-base h-9 px-3 rounded-xl text-xs num-bidi w-full text-left" required />
+            </div>
+            <div class="col-span-2 min-w-0">
+              <label for="panelHostAddress" class="text-[11px] t-muted block mb-1">آدرس دامنه / IP:</label>
+              <input type="text" id="panelHostAddress" dir="ltr" placeholder="de.example.com" class="input-base h-9 px-3 rounded-xl text-xs w-full text-left" required />
+            </div>
+          </div>
+          <div class="min-w-0">
+            <label for="panelHostHeader" dir="ltr" class="text-[11px] t-muted block mb-1 text-left font-en">Host Header:</label>
+            <input type="text" id="panelHostHeader" dir="ltr" placeholder="host.example.com" class="input-base h-9 px-3 rounded-xl text-xs w-full text-left" />
+          </div>
+          <div class="min-w-0">
+            <label for="panelHostSni" dir="ltr" class="text-[11px] t-muted block mb-1 text-left font-en">SNI:</label>
+            <input type="text" id="panelHostSni" dir="ltr" placeholder="sni.example.com" class="input-base h-9 px-3 rounded-xl text-xs w-full text-left" />
+          </div>
+          <div>
+            <label class="text-[11px] t-muted block mb-1">اینباند پروفایل (برای هاست جدید):</label>
+            <input type="hidden" id="panelHostInboundSelect" value="" />
+            <input type="hidden" id="panelHostInboundProfileUuid" value="" />
+            <button type="button" id="panelHostInboundPickerBtn" data-act="panelCtrl.openHostInboundModal" class="input-base h-9 px-3 rounded-xl text-xs font-sans w-full flex items-center justify-between gap-2 hover:border-cyan-500/50 transition active:scale-[0.99]">
+              <span id="panelHostInboundDisplay" class="t-main font-semibold truncate">انتخاب اینباند متصل (اختیاری در ویرایش)...</span>
+              <svg class="w-4 h-4 t-muted shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+          </div>
+          <div>
+            <label class="text-[11px] t-muted block mb-1">نمایش در اسکوادها (Squads):</label>
+            <input type="hidden" id="panelHostSquadModeSelect" value="EXCLUDE" />
+            <input type="hidden" id="panelHostSquadUuidsInput" value="" />
+            <button type="button" id="panelHostSquadsPickerBtn" data-act="panelCtrl.openHostSquadsModal" class="input-base h-9 px-3 rounded-xl text-xs font-sans w-full flex items-center justify-between gap-2 hover:border-cyan-500/50 transition active:scale-[0.99]">
+              <span id="panelHostSquadsDisplay" class="t-main font-semibold truncate">نمایش در همه اسکوادها (بدون محدودیت)</span>
+              <svg class="w-4 h-4 t-muted shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+          </div>
+          <label class="card-inset p-2.5 rounded-xl border border-card-border flex items-center justify-between cursor-pointer">
+            <span class="text-[11px] t-main font-semibold">غیرفعال کردن موقت هاست</span>
+            <input type="checkbox" id="panelHostDisabled" class="accent-rose-500 rounded" />
+          </label>
+          <button type="submit" class="w-full btn btn-primary text-xs py-2.5 rounded-xl font-bold">ذخیره هاست</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL: Panel Host Inbound Picker -->
+    <div id="panelHostInboundPickerModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4 hidden">
+      <div class="modal-card border border-card-border rounded-3xl p-5 w-full max-w-[390px] space-y-3 shadow-2xl relative max-h-[80vh] flex flex-col overflow-hidden">
+        <div class="flex justify-between items-center border-b border-card-border pb-2.5 shrink-0">
+          <h4 class="text-xs font-bold t-main">انتخاب اینباند پروفایل هاست</h4>
+          <button type="button" data-act="panelCtrl.closeHostInboundModal" class="modal-close-btn shrink-0" aria-label="بستن"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        </div>
+        <div id="panelHostInboundPickerList" dir="ltr" class="space-y-1.5 overflow-y-auto custom-scroll flex-1 py-0.5 pr-1 text-xs">
+          <div class="p-4 text-center text-xs t-muted" dir="rtl">در حال بارگذاری اینباندها...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: Panel Host Internal Squads Picker -->
+    <div id="panelHostSquadsModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4 hidden">
+      <div class="modal-card border border-card-border rounded-3xl p-5 w-full max-w-[400px] space-y-3 shadow-2xl relative max-h-[85vh] flex flex-col overflow-hidden">
+        <div class="flex justify-between items-center border-b border-card-border pb-2.5 shrink-0">
+          <h4 class="text-xs font-bold t-main">تنظیم نمایش هاست در اسکوادها</h4>
+          <button type="button" data-act="panelCtrl.closeHostSquadsModal" class="modal-close-btn shrink-0" aria-label="بستن"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        </div>
+        <div class="space-y-2 shrink-0">
+          <button type="button" id="hostSquadModeOptExclude" data-act="panelCtrl.setHostSquadMode" data-arg="EXCLUDE" class="w-full text-right p-2.5 rounded-2xl border border-cyan-500/45 bg-cyan-500/10 transition space-y-0.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold t-main text-[11px]">مخفی برای اسکوادهای انتخاب‌شده (Exclude)</span>
+              <span id="hostSquadModeDotExclude" class="w-3.5 h-3.5 rounded-full bg-cyan-500 ring-2 ring-cyan-500/30 shrink-0"></span>
+            </div>
+            <p class="text-[10.5px] t-muted leading-relaxed">این هاست برای تمام کاربران نمایش داده می‌شود به‌جز اسکوادهایی که تیک می‌زنید.</p>
+          </button>
+          <button type="button" id="hostSquadModeOptAllow" data-act="panelCtrl.setHostSquadMode" data-arg="ALLOW_ONLY" class="w-full text-right p-2.5 rounded-2xl border border-card-border card-inset transition space-y-0.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold t-main text-[11px]">فقط نمایش در اسکوادهای انتخاب‌شده (Allow Only)</span>
+              <span id="hostSquadModeDotAllow" class="w-3.5 h-3.5 rounded-full border border-card-border shrink-0"></span>
+            </div>
+            <p class="text-[10.5px] t-muted leading-relaxed">این هاست منحصراً در اشتراک اسکوادهای انتخاب‌شده قرار می‌گیرد.</p>
+          </button>
+        </div>
+        <div id="panelHostSquadsModalList" dir="ltr" class="space-y-1.5 overflow-y-auto custom-scroll flex-1 py-0.5 pr-1 text-xs">
+          <div class="p-4 text-center text-xs t-muted" dir="rtl">در حال دریافت اسکوادها...</div>
+        </div>
+        <div class="pt-2 border-t border-card-border shrink-0">
+          <button type="button" data-act="panelCtrl.applyHostSquadsModal" class="w-full btn btn-primary text-xs py-2.5 rounded-xl font-bold">تأیید و اعمال اسکوادها</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: Panel Snippet JSON Editor -->
+    <div id="panelSnippetEditorModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4 hidden">
+      <div class="modal-card border border-card-border rounded-3xl p-5 w-full max-w-[420px] space-y-3 shadow-2xl relative">
+        <div class="flex justify-between items-center border-b border-card-border pb-2.5">
+          <h4 id="panelSnippetModalTitle" class="text-xs font-bold t-main">ساخت اسنیپت جدید</h4>
+          <button type="button" data-act="panelCtrl.closeSnippetModal" class="modal-close-btn" aria-label="بستن"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        </div>
+        <form data-submit="panelCtrl.saveSnippet" class="space-y-2.5 text-xs">
+          <input type="hidden" id="panelSnippetIsEdit" value="0" />
+          <div>
+            <label for="panelSnippetName" class="text-[11px] t-muted block mb-1">نام اسنیپت:</label>
+            <input type="text" id="panelSnippetName" dir="ltr" placeholder="Block Ads" class="input-base h-9 px-3 rounded-xl text-xs w-full text-left" required />
+          </div>
+          <div>
+            <label for="panelSnippetJson" class="text-[11px] t-muted block mb-1">محتوای JSON:</label>
+            <textarea id="panelSnippetJson" rows="7" dir="ltr" class="textarea-base text-[11px] font-sans font-en rounded-xl w-full text-left custom-scroll" required></textarea>
+          </div>
+          <button type="submit" class="w-full btn btn-primary text-xs py-2.5 rounded-xl font-bold">ذخیره اسنیپت</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL: Panel Infra Provider Editor -->
+    <div id="panelProviderEditorModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4 hidden">
+      <div class="modal-card border border-card-border rounded-3xl p-5 w-full max-w-[380px] space-y-3 shadow-2xl relative">
+        <div class="flex justify-between items-center border-b border-card-border pb-2.5">
+          <h4 id="panelProviderModalTitle" class="text-xs font-bold t-main">افزودن ارائه‌دهنده جدید</h4>
+          <button type="button" data-act="panelCtrl.closeProviderModal" class="modal-close-btn" aria-label="بستن"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        </div>
+        <form data-submit="panelCtrl.saveProvider" class="space-y-2.5 text-xs">
+          <input type="hidden" id="panelProviderUuid" value="" />
+          <div>
+            <label for="panelProviderName" class="text-[11px] t-muted block mb-1">نام ارائه‌دهنده:</label>
+            <input type="text" id="panelProviderName" dir="ltr" placeholder="Hetzner Cloud" class="input-base h-9 px-3 rounded-xl text-xs w-full text-left" required />
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="panelProviderLoginUrl" class="text-[11px] t-muted">آدرس پنل یا اکانت ورود:</label>
+              <span class="badge-optional">اختیاری</span>
+            </div>
+            <input type="text" id="panelProviderLoginUrl" dir="ltr" placeholder="https://console.hetzner.cloud" class="input-base h-9 px-3 rounded-xl text-xs w-full text-left" />
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="panelProviderFaviconUrl" class="text-[11px] t-muted">لینک آیکون:</label>
+              <span class="badge-optional">اختیاری</span>
+            </div>
+            <input type="text" id="panelProviderFaviconUrl" dir="ltr" placeholder="https://hetzner.com/favicon.ico" class="input-base h-9 px-3 rounded-xl text-xs w-full text-left" />
+          </div>
+          <button type="submit" class="w-full btn btn-primary text-xs py-2.5 rounded-xl font-bold">ذخیره ارائه‌دهنده</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL: Panel Bill Record Creator -->
+    <div id="panelBillCreateModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4 hidden">
+      <div class="modal-card border border-card-border rounded-3xl p-5 w-full max-w-[380px] space-y-3 shadow-2xl relative">
+        <div class="flex justify-between items-center border-b border-card-border pb-2.5">
+          <h4 class="text-xs font-bold t-main">ثبت پرداخت جدید (Bill Record)</h4>
+          <button type="button" data-act="panelCtrl.closeBillModal" class="modal-close-btn" aria-label="بستن"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        </div>
+        <form data-submit="panelCtrl.createBill" class="space-y-2.5 text-xs">
+          <div>
+            <label class="text-[11px] t-muted block mb-1">ارائه‌دهنده زیرساخت:</label>
+            <input type="hidden" id="panelBillProviderSelect" value="" />
+            <button type="button" id="panelBillProviderPickerBtn" data-act="panelCtrl.openBillProviderModal" class="input-base h-9 px-3 rounded-xl text-xs font-sans w-full flex items-center justify-between gap-2 hover:border-cyan-500/50 transition active:scale-[0.99]">
+              <span id="panelBillProviderDisplay" class="t-main font-semibold truncate">انتخاب ارائه‌دهنده...</span>
+              <svg class="w-4 h-4 t-muted shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+          </div>
+          <div>
+            <label for="panelBillAmount" class="text-[11px] t-muted block mb-1">مبلغ پرداختی:</label>
+            <input type="number" step="0.01" min="0.01" id="panelBillAmount" dir="ltr" placeholder="35.00" class="input-base h-9 px-3 rounded-xl text-xs num-bidi w-full text-left" required />
+          </div>
+          <div>
+            <label for="panelBillDate" class="text-[11px] t-muted block mb-1">تاریخ پرداخت:</label>
+            <input type="date" id="panelBillDate" dir="ltr" class="node-date-input input-base h-9 px-3 rounded-xl text-xs w-full text-center" required />
+          </div>
+          <label id="panelBillExtendWrap" class="hidden card-inset px-2.5 py-2 rounded-xl border border-card-border flex items-center justify-between gap-2 cursor-pointer">
+            <div class="min-w-0">
+              <span class="text-[11px] font-bold t-main block">تمدید خودکار سررسید (<span dir="ltr" class="num-bidi inline-block font-bold">+30</span> روز)</span>
+              <span id="panelBillExtendHint" class="text-[10px] t-muted block truncate"></span>
+            </div>
+            <input type="checkbox" id="panelBillExtendNextMonth" class="accent-emerald-500 rounded shrink-0" checked />
+          </label>
+          <button type="submit" class="w-full btn btn-primary text-xs py-2.5 rounded-xl font-bold">ثبت سابقه پرداخت در پنل</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL: Panel Bill Provider Picker -->
+    <div id="panelBillProviderPickerModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-[60] flex items-center justify-center p-4 hidden">
+      <div class="modal-card border border-card-border rounded-3xl p-4 sm:p-5 w-full max-w-[360px] max-h-[80vh] flex flex-col space-y-3 shadow-2xl relative">
+        <div class="flex justify-between items-center border-b border-card-border pb-2.5 shrink-0">
+          <h4 class="text-xs font-bold t-main">انتخاب ارائه‌دهنده زیرساخت</h4>
+          <button type="button" data-act="panelCtrl.closeBillProviderModal" class="modal-close-btn" aria-label="بستن"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        </div>
+        <div id="panelBillProviderPickerList" dir="ltr" class="space-y-1.5 overflow-y-auto custom-scroll flex-1 py-0.5 pr-1 text-xs"></div>
+      </div>
+    </div>
+
+    <!-- MODAL: Panel Internal Squad Editor -->
+    <div id="panelIntSquadEditorModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4 hidden">
+      <div class="modal-card border border-card-border rounded-3xl p-4 sm:p-5 w-full max-w-[390px] max-h-[85vh] flex flex-col space-y-3 shadow-2xl relative">
+        <div class="flex justify-between items-center border-b border-card-border pb-2.5 shrink-0">
+          <h4 id="panelIntSquadModalTitle" class="text-xs font-bold t-main">اسکواد داخلی</h4>
+          <button type="button" data-act="panelCtrl.closeIntSquadModal" class="modal-close-btn" aria-label="بستن"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        </div>
+        <form data-submit="panelCtrl.saveIntSquad" class="flex-1 flex flex-col overflow-hidden space-y-2.5 text-xs">
+          <input type="hidden" id="panelIntSquadUuid" value="" />
+          <div class="shrink-0">
+            <label for="panelIntSquadName" class="text-[11px] t-muted block mb-1">نام اسکواد داخلی:</label>
+            <input type="text" id="panelIntSquadName" dir="ltr" placeholder="Default-Squad" class="input-base h-9 px-3 rounded-xl text-xs w-full text-left" required />
+          </div>
+          <div class="flex-1 flex flex-col overflow-hidden min-h-0">
+            <label class="text-[11px] t-muted block mb-1.5 shrink-0">اینباندهای مجاز برای این اسکواد:</label>
+            <div id="panelIntSquadInboundsList" dir="ltr" class="grid grid-cols-2 gap-1.5 overflow-y-auto custom-scroll flex-1 py-0.5 pr-1 text-xs"></div>
+          </div>
+          <button type="submit" class="w-full btn btn-primary text-xs py-2.5 rounded-xl font-bold shrink-0">ذخیره اسکواد داخلی</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL: Panel API Token Creator -->
+    <div id="panelTokenCreateModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4 hidden">
+      <div class="modal-card border border-card-border rounded-3xl p-5 w-full max-w-[380px] space-y-3 shadow-2xl relative">
+        <div class="flex justify-between items-center border-b border-card-border pb-2.5">
+          <h4 class="text-xs font-bold t-main">ساخت توکن API جدید</h4>
+          <button type="button" data-act="panelCtrl.closeTokenModal" class="modal-close-btn" aria-label="بستن"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        </div>
+        <form data-submit="panelCtrl.createToken" class="space-y-2.5 text-xs">
+          <div>
+            <label for="panelTokenName" class="text-[11px] t-muted block mb-1">نام توکن:</label>
+            <input type="text" id="panelTokenName" dir="ltr" placeholder="remnabot-automation" class="input-base h-9 px-3 rounded-xl text-xs w-full text-left" required />
+          </div>
+          <div id="panelTokenSecretResultBox" class="hidden card-inset p-2.5 rounded-xl border border-emerald-500/40 space-y-1.5">
+            <span class="text-[11px] font-bold t-success block">توکن ساخته شد (هم‌اکنون کپی کنید):</span>
+            <div class="flex items-center gap-1.5">
+              <code id="panelTokenSecretOutput" class="flex-1 text-[10.5px] font-sans font-en break-all t-main" dir="ltr"></code>
+              <button type="button" data-act="copyToClipboard" data-args="[&quot;$text:panelTokenSecretOutput&quot;, &quot;توکن کپی شد&quot;]" class="btn btn-secondary px-2 py-1 text-[10px] rounded-lg">کپی</button>
+            </div>
+          </div>
+          <button type="submit" class="w-full btn btn-primary text-xs py-2.5 rounded-xl font-bold">ایجاد توکن</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL: Squad Users Assign / Remove (Internal + External) -->
+    <div id="panelExtSquadUsersModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4 hidden">
+      <div class="modal-card border border-card-border rounded-3xl p-5 w-full max-w-[440px] h-[88vh] max-h-[720px] flex flex-col space-y-3 shadow-2xl relative overflow-hidden">
+        <div class="flex justify-between items-center border-b border-card-border pb-2.5 shrink-0">
+          <h4 id="panelExtSquadTitle" class="text-xs font-bold t-main truncate">مدیریت اعضای اسکواد</h4>
+          <button type="button" data-act="panelCtrl.closeExtSquadUsersModal" class="modal-close-btn" aria-label="بستن"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        </div>
+        <input type="hidden" id="panelExtSquadUuid" value="" />
+        <div class="space-y-2.5 text-xs flex flex-col flex-1 min-h-0 overflow-hidden">
+          <div class="grid grid-cols-3 gap-2 shrink-0">
+            <div class="col-span-2 admin-search-box h-9 px-2.5">
+              <input type="text" id="panelSquadUserSearchInput" data-input="panelCtrl.searchSquadUsers" placeholder="جستجوی نام کاربری، نام یا آیدی..." class="bg-transparent text-[11px] t-main outline-none flex-1 min-w-0" />
+            </div>
+            <select id="panelSquadPlanFilterSelect" data-change="panelCtrl.searchSquadUsers" class="input-base h-9 px-2 rounded-xl text-[11px] font-sans w-full">
+              <option value="">همه تعرفه‌های ربات</option>
+            </select>
+          </div>
+          <div class="flex items-center justify-between text-[10.5px] t-muted px-0.5 shrink-0">
+            <span>انتخاب از کاربران پنل:</span>
+            <span id="panelSquadSelectedCount" class="badge badge-info text-[10px] font-sans" dir="rtl"><span class="num-bidi font-bold">0</span> <span>انتخاب</span></span>
+          </div>
+          <div id="panelSquadUserPickerList" class="flex-1 min-h-[240px] overflow-y-auto custom-scroll scroll-right space-y-1.5 pr-0.5"></div>
+          <details class="card-inset rounded-xl p-2 border border-card-border shrink-0">
+            <summary class="flex items-center justify-between gap-2 text-[10.5px] t-muted cursor-pointer select-none list-none">
+              <span>افزودن / حذف دستی با UUID یا ID</span>
+              <span class="badge-optional">اختیاری</span>
+            </summary>
+            <textarea id="panelExtSquadUserUuids" rows="3" dir="ltr" placeholder="uuid-1, uuid-2" class="textarea-base text-[11px] font-sans font-en rounded-xl w-full text-left mt-2"></textarea>
+          </details>
+          <div class="grid grid-cols-2 gap-2 pt-1 shrink-0">
+            <button type="button" data-act="panelCtrl.submitExtSquadUsers" data-arg="add" class="btn btn-primary text-xs py-2 rounded-xl font-bold">افزودن به اسکواد</button>
+            <button type="button" data-act="panelCtrl.submitExtSquadUsers" data-arg="remove" class="btn btn-secondary text-xs py-2 rounded-xl font-bold t-danger border-rose-500/35">حذف از اسکواد</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: Create New Remnawave Node + Keygen & Docker Compose -->
+    <div id="nodeCreateModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4 hidden">
+      <div class="modal-card border border-card-border rounded-3xl p-5 w-full max-w-[440px] max-h-[90vh] flex flex-col space-y-3 shadow-2xl relative overflow-hidden">
+        <div class="flex justify-between items-center border-b border-card-border pb-2.5 shrink-0">
+          <h4 class="text-xs font-bold t-main">افزودن سرور جدید در پنل Remnawave</h4>
+          <button type="button" data-act="adminActions.closeNodeCreateModal" class="modal-close-btn" aria-label="بستن"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        </div>
+        <div class="space-y-2.5 text-xs overflow-y-auto custom-scroll scroll-right pr-0.5 flex-1">
+          <div class="grid grid-cols-3 gap-2">
+            <div class="col-span-2 min-w-0">
+              <label for="panelCreateNodeName" class="text-[11px] t-muted block mb-1">نام سرور:</label>
+              <input type="text" id="panelCreateNodeName" placeholder="DE-Hetzner-01" class="input-base h-9 px-3 rounded-xl text-xs font-sans font-semibold w-full" />
+            </div>
+            <div class="min-w-0">
+              <label class="text-[11px] t-muted block mb-1">کشور:</label>
+              <input type="hidden" id="panelCreateNodeCountry" value="" />
+              <button type="button" id="panelCreateNodeCountryBtn" data-act="adminActions.openNodeCountryModal" data-arg="create" class="input-base h-9 px-2.5 rounded-xl text-xs font-sans w-full flex items-center justify-between gap-1 hover:border-cyan-500/50 transition">
+                <span id="panelCreateNodeCountryDisplay" class="t-main font-semibold truncate flex items-center gap-1.5">انتخاب...</span>
+                <svg class="w-3.5 h-3.5 t-muted shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div class="min-w-0">
+              <label for="panelCreateNodePort" class="text-[11px] t-muted block mb-1">پورت نود:</label>
+              <input type="number" id="panelCreateNodePort" min="1" max="65535" dir="ltr" value="2222" class="input-base h-9 px-2.5 rounded-xl text-xs font-sans num-bidi w-full text-left" />
+            </div>
+            <div class="col-span-2 min-w-0">
+              <label for="panelCreateNodeAddress" class="text-[11px] t-muted block mb-1">آدرس IP / دامنه:</label>
+              <input type="text" id="panelCreateNodeAddress" dir="ltr" placeholder="1.2.3.4" class="input-base h-9 px-3 rounded-xl text-xs font-sans num-bidi w-full text-left" />
+            </div>
+          </div>
+          <div>
+            <label for="panelCreateNodeProfileSelect" class="text-[11px] t-muted block mb-1">پروفایل کانفیگ Xray:</label>
+            <select id="panelCreateNodeProfileSelect" data-change="adminActions.onNodeCreateProfileChange" class="input-base h-9 px-3 rounded-xl text-xs font-sans w-full">
+              <option value="">انتخاب پروفایل...</option>
+            </select>
+            <div id="panelCreateNodeInboundsWrap" class="hidden grid grid-cols-2 gap-1.5 pt-2" dir="ltr"></div>
+          </div>
+          <div class="card-inset rounded-2xl p-3 border border-card-border space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold t-main">کلید Node و فایل داکر (Docker)</span>
+              <button type="button" id="nodeCreateKeygenBtn" data-act="adminActions.fetchNewNodeKeygen" class="btn btn-secondary px-2.5 py-1 text-[10.5px] rounded-xl font-bold shrink-0">دریافت کلید</button>
+            </div>
+            <input type="hidden" id="panelCreateNodeKeygenOut" value="" />
+            <div id="panelCreateNodeKeygenWrap" class="hidden flex items-center justify-between gap-2 card px-2.5 py-2 rounded-xl border border-card-border">
+              <span class="text-[11px] font-bold t-success">✓ کلید Node آماده کپی است</span>
+              <button type="button" data-act="adminActions.copyNodeKeygen" class="btn btn-secondary w-7 h-7 p-0 rounded-xl flex items-center justify-center shrink-0" title="کپی کلید Node" aria-label="کپی کلید Node">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+              </button>
+            </div>
+            <div id="panelCreateNodeComposeWrap" class="hidden space-y-1.5 pt-1 border-t border-card-border">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10.5px] font-bold t-success" id="panelCreateNodeComposeTitle">فایل آماده docker-compose.yml:</span>
+                <button type="button" id="copyNodeComposeBtn" data-act="adminActions.copyNodeDockerCompose" class="btn btn-secondary w-7 h-7 p-0 rounded-xl flex items-center justify-center shrink-0" title="کپی Docker Compose" aria-label="کپی Docker Compose">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                </button>
+              </div>
+              <pre id="panelCreateNodeComposeOut" dir="ltr" class="text-[10px] font-sans font-en card p-2.5 rounded-xl border border-card-border overflow-x-auto t-main leading-relaxed text-left"></pre>
+            </div>
+          </div>
+          <div class="pt-0.5 space-y-2">
+            <button type="button" id="nodeCreateSubmitBtn" data-act="adminActions.submitCreatePanelNode" class="w-full btn btn-primary text-xs py-2.5 rounded-xl font-bold">ایجاد سرور در پنل</button>
+            <button type="button" id="nodeCreateDoneBtn" data-act="adminActions.closeNodeCreateModal" class="hidden w-full btn btn-secondary text-xs py-2.5 rounded-xl font-bold">تکمیل و بستن</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: Country Picker for Panel Nodes (Create / Edit) -->
+    <div id="nodeCountryPickerModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-[60] flex items-center justify-center p-4 hidden">
+      <div class="modal-card border border-card-border rounded-3xl p-5 w-full max-w-[380px] h-[75vh] max-h-[560px] flex flex-col space-y-3 shadow-2xl relative overflow-hidden">
+        <div class="flex justify-between items-center border-b border-card-border pb-2.5 shrink-0">
+          <h4 class="text-xs font-bold t-main">انتخاب کشور سرور</h4>
+          <button type="button" data-act="adminActions.closeNodeCountryModal" class="modal-close-btn" aria-label="بستن"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        </div>
+        <div id="nodeCountryPickerList" class="flex-1 overflow-y-auto custom-scroll scroll-right space-y-1.5 pr-0.5"></div>
+      </div>
+    </div>
+
+    <!-- MODAL: Config Profile Create / Edit -->
+    <div id="panelConfigProfileEditorModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4 hidden">
+      <div class="modal-card border border-card-border rounded-3xl p-5 w-full max-w-[460px] h-[88vh] max-h-[740px] flex flex-col space-y-3 shadow-2xl relative overflow-hidden">
+        <div class="flex justify-between items-center border-b border-card-border pb-2.5 shrink-0">
+          <h4 id="panelConfigProfileModalTitle" class="text-xs font-bold t-main">ساخت پروفایل کانفیگ Xray</h4>
+          <button type="button" data-act="panelCtrl.closeConfigProfileModal" class="modal-close-btn" aria-label="بستن"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        </div>
+        <input type="hidden" id="panelConfigProfileUuid" value="" />
+        <div class="space-y-2.5 text-xs flex flex-col flex-1 min-h-0 overflow-hidden">
+          <div class="shrink-0">
+            <label for="panelConfigProfileName" class="text-[11px] t-muted block mb-1">نام پروفایل:</label>
+            <input type="text" id="panelConfigProfileName" dir="ltr" placeholder="Reality-Profile" class="input-base h-9 px-3 rounded-xl text-xs font-sans w-full text-left" />
+          </div>
+          <div class="flex flex-col flex-1 min-h-0">
+            <label for="panelConfigProfileJson" class="text-[11px] t-muted block mb-1 shrink-0">پیکربندی Xray JSON:</label>
+            <textarea id="panelConfigProfileJson" rows="16" dir="ltr" placeholder="{ &quot;inbounds&quot;: [], &quot;outbounds&quot;: [] }" class="textarea-base text-[11px] font-sans font-en rounded-xl w-full text-left flex-1 min-h-[320px] custom-scroll scroll-right"></textarea>
+          </div>
+          <button type="button" data-act="panelCtrl.saveConfigProfile" class="w-full btn btn-primary text-xs py-2.5 rounded-xl font-bold shrink-0">ذخیره پروفایل</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: External Squad Create / Edit -->
+    <div id="panelExtSquadEditorModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4 hidden">
+      <div class="modal-card border border-card-border rounded-3xl p-5 w-full max-w-[390px] space-y-3 shadow-2xl relative">
+        <div class="flex justify-between items-center border-b border-card-border pb-2.5">
+          <h4 id="panelExtSquadEditTitle" class="text-xs font-bold t-main">ساخت اسکواد خارجی جدید</h4>
+          <button type="button" data-act="panelCtrl.closeExtSquadModal" class="modal-close-btn" aria-label="بستن"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        </div>
+        <input type="hidden" id="panelExtSquadEditUuid" value="" />
+        <div class="space-y-2.5 text-xs">
+          <div>
+            <label for="panelExtSquadEditName" class="text-[11px] t-muted block mb-1">نام اسکواد خارجی:</label>
+            <input type="text" id="panelExtSquadEditName" placeholder="VIP External Squad" class="input-base h-9 px-3 rounded-xl text-xs font-sans w-full" />
+          </div>
+          <div>
+            <label for="panelExtSquadHeadersJson" class="text-[11px] t-muted block mb-1">هدرهای سفارشی پاسخ (JSON اختیاری):</label>
+            <textarea id="panelExtSquadHeadersJson" rows="4" dir="ltr" placeholder="{}" class="textarea-base text-[11px] font-sans font-en rounded-xl w-full text-left"></textarea>
+          </div>
+          <button type="button" data-act="panelCtrl.saveExtSquad" class="w-full btn btn-primary text-xs py-2.5 rounded-xl font-bold">ذخیره اسکواد</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: Quick Host / Node Port & Ping Diagnostic -->
+    <div id="quickDiagnosticModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4 hidden">
+      <div class="modal-card border border-card-border rounded-3xl p-5 w-full max-w-[400px] max-h-[85vh] flex flex-col space-y-3 shadow-2xl relative">
+        <div class="flex justify-between items-center border-b border-card-border pb-2.5 shrink-0">
+          <h4 class="text-xs font-bold t-main truncate">تست سریع پورت و پینگ (Check-Host)</h4>
+          <button type="button" data-act="closeQuickDiagnosticModal" class="modal-close-btn" aria-label="بستن"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        </div>
+        <div class="flex items-center justify-between gap-2 text-[11px] shrink-0">
+          <span id="quickDiagnosticTarget" class="t-main font-sans font-bold truncate" dir="ltr">—</span>
+          <span id="quickDiagnosticBadge" class="badge badge-info shrink-0">در حال بررسی...</span>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" id="quickDiagModePing" data-act="setQuickDiagnosticMode" data-arg="ping" class="flex-1 py-1.5 px-2 rounded-xl text-[11px] font-bold transition bg-cyan-600 text-white shadow">پینگ (ICMP)</button>
+          <button type="button" id="quickDiagModeTcp" data-act="setQuickDiagnosticMode" data-arg="tcp" class="flex-1 py-1.5 px-2 rounded-xl text-[11px] font-medium transition card-inset border border-card-border t-muted hover:t-main">تست پورت TCP</button>
+          <input type="number" id="quickDiagPortInput" min="1" max="65535" dir="ltr" value="443" data-change="setQuickDiagnosticMode" data-arg="tcp" class="quick-diag-port-inp input-base input-compact h-8 rounded-xl text-[11px] font-sans num-bidi text-center shrink-0 hidden" title="پورت TCP" />
+        </div>
+        <div id="quickDiagnosticList" class="space-y-1.5 overflow-y-auto custom-scroll scroll-right flex-1 pr-0.5"></div>
+      </div>
+    </div>
+
+    <!-- MODAL: Reusable Confirmation Dialog (Panel & Node Actions) -->
+    <div id="panelActionConfirmModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4 hidden">
+      <div class="modal-card border border-card-border rounded-3xl p-5 w-full max-w-[350px] space-y-3.5 shadow-2xl relative">
+        <div class="flex justify-between items-center border-b border-card-border pb-2.5">
+          <h4 id="panelConfirmModalTitle" class="text-xs font-bold t-main">تأیید عملیات</h4>
+          <button type="button" data-act="panelCtrl.closeConfirmModal" class="modal-close-btn" aria-label="بستن"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        </div>
+        <p id="panelConfirmModalMsg" class="text-xs t-muted leading-relaxed"></p>
+        <button type="button" id="panelConfirmExecuteBtn" data-act="panelCtrl.executeConfirmAction" class="w-full btn btn-primary text-xs py-2.5 rounded-xl font-bold">تأیید و اجرا</button>
+      </div>
+    </div>
+
+    <!-- MODAL: Check-Host Test Type Picker -->
+    <div id="checkHostTypeModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-3 sm:p-4 hidden">
+      <div class="modal-card border border-[var(--card-border)] rounded-3xl p-4 sm:p-5 w-full max-w-[360px] max-h-[85vh] flex flex-col space-y-3 shadow-2xl relative">
+        <div class="flex justify-between items-center border-b border-[var(--card-border)] pb-2.5 shrink-0">
+          <div class="flex items-center gap-2">
+            <img src="/static/img/icons/antenna.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+            <h4 class="text-xs font-bold t-main">انتخاب نوع تست شبکه</h4>
+          </div>
+          <button type="button" data-act="closeCheckHostTypeModal" class="modal-close-btn" aria-label="بستن"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        </div>
+        <div class="space-y-2 flex-1 overflow-y-auto custom-scroll text-xs px-1 py-1">
+          <div role="button" tabindex="0" data-act="selectCheckHostType" data-args="[&quot;ping&quot;, &quot;پینگ (Ping)&quot;, &quot;&quot;]" class="card-inset p-3 rounded-2xl border border-[var(--card-border)] hover:border-blue-500 flex items-center justify-between cursor-pointer transition active:scale-95 group">
+            <div class="flex items-center gap-2.5">
+              <img src="/static/img/icons/antenna.svg?v=fl2" class="ui-icon-img w-6 h-6 shrink-0" width="24" height="24" alt="" />
+              <div>
+                <b class="t-main block text-xs">پینگ (Ping)</b>
+                <span class="text-[11px] t-muted block mt-0.5">بررسی تاخیر و پکت‌لاست از نقاط مختلف</span>
+              </div>
+            </div>
+            <span class="w-5 h-5 rounded-full bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 opacity-0 group-hover:opacity-100 flex items-center justify-center shrink-0 shadow-sm transition"><img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-3 h-3" width="12" height="12" alt="" /></span>
+          </div>
+
+          <div role="button" tabindex="0" data-act="selectCheckHostType" data-args="[&quot;tcp&quot;, &quot;پورت TCP&quot;, &quot;&quot;]" class="card-inset p-3 rounded-2xl border border-[var(--card-border)] hover:border-blue-500 flex items-center justify-between cursor-pointer transition active:scale-95 group">
+            <div class="flex items-center gap-2.5">
+              <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-6 h-6 shrink-0" width="24" height="24" alt="" />
+              <div>
+                <b class="t-main block text-xs">پورت TCP</b>
+                <span class="text-[11px] t-muted block mt-0.5">سنجش باز بودن پورت و اتصال TCP</span>
+              </div>
+            </div>
+            <span class="w-5 h-5 rounded-full bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 opacity-0 group-hover:opacity-100 flex items-center justify-center shrink-0 shadow-sm transition"><img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-3 h-3" width="12" height="12" alt="" /></span>
+          </div>
+
+          <div role="button" tabindex="0" data-act="selectCheckHostType" data-args="[&quot;http&quot;, &quot;درخواست HTTP&quot;, &quot;&quot;]" class="card-inset p-3 rounded-2xl border border-[var(--card-border)] hover:border-blue-500 flex items-center justify-between cursor-pointer transition active:scale-95 group">
+            <div class="flex items-center gap-2.5">
+              <img src="/static/img/icons/globe.svg?v=fl2" class="ui-icon-img w-6 h-6 shrink-0" width="24" height="24" alt="" />
+              <div>
+                <b class="t-main block text-xs">درخواست HTTP</b>
+                <span class="text-[11px] t-muted block mt-0.5">تست پاسخ وب‌سرور، کد وضعیت و زمان پاسخ</span>
+              </div>
+            </div>
+            <span class="w-5 h-5 rounded-full bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 opacity-0 group-hover:opacity-100 flex items-center justify-center shrink-0 shadow-sm transition"><img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-3 h-3" width="12" height="12" alt="" /></span>
+          </div>
+
+          <div role="button" tabindex="0" data-act="selectCheckHostType" data-args="[&quot;dns&quot;, &quot;استعلام DNS&quot;, &quot;&quot;]" class="card-inset p-3 rounded-2xl border border-[var(--card-border)] hover:border-blue-500 flex items-center justify-between cursor-pointer transition active:scale-95 group">
+            <div class="flex items-center gap-2.5">
+              <img src="/static/img/icons/search.svg?v=fl2" class="ui-icon-img w-6 h-6 shrink-0" width="24" height="24" alt="" />
+              <div>
+                <b class="t-main block text-xs">استعلام DNS</b>
+                <span class="text-[11px] t-muted block mt-0.5">تفکیک نام دامنه و IPهای دریافتی جهانی</span>
+              </div>
+            </div>
+            <span class="w-5 h-5 rounded-full bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 opacity-0 group-hover:opacity-100 flex items-center justify-center shrink-0 shadow-sm transition"><img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-3 h-3" width="12" height="12" alt="" /></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: Check-Host Max Nodes Picker -->
+    <div id="checkHostNodesModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-3 sm:p-4 hidden">
+      <div class="modal-card border border-[var(--card-border)] rounded-3xl p-4 sm:p-5 w-full max-w-[420px] max-h-[85vh] flex flex-col space-y-3 shadow-2xl relative">
+        <div class="flex justify-between items-center border-b border-[var(--card-border)] pb-2.5 shrink-0">
+          <div class="flex items-center gap-2">
+            <img src="/static/img/icons/globe.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+            <h4 class="text-xs font-bold t-main">تعداد نودهای جهانی</h4>
+          </div>
+          <button type="button" data-act="closeCheckHostNodesModal" class="modal-close-btn" aria-label="بستن"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        </div>
+        <div class="space-y-2 flex-1 overflow-y-auto custom-scroll text-xs px-1 py-1">
+          <div role="button" tabindex="0" data-act="selectCheckHostNodes" data-args="[6, &quot;6 نود&quot;, &quot;&quot;]" class="card-inset p-3 rounded-2xl border border-[var(--card-border)] hover:border-blue-500 flex items-center justify-between cursor-pointer transition active:scale-95 group">
+            <div class="flex items-center gap-2.5">
+              <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-6 h-6 shrink-0" width="24" height="24" alt="" />
+              <div>
+                <b class="t-main block text-xs">6 نود</b>
+                <span class="text-[11px] t-muted block mt-0.5">سریع‌ترین بررسی (تست فوق‌العاده سریع)</span>
+              </div>
+            </div>
+            <span class="w-5 h-5 rounded-full bg-blue-500/20 text-blue-400 border border-blue-500/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center shrink-0"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+          </div>
+
+          <div role="button" tabindex="0" data-act="selectCheckHostNodes" data-args="[10, &quot;10 نود (پیش‌فرض)&quot;, &quot;&quot;]" class="card-inset p-3 rounded-2xl border border-[var(--card-border)] hover:border-blue-500 flex items-center justify-between cursor-pointer transition active:scale-95 group">
+            <div class="flex items-center gap-2.5">
+              <img src="/static/img/icons/globe.svg?v=fl2" class="ui-icon-img w-6 h-6 shrink-0" width="24" height="24" alt="" />
+              <div>
+                <b class="t-main block text-xs">10 نود (پیش‌فرض)</b>
+                <span class="text-[11px] t-muted block mt-0.5">پوشش متوازن اروپا، آسیا و آمریکا</span>
+              </div>
+            </div>
+            <span class="w-5 h-5 rounded-full bg-blue-500/20 text-blue-400 border border-blue-500/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center shrink-0"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+          </div>
+
+          <div role="button" tabindex="0" data-act="selectCheckHostNodes" data-args="[15, &quot;15 نود&quot;, &quot;&quot;]" class="card-inset p-3 rounded-2xl border border-[var(--card-border)] hover:border-blue-500 flex items-center justify-between cursor-pointer transition active:scale-95 group">
+            <div class="flex items-center gap-2.5">
+              <img src="/static/img/icons/reports.svg?v=fl2" class="ui-icon-img w-6 h-6 shrink-0" width="24" height="24" alt="" />
+              <div>
+                <b class="t-main block text-xs">15 نود</b>
+                <span class="text-[11px] t-muted block mt-0.5">پوشش کامل‌تر قاره‌ای و منطقه‌ای</span>
+              </div>
+            </div>
+            <span class="w-5 h-5 rounded-full bg-blue-500/20 text-blue-400 border border-blue-500/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center shrink-0"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+          </div>
+
+          <div role="button" tabindex="0" data-act="selectCheckHostNodes" data-args="[20, &quot;20 نود&quot;, &quot;&quot;]" class="card-inset p-3 rounded-2xl border border-[var(--card-border)] hover:border-blue-500 flex items-center justify-between cursor-pointer transition active:scale-95 group">
+            <div class="flex items-center gap-2.5">
+              <img src="/static/img/icons/globe.svg?v=fl2" class="ui-icon-img w-6 h-6 shrink-0" width="24" height="24" alt="" />
+              <div>
+                <b class="t-main block text-xs">20 نود</b>
+                <span class="text-[11px] t-muted block mt-0.5">تست جامع سراسری بین‌المللی</span>
+              </div>
+            </div>
+            <span class="w-5 h-5 rounded-full bg-blue-500/20 text-blue-400 border border-blue-500/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center shrink-0"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>
+          </div>
+        </div>
+      </div>
+    </div>

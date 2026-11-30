@@ -211,11 +211,14 @@
 
       // Lazy load tab modules & data on demand
       if (targetId === 'tab-admin-nodes') {
+        if (typeof window.ensureHtmlPartial === 'function') {
+          await window.ensureHtmlPartial('admin', 'tab_nodes', 'tab-admin-nodes');
+        }
         loadMod('admin_panel').then(() => {
           window.panelCtrl?.fetchOverview?.(false);
         }).catch(() => {});
-        const nodesListEl = $('adminOverviewNodesList') || $('adminNodesFullList');
-        if (nodesListEl?.children.length <= 1) {
+        const nodesListEl = $('adminNodesFullList') || $('adminOverviewNodesList');
+        if (!nodesListEl || nodesListEl.children.length <= 1) {
           if (window.syncAdminOverview) window.syncAdminOverview(false);
         }
         if ($('adminSslHealthList')?.children.length <= 1) {
@@ -243,7 +246,10 @@
   });
 
   // --- Confirmation & Report Modals ---
-  function showConfirmModal({ title = 'تایید عملیات', message = 'آیا از انجام این عملیات اطمینان دارید؟', confirmText = 'تایید و اجرا', isDanger = true }) {
+  async function showConfirmModal({ title = 'تایید عملیات', message = 'آیا از انجام این عملیات اطمینان دارید؟', confirmText = 'تایید و اجرا', isDanger = true }) {
+    if (typeof window.ensureHtmlPartial === 'function') {
+      await window.ensureHtmlPartial('admin', 'settings_ops_modals');
+    }
     return new Promise((resolve) => {
       const modal = $('confirmActionModal');
       const titleEl = $('confirmModalTitle');
@@ -298,7 +304,10 @@
     });
   }
 
-  function showOperationReportModal({ title, subtitle, iconType = 'success', items = [] }) {
+  async function showOperationReportModal({ title, subtitle, iconType = 'success', items = [] }) {
+    if (typeof window.ensureHtmlPartial === 'function') {
+      await window.ensureHtmlPartial('admin', 'settings_ops_modals');
+    }
     const modal = $('operationReportModal');
     const titleEl = $('opReportTitle');
     const subEl = $('opReportSubtitle');
@@ -419,49 +428,148 @@
   });
 
 
-  const _lazyAdm = (mod, method) => async (...args) => {
+  if (typeof window.registerModalPartials === 'function') {
+    window.registerModalPartials(
+      'admin',
+      {
+        users_modals: [
+          'userProfileModal', 'modifyUserModal', 'walletModal', 'hwidModal',
+          'bulkUsersModal', 'bulkStatusPickerModal', 'subModal', 'trialModal',
+          'createUserModal', 'planPickerModal', 'squadPickerModal', 'highRiskUsersModal',
+        ],
+        plans_finance_modals: [
+          'planModal', 'couponModal', 'deletePlanModal', 'deleteCouponModal',
+          'batchVoucherModal', 'couponUsagesModal', 'cryptoRatesModal', 'receiptPhotoModal',
+          'campaignDetailModal', 'createCampaignModal', 'deleteCampaignModal',
+          'planBadgePickerModal', 'planSquadPickerModal',
+        ],
+        nodes_infra_modals: [
+          'editSslDomainModal', 'deleteSslDomainModal', 'nodeBillingModal',
+          'nodeProviderPickerModal', 'nodeConfigProfilePickerModal', 'restartNodeConfirmModal',
+          'panelHostEditorModal', 'panelHostInboundPickerModal', 'panelHostSquadsModal',
+          'panelSnippetEditorModal', 'panelProviderEditorModal', 'panelBillCreateModal',
+          'panelBillProviderPickerModal', 'panelIntSquadEditorModal', 'panelTokenCreateModal',
+          'panelExtSquadUsersModal', 'nodeCreateModal', 'nodeCountryPickerModal',
+          'panelConfigProfileEditorModal', 'panelExtSquadEditorModal', 'quickDiagnosticModal',
+          'panelActionConfirmModal', 'checkHostTypeModal', 'checkHostNodesModal',
+        ],
+        settings_ops_modals: [
+          'broadcastModal', 'broadcastReportModal', 'confirmActionModal',
+          'operationReportModal', 'accessModeModal', 'recommendedAppPickerModal',
+          'defaultSquadPickerModal', 'cardTemplateModal', 'cardColorModal',
+          'timezoneModal', 'githubAppSyncModal',
+        ],
+      },
+      {
+        'adminActions.openUserProfileModal': 'users_modals',
+        'adminActions.openModifyUser': 'users_modals',
+        'adminActions.openWalletModal': 'users_modals',
+        'adminActions.openHwidModal': 'users_modals',
+        'adminActions.openUserSessionsModal': 'users_modals',
+        'adminActions.openBulkUsersModal': 'users_modals',
+        'adminActions.openBulkStatusPickerModal': 'users_modals',
+        'adminActions.openSubModal': 'users_modals',
+        'adminActions.openTrialModal': 'users_modals',
+        'adminActions.openCreateUserModal': 'users_modals',
+        'adminActions.openPlanPickerModal': 'users_modals',
+        'adminActions.openSquadPickerModal': 'users_modals',
+        'adminActions.openHighRiskUsersModal': 'users_modals',
+        'adminActions.openPlanModal': 'plans_finance_modals',
+        'adminActions.openCouponModal': 'plans_finance_modals',
+        'adminActions.openBatchVoucherModal': 'plans_finance_modals',
+        'adminActions.openPlanBadgePickerModal': 'plans_finance_modals',
+        'adminActions.openPlanSquadPickerModal': 'plans_finance_modals',
+        'adminActions.openCryptoRatesModal': 'plans_finance_modals',
+        'adminActions.openReceiptImageModal': 'plans_finance_modals',
+        'adminActions.showReceiptInfoModal': 'plans_finance_modals',
+        'adminActions.openCampaignDetailModal': 'plans_finance_modals',
+        'adminActions.openCreateCampaignModal': 'plans_finance_modals',
+        'adminActions.openDeleteCampaignModal': 'plans_finance_modals',
+        'adminActions.openEditSslDomainModal': 'nodes_infra_modals',
+        'adminActions.openDeleteSslDomainModal': 'nodes_infra_modals',
+        'adminActions.openNodeBillingModal': 'nodes_infra_modals',
+        'adminActions.openNodeProviderModal': 'nodes_infra_modals',
+        'adminActions.openNodeConfigProfileModal': 'nodes_infra_modals',
+        'adminActions.openNodeCountryModal': 'nodes_infra_modals',
+        'adminActions.openNodeCreateModal': 'nodes_infra_modals',
+        'adminActions.openRestartNodeModal': 'nodes_infra_modals',
+        'adminActions.openRestartNodeFromModal': 'nodes_infra_modals',
+        'adminActions.openBillFromNodeModal': 'nodes_infra_modals',
+        'panelCtrl.openHostModal': 'nodes_infra_modals',
+        'panelCtrl.openHostInboundModal': 'nodes_infra_modals',
+        'panelCtrl.openHostSquadsModal': 'nodes_infra_modals',
+        'panelCtrl.openSnippetModal': 'nodes_infra_modals',
+        'panelCtrl.openProviderModal': 'nodes_infra_modals',
+        'panelCtrl.openBillModal': 'nodes_infra_modals',
+        'panelCtrl.openBillProviderModal': 'nodes_infra_modals',
+        'panelCtrl.openIntSquadModal': 'nodes_infra_modals',
+        'panelCtrl.openExtSquadModal': 'nodes_infra_modals',
+        'panelCtrl.openExtSquadUsersModal': 'nodes_infra_modals',
+        'panelCtrl.openTokenModal': 'nodes_infra_modals',
+        'panelCtrl.openConfigProfileModal': 'nodes_infra_modals',
+        openQuickDiagnosticModal: 'nodes_infra_modals',
+        openCheckHostTypeModal: 'nodes_infra_modals',
+        openCheckHostNodesModal: 'nodes_infra_modals',
+        'adminActions.openAccessModeModal': 'settings_ops_modals',
+        'adminActions.openRecommendedAppModal': 'settings_ops_modals',
+        'adminActions.openDefaultSquadPickerModal': 'settings_ops_modals',
+        'adminActions.openCustomPlanSquadsPickerModal': 'settings_ops_modals',
+        'adminActions.openCardTemplateModal': 'settings_ops_modals',
+        'adminActions.openCardColorModal': 'settings_ops_modals',
+        'adminActions.openTimezoneModal': 'settings_ops_modals',
+        openGithubAppSyncModal: 'settings_ops_modals',
+      }
+    );
+  }
+
+  const _lazyAdm = (mod, method, partialName = null) => async (...args) => {
+    const waiters = [];
     if (typeof window.adminActions?.[method] !== 'function' && mod && typeof window.ensureFeatureScript === 'function') {
-      await window.ensureFeatureScript(mod);
+      waiters.push(window.ensureFeatureScript(mod));
     }
+    if (partialName && typeof window.ensureHtmlPartial === 'function') {
+      waiters.push(window.ensureHtmlPartial('admin', partialName));
+    }
+    if (waiters.length) await Promise.all(waiters);
     return window.adminActions?.[method]?.(...args);
   };
 
   window.closeModifyModal = _lazyAdm('admin_users', 'closeModifyModal');
   window.applyUserModification = _lazyAdm('admin_users', 'applyUserModification');
-  window.openModifyUserModal = _lazyAdm('admin_users', 'openModifyUser');
+  window.openModifyUserModal = _lazyAdm('admin_users', 'openModifyUser', 'users_modals');
   window.killUserSessions = _lazyAdm('admin_users', 'killSessions');
   window.toggleUserBan = _lazyAdm('admin_users', 'toggleBan');
   window.handleTopupAction = _lazyAdm('admin_finance', 'handleTopup');
-  window.openSubModal = _lazyAdm('admin_users', 'openSubModal');
+  window.openSubModal = _lazyAdm('admin_users', 'openSubModal', 'users_modals');
   window.closeSubModal = _lazyAdm('admin_users', 'closeSubModal');
   window.copySubLink = _lazyAdm('admin_users', 'copySubLink');
   window.confirmRegenerateSub = _lazyAdm('admin_users', 'confirmRegenerateSub');
   window.killSessionsFromModal = _lazyAdm('admin_users', 'killSessionsFromModal');
   window.quickCopy = (text, label) => window.adminActions.quickCopy(text, label);
-  window.openCreateUserModal = _lazyAdm('admin_users', 'openCreateUserModal');
+  window.openCreateUserModal = _lazyAdm('admin_users', 'openCreateUserModal', 'users_modals');
   window.closeCreateUserModal = _lazyAdm('admin_users', 'closeCreateUserModal');
-  window.openPlanPickerModal = _lazyAdm('admin_users', 'openPlanPickerModal');
+  window.openPlanPickerModal = _lazyAdm('admin_users', 'openPlanPickerModal', 'users_modals');
   window.closePlanPickerModal = _lazyAdm('admin_users', 'closePlanPickerModal');
   window.selectCreateUserPlan = _lazyAdm('admin_users', 'selectCreateUserPlan');
   window.onUsernameInput = _lazyAdm('admin_users', 'onUsernameInput');
   window.submitCreateUser = _lazyAdm('admin_users', 'submitCreateUser');
   window.onPlanSelectChange = _lazyAdm('admin_users', 'onPlanSelectChange');
-  window.openBulkUsersModal = _lazyAdm('admin_users', 'openBulkUsersModal');
+  window.openBulkUsersModal = _lazyAdm('admin_users', 'openBulkUsersModal', 'users_modals');
   window.onBulkTargetChange = _lazyAdm('admin_users', 'onBulkTargetChange');
   window.closeBulkUsersModal = _lazyAdm('admin_users', 'closeBulkUsersModal');
-  window.openNodeBillingModal = (...args) => window.adminActions.openNodeBillingModal(...args);
+  window.openNodeBillingModal = _lazyAdm('', 'openNodeBillingModal', 'nodes_infra_modals');
   window.closeNodeBillingModal = () => window.adminActions.closeNodeBillingModal();
   window.saveNodeBilling = () => window.adminActions.saveNodeBilling();
   window.setNodeBillingCurrency = (curr) => window.adminActions.setNodeBillingCurrency(curr);
   window.addDaysToNodeBillingDueDate = (days) => window.adminActions.addDaysToNodeBillingDueDate(days);
   window.clearNodeBillingDueDate = () => window.adminActions.clearNodeBillingDueDate();
   window.switchAdminAppsTab = (os) => window.adminActions.switchAdminAppsTab(os);
-  window.openCreateCampaignModal = () => window.adminActions.openCreateCampaignModal();
-  window.openCampaignDetailModal = (id) => window.adminActions.openCampaignDetailModal(id);
+  window.openCreateCampaignModal = _lazyAdm('', 'openCreateCampaignModal', 'plans_finance_modals');
+  window.openCampaignDetailModal = _lazyAdm('', 'openCampaignDetailModal', 'plans_finance_modals');
   window.closeCampaignDetailModal = () => window.adminActions.closeCampaignDetailModal();
   window.closeCreateCampaignModal = () => window.adminActions.closeCreateCampaignModal();
   window.submitCreateCampaign = (e) => window.adminActions.submitCreateCampaign(e);
-  window.openDeleteCampaignModal = (id, name, code) => window.adminActions.openDeleteCampaignModal(id, name, code);
+  window.openDeleteCampaignModal = _lazyAdm('', 'openDeleteCampaignModal', 'plans_finance_modals');
   window.closeDeleteCampaignModal = () => window.adminActions.closeDeleteCampaignModal();
   window.executeDeleteCampaign = () => window.adminActions.executeDeleteCampaign();
   window.deleteCampaign = (id, name, code) => window.adminActions.deleteCampaign(id, name, code);
@@ -469,7 +577,7 @@
   window.fetchAdminCampaigns = () => window.adminActions.fetchAdminCampaigns();
   window.deleteSslDomain = (domain) => window.adminActions.deleteSslDomain(domain);
   window.editSslDomain = (domain) => window.adminActions.editSslDomain(domain);
-  window.openUserProfileModal = _lazyAdm('admin_users', 'openUserProfileModal');
+  window.openUserProfileModal = _lazyAdm('admin_users', 'openUserProfileModal', 'users_modals');
   window.closeUserProfileModal = _lazyAdm('admin_users', 'closeUserProfileModal');
 
 

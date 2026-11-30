@@ -143,8 +143,12 @@ def test_frontend_i18n_runtime_and_bundle_integration():
 
 
 def test_app_html_i18n_attributes_and_boot_locale():
-    """Every app.html data-i18n* attribute must have an I18N_EN key and boot must not auto-switch via language_code."""
-    app_html = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
+    """Every app.html and partial data-i18n* attribute must have an I18N_EN key and boot must not auto-switch via language_code."""
+    app_shell = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
+    app_html = "\n".join([
+        app_shell,
+        *(p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/app").glob("*.html"))),
+    ])
     i18n_js = Path("bot/web/static/js/i18n.js").read_text(encoding="utf-8")
 
     html_keys = set(
@@ -167,7 +171,7 @@ def test_app_html_i18n_attributes_and_boot_locale():
     assert not (sel_keys - en_keys)
 
     # Boot <head> inline script must preserve default 'fa' / explicit remna_user_lang without reading language_code
-    head_boot = app_html.split("</head>", 1)[0]
+    head_boot = app_shell.split("</head>", 1)[0]
     assert "language_code" not in head_boot
 
 
@@ -213,9 +217,18 @@ def test_backend_en_localization_helpers():
 
 def test_bilingual_ui_regression_fixes():
     """Verify EN/FA visual layout, dynamic field preservation, TON default, and modal LTR contracts."""
-    app_html = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
+    app_html = "\n".join([
+        Path("bot/web/templates/app.html").read_text(encoding="utf-8"),
+        *(p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/app").glob("*.html"))),
+    ])
     i18n_js = Path("bot/web/static/js/i18n.js").read_text(encoding="utf-8")
-    app_js = Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
+    app_core_js = Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
+    app_js = "\n".join([
+        app_core_js,
+        Path("bot/web/static/js/reports_hub.js").read_text(encoding="utf-8"),
+        Path("bot/web/static/js/gift_invoice.js").read_text(encoding="utf-8"),
+        Path("bot/web/static/js/profile_modals.js").read_text(encoding="utf-8"),
+    ])
     wallet_js = Path("bot/web/static/js/wallet.js").read_text(encoding="utf-8")
     shop_js = Path("bot/web/static/js/shop.js").read_text(encoding="utf-8")
     admin_panel_js = Path("bot/web/static/js/admin_panel.js").read_text(encoding="utf-8")
@@ -227,7 +240,7 @@ def test_bilingual_ui_regression_fixes():
         assert idx != -1
         tag = app_html[app_html.rfind("<", 0, idx):app_html.find(">", idx)]
         assert "data-i18n=" not in tag, f"Dynamic element {dyn_id} must not declare data-i18n="
-    assert app_js.find("window.applyAppLocale") < app_js.find("// --- PHASE 1:")
+    assert app_core_js.find("window.applyAppLocale") < app_core_js.find("// --- PHASE 1:")
 
     # 2. Removed Customize alerts subtitle
     assert "settings_section_sub" not in app_html

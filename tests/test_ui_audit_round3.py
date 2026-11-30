@@ -10,8 +10,14 @@ def test_invoice_service_logo_multiple_candidate_paths():
 
 def test_invoice_logo_and_icon_wiring():
     """Invoice in TMA should always display the clean default icon 🧾 and RTL left-positioned plan icon."""
-    app_html = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
-    app_js = Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
+    app_html = "\n".join(
+        [Path("bot/web/templates/app.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/app").glob("*.html"))]
+    )
+    app_js = "\n".join(
+        Path(f"bot/web/static/js/{n}.js").read_text(encoding="utf-8")
+        for n in ("app", "gift_invoice", "reports_hub", "profile_modals")
+    )
 
     # In app.html, invItemTitle is followed by invItemIcon in RTL flex row (so icon is visually on the left)
     assert '<b id="invItemTitle" class="t-main text-xs">بسته اشتراک</b>' in app_html
@@ -40,8 +46,14 @@ def test_card_number_light_theme_visibility():
 
 def test_gift_modal_bidi_and_palette():
     """Gift modal must have clean BiDi placeholder with LRM and no broken hover:text-white."""
-    app_html = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
-    app_js = Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
+    app_html = "\n".join(
+        [Path("bot/web/templates/app.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/app").glob("*.html"))]
+    )
+    app_js = "\n".join(
+        Path(f"bot/web/static/js/{n}.js").read_text(encoding="utf-8")
+        for n in ("app", "gift_invoice", "reports_hub", "profile_modals")
+    )
 
     # Placeholder uses LRM to keep 'یا' strictly between username and number
     assert 'placeholder="@username &lrm;یا&lrm; 123456789"' in app_html
@@ -53,8 +65,14 @@ def test_gift_modal_bidi_and_palette():
 
 def test_loyalty_modal_typography_and_dots_removed():
     """Loyalty discount numbers should use Vazirmatn and have no trailing dots."""
-    app_html = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
-    app_js = Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
+    app_html = "\n".join(
+        [Path("bot/web/templates/app.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/app").glob("*.html"))]
+    )
+    app_js = "\n".join(
+        Path(f"bot/web/static/js/{n}.js").read_text(encoding="utf-8")
+        for n in ("app", "gift_invoice", "reports_hub", "profile_modals")
+    )
 
     # In app.html, tier percentages use font-sans num-bidi
     assert 'id="loyaltyTierCard_silver_pct" class="text-emerald-500 font-bold font-sans num-bidi"' in app_html
@@ -70,8 +88,14 @@ def test_loyalty_modal_typography_and_dots_removed():
 
 def test_kill_sessions_modals():
     """Both kill all sessions and kill single device must have dedicated modals."""
-    app_html = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
-    app_js = Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
+    app_html = "\n".join(
+        [Path("bot/web/templates/app.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/app").glob("*.html"))]
+    )
+    app_js = "\n".join(
+        Path(f"bot/web/static/js/{n}.js").read_text(encoding="utf-8")
+        for n in ("app", "gift_invoice", "reports_hub", "profile_modals")
+    )
     comp_css = Path("bot/web/static/css/components.css").read_text(encoding="utf-8")
 
     # Modals in HTML
@@ -105,7 +129,10 @@ def test_bestseller_badge_and_button_gradient():
 
 def test_custom_plan_price_breakdown_label():
     """Custom plan breakdown must display percent with % on right and minus amount in value."""
-    app_html = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
+    app_html = "\n".join(
+        [Path("bot/web/templates/app.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/app").glob("*.html"))]
+    )
     shop_js = Path("bot/web/static/js/shop.js").read_text(encoding="utf-8")
     comp_css = Path("bot/web/static/css/components.css").read_text(encoding="utf-8")
 
@@ -124,7 +151,10 @@ def test_custom_plan_price_breakdown_label():
 
 def test_delete_plan_modal_icon_placement():
     """In admin plan delete confirmation modal, the icon is placed to the left of the name."""
-    admin_html = Path("bot/web/templates/admin.html").read_text(encoding="utf-8")
+    admin_html = "\n".join(
+        [Path("bot/web/templates/admin.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/admin").glob("*.html"))]
+    )
     admin_plans = Path("bot/web/static/js/admin_plans.js").read_text(encoding="utf-8")
 
     assert '<span id="deletePlanModalName" class="text-sm font-bold t-main truncate">نام تعرفه</span>' in admin_html
@@ -143,7 +173,10 @@ def test_guidance_text_not_italic():
 
 def test_tronlink_deeplink_sun_amount_and_parameters():
     """TronLink DeepLink must specify valid parameters, Mainnet chainId, and prioritize native TRON URI."""
-    user_topup = Path("bot/web/user_topup.py").read_text(encoding="utf-8")
+    user_topup = "\n".join(
+        Path(f"bot/web/{n}.py").read_text(encoding="utf-8")
+        for n in ("user_topup", "user_topup_card", "user_topup_crypto", "user_topup_chain")
+    )
     wallet_js = Path("bot/web/static/js/wallet.js").read_text(encoding="utf-8")
 
     # In user_topup.py
@@ -159,8 +192,14 @@ def test_tronlink_deeplink_sun_amount_and_parameters():
 
 def test_gift_modal_clarity_and_nowrap():
     """Gift modal options must have high-contrast active gradient and nowrap labels."""
-    app_html = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
-    app_js = Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
+    app_html = "\n".join(
+        [Path("bot/web/templates/app.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/app").glob("*.html"))]
+    )
+    app_js = "\n".join(
+        Path(f"bot/web/static/js/{n}.js").read_text(encoding="utf-8")
+        for n in ("app", "gift_invoice", "reports_hub", "profile_modals")
+    )
 
     assert 'id="giftDeliveryBtn-direct"' in app_html
     assert "whitespace-nowrap" in app_html
@@ -170,13 +209,20 @@ def test_gift_modal_clarity_and_nowrap():
 
 def test_invoice_caching_and_instant_load():
     """Invoices must be cached in memory (client) and FastCache (server) for instant render."""
-    app_js = Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
-    user_shop = Path("bot/web/user_shop.py").read_text(encoding="utf-8")
+    app_js = "\n".join(
+        Path(f"bot/web/static/js/{n}.js").read_text(encoding="utf-8")
+        for n in ("app", "gift_invoice", "reports_hub", "profile_modals")
+    )
+    user_shop = "\n".join(
+        Path(f"bot/web/{n}.py").read_text(encoding="utf-8")
+        for n in ("user_shop", "user_shop_gifts", "user_shop_custom", "user_shop_invoice")
+    )
 
     assert "const invoiceClientCache = new Map();" in app_js
     assert "renderInvoiceModalFields(invoiceClientCache.get(orderId), orderId);" in app_js
-    assert 'cache_key = f"inv:ord:{telegram_id}:{order_id}"' in user_shop
-    assert "await cache.set(cache_key, inv_data, ttl_seconds=600)" in user_shop
+    assert 'f"inv:ord:{telegram_id}:{order_id}"' in user_shop and "cache_key =" in user_shop
+    assert "target_key = cache_key" in user_shop
+    assert "await cache.set(target_key, inv_data, ttl_seconds=600)" in user_shop
 
 
 def test_history_page_size_setting():
@@ -184,11 +230,17 @@ def test_history_page_size_setting():
     from bot.services.app_settings import StoreSettings
     assert StoreSettings.__dataclass_fields__["history_page_size"].default == 15
 
-    admin_html = Path("bot/web/templates/admin.html").read_text(encoding="utf-8")
+    admin_html = "\n".join(
+        [Path("bot/web/templates/admin.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/admin").glob("*.html"))]
+    )
     admin_settings_js = Path("bot/web/static/js/admin_settings.js").read_text(encoding="utf-8")
     admin_settings_api = Path("bot/web/admin_settings_api.py").read_text(encoding="utf-8")
     wallet_js = Path("bot/web/static/js/wallet.js").read_text(encoding="utf-8")
-    user_topup = Path("bot/web/user_topup.py").read_text(encoding="utf-8")
+    user_topup = "\n".join(
+        Path(f"bot/web/{n}.py").read_text(encoding="utf-8")
+        for n in ("user_topup", "user_topup_card", "user_topup_crypto", "user_topup_chain")
+    )
 
     assert 'id="settingHistoryPageSize"' in admin_html
     assert "$('settingHistoryPageSize')" in admin_settings_js
@@ -201,7 +253,10 @@ def test_history_page_size_setting():
 
 def test_client_autoconnect_app_names_and_compact_grid():
     """Client import buttons must use icon-only borderless grid filling the card."""
-    app_html = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
+    app_html = "\n".join(
+        [Path("bot/web/templates/app.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/app").glob("*.html"))]
+    )
 
     assert "grid grid-cols-6 gap-1.5 sm:gap-2 text-center" in app_html
     assert 'id="appImportStreisand"' in app_html
@@ -211,7 +266,10 @@ def test_client_autoconnect_app_names_and_compact_grid():
 
 def test_admin_marketing_badges_and_plan_limit_label():
     """Marketing badges must be streamlined and plan limit must have stylish optional tag."""
-    admin_html = Path("bot/web/templates/admin.html").read_text(encoding="utf-8")
+    admin_html = "\n".join(
+        [Path("bot/web/templates/admin.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/admin").glob("*.html"))]
+    )
     admin_plans = Path("bot/web/static/js/admin_plans.js").read_text(encoding="utf-8")
 
     # Marketing badges
@@ -240,16 +298,25 @@ def test_top_consumers_period_sync():
 
 def test_user_profile_modal_high_contrast_in_dark_theme():
     """User profile modal Telegram ID must use t-main to stay high-contrast in dark mode."""
-    admin_html = Path("bot/web/templates/admin.html").read_text(encoding="utf-8")
+    admin_html = "\n".join(
+        [Path("bot/web/templates/admin.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/admin").glob("*.html"))]
+    )
     assert 'id="userProfModalId" class="font-sans t-main font-black text-xs select-all"' in admin_html
     assert 'text-slate-800 dark:text-slate-100' not in admin_html
 
 
 def test_check_host_custom_modals_and_ltr_result_cards():
     """Check-Host must have custom modals and dir=ltr cards placing flag/country on the left."""
-    admin_html = Path("bot/web/templates/admin.html").read_text(encoding="utf-8")
+    admin_html = "\n".join(
+        [Path("bot/web/templates/admin.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/admin").glob("*.html"))]
+    )
     admin_nodes_js = Path("bot/web/static/js/admin_nodes.js").read_text(encoding="utf-8")
-    admin_infra = Path("bot/web/admin_infra_api.py").read_text(encoding="utf-8")
+    admin_infra = "\n".join(
+        Path(f"bot/web/{n}.py").read_text(encoding="utf-8")
+        for n in ("admin_infra_api", "admin_infra_ssl_releases", "admin_infra_tools")
+    )
 
     # Modals in admin.html
     assert 'id="checkHostTypeModal"' in admin_html
@@ -273,7 +340,10 @@ def test_check_host_custom_modals_and_ltr_result_cards():
 
 def test_asn_lookup_ui_layout_and_copy_button():
     """ASN lookup copy button must be grouped on the left with the filter and list stretched full width."""
-    admin_html = Path("bot/web/templates/admin.html").read_text(encoding="utf-8")
+    admin_html = "\n".join(
+        [Path("bot/web/templates/admin.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/admin").glob("*.html"))]
+    )
     admin_nodes_js = Path("bot/web/static/js/admin_nodes.js").read_text(encoding="utf-8")
 
     # ASN results box has full width
@@ -289,9 +359,18 @@ def test_asn_lookup_ui_layout_and_copy_button():
 
 def test_ui_polish_round4():
     """Verify invoice icon placement, gift borders, card minimal mode, and admin layout."""
-    app_html = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
-    app_js = Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
-    admin_html = Path("bot/web/templates/admin.html").read_text(encoding="utf-8")
+    app_html = "\n".join(
+        [Path("bot/web/templates/app.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/app").glob("*.html"))]
+    )
+    app_js = "\n".join(
+        Path(f"bot/web/static/js/{n}.js").read_text(encoding="utf-8")
+        for n in ("app", "gift_invoice", "reports_hub", "profile_modals")
+    )
+    admin_html = "\n".join(
+        [Path("bot/web/templates/admin.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/admin").glob("*.html"))]
+    )
     wallet_js = Path("bot/web/static/js/wallet.js").read_text(encoding="utf-8")
     comp_css = Path("bot/web/static/css/components.css").read_text(encoding="utf-8")
 
@@ -334,8 +413,14 @@ def test_ui_polish_round4():
 
 def test_vazirmatn_typography_guard():
     """Verify improper font-mono classes are replaced by Vazirmatn font-sans and num-bidi."""
-    app_html = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
-    admin_html = Path("bot/web/templates/admin.html").read_text(encoding="utf-8")
+    app_html = "\n".join(
+        [Path("bot/web/templates/app.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/app").glob("*.html"))]
+    )
+    admin_html = "\n".join(
+        [Path("bot/web/templates/admin.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/admin").glob("*.html"))]
+    )
 
     # 1. Header username and inputs use font-sans
     assert 'id="headerUsername" class="font-bold t-accent text-xs max-w-[100px] truncate font-sans"' in app_html
@@ -354,12 +439,15 @@ def test_vazirmatn_typography_guard():
 
 def test_topup_empty_default_and_manual_graphic_card():
     """Verify topup modal opens with empty input and manual card includes 3D graphic view."""
-    app_html = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
+    app_html = "\n".join(
+        [Path("bot/web/templates/app.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/app").glob("*.html"))]
+    )
     wallet_js = Path("bot/web/static/js/wallet.js").read_text(encoding="utf-8")
 
-    # In app.html and wallet.js, chargeWalletBtn opens topup modal without hardcoded amount
+    # In app.html and wallet.js, chargeWalletBtn opens topup modal cleanly via declarative action without hardcoded amount
     assert 'id="chargeWalletBtn" data-act="openTopupModal"' in app_html
-    assert "document.getElementById('chargeWalletBtn')?.addEventListener('click', () => {\n    openTopupModal();\n  });" in wallet_js
+    assert "async function openTopupModal(defaultAmt, forceCrypto = false) {" in wallet_js
 
     # In app.html, manual card mode has manualCardGraphicBox
     assert 'id="manualCardGraphicBox" class="card-graphic-box blu-card-perspective-box hidden my-2 select-none"' in app_html
@@ -373,10 +461,19 @@ def test_topup_empty_default_and_manual_graphic_card():
 
 def test_revoke_sub_account_selection_and_modal():
     """Revoke sub should accept account_id and display target account name in confirmation modal."""
-    app_html = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
-    app_js = Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
+    app_html = "\n".join(
+        [Path("bot/web/templates/app.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/app").glob("*.html"))]
+    )
+    app_js = "\n".join(
+        Path(f"bot/web/static/js/{n}.js").read_text(encoding="utf-8")
+        for n in ("app", "gift_invoice", "reports_hub", "profile_modals")
+    )
     api_js = Path("bot/web/static/js/api.js").read_text(encoding="utf-8")
-    user_shop_py = Path("bot/web/user_shop.py").read_text(encoding="utf-8")
+    user_shop_py = "\n".join(
+        Path(f"bot/web/{n}.py").read_text(encoding="utf-8")
+        for n in ("user_shop", "user_shop_gifts", "user_shop_custom", "user_shop_invoice")
+    )
 
     # Target account label in modal
     assert 'id="revokeTargetAccountName"' in app_html
@@ -395,7 +492,10 @@ def test_revoke_sub_account_selection_and_modal():
 
 def test_client_importers_icon_only_grid():
     """Verify 1-click importers display clean icon-only grid without redundant text labels."""
-    app_html = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
+    app_html = "\n".join(
+        [Path("bot/web/templates/app.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/app").glob("*.html"))]
+    )
 
     # Importers are icon-only with larger images filling the button
     assert '<!-- 1-Click App Importers (Icon-Only Borderless Grid) -->' in app_html
@@ -409,7 +509,10 @@ def test_orders_service_id_nullable_migration():
     from bot.db.models import Order
 
     base_py = Path("bot/db/base.py").read_text(encoding="utf-8")
-    user_shop_py = Path("bot/web/user_shop.py").read_text(encoding="utf-8")
+    user_shop_py = "\n".join(
+        Path(f"bot/web/{n}.py").read_text(encoding="utf-8")
+        for n in ("user_shop", "user_shop_gifts", "user_shop_custom", "user_shop_invoice")
+    )
     baseline_py = Path("alembic/versions/0001_baseline_baseline_schema.py").read_text(encoding="utf-8")
 
     assert Order.__table__.columns["service_id"].nullable is True
@@ -431,8 +534,14 @@ def test_coupon_card_ltr_code_copy_status_order():
 
 def test_birthday_edit_hidden_after_registration():
     """Once birthday is registered, edit UI must not be shown in app frontend."""
-    app_html = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
-    app_js = Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
+    app_html = "\n".join(
+        [Path("bot/web/templates/app.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/app").glob("*.html"))]
+    )
+    app_js = "\n".join(
+        Path(f"bot/web/static/js/{n}.js").read_text(encoding="utf-8")
+        for n in ("app", "gift_invoice", "reports_hub", "profile_modals")
+    )
 
     assert "✏️ ویرایش تاریخ تولد" not in app_html
     assert "ویرایش تاریخ" not in app_js
@@ -443,7 +552,10 @@ def test_birthday_edit_hidden_after_registration():
 
 def test_campaign_delete_confirmation_modal():
     """Campaign deletion must use a dedicated custom modal rather than window.confirm."""
-    admin_html = Path("bot/web/templates/admin.html").read_text(encoding="utf-8")
+    admin_html = "\n".join(
+        [Path("bot/web/templates/admin.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/admin").glob("*.html"))]
+    )
     admin_settings = Path("bot/web/static/js/admin_settings.js").read_text(encoding="utf-8")
     admin_js = Path("bot/web/static/js/admin.js").read_text(encoding="utf-8")
 
@@ -464,18 +576,23 @@ def test_campaign_delete_confirmation_modal():
 
 def test_no_monospace_font_anywhere_in_web():
     """Ensure monospace font family is completely replaced by Vazirmatn across web assets."""
-    for path_str in [
-        "bot/web/static/css/base.css",
-        "bot/web/static/css/components.css",
-        "bot/web/static/css/tailwind.min.css",
-        "bot/web/static/js/charts.js",
-        "bot/web/static/js/story.js",
-        "bot/web/static/js/app.js",
-        "bot/web/templates/app.html",
-        "bot/web/user_topup.py",
-    ]:
-        content = Path(path_str).read_text(encoding="utf-8")
-        assert "monospace" not in content, f"Found residual monospace font in {path_str}"
+    paths = [
+        Path("bot/web/static/css/base.css"),
+        Path("bot/web/static/css/components.css"),
+        Path("bot/web/static/css/tailwind.min.css"),
+        Path("bot/web/static/js/charts.js"),
+        Path("bot/web/static/js/story.js"),
+        Path("bot/web/static/js/app.js"),
+        Path("bot/web/static/js/gift_invoice.js"),
+        Path("bot/web/static/js/reports_hub.js"),
+        Path("bot/web/static/js/profile_modals.js"),
+        Path("bot/web/templates/app.html"),
+        *sorted(Path("bot/web/templates/partials").rglob("*.html")),
+        *sorted(Path("bot/web").glob("user_topup*.py")),
+    ]
+    for path in paths:
+        content = path.read_text(encoding="utf-8")
+        assert "monospace" not in content, f"Found residual monospace font in {path}"
 
     base_css = Path("bot/web/static/css/base.css").read_text(encoding="utf-8")
     assert ".font-mono, code, pre, kbd, samp" in base_css
@@ -488,8 +605,14 @@ def test_latest_ui_and_font_polish_batch():
     """Verify receipt button guard, LTR plans, uniform borders, coupon layout, no italics, and no font-mono class in HTML/JS."""
     import re
 
-    app_html = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
-    admin_html = Path("bot/web/templates/admin.html").read_text(encoding="utf-8")
+    app_html = "\n".join(
+        [Path("bot/web/templates/app.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/app").glob("*.html"))]
+    )
+    admin_html = "\n".join(
+        [Path("bot/web/templates/admin.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/admin").glob("*.html"))]
+    )
     wallet_js = Path("bot/web/static/js/wallet.js").read_text(encoding="utf-8")
     admin_plans = Path("bot/web/static/js/admin_plans.js").read_text(encoding="utf-8")
     shop_js = Path("bot/web/static/js/shop.js").read_text(encoding="utf-8")
@@ -537,9 +660,18 @@ def test_latest_requested_ui_features_and_english_digits():
     from bot.handlers.guide import APP_DISPLAY_NAMES, PLATFORMS
     from bot.web.admin_infra_api import GITHUB_REPOS
 
-    app_html = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
-    admin_html = Path("bot/web/templates/admin.html").read_text(encoding="utf-8")
-    app_js = Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
+    app_html = "\n".join(
+        [Path("bot/web/templates/app.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/app").glob("*.html"))]
+    )
+    admin_html = "\n".join(
+        [Path("bot/web/templates/admin.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/admin").glob("*.html"))]
+    )
+    app_js = "\n".join(
+        Path(f"bot/web/static/js/{n}.js").read_text(encoding="utf-8")
+        for n in ("app", "gift_invoice", "reports_hub", "profile_modals")
+    )
     charts_js = Path("bot/web/static/js/charts.js").read_text(encoding="utf-8")
     wallet_js = Path("bot/web/static/js/wallet.js").read_text(encoding="utf-8")
     utils_js = Path("bot/web/static/js/utils.js").read_text(encoding="utf-8")

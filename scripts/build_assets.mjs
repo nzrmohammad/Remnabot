@@ -18,7 +18,7 @@ const CSS_DIR = path.resolve(__dirname, '..', 'bot', 'web', 'static', 'css');
 const DIST_DIR = path.join(JS_DIR, 'dist');
 
 const USER_JS_ORDER = [
-  'icons.js', 'i18n.js', 'utils.js', 'api.js', 'wallet.js', 'engagement.js', 'app.js',
+  'icons.js', 'i18n.js', 'utils.js', 'api.js', 'engagement.js', 'app.js',
 ];
 const ADMIN_JS_ORDER = [
   'icons.js', 'utils.js', 'api.js', 'charts.js', 'admin_charts.js', 'admin_nodes.js', 'admin_settings.js', 'admin.js',

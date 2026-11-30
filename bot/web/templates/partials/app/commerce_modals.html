@@ -1,0 +1,679 @@
+    <!-- 4.3 MODAL: CHECKOUT CONFIRM (تایید نهایی خرید بسته)       -->
+    <!-- ======================================================== -->
+    <div id="checkoutConfirmModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4 hidden animate-fadeIn overflow-y-auto">
+      <div class="modal-card border border-blue-500/40 rounded-3xl p-5 w-full space-y-4 shadow-2xl relative max-w-[350px] my-auto text-xs text-start">
+        <button id="closeCheckoutModalBtn" class="modal-close-btn absolute top-3 end-3" data-act="closeModal" data-arg="checkoutConfirmModal" title="انصراف" aria-label="انصراف و بستن پیش‌فاکتور"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        <div class="border-b border-card-border pb-2">
+          <span class="text-[11px] font-black t-accent uppercase tracking-wide inline-block">
+            <img src="/static/img/icons/cart.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" aria-hidden="true" /><span data-i18n="checkout_badge">تایید سفارش</span>
+          </span>
+          <h3 class="text-sm font-bold t-main mt-1" data-i18n="checkout_title">پیش‌فاکتور خرید بسته</h3>
+        </div>
+
+        <div class="card-inset rounded-2xl p-3 space-y-2">
+          <div class="flex justify-between items-center">
+            <span class="t-muted" data-i18n="plan_label">بسته انتخابی:</span>
+            <b id="checkoutPlanName" class="text-white font-bold">--</b>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="t-muted" data-i18n="traffic_label">حجم ترافیک:</span>
+            <b id="checkoutPlanTraffic" class="t-accent font-sans num-bidi" dir="ltr">-- GB</b>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="t-muted" data-i18n="duration_label">مدت اعتبار:</span>
+            <b id="checkoutPlanDays" class="t-main">-- روز</b>
+          </div>
+          <div id="checkoutPlanHwidRow" class="flex justify-between items-center hidden">
+            <span class="t-muted" data-i18n="hwid_label">سقف اتصال همزمان:</span>
+            <b id="checkoutPlanHwid" class="text-sky-400 font-sans num-bidi">2 کاربر</b>
+          </div>
+          <div class="flex justify-between items-center border-t border-card-border pt-1.5">
+            <span class="t-muted" data-i18n="payable_label">مبلغ قابل پرداخت:</span>
+            <b id="checkoutPlanPrice" class="t-success font-sans font-bold text-sm">-- تومان</b>
+          </div>
+        </div>
+
+        <div class="card-inset rounded-xl p-2.5 space-y-1.5 text-[11px]">
+          <div class="flex justify-between items-center">
+            <span class="t-muted" data-i18n="wallet_curr_label">موجودی کیف پول شما:</span>
+            <span id="checkoutWalletBalance" class="t-main font-sans font-bold">-- تومان</span>
+          </div>
+          <div id="checkoutRemainRow" class="flex justify-between items-center">
+            <span class="t-muted" data-i18n="wallet_after_label">موجودی پس از کسر:</span>
+            <span id="checkoutRemainingBalance" class="t-success font-sans font-bold">-- تومان</span>
+          </div>
+        </div>
+
+        <!-- New Account Option (shown when user already has panel accounts on full/custom plans) -->
+        <label id="checkoutCreateNewWrap" class="hidden flex items-center gap-2 card-inset rounded-xl p-2.5 cursor-pointer select-none border border-card-border">
+          <input type="checkbox" id="checkoutCreateNewCheck" class="w-4 h-4 accent-sky-500 rounded cursor-pointer shrink-0" />
+          <span class="text-[11px] font-medium t-main leading-snug" data-i18n="new_acc_toggle">خرید به عنوان اشتراک جدید (بدون تمدید اکانت فعلی)</span>
+        </label>
+
+        <!-- Custom Panel Username Box (shown when provisioning a new subscription) -->
+        <div id="checkoutCustomUsernameWrap" class="hidden card-inset rounded-xl p-2.5 border border-card-border space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="checkoutCustomUsernameInput" class="text-[11px] font-bold t-main" data-i18n="custom_uname_label">نام کاربری اشتراک جدید:</label>
+            <button type="button" id="checkoutCustomUsernameRandomBtn" class="text-[10.5px] font-bold t-accent hover:underline bg-transparent border-0 p-0 cursor-pointer" data-i18n="random_suggest_btn">🎲 پیشنهاد تصادفی</button>
+          </div>
+          <input type="text" id="checkoutCustomUsernameInput" dir="ltr" maxlength="32" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="مثلاً: ali_vpn" data-i18n-placeholder="custom_uname_ph" class="input-base w-full text-xs font-sans px-3 py-2 text-left" />
+          <p class="text-[10px] t-muted leading-tight" data-i18n="custom_uname_hint">فقط حروف انگلیسی، اعداد و _ (بین 3 تا 32 کاراکتر) — در صورت خالی بودن خودکار ساخته می‌شود</p>
+        </div>
+
+        <!-- Squad Switch Warning Box (shown only when switching to another squad) -->
+        <div id="checkoutSwitchWarningBox" class="hidden card-inset border border-amber-500/40 rounded-xl p-2.5 text-xs text-amber-700 dark:text-amber-300 space-y-1.5">
+          <div class="flex items-center gap-1.5 font-bold t-warn">
+            <img src="/static/img/icons/warning.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle" width="16" height="16" alt="" />
+            <span data-i18n="squad_switch_title">درخواست تغییر سرور و اسکواد</span>
+          </div>
+          <p class="text-[11px] leading-relaxed text-slate-700 dark:text-slate-300 font-medium" data-i18n="squad_switch_desc">
+            با تأیید این خرید، دسته سرورهای اشتراک فعلی شما به این بسته تغییر خواهد کرد و دوره جدید از همین لحظه آغاز می‌شود.
+          </p>
+          <p class="text-[11px] t-muted leading-normal">
+            <span data-i18n="squad_switch_b1">• حجم و مهلت باقیمانده قبلی با بسته جدید جایگزین می‌شود.</span><br>
+            <span data-i18n="squad_switch_b2">• لینک اتصال شما تغییری نمی‌کند؛ تنها کافیست پس از پرداخت در نرم‌افزار خود Update Subscription را بزنید.</span>
+          </p>
+        </div>
+
+        <!-- Shortage Warning Box (shown only when balance is insufficient) -->
+        <div id="checkoutShortageBox" class="hidden s-danger-soft border border-rose-500/30 rounded-xl p-2.5 text-xs text-rose-700 dark:text-rose-300 space-y-1">
+          <div class="flex justify-between items-center font-extrabold">
+            <span class="flex items-center gap-1"><img src="/static/img/icons/warning.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="shortage_label">کسری موجودی کیف پول:</span></span>
+            <span id="checkoutShortageAmount" class="font-sans font-bold num-bidi">-- تومان</span>
+          </div>
+          <p class="text-[11px] font-medium text-rose-800 dark:text-rose-200 leading-relaxed" data-i18n="shortage_desc">برای خرید این بسته ابتدا باید کیف پول خود را شارژ فرمایید.</p>
+        </div>
+
+        <div class="space-y-2 pt-1">
+          <button id="confirmPurchaseBtn" class="w-full bg-sky-600 hover:bg-sky-500 text-white font-bold py-2.5 rounded-xl transition shadow active:scale-[0.98] flex items-center justify-center gap-1.5 leading-none">
+            <img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" />
+            <span data-i18n="confirm_buy_btn">تایید و خرید آنی</span>
+          </button>
+          <button id="checkoutTopupBtn" class="hidden w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold py-2.5 rounded-xl transition shadow active:scale-[0.98] flex items-center justify-center gap-1.5">
+            <img src="/static/img/icons/credit-card.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" aria-hidden="true" /><span data-i18n="charge_wallet_btn">شارژ کیف پول</span>
+          </button>
+          <button id="cancelCheckoutBtn" class="btn btn-secondary w-full py-2 text-xs font-medium" data-act="closeModal" data-arg="checkoutConfirmModal" data-i18n="cancel_btn">
+            انصراف
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- 4.4 MODAL: SHOP GUIDANCE (راهنمایی و هدایت هوشمند خرید)    -->
+    <!-- ======================================================== -->
+    <div id="shopGuidanceModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4 hidden animate-fadeIn overflow-y-auto">
+      <div class="modal-card border border-cyan-500/40 rounded-3xl p-5 w-full space-y-4 shadow-2xl relative max-w-[340px] my-auto text-xs text-start">
+        <button id="closeGuidanceModalBtn" class="modal-close-btn absolute top-3.5 end-3.5" data-act="closeModal" data-arg="shopGuidanceModal" title="انصراف" aria-label="بستن پنجره راهنما"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        <div class="border-b border-card-border pb-2">
+          <span id="shopGuidanceBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border border-cyan-500/40 inline-flex items-center gap-1 leading-none w-fit">
+            <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" />
+            <span data-i18n="guidance_badge">پیشنهاد هوشمند</span>
+          </span>
+          <h3 id="shopGuidanceTitle" class="text-sm font-bold t-main mt-1" data-i18n="guidance_title">راهنمای انتخاب بسته</h3>
+        </div>
+
+        <div id="shopGuidanceBody" class="p-3 rounded-2xl card-inset t-main text-xs font-medium leading-relaxed space-y-2 text-justify">
+          <p id="shopGuidanceText" class="text-justify leading-relaxed">متن راهنمای هوشمند در این بخش نمایش داده می‌شود.</p>
+        </div>
+
+        <div class="space-y-2 pt-1">
+          <button id="shopGuidanceActionBtn" type="button" class="w-full bg-sky-600 hover:bg-sky-500 text-white font-bold py-2.5 rounded-xl transition shadow active:scale-[0.98] flex items-center justify-center gap-1.5" data-i18n="guidance_confirm_btn">
+            تایید و هدایت
+          </button>
+          <button id="shopGuidanceSecondaryBtn" type="button" class="w-full btn btn-secondary text-xs py-2 rounded-xl transition" data-act="closeModal" data-arg="shopGuidanceModal" data-i18n="cancel_btn">
+            انصراف
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- 6.1 MODAL: PURCHASE SUCCESS RECEIPT (رسید خرید موفق سرویس) -->
+    <!-- ======================================================== -->
+    <div id="purchaseSuccessModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4 hidden animate-fadeIn overflow-y-auto">
+      <div class="modal-card border border-emerald-500/50 rounded-3xl p-5 w-full text-center space-y-3.5 shadow-2xl relative max-w-[340px] my-auto">
+        <button id="psvcTopCloseBtn" class="modal-close-btn absolute top-4 end-4 z-10" title="بستن" aria-label="بستن رسید خرید"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        <div class="w-16 h-16 bg-emerald-500/20 t-success rounded-full flex items-center justify-center text-3xl mx-auto border border-emerald-500/40 shadow-lg shadow-emerald-500/30">
+          <img src="/static/img/icons/sparkles.svg?v=fl2" class="ui-icon-img w-9 h-9 shrink-0 drop-shadow-md" width="36" height="36" alt="" />
+        </div>
+        <div>
+          <h3 class="text-base font-extrabold t-main" data-i18n="psvc_title">سفارش شما با موفقیت ثبت شد!</h3>
+          <p class="text-xs t-muted mt-1" data-i18n="psvc_sub">سرویس شما فعال و آماده اتصال سریع است.</p>
+        </div>
+
+        <!-- Receipt Details Box -->
+        <div class="card-inset rounded-2xl p-3 text-xs space-y-2 text-start">
+          <div class="flex justify-between items-center">
+            <span class="t-muted" data-i18n="psvc_plan">بسته خریداری‌شده:</span>
+            <div class="flex items-center gap-1.5">
+              <b id="psvcName" class="text-white font-bold">--</b>
+              <span id="psvcIcon" class="shrink-0 flex items-center justify-center"><img src="/static/img/icons/package.svg?v=fl2" class="ui-icon-img w-5 h-5" width="20" height="20" alt="" /></span>
+            </div>
+          </div>
+          <div class="flex justify-between items-center"><span class="t-muted" data-i18n="traffic_label">حجم ترافیک:</span><b id="psvcTraffic" class="t-accent font-sans num-bidi" dir="ltr">-- GB</b></div>
+          <div class="flex justify-between items-center"><span class="t-muted" data-i18n="duration_label">مدت اعتبار:</span><b id="psvcDays" class="t-main">-- روز</b></div>
+          <div class="flex justify-between items-center"><span class="t-muted" data-i18n="psvc_uname">نام کاربری:</span><code id="psvcUser" class="text-indigo-300 font-sans" dir="ltr">--</code></div>
+          <div class="flex justify-between items-center border-t border-card-border pt-1.5"><span class="t-muted" data-i18n="psvc_paid">مبلغ کسر شده:</span><b id="psvcPrice" class="t-success font-sans num-bidi">-- تومان</b></div>
+          <div class="flex justify-between items-center"><span class="t-muted" data-i18n="psvc_new_bal">موجودی جدید ولت:</span><b id="psvcNewBalance" class="t-muted font-sans num-bidi">-- تومان</b></div>
+        </div>
+
+        <!-- Squad Switch Alert Box inside Modal -->
+        <div id="psvcSquadNoticeBox" class="hidden card-inset rounded-2xl p-3 border border-amber-500/50 bg-amber-500/10 text-right space-y-1.5 animate-fadeIn">
+          <div class="flex items-center gap-1.5 t-warn font-bold text-xs">
+            <span><img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle" width="16" height="16" alt="" /></span>
+            <span data-i18n="psvc_squad_t">نکته مهم به‌روزرسانی اتصال:</span>
+          </div>
+          <p class="text-[11px] text-slate-700 dark:text-slate-200 leading-relaxed font-medium" data-i18n-html="psvc_squad_d">
+            سرورهای اشتراک شما با موفقیت به دسته جدید ارتقا یافت. <b>لینک اتصال شما بدون تغییر باقی مانده است</b>؛ لطفاً در نرم‌افزار فیلترشکن خود گزینه <b>Update Subscription (به‌روزرسانی اشتراک)</b> را بزنید تا سرورهای جدید بارگذاری شوند.
+          </p>
+        </div>
+
+        <!-- Subscription URL Box -->
+        <div class="card-inset rounded-2xl p-2.5 border border-cyan-500/30 text-right space-y-1.5">
+          <span class="text-[11px] t-muted block font-medium" data-i18n="psvc_url_label">لینک اشتراک سرویس شما:</span>
+          <div id="psvcSubDisplay" dir="ltr" class="font-sans text-[11px] t-accent dark:text-cyan-300 break-all select-all leading-tight max-h-16 overflow-y-auto custom-scroll p-1.5 card-inset rounded-lg text-left">
+            --
+          </div>
+          <div class="grid grid-cols-2 gap-1.5 pt-1">
+            <button id="psvcCopyBtn" type="button" class="bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs py-2 rounded-xl transition flex items-center justify-center gap-1 active:scale-95 shadow">
+              <img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle ml-1" width="14" height="14" alt="" /> <span data-i18n="copy_link_btn">کپی لینک</span>
+            </button>
+            <button id="psvcOpenBtn" type="button" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs py-2 rounded-xl transition flex items-center justify-center gap-1 active:scale-95 shadow">
+              <img src="/static/img/icons/rocket.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle ml-1" width="14" height="14" alt="" /> <span data-i18n="open_link_btn">باز کردن لینک</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button id="psvcInvoiceBtn" type="button" class="btn btn-primary py-2.5 text-xs font-bold flex items-center justify-center gap-1.5 shadow">
+            <img src="/static/img/icons/receipt.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle ml-1" width="16" height="16" alt="" /> <span data-i18n="official_invoice_btn">فاکتور رسمی</span>
+          </button>
+          <button id="psvcCloseBtn" type="button" class="btn btn-secondary py-2.5 text-xs font-bold" data-i18n="view_dash_btn">
+            مشاهده در داشبورد
+          </button>
+        </div>
+          <button id="psvcShareCardBtn" type="button" data-act="downloadPurchaseSuccessCard" class="btn btn-secondary w-full py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 shadow-sm">
+          <img src="/static/img/icons/sparkles.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle ml-1" width="14" height="14" alt="" />
+          <span data-i18n="send_receipt_img_btn">ارسال تصویر رسید در چت تلگرام</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
+        <!-- 15. MODAL: GIFT TO FRIENDS (ارسال هدیه به دوستان) -->
+    <div id="giftModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeGiftModal" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-3 sm:p-4 hidden animate-fadeIn overflow-y-auto">
+      <div class="modal-card border border-pink-500/40 rounded-3xl p-4 sm:p-5 w-full text-start shadow-2xl relative max-w-[390px] sm:max-w-[420px] max-h-[88vh] flex flex-col my-auto">
+        <button type="button" data-act="closeGiftModal" class="modal-close-btn absolute top-3 end-3 z-10" title="بستن" aria-label="بستن مودال هدیه"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+
+        <!-- Header -->
+        <div class="flex items-center gap-2.5 pe-10 shrink-0 pb-1">
+          <div class="w-10 h-10 rounded-2xl bg-pink-500/15 text-pink-500 border border-pink-500/30 flex items-center justify-center shrink-0 shadow-sm">
+            <img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
+          </div>
+          <div>
+            <h3 class="text-sm font-bold t-main" data-i18n="gift_title">ارسال هدیه به دوستان</h3>
+            <span class="text-[11px] t-muted block mt-0.5" data-i18n="gift_sub">اشتراک یا اعتبار کیف پول به دیگران هدیه دهید</span>
+          </div>
+        </div>
+
+        <!-- Gift Modal Tabs (ارسال هدیه / تاریخچه) -->
+        <div class="flex items-center p-1 card-inset rounded-2xl text-xs gap-1 border-0 shrink-0 my-2" role="tablist">
+          <button type="button" data-act="switchGiftModalTab" data-arg="new" id="giftTabBtn-new" role="tab" aria-selected="true" class="flex-1 py-2 px-3 rounded-xl font-bold transition flex items-center justify-center gap-1.5 text-xs bg-pink-600 text-white shadow-sm border-0">
+            <img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span data-i18n="gift_tab_new">هدیه جدید</span>
+          </button>
+          <button type="button" data-act="switchGiftModalTab" data-arg="history" id="giftTabBtn-history" role="tab" aria-selected="false" class="flex-1 py-2 px-3 rounded-xl font-medium transition flex items-center justify-center gap-1.5 text-xs t-muted hover:t-main bg-transparent border-0">
+            <img src="/static/img/icons/receipt.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span data-i18n="gift_tab_history">تاریخچه</span>
+          </button>
+        </div>
+
+        <!-- Tab 1: New Gift View -->
+        <div id="giftNewView" class="space-y-2.5 flex-1 overflow-y-auto pr-0.5">
+          <!-- Step 1: Select Gift Type (Balance, Service, or Group Red Packet) -->
+          <div class="space-y-1">
+            <span class="text-[11px] t-muted block" data-i18n="gift_type_label">نوع هدیه:</span>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" data-act="setGiftType" data-arg="BALANCE" id="giftTypeBtn-balance" class="py-2 px-2.5 rounded-xl bg-pink-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition shadow-sm border border-pink-500/40">
+                <img src="/static/img/icons/finance.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span class="whitespace-nowrap text-[11px]" data-i18n="gift_wallet_type">شارژ کیف پول</span>
+              </button>
+              <button type="button" data-act="setGiftType" data-arg="SERVICE" id="giftTypeBtn-service" class="py-2 px-2.5 rounded-xl card-inset border border-card-border t-muted hover:t-main font-medium text-xs flex items-center justify-center gap-1.5 transition">
+                <img src="/static/img/icons/package.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span class="whitespace-nowrap text-[11px]" data-i18n="gift_plan_type">بسته اشتراک</span>
+              </button>
+              <button type="button" data-act="setGiftType" data-arg="RED_PACKET" id="giftTypeBtn-redpacket" class="col-span-2 py-2 px-2.5 rounded-xl card-inset border border-card-border t-muted hover:t-main font-medium text-xs flex items-center justify-center gap-1.5 transition">
+                <img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span class="whitespace-nowrap text-[11px]">پاکت گروهی</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Balance Specific Inputs -->
+          <div id="giftBalanceSection" class="space-y-1.5">
+            <label for="giftBalanceAmount" id="giftBalanceAmountLabel" class="text-[11px] t-muted block" data-i18n="gift_bal_amt_lbl">مبلغ هدیه (تومان):</label>
+            <input type="number" id="giftBalanceAmount" min="10000" step="5000" placeholder="مثال: 50,000" class="input-base w-full p-2.5 rounded-xl text-xs outline-none num-bidi font-sans" data-i18n-placeholder="gift_amt_ph" data-input="updateGiftCostDisplay" />
+            <div id="giftBalancePresetsGrid" class="grid grid-cols-4 gap-1 text-[11px] font-sans font-medium">
+              <button type="button" data-toman="20000" data-act="setGiftBalancePreset" data-args="[20000]" class="gift-balance-preset-btn py-1 px-1 rounded-lg card-inset border border-card-border text-center hover:border-pink-500 transition num-bidi">20K</button>
+              <button type="button" data-toman="50000" data-act="setGiftBalancePreset" data-args="[50000]" class="gift-balance-preset-btn py-1 px-1 rounded-lg card-inset border border-card-border text-center hover:border-pink-500 transition num-bidi">50K</button>
+              <button type="button" data-toman="100000" data-act="setGiftBalancePreset" data-args="[100000]" class="gift-balance-preset-btn py-1 px-1 rounded-lg card-inset border border-card-border text-center hover:border-pink-500 transition num-bidi">100K</button>
+              <button type="button" data-toman="200000" data-act="setGiftBalancePreset" data-args="[200000]" class="gift-balance-preset-btn py-1 px-1 rounded-lg card-inset border border-card-border text-center hover:border-pink-500 transition num-bidi">200K</button>
+            </div>
+          </div>
+
+          <!-- Service Specific Visual Card (Opens dedicated selection modal) -->
+          <div id="giftServiceSection" class="space-y-1.5 hidden">
+            <span class="text-[11px] t-muted block" data-i18n="gift_plan_lbl">بسته اشتراک هدیه:</span>
+            <div role="button" tabindex="0" id="giftSelectedServiceCard" data-act="openGiftServiceSelectModal" class="card-inset p-3 rounded-2xl border border-pink-500/30 flex items-center justify-between gap-2.5 cursor-pointer hover:border-pink-500 transition">
+              <div class="flex items-center gap-2 min-w-0 flex-1 text-start">
+                <span id="giftSelectedServiceIcon" class="shrink-0 flex items-center justify-center"><img src="/static/img/icons/package.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" /></span>
+                <div class="min-w-0 flex-1">
+                  <b id="giftSelectedServiceTitle" class="text-xs t-main block leading-snug break-words" data-i18n="gift_select_plan_t">انتخاب بسته اشتراک</b>
+                  <span id="giftSelectedServiceSpecs" class="text-[11px] t-muted block leading-snug break-words mt-0.5" data-i18n="gift_select_plan_d">جهت انتخاب بسته دلخواه برای هدیه کلیک فرمایید</span>
+                </div>
+              </div>
+              <span class="text-xs text-pink-500 font-bold px-2.5 py-1 rounded-lg card-inset border border-pink-500/30 shrink-0 whitespace-nowrap" data-i18n="select_btn">انتخاب</span>
+            </div>
+            <input type="hidden" id="giftServiceSelect" value="" />
+          </div>
+
+          <!-- Group Red Packet Section -->
+          <div id="giftRedPacketSection" class="space-y-2 hidden">
+            <div class="space-y-1">
+              <label for="redPacketAmountInput" id="redPacketAmountLabel" class="text-[11px] t-muted block" data-i18n="rp_amt_lbl">مبلغ کل پاکت شانس گروهی (تومان):</label>
+              <input type="number" id="redPacketAmountInput" min="10000" step="5000" placeholder="حداقل 5,000 به ازای هر نفر" data-i18n-placeholder="rp_amt_ph" class="input-base w-full p-2.5 rounded-xl text-xs outline-none num-bidi font-sans" data-input="updateGiftCostDisplay" />
+              <div id="redPacketPresetsGrid" class="grid grid-cols-4 gap-1 text-[11px] font-sans font-medium">
+                <button type="button" data-toman="50000" data-act="setRedPacketAmountPreset" data-args="[50000]" class="rp-amt-preset-btn py-1 rounded-lg card-inset border border-card-border hover:border-amber-500 transition num-bidi">50K</button>
+                <button type="button" data-toman="100000" data-act="setRedPacketAmountPreset" data-args="[100000]" class="rp-amt-preset-btn py-1 rounded-lg card-inset border border-card-border hover:border-amber-500 transition num-bidi">100K</button>
+                <button type="button" data-toman="200000" data-act="setRedPacketAmountPreset" data-args="[200000]" class="rp-amt-preset-btn py-1 rounded-lg card-inset border border-card-border hover:border-amber-500 transition num-bidi">200K</button>
+                <button type="button" data-toman="500000" data-act="setRedPacketAmountPreset" data-args="[500000]" class="rp-amt-preset-btn py-1 rounded-lg card-inset border border-card-border hover:border-amber-500 transition num-bidi">500K</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 items-end">
+              <div class="space-y-1 flex flex-col justify-between">
+                <label for="redPacketSlotsInput" class="text-[11px] t-muted block" data-i18n="rp_slots_lbl">تعداد نفرات (2 تا 50):</label>
+                <input type="number" id="redPacketSlotsInput" min="2" max="50" value="5" class="input-base w-full h-[38px] py-0 px-2.5 rounded-xl text-xs outline-none num-bidi font-sans" />
+              </div>
+              <div class="space-y-1 flex flex-col justify-between">
+                <span class="text-[11px] t-muted block" data-i18n="rp_split_lbl">نحوه تقسیم مبلغ:</span>
+                <div class="grid grid-cols-2 gap-1">
+                  <button type="button" id="rpSplitBtn-random" data-act="setRedPacketSplitMode" data-arg="RANDOM" class="h-[38px] py-0 px-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs flex items-center justify-center transition shadow-sm" data-i18n="rp_random">تصادفی</button>
+                  <button type="button" id="rpSplitBtn-equal" data-act="setRedPacketSplitMode" data-arg="EQUAL" class="h-[38px] py-0 px-2 rounded-xl card-inset border border-card-border t-muted hover:t-main font-medium text-xs flex items-center justify-center transition" data-i18n="rp_equal">مساوی</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 2: Select Delivery Model (Direct or Link) -->
+          <div id="giftDeliveryModelSection" class="space-y-1">
+            <span class="text-[11px] t-muted block" data-i18n="gift_delivery_lbl">نحوه تحویل هدیه:</span>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" data-act="setGiftDeliveryType" data-arg="DIRECT" id="giftDeliveryBtn-direct" class="py-2 px-3 rounded-xl bg-pink-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition shadow-sm border border-pink-500/40">
+                <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span class="whitespace-nowrap text-[11px] sm:text-xs" data-i18n="gift_direct_btn">ارسال مستقیم تلگرام</span>
+              </button>
+              <button type="button" data-act="setGiftDeliveryType" data-arg="LINK" id="giftDeliveryBtn-link" class="py-2 px-3 rounded-xl card-inset border border-card-border t-muted hover:t-main font-medium text-xs flex items-center justify-center gap-1.5 transition">
+                <img src="/static/img/icons/link.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span class="whitespace-nowrap text-[11px] sm:text-xs" data-i18n="gift_link_btn">ساخت لینک هدیه</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Direct Recipient Input (Shown only for DIRECT delivery) -->
+          <div id="giftReceiverSection" class="space-y-1">
+            <span class="text-[11px] t-muted block" data-i18n="recipient_input_lbl">آیدی یا شناسه عددی تلگرام گیرنده:</span>
+            <div class="relative flex items-center">
+              <input type="text" id="giftReceiverInput" placeholder="@username &lrm;یا&lrm; 123456789" class="input-base w-full p-2.5 rounded-xl text-xs outline-none text-left font-sans" dir="ltr" data-i18n-placeholder="recipient_input_ph" />
+            </div>
+            <span class="text-[11px] t-muted block leading-relaxed mt-0.5" data-i18n="gift_direct_hint">ربات بلافاصله هدیه را همراه پیام شما به دوستتان تحویل می‌دهد.</span>
+          </div>
+
+          <!-- Optional Greeting Message -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between">
+              <label for="giftMessageInput" class="text-[11px] t-muted block" data-i18n="gift_note_lbl">پیام تبریک یا یادداشت دلخواه:</label>
+              <span class="badge-optional" data-i18n="optional_badge">اختیاری</span>
+            </div>
+            <input type="text" id="giftMessageInput" maxlength="150" placeholder="تقدیم با احترام، امیدوارم مفید باشه! 🌹" data-i18n-placeholder="gift_note_ph" class="input-base w-full p-2.5 rounded-xl text-xs outline-none" />
+          </div>
+
+          <!-- Cost & Balance Summary Box -->
+          <div class="card-inset p-2.5 rounded-2xl space-y-1 text-xs">
+            <div class="flex justify-between items-center text-[11px] t-muted">
+              <span data-i18n="gift_cost_lbl">مبلغ کسر شده از کیف پول:</span>
+              <div class="font-sans font-bold t-pink num-bidi">
+                <span id="giftCostDisplay">0</span> <span id="giftCostUnit" class="text-[11px]">تومان</span>
+              </div>
+            </div>
+            <div class="flex justify-between items-center text-[11px] t-muted">
+              <span data-i18n="your_balance_lbl">موجودی فعلی کیف پول شما:</span>
+              <div class="font-sans num-bidi">
+                <span id="giftCurrentBalanceDisplay">0</span> <span id="giftBalanceUnit" class="text-[11px]">تومان</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Submit Button -->
+          <button id="submitCreateGiftBtn" type="button" data-act="submitCreateGift" class="btn btn-primary w-full py-2.5 rounded-xl text-xs font-bold shadow flex items-center justify-center gap-2 border-0">
+            <img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span data-i18n="gift_submit_btn">ایجاد و ارسال هدیه</span>
+          </button>
+
+          <!-- Success Link Container (hidden by default) -->
+          <div id="giftCreatedSuccessBox" class="card-inset p-3 rounded-2xl border border-emerald-500/40 space-y-2 hidden">
+            <div class="flex items-center gap-1.5 text-xs text-emerald-500 font-bold">
+              <img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle ml-1" width="16" height="16" alt="" /> <span data-i18n="gift_created_t">هدیه شما با موفقیت ایجاد شد!</span>
+            </div>
+            <div id="giftCreatedCodeRow" class="space-y-1">
+              <span class="text-[11px] t-muted block" data-i18n="gift_code_lbl">کد هدیه اختصاصی:</span>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-act="copyGiftCode" class="btn btn-secondary text-xs p-2.5 rounded-xl shrink-0 font-bold active:scale-95 flex items-center gap-1" title="کپی کد هدیه"><img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle ml-1" width="14" height="14" alt="" /> <span data-i18n="copy_code_btn">کپی کد</span></button>
+                <input type="text" id="giftCreatedCodeInput" readonly class="input-base text-xs font-sans num-bidi p-2.5 rounded-xl flex-1 select-all text-left" dir="ltr" />
+              </div>
+            </div>
+            <div id="giftCreatedLinkRow" class="space-y-1">
+              <span class="text-[11px] t-muted block" data-i18n="gift_link_hint">لینک دریافت هدیه برای ارسال به دوستتان:</span>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-act="copyGiftShareLink" class="btn btn-secondary text-xs p-2.5 rounded-xl shrink-0 font-bold active:scale-95" title="کپی لینک"><img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle ml-1" width="14" height="14" alt="" /> <span data-i18n="copy_link_btn">کپی لینک</span></button>
+                <input type="text" id="giftCreatedLinkInput" readonly class="input-base text-xs font-sans num-bidi p-2.5 rounded-xl flex-1 select-all text-left" dir="ltr" />
+              </div>
+            </div>
+            <p id="giftCreatedNotice" class="text-[11px] t-muted leading-relaxed"></p>
+          </div>
+        </div>
+
+        <!-- Tab 2: Gifts History (لیست هدایای ارسال شده) -->
+        <div id="giftHistoryView" class="space-y-3 flex-1 overflow-y-auto pr-0.5 hidden">
+          <div class="space-y-1.5">
+            <span class="text-[11px] t-muted block" data-i18n="rp_history_lbl">پاکت‌های شانس گروهی شما:</span>
+            <div id="giftRedPacketsHistoryList" class="space-y-2"></div>
+          </div>
+          <div class="space-y-1.5">
+            <span class="text-[11px] t-muted block" data-i18n="gift_history_lbl">لیست هدایای ارسال شده شما:</span>
+            <div id="giftsHistoryContainer" class="space-y-2 max-h-80 overflow-y-auto">
+              <div class="p-3 rounded-xl card-inset text-center text-xs t-muted" data-i18n="tx_loading">
+                در حال دریافت تاریخچه...
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- 15.1 MODAL: SELECT SUBSCRIPTION FOR GIFT (انتخاب بسته اشتراک هدیه) -->
+    <div id="giftServiceSelectModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeGiftServiceSelectModal" class="fixed inset-0 modal-backdrop z-[90] flex items-center justify-center p-3 sm:p-4 hidden animate-fadeIn overflow-y-auto">
+      <div class="modal-card border border-pink-500/40 rounded-3xl p-4 sm:p-5 w-full text-start space-y-3 shadow-2xl relative max-w-[420px] max-h-[88vh] flex flex-col my-auto">
+        <button type="button" data-act="closeGiftServiceSelectModal" class="modal-close-btn absolute top-3.5 end-3.5 z-10" title="بستن" aria-label="بستن پنجره انتخاب بسته"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        <div class="border-b border-card-border pb-2.5 flex items-center gap-2 pe-10 shrink-0">
+          <img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0 inline-block align-middle" width="20" height="20" alt="" />
+          <div>
+            <h3 class="text-xs font-bold t-main" data-i18n="gift_select_modal_t">انتخاب بسته اشتراک هدیه</h3>
+            <span class="text-[11px] t-muted block" data-i18n="gift_select_modal_d">یکی از بسته‌های زیر را برای هدیه انتخاب فرمایید:</span>
+          </div>
+        </div>
+        <div id="giftServiceSelectModalList" class="space-y-2 max-h-[72vh] overflow-y-auto pr-0.5 flex-1 min-h-[380px]">
+          <div class="p-4 rounded-xl card-inset text-center text-xs t-muted" data-i18n="gift_select_loading">در حال بارگذاری بسته‌ها...</div>
+        </div>
+      </div>
+    </div>
+    <!-- ======================================================== -->
+    <!-- 16. MODAL: DIGITAL INVOICE & OFFICIAL RECEIPT (فاکتور رسمی) -->
+    <!-- ======================================================== -->
+    <div id="invoiceModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeInvoiceModal" class="fixed inset-0 modal-backdrop z-[80] flex items-center justify-center p-3 sm:p-4 hidden animate-fadeIn overflow-y-auto">
+      <div class="modal-card border border-cyan-500/40 rounded-3xl p-4 sm:p-5 w-full text-right space-y-3.5 shadow-2xl relative max-w-[390px] my-auto">
+        <!-- Official Header -->
+        <div class="border-b border-card-border pb-3 flex items-start justify-between gap-3 pt-1">
+          <div class="flex items-center gap-2.5">
+            <span id="invSellerDefaultIcon" class="text-2xl">🧾</span>
+            <div>
+              <h3 class="text-xs font-bold t-main" data-i18n="inv_header_title">فاکتور رسمی خدمات دیجیتال</h3>
+              <span class="text-[11px] t-muted block" data-i18n="inv_header_sub">رسید الکترونیک معتبر سامانه</span>
+            </div>
+          </div>
+          <div class="text-left font-sans num-bidi shrink-0 pl-1" dir="ltr">
+            <span id="invNumberDisplay" class="text-xs font-bold t-accent block select-all">INV-0000-00000</span>
+            <div class="text-[11px] t-muted flex items-center gap-1 justify-end mt-0.5">
+              <span id="invDateDisplay">--/--/--</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Buyer & Seller Details Grid -->
+        <div class="grid grid-cols-2 gap-2 text-[11px]">
+          <div class="card-inset p-2.5 rounded-xl space-y-1">
+            <span class="font-bold t-muted block border-b border-card-border pb-1" data-i18n="inv_seller_lbl">🏢 ارائه‌دهنده:</span>
+            <span id="invSellerName" class="font-bold t-main block truncate">سرویس ابری رمنا</span>
+          </div>
+          <div class="card-inset p-2.5 rounded-xl space-y-1">
+            <span class="font-bold t-muted block border-b border-card-border pb-1" data-i18n="inv_buyer_lbl">👤 خریدار:</span>
+            <div class="w-full text-left font-sans" dir="ltr">
+              <span id="invBuyerName" class="font-bold t-main block w-full truncate text-xs select-all text-left">کاربر گرامی</span>
+              <span id="invBuyerId" class="text-[11px] text-slate-400 font-sans block w-full select-all text-left">--</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Invoice Items Table -->
+        <div class="card-inset rounded-2xl p-3 space-y-2 text-xs">
+          <div class="flex justify-between items-center text-[11px] t-muted border-b border-card-border pb-1.5 font-medium">
+            <span data-i18n="inv_col_desc">شرح خدمات و مشخصات</span>
+            <span data-i18n="inv_col_amt">مبلغ (تومان)</span>
+          </div>
+          <div class="flex justify-between items-start pt-1">
+            <div class="space-y-0.5">
+              <div class="flex items-center gap-1.5">
+                <b id="invItemTitle" class="t-main text-xs">بسته اشتراک</b>
+                <span id="invItemIcon" class="text-xs shrink-0">📦</span>
+              </div>
+              <span id="invItemSpecs" class="t-muted text-[11px] block">-- گیگابایت | -- روز</span>
+            </div>
+            <div class="text-left font-sans font-bold text-xs t-main num-bidi">
+              <span id="invItemAmount">0</span>
+            </div>
+          </div>
+          <div class="border-t border-card-border pt-2 flex justify-between items-center text-xs">
+            <span class="font-bold t-main" data-i18n="inv_total_lbl">مجموع پرداختی:</span>
+            <div class="flex flex-col items-end text-left">
+              <div class="flex items-center gap-1">
+                <span id="invFinalAmountToman" class="text-sm font-black text-emerald-500 font-sans num-bidi">0</span>
+                <span id="invFinalAmountUnit" class="text-[11px] t-muted font-sans" data-i18n="currency_unit_toman">تومان</span>
+              </div>
+              <span id="invFinalAmountRial" class="text-[11px] t-muted font-sans mt-0.5 block" dir="rtl">(<span class="num-bidi font-sans">--</span> ریال)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Official Payment Status & Verification Stamp -->
+        <div class="card-inset rounded-xl p-2.5 space-y-2 text-[11px]">
+          <div class="flex items-center justify-between">
+            <span class="t-muted" data-i18n="inv_status_lbl">وضعیت تراکنش:</span>
+            <span id="invPaymentStatus" class="font-bold text-emerald-500 flex items-center gap-1">
+              <span>پرداخت شده</span> <span>✅</span>
+            </span>
+          </div>
+          <div class="flex items-center justify-between border-t border-card-border pt-1.5">
+            <span class="t-muted font-sans" data-i18n="inv_wallet_st_lbl">وضعیت مالی کیف پول:</span>
+            <span id="invWalletDeductionStatus" class="text-xs font-semibold t-main">--</span>
+          </div>
+          <div class="flex items-center justify-between border-t border-card-border pt-1.5">
+            <span class="t-muted font-sans" data-i18n="inv_tracking_lbl">شناسه رهگیری:</span>
+            <code id="invTrackingCode" class="font-bold t-accent text-[11px] select-all" dir="ltr">TRX-00000000</code>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="pt-1 space-y-2">
+          <button id="downloadInvoiceCardBtn" type="button" data-act="downloadInvoiceShareCard" class="btn btn-primary w-full py-2.5 rounded-xl text-xs font-bold shadow flex items-center justify-center gap-1.5 active:scale-[0.98]">
+            <img src="/static/img/icons/sparkles.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle" width="16" height="16" alt="" />
+            <span data-i18n="inv_send_img_btn">ارسال تصویر فاکتور رسمی در چت</span>
+          </button>
+          <button id="sendInvoiceTelegramBtn" type="button" data-act="sendCurrentInvoiceTelegram" class="btn btn-secondary w-full py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 active:scale-[0.98]">
+            <span><img src="/static/img/icons/chat.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle" width="16" height="16" alt="" /></span>
+            <span data-i18n="inv_send_tg_btn">ارسال رسید رسمی به تلگرام من</span>
+          </button>
+          <button type="button" data-act="closeInvoiceModal" class="btn btn-secondary w-full py-2 rounded-xl text-xs font-medium flex items-center justify-center gap-1 active:scale-[0.98]">
+            <span data-i18n="inv_close_btn">بستن فاکتور</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- VIP Loyalty Club Modal (باشگاه مشتریان و سطوح وفاداری) -->
+    <!-- ======================================================== -->
+    <div id="loyaltyModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeLoyaltyModal" class="fixed inset-0 modal-backdrop z-[80] flex items-center justify-center p-3 sm:p-4 hidden animate-fadeIn overflow-y-auto">
+      <div class="modal-card border border-amber-500/40 rounded-3xl p-4 sm:p-5 w-full text-start space-y-4 shadow-2xl relative max-w-[390px] my-auto">
+        <button type="button" data-act="closeLoyaltyModal" class="modal-close-btn absolute top-3.5 end-3.5 z-10" title="بستن" aria-label="بستن مودال"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+
+        <!-- Header -->
+        <div class="border-b border-card-border pb-3 flex items-center gap-2.5 pe-10">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-amber-500/20 to-yellow-500/10 border border-amber-500/30 flex items-center justify-center shrink-0">
+            <img src="/static/img/icons/crown.svg?v=fl2" class="ui-icon-img w-6 h-6 shrink-0" width="24" height="24" alt="" />
+          </div>
+          <div>
+            <h3 class="text-sm font-bold t-main" data-i18n="loyalty_modal_title">باشگاه مشتریان و سطوح وفاداری</h3>
+            <span class="text-[11px] t-muted block" data-i18n="loyalty_modal_sub">تخفیف‌ها و پاداش خریدهای شما</span>
+          </div>
+        </div>
+
+        <!-- User Current Active Tier Status -->
+        <div class="card-inset p-3 rounded-2xl border border-amber-500/20 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs t-muted font-medium" data-i18n="loyalty_curr_lbl">سطح کاربری فعلی شما:</span>
+            <span id="loyaltyModalCurrentBadge" class="px-2 py-0.5 rounded-lg text-xs font-bold border border-amber-500/40 bg-amber-500/15 text-amber-500 flex items-center gap-1">
+              <span id="loyaltyModalCurrentIcon" class="inline-flex items-center"><img src="/static/img/icons/medal-silver.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" /></span>
+              <span id="loyaltyModalCurrentName">نقره‌ای</span>
+            </span>
+          </div>
+          <div class="flex items-center justify-between text-xs pt-1 border-t border-card-border">
+            <span class="t-muted text-[11px]" data-i18n="loyalty_spent_lbl">مجموع خریدهای موفق:</span>
+            <b id="loyaltyModalTotalSpent" class="text-xs t-main font-sans num-bidi">0 تومان</b>
+          </div>
+          <div class="flex items-center justify-between text-xs">
+            <span class="t-muted text-[11px]" data-i18n="loyalty_disc_lbl">میزان تخفیف شما:</span>
+            <b id="loyaltyModalCurrentDiscount" class="text-xs font-bold text-emerald-500">بدون تخفیف</b>
+          </div>
+          <p id="loyaltyModalProgressText" class="text-[11px] t-warn pt-1 leading-snug">
+            با خرید بسته‌های بیشتر، سطح شما ارتقا یافته و تخفیف دریافت می‌کنید.
+          </p>
+        </div>
+
+        <!-- Tier Tiers List (7 Levels) -->
+        <div class="space-y-2 text-xs">
+          <span class="text-[11px] font-bold t-muted block px-1" data-i18n="loyalty_all_tiers">سطوح 7‌گانه باشگاه مشتریان:</span>
+          <div id="loyaltyModalTiersList" class="space-y-2 max-h-72 overflow-y-auto px-1.5 py-1">
+            <!-- Tier 1: Bronze -->
+            <div id="loyaltyTierCard_bronze" class="card-inset p-2.5 rounded-2xl border border-card-border flex items-start gap-2.5 transition">
+              <div class="w-8 h-8 rounded-xl bg-amber-800/15 border border-amber-800/30 flex items-center justify-center shrink-0">
+                <img src="/static/img/icons/medal-bronze.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0 medal-pulse-bronze" width="20" height="20" alt="" />
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between">
+                  <b class="text-xs t-main" data-i18n="prof_loyalty_bronze">برنزی</b>
+                  <span id="loyaltyTierCard_bronze_spent" class="text-[11px] t-muted font-medium" data-i18n="loyalty_from_zero">از 0 تومان</span>
+                </div>
+                <p class="text-[11px] t-muted mt-0.5 leading-snug" data-i18n="loyalty_tier_bronze_desc">سطح پیش‌فرض هنگام عضویت (بدون تخفیف)</p>
+              </div>
+            </div>
+
+            <!-- Tier 2: Silver -->
+            <div id="loyaltyTierCard_silver" class="card-inset p-2.5 rounded-2xl border border-card-border flex items-start gap-2.5 transition">
+              <div class="w-8 h-8 rounded-xl bg-slate-400/15 border border-slate-400/30 flex items-center justify-center shrink-0">
+                <img src="/static/img/icons/medal-silver.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0 medal-pulse-silver" width="20" height="20" alt="" />
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between">
+                  <b class="text-xs t-main" data-i18n="loyalty_tier_silver">نقره‌ای</b>
+                  <span id="loyaltyTierCard_silver_spent" class="text-[11px] font-bold text-slate-600 dark:text-slate-300 font-sans num-bidi">1,000,000 تومان</span>
+                </div>
+                <p class="text-[11px] t-muted mt-0.5 leading-snug"><span id="loyaltyTierCard_silver_pct" class="text-emerald-500 font-bold font-sans num-bidi" dir="ltr">3%</span> <b class="text-emerald-500 font-bold" data-i18n="discount_word">تخفیف</b></p>
+              </div>
+            </div>
+
+            <!-- Tier 3: Gold -->
+            <div id="loyaltyTierCard_gold" class="card-inset p-2.5 rounded-2xl border border-card-border flex items-start gap-2.5 transition">
+              <div class="w-8 h-8 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0">
+                <img src="/static/img/icons/medal-gold.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0 medal-pulse-gold" width="20" height="20" alt="" />
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between">
+                  <b class="text-xs t-main" data-i18n="loyalty_tier_gold">طلایی</b>
+                  <span id="loyaltyTierCard_gold_spent" class="text-[11px] font-bold text-amber-500 font-sans num-bidi">2,500,000 تومان</span>
+                </div>
+                <p class="text-[11px] t-muted mt-0.5 leading-snug"><span id="loyaltyTierCard_gold_pct" class="text-emerald-500 font-bold font-sans num-bidi" dir="ltr">5%</span> <b class="text-emerald-500 font-bold" data-i18n="discount_word">تخفیف</b></p>
+              </div>
+            </div>
+
+            <!-- Tier 4: Platinum -->
+            <div id="loyaltyTierCard_platinum" class="card-inset p-2.5 rounded-2xl border border-cyan-500/30 flex items-start gap-2.5 transition">
+              <div class="w-8 h-8 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center shrink-0">
+                <img src="/static/img/icons/diamond.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between">
+                  <b class="text-xs text-cyan-500 dark:text-cyan-300 font-bold" data-i18n="loyalty_tier_platinum">پلاتین</b>
+                  <span id="loyaltyTierCard_platinum_spent" class="text-[11px] font-bold t-accent font-sans num-bidi">5,000,000 تومان</span>
+                </div>
+                <p class="text-[11px] t-muted mt-0.5 leading-snug"><span id="loyaltyTierCard_platinum_pct" class="text-emerald-500 font-bold font-sans num-bidi" dir="ltr">8%</span> <b class="text-emerald-500 font-bold" data-i18n="discount_word">تخفیف</b></p>
+              </div>
+            </div>
+
+            <!-- Tier 5: Ruby -->
+            <div id="loyaltyTierCard_ruby" class="card-inset p-2.5 rounded-2xl border border-purple-500/30 flex items-start gap-2.5 transition">
+              <div class="w-8 h-8 rounded-xl bg-purple-500/15 border border-purple-500/30 flex items-center justify-center shrink-0">
+                <img src="/static/img/icons/sparkles.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between">
+                  <b class="text-xs t-purple font-bold" data-i18n="loyalty_tier_ruby">یاقوت</b>
+                  <span id="loyaltyTierCard_ruby_spent" class="text-[11px] font-bold t-purple font-sans num-bidi">8,000,000 تومان</span>
+                </div>
+                <p class="text-[11px] t-muted mt-0.5 leading-snug"><span id="loyaltyTierCard_ruby_pct" class="text-emerald-500 font-bold font-sans num-bidi" dir="ltr">10%</span> <b class="text-emerald-500 font-bold" data-i18n="discount_word">تخفیف</b></p>
+              </div>
+            </div>
+
+            <!-- Tier 6: Emerald -->
+            <div id="loyaltyTierCard_emerald" class="card-inset p-2.5 rounded-2xl border border-emerald-500/30 flex items-start gap-2.5 transition">
+              <div class="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0">
+                <img src="/static/img/icons/shield.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between">
+                  <b class="text-xs t-success font-bold" data-i18n="loyalty_tier_emerald">زمرد</b>
+                  <span id="loyaltyTierCard_emerald_spent" class="text-[11px] font-bold t-success font-sans num-bidi">12,000,000 تومان</span>
+                </div>
+                <p class="text-[11px] t-muted mt-0.5 leading-snug"><span id="loyaltyTierCard_emerald_pct" class="text-emerald-500 font-bold font-sans num-bidi" dir="ltr">12%</span> <b class="text-emerald-500 font-bold" data-i18n="discount_word">تخفیف</b></p>
+              </div>
+            </div>
+
+            <!-- Tier 7: Diamond -->
+            <div id="loyaltyTierCard_diamond" class="card-inset p-2.5 rounded-2xl border border-amber-500/40 dark:border-amber-400/30 flex items-start gap-2.5 transition">
+              <div class="w-8 h-8 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0">
+                <img src="/static/img/icons/crown.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between">
+                  <b class="text-xs text-amber-600 dark:text-amber-300 font-bold" data-i18n="loyalty_tier_diamond">الماس</b>
+                  <span id="loyaltyTierCard_diamond_spent" class="text-[11px] font-bold text-amber-600 dark:text-amber-300 font-sans num-bidi">20,000,000 تومان</span>
+                </div>
+                <p class="text-[11px] t-muted mt-0.5 leading-snug"><span id="loyaltyTierCard_diamond_pct" class="text-emerald-500 font-bold font-sans num-bidi" dir="ltr">15%</span> <b class="text-emerald-500 font-bold" data-i18n="discount_word">تخفیف</b> <span data-i18n="loyalty_priority_support">+ پشتیبانی اختصاصی</span></p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- ======================================================== -->
+    <!-- 18. MODAL: WEEKLY QUESTS (مأموریت‌های هفتگی گردونه)      -->
+    <!-- ======================================================== -->
+    <div id="weeklyQuestsModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeWeeklyQuestsModal" class="fixed inset-0 modal-backdrop z-[85] flex items-center justify-center p-3 sm:p-4 hidden animate-fadeIn overflow-y-auto">
+      <div class="modal-card border border-cyan-500/40 rounded-3xl p-4 sm:p-5 w-full text-start space-y-3 shadow-2xl relative max-w-[390px] my-auto">
+        <button type="button" data-act="closeWeeklyQuestsModal" class="modal-close-btn absolute top-3.5 end-3.5 z-10" title="بستن" aria-label="بستن مأموریت‌های هفتگی"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        <div class="flex items-center gap-2.5 pb-1 pe-10 border-b border-card-border">
+          <div class="w-10 h-10 rounded-2xl s-accent-soft border border-cyan-500/30 flex items-center justify-center shrink-0">
+            <img src="/static/img/icons/sparkles.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
+          </div>
+          <div>
+            <h3 id="weeklyQuestsTitle" class="text-sm font-bold t-main">مأموریت‌های هفتگی</h3>
+            <span id="weeklyQuestsModalSubtitle" class="text-[11px] t-muted block mt-0.5">با انجام فعالیت‌ها بلیت رایگان گردونه شانس بگیرید</span>
+          </div>
+        </div>
+        <div id="weeklyQuestsModalList" class="space-y-2 max-h-[60vh] overflow-y-auto pr-0.5"></div>
+      </div>
+    </div>

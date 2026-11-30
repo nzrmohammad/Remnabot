@@ -330,8 +330,8 @@ async def cors_and_security_middleware(request: web.Request, handler):
         response.headers.setdefault("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
         response.headers.setdefault("Pragma", "no-cache")
 
-    # Static asset immutable caching for content-hashed ?v= requests in production
-    if request.path.startswith("/static/") and request.query.get("v") and not request.app.get("is_dev", False):
+    # Static & partial asset immutable caching for content-hashed ?v= requests in production
+    if request.path.startswith(("/static/", "/partials/")) and request.query.get("v") and not request.app.get("is_dev", False):
         response.headers.setdefault("Cache-Control", "public, max-age=31536000, immutable")
 
     return response
@@ -368,7 +368,7 @@ def get_static_asset_version(*, force: bool = False, is_dev: bool | None = None)
             )
         if TEMPLATES_DIR.exists():
             key_files.extend(
-                f for f in TEMPLATES_DIR.glob("*.html")
+                f for f in TEMPLATES_DIR.rglob("*.html")
                 if f.is_file() and not f.name.startswith(".")
             )
         if key_files:
@@ -481,6 +481,31 @@ async def serve_app_html(request: web.Request) -> web.Response:
 async def serve_admin_html(request: web.Request) -> web.Response:
     """Serve the admin Mini App HTML with dynamic cache-busting asset versions."""
     return _serve_template_html(request, "admin.html", "Admin WebApp template not found")
+
+
+_PARTIAL_NAME_RE = re.compile(r"^[a-z0-9_]+\.html$")
+
+
+async def serve_html_partial(request: web.Request) -> web.Response:
+    """Serve a lazy-loaded HTML template fragment for app or admin UI cleanly."""
+    scope = request.match_info.get("scope", "")
+    name = request.match_info.get("name", "")
+    if scope not in ("app", "admin") or not _PARTIAL_NAME_RE.match(name):
+        return web.Response(text="Not found", status=404)
+
+    partials_scope_dir = (TEMPLATES_DIR / "partials" / scope).resolve()
+    target = (partials_scope_dir / name).resolve()
+    if not target.is_relative_to(partials_scope_dir) or not target.is_file():
+        return web.Response(text="Not found", status=404)
+
+    is_dev = bool(request.app.get("is_dev", False))
+    content = get_versioned_html(target, is_dev=is_dev)
+    headers = (
+        {"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"}
+        if is_dev or not request.query.get("v")
+        else {"Cache-Control": "public, max-age=31536000, immutable"}
+    )
+    return web.Response(text=content, content_type="text/html", charset="utf-8", headers=headers)
 
 
 async def health_check(request: web.Request) -> web.Response:
@@ -766,6 +791,7 @@ def create_web_app(
     app.router.add_get("/", serve_app_html)
     app.router.add_get("/app", serve_app_html)
     app.router.add_get("/admin", serve_admin_html)
+    app.router.add_get("/partials/{scope}/{name}", serve_html_partial)
     app.router.add_get("/health", health_check)
     app.router.add_get("/open-client", serve_open_client)
 

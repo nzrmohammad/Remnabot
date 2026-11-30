@@ -7,8 +7,12 @@ from bot.web.admin_infra_api import get_admin_tools_check_host
 
 
 def test_app_html_profile_card_order_and_arrow():
-    with open("bot/web/templates/app.html", "r", encoding="utf-8") as f:
-        html = f.read()
+    from pathlib import Path
+
+    html = "\n".join(
+        [Path("bot/web/templates/app.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/app").glob("*.html"))]
+    )
 
     # 1. Identity box comes before profileLoyaltyCard
     idx_identity = html.find("userBoxIdentity")
@@ -179,8 +183,14 @@ def test_custom_plan_extra_device_settings_and_layout():
     assert base2 > base1
     assert base2 == int(base1 * 1.20)
 
-    admin_html = Path("bot/web/templates/admin.html").read_text(encoding="utf-8")
-    app_html = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
+    admin_html = "\n".join(
+        [Path("bot/web/templates/admin.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/admin").glob("*.html"))]
+    )
+    app_html = "\n".join(
+        [Path("bot/web/templates/app.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/app").glob("*.html"))]
+    )
 
     # 2x2 grid in admin
     assert 'id="settingCustomPlanExtraDevicePercent"' in admin_html

@@ -552,7 +552,10 @@ async def test_admin_node_panel_endpoints_and_ui_fixes(session_factory):
 
     # UI assertions for pulsing icon-only due badge, English %, calibrated word-spacing, 3 stacked emoji rows, and versions
     base_css = Path("bot/web/static/css/base.css").read_text(encoding="utf-8")
-    admin_html = Path("bot/web/templates/admin.html").read_text(encoding="utf-8")
+    admin_html = "\n".join(
+        [Path("bot/web/templates/admin.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/admin").glob("*.html"))]
+    )
     nodes_js = Path("bot/web/static/js/admin_nodes.js").read_text(encoding="utf-8")
     finance_js = Path("bot/web/static/js/admin_finance.js").read_text(encoding="utf-8")
 

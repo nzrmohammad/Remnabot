@@ -198,16 +198,25 @@ async def test_admin_update_user_profile_and_validation(session_factory):
 
 def test_ui_fixes_markup_and_js_contracts():
     """Verify modal layouts, removed cancel/refresh buttons, expiring contrast, icon bg removal, and redesigned devices."""
-    app_html = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
-    admin_html = Path("bot/web/templates/admin.html").read_text(encoding="utf-8")
-    app_js = Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
+    app_html = "\n".join(
+        [Path("bot/web/templates/app.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/app").glob("*.html"))]
+    )
+    admin_html = "\n".join(
+        [Path("bot/web/templates/admin.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/admin").glob("*.html"))]
+    )
+    app_js = "\n".join(
+        Path(f"bot/web/static/js/{n}.js").read_text(encoding="utf-8")
+        for n in ("app", "gift_invoice", "reports_hub", "profile_modals")
+    )
     admin_users_js = Path("bot/web/static/js/admin_users.js").read_text(encoding="utf-8")
     profile_py = Path("bot/handlers/profile.py").read_text(encoding="utf-8")
 
     # 1. Kill All & Kill Single Device modals: header flex close button & no Cancel button
     for modal_id, next_marker in (
         ("killAllSessionsModal", 'id="killSingleDeviceModal"'),
-        ("killSingleDeviceModal", 'id="giftModal"'),
+        ("killSingleDeviceModal", 'id="checkoutConfirmModal"'),
     ):
         start = app_html.find(f'id="{modal_id}"')
         end = app_html.find(next_marker, start + 1)
@@ -383,9 +392,18 @@ async def test_payment_methods_chart_includes_all_gateways(session_factory):
     # 12. Iran badge border removal & margin separation, colored OS icons, larger medals, 6h manual-card lock UI
     shop_js = Path("bot/web/static/js/shop.js").read_text(encoding="utf-8")
     components_css = Path("bot/web/static/css/components.css").read_text(encoding="utf-8")
-    app_js = Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
-    app_html = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
-    admin_html = Path("bot/web/templates/admin.html").read_text(encoding="utf-8")
+    app_js = "\n".join(
+        Path(f"bot/web/static/js/{n}.js").read_text(encoding="utf-8")
+        for n in ("app", "gift_invoice", "reports_hub", "profile_modals")
+    )
+    app_html = "\n".join(
+        [Path("bot/web/templates/app.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/app").glob("*.html"))]
+    )
+    admin_html = "\n".join(
+        [Path("bot/web/templates/admin.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/admin").glob("*.html"))]
+    )
     wallet_js = Path("bot/web/static/js/wallet.js").read_text(encoding="utf-8")
 
     iran_badge_css = components_css[components_css.find(".shop-plan-badge.badge-iran"):components_css.find(".btn-plan-iran") + 260]
@@ -616,7 +634,10 @@ async def test_node_billing_inline_rows_due_date_ui_plan_align_and_due_alert(ses
 
     admin_nodes_js = Path("bot/web/static/js/admin_nodes.js").read_text(encoding="utf-8")
     admin_plans_js = Path("bot/web/static/js/admin_plans.js").read_text(encoding="utf-8")
-    admin_html = Path("bot/web/templates/admin.html").read_text(encoding="utf-8")
+    admin_html = "\n".join(
+        [Path("bot/web/templates/admin.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/admin").glob("*.html"))]
+    )
     components_css = Path("bot/web/static/css/components.css").read_text(encoding="utf-8")
     charts_js = Path("bot/web/static/js/charts.js").read_text(encoding="utf-8")
 
@@ -749,10 +770,19 @@ async def test_node_billing_inline_rows_due_date_ui_plan_align_and_due_alert(ses
 
 def test_shop_card_header_invoice_buyer_modals_and_banned_scroll_fixes():
     """Verify shop card alignment, invoice buyer alignment, light-mode report label, access mode dropdown, create/modify placeholders, bulk status picker modal, and banned scroll/CTA."""
-    app_html = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
-    admin_html = Path("bot/web/templates/admin.html").read_text(encoding="utf-8")
+    app_html = "\n".join(
+        [Path("bot/web/templates/app.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/app").glob("*.html"))]
+    )
+    admin_html = "\n".join(
+        [Path("bot/web/templates/admin.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/admin").glob("*.html"))]
+    )
     shop_js = Path("bot/web/static/js/shop.js").read_text(encoding="utf-8")
-    app_js = Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
+    app_js = "\n".join(
+        Path(f"bot/web/static/js/{n}.js").read_text(encoding="utf-8")
+        for n in ("app", "gift_invoice", "reports_hub", "profile_modals")
+    )
     admin_users_js = Path("bot/web/static/js/admin_users.js").read_text(encoding="utf-8")
     admin_settings_js = Path("bot/web/static/js/admin_settings.js").read_text(encoding="utf-8")
     components_css = Path("bot/web/static/css/components.css").read_text(encoding="utf-8")
@@ -819,7 +849,10 @@ def test_shop_card_header_invoice_buyer_modals_and_banned_scroll_fixes():
 
 def test_admin_plan_card_and_picker_ltr_and_shop_compact_price():
     """Verify cube icon & active badge removal, compact inline shop card, RTL custom plan option, clean squad picker, and batch voucher modal."""
-    admin_html = Path("bot/web/templates/admin.html").read_text(encoding="utf-8")
+    admin_html = "\n".join(
+        [Path("bot/web/templates/admin.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/admin").glob("*.html"))]
+    )
     admin_plans_js = Path("bot/web/static/js/admin_plans.js").read_text(encoding="utf-8")
     admin_users_js = Path("bot/web/static/js/admin_users.js").read_text(encoding="utf-8")
     shop_js = Path("bot/web/static/js/shop.js").read_text(encoding="utf-8")
@@ -980,10 +1013,16 @@ async def test_remnawave_squad_accessible_nodes_and_plan_country_flags(session_f
 
 def test_plan_picker_icon_removal_1h_lock_ui_and_colored_service_icons():
     """Verify clean plan picker without circular icon boxes, 1h manual-card lock & immediate cancel clear in UI, and semantic colored icons in admin Services tab."""
-    admin_html = Path("bot/web/templates/admin.html").read_text(encoding="utf-8")
+    admin_html = "\n".join(
+        [Path("bot/web/templates/admin.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/admin").glob("*.html"))]
+    )
     admin_plans_js = Path("bot/web/static/js/admin_plans.js").read_text(encoding="utf-8")
     admin_users_js = Path("bot/web/static/js/admin_users.js").read_text(encoding="utf-8")
-    app_html = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
+    app_html = "\n".join(
+        [Path("bot/web/templates/app.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/app").glob("*.html"))]
+    )
     wallet_js = Path("bot/web/static/js/wallet.js").read_text(encoding="utf-8")
 
     # 1. Plan picker modal removes circular ⚙️ and per-plan icon boxes
@@ -1178,11 +1217,20 @@ async def test_family_dns_hosts_pagination_and_referral_ui_contracts(session_fac
     from bot.web.user_profile import get_user_me
 
     root = Path(__file__).resolve().parents[1]
-    app_js = (root / "bot" / "web" / "static" / "js" / "app.js").read_text(encoding="utf-8")
+    app_js = "\n".join(
+        (root / "bot" / "web" / "static" / "js" / f"{n}.js").read_text(encoding="utf-8")
+        for n in ("app", "gift_invoice", "reports_hub", "profile_modals")
+    )
     admin_settings_js = (root / "bot" / "web" / "static" / "js" / "admin_settings.js").read_text(encoding="utf-8")
     admin_panel_js = (root / "bot" / "web" / "static" / "js" / "admin_panel.js").read_text(encoding="utf-8")
-    app_html = (root / "bot" / "web" / "templates" / "app.html").read_text(encoding="utf-8")
-    admin_html = (root / "bot" / "web" / "templates" / "admin.html").read_text(encoding="utf-8")
+    app_html = "\n".join(
+        [(root / "bot" / "web" / "templates" / "app.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted((root / "bot" / "web" / "templates" / "partials" / "app").glob("*.html"))]
+    )
+    admin_html = "\n".join(
+        [(root / "bot" / "web" / "templates" / "admin.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted((root / "bot" / "web" / "templates" / "partials" / "admin").glob("*.html"))]
+    )
 
     # 1. Family DNS presets synced across Mini App and Admin + category filter tab
     for preset in (
@@ -1271,8 +1319,14 @@ async def test_tma_currency_ui_polish_and_profile_latency_optimizations(session_
     from bot.web.user_profile import get_user_me
 
     root = Path(__file__).resolve().parents[1]
-    app_html = (root / "bot" / "web" / "templates" / "app.html").read_text(encoding="utf-8")
-    app_js = (root / "bot" / "web" / "static" / "js" / "app.js").read_text(encoding="utf-8")
+    app_html = "\n".join(
+        [(root / "bot" / "web" / "templates" / "app.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted((root / "bot" / "web" / "templates" / "partials" / "app").glob("*.html"))]
+    )
+    app_js = "\n".join(
+        (root / "bot" / "web" / "static" / "js" / f"{n}.js").read_text(encoding="utf-8")
+        for n in ("app", "gift_invoice", "reports_hub", "profile_modals")
+    )
     wallet_js = (root / "bot" / "web" / "static" / "js" / "wallet.js").read_text(encoding="utf-8")
     shop_js = (root / "bot" / "web" / "static" / "js" / "shop.js").read_text(encoding="utf-8")
     utils_js = (root / "bot" / "web" / "static" / "js" / "utils.js").read_text(encoding="utf-8")

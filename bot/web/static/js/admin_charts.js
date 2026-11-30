@@ -1229,7 +1229,10 @@
 
   // High Risk Users Modal Actions
   Object.assign(window.adminActions, {
-openHighRiskUsersModal() {
+async openHighRiskUsersModal() {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'users_modals');
+      }
       const modal = $('highRiskUsersModal');
       const list = $('highRiskUsersModalList');
       if (!modal || !list) return;

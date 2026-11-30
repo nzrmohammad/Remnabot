@@ -32,8 +32,12 @@ def test_wallet_graphic_card_css_components():
 
 
 def test_wallet_graphic_card_html_structure():
-    """Verify that the 3D card markup, classic box, and currency switcher exist in app.html."""
-    content = APP_HTML_PATH.read_text(encoding="utf-8")
+    """Verify that the 3D card markup, classic box, and currency switcher exist across app.html and wallet partial."""
+    shell = APP_HTML_PATH.read_text(encoding="utf-8")
+    content = "\n".join([
+        shell,
+        *(p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/app").glob("*.html"))),
+    ])
     assert 'class="user-wallet-card-container' in content
     assert 'id="userWalletGraphicBox"' in content
     assert 'id="userWalletClassicBox"' in content
@@ -62,9 +66,9 @@ def test_wallet_graphic_card_html_structure():
     assert 'openGiftModal' in content
 
     # Profile tab is cleanly nested before navBottom inside contentArea
-    tab_profile_pos = content.find('id="tab-profile"')
-    nav_bottom_pos = content.find('id="navBottom"')
-    content_area_pos = content.find('id="contentArea"')
+    tab_profile_pos = shell.find('id="tab-profile"')
+    nav_bottom_pos = shell.find('id="navBottom"')
+    content_area_pos = shell.find('id="contentArea"')
     assert content_area_pos != -1
     assert tab_profile_pos != -1
     assert nav_bottom_pos != -1

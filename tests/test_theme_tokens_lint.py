@@ -48,8 +48,9 @@ def test_no_banned_raw_utility_anti_patterns_in_templates():
         (r'topup-preset-btn[^"]*\bbg-slate', "Hardcoded dark preset button; use .card-inset"),
     ]
 
+    all_html = [APP_HTML_PATH, ADMIN_HTML_PATH, *sorted(Path("bot/web/templates/partials").rglob("*.html"))]
     violations = []
-    for html_path in [APP_HTML_PATH, ADMIN_HTML_PATH]:
+    for html_path in all_html:
         content = html_path.read_text(encoding="utf-8")
         for pattern, explanation in banned_patterns:
             matches = re.findall(pattern, content)
@@ -62,8 +63,9 @@ def test_no_banned_raw_utility_anti_patterns_in_templates():
 def test_headings_do_not_hardcode_raw_text_white():
     """Ensure headings (h1-h6) do not use raw text-white; must use semantic .t-main."""
     heading_pattern = re.compile(r"<h[1-6][^>]*class=[\"'][^\"']*\btext-white\b[^\"']*[\"'][^>]*>")
+    all_html = [APP_HTML_PATH, ADMIN_HTML_PATH, *sorted(Path("bot/web/templates/partials").rglob("*.html"))]
     violations = []
-    for html_path in [APP_HTML_PATH, ADMIN_HTML_PATH]:
+    for html_path in all_html:
         content = html_path.read_text(encoding="utf-8")
         for match in heading_pattern.findall(content):
             violations.append(f"{html_path.name}: {match[:80]}")

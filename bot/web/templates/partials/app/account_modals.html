@@ -1,0 +1,613 @@
+    <!-- ======================================================== -->
+    <!-- 4. MODAL: REVOKE SUBSCRIPTION CONFIRMATION               -->
+    <!-- ======================================================== -->
+    <div id="revokeModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeModal" data-arg="revokeModal" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-5 hidden animate-fadeIn">
+      <div class="modal-card border border-rose-500/50 rounded-3xl p-5 w-full text-center space-y-4 shadow-2xl relative">
+        <div class="w-14 h-14 bg-rose-500/20 rounded-full flex items-center justify-center mx-auto border border-rose-500/40">
+          <img src="/static/img/icons/warning.svg?v=fl2" class="ui-icon-img w-7 h-7" width="28" height="28" alt="" />
+        </div>
+        <div>
+          <h3 class="text-base font-extrabold t-main">آیا از ابطال لینک اشتراک مطمئنید؟</h3>
+          <p id="revokeTargetAccountName" dir="rtl" class="text-xs font-bold text-cyan-500 dark:text-cyan-400 mt-1 hidden"></p>
+          <p class="text-xs t-muted mt-2 leading-relaxed" data-i18n-html="revoke_desc">
+            با صدور لینک جدید، لینک قبلی شما در تمام گوشی‌ها و نرم‌افزارها <b>فوراً از کار خواهد افتاد</b> و باید لینک سابسکریپشن جدید را داخل کلاینت خود وارد کنید.
+          </p>
+        </div>
+        <div class="space-y-2 pt-2">
+          <button id="confirmRevokeBtn" class="w-full bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs py-2.5 rounded-xl transition active:scale-[0.98] shadow shadow-rose-600/30">
+            <span class="flex items-center justify-center gap-1.5"><img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" /><span data-i18n="revoke_confirm_btn">بله، لینک جدید صادر کن</span></span>
+          </button>
+          <button id="cancelRevokeBtn" class="btn btn-secondary w-full py-2.5 text-xs font-medium">
+            انصراف
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- 4.0 MODAL: QR CODE (کیوآرکد اشتراک)                      -->
+    <!-- ======================================================== -->
+    <div id="qrModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-[70] flex items-center justify-center p-4 hidden animate-fadeIn overflow-y-auto">
+      <div class="modal-card border border-cyan-500/40 rounded-3xl p-5 w-full space-y-4 shadow-2xl relative max-w-[340px] my-auto text-center">
+        <button id="closeQrModalBtn" class="modal-close-btn absolute top-3 end-3" title="بستن" aria-label="بستن پنجره کیوآرکد"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        <div>
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border border-cyan-500/40">
+            <img src="/static/img/icons/qr.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle ml-1" width="16" height="16" alt="" /><span data-i18n="qr_badge">اسکن مستقیم</span>
+          </span>
+          <h3 class="text-sm font-bold t-main mt-1" data-i18n="qr_title">کیوآرکد اتصال به کانفیگ</h3>
+          <p class="text-[11px] t-muted mt-0.5" data-i18n="qr_sub">اسکن با دوربین گوشی یا نرم‌افزارهای VPN</p>
+        </div>
+        <div class="flex justify-center p-3 bg-white rounded-2xl shadow-inner mx-auto w-fit">
+          <img id="modalQrImage" src="" alt="کیوآرکد اشتراک" class="w-44 h-44 object-contain" loading="lazy" width="176" height="176">
+        </div>
+        <div class="space-y-2 pt-1">
+          <button id="copySubFromQrModalBtn" class="w-full bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold py-2.5 rounded-xl transition shadow active:scale-95 flex items-center justify-center gap-2">
+            <span class="flex items-center justify-center gap-1"><img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" /> <span data-i18n="copy_sub_link_btn">کپی لینک اشتراک</span></span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- 4.0.1 MODAL: SUBSCRIPTION CONFIGS (مشاهده کانفیگ‌های درون ساب) -->
+    <!-- ======================================================== -->
+    <div id="configsModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4 hidden animate-fadeIn overflow-y-auto">
+      <div class="modal-card border border-cyan-500/50 rounded-3xl p-5 w-full space-y-3.5 shadow-2xl relative max-w-[420px] sm:max-w-[450px] my-auto text-xs h-[86vh] max-h-[92vh] flex flex-col">
+        <button id="closeConfigsModalBtn" class="modal-close-btn absolute top-3.5 end-3.5" title="بستن" aria-label="بستن پنجره کانفیگ‌ها"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        <div class="border-b border-card-border pb-2.5 text-start pe-10 flex-shrink-0">
+          <div class="flex items-center gap-2">
+            <img src="/static/img/icons/layers.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0 inline-block align-middle" width="20" height="20" alt="" />
+            <div>
+              <h3 class="text-sm font-bold t-main" data-i18n="configs_title">کانفیگ‌های درون اشتراک</h3>
+              <p class="text-[11px] t-muted mt-0.5" data-i18n="configs_sub">تفکیک پروتکل‌ها جهت اتصال در مودم یا نرم‌افزارهای VPN</p>
+            </div>
+          </div>
+        </div>
+
+        <div id="configsModalList" class="flex-1 overflow-y-auto custom-scroll scroll-right space-y-2 py-1.5 px-2 min-h-0" dir="ltr">
+          <div class="text-center py-6 t-muted text-xs space-y-2">
+            <span class="inline-flex items-center justify-center animate-spin"><img src="/static/img/icons/sync.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" /></span>
+            <div data-i18n="configs_wait">در حال دریافت و تفکیک کانفیگ‌ها...</div>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-card-border flex items-center justify-between">
+          <span id="configsModalCount" class="text-[11px] t-muted font-sans">0 کانفیگ</span>
+          <button id="copyAllConfigsBtn" type="button" class="t-accent hover:text-cyan-300 border border-cyan-500/40 text-[11px] font-bold py-1.5 px-3 rounded-xl transition flex items-center gap-1 active:scale-95 shadow-sm" title="کپی همه کانفیگ‌ها">
+            <span class="flex items-center justify-center gap-1"><img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" /> <span data-i18n="copy_all_configs_btn">کپی همه کانفیگ‌ها</span></span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- 4.1 MODAL: ACCOUNT SWITCHER (تغییر اکانت فعال)            -->
+    <!-- ======================================================== -->
+    <div id="switchAccountModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4 hidden animate-fadeIn">
+      <div class="modal-card border border-blue-500/50 rounded-3xl p-5 w-full space-y-4 shadow-2xl relative max-w-[340px]">
+        <div class="flex items-center justify-between border-b border-card-border pb-2.5">
+          <span class="text-xs font-bold t-main flex items-center gap-1.5">
+            <img src="/static/img/icons/users.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /> <span data-i18n="switch_acc_title">انتخاب اکانت فعال</span>
+          </span>
+          <button id="closeSwitchAccountBtn" class="modal-close-btn" title="بستن" aria-label="بستن پنجره تعویض اکانت"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        </div>
+        <p class="text-[11px] t-muted" data-i18n="switch_acc_desc">لطفاً یکی از اشتراک‌های فعال خود را انتخاب کنید:</p>
+        <div id="switchAccountList" class="space-y-2 max-h-60 overflow-y-auto custom-scroll">
+          <div class="text-center py-3 t-muted text-xs" data-i18n="switch_acc_loading">در حال بارگذاری اشتراک‌ها...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- 4.1.1 MODAL: ACTIVE SESSIONS (مدیریت دستگاه‌های متصل)       -->
+    <!-- ======================================================== -->
+    <div id="activeSessionsModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4 hidden animate-fadeIn">
+      <div class="modal-card border border-blue-500/50 rounded-3xl p-5 w-full space-y-3 shadow-2xl relative max-w-[370px] max-h-[85vh] flex flex-col text-xs">
+        <div class="flex items-center justify-between border-b border-card-border pb-2.5">
+          <div class="flex items-center gap-2">
+            <img src="/static/img/icons/phone.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0 inline-block align-middle" width="20" height="20" alt="" />
+            <div>
+              <span class="text-xs font-bold t-main block" data-i18n="sessions_title">نشست‌های فعال و دستگاه‌ها</span>
+              <span class="text-[11px] t-muted block" data-i18n="sessions_sub">دستگاه‌های فعال روی این اشتراک (HWID)</span>
+            </div>
+          </div>
+          <button id="closeSessionsModalBtn" class="modal-close-btn" title="بستن" aria-label="بستن پنجره دستگاه‌ها"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        </div>
+
+        <div id="modalSessionsList" class="flex-1 overflow-y-auto custom-scroll space-y-2 py-1 max-h-[50vh]">
+          <div class="text-center py-4 t-muted text-xs" data-i18n="sessions_loading">در حال دریافت لیست نشست‌ها...</div>
+        </div>
+
+        <div class="pt-2 border-t border-card-border flex items-center justify-between">
+          <span id="modalSessionsCount" class="text-[11px] t-muted font-sans">0 دستگاه</span>
+          <button id="modalKillAllBtn" class="text-[11px] s-danger-soft border px-2.5 py-1.5 rounded-xl font-bold transition flex items-center gap-1 active:scale-95">
+            <span class="inline-flex items-center gap-1"><img src="/static/img/icons/ban.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" aria-hidden="true" /> <span data-i18n="kill_all_btn">قطع همه</span></span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- 7. MODAL: SUPPORT & TICKETS (چت پشتیبانی آنلاین)         -->
+    <!-- ======================================================== -->
+    <div id="supportChatModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-3 sm:p-4 hidden animate-fadeIn overflow-y-auto">
+      <div class="modal-card border border-card-border rounded-3xl w-full max-w-[390px] h-[85vh] max-h-[580px] min-h-[350px] flex flex-col overflow-hidden shadow-2xl relative my-auto">
+        <!-- Top Chat Header -->
+        <div class="bg-slate-500/5 border-b border-card-border px-4 py-3.5 flex items-center justify-between shrink-0">
+          <div class="flex items-center gap-2.5">
+            <div class="relative">
+              <div class="w-9 h-9 rounded-full bg-gradient-to-tr from-cyan-400 to-blue-500 flex items-center justify-center shrink-0 shadow-sm">
+                <img src="/static/img/icons/support.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0 icon-white" width="20" height="20" alt="" />
+              </div>
+              <span class="absolute bottom-0 right-0 w-2.5 h-2.5 bg-emerald-400 rounded-full border-2 border-white dark:border-slate-900"></span>
+            </div>
+            <div>
+              <h4 class="text-xs font-bold t-main" data-i18n="support_header">پشتیبانی اختصاصی RemnaStore</h4>
+            </div>
+          </div>
+          <button id="closeSupportChatBtn" class="modal-close-btn" title="بستن" aria-label="بستن چت پشتیبانی"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        </div>
+
+        <!-- Chat Messages Container -->
+        <div id="chatMessages" class="flex-1 p-3.5 space-y-3 overflow-y-auto custom-scroll text-xs">
+          <!-- Chat Loading State -->
+          <div id="chatLoadingState" class="text-center py-6 t-muted text-xs" data-i18n="support_loading">
+            در حال دریافت پیام‌های پشتیبانی...
+          </div>
+
+          <!-- Chat Empty State -->
+          <div id="chatEmptyState" class="hidden text-center py-8 space-y-2">
+            <div class="w-12 h-12 rounded-full card-inset flex items-center justify-center mx-auto border border-card-border shadow-sm">
+              <img src="/static/img/icons/chat.svg?v=fl2" class="ui-icon-img w-6 h-6 shrink-0" width="24" height="24" alt="" />
+            </div>
+            <p class="text-xs t-muted font-medium" data-i18n="support_empty_t">گفتگوی مستقیم با پشتیبانی</p>
+            <p class="text-[11px] t-muted max-w-[240px] mx-auto leading-relaxed" data-i18n="support_empty_d">سؤال، درخواست یا مشکل خود را مطرح فرمایید. پیام شما به پشتیبانی ارسال و پاسخ در همین بخش نمایش داده می‌شود.</p>
+          </div>
+
+          <!-- Dynamic user and support messages container -->
+          <div id="dynamicChatContainer" class="flex flex-col space-y-3"></div>
+
+          <!-- Typing Indicator (hidden by default) -->
+          <div id="typingIndicator" class="hidden items-center gap-2 text-[11px] t-muted">
+            <span class="flex items-center gap-1.5"><img src="/static/img/icons/support.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="support_typing">پشتیبان در حال نوشتن پاسخ...</span></span>
+            <img src="/static/img/icons/edit.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 animate-pulse" width="14" height="14" alt="" />
+          </div>
+        </div>
+
+        <!-- Chat Input Bar (Send button always anchored on the right) -->
+        <div class="bg-slate-500/5 border-t border-card-border p-3 flex items-center gap-2 shrink-0" dir="rtl">
+          <button id="sendMessageBtn" class="bg-blue-600 hover:bg-blue-500 text-white p-2 rounded-xl transition active:scale-95 flex items-center justify-center font-bold" title="ارسال پیام">
+            <img src="/static/img/icons/rocket.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+          </button>
+          <input type="text" id="chatInput" dir="auto" placeholder="پیام خود را برای پشتیبان بنویسید..." data-i18n-placeholder="support_input_ph" class="input-base text-xs flex-1" />
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- 8. MODAL: CONNECTION GUIDE & APPS (راهنمای اتصال و دانلود برنامه‌ها) -->
+    <!-- ======================================================== -->
+    <div id="tutorialModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-3 sm:p-4 hidden animate-fadeIn overflow-y-auto">
+      <div class="modal-card border border-cyan-500/40 rounded-3xl p-4 sm:p-5 w-full max-w-[420px] sm:max-w-[450px] shadow-2xl relative my-auto text-xs h-[86vh] max-h-[92vh] flex flex-col space-y-3">
+        <!-- Close Button -->
+        <button id="closeTutorialModalBtn" type="button" class="modal-close-btn absolute top-3.5 end-3.5" title="بستن" aria-label="بستن راهنمای اتصال"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+
+        <!-- Modal Header -->
+        <div class="flex items-center gap-2.5 pb-2 border-b border-card-border pe-10 flex-shrink-0">
+          <div class="w-8 h-8 rounded-xl bg-cyan-500/20 t-accent border border-cyan-500/30 flex items-center justify-center text-sm flex-shrink-0">
+            <img src="/static/img/icons/phone.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+          </div>
+          <div>
+            <h4 class="font-bold t-main text-xs" data-i18n="tutorial_title">راهنمای اتصال و دانلود برنامه‌ها</h4>
+          </div>
+        </div>
+
+        <!-- OS Selection Tabs: Horizontal Scrollable Bar (iOS/iPad, Android, Windows, Mac, Linux, TV, DNS) -->
+        <div id="tutorialOsTabsBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar p-1 card-inset rounded-2xl flex-shrink-0 min-h-0" dir="rtl">
+          <button type="button" class="tutorial-os-tab px-3 py-1.5 rounded-xl font-bold text-xs whitespace-nowrap shrink-0 transition flex items-center justify-center gap-1.5 bg-cyan-600 text-white shadow" data-os="ios">
+            <svg class="w-3.5 h-3.5 shrink-0 translate-y-[-0.5px]" viewBox="0 0 24 24" aria-hidden="true"><path fill="#f8fafc" stroke="#475569" stroke-width="1.1" d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83z"/><path fill="#22c55e" stroke="#15803d" stroke-width="0.6" d="M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg><span class="leading-none pt-0.5">iOS / iPad</span>
+          </button>
+          <button type="button" class="tutorial-os-tab px-3 py-1.5 rounded-xl font-medium text-xs whitespace-nowrap shrink-0 t-muted hover:t-main transition flex items-center justify-center gap-1.5" data-os="android">
+            <svg class="w-3.5 h-3.5 shrink-0 translate-y-[-0.5px]" viewBox="0 0 24 24" aria-hidden="true"><path fill="#3ddc84" stroke="#065f46" stroke-width="0.6" d="M17.523 15.3414c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.5511 0 .9993.4482.9993.9993.0001.5511-.4482.9997-.9993.9997m-11.046 0c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.5511 0 .9993.4482.9993.9993 0 .5511-.4482.9997-.9993.9997m11.4045-6.02l1.9973-3.4592a.416.416 0 00-.1521-.5676.416.416 0 00-.5676.1521l-2.0223 3.503C15.5902 8.2439 13.8533 7.8508 12 7.8508s-3.5902.3931-5.1367 1.0989L4.841 5.4467a.4161.4161 0 00-.5677-.1521.4157.4157 0 00-.1521.5676l1.9973 3.4592C2.6889 11.1867.3432 14.6589 0 18.761h24c-.3435-4.1021-2.6892-7.5743-6.1185-9.4396"/></svg><span data-i18n="os_android">اندروید</span>
+          </button>
+          <button type="button" class="tutorial-os-tab px-3 py-1.5 rounded-xl font-medium text-xs whitespace-nowrap shrink-0 t-muted hover:t-main transition flex items-center justify-center gap-1.5" data-os="windows">
+            <svg class="w-3.5 h-3.5 shrink-0 translate-y-[-0.5px]" viewBox="0 0 24 24" aria-hidden="true"><path fill="#f25022" d="M0 3.449L9.75 2.1v9.451H0z"/><path fill="#7fba00" d="M10.949 1.949L24 0v11.4H10.949z"/><path fill="#60a5fa" d="M0 12.6h9.75v9.451L0 20.699z"/><path fill="#ffb900" d="M10.949 12.6H24V24l-12.949-1.801z"/></svg><span data-i18n="os_windows">ویندوز</span>
+          </button>
+          <button type="button" class="tutorial-os-tab px-3 py-1.5 rounded-xl font-medium text-xs whitespace-nowrap shrink-0 t-muted hover:t-main transition flex items-center justify-center gap-1.5" data-os="macos">
+            <svg class="w-3.5 h-3.5 shrink-0 translate-y-[-0.5px]" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="4.5" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.2"/><path fill="#38bdf8" d="M6.5 2h6.8c-1.8 4.2-2.1 7.6-.2 10.6h-2.1c-.4 3.1.2 6.2 1.8 9.4H6.5A4.5 4.5 0 012 17.5v-11A4.5 4.5 0 016.5 2z"/><path fill="none" stroke="#0f172a" stroke-width="1.7" stroke-linecap="round" d="M7.5 7.5v2.3M16.5 7.5v2.3M7.2 15.2c1.4 1.6 3.1 2.3 4.8 2.3s3.4-.7 4.8-2.3"/></svg><span data-i18n="os_mac">مک</span>
+          </button>
+          <button type="button" class="tutorial-os-tab px-3 py-1.5 rounded-xl font-medium text-xs whitespace-nowrap shrink-0 t-muted hover:t-main transition flex items-center justify-center gap-1.5" data-os="linux">
+            <svg class="w-3.5 h-3.5 shrink-0 translate-y-[-0.5px]" viewBox="0 0 24 24" aria-hidden="true"><path fill="#1e293b" stroke="#94a3b8" stroke-width="1" d="M12 2c-3.1 0-5 2.2-5 5.4 0 1.7-.7 3.1-1.6 4.7-1.1 1.9-1.8 3.6-1.4 5.4.5 1.8 2.3 2.9 4.5 3.1h7c2.2-.2 4-1.3 4.5-3.1.4-1.8-.3-3.5-1.4-5.4-.9-1.6-1.6-3-1.6-4.7C17 4.2 15.1 2 12 2z"/><ellipse cx="12" cy="14.6" rx="4.2" ry="5" fill="#f8fafc"/><circle cx="9.8" cy="6.6" r="1.45" fill="#ffffff"/><circle cx="14.2" cy="6.6" r="1.45" fill="#ffffff"/><circle cx="10.1" cy="6.6" r="0.7" fill="#0f172a"/><circle cx="13.9" cy="6.6" r="0.7" fill="#0f172a"/><path fill="#f59e0b" d="M9.6 8.8c1.4-.6 3.4-.6 4.8 0-.4 1.2-1.5 2-2.4 2-.9 0-2-.8-2.4-2zM6.2 19.5c-.9.3-1.5 1-1.3 1.7.2.6 1.5.8 3.1.6 1-.1 1.7-.6 1.7-1.2 0-.6-1.9-1.4-3.5-1.1zM17.8 19.5c.9.3 1.5 1 1.3 1.7-.2.6-1.5.8-3.1.6-1-.1-1.7-.6-1.7-1.2 0-.6 1.9-1.4 3.5-1.1z"/></svg><span data-i18n="os_linux">لینوکس</span>
+          </button>
+          <button type="button" class="tutorial-os-tab px-3 py-1.5 rounded-xl font-medium text-xs whitespace-nowrap shrink-0 t-muted hover:t-main transition flex items-center justify-center gap-1.5" data-os="tv">
+            <svg class="w-3.5 h-3.5 shrink-0 translate-y-[-0.5px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="15" rx="2.5" ry="2.5"/><polyline points="17 2 12 7 7 2"/></svg><span data-i18n="os_tv">تلویزیون</span>
+          </button>
+          <button type="button" class="tutorial-os-tab px-3 py-1.5 rounded-xl font-medium text-xs whitespace-nowrap shrink-0 t-muted hover:t-main transition flex items-center justify-center gap-1.5" data-os="dns">
+            <svg class="w-3.5 h-3.5 shrink-0 translate-y-[-0.5px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/></svg><span>DNS</span>
+          </button>
+          <button type="button" class="tutorial-os-tab px-3 py-1.5 rounded-xl font-medium text-xs whitespace-nowrap shrink-0 t-muted hover:t-main transition flex items-center justify-center gap-1.5" data-os="prerequisites">
+            <svg class="w-3.5 h-3.5 shrink-0 translate-y-[-0.5px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg><span data-i18n="os_prereqs">پیش‌نیازها</span>
+          </button>
+        </div>
+
+        <!-- Apps List Container (with breathing room so cards never touch the scrollbar) -->
+        <div id="tutorialAppsList" class="flex-1 overflow-y-auto custom-scroll scroll-right space-y-2.5 py-1 px-2.5 min-h-0" dir="ltr">
+          <!-- Dynamically populated based on active OS -->
+        </div>
+
+        <!-- Modal Footer Actions -->
+        <div class="pt-2 border-t border-card-border flex-shrink-0">
+          <button id="tutorialCopySubBtn" type="button" class="w-full btn btn-secondary t-accent text-xs py-2.5 rounded-xl transition border border-cyan-500/30 flex items-center justify-center gap-2 active:scale-95 shadow-sm">
+            <img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+            <span data-i18n="copy_sub_link_btn">کپی لینک اشتراک</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- 12. MODAL: JALALI BIRTHDAY PICKER (ثبت تاریخ زادروز) -->
+    <div id="birthdayModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeBirthdayModal" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 modal-backdrop hidden animate-fadeIn overflow-y-auto">
+      <div class="modal-card border border-indigo-500/40 rounded-3xl p-4 sm:p-5 w-full max-w-[360px] max-h-[88vh] flex flex-col text-center shadow-2xl relative my-auto space-y-3">
+        
+        <div class="w-10 h-1 bg-slate-700/60 rounded-full mx-auto -mt-1 mb-1"></div>
+        <button type="button" data-act="closeBirthdayModal" class="modal-close-btn absolute top-3.5 end-3.5" title="بستن" aria-label="بستن پنجره زادروز"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+
+        <!-- Header -->
+        <div class="flex flex-col items-center">
+          <div class="w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg border border-pink-500/30 bg-gradient-to-tr from-pink-500/20 via-purple-500/15 to-indigo-500/20 mb-1.5">
+            <img src="/static/img/icons/cake.svg?v=fl2" class="ui-icon-img w-7 h-7" width="28" height="28" alt="" />
+          </div>
+          <h3 class="text-sm font-extrabold t-main" data-i18n="bday_modal_title">ثبت تاریخ زادروز</h3>
+          <p class="text-[11px] t-muted mt-0.5 leading-relaxed max-w-[280px]" data-i18n="bday_modal_desc">
+            با ثبت تاریخ تولد، در روز زادروزتان هدیه ترافیک و تخفیف ویژه به حسابتان تعلق می‌گیرد.
+          </p>
+        </div>
+
+        <!-- Selected Date Display Card -->
+        <div class="bday-preview-box card-inset rounded-2xl p-2.5 border border-indigo-500/30 flex items-center justify-between px-3 text-xs">
+          <span class="t-muted font-medium" data-i18n="bday_selected_label">تاریخ انتخابی شما:</span>
+          <div class="flex items-center gap-1 font-bold text-indigo-700 dark:text-indigo-300 font-sans" dir="rtl">
+            <span id="bdayDayDisplay">1</span>
+            <span id="bdayMonthDisplay">فروردین</span>
+            <span id="bdayYearDisplay">1375</span>
+          </div>
+        </div>
+
+        <!-- Hidden inputs for backend compatibility -->
+        <input type="hidden" id="birthdayDaySelect" value="1">
+        <input type="hidden" id="birthdayMonthSelect" value="1">
+        <input type="hidden" id="birthdayYearSelect" value="1375">
+
+        <!-- 3 Segmented Tabs: [روز] [ماه] [سال] -->
+        <div class="bday-tabs-bar card-inset p-1 rounded-2xl border border-card-border flex items-center gap-1" dir="rtl">
+          <button type="button" id="bdayTabDay" data-act="switchBdayPickerTab" data-arg="day" class="flex-1 py-1.5 rounded-xl font-bold text-xs bg-indigo-600 text-white shadow transition flex items-center justify-center gap-1">
+            <span><img src="/static/img/icons/calendar.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle ml-1" width="14" height="14" alt="" /><span data-i18n="bday_day_tab">روز:</span></span> <span id="bdayDayPillVal">1</span>
+          </button>
+          <button type="button" id="bdayTabMonth" data-act="switchBdayPickerTab" data-arg="month" class="flex-1 py-1.5 rounded-xl font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1">
+            <span><img src="/static/img/icons/moon.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle ml-1" width="14" height="14" alt="" /><span data-i18n="bday_month_tab">ماه:</span></span> <span id="bdayMonthPillVal">فروردین</span>
+          </button>
+          <button type="button" id="bdayTabYear" data-act="switchBdayPickerTab" data-arg="year" class="flex-1 py-1.5 rounded-xl font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1">
+            <span><img src="/static/img/icons/calendar.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle ml-1" width="14" height="14" alt="" /><span data-i18n="bday_year_tab">سال:</span></span> <span id="bdayYearPillVal">1375</span>
+          </button>
+        </div>
+
+        <!-- Pane 1: Days Grid (4 columns, 1..31, compact, smooth scroll) -->
+        <div id="bdayPaneDay" class="bday-pane card-inset rounded-2xl p-2 sm:p-2.5 border border-card-border h-[260px] max-h-[260px] overflow-y-auto custom-scroll">
+          <div class="grid grid-cols-4 gap-1.5" id="bdayDaysGrid"></div>
+        </div>
+
+        <!-- Pane 2: Months Grid (3 columns, 12 months) -->
+        <div id="bdayPaneMonth" class="bday-pane hidden card-inset rounded-2xl p-2.5 border border-card-border h-[260px] max-h-[260px] overflow-y-auto custom-scroll">
+          <div class="grid grid-cols-3 gap-2" id="bdayMonthsGrid"></div>
+        </div>
+
+        <!-- Pane 3: Years Grid (5 columns, quick selectable years) -->
+        <div id="bdayPaneYear" class="bday-pane bday-pane-touch hidden card-inset rounded-2xl p-2 border border-card-border h-[260px] max-h-[260px] overflow-y-auto overscroll-contain custom-scroll">
+          <div class="grid grid-cols-5 gap-1" id="bdayYearsGrid"></div>
+        </div>
+
+        <!-- Actions -->
+        <div class="pt-1">
+          <button id="saveBirthdayBtn" type="button" data-act="saveBirthday" class="w-full bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs py-2.5 rounded-xl transition active:scale-95 shadow-lg flex items-center justify-center gap-1.5">
+            <span data-i18n="bday_save_btn">ثبت تاریخ تولد</span> <img src="/static/img/icons/cake.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle mr-1" width="16" height="16" alt="" />
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 12.1 MODAL: ALERT THRESHOLD PICKER (تنظیم آستانه هشدار ترافیک و انقضا) -->
+    <div id="alertThresholdModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeAlertThresholdModal" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 modal-backdrop hidden animate-fadeIn overflow-y-auto">
+      <div class="modal-card border border-cyan-500/40 rounded-3xl p-5 w-full max-w-[380px] max-h-[88vh] flex flex-col shadow-2xl relative my-auto space-y-3.5 text-start">
+        
+        <div class="w-10 h-1 bg-slate-700/60 rounded-full mx-auto -mt-1 mb-1"></div>
+        <button type="button" data-act="closeAlertThresholdModal" class="modal-close-btn absolute top-3.5 end-3.5" title="بستن" aria-label="بستن پنجره"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+
+        <div class="flex items-center gap-2.5 pb-2 border-b border-card-border pe-10 shrink-0">
+          <div id="alertThresholdIconBox" class="w-10 h-10 rounded-2xl bg-cyan-500/20 t-accent border border-cyan-500/30 flex items-center justify-center text-lg flex-shrink-0">
+            <img src="/static/img/icons/warning.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
+          </div>
+          <div>
+            <h3 id="alertThresholdModalTitle" class="text-xs font-bold t-main" data-i18n="threshold_title">تنظیم آستانه هشدار</h3>
+            <span id="alertThresholdModalSubtitle" class="text-[11px] t-muted block mt-0.5" data-i18n="threshold_sub">درصد یا زمان ارسال نوتیفیکیشن هشدار</span>
+          </div>
+        </div>
+
+        <div id="alertThresholdOptionsList" class="space-y-1.5 flex-1 max-h-[64vh] overflow-y-auto custom-scroll px-1.5 py-0.5">
+          <!-- Dynamically populated options -->
+        </div>
+      </div>
+    </div>
+
+    <!-- 13. MODAL: SERVICE EXPIRY COUNTDOWN (شمارش معکوس زنده پایان اعتبار) -->
+    <div id="expiryCountdownModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeExpiryCountdownModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop hidden animate-fadeIn">
+      <div class="modal-card border border-amber-500/50 rounded-3xl p-5 w-full max-w-[350px] text-center shadow-2xl relative my-auto space-y-4">
+        <button type="button" data-act="closeExpiryCountdownModal" class="modal-close-btn absolute top-3 end-3" title="بستن" aria-label="بستن پنجره پایان اعتبار"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+
+        <div class="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center shadow-lg border border-amber-500/30 bg-amber-500/10 mt-1">
+          <img src="/static/img/icons/clock.svg?v=fl2" class="ui-icon-img w-8 h-8 shrink-0" width="32" height="32" alt="" aria-hidden="true" />
+        </div>
+
+        <div>
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/40 uppercase tracking-wide" data-i18n="expiry_badge_title">
+            شمارش معکوس پایان اعتبار سرویس
+          </span>
+          <h3 id="modalExpiryAccountName" class="text-sm font-extrabold t-main mt-1.5" data-i18n="expiry_default_acc">وضعیت اشتراک فعال</h3>
+        </div>
+
+        <!-- 4 Ticking Digit Boxes: Days, Hours, Minutes, Seconds -->
+        <div class="grid grid-cols-4 gap-1.5" dir="ltr">
+          <div class="card-inset rounded-2xl p-2 shadow-sm text-center">
+            <span id="countdownDays" class="text-xl font-black font-sans num-bidi t-warn block leading-tight">--</span>
+            <span class="text-[11px] t-muted uppercase tracking-wider block mt-1 font-semibold" data-i18n="days_unit">روز</span>
+          </div>
+          <div class="card-inset rounded-2xl p-2 shadow-sm text-center">
+            <span id="countdownHours" class="text-xl font-black font-sans num-bidi t-accent block leading-tight">--</span>
+            <span class="text-[11px] t-muted uppercase tracking-wider block mt-1 font-semibold" data-i18n="hours_unit">ساعت</span>
+          </div>
+          <div class="card-inset rounded-2xl p-2 shadow-sm text-center">
+            <span id="countdownMinutes" class="text-xl font-black font-sans num-bidi text-indigo-400 block leading-tight">--</span>
+            <span class="text-[11px] t-muted uppercase tracking-wider block mt-1 font-semibold" data-i18n="mins_unit">دقیقه</span>
+          </div>
+          <div class="card-inset rounded-2xl p-2 shadow-sm text-center">
+            <span id="countdownSeconds" class="text-xl font-black font-sans num-bidi t-success block leading-tight">--</span>
+            <span class="text-[11px] t-muted uppercase tracking-wider block mt-1 font-semibold" data-i18n="secs_unit">ثانیه</span>
+          </div>
+        </div>
+
+        <!-- Smart Consumption Pace & Daily Allowance Box -->
+        <div class="card-inset rounded-2xl p-3 text-start space-y-2 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="t-muted text-[11px] flex items-center gap-1.5">
+              <img src="/static/img/icons/lightbulb.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle" width="16" height="16" alt="" /> <span data-i18n="daily_allowance_lbl">میانگین مجاز مصرف روزانه:</span>
+            </span>
+            <span id="modalExpiryDailyAllowance" class="font-sans font-bold t-success num-bidi" dir="ltr">-- GB</span>
+          </div>
+          <div class="flex items-center justify-between border-t border-card-border pt-1.5">
+            <span class="t-muted text-[11px] flex items-center gap-1.5">
+              <img src="/static/img/icons/calendar.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle" width="16" height="16" alt="" /> <span data-i18n="exact_expiry_lbl">تاریخ دقیق پایان اعتبار:</span>
+            </span>
+            <span id="modalExpiryExactDate" class="font-sans font-semibold t-main text-[11px] num-bidi" dir="ltr">--</span>
+          </div>
+          <div class="flex items-center justify-between border-t border-card-border pt-1.5">
+            <span class="t-muted text-[11px] flex items-center gap-1.5">
+              <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle" width="16" height="16" alt="" /> <span data-i18n="pace_status_lbl">وضعیت سرعت مصرف:</span>
+            </span>
+            <span id="modalExpiryPaceStatus" class="font-bold text-[11px] t-success" data-i18n="pace_optimal">بهینه</span>
+          </div>
+        </div>
+
+        <!-- Live Auto-Renew Quick Switch inside Expiry Modal -->
+        <div class="card-inset rounded-xl p-2.5 flex items-center justify-between text-start text-xs">
+          <div>
+            <span class="t-main font-bold text-[11px] flex items-center gap-1"><img src="/static/img/icons/recycle.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" aria-hidden="true" /><span data-i18n="autorenew_short">تمدید خودکار</span></span>
+            <span class="text-[11px] t-muted block" data-i18n="autorenew_short_d">تمدید خودکار هنگام پایان با موجودی کیف پول</span>
+          </div>
+          <label dir="ltr" class="relative inline-flex items-center cursor-pointer">
+            <input type="checkbox" id="modalExpiryAutoRenewSwitch" class="sr-only switch-checkbox">
+            <div class="switch-label w-10 h-5 bg-slate-700 rounded-full transition-colors duration-200 flex items-center px-0.5">
+              <div class="switch-ball w-4 h-4 bg-white rounded-full shadow-md transition-transform duration-200"></div>
+            </div>
+          </label>
+        </div>
+
+        <!-- Quick Action: Renew / Buy Plan Button -->
+        <div class="pt-1">
+          <button type="button" data-act="_closeExpiryAndShop" class="w-full bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-xs py-2.5 rounded-xl transition active:scale-95 shadow flex items-center justify-center gap-1.5">
+            <img src="/static/img/icons/lightning.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" aria-hidden="true" /><span data-i18n="renew_now_btn">تمدید یا خرید اشتراک جدید</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 14. MODAL: LIVE BIRTHDAY COUNTDOWN & TRAITS (شمارش معکوس زنده زادروز و طالع) -->
+    <div id="birthdayCountdownModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeBirthdayCountdownModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop hidden animate-fadeIn">
+      <div class="modal-card border border-pink-500/50 rounded-3xl p-5 w-full max-w-[350px] text-center shadow-2xl relative my-auto space-y-4">
+        <button type="button" data-act="closeBirthdayCountdownModal" class="modal-close-btn absolute top-3 end-3" title="بستن" aria-label="بستن شمارش معکوس زادروز"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+
+        <div class="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center shadow-lg border border-pink-500/30 bg-pink-500/10 mt-1">
+          <img src="/static/img/icons/cake.svg?v=fl2" class="ui-icon-img w-8 h-8" width="32" height="32" alt="" />
+        </div>
+
+        <div>
+          <span class="text-[11px] font-extrabold text-pink-600 dark:text-pink-300 uppercase tracking-wide inline-block" data-i18n="bday_cd_badge">
+            شمارش معکوس زادروز شما
+          </span>
+          <h3 id="bdayModalUserTitle" class="text-sm font-extrabold t-main mt-1.5" data-i18n="bday_cd_sub">جشن زادروز و هدایای ویژه</h3>
+        </div>
+
+        <!-- 4 Ticking Digit Boxes: Days, Hours, Minutes, Seconds -->
+        <div class="grid grid-cols-4 gap-1.5" dir="ltr">
+          <div class="card-inset border-2 border-pink-500/40 dark:border-pink-500/50 rounded-2xl p-2 shadow-sm text-center">
+            <span id="bdayCountdownDays" class="text-xl font-black font-sans num-bidi t-pink block leading-tight">--</span>
+            <span class="text-[11px] t-muted uppercase tracking-wider block mt-1 font-semibold" data-i18n="days_unit">روز</span>
+          </div>
+          <div class="card-inset border-2 border-rose-500/40 dark:border-rose-500/50 rounded-2xl p-2 shadow-sm text-center">
+            <span id="bdayCountdownHours" class="text-xl font-black font-sans num-bidi t-danger block leading-tight">--</span>
+            <span class="text-[11px] t-muted uppercase tracking-wider block mt-1 font-semibold" data-i18n="hours_unit">ساعت</span>
+          </div>
+          <div class="card-inset border-2 border-purple-500/40 dark:border-purple-500/50 rounded-2xl p-2 shadow-sm text-center">
+            <span id="bdayCountdownMinutes" class="text-xl font-black font-sans num-bidi t-purple block leading-tight">--</span>
+            <span class="text-[11px] t-muted uppercase tracking-wider block mt-1 font-semibold" data-i18n="mins_unit">دقیقه</span>
+          </div>
+          <div class="card-inset border-2 border-cyan-500/40 dark:border-cyan-500/50 rounded-2xl p-2 shadow-sm text-center">
+            <span id="bdayCountdownSeconds" class="text-xl font-black font-sans num-bidi t-accent block leading-tight">--</span>
+            <span class="text-[11px] t-muted uppercase tracking-wider block mt-1 font-semibold" data-i18n="secs_unit">ثانیه</span>
+          </div>
+        </div>
+
+        <!-- Astrology & Positive Traits Box for Birth Month -->
+        <div id="bdayTraitBox" class="card-inset rounded-2xl p-3 text-start space-y-1.5 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="t-muted text-[11px] flex items-center gap-1">
+              <span><img src="/static/img/icons/sparkles.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle" width="16" height="16" alt="" /></span> <span data-i18n="birth_month_lbl">ماه تولد:</span>
+            </span>
+            <span id="bdayTraitMonthName" class="font-bold t-pink text-xs">فروردین</span>
+          </div>
+          <div class="border-t border-card-border pt-1.5">
+            <p id="bdayTraitDescription" class="text-[11px] t-muted leading-relaxed text-justify">
+              پرانرژی، پیشرو و بااراده...
+            </p>
+          </div>
+        </div>
+
+        <!-- VIP Birthday Gift Details Box -->
+        <div class="card-inset rounded-2xl p-3 border border-pink-500/30 text-start space-y-1 text-xs">
+          <span class="text-pink-600 dark:text-pink-300 font-extrabold block text-xs flex items-center gap-1">
+            <img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /> <span data-i18n="bday_gifts_title">هدایای روز زادروز شما:</span>
+          </span>
+          <p class="text-[11px] t-sec leading-relaxed" data-i18n="bday_gifts_desc">
+            در روز تولد، به پاس همراهی شما بسته ترافیک پرسرعت هدیه و کوپن تخفیف VIP اختصاصی به حساب کاربری‌تان اضافه خواهد شد.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 14.1 MODAL: MEMBERSHIP MILESTONE & STATS (روزهای همراهی و کارنامه کاربری) -->
+    <div id="membershipModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeMembershipModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop hidden animate-fadeIn">
+      <div class="modal-card border border-sky-500/50 rounded-3xl p-5 w-full max-w-[350px] text-center shadow-2xl relative my-auto space-y-4">
+        <button type="button" data-act="closeMembershipModal" class="modal-close-btn absolute top-3 end-3" title="بستن" aria-label="بستن مودال عضویت"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+
+        <div class="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center shadow-lg border border-amber-500/30 bg-amber-500/10 mt-1">
+          <img id="membershipModalHeaderIcon" src="/static/img/icons/crown.svg?v=fl2" class="ui-icon-img w-8 h-8" width="32" height="32" alt="" />
+        </div>
+
+        <div>
+          <span class="text-[11px] font-extrabold text-sky-600 dark:text-sky-300 uppercase tracking-wide inline-block" data-i18n="member_badge">
+            کارنامه همراهی با ما
+          </span>
+          <h3 id="membershipUserName" class="text-base font-extrabold t-main mt-1">--</h3>
+          <p id="membershipUserTitle" class="text-sm font-bold t-main mt-0.5">همسفر همیشگی رمنا</p>
+        </div>
+
+        <!-- Hero Days Counter Box -->
+        <div class="card-inset border-2 border-sky-500/40 dark:border-sky-500/50 rounded-2xl p-3.5 shadow-sm text-center">
+          <span id="membershipDaysCount" class="text-3xl font-black font-sans num-bidi t-accent block leading-tight">--</span>
+          <span class="text-xs t-main font-bold block mt-1" data-i18n="member_hero_sub">روز همراهی افتخارآمیز</span>
+          <span id="membershipSinceDate" class="text-[11px] t-muted font-sans block mt-0.5">از تاریخ --</span>
+        </div>
+
+        <!-- 2 Key Metric Cards: Total Spent & Total Traffic Used -->
+        <div class="grid grid-cols-2 gap-2 text-start">
+          <div class="card-inset rounded-2xl p-2.5 space-y-1">
+            <span class="text-[11px] t-muted block flex items-center gap-1">
+              <img src="/static/img/icons/wallet.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5" width="14" height="14" alt="" />
+              <span data-i18n="member_total_spent">مجموع پرداختی</span>
+            </span>
+            <b id="membershipTotalSpent" class="text-xs font-bold t-success block" dir="rtl"><span class="font-sans font-bold num-bidi" dir="ltr">--</span> <span>تومان</span></b>
+          </div>
+
+          <div class="card-inset rounded-2xl p-2.5 space-y-1">
+            <span class="text-[11px] t-muted block flex items-center gap-1">
+              <img src="/static/img/icons/pie-chart.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5" width="14" height="14" alt="" />
+              <span data-i18n="member_total_traffic">مصرف کل ترافیک</span>
+            </span>
+            <b id="membershipTotalTraffic" class="text-xs font-sans font-bold t-main block num-bidi" dir="ltr">-- GB</b>
+          </div>
+        </div>
+
+        <!-- Loyalty Tier & Status Badge Box -->
+        <div class="bg-transparent border border-card-border rounded-2xl p-2.5 flex items-center justify-between text-xs">
+          <span class="t-muted text-[11px] flex items-center gap-1.5">
+            <img src="/static/img/icons/sparkles.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+            <span data-i18n="member_tier_lbl">سطح وفاداری فعلی:</span>
+          </span>
+          <span id="membershipLoyaltyTier" class="font-bold t-accent text-xs">--</span>
+        </div>
+
+        <p class="text-[11px] t-muted leading-relaxed" data-i18n="member_thanks">
+          از اینکه رمنا را برای اتصال پایدار و آزاد خود برگزیده‌اید صمیمانه سپاسگزاریم! 💙
+        </p>
+      </div>
+    </div>
+<!-- ======================================================== -->
+    <!-- 8.1 MODAL: KILL ALL SESSIONS CONFIRMATION (قطع همه نشست‌ها) -->
+    <!-- ======================================================== -->
+    <div id="killAllSessionsModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeKillAllSessionsModal" class="fixed inset-0 modal-backdrop z-[85] flex items-center justify-center p-3 sm:p-4 hidden animate-fadeIn overflow-y-auto">
+      <div class="modal-card border border-rose-500/40 rounded-3xl p-4 sm:p-5 w-full text-right space-y-3.5 shadow-2xl relative max-w-[360px] my-auto">
+        <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-card-border">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-10 h-10 rounded-2xl bg-rose-500/15 text-rose-500 border border-rose-500/30 flex items-center justify-center shrink-0 shadow-sm">
+              <img src="/static/img/icons/ban.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" aria-hidden="true" />
+            </div>
+            <div class="min-w-0">
+              <h3 class="text-xs font-bold t-main" data-i18n="kill_all_title">قطع تمام نشست‌های فعال</h3>
+              <span class="text-[11px] t-muted block mt-0.5" data-i18n="kill_all_sub">ابطال نشست‌ها و صدور شناسه اتصال امن جدید</span>
+            </div>
+          </div>
+          <button type="button" data-act="closeKillAllSessionsModal" class="modal-close-btn shrink-0" title="بستن" aria-label="بستن پنجره"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        </div>
+        <div class="space-y-2 text-xs leading-relaxed card-inset p-3 rounded-2xl border border-card-border">
+          <p class="t-main font-medium" data-i18n="kill_all_q">
+            آیا از قطع دسترسی تمامی دستگاه‌های متصل به این حساب اطمینان دارید؟
+          </p>
+          <p class="text-[11px] t-muted">
+            <img src="/static/img/icons/warning.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle ml-1" width="16" height="16" alt="" /> <span data-i18n="kill_all_warn">پس از تایید، کلیه نشست‌های فعال فوراً متوقف شده، شناسه اتصال قبلی منقضی می‌گردد و لینک اشتراک جدیدی برای شما صادر خواهد شد.</span>
+          </p>
+        </div>
+        <div class="pt-1">
+          <button id="confirmKillAllSessionsBtn" type="button" data-act="confirmKillAllSessions" class="btn btn-danger w-full py-2.5 rounded-xl text-xs font-bold shadow flex items-center justify-center gap-1.5">
+            <img src="/static/img/icons/ban.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" aria-hidden="true" /> <span data-i18n="kill_all_confirm">بله، همه را قطع کن</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- 8.2 MODAL: KILL SINGLE DEVICE CONFIRMATION (قطع نشست تکی)  -->
+    <!-- ======================================================== -->
+    <div id="killSingleDeviceModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeKillSingleDeviceModal" class="fixed inset-0 modal-backdrop z-[86] flex items-center justify-center p-3 sm:p-4 hidden animate-fadeIn overflow-y-auto">
+      <div class="modal-card border border-rose-500/40 rounded-3xl p-4 sm:p-5 w-full text-right space-y-3.5 shadow-2xl relative max-w-[360px] my-auto">
+        <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-card-border">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-10 h-10 rounded-2xl bg-rose-500/15 text-rose-500 border border-rose-500/30 flex items-center justify-center shrink-0 shadow-sm">
+              <img src="/static/img/icons/phone.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
+            </div>
+            <div class="min-w-0">
+              <h3 class="text-xs font-bold t-main" data-i18n="kill_one_title">قطع اتصال دستگاه</h3>
+              <span class="text-[11px] t-muted block mt-0.5" data-i18n="kill_one_sub">ابطال دسترسی این دستگاه به اشتراک</span>
+            </div>
+          </div>
+          <button type="button" data-act="closeKillSingleDeviceModal" class="modal-close-btn shrink-0" title="بستن" aria-label="بستن پنجره"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        </div>
+        <div class="space-y-1 text-xs leading-relaxed card-inset p-3 rounded-2xl border border-card-border">
+          <div class="data-row data-row-sm">
+            <span class="data-label" data-i18n="device_lbl">دستگاه:</span>
+            <span id="killDeviceModalModel" class="data-value">...</span>
+          </div>
+          <div class="data-row data-row-sm">
+            <span class="data-label" data-i18n="ip_lbl">آدرس آی‌پی:</span>
+            <span id="killDeviceModalIp" class="data-value t-accent font-sans" dir="ltr">—</span>
+          </div>
+          <p class="text-[11px] t-muted pt-1">
+            <img src="/static/img/icons/warning.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle ml-1" width="16" height="16" alt="" /> <span data-i18n="kill_one_warn">با قطع این دستگاه، اتصال آن فوراً متوقف شده و برای اتصال مجدد باید لینک اشتراک در نرم‌افزار بروزرسانی شود.</span>
+          </p>
+        </div>
+        <div class="pt-1">
+          <button id="confirmKillSingleDeviceBtn" type="button" data-act="confirmKillSingleDevice" class="btn btn-danger w-full py-2.5 rounded-xl text-xs font-bold shadow flex items-center justify-center gap-1.5">
+            <img src="/static/img/icons/ban.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" aria-hidden="true" /> <span data-i18n="kill_one_confirm">بله، قطع کن</span>
+          </button>
+        </div>
+      </div>
+    </div>
+

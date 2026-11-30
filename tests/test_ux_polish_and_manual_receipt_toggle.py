@@ -172,10 +172,19 @@ async def test_bot_wallet_manual_receipt_toggle_and_gateway_warning(session_fact
 
 def test_frontend_ux_polish_contracts():
     """Verify Transfer arrow, Gift layout, Red Packet height, Topup accordion & gateway warning, and Admin toggle."""
-    app_html = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
-    admin_html = Path("bot/web/templates/admin.html").read_text(encoding="utf-8")
+    app_html = "\n".join([
+        Path("bot/web/templates/app.html").read_text(encoding="utf-8"),
+        *(p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/app").glob("*.html"))),
+    ])
+    admin_html = "\n".join([
+        Path("bot/web/templates/admin.html").read_text(encoding="utf-8"),
+        *(p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/admin").glob("*.html"))),
+    ])
     i18n_js = Path("bot/web/static/js/i18n.js").read_text(encoding="utf-8")
-    app_js = Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
+    app_js = "\n".join([
+        Path("bot/web/static/js/app.js").read_text(encoding="utf-8"),
+        Path("bot/web/static/js/gift_invoice.js").read_text(encoding="utf-8"),
+    ])
     wallet_js = Path("bot/web/static/js/wallet.js").read_text(encoding="utf-8")
     engagement_js = Path("bot/web/static/js/engagement.js").read_text(encoding="utf-8")
     admin_settings_js = Path("bot/web/static/js/admin_settings.js").read_text(encoding="utf-8")
@@ -251,7 +260,8 @@ def test_frontend_ux_polish_contracts():
     assert "renderAdminPlansList" in admin_plans_js and "p.squad_name" in admin_plans_js
 
     # 14. Direct Money Transfer Note has Optional badge on end side; Choose Gift Subscription puts Plan left / Price right in EN
-    transfer_modal = app_html[app_html.find('id="walletTransferModal"'):app_html.find('id="weeklyQuestsModal"')]
+    wallet_modals_html = Path("bot/web/templates/partials/app/wallet_modals.html").read_text(encoding="utf-8")
+    transfer_modal = wallet_modals_html[wallet_modals_html.find('id="walletTransferModal"'):]
     assert 'data-i18n="transfer_note_lbl"' in transfer_modal and 'data-i18n="optional_badge"' in transfer_modal
     assert "transfer_note_lbl: 'Note:'" in i18n_js
     assert "${isEn ? `${infoHtml}${priceHtml}` : `${priceHtml}${infoHtml}`}" in app_js

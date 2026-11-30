@@ -124,7 +124,10 @@
   }
 
   // --- Confirmation Modal (Reusable, no window.confirm) ---
-  function confirmAction({ title, message, btnText = 'تأیید و اجرا', onConfirm }) {
+  async function confirmAction({ title, message, btnText = 'تأیید و اجرا', onConfirm }) {
+    if (typeof window.ensureHtmlPartial === 'function') {
+      await window.ensureHtmlPartial('admin', 'nodes_infra_modals');
+    }
     const modal = $('panelActionConfirmModal');
     if (!modal) return;
     if ($('panelConfirmModalTitle')) $('panelConfirmModalTitle').innerText = title || 'تأیید عملیات';
@@ -434,7 +437,10 @@
     }
   }
 
-  function openHostInboundModal() {
+  async function openHostInboundModal() {
+    if (typeof window.ensureHtmlPartial === 'function') {
+      await window.ensureHtmlPartial('admin', 'nodes_infra_modals');
+    }
     const modal = $('panelHostInboundPickerModal');
     if (!modal) return;
     _renderHostInboundPickerList();
@@ -508,7 +514,10 @@
     }
   }
 
-  function openHostSquadsModal() {
+  async function openHostSquadsModal() {
+    if (typeof window.ensureHtmlPartial === 'function') {
+      await window.ensureHtmlPartial('admin', 'nodes_infra_modals');
+    }
     const modal = $('panelHostSquadsModal');
     if (!modal) return;
     hostSquadTempMode = $('panelHostSquadModeSelect')?.value === 'ALLOW_ONLY' ? 'ALLOW_ONLY' : 'EXCLUDE';
@@ -543,7 +552,10 @@
     haptic('success');
   }
 
-  function openHostModal(hostUuid = '', isClone = false) {
+  async function openHostModal(hostUuid = '', isClone = false) {
+    if (typeof window.ensureHtmlPartial === 'function') {
+      await window.ensureHtmlPartial('admin', 'nodes_infra_modals');
+    }
     const modal = $('panelHostEditorModal');
     if (!modal) return;
     const h = hostUuid ? (panelState.hosts || []).find(x => String(x.uuid) === String(hostUuid)) : null;
@@ -696,7 +708,10 @@
     }
   }
 
-  function openIntSquadModal(squadUuid = '') {
+  async function openIntSquadModal(squadUuid = '') {
+    if (typeof window.ensureHtmlPartial === 'function') {
+      await window.ensureHtmlPartial('admin', 'nodes_infra_modals');
+    }
     const modal = $('panelIntSquadEditorModal');
     if (!modal) return;
     const hit = squadUuid ? (panelState.internal_squads || []).find(s => String(s.uuid) === String(squadUuid)) : null;
@@ -813,7 +828,10 @@
     }
   }
 
-  function openExtSquadModal(squadUuid = '') {
+  async function openExtSquadModal(squadUuid = '') {
+    if (typeof window.ensureHtmlPartial === 'function') {
+      await window.ensureHtmlPartial('admin', 'nodes_infra_modals');
+    }
     const modal = $('panelExtSquadEditorModal');
     if (!modal) return;
     const hit = squadUuid ? (panelState.external_squads || []).find(s => String(s.uuid) === String(squadUuid)) : null;
@@ -941,6 +959,9 @@
   }
 
   async function openSquadUsersModal(squadType, squadUuid, squadName) {
+    if (typeof window.ensureHtmlPartial === 'function') {
+      await window.ensureHtmlPartial('admin', 'nodes_infra_modals');
+    }
     const modal = $('panelExtSquadUsersModal');
     if (!modal) return;
     activeSquadType = squadType === 'internal' ? 'internal' : 'external';
@@ -1053,7 +1074,10 @@
     }
   }
 
-  function openConfigProfileModal(profileUuid = '') {
+  async function openConfigProfileModal(profileUuid = '') {
+    if (typeof window.ensureHtmlPartial === 'function') {
+      await window.ensureHtmlPartial('admin', 'nodes_infra_modals');
+    }
     const modal = $('panelConfigProfileEditorModal');
     if (!modal) return;
     const hit = profileUuid ? (panelState.config_profiles || []).find(p => String(p.uuid) === String(profileUuid)) : null;
@@ -1155,7 +1179,10 @@
     }
   }
 
-  function openSnippetModal(name = '') {
+  async function openSnippetModal(name = '') {
+    if (typeof window.ensureHtmlPartial === 'function') {
+      await window.ensureHtmlPartial('admin', 'nodes_infra_modals');
+    }
     const modal = $('panelSnippetEditorModal');
     if (!modal) return;
     const hit = name ? (panelState.snippets || []).find(s => String(s.name) === String(name)) : null;
@@ -1268,7 +1295,10 @@
     }
   }
 
-  function openProviderModal(providerUuid = '', onSaved = null) {
+  async function openProviderModal(providerUuid = '', onSaved = null) {
+    if (typeof window.ensureHtmlPartial === 'function') {
+      await window.ensureHtmlPartial('admin', 'nodes_infra_modals');
+    }
     const modal = $('panelProviderEditorModal');
     if (!modal) return;
     onProviderSavedCallback = typeof onSaved === 'function' ? onSaved : null;
@@ -1362,7 +1392,10 @@
     }
   }
 
-  function openTokenModal() {
+  async function openTokenModal() {
+    if (typeof window.ensureHtmlPartial === 'function') {
+      await window.ensureHtmlPartial('admin', 'nodes_infra_modals');
+    }
     if ($('panelTokenName')) $('panelTokenName').value = '';
     $('panelTokenSecretResultBox')?.classList.add('hidden');
     $('panelTokenCreateModal')?.classList.remove('hidden');
@@ -1563,7 +1596,10 @@
     }
   }
 
-  function openBillProviderModal() {
+  async function openBillProviderModal() {
+    if (typeof window.ensureHtmlPartial === 'function') {
+      await window.ensureHtmlPartial('admin', 'nodes_infra_modals');
+    }
     const modal = $('panelBillProviderPickerModal');
     if (!modal) return;
     _renderBillProviderPickerList();
@@ -1582,6 +1618,9 @@
   }
 
   async function openBillModal(prefillProviderUuid = '', prefillAmount = '', nodeCtx = null) {
+    if (typeof window.ensureHtmlPartial === 'function') {
+      await window.ensureHtmlPartial('admin', 'nodes_infra_modals');
+    }
     const modal = $('panelBillCreateModal');
     if (!modal) return;
     if (!panelState.loaded) await fetchOverview(false);

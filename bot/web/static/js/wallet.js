@@ -98,7 +98,10 @@ window.getEffectiveWalletCurrency = function() {
   return window.getDefaultWalletCurrency();
 };
 
-window.openWalletCurrencyModal = function() {
+window.openWalletCurrencyModal = async function() {
+  if (typeof window.ensureHtmlPartial === 'function') {
+    await window.ensureHtmlPartial('app', 'wallet_modals');
+  }
   const modal = document.getElementById('walletCurrencyModal');
   const listEl = document.getElementById('walletCurrencyOptionsList');
   if (!modal || !listEl) return;
@@ -2175,6 +2178,9 @@ function restoreActivePolInvoice() {
 }
 
 async function openTopupModal(defaultAmt, forceCrypto = false) {
+  if (typeof window.ensureHtmlPartial === 'function') {
+    await window.ensureHtmlPartial('app', 'wallet_modals');
+  }
   const { minAmt } = getTopupLimits();
   const amt = defaultAmt ? Math.max(Number(defaultAmt), minAmt) : null;
   const inputEl = document.getElementById('topupAmountInput');
@@ -2288,6 +2294,70 @@ function setupWalletListeners() {
     soundToggle.checked = localStorage.getItem('user_sound_fx_disabled') !== '1';
   }
 
+  document.getElementById('openActiveCryptoBtn')?.addEventListener('click', async () => {
+    const pType = window.activePendingInvoiceType;
+    if (pType === 'TRX') {
+      await openTopupModal(50000);
+      switchTopupTab('trx');
+    } else if (pType === 'POL') {
+      await openTopupModal(50000);
+      switchTopupTab('pol');
+    } else if (pType === 'CARD') {
+      await openTopupModal(50000);
+      switchTopupTab('card');
+    } else {
+      await openTopupModal(50000, true);
+    }
+  });
+
+  const redeemBtn = document.getElementById('redeemVoucherBtn');
+  const voucherInput = document.getElementById('voucherCodeInput');
+  if (redeemBtn && voucherInput) {
+    redeemBtn.addEventListener('click', async () => {
+      const code = voucherInput.value.trim();
+      if (!code) {
+        showToast(_wTr('لطفاً کد شارژ را وارد نمایید.', 'Please enter a voucher code.'), 'warning');
+        return;
+      }
+      redeemBtn.disabled = true;
+      redeemBtn.innerHTML = `<span>${_wTr('در حال بررسی...', 'Checking...')}</span>`;
+      try {
+        const res = await window.api.redeemVoucher(code);
+        if (res.ok) {
+          showToast(res.message || _wTr('کیف پول با موفقیت شارژ گردید!', 'Wallet credited successfully!'), 'success');
+          voucherInput.value = '';
+          const haptic = window.api?.haptic || window.hapticFeedback;
+          if (haptic) haptic('success');
+          if (typeof syncUserDataWithApi === 'function') syncUserDataWithApi(window.currentAccountId);
+        } else {
+          showToast(res.message || _wTr('کد شارژ نامعتبر است.', 'Invalid voucher code.'), 'error');
+        }
+      } catch (err) {
+        showToast(_wTr('خطا در برقراری ارتباط با سرور.', 'Server connection error.'), 'error');
+      } finally {
+        redeemBtn.disabled = false;
+        redeemBtn.innerHTML = `<span class="inline-flex items-center gap-1"><img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span>${_wTr('اعمال', 'Apply')}</span></span>`;
+      }
+    });
+  }
+
+  restoreActiveCryptoInvoice();
+  restoreActiveTrxInvoice();
+  restoreActivePolInvoice();
+  // Pre-fetch topup settings in background for instant modal responsiveness
+  loadTopupInfo().catch(() => {});
+
+  setupWalletTopupModalListeners();
+  if (typeof window.registerPartialOnLoad === 'function') {
+    window.registerPartialOnLoad('app/wallet_modals', setupWalletTopupModalListeners);
+  }
+}
+
+function setupWalletTopupModalListeners() {
+  const modalEl = document.getElementById('topupModal');
+  if (!modalEl || modalEl.dataset.topupModalBound === '1') return;
+  modalEl.dataset.topupModalBound = '1';
+
   const topupAmountInput = document.getElementById('topupAmountInput');
   topupAmountInput?.addEventListener('input', () => {
     updateTopupDisplays(getTopupAmountToman());
@@ -2335,30 +2405,6 @@ function setupWalletListeners() {
 
   document.getElementById('closeTopupModalBtn')?.addEventListener('click', () => {
     closeModal('topupModal');
-  });
-
-  document.getElementById('chargeWalletBtn')?.addEventListener('click', () => {
-    openTopupModal();
-  });
-
-  document.getElementById('openActiveCryptoBtn')?.addEventListener('click', () => {
-    const pType = window.activePendingInvoiceType;
-    if (pType === 'TRX') {
-      openTopupModal(50000);
-      switchTopupTab('trx');
-    } else if (pType === 'POL') {
-      openTopupModal(50000);
-      switchTopupTab('pol');
-    } else if (pType === 'CARD') {
-      openTopupModal(50000);
-      switchTopupTab('card');
-    } else {
-      openTopupModal(50000, true);
-    }
-  });
-
-  document.getElementById('chargeWalletBtn')?.addEventListener('click', () => {
-    openTopupModal();
   });
 
   const handleCopyCard = () => {
@@ -2698,37 +2744,6 @@ function setupWalletListeners() {
     }
   });
 
-  const redeemBtn = document.getElementById('redeemVoucherBtn');
-  const voucherInput = document.getElementById('voucherCodeInput');
-  if (redeemBtn && voucherInput) {
-    redeemBtn.addEventListener('click', async () => {
-      const code = voucherInput.value.trim();
-      if (!code) {
-        showToast(_wTr('لطفاً کد شارژ را وارد نمایید.', 'Please enter a voucher code.'), 'warning');
-        return;
-      }
-      redeemBtn.disabled = true;
-      redeemBtn.innerHTML = `<span>${_wTr('در حال بررسی...', 'Checking...')}</span>`;
-      try {
-        const res = await window.api.redeemVoucher(code);
-        if (res.ok) {
-          showToast(res.message || _wTr('کیف پول با موفقیت شارژ گردید!', 'Wallet credited successfully!'), 'success');
-          voucherInput.value = '';
-          const haptic = window.api?.haptic || window.hapticFeedback;
-          if (haptic) haptic('success');
-          if (typeof syncUserDataWithApi === 'function') syncUserDataWithApi(window.currentAccountId);
-        } else {
-          showToast(res.message || _wTr('کد شارژ نامعتبر است.', 'Invalid voucher code.'), 'error');
-        }
-      } catch (err) {
-        showToast(_wTr('خطا در برقراری ارتباط با سرور.', 'Server connection error.'), 'error');
-      } finally {
-        redeemBtn.disabled = false;
-        redeemBtn.innerHTML = `<span class="inline-flex items-center gap-1"><img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span>${_wTr('اعمال', 'Apply')}</span></span>`;
-      }
-    });
-  }
-
   document.getElementById('tonConnectPayBtn')?.addEventListener('click', () => {
     if (!currentTopupInvoice?.pay_address) {
       showToast(_wTr('⚠️ ابتدا فاکتور پرداخت TON را ایجاد فرمایید.', '⚠️ Please create a TON invoice first.'));
@@ -3020,8 +3035,9 @@ function setupWalletListeners() {
   restoreActiveCryptoInvoice();
   restoreActiveTrxInvoice();
   restoreActivePolInvoice();
-  // Pre-fetch topup settings in background for instant modal responsiveness
-  loadTopupInfo().catch(() => {});
+  if (window.storeSettings) {
+    loadTopupInfo({ refresh: false }).catch(() => {});
+  }
 }
 
 window.renderWalletTransactions = renderWalletTransactions;

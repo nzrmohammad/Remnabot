@@ -14,7 +14,8 @@ ADMIN_HTML = TEMPLATES_DIR / "admin.html"
 
 def _get_all_html_ids() -> set[str]:
     ids = set()
-    for html_path in [APP_HTML, ADMIN_HTML]:
+    html_files = [APP_HTML, ADMIN_HTML, *sorted((TEMPLATES_DIR / "partials").rglob("*.html"))]
+    for html_path in html_files:
         if html_path.exists():
             text = html_path.read_text(encoding="utf-8")
             ids.update(re.findall(r'id=["\']([^"\']+)["\']', text))
@@ -154,7 +155,10 @@ def test_all_js_files_valid_syntax():
 
 def test_persian_count_badges_use_rtl_not_num_bidi():
     """English numeral+word labels (e.g. '0 کد', '0 دستگاه', '-- روز') must keep RTL order."""
-    app_html = APP_HTML.read_text(encoding="utf-8")
+    app_html = "\n".join([
+        APP_HTML.read_text(encoding="utf-8"),
+        *(p.read_text(encoding="utf-8") for p in sorted((TEMPLATES_DIR / "partials" / "app").glob("*.html"))),
+    ])
     for elem_id in (
         "achieveWonCoupons",
         "achieveStreakCount",

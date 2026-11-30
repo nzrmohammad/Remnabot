@@ -372,7 +372,10 @@
   // User Actions
   Object.assign(window.adminActions, {
 // Unified Modify User (Volume & Duration)
-    openModifyUser(telegram_id, username = '', name = '') {
+    async openModifyUser(telegram_id, username = '', name = '') {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'users_modals');
+      }
       currentModifyTarget = { telegram_id, username, name };
       const modal = $('modifyUserModal');
       const dispEl = $('modifyModalUserDisplay');
@@ -455,7 +458,10 @@ async applyUserModification() {
       }
     },
 
-    openTrialModal(telegram_id, username = '', name = '') {
+    async openTrialModal(telegram_id, username = '', name = '') {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'users_modals');
+      }
       currentTrialTarget = { telegram_id, username, name };
       const nameEl = $('trialModalUserName');
       if (nameEl) nameEl.innerText = name || (username ? `@${username}` : `کاربر ${telegram_id}`);
@@ -561,11 +567,14 @@ async applyUserModification() {
     },
 
 // --- User Profile Modal ---
-    openUserProfileModal(telegram_id) {
+    async openUserProfileModal(telegram_id) {
       const user = (window.currentAdminUsersList || []).find(x => String(x.telegram_id) === String(telegram_id));
       if (!user) {
         if (window.showToast) window.showToast('اطلاعات کاربر یافت نشد.');
         return;
+      }
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'users_modals');
       }
       currentProfileTarget = user;
 
@@ -755,7 +764,10 @@ async applyUserModification() {
     },
 
 // --- Subscription URL Inspector & Regenerator ---
-    openSubModal(telegram_id, name, subUrl) {
+    async openSubModal(telegram_id, name, subUrl) {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'users_modals');
+      }
       currentSubTarget = { telegram_id, name, subUrl };
       const modal = $('subModal');
       const title = $('subModalTitleText') || $('subModalTitle');
@@ -855,6 +867,9 @@ async applyUserModification() {
     currentDeviceTab: 'hwid',
 
     async openHwidModal(telegram_id, name, initialTab = 'hwid', panel_user_id = null) {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'users_modals');
+      }
       currentHwidTarget = { telegram_id, name, panel_user_id };
       this.currentUserSessionsTarget = { telegram_id, name, panel_user_id };
       const modal = $('hwidModal');
@@ -1270,6 +1285,9 @@ async applyUserModification() {
     _usernameCheckTimer: null,
 
     async openCreateUserModal() {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'users_modals');
+      }
       const modal = $('createUserModal');
       if (modal) modal.classList.remove('hidden');
       if (window.hapticFeedback) window.hapticFeedback('impact');
@@ -1380,6 +1398,9 @@ async applyUserModification() {
     },
 
     async openPlanPickerModal() {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'users_modals');
+      }
       const modal = $('planPickerModal');
       const list = $('planPickerList');
       if (!modal || !list) return;
@@ -1484,6 +1505,9 @@ async applyUserModification() {
     },
 
     async openSquadPickerModal() {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'users_modals');
+      }
       const modal = $('squadPickerModal');
       const list = $('squadPickerList');
       if (!modal || !list) return;
@@ -1739,7 +1763,10 @@ async applyUserModification() {
 
     currentBulkActionType: 'add_traffic',
 
-    openBulkUsersModal(preferredTarget) {
+    async openBulkUsersModal(preferredTarget) {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'users_modals');
+      }
       const modal = $('bulkUsersModal');
       if (modal) modal.classList.remove('hidden');
 
@@ -1766,7 +1793,10 @@ async applyUserModification() {
       this.closeBulkStatusPickerModal();
     },
 
-    openBulkStatusPickerModal() {
+    async openBulkStatusPickerModal() {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'users_modals');
+      }
       const modal = $('bulkStatusPickerModal');
       const list = $('bulkStatusPickerList');
       if (!modal || !list) return;

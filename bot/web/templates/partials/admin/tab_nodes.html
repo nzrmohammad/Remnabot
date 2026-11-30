@@ -1,0 +1,474 @@
+      <div id="tab-admin-nodes" class="admin-tab-pane space-y-3.5 pb-8 hidden">
+        <!-- Subtab Switcher: Panel Control, Servers, SSL, Tools -->
+        <div class="admin-subtab-bar">
+          <button id="subtabBtnNodesPanel" type="button" data-act="switchNodesSubtab" data-arg="panel" class="admin-subtab-btn is-active group" aria-selected="true">
+            <svg class="w-3.5 h-3.5 t-purple group-hover:scale-110 transition shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+            <span class="whitespace-nowrap">کنترل‌پنل</span>
+          </button>
+          <button id="subtabBtnNodesServers" type="button" data-act="switchNodesSubtab" data-arg="servers" class="admin-subtab-btn group" aria-selected="false">
+            <svg class="w-3.5 h-3.5 t-info group-hover:scale-110 transition shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01"/></svg>
+            <span class="whitespace-nowrap">سرورها</span>
+          </button>
+          <button id="subtabBtnNodesSsl" type="button" data-act="switchNodesSubtab" data-arg="ssl" class="admin-subtab-btn group" aria-selected="false">
+            <svg class="w-3.5 h-3.5 t-success group-hover:scale-110 transition shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+            <span class="whitespace-nowrap">گواهی SSL</span>
+          </button>
+          <button id="subtabBtnNodesTools" type="button" data-act="switchNodesSubtab" data-arg="tools" class="admin-subtab-btn group" aria-selected="false">
+            <svg class="w-3.5 h-3.5 t-warn group-hover:scale-110 transition shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            <span class="whitespace-nowrap">ابزار شبکه</span>
+          </button>
+        </div>
+
+        <!-- Subtab 1: Servers Content -->
+        <div id="subtabContentNodesServers" class="space-y-3.5 hidden">
+          <div class="bg-slate-800/80 p-3.5 rounded-2xl border border-[var(--card-border)] shadow flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <h3 class="text-xs font-bold t-main flex items-center gap-1.5">
+                <svg class="w-4 h-4 text-indigo-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01"/></svg>
+                <span>وضعیت سرورها</span>
+              </h3>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button id="createNodeBtn" type="button" data-act="adminActions.openNodeCreateModal" class="px-2.5 py-2 btn btn-primary rounded-xl text-[11px] font-bold transition flex items-center gap-1 active:scale-95 whitespace-nowrap" title="افزودن سرور جدید در پنل">+ سرور جدید</button>
+              <button id="restartAllNodesBtn" type="button" data-act="adminActions.openRestartNodeModal" data-args="[&quot;__ALL__&quot;, &quot;همه سرورهای خوشه&quot;]" class="px-2.5 py-2 bg-transparent hover:bg-amber-500/10 t-warn rounded-xl border border-amber-500/35 text-[11px] font-bold transition flex items-center gap-1 active:scale-95 whitespace-nowrap" title="ریستارت یکجای همه سرورها">
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                <span>ریستارت همه</span>
+              </button>
+            </div>
+          </div>
+          <!-- Server Search Input -->
+          <div class="admin-search-box w-full">
+            <svg class="w-4 h-4 t-muted shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            <input type="text" id="nodesSearchInput" data-input="adminActions.setNodesSearch" data-arg="$value" placeholder="جستجوی نام، IP، کشور یا ارائه‌دهنده سرور..." class="bg-transparent text-xs placeholder:text-[11px] t-main outline-none flex-1 min-w-0" />
+          </div>
+          <!-- Quick Node Status & Billing Filters -->
+          <div id="nodesStatusFilterBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 text-[11px]" role="tablist">
+            <button type="button" id="nodeFilterBtn_all" data-act="adminActions.setNodesFilter" data-arg="all" class="px-2.5 py-1.5 rounded-xl font-bold transition bg-cyan-600 text-white shadow whitespace-nowrap flex items-center gap-1.5 shrink-0">
+              <span>همه</span>
+              <span id="nodeFilterCount_all" class="px-1.5 py-0.5 rounded-md bg-white/20 text-[10px] font-sans num-bidi">0</span>
+            </button>
+            <button type="button" id="nodeFilterBtn_offline" data-act="adminActions.setNodesFilter" data-arg="offline" class="px-2.5 py-1.5 rounded-xl font-medium transition card border border-card-border t-muted hover:t-main whitespace-nowrap flex items-center gap-1.5 shrink-0">
+              <span>آفلاین / غیرفعال</span>
+              <span id="nodeFilterCount_offline" class="px-1.5 py-0.5 rounded-md card-inset t-danger text-[10px] font-sans num-bidi font-bold">0</span>
+            </button>
+            <button type="button" id="nodeFilterBtn_due_soon" data-act="adminActions.setNodesFilter" data-arg="due_soon" class="px-2.5 py-1.5 rounded-xl font-medium transition card border border-card-border t-muted hover:t-main whitespace-nowrap flex items-center gap-1.5 shrink-0">
+              <span>سررسید نزدیک</span>
+              <span id="nodeFilterCount_due_soon" class="px-1.5 py-0.5 rounded-md card-inset t-warn text-[10px] font-sans num-bidi font-bold">0</span>
+            </button>
+            <button type="button" id="nodeFilterBtn_alerts" data-act="adminActions.setNodesFilter" data-arg="alerts" class="px-2.5 py-1.5 rounded-xl font-medium transition card border border-card-border t-muted hover:t-main whitespace-nowrap flex items-center gap-1.5 shrink-0">
+              <span>فشار / هشدار</span>
+              <span id="nodeFilterCount_alerts" class="px-1.5 py-0.5 rounded-md card-inset t-accent text-[10px] font-sans num-bidi font-bold">0</span>
+            </button>
+          </div>
+          <div id="adminNodesFullList" class="space-y-3">
+            <div class="p-8 text-center text-xs t-muted">در حال دریافت وضعیت نودها...</div>
+          </div>
+
+          <!-- System Health Collapsible Card -->
+          <div id="adminSystemHealthCard" class="card rounded-2xl border border-[var(--card-border)] shadow overflow-hidden">
+            <div id="toggleSystemHealthBtn" role="button" tabindex="0" data-act="toggleSystemHealthAccordion" data-keys="enter-space" data-keydown="toggleSystemHealthAccordion" class="p-3.5 flex items-center justify-between gap-2 cursor-pointer hover:bg-slate-500/5 transition select-none">
+              <div class="min-w-0">
+                <h3 class="text-xs font-bold t-main flex items-center gap-1.5">
+                  <svg class="w-4 h-4 t-success shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                  <span>سلامت سیستم</span>
+                </h3>
+                <span class="text-[11px] t-muted mt-0.5 block truncate">دیتابیس، Redis، پنل و بکاپ</span>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <svg id="systemHealthChevron" class="w-4 h-4 t-muted transition-transform duration-200 mr-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+              </div>
+            </div>
+            <div id="adminSystemHealthBody" class="hidden px-3.5 pb-3.5 pt-2.5 border-t border-[var(--card-border)] space-y-2 text-xs t-muted">
+              <div class="p-3 text-center">در حال بارگذاری وضعیت سلامت...</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Subtab 2: SSL Certificates Content -->
+        <div id="subtabContentNodesSsl" class="space-y-3.5 hidden">
+          <!-- SSL Health & Certificate Monitor Card -->
+          <div class="bg-slate-800/80 p-3.5 rounded-2xl border border-[var(--card-border)] shadow space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-xs font-bold t-main flex items-center gap-1.5">
+                  <span class="relative flex h-2 w-2">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                  </span>
+                  <svg class="w-4 h-4 t-success" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                  <span>مدیریت و پایش گواهی‌های SSL</span>
+                </h3>
+                <span class="text-[11px] t-muted mt-0.5 block">پایش زنده تاریخ انقضا و سلامت گواهی امنیتی دامنه‌ها و نودها</span>
+              </div>
+              <button id="refreshSslHealthBtn" class="p-1.5 bg-transparent hover:bg-emerald-500/10 t-success hover:text-emerald-300 rounded-xl border border-emerald-500/30 hover:border-emerald-400/60 transition flex items-center justify-center active:scale-95" title="بررسی مجدد SSL">
+                <svg id="refreshSslHealthIcon" class="w-3.5 h-3.5 t-success transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+              </button>
+            </div>
+
+            <!-- Add New Custom Domain Input -->
+            <div class="flex items-center gap-2">
+              <button id="addCustomSslBtn" type="button" class="whitespace-nowrap px-3.5 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 active:scale-95 text-white text-[11px] sm:text-xs font-bold rounded-xl transition flex items-center justify-center gap-1.5 shadow flex-shrink-0">
+                <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+                <span>ثبت دامنه</span>
+              </button>
+              <input id="customSslDomainInput" type="text" dir="ltr" placeholder="sub.example.com" class="input-base flex-1 min-w-0 font-sans text-left" />
+            </div>
+
+            <!-- SSL Status Items Container -->
+            <div id="adminSslHealthList" class="space-y-2">
+              <div class="p-4 text-center text-xs t-muted">در حال ارزیابی گواهی‌های SSL...</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Subtab 3: Network & Diagnostics Tools Content -->
+        <div id="subtabContentNodesTools" class="space-y-3.5 hidden">
+          <!-- Accordion 1: Check-Host Connectivity & Latency Diagnostics -->
+          <div class="card p-3.5 rounded-2xl border border-[var(--card-border)] shadow space-y-3">
+            <div role="button" tabindex="0" class="flex items-center justify-between cursor-pointer select-none" data-act="toggleToolsAccordion" data-arg="toolBoxCheckHost">
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-xl bg-blue-500/15 text-blue-400 border border-blue-500/30 flex items-center justify-center flex-shrink-0">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                </div>
+                <div>
+                  <b class="text-xs t-main block">تست وضعیت و پینگ سرور (Check-Host)</b>
+                  <span class="text-[11px] t-muted block mt-0.5">بررسی پینگ، وضعیت پورت TCP/UDP و DNS از نقاط مختلف جهان</span>
+                </div>
+              </div>
+              <svg id="toolBoxCheckHostChevron" class="w-4 h-4 t-muted transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+            </div>
+
+            <div id="toolBoxCheckHost" class="space-y-3 pt-2 border-t border-[var(--card-border)] hidden">
+              <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                <div class="sm:col-span-2 space-y-1">
+                  <label class="text-[11px] t-muted block">آدرس سرور یا دامنه مقصد:</label>
+                  <input id="checkHostTargetInput" type="text" dir="ltr" placeholder="example.com یا 1.2.3.4" class="input-base w-full p-2.5 rounded-xl font-sans text-xs outline-none" />
+                </div>
+                <div class="space-y-1">
+                  <label class="text-[11px] t-muted block">نوع تست:</label>
+                  <input type="hidden" id="checkHostTypeSelect" value="ping" />
+                  <button type="button" id="checkHostTypeBtn" data-act="openCheckHostTypeModal" class="input-base w-full p-2.5 rounded-xl text-xs font-bold flex items-center justify-between transition hover:border-blue-500/50">
+                    <span id="checkHostTypeDisplay" class="flex items-center gap-1.5 truncate">
+                      <img src="/static/img/icons/antenna.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+                      <span>پینگ (Ping)</span>
+                    </span>
+                    <svg class="w-3.5 h-3.5 t-muted shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                  </button>
+                </div>
+                <div class="space-y-1">
+                  <label class="text-[11px] t-muted block">تعداد نودها:</label>
+                  <input type="hidden" id="checkHostMaxNodesSelect" value="10" />
+                  <button type="button" id="checkHostNodesBtn" data-act="openCheckHostNodesModal" class="input-base w-full p-2.5 rounded-xl text-xs font-bold flex items-center justify-between transition hover:border-blue-500/50">
+                    <span id="checkHostNodesDisplay" class="flex items-center gap-1.5 truncate">
+                      <img src="/static/img/icons/globe.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+                      <span>10 نود (پیش‌فرض)</span>
+                    </span>
+                    <svg class="w-3.5 h-3.5 t-muted shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- TCP Port Row (hidden unless tcp selected) -->
+              <div id="checkHostPortRow" class="hidden space-y-1">
+                <label class="text-[11px] t-muted block">شماره پورت TCP مقصد:</label>
+                <input id="checkHostPortInput" type="number" dir="ltr" placeholder="443" value="443" class="input-base w-full sm:w-48 p-2 rounded-xl font-sans text-xs outline-none" />
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button id="runCheckHostBtn" type="button" data-act="runCheckHostTest" class="px-4 py-2.5 bg-sky-600 hover:bg-sky-500 active:scale-95 text-white text-xs font-bold rounded-xl transition flex items-center justify-center gap-1.5 shadow flex-1 sm:flex-initial">
+                  <svg id="runCheckHostIcon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/></svg>
+                  <span id="runCheckHostBtnText">شروع بررسی آنلاین</span>
+                </button>
+              </div>
+
+              <!-- Check-Host Results Container -->
+              <div id="checkHostResultsBox" class="hidden space-y-2 pt-2">
+                <div class="flex items-center justify-between text-xs t-muted pb-1 border-b border-[var(--card-border)]">
+                  <span class="font-bold t-main">نتایج تست نودها:</span>
+                  <span id="checkHostStatusBadge" class="badge badge-info">در حال سنجش...</span>
+                </div>
+                <div id="checkHostResultsList" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-sans max-h-72 overflow-y-auto no-scrollbar">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Accordion 2: RIPE Stat ASN Prefix Lookup Tool -->
+          <div class="card p-3.5 rounded-2xl border border-[var(--card-border)] shadow space-y-3">
+            <div role="button" tabindex="0" class="flex items-center justify-between cursor-pointer select-none" data-act="toggleToolsAccordion" data-arg="toolBoxAsnLookup">
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-xl bg-purple-500/15 t-purple border border-purple-500/30 flex items-center justify-center flex-shrink-0">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/></svg>
+                </div>
+                <div>
+                  <b class="text-xs t-main block">استعلام رنج آی‌پی و CIDR اپراتورها (RIPE Stat)</b>
+                  <span class="text-[11px] t-muted block mt-0.5">دریافت خودکار کلیه پیشوندهای IP اعلام‌شده یک شماره خودگردان (ASN)</span>
+                </div>
+              </div>
+              <svg id="toolBoxAsnLookupChevron" class="w-4 h-4 t-muted transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+            </div>
+
+            <div id="toolBoxAsnLookup" class="space-y-3 pt-2 border-t border-[var(--card-border)] hidden">
+              <!-- Quick Preset ASN Chips -->
+              <div class="space-y-1.5">
+                <label class="text-[11px] t-muted block">پیش‌تنظیم‌های سریع اپراتورها:</label>
+                <div class="flex flex-wrap gap-1.5 text-xs">
+                  <button type="button" data-act="selectAsnPreset" data-arg="AS44244" class="px-2.5 py-1 rounded-lg card-inset hover:border-yellow-500 t-warn font-bold transition active:scale-95 text-[11px]">ایرانسل (AS44244)</button>
+                  <button type="button" data-act="selectAsnPreset" data-arg="AS197207" class="px-2.5 py-1 rounded-lg card-inset hover:border-cyan-500 t-accent font-bold transition active:scale-95 text-[11px]">همراه اول (AS197207)</button>
+                  <button type="button" data-act="selectAsnPreset" data-arg="AS58224" class="px-2.5 py-1 rounded-lg card-inset hover:border-blue-500 t-accent font-bold transition active:scale-95 text-[11px]">مخابرات ایران (AS58224)</button>
+                  <button type="button" data-act="selectAsnPreset" data-arg="AS56402" class="px-2.5 py-1 rounded-lg card-inset hover:border-emerald-500 t-success font-bold transition active:scale-95 text-[11px]">رایتل (AS56402)</button>
+                  <button type="button" data-act="selectAsnPreset" data-arg="AS13335" class="px-2.5 py-1 rounded-lg card-inset hover:border-amber-500 t-warn font-bold transition active:scale-95 text-[11px]">کلودفلر (AS13335)</button>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button id="runAsnLookupBtn" type="button" data-act="runAsnLookup" class="px-4 py-2.5 bg-sky-600 hover:bg-sky-500 active:scale-95 text-white text-xs font-bold rounded-xl transition flex items-center justify-center gap-1.5 shadow flex-shrink-0">
+                  <svg id="runAsnLookupIcon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                  <span id="runAsnLookupBtnText">دریافت رنج‌ها</span>
+                </button>
+                <input id="asnNumberInput" type="text" dir="ltr" placeholder="مثال: AS44244 یا 44244" class="input-base flex-1 p-2.5 rounded-xl font-sans text-xs outline-none uppercase" />
+              </div>
+
+              <!-- ASN Results Box -->
+              <div id="asnResultsBox" class="hidden space-y-2 pt-2 w-full">
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-[var(--card-border)]">
+                  <div class="flex items-center gap-2">
+                    <div class="w-7 h-7 rounded-xl bg-purple-500/15 text-purple-400 border border-purple-500/30 flex items-center justify-center shrink-0">
+                      <img src="/static/img/icons/route.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+                    </div>
+                    <span class="text-xs font-bold t-main">پیشوندهای اعلام‌شده:</span>
+                    <span id="asnCountBadge" class="badge badge-info font-sans">0 رنج</span>
+                    <button type="button" data-act="copyAllAsnPrefixes" class="btn btn-secondary w-7 h-7 p-0 rounded-xl flex items-center justify-center transition active:scale-95 shadow-xs" title="کپی همه پیشوندها" aria-label="کپی همه">
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                    </button>
+                  </div>
+                  <div class="flex-1 min-w-[140px] flex items-center">
+                    <input id="asnFilterInput" type="text" data-input="filterAsnPrefixes" data-arg="$value" placeholder="فیلتر رنج..." dir="ltr" class="input-base px-2.5 py-1 text-xs font-sans rounded-xl w-full flex-1 outline-none" />
+                  </div>
+                </div>
+                <div id="asnPrefixesList" class="w-full grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-1.5 text-xs font-sans max-h-60 overflow-y-auto no-scrollbar p-1.5 card-inset rounded-xl border border-[var(--card-border)]">
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Subtab 4: Remnawave Panel Control Suite -->
+        <div id="subtabContentNodesPanel" class="space-y-3.5">
+          <!-- Inner Section Pill Switcher -->
+          <div class="flex items-center gap-1 card-inset border border-card-border rounded-2xl p-1 overflow-x-auto no-scrollbar">
+            <button id="panelCtrlTabBtn_hosts" type="button" data-act="panelCtrl.switchSubSection" data-arg="hosts" class="flex-1 py-1.5 px-2 rounded-xl text-[11px] font-bold transition bg-cyan-600 text-white shadow whitespace-nowrap inline-flex items-center justify-center gap-1">
+              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9"/></svg>
+              <span>هاست‌ها</span>
+            </button>
+            <button id="panelCtrlTabBtn_squads" type="button" data-act="panelCtrl.switchSubSection" data-arg="squads" class="flex-1 py-1.5 px-2 rounded-xl text-[11px] font-medium transition t-muted hover:t-main whitespace-nowrap inline-flex items-center justify-center gap-1">
+              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+              <span>اسکواد و ساب</span>
+            </button>
+            <button id="panelCtrlTabBtn_configs" type="button" data-act="panelCtrl.switchSubSection" data-arg="configs" class="flex-1 py-1.5 px-2 rounded-xl text-[11px] font-medium transition t-muted hover:t-main whitespace-nowrap inline-flex items-center justify-center gap-1">
+              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+              <span>پروفایل و اسنیپت</span>
+            </button>
+            <button id="panelCtrlTabBtn_infra" type="button" data-act="panelCtrl.switchSubSection" data-arg="infra" class="flex-1 py-1.5 px-2 rounded-xl text-[11px] font-medium transition t-muted hover:t-main whitespace-nowrap inline-flex items-center justify-center gap-1">
+              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+              <span>ارائه‌دهنده و توکن</span>
+            </button>
+          </div>
+
+          <!-- Pane 1: Hosts & Bulk Actions -->
+          <div id="panelCtrlPane_hosts" class="space-y-3">
+            <div class="grid grid-cols-3 gap-2 text-center text-[11px]">
+              <div class="card-inset p-2.5 rounded-2xl border border-card-border">
+                <span class="t-muted block">کل هاست‌ها</span>
+                <b id="panelHostsTotalBadge" class="t-main text-sm font-sans num-bidi mt-0.5 block">0</b>
+              </div>
+              <div class="card-inset p-2.5 rounded-2xl border border-card-border">
+                <span class="t-muted block">فعال</span>
+                <b id="panelHostsActiveBadge" class="t-success text-sm font-sans num-bidi mt-0.5 block">0</b>
+              </div>
+              <div class="card-inset p-2.5 rounded-2xl border border-card-border">
+                <span class="t-muted block">غیرفعال</span>
+                <b id="panelHostsDisabledBadge" class="t-danger text-sm font-sans num-bidi mt-0.5 block">0</b>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <div class="admin-search-box w-full">
+                <svg class="w-4 h-4 t-muted shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                <input type="text" data-input="panelCtrl.filterHosts" data-arg="$value" placeholder="جستجوی هاست یا SNI..." class="bg-transparent text-xs placeholder:text-[11px] t-main outline-none flex-1 min-w-0" />
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" data-act="panelCtrl.openHostModal" class="btn btn-primary w-full py-2 text-[11px] rounded-xl font-bold whitespace-nowrap">+ هاست جدید</button>
+                <button id="panelHostsSelectAllBtn" type="button" data-act="panelCtrl.toggleSelectAllHosts" class="btn btn-secondary w-full py-2 text-[11px] rounded-xl font-bold">انتخاب همه</button>
+              </div>
+            </div>
+
+            <div id="panelHostsBulkBar" class="hidden card-inset p-2.5 rounded-2xl border border-cyan-500/35 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-act="panelCtrl.runBulkHosts" data-arg="enable" class="px-2.5 py-1 rounded-xl border border-emerald-500/35 t-success font-bold hover:bg-emerald-500/10 transition">فعال‌سازی</button>
+                <button type="button" data-act="panelCtrl.runBulkHosts" data-arg="disable" class="px-2.5 py-1 rounded-xl border border-amber-500/35 t-warn font-bold hover:bg-amber-500/10 transition">غیرفعال</button>
+                <button type="button" data-act="panelCtrl.runBulkHosts" data-arg="delete" class="px-2.5 py-1 rounded-xl border border-rose-500/35 t-danger font-bold hover:bg-rose-500/10 transition">حذف</button>
+              </div>
+              <span id="panelHostsSelectedCount" class="font-bold t-accent">0 مورد انتخاب شده</span>
+            </div>
+
+            <div id="panelHostsList" class="space-y-2">
+              <div class="p-6 text-center text-xs t-muted">در حال دریافت هاست‌ها...</div>
+            </div>
+            <div id="panelHostsPagination" class="hidden flex items-center justify-between gap-2 pt-2 text-[11px]"></div>
+          </div>
+
+          <!-- Pane 2: Internal Squads, External Squads & Global Subscription Settings -->
+          <div id="panelCtrlPane_squads" class="space-y-3 hidden">
+            <div class="card rounded-2xl border border-card-border overflow-hidden">
+              <div role="button" tabindex="0" data-act="panelCtrl.toggleAccordion" data-args="[&quot;panelIntSquadsBody&quot;, &quot;panelIntSquadsChevron&quot;]" data-keys="enter-space" data-keydown="panelCtrl.toggleAccordion" data-args="[&quot;panelIntSquadsBody&quot;, &quot;panelIntSquadsChevron&quot;]" class="p-3.5 flex items-center justify-between gap-2 cursor-pointer select-none hover:bg-slate-500/5 transition">
+                <div class="flex items-center gap-2 min-w-0">
+                  <img id="panelIntSquadsChevron" src="/static/img/icons/chevron-down.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 t-muted transition-transform duration-200" width="16" height="16" alt="" />
+                  <b class="text-xs t-main truncate">اسکوادهای داخلی</b>
+                </div>
+                <button type="button" data-stop="1" data-act="panelCtrl.openIntSquadModal" class="btn btn-primary px-3 py-1.5 text-[11px] rounded-xl font-bold shrink-0">+ اسکواد داخلی</button>
+              </div>
+              <div id="panelIntSquadsBody" class="hidden p-3.5 pt-2.5 border-t border-card-border">
+                <div id="panelInternalSquadsList" class="space-y-2">
+                  <div class="p-4 text-center text-xs t-muted">در حال دریافت اسکوادهای داخلی...</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card rounded-2xl border border-card-border overflow-hidden">
+              <div role="button" tabindex="0" data-act="panelCtrl.toggleAccordion" data-args="[&quot;panelExtSquadsBody&quot;, &quot;panelExtSquadsChevron&quot;]" data-keys="enter-space" data-keydown="panelCtrl.toggleAccordion" data-args="[&quot;panelExtSquadsBody&quot;, &quot;panelExtSquadsChevron&quot;]" class="p-3.5 flex items-center justify-between gap-2 cursor-pointer select-none hover:bg-slate-500/5 transition">
+                <div class="flex items-center gap-2 min-w-0">
+                  <img id="panelExtSquadsChevron" src="/static/img/icons/chevron-down.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 t-muted transition-transform duration-200" width="16" height="16" alt="" />
+                  <b class="text-xs t-main truncate">اسکوادهای خارجی</b>
+                </div>
+                <button type="button" data-stop="1" data-act="panelCtrl.openExtSquadModal" class="btn btn-secondary px-3 py-1.5 text-[11px] rounded-xl font-bold shrink-0">+ اسکواد خارجی</button>
+              </div>
+              <div id="panelExtSquadsBody" class="hidden p-3.5 pt-2.5 border-t border-card-border">
+                <div id="panelExternalSquadsList" class="space-y-2">
+                  <div class="p-4 text-center text-xs t-muted">در حال دریافت اسکوادها...</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card rounded-2xl border border-card-border text-xs overflow-hidden">
+              <div role="button" tabindex="0" data-act="panelCtrl.toggleAccordion" data-args="[&quot;panelSubSettingsBody&quot;, &quot;panelSubSettingsChevron&quot;]" data-keys="enter-space" data-keydown="panelCtrl.toggleAccordion" data-args="[&quot;panelSubSettingsBody&quot;, &quot;panelSubSettingsChevron&quot;]" class="p-3.5 flex items-center justify-between gap-2 cursor-pointer select-none hover:bg-slate-500/5 transition">
+                <div class="flex items-center gap-2 min-w-0">
+                  <img id="panelSubSettingsChevron" src="/static/img/icons/chevron-down.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 t-muted transition-transform duration-200" width="16" height="16" alt="" />
+                  <b class="t-main text-xs truncate">تنظیمات سابسکریپشن پنل (Subscription Settings)</b>
+                </div>
+                <input type="hidden" id="panelSubSettingsUuid" value="" />
+              </div>
+              <div id="panelSubSettingsBody" class="hidden p-3.5 pt-2.5 border-t border-card-border space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div class="min-w-0">
+                    <label for="panelSubProfileTitle" class="text-[11px] t-muted block mb-1">عنوان پروفایل ساب:</label>
+                    <input type="text" id="panelSubProfileTitle" placeholder="مثلاً: RemnaStore" class="input-base h-9 px-3 rounded-xl text-xs w-full min-w-0" />
+                  </div>
+                  <div class="min-w-0">
+                    <label for="panelSubSupportLink" class="text-[11px] t-muted block mb-1">لینک پشتیبانی داخل کلاینت:</label>
+                    <input type="text" id="panelSubSupportLink" dir="ltr" placeholder="https://t.me/support" class="input-base h-9 px-3 rounded-xl text-xs w-full min-w-0 text-left" />
+                  </div>
+                </div>
+                <div class="space-y-2.5">
+                  <div class="min-w-0">
+                    <label for="panelSubUpdateInterval" class="text-[11px] t-muted block mb-1">بازه آپدیت (ساعت):</label>
+                    <input type="number" id="panelSubUpdateInterval" min="1" max="720" dir="ltr" placeholder="12" class="input-base h-9 px-3 rounded-xl text-xs num-bidi font-bold w-full min-w-0 text-left" />
+                  </div>
+                  <div class="grid grid-cols-2 gap-2.5 items-center">
+                    <label class="card-inset px-2.5 py-2 rounded-xl border border-card-border flex items-center justify-between gap-2 cursor-pointer min-w-0">
+                      <span class="text-[11px] t-main font-semibold truncate">صفحه وب ساب</span>
+                      <input type="checkbox" id="panelSubWebpageEnabled" class="accent-cyan-500 rounded shrink-0" />
+                    </label>
+                    <label class="card-inset px-2.5 py-2 rounded-xl border border-card-border flex items-center justify-between gap-2 cursor-pointer min-w-0">
+                      <span class="text-[11px] t-main font-semibold truncate">خروجی JSON پایه</span>
+                      <input type="checkbox" id="panelSubServeJson" class="accent-cyan-500 rounded shrink-0" />
+                    </label>
+                  </div>
+                </div>
+                <button type="button" data-act="panelCtrl.saveSubSettings" class="w-full btn btn-primary py-2.5 rounded-xl text-xs font-bold">ذخیره تنظیمات ساب در پنل</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pane 3: Config Profiles & Snippets -->
+          <div id="panelCtrlPane_configs" class="space-y-3 hidden">
+            <div class="card rounded-2xl border border-card-border overflow-hidden">
+              <div role="button" tabindex="0" data-act="panelCtrl.toggleAccordion" data-args="[&quot;panelConfigProfilesBody&quot;, &quot;panelConfigProfilesChevron&quot;]" data-keys="enter-space" data-keydown="panelCtrl.toggleAccordion" data-args="[&quot;panelConfigProfilesBody&quot;, &quot;panelConfigProfilesChevron&quot;]" class="p-3.5 flex items-center justify-between gap-2 cursor-pointer select-none hover:bg-slate-500/5 transition">
+                <div class="flex items-center gap-2 min-w-0">
+                  <img id="panelConfigProfilesChevron" src="/static/img/icons/chevron-down.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 t-muted transition-transform duration-200" width="16" height="16" alt="" />
+                  <b class="text-xs t-main truncate">پروفایل‌های کانفیگ Xray</b>
+                </div>
+                <button type="button" data-stop="1" data-act="panelCtrl.openConfigProfileModal" class="btn btn-primary px-3 py-1.5 text-[11px] rounded-xl font-bold shrink-0">+ پروفایل جدید</button>
+              </div>
+              <div id="panelConfigProfilesBody" class="hidden p-3.5 pt-2.5 border-t border-card-border">
+                <div id="panelConfigProfilesList" class="space-y-2">
+                  <div class="p-4 text-center text-xs t-muted">در حال دریافت پروفایل‌ها...</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card rounded-2xl border border-card-border overflow-hidden">
+              <div role="button" tabindex="0" data-act="panelCtrl.toggleAccordion" data-args="[&quot;panelSnippetsBody&quot;, &quot;panelSnippetsChevron&quot;]" data-keys="enter-space" data-keydown="panelCtrl.toggleAccordion" data-args="[&quot;panelSnippetsBody&quot;, &quot;panelSnippetsChevron&quot;]" class="p-3.5 flex items-center justify-between gap-2 cursor-pointer select-none hover:bg-slate-500/5 transition">
+                <div class="flex items-center gap-2 min-w-0">
+                  <img id="panelSnippetsChevron" src="/static/img/icons/chevron-down.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 t-muted transition-transform duration-200" width="16" height="16" alt="" />
+                  <b class="text-xs t-main truncate">اسنیپت‌های کانفیگ (Snippets)</b>
+                </div>
+                <button type="button" data-stop="1" data-act="panelCtrl.openSnippetModal" class="btn btn-primary px-3 py-1.5 text-[11px] rounded-xl font-bold shrink-0">+ اسنیپت جدید</button>
+              </div>
+              <div id="panelSnippetsBody" class="hidden p-3.5 pt-2.5 border-t border-card-border">
+                <div id="panelSnippetsList" class="space-y-2">
+                  <div class="p-4 text-center text-xs t-muted">در حال دریافت اسنیپت‌ها...</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pane 4: Infra Providers CRUD & API Tokens -->
+          <div id="panelCtrlPane_infra" class="space-y-3 hidden">
+            <div class="card rounded-2xl border border-card-border overflow-hidden">
+              <div role="button" tabindex="0" data-act="panelCtrl.toggleAccordion" data-args="[&quot;panelInfraProvidersBody&quot;, &quot;panelInfraProvidersChevron&quot;]" data-keys="enter-space" data-keydown="panelCtrl.toggleAccordion" data-args="[&quot;panelInfraProvidersBody&quot;, &quot;panelInfraProvidersChevron&quot;]" class="p-3.5 flex items-center justify-between gap-2 cursor-pointer select-none hover:bg-slate-500/5 transition">
+                <div class="flex items-center gap-2 min-w-0">
+                  <img id="panelInfraProvidersChevron" src="/static/img/icons/chevron-down.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 t-muted transition-transform duration-200" width="16" height="16" alt="" />
+                  <b class="text-xs t-main truncate">ارائه‌دهندگان زیرساخت</b>
+                </div>
+                <button type="button" data-stop="1" data-act="panelCtrl.openProviderModal" class="btn btn-primary px-3 py-1.5 text-[11px] rounded-xl font-bold shrink-0">+ ارائه‌دهنده جدید</button>
+              </div>
+              <div id="panelInfraProvidersBody" class="hidden p-3.5 pt-2.5 border-t border-card-border">
+                <div id="panelProvidersManageList" class="space-y-2">
+                  <div class="p-4 text-center text-xs t-muted">در حال دریافت ارائه‌دهندگان...</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card rounded-2xl border border-card-border overflow-hidden">
+              <div role="button" tabindex="0" data-act="panelCtrl.toggleAccordion" data-args="[&quot;panelInfraBillsBody&quot;, &quot;panelInfraBillsChevron&quot;]" data-keys="enter-space" data-keydown="panelCtrl.toggleAccordion" data-args="[&quot;panelInfraBillsBody&quot;, &quot;panelInfraBillsChevron&quot;]" class="p-3.5 flex items-center justify-between gap-2 cursor-pointer select-none hover:bg-slate-500/5 transition">
+                <div class="flex items-center gap-2 min-w-0">
+                  <img id="panelInfraBillsChevron" src="/static/img/icons/chevron-down.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 t-muted transition-transform duration-200" width="16" height="16" alt="" />
+                  <b class="text-xs t-main truncate">سوابق پرداخت</b>
+                </div>
+                <button type="button" data-stop="1" data-act="panelCtrl.openBillModal" class="btn btn-secondary px-3 py-1.5 text-[11px] rounded-xl font-bold shrink-0">+ ثبت پرداخت جدید</button>
+              </div>
+              <div id="panelInfraBillsBody" class="hidden p-3.5 pt-2.5 border-t border-card-border space-y-2.5">
+                <div id="panelBillsFilterBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[10.5px]"></div>
+                <div id="panelBillsSummaryBar" class="hidden card-inset px-2.5 py-2 rounded-xl border border-card-border flex items-center justify-between gap-2 text-[11px]"></div>
+                <div id="panelBillsList" class="space-y-2">
+                  <div class="p-4 text-center text-xs t-muted">در حال دریافت سوابق پرداخت...</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card p-3.5 rounded-2xl border border-card-border space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <b class="text-xs t-main">توکن‌های API پنل (API Tokens)</b>
+                <button type="button" data-act="panelCtrl.openTokenModal" class="btn btn-secondary px-3 py-1.5 text-[11px] rounded-xl font-bold">+ توکن جدید</button>
+              </div>
+              <div id="panelTokensJwtNotice" class="hidden card-inset p-3 rounded-xl border border-amber-500/35 text-[11px] t-warn leading-relaxed">
+                بخش مدیریت توکن‌های پنل Remnawave مطابق مستندات رسمی نیازمند احراز هویت با <b>Admin JWT</b> است و در اتصال با API Token عادی توسط پنل محدود می‌شود.
+              </div>
+              <div id="panelTokensList" class="space-y-2">
+                <div class="p-4 text-center text-xs t-muted">در حال بررسی توکن‌ها...</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>

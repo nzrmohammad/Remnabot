@@ -227,11 +227,20 @@ async def test_support_link_resolution_in_start_invite_only(memory_db):
         assert btn.url == "https://t.me/RemnaSupport"
 
 
+def _composite_app_html() -> str:
+    from pathlib import Path
+
+    return "\n".join(
+        [Path("bot/web/templates/app.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/app").glob("*.html"))]
+    )
+
+
 def test_frontend_polish_and_reports_5_tabs():
     """Verify reports 5 tabs, card text, support bubbles, and coupon formatting."""
     from pathlib import Path
 
-    app_html = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
+    app_html = _composite_app_html()
     assert "id=\"repSubDaily\"" in app_html
     assert "id=\"repSubNightly\"" in app_html
     assert "id=\"repSubWeekly\"" in app_html
@@ -260,7 +269,7 @@ def test_custom_plan_disabled_card_stripe_and_reports_polish():
     """Verify card magnetic stripe is edge-to-edge, custom plan has disabled notice, and reports polish."""
     from pathlib import Path
 
-    app_html = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
+    app_html = _composite_app_html()
     assert "absolute inset-x-0 top-3 sm:top-4 h-7 bg-slate-950/90 shadow-inner" in app_html
     assert "id=\"customPlanDisabledNotice\"" in app_html
     assert "id=\"customPlanBuilderContent\"" in app_html
@@ -281,7 +290,7 @@ def test_custom_plan_disabled_card_stripe_and_reports_polish():
     assert "customPlanDisabledNotice" in shop_js
     assert "customPlanBuilderContent" in shop_js
 
-    app_js = Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
+    app_js = Path("bot/web/static/js/app.js").read_text(encoding="utf-8") + "\n" + Path("bot/web/static/js/reports_hub.js").read_text(encoding="utf-8")
     assert "toEnglishDigits(data.today_jalali)} - 23:59" in app_js
     assert "repDailyChartCanvas" in app_js
     assert "repNightlyChartCanvas" in app_js
