@@ -246,9 +246,13 @@ def test_bilingual_ui_regression_fixes():
     assert "settings_section_sub" not in app_html
     assert "settings_section_sub" not in i18n_js
 
-    # 3. Settings rows use logical flex gap instead of directional ml-1.5
-    settings_slice = app_html[app_html.find("<!-- 2. Box: هشدارهای تلگرام"):app_html.find('id="userWalletColorRow"')]
+    # 3. Settings rows use logical flex gap instead of directional ml-1.5, grouped cleanly in 4 cohesive boxes + quick language bar
+    settings_slice = app_html[app_html.find('data-i18n="settings_section_title"'):app_html.find('id="navBottom"')]
     assert "ml-1.5" not in settings_slice
+    assert 'id="userBoxPreferences"' not in app_html
+    assert 'id="userBoxWalletSettings"' in settings_slice
+    assert 'id="userBoxReports"' in settings_slice and 'id="settingToggleWheelNotify"' in app_html[app_html.find('id="userBoxReports"'):app_html.find('id="userBoxWarnings"')]
+    assert 'id="userBoxSecurity"' in settings_slice and 'id="settingToggleAutoRenew"' in app_html[app_html.find('id="userBoxSecurity"'):]
 
     # 4. Support chat Send and Shop Coupon Apply stay anchored on right side
     chat_bar_idx = app_html.find('id="sendMessageBtn"')

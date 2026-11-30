@@ -232,7 +232,7 @@ test('i18n round-trip restores data-i18n* attributes and partial compound labels
       setAttribute: (k, v) => { attrMap[k] = String(v); },
     };
   };
-  const textEl = mkEl({ 'data-i18n': 'settings_wallet_title' }, 'تنظیمات و ظاهر کیف پول');
+  const textEl = mkEl({ 'data-i18n': 'settings_wallet_title' }, 'ظاهر برنامه و کیف پول');
   const htmlEl = mkEl({ 'data-i18n-html': 'prof_ref_note_default' }, '', 'متن فارسی');
   const phEl = mkEl({ 'data-i18n-placeholder': 'voucher_placeholder', placeholder: 'کد هدیه' });
   const titleEl = mkEl({ 'data-i18n-title': 'refresh_title', title: 'به‌روزرسانی' });
@@ -273,7 +273,7 @@ test('i18n round-trip restores data-i18n* attributes and partial compound labels
     assert.strictEqual(trText('سلام', 'Hello'), 'Hello');
     assert.strictEqual(headerUsername.textContent, 'ali_vip');
     assert.strictEqual(chatInput.dir, 'ltr');
-    assert.strictEqual(textEl.textContent, 'Wallet Style & Appearance');
+    assert.strictEqual(textEl.textContent, 'App Appearance & Wallet');
     assert.notStrictEqual(htmlEl.innerHTML, 'متن فارسی');
     assert.strictEqual(phEl.getAttribute('placeholder'), 'Enter gift or voucher code...');
     assert.strictEqual(titleEl.getAttribute('title'), 'Refresh');
@@ -286,7 +286,7 @@ test('i18n round-trip restores data-i18n* attributes and partial compound labels
     assert.strictEqual(trText('سلام', 'Hello'), 'سلام');
     assert.strictEqual(headerUsername.textContent, 'ali_vip');
     assert.strictEqual(chatInput.dir, 'rtl');
-    assert.strictEqual(textEl.textContent, 'تنظیمات و ظاهر کیف پول');
+    assert.strictEqual(textEl.textContent, 'ظاهر برنامه و کیف پول');
     assert.strictEqual(htmlEl.innerHTML, 'متن فارسی');
     assert.strictEqual(phEl.getAttribute('placeholder'), 'کد هدیه');
     assert.strictEqual(titleEl.getAttribute('title'), 'به‌روزرسانی');
@@ -484,7 +484,11 @@ test('user.bundle.min.js boots cleanly without recursion and keeps tabs, accordi
     b.getAttribute = (k) => (k === 'data-tab' ? t : null);
     return b;
   });
-  const panes = navTabs.map((t) => getEl(t));
+  const panes = navTabs.map((t) => {
+    const p = getEl(t);
+    if (t !== 'tab-dashboard') p.classList.add('hidden');
+    return p;
+  });
   const store = {};
   const win = {
     location: { origin: 'http://localhost', href: 'http://localhost/', search: '', pathname: '/' },
@@ -685,6 +689,330 @@ test('CSP declarative action dispatcher & applyDataStyles work securely without 
     await _invokeDeclarativeAction(admEl, 'data-act', {});
     assert.deepStrictEqual(called, [['hi', 7, 'b1'], ['admin', 'ok']]);
   } finally {
+    delete global.window;
+    delete global.document;
+  }
+});
+
+test('User & Admin bundles load cleanly alongside all lazy modules with zero lexical collisions', () => {
+  const mkClassList = () => {
+    const s = new Set();
+    return {
+      add: (...c) => c.forEach(x => s.add(x)),
+      remove: (...c) => c.forEach(x => s.delete(x)),
+      toggle: (x, force) => (force === undefined ? (s.has(x) ? (s.delete(x), false) : (s.add(x), true)) : (force ? (s.add(x), true) : (s.delete(x), false))),
+      contains: x => s.has(x),
+    };
+  };
+  const mkCtx = () => {
+    const noopEl = () => ({
+      style: {},
+      dataset: {},
+      classList: mkClassList(),
+      children: [],
+      setAttribute() {},
+      getAttribute() { return null; },
+      hasAttribute() { return false; },
+      querySelectorAll() { return []; },
+      querySelector() { return null; },
+      appendChild() {},
+      addEventListener() {},
+      scrollTo() {},
+    });
+    const ctx = vm.createContext({
+      location: { search: '', pathname: '/app', origin: 'https://tma.test' },
+      document: {
+        documentElement: { dataset: {}, classList: mkClassList(), getAttribute: () => null, setAttribute() {} },
+        querySelectorAll: () => [],
+        querySelector: () => null,
+        getElementById: () => null,
+        addEventListener: () => {},
+        createElement: noopEl,
+        body: noopEl(),
+        head: noopEl(),
+        readyState: 'loading',
+      },
+      navigator: { clipboard: { writeText: async () => {} } },
+      localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+      URLSearchParams,
+      Map,
+      Set,
+      WeakSet,
+      Promise,
+      fetch: async () => ({ ok: true, text: async () => '', json: async () => ({}) }),
+      console: { log() {}, warn() {}, error() {}, debug() {} },
+      setTimeout: () => 0,
+      clearTimeout() {},
+      setInterval: () => 0,
+      clearInterval() {},
+      Intl,
+      Date,
+      Math,
+      JSON,
+      Object,
+      Array,
+      Number,
+      String,
+      Boolean,
+      RegExp,
+      Error,
+      Element: function () {},
+      HTMLElement: function () {},
+      CustomEvent: function () {},
+      Chart: undefined,
+      Telegram: undefined,
+    });
+    ctx.window = ctx;
+    ctx.globalThis = ctx;
+    ctx.self = ctx;
+    return ctx;
+  };
+
+  const userScripts = [
+    'bot/web/static/js/dist/user.bundle.min.js',
+    'bot/web/static/js/dist/charts.min.js',
+    'bot/web/static/js/dist/shop.min.js',
+    'bot/web/static/js/dist/wallet.min.js',
+    'bot/web/static/js/dist/wheel.min.js',
+    'bot/web/static/js/dist/story.min.js',
+    'bot/web/static/js/dist/speedtest.min.js',
+    'bot/web/static/js/dist/reports_hub.min.js',
+    'bot/web/static/js/dist/gift_invoice.min.js',
+    'bot/web/static/js/dist/profile_modals.min.js',
+  ];
+  const userCtx = mkCtx();
+  for (const rel of userScripts) {
+    vm.runInContext(fs.readFileSync(path.resolve(__dirname, '../..', rel), 'utf8'), userCtx, { filename: rel });
+  }
+  assert.strictEqual(typeof userCtx.window.renderReportsHubData, 'function');
+  assert.strictEqual(typeof userCtx.window.renderUserLeaderboard, 'function');
+  assert.strictEqual(typeof userCtx.window.renderUserAchievements, 'function');
+  assert.strictEqual(typeof userCtx.window.openGiftModal, 'function');
+  assert.strictEqual(typeof userCtx.window.openBirthdayModal, 'function');
+  assert.strictEqual(typeof userCtx.window.openLoyaltyModal, 'function');
+
+  const adminScripts = [
+    'bot/web/static/js/dist/admin.bundle.min.js',
+    'bot/web/static/js/dist/admin_charts.min.js',
+    'bot/web/static/js/dist/admin_users.min.js',
+    'bot/web/static/js/dist/admin_plans.min.js',
+    'bot/web/static/js/dist/admin_nodes.min.js',
+    'bot/web/static/js/dist/admin_panel.min.js',
+    'bot/web/static/js/dist/admin_finance.min.js',
+    'bot/web/static/js/dist/admin_settings.min.js',
+  ];
+  const adminCtx = mkCtx();
+  for (const rel of adminScripts) {
+    vm.runInContext(fs.readFileSync(path.resolve(__dirname, '../..', rel), 'utf8'), adminCtx, { filename: rel });
+  }
+  assert.strictEqual(typeof adminCtx.window.adminActions, 'object');
+});
+
+test('ensureHtmlPartial data-partial-replace preserves visible state on loaded tab partials', async () => {
+  const mkClassList = (initial = []) => {
+    const s = new Set(initial);
+    return {
+      add: (...c) => c.forEach(x => s.add(x)),
+      remove: (...c) => c.forEach(x => s.delete(x)),
+      toggle: (x, force) => (force === undefined ? (s.has(x) ? (s.delete(x), false) : (s.add(x), true)) : (force ? (s.add(x), true) : (s.delete(x), false))),
+      contains: x => s.has(x),
+    };
+  };
+  let activeEl = {
+    id: 'tab-reports',
+    isConnected: true,
+    style: {},
+    classList: mkClassList([]), // Already visible because switchTab removed 'hidden'
+    getAttribute: (k) => (k === 'data-partial-replace' ? '1' : null),
+    replaceWith(frag) {
+      activeEl = frag.firstElementChild;
+    },
+  };
+  const firstElFromPartial = {
+    id: 'tab-reports',
+    isConnected: true,
+    style: {},
+    classList: mkClassList(['hidden']), // Partial template starts with class="... hidden"
+    querySelectorAll: () => [],
+  };
+  global.fetch = async () => ({ ok: true, text: async () => '<div id="tab-reports" class="hidden">ok</div>' });
+  global.window = {};
+  global.document = {
+    readyState: 'loading',
+    documentElement: { dataset: {} },
+    addEventListener: () => {},
+    querySelector: () => null,
+    getElementById: (id) => (id === 'tab-reports' ? activeEl : null),
+    body: { dataset: { styleObsBound: '1' }, querySelectorAll: () => [] },
+    createElement: () => ({
+      content: { firstElementChild: firstElFromPartial, children: [firstElFromPartial] },
+    }),
+  };
+  try {
+    const utilsPath = require.resolve('../../bot/web/static/js/utils.js');
+    delete require.cache[utilsPath];
+    const { ensureHtmlPartial } = require(utilsPath);
+    await ensureHtmlPartial('app', 'tab_reports', 'tab-reports');
+    assert.strictEqual(activeEl.classList.contains('hidden'), false, 'loaded active tab must remain visible');
+
+    // Verify lazy Gift & Reports end-to-end invocation against shared VM bundles
+    const evMap = new Map();
+    const byId = new Map();
+    const noop = () => {};
+    const makeDomNode = (id, initialCls = []) => {
+      const cls = mkClassList(initialCls);
+      const attrs = {};
+      const node = {
+        id,
+        tagName: String(id || '').toLowerCase().includes('canvas') ? 'CANVAS' : 'DIV',
+        getContext: () => ({}),
+        isConnected: true,
+        style: {},
+        dataset: {},
+        classList: cls,
+        innerText: '',
+        innerHTML: '',
+        value: '',
+        children: [],
+        content: null,
+        getAttribute: (k) => (k in attrs ? attrs[k] : (k === 'data-partial-replace' && id === 'tab-reports' ? '1' : null)),
+        setAttribute: (k, v) => { attrs[k] = v; },
+        removeAttribute: (k) => { delete attrs[k]; },
+        hasAttribute: (k) => k in attrs,
+        appendChild: noop,
+        remove: noop,
+        focus: noop,
+        scrollTo: noop,
+        addEventListener: (ev, fn) => evMap.set(`${id}:${ev}`, fn),
+        querySelector: () => null,
+        querySelectorAll: () => [],
+        closest: () => null,
+        replaceWith(frag) {
+          const next = frag.firstElementChild;
+          if (next) byId.set(id, next);
+        },
+      };
+      return node;
+    };
+    ['tab-dashboard', 'tab-shop', 'tab-wallet', 'tab-profile'].forEach(t => byId.set(t, makeDomNode(t, t === 'tab-dashboard' ? [] : ['hidden'])));
+    byId.set('tab-reports', makeDomNode('tab-reports', ['hidden']));
+    byId.set('appModalsMount', makeDomNode('appModalsMount', []));
+    const giftModalNode = makeDomNode('giftModal', ['hidden']);
+    const giftTabNew = makeDomNode('giftTabBtn-new', []);
+    const giftTabHistory = makeDomNode('giftTabBtn-history', []);
+    const lbNotice = makeDomNode('userLbNoticeText', []);
+    const achieveBday = makeDomNode('achieveBdayStatus', []);
+    const repDailyUsed = makeDomNode('repDailyUsed', []);
+    byId.set('giftModal', giftModalNode);
+    byId.set('giftTabBtn-new', giftTabNew);
+    byId.set('giftTabBtn-history', giftTabHistory);
+    byId.set('userLbNoticeText', lbNotice);
+    byId.set('achieveBdayStatus', achieveBday);
+    byId.set('repDailyUsed', repDailyUsed);
+
+    const scriptsLoaded = [];
+    const fakeUserData = {
+      user: { id: 1, wallet_balance: 50000, birth_date: '1375/01/01' },
+      plans: [{ id: 10, name: 'VIP Plan', price: 100000, duration_days: 30, traffic_gb: 50 }],
+      has_active_sub: true,
+      active_sub: { traffic_total_gb: 50, traffic_used_gb: 12.5, traffic_remaining_gb: 37.5, days_left: 20, today_breakdown: [], week_breakdown: [] },
+      achievements: { has_birthday_set: true, active_coupons_count: 0, wheel_streak: 2, spin_tickets: 1 },
+      leaderboard: { weekly: { top_20: [], in_top_20: false, my_used_gb: 0 } },
+    };
+    const e2eCtx = vm.createContext({
+      location: { origin: 'https://tma.test', href: 'https://tma.test/app', search: '', pathname: '/app' },
+      addEventListener: noop,
+      removeEventListener: noop,
+      document: {
+        readyState: 'loading',
+        documentElement: { dataset: {}, classList: mkClassList(), getAttribute: () => null, setAttribute: noop },
+        body: { dataset: { styleObsBound: '1' }, appendChild: noop, querySelectorAll: () => [] },
+        head: {
+          appendChild(el) {
+            if (el && el.src) {
+              const cleanSrc = el.src.split('?')[0].replace(/^\/static\/js\//, 'bot/web/static/js/');
+              scriptsLoaded.push(cleanSrc);
+              queueMicrotask(() => {
+                const abs = path.resolve(__dirname, '../..', cleanSrc);
+                if (fs.existsSync(abs)) {
+                  vm.runInContext(fs.readFileSync(abs, 'utf8'), e2eCtx, { filename: cleanSrc });
+                }
+                if (typeof el.onload === 'function') el.onload();
+              });
+            }
+          },
+        },
+        getElementById: (id) => {
+          if (!byId.has(id)) byId.set(id, makeDomNode(id, []));
+          return byId.get(id);
+        },
+        querySelector: (sel) => (sel && sel.includes('/static/js/') ? { getAttribute: () => '/static/js/dist/user.bundle.min.js?v=test1' } : null),
+        querySelectorAll: (sel) => (sel === '.tab-pane' ? ['tab-dashboard', 'tab-reports', 'tab-shop', 'tab-wallet', 'tab-profile'].map(id => byId.get(id)) : []),
+        createElement: (tag) => {
+          const el = makeDomNode(`tpl_${tag}`, []);
+          el.content = {
+            firstElementChild: makeDomNode('tab-reports', ['hidden']),
+            children: [],
+          };
+          return el;
+        },
+        addEventListener: noop,
+      },
+      navigator: { userAgent: 'Mozilla', clipboard: { writeText: async () => {} } },
+      localStorage: { getItem: () => null, setItem: noop, removeItem: noop },
+      URLSearchParams,
+      URL,
+      Map,
+      Set,
+      WeakSet,
+      Promise,
+      fetch: async (url) => ({
+        ok: true,
+        status: 200,
+        text: async () => (url.includes('tab_reports') ? '<div id="tab-reports" class="tab-pane hidden"></div>' : '<div id="giftModal" class="hidden"></div>'),
+        json: async () => ({ ok: true, data: (url.includes('/api/user/me') || url.includes('/api/me')) ? fakeUserData : {} }),
+      }),
+      console: { log: noop, warn: noop, error: noop, debug: noop },
+      setTimeout: () => 0,
+      clearTimeout: noop,
+      setInterval: () => 0,
+      clearInterval: noop,
+      Chart: function () { this.destroy = noop; this.update = noop; },
+      MutationObserver: function () { this.observe = noop; },
+      Intl, Date, Math, JSON, Object, Array, Number, String, Boolean, RegExp, Error,
+      Element: function () {}, HTMLElement: function () {}, CustomEvent: function () {},
+      Telegram: undefined,
+    });
+    e2eCtx.window = e2eCtx;
+    e2eCtx.globalThis = e2eCtx;
+    e2eCtx.self = e2eCtx;
+    vm.runInContext(
+      fs.readFileSync(path.resolve(__dirname, '../..', 'bot/web/static/js/dist/user.bundle.min.js'), 'utf8'),
+      e2eCtx,
+      { filename: 'bot/web/static/js/dist/user.bundle.min.js' }
+    );
+    e2eCtx.window.initApp();
+    e2eCtx.window.lastUserData = fakeUserData;
+    e2eCtx._dirtyTabs.reports = true;
+
+    await e2eCtx.window.switchTab('tab-reports');
+    assert(scriptsLoaded.includes('bot/web/static/js/dist/reports_hub.min.js'), 'reports_hub.min.js must lazy-load');
+    assert(scriptsLoaded.includes('bot/web/static/js/dist/charts.min.js'), 'charts.min.js must lazy-load');
+    assert.strictEqual(byId.get('tab-reports').classList.contains('hidden'), false, 'tab-reports must remain visible after partial replace');
+    assert.strictEqual(repDailyUsed.innerText, '12.5 GB');
+    assert.strictEqual(achieveBday.innerText, '🎂 ثبت شده');
+    assert(!lbNotice.innerHTML.includes('در حال بارگذاری'), 'leaderboard notice must update out of loading placeholder');
+    assert.strictEqual(giftModalNode.classList.contains('hidden'), true);
+
+    await e2eCtx.window._invokeDeclarativeAction(
+      { getAttribute: (k) => (k === 'data-act' ? 'openGiftModal' : null) },
+      'data-act',
+      {}
+    );
+    assert(scriptsLoaded.includes('bot/web/static/js/dist/gift_invoice.min.js'), 'gift_invoice.min.js must lazy-load');
+    assert.strictEqual(giftModalNode.classList.contains('hidden'), false, 'giftModal must open cleanly via declarative action');
+  } finally {
+    delete global.fetch;
     delete global.window;
     delete global.document;
   }

@@ -1,6 +1,7 @@
 /**
  * RemnaStore Pro - Modular Domain Chunk (lazy-loaded)
  */
+(function () {
 const $ = id => (window.$app ? window.$app(id) : document.getElementById(id));
 const _appIsEn = () => Boolean(window._appIsEn?.());
 const _appTr = (fa, en) => (window._appTr ? window._appTr(fa, en) : (_appIsEn() ? en : fa));
@@ -957,3 +958,4 @@ window.openKillSingleDeviceModal = openKillSingleDeviceModal;
 window.closeKillSingleDeviceModal = closeKillSingleDeviceModal;
 window.confirmKillSingleDevice = confirmKillSingleDevice;
 window.saveBirthday = saveBirthday;
+})();

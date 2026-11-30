@@ -1133,15 +1133,95 @@
           </div>
         </div>
 
-        <!-- Settings Section Header -->
-        <div class="flex items-center justify-between px-1 pt-1">
+        <!-- Settings Section Header with Quick Language Switch -->
+        <div class="flex items-center justify-between gap-2 px-1 pt-1">
           <h4 class="font-extrabold text-xs t-main flex items-center gap-1.5">
             <img src="/static/img/icons/settings.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" aria-hidden="true" />
-            <span data-i18n="settings_section_title">تنظیمات و هشدارهای تلگرام</span>
+            <span data-i18n="settings_section_title">تنظیمات و شخصی‌سازی</span>
           </h4>
+          <div class="flex items-center gap-1 card-inset p-0.5 rounded-lg shrink-0" dir="ltr" aria-label="App Language">
+            <button type="button" id="langFaBtn" class="lang-opt-btn px-2.5 py-1 text-xs rounded-md font-bold transition bg-blue-600 text-white shadow-sm">Persian</button>
+            <button type="button" id="langEnBtn" class="lang-opt-btn px-2.5 py-1 text-xs rounded-md font-medium transition t-muted hover:t-main">English</button>
+          </div>
         </div>
 
-        <!-- 2. Box: هشدارهای تلگرام و گزارش‌های دوره‌ای -->
+        <!-- 1. Box: ظاهر برنامه و کیف پول -->
+        <div class="settings-box shadow transition-all">
+          <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none transition" data-act="toggleSettingsBox" data-arg="userBoxWalletSettings">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 flex items-center justify-center flex-shrink-0">
+                <img src="/static/img/icons/wallet.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
+              </div>
+              <div>
+                <b class="text-xs t-main block" data-i18n="settings_wallet_title">ظاهر برنامه و کیف پول</b>
+                <span class="text-[11px] t-muted block mt-0.5" data-i18n="settings_wallet_sub">افکت‌های لمسی، واحد ارزی، سبک و رنگ کارت</span>
+              </div>
+            </div>
+            <img src="/static/img/icons/chevron-down.svg?v=fl2" class="settings-box-chevron ui-icon-img w-4 h-4 shrink-0 t-muted transition-transform duration-200" width="16" height="16" alt="" />
+          </div>
+          <div id="userBoxWalletSettings" class="settings-box-body p-4 pt-1 border-t border-card-border space-y-2.5 text-xs hidden">
+            <!-- Sound Effects Toggle (افکت‌های صوتی لمسی) -->
+            <div class="flex items-center justify-between py-1">
+              <div>
+                <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/bell.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="set_sound_t">افکت‌های صوتی لمسی</span></span>
+                <span class="text-[11px] t-muted" data-i18n="set_sound_d">پخش صدای ملایم لمس، کپی و جوایز</span>
+              </div>
+              <label dir="ltr" class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" id="settingToggleSoundFx" class="sr-only switch-checkbox" checked data-change="toggleSoundFx" data-arg="$checked">
+                <div class="switch-label w-11 h-6 bg-slate-700 rounded-full transition-colors duration-200 flex items-center px-0.5">
+                  <div class="switch-ball w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200"></div>
+                </div>
+              </label>
+            </div>
+
+            <!-- Wallet Card Style Toggle (نمایش گرافیکی کارت کیف پول) -->
+            <div class="flex items-center justify-between py-1 border-t border-card-border pt-2">
+              <div>
+                <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/credit-card.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="set_wallet_graphic_t">نمایش گرافیکی کارت کیف پول</span></span>
+                <span class="text-[11px] t-muted" data-i18n="set_wallet_graphic_d">نمایش کارت سه‌بعدی متالیک به جای کادر ساده</span>
+              </div>
+              <label dir="ltr" class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" id="settingToggleWalletCardView" class="sr-only switch-checkbox" checked data-change="toggleWalletCardView" data-arg="$checked">
+                <div class="switch-label w-11 h-6 bg-slate-700 rounded-full transition-colors duration-200 flex items-center px-0.5">
+                  <div class="switch-ball w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200"></div>
+                </div>
+              </label>
+            </div>
+
+            <!-- Currency Trigger (واحد پول نمایش کیف پول) -->
+            <div class="flex items-center justify-between py-1 border-t border-card-border pt-2">
+              <div>
+                <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/coins.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="set_currency_t">واحد پول نمایش کیف پول</span></span>
+                <span id="userCurrencySubtext" class="text-[11px] t-muted">واحد اصلی: تومان (IRT)</span>
+              </div>
+              <div class="flex items-center gap-2 relative">
+                <input type="hidden" id="userCurrencyInput" value="toman">
+                <button id="userCurrencyTriggerBtn" type="button" data-act="openWalletCurrencyModal" class="card-inset hover:border-cyan-500/50 t-accent text-[11px] rounded-lg px-2.5 py-1 outline-none font-sans font-bold flex items-center gap-1 transition active:scale-95 shadow-sm">
+                  <span id="userCurrencyDisplay">تومان</span>
+                  <img src="/static/img/icons/settings.svg?v=fl2" class="ui-icon-img w-3 h-3 shrink-0" width="12" height="12" alt="" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+
+            <!-- Card Color Swatches (رنگ کارت سه‌بعدی کیف پول) -->
+            <div id="userWalletColorRow" class="flex flex-col gap-2.5 py-1 border-t border-card-border pt-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/sparkles.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="set_wallet_color_t">رنگ کارت کیف پول</span></span>
+                <span id="userWalletColorSubtext" class="text-[11px] t-muted font-medium">طرح فعال: آبی رویال</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 pt-0.5" dir="ltr">
+                <button type="button" data-color="blue" data-act="setUserWalletCardColor" data-arg="blue" class="wallet-card-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="آبی رویال" aria-label="آبی رویال"></button>
+                <button type="button" data-color="black" data-act="setUserWalletCardColor" data-arg="black" class="wallet-card-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="مشکی کربن" aria-label="مشکی کربن"></button>
+                <button type="button" data-color="green" data-act="setUserWalletCardColor" data-arg="green" class="wallet-card-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="سبز یشمی" aria-label="سبز یشمی"></button>
+                <button type="button" data-color="red" data-act="setUserWalletCardColor" data-arg="red" class="wallet-card-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="قرمز یاقوتی" aria-label="قرمز یاقوتی"></button>
+                <button type="button" data-color="purple" data-act="setUserWalletCardColor" data-arg="purple" class="wallet-card-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="بنفش نئونی" aria-label="بنفش نئونی"></button>
+                <button type="button" data-color="yellow" data-act="setUserWalletCardColor" data-arg="yellow" class="wallet-card-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="طلایی متالیک" aria-label="طلایی متالیک"></button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Box: گزارش‌ها و یادآورهای تلگرام -->
         <div class="settings-box shadow transition-all">
           <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none transition" data-act="toggleSettingsBox" data-arg="userBoxReports">
             <div class="flex items-center gap-2.5">
@@ -1149,8 +1229,8 @@
                 <img src="/static/img/icons/reports.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
               </div>
               <div>
-                <b class="text-xs t-main block" data-i18n="settings_reports_title">هشدارهای تلگرام و گزارش‌های دوره‌ای</b>
-                <span class="text-[11px] t-muted block mt-0.5" data-i18n="settings_reports_sub">خلاصه مصرف شبانه، هفتگی، ماهانه و پاکسازی</span>
+                <b class="text-xs t-main block" data-i18n="settings_reports_title">گزارش‌ها و یادآورهای تلگرام</b>
+                <span class="text-[11px] t-muted block mt-0.5" data-i18n="settings_reports_sub">گزارش‌های دوره‌ای، پاکسازی و یادآور گردونه</span>
               </div>
             </div>
             <img src="/static/img/icons/chevron-down.svg?v=fl2" class="settings-box-chevron ui-icon-img w-4 h-4 shrink-0 t-muted transition-transform duration-200" width="16" height="16" alt="" />
@@ -1206,6 +1286,20 @@
               </div>
               <label dir="ltr" class="relative inline-flex items-center cursor-pointer">
                 <input type="checkbox" id="settingToggleCleanReports" class="sr-only switch-checkbox">
+                <div class="switch-label w-11 h-6 bg-slate-700 rounded-full transition-colors duration-200 flex items-center px-0.5">
+                  <div class="switch-ball w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200"></div>
+                </div>
+              </label>
+            </div>
+
+            <!-- Toggle: Lucky Wheel Reminder -->
+            <div class="flex items-center justify-between py-1 border-t border-card-border pt-2">
+              <div>
+                <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/wheel.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="set_wheel_t">یادآور گردونه شانس</span></span>
+                <span class="text-[11px] t-muted" data-i18n="set_wheel_d">پیام یادآوری تلگرام به محض اتمام 24 ساعت</span>
+              </div>
+              <label dir="ltr" class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" id="settingToggleWheelNotify" class="sr-only switch-checkbox">
                 <div class="switch-label w-11 h-6 bg-slate-700 rounded-full transition-colors duration-200 flex items-center px-0.5">
                   <div class="switch-ball w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200"></div>
                 </div>
@@ -1273,51 +1367,23 @@
           </div>
         </div>
 
-        <!-- 4. Box: یادآور گردونه شانس و زبان -->
+        <!-- 4. Box: اشتراک و امنیت لینک -->
         <div class="settings-box shadow transition-all">
-          <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none transition" data-act="toggleSettingsBox" data-arg="userBoxPreferences">
+          <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none transition" data-act="toggleSettingsBox" data-arg="userBoxSecurity">
             <div class="flex items-center gap-2.5">
               <div class="w-8 h-8 flex items-center justify-center flex-shrink-0">
-                <img src="/static/img/icons/wheel.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
+                <img src="/static/img/icons/shield.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
               </div>
               <div>
-                <b class="text-xs t-main block" data-i18n="settings_prefs_title">یادآور گردونه شانس و زبان</b>
-                <span class="text-[11px] t-muted block mt-0.5" data-i18n="settings_prefs_sub">یادآوری هدیه روزانه و زبان مینی‌اپلیکیشن</span>
+                <b class="text-xs t-main block" data-i18n="settings_sec_title">اشتراک و امنیت لینک</b>
+                <span class="text-[11px] t-muted block mt-0.5" data-i18n="settings_sec_sub">تمدید خودکار، ابطال و ساخت مجدد لینک</span>
               </div>
             </div>
             <img src="/static/img/icons/chevron-down.svg?v=fl2" class="settings-box-chevron ui-icon-img w-4 h-4 shrink-0 t-muted transition-transform duration-200" width="16" height="16" alt="" />
           </div>
-          <div id="userBoxPreferences" class="settings-box-body p-4 pt-1 border-t border-card-border space-y-2.5 text-xs hidden">
-            <!-- Toggle: Lucky Wheel Reminder -->
-            <div class="flex items-center justify-between py-1">
-              <div>
-                <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/wheel.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="set_wheel_t">یادآور گردونه شانس</span></span>
-                <span class="text-[11px] t-muted" data-i18n="set_wheel_d">پیام یادآوری تلگرام به محض اتمام 24 ساعت</span>
-              </div>
-              <label dir="ltr" class="relative inline-flex items-center cursor-pointer">
-                <input type="checkbox" id="settingToggleWheelNotify" class="sr-only switch-checkbox">
-                <div class="switch-label w-11 h-6 bg-slate-700 rounded-full transition-colors duration-200 flex items-center px-0.5">
-                  <div class="switch-ball w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200"></div>
-                </div>
-              </label>
-            </div>
-
-            <!-- Sound Effects Toggle (افکت‌های صوتی لمسی) -->
-            <div class="flex items-center justify-between py-1 border-t border-card-border pt-2">
-              <div>
-                <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/bell.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="set_sound_t">افکت‌های صوتی لمسی</span></span>
-                <span class="text-[11px] t-muted" data-i18n="set_sound_d">پخش صدای ملایم لمس، کپی و جوایز</span>
-              </div>
-              <label dir="ltr" class="relative inline-flex items-center cursor-pointer">
-                <input type="checkbox" id="settingToggleSoundFx" class="sr-only switch-checkbox" checked data-change="toggleSoundFx" data-arg="$checked">
-                <div class="switch-label w-11 h-6 bg-slate-700 rounded-full transition-colors duration-200 flex items-center px-0.5">
-                  <div class="switch-ball w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200"></div>
-                </div>
-              </label>
-            </div>
-
+          <div id="userBoxSecurity" class="settings-box-body p-4 pt-1 border-t border-card-border space-y-2.5 text-xs hidden">
             <!-- Toggle: Auto-Renew -->
-            <div class="flex items-center justify-between py-1 border-t border-card-border pt-2">
+            <div class="flex items-center justify-between py-1">
               <div>
                 <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/sync.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="set_autorenew_t">تمدید خودکار اشتراک</span></span>
                 <span class="text-[11px] t-muted" data-i18n="set_autorenew_d">تمدید خودکار اشتراک هنگام پایان با استفاده از موجودی کیف پول</span>
@@ -1330,103 +1396,14 @@
               </label>
             </div>
 
-            <!-- Language Selector (تغییر زبان) -->
-            <div class="flex items-center justify-between py-1 border-t border-card-border pt-2">
-              <div>
-                <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/globe.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="app_lang_title">زبان برنامه</span></span>
-                <span data-i18n="app_lang_desc" class="text-[11px] t-muted">زبان پیش‌فرض ربات و داشبورد</span>
-              </div>
-              <div class="flex items-center gap-1 card-inset p-0.5 rounded-lg">
-                <button type="button" id="langFaBtn" class="lang-opt-btn px-2.5 py-1 text-xs rounded-md font-bold transition bg-blue-600 text-white shadow-sm">Persian</button>
-                <button type="button" id="langEnBtn" class="lang-opt-btn px-2.5 py-1 text-xs rounded-md font-medium transition t-muted hover:t-main">English</button>
-              </div>
+            <div class="border-t border-card-border pt-2.5 space-y-2.5">
+              <p class="text-[11px] t-muted leading-relaxed" data-i18n="settings_sec_desc">
+                اگر لینک اشتراک شما افشا شده است یا کلاینت‌ها پاسخ نمی‌دهند، می‌توانید لینک فعلی را باطل کرده و لینک اختصاصی جدید دریافت کنید.
+              </p>
+              <button id="openRevokeModalBtn" class="w-full bg-rose-600 hover:bg-rose-500 text-white font-semibold text-xs py-2 rounded-xl transition flex items-center justify-center gap-1.5 shadow active:scale-[0.98]">
+                <img src="/static/img/icons/sync.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /> <span data-i18n="settings_sec_btn">تغییر لینک اشتراک فعلی</span>
+              </button>
             </div>
-          </div>
-        </div>
-
-        <!-- 5. Box: نمایش و تنظیمات کیف پول -->
-        <div class="settings-box shadow transition-all">
-          <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none transition" data-act="toggleSettingsBox" data-arg="userBoxWalletSettings">
-            <div class="flex items-center gap-2.5">
-              <div class="w-8 h-8 flex items-center justify-center flex-shrink-0">
-                <img src="/static/img/icons/wallet.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
-              </div>
-              <div>
-                <b class="text-xs t-main block" data-i18n="settings_wallet_title">تنظیمات و ظاهر کیف پول</b>
-                <span class="text-[11px] t-muted block mt-0.5" data-i18n="settings_wallet_sub">سبک کارت سه‌بعدی و انتخاب واحد ارزی پیش‌فرض</span>
-              </div>
-            </div>
-            <img src="/static/img/icons/chevron-down.svg?v=fl2" class="settings-box-chevron ui-icon-img w-4 h-4 shrink-0 t-muted transition-transform duration-200" width="16" height="16" alt="" />
-          </div>
-          <div id="userBoxWalletSettings" class="settings-box-body p-4 pt-1 border-t border-card-border space-y-2.5 text-xs hidden">
-            <!-- Wallet Card Style Toggle (نمایش گرافیکی کارت کیف پول) -->
-            <div class="flex items-center justify-between py-1">
-              <div>
-                <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/credit-card.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="set_wallet_graphic_t">نمایش گرافیکی کارت کیف پول</span></span>
-                <span class="text-[11px] t-muted" data-i18n="set_wallet_graphic_d">نمایش کارت سه‌بعدی متالیک به جای کادر ساده</span>
-              </div>
-              <label dir="ltr" class="relative inline-flex items-center cursor-pointer">
-                <input type="checkbox" id="settingToggleWalletCardView" class="sr-only switch-checkbox" checked data-change="toggleWalletCardView" data-arg="$checked">
-                <div class="switch-label w-11 h-6 bg-slate-700 rounded-full transition-colors duration-200 flex items-center px-0.5">
-                  <div class="switch-ball w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200"></div>
-                </div>
-              </label>
-            </div>
-
-            <!-- Currency Trigger (واحد پول نمایش کیف پول) -->
-            <div class="flex items-center justify-between py-1 border-t border-card-border pt-2">
-              <div>
-                <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/coins.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="set_currency_t">واحد پول نمایش کیف پول</span></span>
-                <span id="userCurrencySubtext" class="text-[11px] t-muted">واحد اصلی: تومان (IRT)</span>
-              </div>
-              <div class="flex items-center gap-2 relative">
-                <input type="hidden" id="userCurrencyInput" value="toman">
-                <button id="userCurrencyTriggerBtn" type="button" data-act="openWalletCurrencyModal" class="card-inset hover:border-cyan-500/50 t-accent text-[11px] rounded-lg px-2.5 py-1 outline-none font-sans font-bold flex items-center gap-1 transition active:scale-95 shadow-sm">
-                  <span id="userCurrencyDisplay">تومان</span>
-                  <img src="/static/img/icons/settings.svg?v=fl2" class="ui-icon-img w-3 h-3 shrink-0" width="12" height="12" alt="" aria-hidden="true" />
-                </button>
-              </div>
-            </div>
-
-            <!-- Card Color Swatches (رنگ کارت سه‌بعدی کیف پول) -->
-            <div id="userWalletColorRow" class="flex flex-col gap-2.5 py-1 border-t border-card-border pt-2">
-              <div class="flex items-center justify-between gap-2">
-                <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/sparkles.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="set_wallet_color_t">رنگ کارت کیف پول</span></span>
-                <span id="userWalletColorSubtext" class="text-[11px] t-muted font-medium">طرح فعال: آبی رویال</span>
-              </div>
-              <div class="flex items-center justify-between gap-2 pt-0.5" dir="ltr">
-                <button type="button" data-color="blue" data-act="setUserWalletCardColor" data-arg="blue" class="wallet-card-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="آبی رویال" aria-label="آبی رویال"></button>
-                <button type="button" data-color="black" data-act="setUserWalletCardColor" data-arg="black" class="wallet-card-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="مشکی کربن" aria-label="مشکی کربن"></button>
-                <button type="button" data-color="green" data-act="setUserWalletCardColor" data-arg="green" class="wallet-card-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="سبز یشمی" aria-label="سبز یشمی"></button>
-                <button type="button" data-color="red" data-act="setUserWalletCardColor" data-arg="red" class="wallet-card-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="قرمز یاقوتی" aria-label="قرمز یاقوتی"></button>
-                <button type="button" data-color="purple" data-act="setUserWalletCardColor" data-arg="purple" class="wallet-card-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="بنفش نئونی" aria-label="بنفش نئونی"></button>
-                <button type="button" data-color="yellow" data-act="setUserWalletCardColor" data-arg="yellow" class="wallet-card-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="طلایی متالیک" aria-label="طلایی متالیک"></button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 6. Box: امنیت و تغییر لینک اشتراک -->
-        <div class="settings-box shadow transition-all">
-          <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none transition" data-act="toggleSettingsBox" data-arg="userBoxSecurity">
-            <div class="flex items-center gap-2.5">
-              <div class="w-8 h-8 flex items-center justify-center flex-shrink-0">
-                <img src="/static/img/icons/shield.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
-              </div>
-              <div>
-                <b class="text-xs t-main block" data-i18n="settings_sec_title">امنیت و تغییر لینک اشتراک</b>
-                <span class="text-[11px] t-muted block mt-0.5" data-i18n="settings_sec_sub">ابطال و ساخت مجدد لینک در صورت کندی یا افشا</span>
-              </div>
-            </div>
-            <img src="/static/img/icons/chevron-down.svg?v=fl2" class="settings-box-chevron ui-icon-img w-4 h-4 shrink-0 t-muted transition-transform duration-200" width="16" height="16" alt="" />
-          </div>
-          <div id="userBoxSecurity" class="settings-box-body p-4 pt-2 border-t border-card-border space-y-3 text-xs hidden">
-            <p class="text-[11px] t-muted leading-relaxed" data-i18n="settings_sec_desc">
-              اگر لینک اشتراک شما افشا شده است یا کلاینت‌ها پاسخ نمی‌دهند، می‌توانید لینک فعلی را باطل کرده و لینک اختصاصی جدید دریافت کنید.
-            </p>
-            <button id="openRevokeModalBtn" class="w-full bg-rose-600 hover:bg-rose-500 text-white font-semibold text-xs py-2 rounded-xl transition flex items-center justify-center gap-1.5 shadow active:scale-[0.98]">
-              <img src="/static/img/icons/sync.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /> <span data-i18n="settings_sec_btn">تغییر لینک اشتراک فعلی</span>
-            </button>
           </div>
         </div>
       </div>

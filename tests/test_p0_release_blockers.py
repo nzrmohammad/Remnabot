@@ -459,10 +459,15 @@ async def test_qr_endpoint_requires_auth_or_signed_token_and_rate_limits():
     assert resp_auth.content_type == "image/png"
 
     # 5. /api/qr passes through rate limit middleware (blocks after quota exceeded)
+    from collections import defaultdict, deque
+
     rl_app = {"is_dev": False, "cache": None}
     ok_handler = AsyncMock(return_value=web.Response(status=200))
     blocked_statuses = []
-    with patch("bot.web.server._API_MAX_GENERAL", 2):
+    with (
+        patch("bot.web.server._API_MAX_GENERAL", 2),
+        patch("bot.web.server._api_buckets", defaultdict(deque)),
+    ):
         for _ in range(3):
             rl_req = make_mocked_request("GET", "/api/qr?text=spam", app=rl_app)
             rl_resp = await api_rate_limit_middleware(rl_req, ok_handler)

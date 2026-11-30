@@ -147,23 +147,46 @@ function _syncWalletTabIfDirty(force = false) {
   window.renderWalletTransactions(d.transactions || []);
 }
 
-async function _syncReportsTabIfDirty(force = false) {
-  await Promise.all([
-    typeof window.ensureFeatureScript === 'function' ? window.ensureFeatureScript('charts') : Promise.resolve(),
-    typeof window.ensureFeatureScript === 'function' ? window.ensureFeatureScript('reports_hub') : Promise.resolve(),
-    typeof window.ensureHtmlPartial === 'function' ? window.ensureHtmlPartial('app', 'tab_reports', 'tab-reports') : Promise.resolve(),
-  ]);
-  const d = window.lastUserData;
-  if (!d) return;
-  if (force || _dirtyTabs.reports) {
-    _dirtyTabs.reports = false;
-    if (typeof window.renderReportsHubData === 'function') {
-      window.renderReportsHubData(d);
+let _syncReportsInFlight = null;
+
+async function _syncReportsTabIfDirty(force = false, { skipEngagement = false } = {}) {
+  if (_syncReportsInFlight) {
+    try { await _syncReportsInFlight; } catch (e) {}
+    if (!force && !_dirtyTabs.reports) return;
+  }
+  const run = (async () => {
+    await Promise.all([
+      typeof window.ensureFeatureScript === 'function' ? window.ensureFeatureScript('charts') : Promise.resolve(),
+      typeof window.ensureFeatureScript === 'function' ? window.ensureFeatureScript('reports_hub') : Promise.resolve(),
+      typeof window.ensureHtmlPartial === 'function' ? window.ensureHtmlPartial('app', 'tab_reports', 'tab-reports') : Promise.resolve(),
+    ]);
+    if (typeof Chart === 'undefined' && typeof window.ensureChart === 'function') {
+      try { await window.ensureChart(); } catch (e) {}
     }
-    if (typeof window.renderUserLeaderboard === 'function') {
-      window.renderUserLeaderboard(d.leaderboard, window.currentUserLbPeriod || 'weekly');
+    const d = window.lastUserData;
+    if (!d) return;
+    if (force || _dirtyTabs.reports) {
+      _dirtyTabs.reports = false;
+      if (typeof window.renderReportsHubData === 'function') {
+        window.renderReportsHubData(d);
+      }
+      if (typeof window.renderUserAchievements === 'function') {
+        window.renderUserAchievements(d);
+      }
+      if (!skipEngagement && typeof window.renderEngagementFeatures === 'function') {
+        window.renderEngagementFeatures(d);
+      }
+      if (typeof window.renderUserLeaderboard === 'function') {
+        await window.renderUserLeaderboard(d.leaderboard, window.currentUserLbPeriod || 'weekly');
+      }
+      renderReportsCharts(d.active_sub);
     }
-    renderReportsCharts(d.active_sub);
+  })();
+  _syncReportsInFlight = run;
+  try {
+    await run;
+  } finally {
+    if (_syncReportsInFlight === run) _syncReportsInFlight = null;
   }
 }
 
@@ -288,7 +311,7 @@ async function switchTab(targetId) {
       window.showShopGuidanceToast();
     }
   } else if (targetId === 'tab-reports') {
-    _syncReportsTabIfDirty();
+    await _syncReportsTabIfDirty();
   } else if (targetId === 'tab-wallet') {
     if (typeof window.ensureFeatureScript === 'function') {
       await window.ensureFeatureScript('wallet');
@@ -302,6 +325,7 @@ window.switchTab = switchTab;
 function setupTabNavigation() {
   const navButtons = document.querySelectorAll('.nav-btn');
   navButtons.forEach(btn => {
+    if (btn.getAttribute('data-act') === 'switchTab') return;
     btn.onclick = () => {
       if (window.isSystemBlocked) return;
       const targetId = btn.getAttribute('data-tab');
@@ -4429,15 +4453,7 @@ function applySyncedUserData(data) {
   _updatePendingTopupPoller(_hasPendingTopupTransactions(data));
 
   if (isTabVisible('tab-reports')) {
-    if (data.active_sub && typeof window.renderActiveSubAnalytics === 'function') {
-      try {
-        window.renderActiveSubAnalytics(data.active_sub);
-      } catch (analyticsErr) {
-        console.warn('[applySyncedUserData] Error rendering analytics:', analyticsErr);
-      }
-    } else if (typeof window.resetActiveSubAnalytics === 'function') {
-      window.resetActiveSubAnalytics();
-    }
+    _syncReportsTabIfDirty(true, { skipEngagement: true });
   } else {
     _dirtyTabs.reports = true;
   }
@@ -4699,7 +4715,7 @@ function initApp() {
         window.renderActiveSessionsViews?.(window.lastUserData);
       }
       _dirtyTabs.reports = true;
-      if (isTabVisible('tab-reports')) {
+      if (!_syncReportsInFlight && isTabVisible('tab-reports')) {
         _syncReportsTabIfDirty(true);
       }
     });
@@ -4728,7 +4744,7 @@ function initApp() {
       if (isTabVisible('tab-wallet')) _syncWalletTabIfDirty(true);
     });
     window.registerFeatureOnLoad('reports_hub', () => {
-      if (isTabVisible('tab-reports')) _syncReportsTabIfDirty(true);
+      if (!_syncReportsInFlight && isTabVisible('tab-reports')) _syncReportsTabIfDirty(true);
     });
     window.registerFeatureOnLoad('shop', () => {
       _initShopModuleOnce();

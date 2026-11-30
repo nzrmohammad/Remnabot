@@ -72,6 +72,7 @@ const _ACTION_LAZY_MODULES = {
   switchGiftModalTab: 'gift_invoice',
   openGiftServiceSelectModal: 'gift_invoice',
   closeGiftServiceSelectModal: 'gift_invoice',
+  selectGiftService: 'gift_invoice',
   setGiftType: 'gift_invoice',
   setGiftDeliveryType: 'gift_invoice',
   setGiftBalancePreset: 'gift_invoice',
@@ -100,6 +101,7 @@ const _ACTION_LAZY_MODULES = {
   saveBirthday: 'profile_modals',
   openAlertPickerModal: 'profile_modals',
   closeAlertThresholdModal: 'profile_modals',
+  selectAlertSetting: 'profile_modals',
   openBirthdayCountdownModal: 'profile_modals',
   closeBirthdayCountdownModal: 'profile_modals',
   openMembershipModal: 'profile_modals',
@@ -275,7 +277,7 @@ function ensureHtmlPartial(scope, name, mountTargetId = null) {
       if (mountTargetId && mountEl && mountEl.getAttribute('data-partial-replace') === '1') {
         const wasHidden = mountEl.classList.contains('hidden');
         const firstEl = tpl.content.firstElementChild;
-        if (firstEl && wasHidden) firstEl.classList.add('hidden');
+        if (firstEl) firstEl.classList.toggle('hidden', wasHidden);
         mountEl.replaceWith(tpl.content);
         styleTarget = firstEl || document.getElementById(mountTargetId) || document.body;
       } else {
@@ -344,25 +346,31 @@ function ensureFeatureScript(featureName) {
     }
   };
 
+  let _res;
+  let _rej;
   const promise = new Promise((resolve, reject) => {
-    const existing = document.querySelector(`script[src*="/${clean}."][src*=".js"]`);
-    if (existing) {
-      if (existing.dataset.loaded === '1') {
-        runHook();
-        return resolve();
-      }
-      existing.addEventListener('load', () => { existing.dataset.loaded = '1'; runHook(); resolve(); }, { once: true });
-      existing.addEventListener('error', (err) => { _featureScriptPromises.delete(clean); reject(err); }, { once: true });
-      return;
-    }
-    const s = document.createElement('script');
-    s.src = srcUrl;
-    s.async = true;
-    s.onload = () => { s.dataset.loaded = '1'; runHook(); resolve(); };
-    s.onerror = (err) => { _featureScriptPromises.delete(clean); reject(err); };
-    document.head.appendChild(s);
+    _res = resolve;
+    _rej = reject;
   });
   _featureScriptPromises.set(clean, promise);
+
+  const existing = document.querySelector(`script[src*="/${clean}."][src*=".js"]`);
+  if (existing) {
+    if (existing.dataset.loaded === '1') {
+      runHook();
+      _res();
+    } else {
+      existing.addEventListener('load', () => { existing.dataset.loaded = '1'; runHook(); _res(); }, { once: true });
+      existing.addEventListener('error', (err) => { _featureScriptPromises.delete(clean); _rej(err); }, { once: true });
+    }
+    return promise;
+  }
+  const s = document.createElement('script');
+  s.src = srcUrl;
+  s.async = true;
+  s.onload = () => { s.dataset.loaded = '1'; runHook(); _res(); };
+  s.onerror = (err) => { _featureScriptPromises.delete(clean); _rej(err); };
+  document.head.appendChild(s);
   return promise;
 }
 if (typeof window !== 'undefined') {
