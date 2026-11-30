@@ -180,18 +180,20 @@
 
   // --- 2. Tab Navigation ---
   const adminNavButtons = document.querySelectorAll('.admin-nav-btn');
-  const adminTabPanes = document.querySelectorAll('.admin-tab-pane');
+  let _activeAdminTabId = 'tab-admin-overview';
+
+  function _syncActiveAdminTabVisibility(activeId) {
+    document.querySelectorAll('.admin-tab-pane').forEach(pane => {
+      pane.classList.toggle('hidden', pane.id !== activeId);
+    });
+  }
 
   adminNavButtons.forEach(btn => {
     btn.addEventListener('click', async () => {
       const targetId = btn.getAttribute('data-admin-tab');
-      adminTabPanes.forEach(pane => {
-        if (pane.id === targetId) {
-          pane.classList.remove('hidden');
-        } else {
-          pane.classList.add('hidden');
-        }
-      });
+      if (!targetId) return;
+      _activeAdminTabId = targetId;
+      _syncActiveAdminTabVisibility(_activeAdminTabId);
 
       adminNavButtons.forEach(b => {
         const isTarget = (b === btn);
@@ -213,6 +215,8 @@
       if (targetId === 'tab-admin-nodes') {
         if (typeof window.ensureHtmlPartial === 'function') {
           await window.ensureHtmlPartial('admin', 'tab_nodes', 'tab-admin-nodes');
+          _syncActiveAdminTabVisibility(_activeAdminTabId);
+          if (_activeAdminTabId !== targetId) return;
         }
         loadMod('admin_panel').then(() => {
           window.panelCtrl?.fetchOverview?.(false);

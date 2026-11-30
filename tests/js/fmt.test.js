@@ -926,7 +926,7 @@ test('ensureHtmlPartial data-partial-replace preserves visible state on loaded t
       document: {
         readyState: 'loading',
         documentElement: { dataset: {}, classList: mkClassList(), getAttribute: () => null, setAttribute: noop },
-        body: { dataset: { styleObsBound: '1' }, appendChild: noop, querySelectorAll: () => [] },
+        body: { dataset: { styleObsBound: '1' }, appendChild: (ch) => { if (ch && ch.id) byId.set(ch.id, ch); }, querySelectorAll: () => [] },
         head: {
           appendChild(el) {
             if (el && el.src) {
@@ -1011,11 +1011,138 @@ test('ensureHtmlPartial data-partial-replace preserves visible state on loaded t
     );
     assert(scriptsLoaded.includes('bot/web/static/js/dist/gift_invoice.min.js'), 'gift_invoice.min.js must lazy-load');
     assert.strictEqual(giftModalNode.classList.contains('hidden'), false, 'giftModal must open cleanly via declarative action');
+
+    // Verify chevron-less accordion (badges card) & toast visibility classes
+    const badgeBtn = e2eCtx.document.getElementById('toggleProfileBadgesBtn');
+    const badgeBody = e2eCtx.document.getElementById('profileBadgesBody');
+    badgeBody.classList.add('hidden');
+    assert.strictEqual(badgeBody.classList.contains('hidden'), true);
+    e2eCtx.setupAccordion('toggleProfileBadgesBtn', 'profileBadgesBody', null);
+    const clickFn = evMap.get('toggleProfileBadgesBtn:click');
+    assert.strictEqual(typeof clickFn, 'function');
+    clickFn();
+    assert.strictEqual(badgeBody.classList.contains('hidden'), false);
+    assert.strictEqual(badgeBtn.classList !== undefined, true);
+    clickFn();
+    assert.strictEqual(badgeBody.classList.contains('hidden'), true);
+
+    e2eCtx.showToast('Shop Tip', 'info', 2500);
+    const toastNode = e2eCtx.document.getElementById('appToast');
+    assert.strictEqual(toastNode.classList.contains('toast-visible'), true);
+    e2eCtx.dismissToast();
+    assert.strictEqual(toastNode.classList.contains('toast-visible'), false);
   } finally {
     delete global.fetch;
     delete global.window;
     delete global.document;
   }
+});
+
+test('admin.js hides tab-admin-nodes after partial replacement when switching to finance or settings', async () => {
+  const mkClassList = (initial = []) => {
+    const s = new Set(initial);
+    return {
+      add: (...c) => c.forEach(x => s.add(x)),
+      remove: (...c) => c.forEach(x => s.delete(x)),
+      toggle: (x, force) => (force === undefined ? (s.has(x) ? (s.delete(x), false) : (s.add(x), true)) : (force ? (s.add(x), true) : (s.delete(x), false))),
+      contains: x => s.has(x),
+    };
+  };
+  const noop = () => {};
+  const byId = new Map();
+  const makeNode = (id, initialCls = [], extraAttrs = {}) => {
+    const listeners = {};
+    const cls = mkClassList(initialCls);
+    return {
+      id,
+      listeners,
+      style: {},
+      dataset: {},
+      classList: cls,
+      children: [],
+      innerText: '',
+      innerHTML: '',
+      getAttribute: (k) => (k in extraAttrs ? extraAttrs[k] : (k === 'data-partial-replace' && id === 'tab-admin-nodes' ? '1' : null)),
+      setAttribute: noop,
+      hasAttribute: (k) => k in extraAttrs,
+      addEventListener: (ev, fn) => { listeners[ev] = fn; },
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      appendChild: noop,
+      scrollTo: noop,
+      click() { return listeners.click?.(); },
+      replaceWith(frag) {
+        const next = frag.firstElementChild;
+        if (next) byId.set(id, next);
+      },
+    };
+  };
+  ['tab-admin-overview', 'tab-admin-nodes', 'tab-admin-finance', 'tab-admin-settings'].forEach((id) => {
+    byId.set(id, makeNode(id, id === 'tab-admin-overview' ? ['admin-tab-pane'] : ['admin-tab-pane', 'hidden']));
+  });
+  byId.set('adminModalsMount', makeNode('adminModalsMount'));
+  const navNodes = makeNode('nav_nodes', ['admin-nav-btn'], { 'data-admin-tab': 'tab-admin-nodes' });
+  const navFinance = makeNode('nav_fin', ['admin-nav-btn'], { 'data-admin-tab': 'tab-admin-finance' });
+  const navSettings = makeNode('nav_set', ['admin-nav-btn'], { 'data-admin-tab': 'tab-admin-settings' });
+  const navBtns = [navNodes, navFinance, navSettings];
+
+  const ctx = vm.createContext({
+    location: { origin: 'https://tma.test', href: 'https://tma.test/admin', search: '', pathname: '/admin' },
+    document: {
+      readyState: 'loading',
+      documentElement: { dataset: {}, classList: mkClassList(), getAttribute: () => null, setAttribute: noop },
+      body: { dataset: { styleObsBound: '1' }, appendChild: noop, querySelectorAll: () => [] },
+      head: { appendChild: noop },
+      getElementById: (id) => (byId.has(id) || byId.set(id, makeNode(id)), byId.get(id)),
+      querySelector: () => null,
+      querySelectorAll: (sel) => {
+        if (sel === '.admin-nav-btn') return navBtns;
+        if (sel === '.admin-tab-pane') {
+          return ['tab-admin-overview', 'tab-admin-nodes', 'tab-admin-finance', 'tab-admin-settings'].map(id => byId.get(id));
+        }
+        return [];
+      },
+      createElement: () => ({
+        content: {
+          firstElementChild: makeNode('tab-admin-nodes', ['admin-tab-pane', 'hidden']),
+          children: [],
+        },
+      }),
+      addEventListener: noop,
+    },
+    navigator: { userAgent: 'Mozilla', clipboard: { writeText: async () => {} } },
+    localStorage: { getItem: () => null, setItem: noop, removeItem: noop },
+    URLSearchParams, URL, Map, Set, WeakSet, Promise,
+    fetch: async () => ({ ok: true, status: 200, text: async () => '<div id="tab-admin-nodes" class="admin-tab-pane hidden"></div>', json: async () => ({ ok: true, data: {} }) }),
+    console: { log: noop, warn: noop, error: noop, debug: noop },
+    setTimeout: () => 0, clearTimeout: noop, setInterval: () => 0, clearInterval: noop,
+    MutationObserver: function () { this.observe = noop; },
+    Intl, Date, Math, JSON, Object, Array, Number, String, Boolean, RegExp, Error,
+    Element: function () {}, HTMLElement: function () {}, CustomEvent: function () {}, Telegram: undefined,
+  });
+  ctx.window = ctx; ctx.globalThis = ctx; ctx.self = ctx;
+  ctx.fetchAdminTopups = noop;
+  ctx.fetchAdminSettings = noop;
+  ctx.syncAdminOverview = noop;
+  ctx.fetchAdminSslHealth = noop;
+  ctx.fetchAdminSystemHealth = noop;
+  vm.runInContext(fs.readFileSync(path.resolve(__dirname, '../..', 'bot/web/static/js/utils.js'), 'utf8'), ctx);
+  ctx.ensureFeatureScript = async () => {};
+  ctx.ensureModalReady = async () => true;
+  vm.runInContext(fs.readFileSync(path.resolve(__dirname, '../..', 'bot/web/static/js/admin.js'), 'utf8'), ctx);
+
+  await navNodes.click();
+  const replacedNodesPane = byId.get('tab-admin-nodes');
+  assert.strictEqual(replacedNodesPane.classList.contains('hidden'), false, 'tab-admin-nodes must be visible when active');
+
+  await navFinance.click();
+  assert.strictEqual(replacedNodesPane.classList.contains('hidden'), true, 'tab-admin-nodes must hide when switching to finance');
+  assert.strictEqual(byId.get('tab-admin-finance').classList.contains('hidden'), false);
+
+  await navSettings.click();
+  assert.strictEqual(replacedNodesPane.classList.contains('hidden'), true, 'tab-admin-nodes must stay hidden when switching to settings');
+  assert.strictEqual(byId.get('tab-admin-finance').classList.contains('hidden'), true);
+  assert.strictEqual(byId.get('tab-admin-settings').classList.contains('hidden'), false);
 });
 
 (async () => {

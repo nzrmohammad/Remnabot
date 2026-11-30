@@ -281,14 +281,8 @@ async function switchTab(targetId) {
     }
   });
 
-  if (targetId === 'tab-shop') {
-    if (typeof window.showShopGuidanceToast === 'function') {
-      window.showShopGuidanceToast();
-    }
-  } else {
-    if (typeof window.dismissToast === 'function') {
-      window.dismissToast();
-    }
+  if (targetId !== 'tab-shop' && typeof window.dismissToast === 'function') {
+    window.dismissToast();
   }
 
   navButtons.forEach(b => {
@@ -302,13 +296,21 @@ async function switchTab(targetId) {
   document.getElementById('contentArea')?.scrollTo({ top: 0, behavior: 'instant' });
 
   if (targetId === 'tab-shop') {
+    const firstShopLoad = typeof window.showShopGuidanceToast !== 'function';
     if (typeof window.ensureFeatureScript === 'function') {
       await window.ensureFeatureScript('shop');
     }
     _initShopModuleOnce();
     _syncShopTabIfDirty();
     if (typeof window.showShopGuidanceToast === 'function') {
-      window.showShopGuidanceToast();
+      const fireShopToast = () => {
+        if (isTabVisible('tab-shop')) window.showShopGuidanceToast?.();
+      };
+      if (firstShopLoad && typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(() => setTimeout(fireShopToast, 90));
+      } else {
+        fireShopToast();
+      }
     }
   } else if (targetId === 'tab-reports') {
     await _syncReportsTabIfDirty();
@@ -4791,7 +4793,7 @@ function initApp() {
   safeRun('setupAccordions', () => {
     setupAccordion('toggleCountryBreakdownBtn', 'countryBreakdownBody', 'countryChevron');
     setupAccordion('toggleSubAccordionBtn', 'subAccordionBody', 'subChevron');
-    setupAccordion('toggleProfileBadgesBtn', 'profileBadgesBody', 'profileBadgesChevron');
+    setupAccordion('toggleProfileBadgesBtn', 'profileBadgesBody', null);
   });
 
   safeRun('hydrateFromCache', () => {

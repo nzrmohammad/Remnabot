@@ -387,8 +387,21 @@ if (typeof window !== 'undefined') {
 }
 
 let _appToastTimer = null;
+let _appToastRaf = null;
+function _cancelToastSchedule() {
+  if (_appToastTimer) {
+    clearTimeout(_appToastTimer);
+    _appToastTimer = null;
+  }
+  if (_appToastRaf && typeof cancelAnimationFrame === 'function') {
+    cancelAnimationFrame(_appToastRaf);
+    _appToastRaf = null;
+  }
+}
+
 function showToast(msg, typeOrDuration = 3200, duration = 3200) {
   let toast = document.getElementById('appToast');
+  const isNewToast = !toast;
   if (!toast) {
     toast = document.createElement('div');
     toast.id = 'appToast';
@@ -397,11 +410,8 @@ function showToast(msg, typeOrDuration = 3200, duration = 3200) {
     toast.dir = 'rtl';
     document.body.appendChild(toast);
   }
-  toast.className = 'fixed top-6 left-1/2 transform -translate-x-1/2 z-[100] modal-card t-main px-4 sm:px-6 py-3 rounded-2xl shadow-2xl text-xs sm:text-[13px] font-semibold text-center transition-all duration-300 opacity-0 pointer-events-none w-full max-w-lg leading-relaxed flex items-center justify-center gap-2.5 border box-border';
-  if (_appToastTimer) {
-    clearTimeout(_appToastTimer);
-    _appToastTimer = null;
-  }
+  toast.className = 'fixed top-6 left-1/2 z-[100] modal-card t-main px-4 sm:px-6 py-3 rounded-2xl shadow-2xl text-xs sm:text-[13px] font-semibold text-center pointer-events-none w-full max-w-lg leading-relaxed flex items-center justify-center gap-2.5 border box-border';
+  _cancelToastSchedule();
   let delay = 3200;
   let type = null;
   if (typeof typeOrDuration === 'string') {
@@ -468,17 +478,6 @@ function showToast(msg, typeOrDuration = 3200, duration = 3200) {
     info: 'border-sky-500/30',
   };
 
-  // Reset any previous toast border classes
-  toast.classList.remove(
-    'border-emerald-500/30',
-    'border-rose-500/30',
-    'border-amber-500/30',
-    'border-blue-500/30',
-    'border-cyan-500/30',
-    'border-purple-500/30',
-    'border-sky-500/30'
-  );
-
   let iconHtml = '';
   if (type && iconNameMap[type] && typeof uiIcon === 'function') {
     iconHtml = uiIcon(iconNameMap[type], 'w-4 h-4 shrink-0 inline-block');
@@ -489,24 +488,33 @@ function showToast(msg, typeOrDuration = 3200, duration = 3200) {
   }
 
   toast.innerHTML = `${iconHtml}<span class="flex-1 text-center text-xs sm:text-[13px] leading-relaxed font-sans whitespace-pre-line">${escapeHtml(text)}</span>`;
-  toast.classList.remove('opacity-0', '-translate-y-2');
-  toast.classList.add('opacity-100', 'translate-y-0');
-  _appToastTimer = setTimeout(() => {
-    toast.classList.remove('opacity-100', 'translate-y-0');
-    toast.classList.add('opacity-0', '-translate-y-2');
-    _appToastTimer = null;
-  }, delay);
+  if (isNewToast && toast.offsetHeight >= 0) {
+    // Force layout flush so the initial translated frame paints before transitioning in
+  }
+  const reveal = () => {
+    toast.classList.add('toast-visible');
+    _appToastTimer = setTimeout(() => {
+      toast.classList.remove('toast-visible');
+      _appToastTimer = null;
+    }, delay);
+  };
+  if (typeof requestAnimationFrame === 'function') {
+    _appToastRaf = requestAnimationFrame(() => {
+      _appToastRaf = requestAnimationFrame(() => {
+        _appToastRaf = null;
+        reveal();
+      });
+    });
+  } else {
+    reveal();
+  }
 }
 
 function dismissToast() {
   const toast = document.getElementById('appToast');
   if (!toast) return;
-  if (_appToastTimer) {
-    clearTimeout(_appToastTimer);
-    _appToastTimer = null;
-  }
-  toast.classList.remove('opacity-100', 'translate-y-0');
-  toast.classList.add('opacity-0', '-translate-y-2');
+  _cancelToastSchedule();
+  toast.classList.remove('toast-visible');
 }
 if (typeof window !== 'undefined') {
   window.dismissToast = dismissToast;
@@ -1521,20 +1529,22 @@ function syncAccordionChevrons() {
   }
 }
 
-function setupAccordion(btnId, bodyId, chevronId) {
+function setupAccordion(btnId, bodyId, chevronId = null) {
   const btn = document.getElementById(btnId);
   const body = document.getElementById(bodyId);
-  const chevron = document.getElementById(chevronId);
-  if (btn && body && chevron) {
-    if (!_ACCORDION_REGISTRY.some(x => x.btnId === btnId)) {
+  const chevron = chevronId ? document.getElementById(chevronId) : null;
+  if (btn && body) {
+    if (chevron && !_ACCORDION_REGISTRY.some(x => x.btnId === btnId)) {
       _ACCORDION_REGISTRY.push({ btnId, bodyId, chevronId });
     }
-    _applyChevronDirectionState(body, chevron);
+    if (chevron) _applyChevronDirectionState(body, chevron);
+    btn.setAttribute?.('aria-expanded', String(!body.classList.contains('hidden')));
     if (!btn.dataset.accordionBound) {
       btn.dataset.accordionBound = '1';
       btn.addEventListener('click', () => {
         body.classList.toggle('hidden');
-        _applyChevronDirectionState(body, chevron);
+        btn.setAttribute?.('aria-expanded', String(!body.classList.contains('hidden')));
+        if (chevron) _applyChevronDirectionState(body, chevron);
       });
     }
   }

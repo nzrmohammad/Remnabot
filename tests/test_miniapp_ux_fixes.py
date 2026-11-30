@@ -289,12 +289,13 @@ def test_frontend_ux_and_speedtest_fixes_present():
         for f in ("bot/web/static/js/app.js", "bot/web/static/js/gift_invoice.js", "bot/web/static/js/profile_modals.js")
     )
 
-    # 1 & 2. Collapsible achievements + avatar Easter Egg
+    # 1 & 2. Collapsible achievements (no leading arrow) + avatar Easter Egg
     assert 'id="toggleProfileBadgesBtn"' in html
+    assert 'id="profileBadgesChevron"' not in html
     assert 'id="profileBadgesBody" class="hidden' in html
     assert 'id="profileBadgeDetailDesc" class="hidden text-[11px] t-muted' in html
     assert 'id="profileAvatarBtn"' in html and "triggerLogoEasterEgg" in html
-    assert 'setupAccordion(\'toggleProfileBadgesBtn\', \'profileBadgesBody\', \'profileBadgesChevron\')' in app_js
+    assert "setupAccordion('toggleProfileBadgesBtn', 'profileBadgesBody'" in app_js
 
     # 3 & 4. Invoice image chat send + speedtest multi-stream same-server accuracy
     assert "_deliverCanvasCardToChatOrDownload" in app_js
