@@ -1564,8 +1564,380 @@ window.setDnsCategory = function(cat) {
   if (typeof hapticFeedback === 'function') {
     hapticFeedback('selection');
   }
+};
+window.renderDashboardBirthdayCountdown = renderDashboardBirthdayCountdown;
+
+// --- Visual Tutorials, App Media Showcase & Lightbox Helpers (Phase 4) ---
+function _getClientAppsOverride() {
+  const raw = window.lastUserData?.client_apps_override;
+  if (!raw) return {};
+  if (typeof raw === 'object') return raw;
+  try {
+    return JSON.parse(raw) || {};
+  } catch (e) {
+    return {};
+  }
 }
-window.renderDashboardBirthdayCountdown = renderDashboardBirthdayCountdown;;
+
+function _getAppMediaEntry(appId) {
+  const raw = _getClientAppsOverride()?.app_media?.[appId];
+  const screenshots = Array.isArray(raw?.screenshots)
+    ? raw.screenshots.map(s => ({ url: String(s?.url || '').trim(), caption: String(s?.caption || '').trim() })).filter(s => s.url)
+    : [];
+  const guide_steps = Array.isArray(raw?.guide_steps)
+    ? raw.guide_steps.map(x => String(x || '').trim()).filter(Boolean)
+    : [];
+  return { screenshots, guide_steps };
+}
+
+function _getVisualTutorialsList() {
+  const raw = window.lastUserData?.visual_tutorials;
+  let arr = [];
+  if (Array.isArray(raw)) arr = raw;
+  else if (typeof raw === 'string') {
+    try { arr = JSON.parse(raw); } catch (e) { arr = []; }
+  }
+  return (Array.isArray(arr) ? arr : []).filter(t => t && t.active !== false && (t.title || (t.steps && t.steps.length)));
+}
+
+function _syncTutorialTabHighlight(targetOs) {
+  document.querySelectorAll('.tutorial-os-tab').forEach(tab => {
+    const isTarget = tab.getAttribute('data-os') === targetOs;
+    if (isTarget) {
+      tab.classList.add('bg-cyan-600', 'text-white', 'shadow', 'font-bold');
+      tab.classList.remove('t-muted', 'text-slate-400', 'font-medium');
+    } else {
+      tab.classList.remove('bg-cyan-600', 'text-white', 'shadow', 'font-bold');
+      tab.classList.add('t-muted', 'font-medium');
+    }
+  });
+}
+
+function _renderVisualTutorialAccordionsHtml(tutorials, compact) {
+  if (!tutorials.length) return '';
+  const cards = tutorials.map((tut, tIdx) => {
+    const osBadgeMap = {
+      all: _appTr('همه پلتفرم‌ها', 'All Platforms'),
+      android: 'Android',
+      ios: 'iOS',
+      windows: 'Windows',
+      macos: 'macOS',
+      linux: 'Linux',
+    };
+    const osLabel = osBadgeMap[tut.os] || osBadgeMap.all;
+    const stepsHtml = (tut.steps || []).map((st, sIdx) => {
+      const imgHtml = st.image
+        ? `<button type="button" class="btn-open-lightbox mt-2 w-full rounded-xl overflow-hidden border border-card-border block bg-transparent p-0 cursor-pointer group" data-src="${escapeHtml(st.image)}" data-caption="${escapeHtml(st.title || tut.title || '')}">
+             <img src="${escapeHtml(st.image)}" alt="${escapeHtml(st.title || '')}" class="tutorial-step-thumb w-full max-h-52 object-cover" loading="lazy" />
+             <span class="block py-1 px-2 text-[10px] t-accent font-bold text-center card-inset border-t border-card-border">${_appTr('🔍 برای بزرگ‌نمایی لمس کنید', '🔍 Tap to zoom')}</span>
+           </button>`
+        : '';
+      return `
+        <div class="p-2.5 rounded-xl card-inset border border-card-border space-y-1">
+          <div class="flex items-center gap-2">
+            <span class="w-5 h-5 rounded-full bg-cyan-500/20 border border-cyan-500/40 t-accent text-[10px] font-bold flex items-center justify-center shrink-0 num-bidi">${sIdx + 1}</span>
+            <b class="text-xs t-main font-bold">${escapeHtml(st.title || _appTr(`مرحله ${sIdx + 1}`, `Step ${sIdx + 1}`))}</b>
+          </div>
+          ${st.desc ? `<p class="text-[11px] t-muted leading-relaxed whitespace-pre-line">${escapeHtml(st.desc)}</p>` : ''}
+          ${imgHtml}
+        </div>`;
+    }).join('');
+
+    return `
+      <div class="tut-acc-card rounded-2xl card-inset border border-card-border overflow-hidden">
+        <button type="button" class="btn-tut-accordion w-full p-3 flex items-center justify-between gap-2 text-right bg-transparent border-0 cursor-pointer" aria-expanded="${!compact && tIdx === 0 ? 'true' : 'false'}">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="px-2 py-0.5 rounded-lg bg-amber-500/15 t-warn border border-amber-500/30 text-[10px] font-bold shrink-0">${escapeHtml(tut.category || _appTr('آموزش', 'Guide'))}</span>
+            <b class="text-xs t-main font-bold truncate">${escapeHtml(tut.title || _appTr('راهنمای اتصال', 'Connection Guide'))}</b>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span class="text-[10px] t-muted">${escapeHtml(osLabel)}</span>
+            <svg class="tut-acc-chevron w-4 h-4 t-muted transition-transform duration-200${!compact && tIdx === 0 ? ' rotate-180' : ''}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+          </div>
+        </button>
+        <div class="tut-acc-body p-3 pt-2 border-t border-card-border space-y-2${!compact && tIdx === 0 ? '' : ' hidden'}">
+          ${stepsHtml || `<div class="text-[11px] t-muted text-center py-2">${_appTr('مرحله‌ای ثبت نشده است.', 'No steps configured.')}</div>`}
+        </div>
+      </div>`;
+  }).join('');
+
+  if (compact) {
+    return `
+      <div class="pt-3 mt-2 border-t border-card-border space-y-2" dir="rtl">
+        <div class="flex items-center justify-between px-1">
+          <b class="text-xs t-main flex items-center gap-1.5">
+            <img src="/static/img/icons/tutorial.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+            <span>${_appTr('آموزش‌های تصویری مرتبط', 'Related Visual Guides')}</span>
+          </b>
+          <span class="text-[10px] t-muted num-bidi">${tutorials.length}</span>
+        </div>
+        ${cards}
+      </div>`;
+  }
+  return `<div class="space-y-2.5" dir="rtl">${cards}</div>`;
+}
+
+function _bindVisualTutorialAccordions(rootEl) {
+  if (!rootEl) return;
+  rootEl.querySelectorAll('.btn-tut-accordion').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const card = btn.closest('.tut-acc-card');
+      const body = card?.querySelector('.tut-acc-body');
+      const chevron = btn.querySelector('.tut-acc-chevron');
+      if (!body) return;
+      const opening = body.classList.contains('hidden');
+      body.classList.toggle('hidden', !opening);
+      btn.setAttribute('aria-expanded', opening ? 'true' : 'false');
+      chevron?.classList.toggle('rotate-180', opening);
+      hapticFeedback('selection');
+    });
+  });
+  rootEl.querySelectorAll('.btn-open-lightbox').forEach(btn => {
+    btn.addEventListener('click', () => {
+      openMediaLightbox(btn.getAttribute('data-src'), btn.getAttribute('data-caption'));
+    });
+  });
+}
+
+function renderVisualGuidesTab() {
+  currentTutorialOS = 'guides';
+  _syncTutorialTabHighlight('guides');
+  const listContainer = $('tutorialAppsList');
+  if (!listContainer) return;
+  const tutorials = _getVisualTutorialsList();
+  if (!tutorials.length) {
+    listContainer.innerHTML = `<div class="p-6 text-center space-y-2 card-inset rounded-2xl border border-card-border" dir="rtl"><div class="text-2xl">📚</div><b class="text-xs t-main block">${_appTr('هنوز آموزش تصویری ثبت نشده است', 'No visual guides yet')}</b><span class="text-[11px] t-muted block">${_appTr('آموزش‌های فعال مثل تنظیم IPv6 به محض ثبت در این بخش نمایش داده می‌شوند.', 'Step-by-step guides published by admin will appear here.')}</span></div>`;
+    return;
+  }
+  listContainer.innerHTML = _renderVisualTutorialAccordionsHtml(tutorials, false);
+  _bindVisualTutorialAccordions(listContainer);
+}
+
+function openMediaLightbox(src, caption) {
+  const modal = $('mediaLightboxModal');
+  const img = $('mediaLightboxImg');
+  const capEl = $('mediaLightboxCaption');
+  if (!modal || !img || !src) return;
+  img.src = src;
+  if (capEl) {
+    const cleanCap = String(caption || '').trim();
+    capEl.textContent = cleanCap;
+    capEl.classList.toggle('hidden', !cleanCap);
+  }
+  openModal('mediaLightboxModal');
+  syncTelegramBackButton();
+  hapticFeedback('impact');
+}
+
+function closeMediaLightbox() {
+  closeModal('mediaLightboxModal');
+  const img = $('mediaLightboxImg');
+  if (img) img.src = '';
+  syncTelegramBackButton();
+}
+
+let _activeShowcaseCtx = null;
+
+function _findClientAppDef(os, appId) {
+  const list = CLIENT_APPS_DATA[os] || [];
+  const exact = list.find(a => a.id === appId);
+  if (exact) return { appDef: exact, os };
+  for (const [k, arr] of Object.entries(CLIENT_APPS_DATA)) {
+    const found = (arr || []).find(a => a.id === appId);
+    if (found) return { appDef: found, os: k };
+  }
+  return { appDef: null, os };
+}
+
+function _renderAppShowcaseBody() {
+  const bodyEl = $('appShowcaseContent');
+  const ctx = _activeShowcaseCtx;
+  if (!bodyEl || !ctx) return;
+
+  ['screenshots', 'guide', 'download'].forEach(tab => {
+    const btn = $(`appShowcaseTab_${tab}`);
+    if (!btn) return;
+    const isAct = ctx.activeTab === tab;
+    btn.classList.toggle('bg-cyan-600', isAct);
+    btn.classList.toggle('text-white', isAct);
+    btn.classList.toggle('shadow', isAct);
+    btn.classList.toggle('t-muted', !isAct);
+  });
+
+  if (ctx.activeTab === 'screenshots') {
+    const shots = ctx.mediaEntry.screenshots || [];
+    if (!shots.length) {
+      bodyEl.innerHTML = `<div class="p-5 text-center rounded-2xl card-inset border border-card-border space-y-1.5"><div class="text-2xl">📸</div><b class="text-xs t-main block">${_appTr('اسکرین‌شاتی ثبت نشده است', 'No screenshots available')}</b><span class="text-[11px] t-muted block">${_appTr('می‌توانید از تب «آموزش اتصال» یا «دانلود و نسخه» استفاده کنید.', 'Use Setup Guide or Download tabs above.')}</span></div>`;
+      return;
+    }
+    bodyEl.innerHTML = `
+      <div class="grid grid-cols-2 gap-2.5">
+        ${shots.map(s => `
+          <button type="button" class="btn-open-lightbox card-inset border border-card-border rounded-2xl overflow-hidden flex flex-col text-right p-0 cursor-pointer active:scale-95 transition" data-src="${escapeHtml(s.url)}" data-caption="${escapeHtml(s.caption || ctx.name)}">
+            <img src="${escapeHtml(s.url)}" alt="${escapeHtml(s.caption || ctx.name)}" class="app-showcase-thumb w-full h-36 object-cover" loading="lazy" />
+            ${s.caption ? `<span class="p-2 text-[10px] t-main leading-snug block w-full">${escapeHtml(s.caption)}</span>` : `<span class="p-1.5 text-[10px] t-accent font-bold text-center block w-full">${_appTr('🔍 بزرگ‌نمایی', '🔍 Zoom')}</span>`}
+          </button>`).join('')}
+      </div>`;
+    bodyEl.querySelectorAll('.btn-open-lightbox').forEach(btn => {
+      btn.addEventListener('click', () => openMediaLightbox(btn.getAttribute('data-src'), btn.getAttribute('data-caption')));
+    });
+    return;
+  }
+
+  if (ctx.activeTab === 'guide') {
+    const steps = ctx.mediaEntry.guide_steps || [];
+    const defaultSteps = [
+      _appTr('دکمه «کپی لینک اشتراک» یا «اتصال خودکار» را در پایین صفحه لمس کنید.', 'Tap "Copy Subscription Link" or "Auto Connect" below.'),
+      _appTr(`برنامه ${ctx.name} را باز کرده و لینک اشتراک را از کلیپ‌بورد وارد (Import) کنید.`, `Open ${ctx.name} and import the subscription link from clipboard.`),
+      _appTr('سپس یکی از سرورهای فعال را انتخاب کرده و دکمه اتصال را روشن کنید.', 'Select an active server and toggle connect on.'),
+    ];
+    const items = steps.length ? steps : defaultSteps;
+    bodyEl.innerHTML = `
+      <div class="space-y-2">
+        ${items.map((txt, idx) => `
+          <div class="p-2.5 rounded-xl card-inset border border-card-border flex items-start gap-2.5">
+            <span class="w-5 h-5 rounded-full bg-cyan-500/20 border border-cyan-500/40 t-accent text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5 num-bidi">${idx + 1}</span>
+            <p class="text-xs t-main leading-relaxed flex-1">${escapeHtml(txt)}</p>
+          </div>`).join('')}
+        ${ctx.tutorialUrl ? `<button type="button" class="btn-showcase-ext w-full btn btn-secondary text-xs py-2 rounded-xl font-bold t-accent border border-cyan-500/30" data-url="${escapeHtml(ctx.tutorialUrl)}">${_appTr('📖 مشاهده آموزش تکمیلی', '📖 Open External Guide')}</button>` : ''}
+      </div>`;
+  } else {
+    const links = [];
+    if (ctx.downloadUrl) links.push({ label: _appTr('📥 دانلود نسخه اصلی / فروشگاه', '📥 Download Main Release'), url: ctx.downloadUrl, primary: true });
+    if (ctx.extraUrl) links.push({ label: _appTr('📦 دانلود مستقیم (APK / Direct)', '📦 Direct Download'), url: ctx.extraUrl, primary: false });
+    if (ctx.portableUrl) links.push({ label: _appTr('⚡ دانلود نسخه پرتابل (Portable)', '⚡ Download Portable'), url: ctx.portableUrl, primary: false });
+    bodyEl.innerHTML = `
+      <div class="space-y-2.5">
+        <div class="p-3 rounded-xl card-inset border border-card-border flex items-center justify-between text-xs">
+          <span class="t-muted">${_appTr('نسخه پیشنهادی:', 'Recommended Version:')}</span>
+          <b class="t-accent font-sans num-bidi" dir="ltr">${ctx.version ? `v${escapeHtml(toEnglishDigits(ctx.version))}` : _appTr('آخرین نسخه', 'Latest')}</b>
+        </div>
+        ${links.length
+          ? links.map(l => `<button type="button" class="btn-showcase-ext w-full ${l.primary ? 'btn btn-primary' : 'btn btn-secondary'} text-xs py-2.5 rounded-xl font-bold flex items-center justify-center gap-2 active:scale-95 transition" data-url="${escapeHtml(l.url)}">${l.label}</button>`).join('')
+          : `<div class="p-4 text-center text-xs t-muted card-inset rounded-xl border border-card-border">${_appTr('لینک دانلود برای این برنامه ثبت نشده است.', 'No download URL available.')}</div>`}
+      </div>`;
+  }
+
+  bodyEl.querySelectorAll('.btn-showcase-ext').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const url = btn.getAttribute('data-url');
+      if (!url) return;
+      try {
+        if (window.Telegram?.WebApp?.openLink) window.Telegram.WebApp.openLink(url);
+        else window.openExternalUrl ? window.openExternalUrl(url) : window.open(url, '_blank', 'noopener,noreferrer');
+      } catch (e) {
+        window.openExternalUrl ? window.openExternalUrl(url) : window.open(url, '_blank', 'noopener,noreferrer');
+      }
+      hapticFeedback('impact');
+    });
+  });
+}
+
+async function openAppShowcaseModal(os, appId) {
+  if (!appId) return;
+  if (typeof window.ensureHtmlPartial === 'function') {
+    await window.ensureHtmlPartial('app', 'account_modals');
+  }
+  const modal = $('appShowcaseModal');
+  if (!modal) return;
+
+  const { appDef, os: resolvedOs } = _findClientAppDef(os || currentTutorialOS, appId);
+  const overrides = _getClientAppsOverride();
+  const osOv = overrides?.[resolvedOs]?.[appId] || (resolvedOs === 'windows' ? overrides?.desktop?.[appId] : null) || {};
+  const mediaEntry = _getAppMediaEntry(appId);
+  const name = appDef?.name || appId;
+  const version = osOv.version || appDef?.version || '';
+  const initialTab = mediaEntry.screenshots.length > 0
+    ? 'screenshots'
+    : (mediaEntry.guide_steps.length > 0 ? 'guide' : 'download');
+
+  _activeShowcaseCtx = {
+    os: resolvedOs,
+    appId,
+    name,
+    scheme: appDef?.scheme || '',
+    version,
+    downloadUrl: osOv.download_url || appDef?.downloadUrl || '',
+    portableUrl: osOv.download_portable_url || appDef?.downloadPortableUrl || '',
+    extraUrl: osOv.download_extra_url || appDef?.downloadExtraUrl || '',
+    tutorialUrl: osOv.tutorial_url || overrides?.tutorial_channel_url || appDef?.tutorialUrl || '',
+    mediaEntry,
+    activeTab: initialTab,
+  };
+
+  const titleEl = $('appShowcaseTitle');
+  if (titleEl) titleEl.textContent = name;
+  const verEl = $('appShowcaseVersion');
+  if (verEl) verEl.textContent = version ? `v${toEnglishDigits(version)}` : '';
+  const badgeEl = $('appShowcaseBadge');
+  if (badgeEl) {
+    badgeEl.textContent = mediaEntry.screenshots.length
+      ? _appTr(`• ${mediaEntry.screenshots.length} تصویر`, `• ${mediaEntry.screenshots.length} shots`)
+      : '';
+  }
+  const iconEl = $('appShowcaseIcon');
+  const fallbackEl = $('appShowcaseFallbackIcon');
+  if (iconEl) {
+    iconEl.classList.remove('hidden');
+    iconEl.dataset.triedFallback = '';
+    iconEl.src = `/static/img/apps/${appId}.webp?v=fl4`;
+    iconEl.onerror = () => {
+      if (!iconEl.dataset.triedFallback) {
+        iconEl.dataset.triedFallback = '1';
+        iconEl.src = `/static/img/apps/${appId}.png?v=fl4`;
+      } else {
+        iconEl.classList.add('hidden');
+        if (fallbackEl) {
+          fallbackEl.textContent = appDef?.icon || '📱';
+          fallbackEl.classList.remove('hidden');
+        }
+      }
+    };
+  }
+  if (fallbackEl) fallbackEl.classList.add('hidden');
+
+  const footerEl = $('appShowcaseFooter');
+  if (footerEl) {
+    footerEl.innerHTML = `
+      ${_activeShowcaseCtx.scheme ? `<button type="button" id="appShowcaseAutoBtn" class="flex-1 btn btn-primary text-xs py-2.5 rounded-xl font-bold flex items-center justify-center gap-1.5 active:scale-95 transition">⚡ <span>${_appTr('اتصال خودکار', 'Auto Connect')}</span></button>` : ''}
+      <button type="button" id="appShowcaseCopySubBtn" class="${_activeShowcaseCtx.scheme ? 'flex-1' : 'w-full'} btn btn-secondary t-accent text-xs py-2.5 rounded-xl border border-cyan-500/30 font-bold flex items-center justify-center gap-1.5 active:scale-95 transition">
+        <img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+        <span>${_appTr('کپی لینک اشتراک', 'Copy Sub Link')}</span>
+      </button>`;
+    $('appShowcaseAutoBtn')?.addEventListener('click', () => {
+      if (_activeShowcaseCtx?.scheme) copyAndLaunch(_activeShowcaseCtx.scheme, _activeShowcaseCtx.name);
+    });
+    $('appShowcaseCopySubBtn')?.addEventListener('click', async () => {
+      const subUrl = getSubUrl();
+      if (!subUrl) return;
+      await copyToClipboard(subUrl, _appTr('📋 لینک اشتراک با موفقیت کپی شد.', '📋 Subscription link copied.'));
+      hapticFeedback('success');
+    });
+  }
+
+  _renderAppShowcaseBody();
+  openModal('appShowcaseModal');
+  syncTelegramBackButton();
+  hapticFeedback('selection');
+}
+
+function switchAppShowcaseTab(tabName) {
+  if (!_activeShowcaseCtx || !['screenshots', 'guide', 'download'].includes(tabName)) return;
+  _activeShowcaseCtx.activeTab = tabName;
+  _renderAppShowcaseBody();
+  hapticFeedback('selection');
+}
+
+function closeAppShowcaseModal() {
+  closeModal('appShowcaseModal');
+  syncTelegramBackButton();
+}
+
+window.openMediaLightbox = openMediaLightbox;
+window.closeMediaLightbox = closeMediaLightbox;
+window.openAppShowcaseModal = openAppShowcaseModal;
+window.switchAppShowcaseTab = switchAppShowcaseTab;
+window.closeAppShowcaseModal = closeAppShowcaseModal;
 
 function renderTutorialApps(osKey) {
   currentTutorialOS = osKey || 'ios';
@@ -2071,15 +2443,20 @@ function renderTutorialApps(osKey) {
           ? 'border-emerald-500/50 dark:border-emerald-500/40 card-inset shadow-sm ring-1 ring-emerald-500/20'
           : 'card-inset'));
 
+    const appMediaEntry = _getAppMediaEntry(app.id);
+    const hasAppMedia = appMediaEntry.screenshots.length > 0 || appMediaEntry.guide_steps.length > 0;
     return `
       <div class="tutorial-app-card rounded-2xl p-2.5 ${cardBorder} space-y-1.5 transition">
         <div class="flex items-center justify-between gap-2" dir="ltr">
-          <!-- Left side: App Icon + Name -->
+          <!-- Left side: App Icon (clickable showcase trigger) + Name -->
           <div class="flex items-center gap-2.5 min-w-0">
-            <div class="w-10 h-10 rounded-2xl flex items-center justify-center flex-shrink-0 shadow-sm overflow-hidden relative">
-              <img src="/static/img/apps/${app.id}.webp?v=fl4" alt="${escapeHtml(app.name)}" class="w-full h-full object-cover rounded-2xl" data-img-fallback="src" data-fallback-src="/static/img/apps/${escapeHtml(app.id)}.png?v=fl4" data-fallback-next="flex" />
-              <span class="text-xl items-center justify-center hidden">${app.icon || '📱'}</span>
-            </div>
+            <button type="button" class="btn-app-showcase relative w-10 h-10 rounded-2xl shrink-0 cursor-pointer bg-transparent border-0 p-0 transition active:scale-95 ${hasAppMedia ? 'app-icon-has-media' : 'hover:opacity-90'}" data-id="${escapeHtml(app.id)}" data-os="${escapeHtml(currentTutorialOS)}" title="${_appTr('مشاهده محیط برنامه و آموزش', 'App preview & guide')}" aria-label="${escapeHtml(app.name)}">
+              <span class="w-full h-full rounded-2xl flex items-center justify-center shadow-sm overflow-hidden">
+                <img src="/static/img/apps/${app.id}.webp?v=fl4" alt="${escapeHtml(app.name)}" class="w-full h-full object-cover rounded-2xl" data-img-fallback="src" data-fallback-src="/static/img/apps/${escapeHtml(app.id)}.png?v=fl4" data-fallback-next="flex" />
+                <span class="text-xl items-center justify-center hidden">${app.icon || '📱'}</span>
+              </span>
+              ${hasAppMedia ? '<span class="app-media-badge" aria-hidden="true">📸</span>' : ''}
+            </button>
             <div class="min-w-0 flex-1 text-left">
               <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
                 <b class="text-xs t-main font-bold truncate">${escapeHtml(app.name)}</b>
@@ -2105,7 +2482,16 @@ function renderTutorialApps(osKey) {
     `;
   }).join('');
 
-  listContainer.innerHTML = appsHtml;
+  const matchingVisualTuts = _getVisualTutorialsList().filter(t => t.os === 'all' || t.os === currentTutorialOS);
+  const relatedTutsHtml = _renderVisualTutorialAccordionsHtml(matchingVisualTuts, true);
+  listContainer.innerHTML = appsHtml + relatedTutsHtml;
+  _bindVisualTutorialAccordions(listContainer);
+
+  listContainer.querySelectorAll('.btn-app-showcase').forEach(btn => {
+    btn.addEventListener('click', () => {
+      openAppShowcaseModal(btn.getAttribute('data-os'), btn.getAttribute('data-id'));
+    });
+  });
 
   listContainer.querySelectorAll('.btn-download-app').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -2512,7 +2898,11 @@ function _bindTutorialModalInner() {
     tab.addEventListener('click', () => {
       const os = tab.getAttribute('data-os');
       if (os) {
-        renderTutorialApps(os);
+        if (os === 'guides') {
+          renderVisualGuidesTab();
+        } else {
+          renderTutorialApps(os);
+        }
         hapticFeedback('selection');
       }
     });
@@ -2839,7 +3229,7 @@ const APP_MODAL_IDS = [
   'revokeModal', 'switchAccountModal', 'activeSessionsModal',
   'topupModal', 'walletCurrencyModal', 'luckyWheelModal', 'storyCardModal',
   'supportChatModal', 'purchaseSuccessModal',
-  'qrModal', 'checkoutConfirmModal', 'configsModal', 'tutorialModal',
+  'qrModal', 'checkoutConfirmModal', 'configsModal', 'tutorialModal', 'appShowcaseModal', 'mediaLightboxModal',
   'shopGuidanceModal', 'speedTestModal', 'wheelResultModal',
   'speedResultsModal', 'birthdayModal', 'alertThresholdModal',
   'expiryCountdownModal', 'birthdayCountdownModal', 'membershipModal', 'giftModal',
@@ -4801,7 +5191,7 @@ function initApp() {
       {
         account_modals: [
           'revokeModal', 'qrModal', 'configsModal', 'switchAccountModal',
-          'activeSessionsModal', 'supportChatModal', 'tutorialModal', 'birthdayModal',
+          'activeSessionsModal', 'supportChatModal', 'tutorialModal', 'appShowcaseModal', 'mediaLightboxModal', 'birthdayModal',
           'alertThresholdModal', 'expiryCountdownModal', 'birthdayCountdownModal',
           'membershipModal', 'killAllSessionsModal', 'killSingleDeviceModal',
         ],

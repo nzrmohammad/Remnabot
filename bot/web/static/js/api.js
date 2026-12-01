@@ -525,6 +525,18 @@ const api = {
     return this.post('/api/admin/settings/upload-logo', { logo_image });
   },
 
+  async uploadAdminMedia(image, scope = 'general') {
+    return this.post('/api/admin/media/upload', { image, scope });
+  },
+
+  async deleteAdminMedia(url) {
+    return this.post('/api/admin/media/delete', { url });
+  },
+
+  async verifyAdminCryptoTx(tx_id, network = 'auto') {
+    return this.post('/api/admin/crypto/verify-tx', { tx_id, network });
+  },
+
   async broadcastMessage(message, target = 'all', photo = '') {
     return this.post('/api/admin/broadcast', { message, target, photo });
   },

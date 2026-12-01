@@ -381,3 +381,49 @@
         </div>
       </div>
     </div>
+
+    <!-- MODAL: Client App Screenshots & Guide Manager -->
+    <div id="adminAppMediaModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-3 sm:p-4 hidden">
+      <div class="modal-card border border-[var(--card-border)] rounded-3xl p-4 sm:p-5 w-full max-w-[460px] max-h-[88vh] flex flex-col space-y-3 shadow-2xl relative text-xs">
+        <div class="flex justify-between items-center border-b border-[var(--card-border)] pb-2.5 shrink-0">
+          <div class="flex items-center gap-2 min-w-0">
+            <div class="w-8 h-8 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center shrink-0 overflow-hidden">
+              <img id="adminAppMediaModalIcon" src="/static/img/icons/photo.svg?v=fl2" class="w-5 h-5 object-contain" width="20" height="20" alt="" />
+            </div>
+            <div class="min-w-0">
+              <h4 id="adminAppMediaModalTitle" class="text-xs font-bold t-main truncate">تصاویر و آموزش محیط برنامه</h4>
+              <span class="text-[11px] t-muted block">اسکرین‌شات‌ها با زدن روی آیکون برنامه برای کاربر باز می‌شوند</span>
+            </div>
+          </div>
+          <button type="button" data-act="adminActions.closeAppMediaModal" class="modal-close-btn" aria-label="بستن"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto custom-scroll space-y-3 px-0.5 py-0.5">
+          <div class="flex items-center justify-between gap-2">
+            <b class="t-main text-xs">اسکرین‌شات‌های محیط برنامه:</b>
+            <label class="btn btn-secondary text-[11px] py-1.5 px-3 rounded-xl cursor-pointer inline-flex items-center gap-1.5 font-bold active:scale-95 transition">
+              <img src="/static/img/icons/plus.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+              <span>افزودن اسکرین‌شات</span>
+              <input type="file" id="adminAppMediaFileInput" accept="image/png,image/jpeg,image/webp" multiple class="hidden" data-change="adminActions.uploadAppMediaFiles" data-arg="$event" />
+            </label>
+          </div>
+
+          <div id="adminAppMediaScreenshotsList" class="space-y-2">
+            <div class="p-4 rounded-xl card-inset border border-card-border text-center t-muted text-[11px]">هنوز اسکرین‌شاتی ثبت نشده است.</div>
+          </div>
+
+          <div class="space-y-1 pt-2 border-t border-card-border">
+            <label for="adminAppMediaGuideInput" class="text-[11px] t-muted font-bold block">مراحل آموزش اتصال اختصاصی این برنامه (هر خط یک مرحله):</label>
+            <textarea id="adminAppMediaGuideInput" rows="4" placeholder="1. لینک اشتراک را کپی کنید&#10;2. وارد برنامه شوید و گزینه + را لمس کنید&#10;3. گزینه Import from Clipboard را بزنید" class="input-base text-xs leading-relaxed"></textarea>
+          </div>
+        </div>
+
+        <div class="pt-2.5 border-t border-[var(--card-border)] shrink-0 flex items-center gap-2">
+          <button type="button" data-act="adminActions.applyAppMediaModal" class="flex-1 btn btn-primary py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow active:scale-95 transition">
+            <img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 brightness-0 invert" width="14" height="14" alt="" />
+            <span>ثبت برای این برنامه</span>
+          </button>
+          <button type="button" data-act="adminActions.closeAppMediaModal" class="btn btn-secondary px-4 py-2 rounded-xl text-xs font-bold">انصراف</button>
+        </div>
+      </div>
+    </div>

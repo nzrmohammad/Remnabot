@@ -10,6 +10,7 @@ Decomposed into focused calculation layers:
 """
 import asyncio
 import inspect
+import json
 import logging
 import re
 import time
@@ -988,12 +989,20 @@ async def _get_user_me_uncached(
             or ""
         ).strip()
 
+        try:
+            raw_vt = str(getattr(store_settings, "visual_tutorials_json", "") or "").strip()
+            parsed_vt = json.loads(raw_vt) if raw_vt else []
+            visual_tutorials = parsed_vt if isinstance(parsed_vt, list) else []
+        except Exception:
+            visual_tutorials = []
+
         data = {
             "partial": is_partial,
             "panel_error": panel_error,
             "bot_username": bot_username,
             "store_logo_url": store_logo_url,
             "store_name": store_brand_name,
+            "visual_tutorials": visual_tutorials,
             "referral_reward_gb": referral_reward_gb,
             "referral_commission_percent": int(getattr(store_settings, "referral_commission_percent", 0) or 0),
             "referral_renew_commission_enabled": bool(getattr(store_settings, "referral_renew_commission_enabled", False)),

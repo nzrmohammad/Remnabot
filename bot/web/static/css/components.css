@@ -1757,5 +1757,31 @@ html.vkb-open #adminContentArea {
 .invoice-modal-card > :not(.inv-watermark-logo) { position: relative; z-index: 1; }
 .inv-watermark-logo { position: absolute; top: 50%; left: 50%; width: 220px; height: 220px; object-fit: contain; transform: translate(-50%, -50%); opacity: 0.065; z-index: 0; pointer-events: none; user-select: none; }
 
+/* Interactive client app icon glow halo & media badge + lightbox preview */
+@keyframes appMediaRingPulse {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.55), 0 0 12px rgba(56, 189, 248, 0.35); }
+  50% { box-shadow: 0 0 0 2.5px rgba(251, 191, 36, 0.72), 0 0 16px rgba(56, 189, 248, 0.55); }
+}
+.app-icon-has-media {
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.55), 0 0 12px rgba(56, 189, 248, 0.35);
+  animation: appMediaRingPulse 2.8s ease-in-out infinite;
+}
+.app-media-badge {
+  position: absolute;
+  bottom: -2px;
+  right: -2px;
+  font-size: 9px;
+  line-height: 1;
+  padding: 2px 3px;
+  border-radius: 6px;
+  background-color: var(--modal-bg);
+  border: 1px solid rgba(56, 189, 248, 0.55);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+@media (prefers-reduced-motion: reduce) { .app-icon-has-media { animation: none; } }
+.tutorial-step-thumb { max-height: 220px; width: 100%; object-fit: contain; cursor: zoom-in; }
+.app-showcase-thumb { max-height: 280px; width: 100%; object-fit: contain; cursor: zoom-in; }
+.media-lightbox-img { max-height: 78vh; max-width: 100%; object-fit: contain; }
+
 
 

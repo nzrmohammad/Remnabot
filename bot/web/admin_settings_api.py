@@ -1,6 +1,7 @@
 """Admin Settings and Exchange Rates API handlers for Telegram Mini App."""
 import json
 import logging
+from typing import Any
 
 from aiohttp import web
 
@@ -107,6 +108,7 @@ async def get_admin_settings(request: web.Request) -> web.Response:
             "loyalty_enabled": store_settings.loyalty_enabled,
             "loyalty_tiers_json": store_settings.loyalty_tiers_json,
             "invoice_company_name": store_settings.invoice_company_name,
+            "visual_tutorials_json": store_settings.visual_tutorials_json,
             "history_page_size": 15 if type(getattr(store_settings, "history_page_size", 15)).__name__ == "MagicMock" else int(getattr(store_settings, "history_page_size", 15) or 15),
             "timezone": store_settings.timezone,
         }
@@ -175,6 +177,7 @@ async def post_admin_settings(request: web.Request) -> web.Response:
             "custom_plan_min_gb", "custom_plan_max_gb", "custom_plan_min_days", "custom_plan_max_days",
             "custom_plan_extra_device_percent",
             "store_logo_url", "loyalty_tiers_json", "custom_plan_volume_tiers_json", "custom_plan_allowed_squads", "invoice_company_name",
+            "visual_tutorials_json",
             "history_page_size",
             "timezone",
         )
@@ -255,29 +258,31 @@ async def get_admin_crypto_rates(request: web.Request) -> web.Response:
     return web.json_response({**rates, "rates": rates})
 
 
-async def post_admin_upload_store_logo(request: web.Request) -> web.Response:
-    """Upload and set store logo image."""
-    admin = _check_admin(request)
-    if not admin:
-        return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
-
-    max_logo_bytes = 5 * 1024 * 1024
-    img_bytes = None
+async def _extract_uploaded_image_bytes(
+    request: web.Request,
+    *,
+    json_fields: tuple[str, ...] = ("logo_image", "image"),
+    max_bytes: int = 5 * 1024 * 1024,
+) -> tuple[bytes | None, dict[str, Any], str | None]:
+    """Read raw image bytes from JSON base64 payload or multipart upload field."""
+    img_bytes: bytes | None = None
+    meta: dict[str, Any] = {}
 
     if request.content_type.startswith("application/json"):
         try:
             body = await request.json()
             if not isinstance(body, dict):
                 body = {}
-            logo_data = body.get("logo_image") or ""
-            if "base64," in logo_data:
-                _, b64_data = logo_data.split("base64,", 1)
-                if len(b64_data) > (max_logo_bytes * 4 // 3) + 128:
-                    return web.json_response({"ok": False, "error": "حجم تصویر نباید بیشتر از 5 مگابایت باشد."}, status=400)
+            meta = body
+            raw_data = next((str(body.get(k) or "") for k in json_fields if body.get(k)), "")
+            if "base64," in raw_data:
+                _, b64_data = raw_data.split("base64,", 1)
+                if len(b64_data) > (max_bytes * 4 // 3) + 128:
+                    return None, meta, "حجم تصویر نباید بیشتر از 5 مگابایت باشد."
                 import base64
                 img_bytes = base64.b64decode(b64_data)
         except Exception as e:
-            return web.json_response({"ok": False, "error": f"Invalid image payload: {e}"}, status=400)
+            return None, meta, f"Invalid image payload: {e}"
     elif request.content_type.startswith("multipart/form-data"):
         try:
             reader = await request.multipart()
@@ -292,27 +297,38 @@ async def post_admin_upload_store_logo(request: web.Request) -> web.Response:
                         if not chunk:
                             break
                         buf.extend(chunk)
-                        if len(buf) > max_logo_bytes:
-                            return web.json_response(
-                                {"ok": False, "error": "حجم تصویر نباید بیشتر از 5 مگابایت باشد."},
-                                status=400,
-                            )
+                        if len(buf) > max_bytes:
+                            return None, meta, "حجم تصویر نباید بیشتر از 5 مگابایت باشد."
                     img_bytes = bytes(buf)
-                    break
+                elif part.name in ("scope", "prefix"):
+                    meta[part.name] = (await part.text()).strip()
         except Exception as e:
-            return web.json_response({"ok": False, "error": f"Upload error: {e}"}, status=400)
+            return None, meta, f"Upload error: {e}"
 
     if not img_bytes:
-        return web.json_response({"ok": False, "error": "هیچ تصویری دریافت نشد."}, status=400)
+        return None, meta, "هیچ تصویری دریافت نشد."
+    if len(img_bytes) > max_bytes:
+        return None, meta, "حجم تصویر نباید بیشتر از 5 مگابایت باشد."
+    return img_bytes, meta, None
 
-    if len(img_bytes) > max_logo_bytes:
-        return web.json_response({"ok": False, "error": "حجم تصویر نباید بیشتر از 5 مگابایت باشد."}, status=400)
+
+async def post_admin_upload_store_logo(request: web.Request) -> web.Response:
+    """Upload and set store logo image."""
+    admin = _check_admin(request)
+    if not admin:
+        return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
+
+    img_bytes, _, err_msg = await _extract_uploaded_image_bytes(request, json_fields=("logo_image", "image"))
+    if err_msg or not img_bytes:
+        return web.json_response({"ok": False, "error": err_msg or "هیچ تصویری دریافت نشد."}, status=400)
 
     import asyncio
     from io import BytesIO
     from pathlib import Path
 
     from PIL import Image, UnidentifiedImageError
+
+    uploads_base = Path(request.app.get("uploads_dir") or "data/uploads")
 
     def _validate_and_save() -> str | None:
         fmt_ext_map = {"PNG": "png", "JPEG": "jpg", "WEBP": "webp"}
@@ -328,12 +344,11 @@ async def post_admin_upload_store_logo(request: web.Request) -> web.Response:
         if not resolved_ext:
             return None
 
-        dest_dir = Path("data/uploads")
-        dest_dir.mkdir(parents=True, exist_ok=True)
-        for old_logo in dest_dir.glob("store_logo.*"):
+        uploads_base.mkdir(parents=True, exist_ok=True)
+        for old_logo in uploads_base.glob("store_logo.*"):
             if old_logo.is_file():
                 old_logo.unlink(missing_ok=True)
-        dest_file = dest_dir / f"store_logo.{resolved_ext}"
+        dest_file = uploads_base / f"store_logo.{resolved_ext}"
         dest_file.write_bytes(img_bytes)
         return resolved_ext
 
@@ -363,3 +378,100 @@ async def post_admin_upload_store_logo(request: web.Request) -> web.Response:
         await session.commit()
 
     return web.json_response({"ok": True, "logo_url": logo_url, "message": "لوگو با موفقیت ذخیره شد."})
+
+
+_MEDIA_PREFIX_WHITELIST = {
+    "tutorial": "tut",
+    "tutorials": "tut",
+    "app": "app",
+    "apps": "app",
+    "general": "media",
+}
+
+
+async def post_admin_upload_media(request: web.Request) -> web.Response:
+    """Compress & store an uploaded admin media image (tutorials / app screenshots) as lightweight WebP."""
+    admin = _check_admin(request)
+    if not admin:
+        return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
+
+    img_bytes, meta, err_msg = await _extract_uploaded_image_bytes(request, json_fields=("image", "logo_image"))
+    if err_msg or not img_bytes:
+        return web.json_response({"ok": False, "error": err_msg or "هیچ تصویری دریافت نشد."}, status=400)
+
+    raw_scope = str(meta.get("scope") or request.query.get("scope") or "general").strip().lower()
+    prefix = _MEDIA_PREFIX_WHITELIST.get(raw_scope, "media")
+
+    import asyncio
+    import secrets
+    from io import BytesIO
+    from pathlib import Path
+
+    from PIL import Image, ImageOps, UnidentifiedImageError
+
+    uploads_base = Path(request.app.get("uploads_dir") or "data/uploads")
+
+    def _convert_and_save() -> str | None:
+        try:
+            with Image.open(BytesIO(img_bytes)) as chk:
+                chk.verify()
+            with Image.open(BytesIO(img_bytes)) as img:
+                if (img.format or "").upper() not in ("PNG", "JPEG", "WEBP"):
+                    return None
+                img = ImageOps.exif_transpose(img)
+                if img.mode not in ("RGB", "RGBA"):
+                    img = img.convert("RGBA" if "A" in img.getbands() else "RGB")
+                if img.width > 1280 or img.height > 2200:
+                    img.thumbnail((1280, 2200), Image.Resampling.LANCZOS)
+                uploads_base.mkdir(parents=True, exist_ok=True)
+                fname = f"{prefix}_{secrets.token_hex(6)}.webp"
+                dest = uploads_base / fname
+                img.save(dest, format="WEBP", quality=84, method=4)
+                return fname
+        except (UnidentifiedImageError, OSError, ValueError):
+            return None
+
+    filename = await asyncio.to_thread(_convert_and_save)
+    if not filename:
+        return web.json_response(
+            {"ok": False, "error": "تصویر نامعتبر است. فرمت‌های مجاز: PNG، JPEG، WEBP"},
+            status=400,
+        )
+
+    url = f"/media/uploads/{filename}"
+    return web.json_response({"ok": True, "url": url, "filename": filename})
+
+
+async def post_admin_delete_media(request: web.Request) -> web.Response:
+    """Safely remove an admin-uploaded tutorial or app screenshot WebP file."""
+    admin = _check_admin(request)
+    if not admin:
+        return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
+
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    raw_url = str((body or {}).get("url") or (body or {}).get("filename") or "").strip()
+    if ".." in raw_url:
+        return web.json_response({"ok": False, "error": "نام فایل مجاز نیست."}, status=400)
+    clean_name = raw_url.split("?", 1)[0].rsplit("/", 1)[-1]
+    if (
+        not clean_name
+        or "/" in clean_name
+        or "\\" in clean_name
+        or not clean_name.endswith(".webp")
+        or not clean_name.startswith(("tut_", "app_", "media_"))
+    ):
+        return web.json_response({"ok": False, "error": "نام فایل مجاز نیست."}, status=400)
+
+    import asyncio
+    from pathlib import Path
+
+    uploads_base = Path(request.app.get("uploads_dir") or "data/uploads").resolve()
+    target = (uploads_base / clean_name).resolve()
+    if not target.is_relative_to(uploads_base):
+        return web.json_response({"ok": False, "error": "مسیر غیرمجاز."}, status=403)
+
+    removed = await asyncio.to_thread(lambda: bool(target.is_file() and (target.unlink(missing_ok=True) or True)))
+    return web.json_response({"ok": True, "removed": removed})

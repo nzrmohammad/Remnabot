@@ -228,6 +228,9 @@
           <button type="button" class="tutorial-os-tab px-3 py-1.5 rounded-xl font-medium text-xs whitespace-nowrap shrink-0 t-muted hover:t-main transition flex items-center justify-center gap-1.5" data-os="prerequisites">
             <svg class="w-3.5 h-3.5 shrink-0 translate-y-[-0.5px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg><span data-i18n="os_prereqs">پیش‌نیازها</span>
           </button>
+          <button type="button" class="tutorial-os-tab px-3 py-1.5 rounded-xl font-medium text-xs whitespace-nowrap shrink-0 t-muted hover:t-main transition flex items-center justify-center gap-1.5" data-os="guides">
+            <img src="/static/img/icons/tutorial.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span data-i18n="os_guides">آموزش‌ها</span>
+          </button>
         </div>
 
         <!-- Apps List Container (with breathing room so cards never touch the scrollbar) -->
@@ -242,6 +245,62 @@
             <span data-i18n="copy_sub_link_btn">کپی لینک اشتراک</span>
           </button>
         </div>
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- 11.5. MODAL: APP SHOWCASE (تصاویر محیط و آموزش اختصاصی برنامه) -->
+    <div id="appShowcaseModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeAppShowcaseModal" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 modal-backdrop hidden animate-fadeIn">
+      <div class="modal-card border border-card-border rounded-3xl p-4 sm:p-5 w-full max-w-[440px] max-h-[86vh] flex flex-col space-y-3 shadow-2xl relative">
+        <div class="w-10 h-1 bg-slate-700/60 rounded-full mx-auto -mt-1 mb-0.5 flex-shrink-0"></div>
+        <button type="button" data-act="closeAppShowcaseModal" class="modal-close-btn absolute top-3.5 end-3.5 z-10" title="بستن" aria-label="بستن جزئیات برنامه"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+
+        <!-- Header -->
+        <div class="flex items-center gap-3 pe-8 flex-shrink-0" dir="ltr">
+          <div class="w-12 h-12 rounded-2xl card-inset border border-card-border flex items-center justify-center shrink-0 overflow-hidden shadow-md">
+            <img id="appShowcaseIcon" src="" alt="" class="w-full h-full object-cover rounded-2xl" />
+            <span id="appShowcaseFallbackIcon" class="text-2xl hidden">📱</span>
+          </div>
+          <div class="min-w-0 flex-1 text-left">
+            <h3 id="appShowcaseTitle" class="text-sm font-bold t-main font-sans truncate">App</h3>
+            <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
+              <span id="appShowcaseVersion" class="text-[11px] t-accent font-sans font-bold num-bidi"></span>
+              <span id="appShowcaseBadge" class="text-[10px] t-muted"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3 Showcase Tabs -->
+        <div class="grid grid-cols-3 gap-1.5 p-1 card-inset rounded-2xl border border-card-border flex-shrink-0" dir="rtl">
+          <button type="button" id="appShowcaseTab_screenshots" data-act="switchAppShowcaseTab" data-arg="screenshots" class="py-1.5 px-2 rounded-xl text-[11px] font-bold transition flex items-center justify-center gap-1">
+            <img src="/static/img/icons/photo.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+            <span data-i18n="showcase_tab_shots">تصاویر برنامه</span>
+          </button>
+          <button type="button" id="appShowcaseTab_guide" data-act="switchAppShowcaseTab" data-arg="guide" class="py-1.5 px-2 rounded-xl text-[11px] font-bold transition flex items-center justify-center gap-1">
+            <img src="/static/img/icons/tutorial.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+            <span data-i18n="showcase_tab_guide">آموزش اتصال</span>
+          </button>
+          <button type="button" id="appShowcaseTab_download" data-act="switchAppShowcaseTab" data-arg="download" class="py-1.5 px-2 rounded-xl text-[11px] font-bold transition flex items-center justify-center gap-1">
+            <img src="/static/img/icons/download.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+            <span data-i18n="showcase_tab_download">دانلود و نسخه</span>
+          </button>
+        </div>
+
+        <!-- Tab Body -->
+        <div id="appShowcaseContent" class="flex-1 overflow-y-auto custom-scroll space-y-2.5 px-0.5 py-0.5 min-h-[140px]" dir="rtl"></div>
+
+        <!-- Footer -->
+        <div id="appShowcaseFooter" class="pt-2 border-t border-card-border flex items-center gap-2 flex-shrink-0" dir="rtl"></div>
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- 11.6. MODAL: MEDIA LIGHTBOX (بزرگ‌نمایی تمام‌صفحه اسکرین‌شات‌ها) -->
+    <div id="mediaLightboxModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeMediaLightbox" class="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-5 modal-backdrop hidden animate-fadeIn">
+      <div class="relative w-full max-w-[540px] flex flex-col items-center justify-center space-y-3">
+        <button type="button" data-act="closeMediaLightbox" class="modal-close-btn self-end shadow-lg" title="بستن" aria-label="بستن پیش‌نمایش تصویر"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        <img id="mediaLightboxImg" src="" alt="" class="media-lightbox-img max-w-full" />
+        <p id="mediaLightboxCaption" class="text-xs t-main text-center leading-relaxed px-3 py-1.5 rounded-xl modal-card border border-card-border hidden"></p>
       </div>
     </div>
 

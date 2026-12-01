@@ -615,6 +615,10 @@
             <svg class="w-4 h-4 t-pink group-hover:scale-110 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/></svg>
             <span>کمپین‌های تبلیغاتی</span>
           </button>
+          <button id="subtabBtnTxidVerifier" type="button" data-act="switchFinanceSubtab" data-arg="txid" class="admin-subtab-btn group" aria-selected="false">
+            <img src="/static/img/icons/search.svg?v=fl2" class="ui-icon-img w-4 h-4 t-accent group-hover:scale-110 transition shrink-0" width="16" height="16" alt="" />
+            <span>استعلام TxID</span>
+          </button>
         </div>
 
         <!-- Subtab 1: Pending Topups & Support Desk -->
@@ -706,6 +710,47 @@
               <span>در حال بارگذاری لیست کمپین‌ها...</span>
             </div>
           </div>
+        </div>
+
+        <!-- Subtab 3: Blockchain TxID Verifier -->
+        <div id="subtabContentTxidVerifier" class="space-y-3.5 hidden">
+          <div class="card p-4 rounded-2xl border border-card-border space-y-3 shadow">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-xl bg-cyan-500/15 t-accent border border-cyan-500/30 flex items-center justify-center shrink-0">
+                <img src="/static/img/icons/search.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+              </div>
+              <div>
+                <h4 class="text-xs font-bold t-main">استعلام و راستی‌آزمایی تراکنش بلاک‌چین (TxID Verifier)</h4>
+                <span class="text-[11px] t-muted block mt-0.5">بررسی اصالت کد تراکنش، مبلغ، تطابق با کیف پول فروشگاه و سوابق ثبت در سیستم</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div class="space-y-1">
+                <label for="txidVerifyNetwork" class="text-[11px] t-muted font-bold block">شبکه ارز:</label>
+                <select id="txidVerifyNetwork" class="input-base text-xs font-bold">
+                  <option value="auto">تشخیص خودکار (Auto)</option>
+                  <option value="TON">تون (TON)</option>
+                  <option value="TRX">ترون (TRX)</option>
+                  <option value="POL">پالیگان (POL / Polygon)</option>
+                </select>
+              </div>
+              <div class="sm:col-span-2 space-y-1">
+                <label for="txidVerifyInput" class="text-[11px] t-muted font-bold block">شناسه تراکنش / هش (TxID / Hash):</label>
+                <div class="flex items-center gap-1.5">
+                  <input id="txidVerifyInput" type="text" placeholder="کد یا هش تراکنش ارسالی کاربر را وارد کنید" class="input-base num-bidi flex-1 text-xs outline-none" />
+                  <button type="button" data-act="adminActions.pasteTxidVerifyInput" class="btn btn-secondary px-2.5 py-2 rounded-xl text-xs font-bold shrink-0 active:scale-95 transition" title="جایگذاری از کلیپ‌بورد">📋</button>
+                </div>
+              </div>
+            </div>
+
+            <button id="txidVerifyBtn" type="button" data-act="adminActions.verifyCryptoTx" class="btn btn-primary w-full py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow active:scale-[0.98] transition">
+              <img src="/static/img/icons/search.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 brightness-0 invert" width="16" height="16" alt="" />
+              <span>استعلام آنی از بلاک‌چین و دیتابیس</span>
+            </button>
+          </div>
+
+          <div id="txidVerifyResultBox" class="hidden"></div>
         </div>
       </div>
 
@@ -2244,6 +2289,35 @@
                 <!-- Dynamically rendered Prerequisites cards -->
               </div>
             </div>
+          </div>
+        </div>
+
+        <!-- 6.5 Visual Tutorials & Step-by-Step Guides Box (e.g. IPv6 Android/iOS) -->
+        <div class="settings-box shadow transition-all">
+          <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none hover:bg-slate-750/40 transition" data-act="adminActions.toggleSettingsBox" data-arg="settingsBoxVisualTutorials" data-target="settingsBoxVisualTutorials">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-xl bg-amber-500/15 t-warn border border-amber-500/30 flex items-center justify-center flex-shrink-0">
+                <img src="/static/img/icons/tutorial.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+              </div>
+              <div>
+                <b class="text-xs t-main block">آموزش‌های تصویری گام‌به‌گام (IPv6 و...)</b>
+                <span class="text-[11px] t-muted block mt-0.5">کادرهای باز و بسته شونده با آپلود تصویر برای راهنمای کاربر</span>
+              </div>
+            </div>
+            <svg class="settings-box-chevron w-4 h-4 t-muted transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+          </div>
+          <div id="settingsBoxVisualTutorials" class="settings-box-body p-3.5 pt-3 border-t border-[var(--card-border)] space-y-2.5 text-xs hidden">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="text-[11px] t-muted">تصاویر آپلودشده به‌صورت خودکار به WebP کم‌حجم تبدیل و در تب «آموزش‌ها» نمایش داده می‌شوند.</span>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-act="adminActions.addVisualTutorial" data-arg="ipv6" class="btn btn-secondary text-[11px] py-1.5 px-2.5 rounded-xl font-bold">+ نمونه IPv6</button>
+                <button type="button" data-act="adminActions.addVisualTutorial" data-arg="blank" class="btn btn-primary text-[11px] py-1.5 px-2.5 rounded-xl font-bold flex items-center gap-1">
+                  <img src="/static/img/icons/plus.svg?v=fl2" class="ui-icon-img w-3 h-3 brightness-0 invert" width="12" height="12" alt="" />
+                  <span>آموزش جدید</span>
+                </button>
+              </div>
+            </div>
+            <div id="adminVisualTutorialsList" class="space-y-2.5"></div>
           </div>
         </div>
 

@@ -16,28 +16,26 @@
   let currentWalletTarget = null;
 
   window.switchFinanceSubtab = function(subtab) {
-    const btnTopups = $('subtabBtnTopups');
-    const btnCampaigns = $('subtabBtnCampaigns');
-    const contentTopups = $('subtabContentTopups');
-    const contentCampaigns = $('subtabContentCampaigns');
+    const tabs = [
+      { key: 'topups', btn: $('subtabBtnTopups'), content: $('subtabContentTopups') },
+      { key: 'campaigns', btn: $('subtabBtnCampaigns'), content: $('subtabContentCampaigns') },
+      { key: 'txid', btn: $('subtabBtnTxidVerifier'), content: $('subtabContentTxidVerifier') },
+    ];
+    const activeKey = tabs.some(t => t.key === subtab) ? subtab : 'topups';
 
     if (window.hapticFeedback) window.hapticFeedback('selection');
 
-    const isTopups = subtab === 'topups';
-    btnTopups?.classList.toggle('is-active', isTopups);
-    btnTopups?.setAttribute('aria-selected', isTopups ? 'true' : 'false');
-    btnCampaigns?.classList.toggle('is-active', !isTopups);
-    btnCampaigns?.setAttribute('aria-selected', !isTopups ? 'true' : 'false');
+    tabs.forEach(({ key, btn, content }) => {
+      const isActive = key === activeKey;
+      btn?.classList.toggle('is-active', isActive);
+      btn?.setAttribute('aria-selected', isActive ? 'true' : 'false');
+      content?.classList.toggle('hidden', !isActive);
+    });
 
-    contentTopups?.classList.toggle('hidden', !isTopups);
-    contentCampaigns?.classList.toggle('hidden', isTopups);
-
-    if (isTopups) {
-      if (typeof fetchAdminTopups === 'function') fetchAdminTopups();
-    } else {
-      if (window.adminActions && typeof window.adminActions.fetchAdminCampaigns === 'function') {
-        window.adminActions.fetchAdminCampaigns();
-      }
+    if (activeKey === 'topups' && typeof fetchAdminTopups === 'function') {
+      fetchAdminTopups();
+    } else if (activeKey === 'campaigns' && typeof window.adminActions?.fetchAdminCampaigns === 'function') {
+      window.adminActions.fetchAdminCampaigns();
     }
   };
 
@@ -818,6 +816,145 @@ async openCryptoRatesModal() {
   });
 
   // Global modal triggers for inline onclick backwards-compatibility
+  Object.assign(window.adminActions, {
+    async pasteTxidVerifyInput() {
+      const inp = $('txidVerifyInput');
+      if (!inp) return;
+      try {
+        const text = await navigator.clipboard.readText();
+        if (text) {
+          inp.value = text.trim();
+          window.hapticFeedback?.('selection');
+        }
+      } catch (_) {
+        inp.focus();
+      }
+    },
+
+    async verifyCryptoTx() {
+      const inp = $('txidVerifyInput');
+      const netSel = $('txidVerifyNetwork');
+      const btn = $('txidVerifyBtn');
+      const outBox = $('txidVerifyResultBox');
+      const txId = (inp?.value || '').trim();
+      const network = netSel?.value || 'auto';
+
+      if (!txId) {
+        if (window.showToast) window.showToast('⚠️ لطفاً شناسه تراکنش (TxID / Hash) را وارد کنید.');
+        inp?.focus();
+        return;
+      }
+
+      const origHtml = btn ? btn.innerHTML : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.innerText = 'در حال استعلام از بلاک‌چین...';
+      }
+
+      try {
+        const res = await window.api.verifyAdminCryptoTx(txId, network);
+        if (!outBox) return;
+        outBox.classList.remove('hidden');
+
+        if (!res || !res.ok) {
+          outBox.innerHTML = `<div class="card p-3.5 rounded-2xl border border-rose-500/40 s-danger-soft text-xs t-danger font-bold">${escapeHtml(res?.error || 'خطا در استعلام تراکنش')}</div>`;
+          return;
+        }
+
+        const isConfirmed = Boolean(res.found && res.confirmed);
+        const isPending = Boolean(res.found && res.status === 'pending');
+        const statusCls = isConfirmed
+          ? 'border-emerald-500/40 s-success-soft t-success'
+          : (isPending ? 'border-amber-500/40 s-warn-soft t-warn' : 'border-rose-500/40 s-danger-soft t-danger');
+        const statusEmoji = isConfirmed ? '✅' : (isPending ? '⏳' : '❌');
+
+        const walletMatchHtml = res.matched_store_wallet === true
+          ? `<span class="badge badge-success">🟢 دقیقاً به کیف پول فروشگاه واریز شده</span>`
+          : (res.matched_store_wallet === false
+            ? `<span class="badge badge-danger">🔴 هشدار: مقصد ولت دیگری است!</span>`
+            : `<span class="badge badge-warn">⚠️ ولت مقصد در تنظیمات فروشگاه ثبت نشده</span>`);
+
+        const replayHtml = res.already_used && res.used_invoice
+          ? `<div class="p-2.5 rounded-xl border border-amber-500/40 s-warn-soft text-[11px] t-warn space-y-1">
+               <b class="block">⚠️ این TxID قبلاً در سیستم استفاده شده است!</b>
+               <div>فاکتور #${escapeHtml(res.used_invoice.invoice_id)} — کاربر: <b>${escapeHtml(res.used_invoice.full_name || res.used_invoice.username || res.used_invoice.telegram_id)}</b> (<span dir="ltr" class="num-bidi">${escapeHtml(res.used_invoice.telegram_id)}</span>) — ${formatNumber(res.used_invoice.amount_toman)} تومان</div>
+             </div>`
+          : `<div class="p-2 rounded-xl border border-emerald-500/30 s-success-soft text-[11px] t-success font-bold">🟢 این TxID تاکنون در هیچ فاکتوری ثبت یا استفاده نشده است.</div>`;
+
+        const tsDisplay = res.timestamp_iso ? new Date(res.timestamp_iso).toLocaleString('fa-IR') : '—';
+        const tomanLine = res.approx_toman ? `<span class="text-[11px] t-muted">(${formatNumber(res.approx_toman)} تومان)</span>` : '';
+
+        outBox.innerHTML = `
+          <div class="card p-4 rounded-2xl border border-card-border space-y-3 text-xs shadow">
+            <div class="p-2.5 rounded-xl border ${statusCls} flex items-center justify-between gap-2 flex-wrap">
+              <span class="font-extrabold">${statusEmoji} ${escapeHtml(res.status_label || '')}</span>
+              <span class="px-2 py-0.5 rounded-lg card-inset border border-card-border font-sans font-bold text-[11px]" dir="ltr">${escapeHtml(res.network)}</span>
+            </div>
+
+            ${res.found ? `
+              <div class="card-inset rounded-xl p-3 space-y-2 border border-card-border">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="t-muted">مبلغ واریزی:</span>
+                  <div class="flex items-center gap-1.5 font-sans">
+                    ${tomanLine}
+                    <b class="t-main font-extrabold num-bidi" dir="ltr">${escapeHtml(res.amount_formatted)}</b>
+                  </div>
+                </div>
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <span class="t-muted">تطابق با کیف پول شما:</span>
+                  ${walletMatchHtml}
+                </div>
+                <div class="space-y-1 pt-1 border-t border-card-border">
+                  <span class="t-muted text-[11px] block">کیف پول مقصد (دریافت‌کننده):</span>
+                  <div class="flex items-center justify-between gap-2 card-inset p-2 rounded-lg" dir="ltr">
+                    <span class="t-main font-sans text-[11px] break-all">${escapeHtml(res.to_address || '—')}</span>
+                    ${res.to_address ? `<button type="button" data-act="adminActions.quickCopy" data-args="${escapeHtml(JSON.stringify([res.to_address, 'آدرس مقصد']))}" class="shrink-0 p-1 rounded hover:t-accent"><img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5" alt="" /></button>` : ''}
+                  </div>
+                </div>
+                ${res.from_address ? `
+                  <div class="space-y-1">
+                    <span class="t-muted text-[11px] block">کیف پول مبدأ (فرستنده):</span>
+                    <div class="flex items-center justify-between gap-2 card-inset p-2 rounded-lg" dir="ltr">
+                      <span class="t-muted font-sans text-[11px] break-all">${escapeHtml(res.from_address)}</span>
+                      <button type="button" data-act="adminActions.quickCopy" data-args="${escapeHtml(JSON.stringify([res.from_address, 'آدرس مبدأ']))}" class="shrink-0 p-1 rounded hover:t-accent"><img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5" alt="" /></button>
+                    </div>
+                  </div>
+                ` : ''}
+                ${res.comment ? `
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="t-muted">کامنت / Memo:</span>
+                    <span class="font-sans t-warn font-bold num-bidi" dir="ltr">${escapeHtml(res.comment)}</span>
+                  </div>
+                ` : ''}
+                <div class="flex items-center justify-between gap-2">
+                  <span class="t-muted">زمان تراکنش:</span>
+                  <span class="t-main font-sans">${escapeHtml(tsDisplay)}</span>
+                </div>
+              </div>
+            ` : ''}
+
+            ${replayHtml}
+
+            ${res.explorer_url ? `
+              <a href="${escapeHtml(res.explorer_url)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary w-full py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
+                <span>🔗 مشاهده در کاوشگر بلاک‌چین (Explorer)</span>
+              </a>
+            ` : ''}
+          </div>
+        `;
+      } catch (err) {
+        if (outBox) {
+          outBox.classList.remove('hidden');
+          outBox.innerHTML = '<div class="p-3 rounded-xl border border-rose-500/40 s-danger-soft text-xs t-danger font-bold">❌ خطا در ارتباط با سرور.</div>';
+        }
+      } finally {
+        if (btn && origHtml) {
+          btn.disabled = false;
+          btn.innerHTML = origHtml;
+        }
+      }
+    },
+  });
 
   // Global exports
   window.fetchAdminTopups = fetchAdminTopups;

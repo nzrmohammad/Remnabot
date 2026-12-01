@@ -84,7 +84,9 @@ from bot.web.admin_plans import (
 from bot.web.admin_settings_api import (
     get_admin_crypto_rates,
     get_admin_settings,
+    post_admin_delete_media,
     post_admin_settings,
+    post_admin_upload_media,
     post_admin_upload_store_logo,
 )
 from bot.web.admin_tickets import (
@@ -96,6 +98,7 @@ from bot.web.admin_topups import (
     get_admin_topup_photo,
     get_admin_topups,
     post_admin_topup_action,
+    post_admin_verify_crypto_tx,
 )
 from bot.web.admin_users import (
     get_admin_check_username,
@@ -153,6 +156,7 @@ __all__ = [
     "post_admin_batch_vouchers",
     "get_admin_topups",
     "post_admin_topup_action",
+    "post_admin_verify_crypto_tx",
     "get_admin_topup_photo",
     "_BROADCAST_STATUSES",
     "post_admin_broadcast",
@@ -164,6 +168,8 @@ __all__ = [
     "post_admin_settings",
     "get_admin_crypto_rates",
     "post_admin_upload_store_logo",
+    "post_admin_upload_media",
+    "post_admin_delete_media",
     "get_admin_infra_billing",
     "get_admin_infra_providers",
     "get_admin_system_health",

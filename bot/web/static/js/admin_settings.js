@@ -537,8 +537,488 @@
   renderAdminDnsToolsList();
   renderAdminPrerequisitesList();
 
+  // --- Visual Tutorials CMS & Client App Media State (Phase 4) ---
+  let adminVisualTutorials = [];
+  let adminAppMediaMap = {};
+  let currentMediaAppId = null;
+  let _draftAppMediaScreenshots = [];
+
+  const VISUAL_TUTORIAL_OS_OPTIONS = [
+    { id: 'all', label: 'همه دستگاه‌ها' },
+    { id: 'android', label: 'اندروید (Android)' },
+    { id: 'ios', label: 'آیفون / آیپد (iOS)' },
+    { id: 'windows', label: 'ویندوز (Windows)' },
+    { id: 'macos', label: 'مک (macOS)' },
+    { id: 'linux', label: 'لینوکس (Linux)' },
+  ];
+
+  function _createIpv6PresetTutorial() {
+    const uid = `tut_${Date.now().toString(36)}`;
+    return {
+      id: uid,
+      title: 'فعال‌سازی IPv6 در اندروید و آیفون (iOS)',
+      os: 'all',
+      category: 'IPv6',
+      active: true,
+      collapsed: false,
+      steps: [
+        {
+          title: 'تنظیم APN در اندروید',
+          desc: 'در گوشی اندروید وارد Settings > Mobile Networks > Access Point Names شوید، روی سیم‌کارت فعال بزنید و گزینه APN Protocol را روی IPv4/IPv6 قرار دهید و ذخیره کنید.',
+          image: '',
+        },
+        {
+          title: 'بررسی فعال بودن IPv6 در آیفون (iOS)',
+          desc: 'در آیفون اپراتورهایی مانند همراه‌اول و ایرانسل روی اینترنت 4G/5G معمولاً IPv6 را فعال دارند. در صورت نیاز VPN را خاموش کرده و در بخش Wi-Fi یا Cellular اتصال را بررسی کنید.',
+          image: '',
+        },
+      ],
+    };
+  }
+
+  function _normalizeVisualTutorials(raw) {
+    let arr = raw;
+    if (typeof raw === 'string') {
+      try {
+        arr = JSON.parse(raw);
+      } catch (e) {
+        arr = [];
+      }
+    }
+    if (!Array.isArray(arr)) return [];
+    return arr.map((t, idx) => ({
+      id: String(t?.id || `tut_${idx + 1}`),
+      title: String(t?.title || '').trim(),
+      os: VISUAL_TUTORIAL_OS_OPTIONS.some(o => o.id === t?.os) ? t.os : 'all',
+      category: String(t?.category || 'عمومی').trim(),
+      active: t?.active !== false,
+      collapsed: Boolean(t?.collapsed ?? true),
+      steps: Array.isArray(t?.steps)
+        ? t.steps.map(st => ({
+            title: String(st?.title || '').trim(),
+            desc: String(st?.desc || '').trim(),
+            image: String(st?.image || '').trim(),
+          }))
+        : [],
+    }));
+  }
+
+  function _syncAdminVisualTutorialsFromDom() {
+    const container = $('adminVisualTutorialsList');
+    if (!container) return;
+    const cards = container.querySelectorAll('.visual-tut-card');
+    if (!cards.length && adminVisualTutorials.length > 0 && !container.dataset.renderedEmpty) {
+      return;
+    }
+    const nextList = [];
+    cards.forEach((card, tIdx) => {
+      const steps = [];
+      card.querySelectorAll('.visual-tut-step-row').forEach(row => {
+        steps.push({
+          title: row.querySelector('.tut-step-title')?.value?.trim() || '',
+          desc: row.querySelector('.tut-step-desc')?.value?.trim() || '',
+          image: row.querySelector('.tut-step-img')?.value?.trim() || '',
+        });
+      });
+      nextList.push({
+        id: card.dataset.tutId || `tut_${tIdx + 1}`,
+        title: card.querySelector('.tut-title-inp')?.value?.trim() || '',
+        os: card.querySelector('.tut-os-inp')?.value || 'all',
+        category: card.querySelector('.tut-cat-inp')?.value?.trim() || 'عمومی',
+        active: Boolean(card.querySelector('.tut-active-chk')?.checked),
+        collapsed: card.querySelector('.visual-tut-body')?.classList.contains('hidden') ?? true,
+        steps,
+      });
+    });
+    adminVisualTutorials = nextList;
+  }
+
+  function renderAdminVisualTutorials() {
+    const container = $('adminVisualTutorialsList');
+    if (!container) return;
+    if (!adminVisualTutorials.length) {
+      container.dataset.renderedEmpty = '1';
+      container.innerHTML = '<div class="p-4 rounded-xl card-inset border border-card-border text-center text-[11px] t-muted">هنوز آموزش تصویری ثبت نشده است. با «نمونه IPv6» یا «آموزش جدید» شروع کنید.</div>';
+      return;
+    }
+    delete container.dataset.renderedEmpty;
+
+    container.innerHTML = adminVisualTutorials.map((tut, tIdx) => {
+      const osOpts = VISUAL_TUTORIAL_OS_OPTIONS.map(o => (
+        `<option value="${escapeHtml(o.id)}"${tut.os === o.id ? ' selected' : ''}>${escapeHtml(o.label)}</option>`
+      )).join('');
+      const stepsHtml = (tut.steps || []).map((st, sIdx) => {
+        const hasImg = Boolean(st.image);
+        const stepImgBlock = hasImg
+          ? `<div class="flex items-center gap-2.5 p-2 rounded-xl card-inset border border-card-border">
+               <img src="${escapeHtml(st.image)}" alt="step" class="tutorial-step-thumb w-16 h-16 shrink-0" />
+               <div class="flex-1 min-w-0 space-y-1">
+                 <span class="text-[10px] t-success font-bold block">تصویر WebP ثبت‌شده</span>
+                 <div class="flex items-center gap-1.5 flex-wrap">
+                   <label class="btn btn-secondary text-[10px] py-1 px-2 rounded-lg cursor-pointer font-bold">
+                     <span>تغییر تصویر</span>
+                     <input type="file" accept="image/png,image/jpeg,image/webp" class="hidden" data-change="adminActions.uploadVisualTutorialStepImage" data-args="${escapeHtml(JSON.stringify(['$event', tIdx, sIdx]))}" />
+                   </label>
+                   <button type="button" data-act="adminActions.removeVisualTutorialStepImage" data-args="${escapeHtml(JSON.stringify([tIdx, sIdx]))}" class="btn btn-secondary text-[10px] py-1 px-2 rounded-lg t-danger border-rose-500/30 font-bold">حذف تصویر</button>
+                 </div>
+               </div>
+             </div>`
+          : `<label class="w-full py-2 px-3 rounded-xl border border-dashed border-[var(--card-border)] hover:border-cyan-500/50 flex items-center justify-center gap-1.5 text-[11px] t-muted hover:t-accent cursor-pointer transition">
+               <img src="/static/img/icons/photo.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+               <span>آپلود اسکرین‌شات این مرحله (تبدیل خودکار به WebP)</span>
+               <input type="file" accept="image/png,image/jpeg,image/webp" class="hidden" data-change="adminActions.uploadVisualTutorialStepImage" data-args="${escapeHtml(JSON.stringify(['$event', tIdx, sIdx]))}" />
+             </label>`;
+
+        return `
+          <div class="visual-tut-step-row p-2.5 rounded-xl card-inset border border-card-border space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] t-accent font-bold">مرحله ${sIdx + 1}</span>
+              <button type="button" data-act="adminActions.removeVisualTutorialStep" data-args="${escapeHtml(JSON.stringify([tIdx, sIdx]))}" class="text-[11px] t-danger hover:underline">حذف مرحله</button>
+            </div>
+            <input type="text" value="${escapeHtml(st.title || '')}" placeholder="عنوان مرحله (مثال: باز کردن تنظیمات شبکه)" class="tut-step-title input-base input-compact text-xs font-bold" />
+            <textarea rows="2" placeholder="توضیحات گام‌به‌گام برای کاربر..." class="tut-step-desc input-base text-xs leading-relaxed">${escapeHtml(st.desc || '')}</textarea>
+            <input type="hidden" value="${escapeHtml(st.image || '')}" class="tut-step-img" />
+            ${stepImgBlock}
+          </div>`;
+      }).join('');
+
+      const isCollapsed = tut.collapsed !== false;
+      return `
+        <div class="visual-tut-card rounded-2xl border border-[var(--card-border)] card-inset p-3 space-y-2.5" data-tut-id="${escapeHtml(tut.id)}">
+          <div class="flex items-center justify-between gap-2">
+            <button type="button" data-act="adminActions.toggleVisualTutorialCard" data-arg="$this" class="flex-1 flex items-center gap-2 text-right min-w-0 p-0 bg-transparent border-0 cursor-pointer">
+              <span class="px-2 py-0.5 rounded-lg bg-amber-500/15 t-warn border border-amber-500/30 text-[10px] font-bold shrink-0">${escapeHtml(tut.category || 'عمومی')}</span>
+              <b class="text-xs t-main font-bold truncate">${escapeHtml(tut.title || 'آموزش بدون عنوان')}</b>
+              <span class="text-[10px] t-muted shrink-0">(${(tut.steps || []).length} مرحله)</span>
+            </button>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" data-act="adminActions.moveVisualTutorial" data-args="${escapeHtml(JSON.stringify([tIdx, -1]))}" class="btn-icon w-7 h-7 rounded-lg" title="انتقال به بالا" aria-label="بالا">↑</button>
+              <button type="button" data-act="adminActions.moveVisualTutorial" data-args="${escapeHtml(JSON.stringify([tIdx, 1]))}" class="btn-icon w-7 h-7 rounded-lg" title="انتقال به پایین" aria-label="پایین">↓</button>
+              <button type="button" data-act="adminActions.removeVisualTutorial" data-args="${escapeHtml(JSON.stringify([tIdx]))}" class="btn-icon w-7 h-7 rounded-lg t-danger" title="حذف آموزش" aria-label="حذف">✕</button>
+            </div>
+          </div>
+
+          <div class="visual-tut-body space-y-2.5 pt-2 border-t border-[var(--card-border)]${isCollapsed ? ' hidden' : ''}">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div>
+                <label class="text-[11px] t-muted block mb-1">عنوان آموزش:</label>
+                <input type="text" value="${escapeHtml(tut.title || '')}" placeholder="مثال: آموزش فعال‌سازی IPv6" class="tut-title-inp input-base input-compact text-xs font-bold" />
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="text-[11px] t-muted block mb-1">پلتفرم هدف:</label>
+                  <select class="tut-os-inp input-base input-compact text-xs">${osOpts}</select>
+                </div>
+                <div>
+                  <label class="text-[11px] t-muted block mb-1">دسته‌بندی (تگ):</label>
+                  <input type="text" value="${escapeHtml(tut.category || 'عمومی')}" placeholder="IPv6 / اتصال" class="tut-cat-inp input-base input-compact text-xs" />
+                </div>
+              </div>
+            </div>
+
+            <label class="flex items-center gap-2 cursor-pointer text-[11px] t-main">
+              <input type="checkbox" class="tut-active-chk rounded border-[var(--card-border)]"${tut.active !== false ? ' checked' : ''} />
+              <span>نمایش این آموزش برای کاربران مینی‌اپ فعال باشد</span>
+            </label>
+
+            <div class="space-y-2">${stepsHtml}</div>
+
+            <button type="button" data-act="adminActions.addVisualTutorialStep" data-args="${escapeHtml(JSON.stringify([tIdx]))}" class="w-full py-2 rounded-xl border border-[var(--card-border)] hover:border-cyan-500/40 text-xs font-bold t-accent flex items-center justify-center gap-1.5 transition active:scale-95">
+              <img src="/static/img/icons/plus.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+              <span>افزودن مرحله جدید</span>
+            </button>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  function _normalizeAppMediaEntry(raw) {
+    const obj = raw && typeof raw === 'object' ? raw : {};
+    const screenshots = Array.isArray(obj.screenshots)
+      ? obj.screenshots.map(s => ({
+          url: String(s?.url || '').trim(),
+          caption: String(s?.caption || '').trim(),
+        })).filter(s => s.url)
+      : [];
+    const guide_steps = Array.isArray(obj.guide_steps)
+      ? obj.guide_steps.map(x => String(x || '').trim()).filter(Boolean)
+      : [];
+    return { screenshots, guide_steps };
+  }
+
+  function _readFileAsDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = e => resolve(e.target?.result || '');
+      reader.onerror = () => reject(new Error('read_failed'));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function _readAndUploadAdminWebp(file, scope) {
+    if (!file) return null;
+    if (file.size > 6 * 1024 * 1024) {
+      if (window.showToast) window.showToast('⚠️ حداکثر حجم فایل تصویر 6 مگابایت است.');
+      return null;
+    }
+    const base64Data = await _readFileAsDataUrl(file);
+    const res = await window.api.uploadAdminMedia(base64Data, scope);
+    if (!res || !res.ok || !res.url) {
+      if (window.showToast) window.showToast(`❌ ${res?.error || 'خطا در تبدیل و آپلود تصویر'}`);
+      return null;
+    }
+    return res.url;
+  }
+
+  function _syncAppMediaCountBadges() {
+    document.querySelectorAll('.app-media-admin-badge[data-app-media-badge]').forEach(badge => {
+      const appId = badge.getAttribute('data-app-media-badge');
+      const entry = adminAppMediaMap[appId];
+      const shots = entry?.screenshots?.length || 0;
+      const steps = entry?.guide_steps?.length || 0;
+      if (shots > 0 || steps > 0) {
+        badge.textContent = `${shots} تصویر • ${steps} مرحله`;
+        badge.classList.remove('t-muted');
+        badge.classList.add('t-success', 'font-bold');
+      } else {
+        badge.textContent = 'بدون اسکرین‌شات';
+        badge.classList.remove('t-success', 'font-bold');
+        badge.classList.add('t-muted');
+      }
+    });
+  }
+
+  function _injectAdminAppMediaButtons() {
+    const root = $('settingsBoxApps');
+    if (!root) return;
+    root.querySelectorAll('input[id^="appDownload_"]').forEach(inp => {
+      const m = inp.id.match(/^appDownload_(?:ios|android|windows|macos|linux)_([a-z0-9_]+)$/);
+      if (!m) return;
+      const appId = m[1];
+      const body = inp.closest('.admin-app-card-body');
+      if (!body || body.querySelector('.app-media-admin-row')) return;
+      const row = document.createElement('div');
+      row.className = 'pt-2 mt-1 border-t border-[var(--card-border)] flex items-center justify-between gap-2 app-media-admin-row';
+      row.dataset.appId = appId;
+      row.innerHTML = `
+        <button type="button" data-act="adminActions.openAppMediaModal" data-arg="${escapeHtml(appId)}" class="flex-1 btn btn-secondary text-[11px] py-1.5 px-2.5 rounded-xl font-bold flex items-center justify-between gap-2 transition active:scale-95">
+          <span class="inline-flex items-center gap-1.5">
+            <img src="/static/img/icons/photo.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+            <span>تصاویر و آموزش برنامه</span>
+          </span>
+          <span class="text-[10px] t-muted num-bidi app-media-admin-badge" data-app-media-badge="${escapeHtml(appId)}">بدون اسکرین‌شات</span>
+        </button>`;
+      body.appendChild(row);
+    });
+    _syncAppMediaCountBadges();
+  }
+
+  function _syncDraftAppMediaCaptionsFromDom() {
+    const listEl = $('adminAppMediaScreenshotsList');
+    if (!listEl) return;
+    listEl.querySelectorAll('.app-media-caption-inp').forEach((inp, idx) => {
+      if (_draftAppMediaScreenshots[idx]) {
+        _draftAppMediaScreenshots[idx].caption = inp.value.trim();
+      }
+    });
+  }
+
+  function _renderAppMediaScreenshotsList() {
+    const listEl = $('adminAppMediaScreenshotsList');
+    if (!listEl) return;
+    if (!_draftAppMediaScreenshots.length) {
+      listEl.innerHTML = '<div class="p-4 rounded-xl card-inset border border-card-border text-center t-muted text-[11px]">هنوز اسکرین‌شاتی ثبت نشده است.</div>';
+      return;
+    }
+    listEl.innerHTML = _draftAppMediaScreenshots.map((shot, idx) => `
+      <div class="p-2 rounded-xl card-inset border border-card-border flex items-center gap-2.5">
+        <img src="${escapeHtml(shot.url)}" alt="screenshot" class="tutorial-step-thumb w-14 h-14 shrink-0" />
+        <div class="flex-1 min-w-0 space-y-1">
+          <input type="text" value="${escapeHtml(shot.caption || '')}" placeholder="توضیح کوتاه زیر عکس (اختیاری)..." class="app-media-caption-inp input-base input-compact text-xs" />
+          <div class="flex items-center justify-between text-[10px] t-muted">
+            <span class="num-bidi">تصویر #${idx + 1}</span>
+            <button type="button" data-act="adminActions.removeAppMediaScreenshot" data-args="${escapeHtml(JSON.stringify([idx]))}" class="t-danger hover:underline font-bold">حذف عکس</button>
+          </div>
+        </div>
+      </div>`).join('');
+  }
+
+  _injectAdminAppMediaButtons();
+  renderAdminVisualTutorials();
+
   // Support Chat, Campaigns, App Recommendations & Settings Actions
   Object.assign(window.adminActions, {
+    toggleVisualTutorialCard(btn) {
+      const card = btn?.closest?.('.visual-tut-card');
+      const body = card?.querySelector?.('.visual-tut-body');
+      if (body) body.classList.toggle('hidden');
+      if (window.hapticFeedback) window.hapticFeedback('selection');
+    },
+    addVisualTutorial(preset) {
+      _syncAdminVisualTutorialsFromDom();
+      const boxBody = $('settingsBoxVisualTutorials');
+      if (boxBody && boxBody.classList.contains('hidden')) {
+        this.toggleSettingsBox('settingsBoxVisualTutorials');
+      }
+      if (preset === 'ipv6') {
+        adminVisualTutorials.unshift(_createIpv6PresetTutorial());
+      } else {
+        adminVisualTutorials.unshift({
+          id: `tut_${Date.now().toString(36)}`,
+          title: '',
+          os: 'all',
+          category: 'عمومی',
+          active: true,
+          collapsed: false,
+          steps: [{ title: '', desc: '', image: '' }],
+        });
+      }
+      renderAdminVisualTutorials();
+      if (window.hapticFeedback) window.hapticFeedback('selection');
+    },
+    removeVisualTutorial(idx) {
+      _syncAdminVisualTutorialsFromDom();
+      if (idx >= 0 && idx < adminVisualTutorials.length) {
+        adminVisualTutorials.splice(idx, 1);
+        renderAdminVisualTutorials();
+        if (window.hapticFeedback) window.hapticFeedback('selection');
+      }
+    },
+    moveVisualTutorial(idx, delta) {
+      _syncAdminVisualTutorialsFromDom();
+      const targetIdx = idx + delta;
+      if (idx < 0 || targetIdx < 0 || targetIdx >= adminVisualTutorials.length) return;
+      const [item] = adminVisualTutorials.splice(idx, 1);
+      adminVisualTutorials.splice(targetIdx, 0, item);
+      renderAdminVisualTutorials();
+      if (window.hapticFeedback) window.hapticFeedback('selection');
+    },
+    addVisualTutorialStep(tIdx) {
+      _syncAdminVisualTutorialsFromDom();
+      const tut = adminVisualTutorials[tIdx];
+      if (!tut) return;
+      tut.collapsed = false;
+      tut.steps = tut.steps || [];
+      tut.steps.push({ title: '', desc: '', image: '' });
+      renderAdminVisualTutorials();
+      if (window.hapticFeedback) window.hapticFeedback('selection');
+    },
+    removeVisualTutorialStep(tIdx, sIdx) {
+      _syncAdminVisualTutorialsFromDom();
+      const tut = adminVisualTutorials[tIdx];
+      if (!tut || !Array.isArray(tut.steps) || sIdx < 0 || sIdx >= tut.steps.length) return;
+      tut.collapsed = false;
+      tut.steps.splice(sIdx, 1);
+      renderAdminVisualTutorials();
+    },
+    async uploadVisualTutorialStepImage(ev, tIdx, sIdx) {
+      const file = ev?.target?.files?.[0];
+      if (!file) return;
+      _syncAdminVisualTutorialsFromDom();
+      try {
+        if (window.showToast) window.showToast('در حال تبدیل و آپلود تصویر...');
+        const url = await _readAndUploadAdminWebp(file, 'tutorials');
+        if (url && adminVisualTutorials[tIdx]?.steps?.[sIdx]) {
+          adminVisualTutorials[tIdx].collapsed = false;
+          adminVisualTutorials[tIdx].steps[sIdx].image = url;
+          renderAdminVisualTutorials();
+          if (window.showToast) window.showToast('✅ تصویر مرحله با فرمت WebP ذخیره شد.');
+          if (window.hapticFeedback) window.hapticFeedback('success');
+        }
+      } catch (e) {
+        if (window.showToast) window.showToast('❌ خطا در آپلود تصویر.');
+      } finally {
+        if (ev?.target) ev.target.value = '';
+      }
+    },
+    removeVisualTutorialStepImage(tIdx, sIdx) {
+      _syncAdminVisualTutorialsFromDom();
+      const step = adminVisualTutorials[tIdx]?.steps?.[sIdx];
+      if (!step) return;
+      const oldUrl = step.image;
+      step.image = '';
+      adminVisualTutorials[tIdx].collapsed = false;
+      renderAdminVisualTutorials();
+      if (oldUrl && window.api?.deleteAdminMedia) {
+        window.api.deleteAdminMedia(oldUrl).catch(() => {});
+      }
+    },
+    async openAppMediaModal(appId) {
+      if (!appId) return;
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'settings_ops_modals');
+      }
+      const modal = $('adminAppMediaModal');
+      if (!modal) return;
+      currentMediaAppId = appId;
+      const meta = CLIENT_APP_META[appId] || { name: appId };
+      const titleEl = $('adminAppMediaModalTitle');
+      if (titleEl) titleEl.textContent = `رسانه و آموزش ${meta.name}`;
+      const iconEl = $('adminAppMediaModalIcon');
+      if (iconEl) {
+        iconEl.src = `/static/img/apps/${appId}.webp?v=fl4`;
+        iconEl.onerror = () => { iconEl.src = '/static/img/icons/photo.svg?v=fl2'; };
+      }
+      const entry = _normalizeAppMediaEntry(adminAppMediaMap[appId]);
+      _draftAppMediaScreenshots = entry.screenshots.map(s => ({ ...s }));
+      const guideInp = $('adminAppMediaGuideInput');
+      if (guideInp) guideInp.value = entry.guide_steps.join('\n');
+      _renderAppMediaScreenshotsList();
+      modal.classList.remove('hidden');
+      if (window.hapticFeedback) window.hapticFeedback('impact');
+    },
+    closeAppMediaModal() {
+      $('adminAppMediaModal')?.classList.add('hidden');
+      currentMediaAppId = null;
+    },
+    async uploadAppMediaFiles(ev) {
+      const files = Array.from(ev?.target?.files || []);
+      if (!files.length) return;
+      _syncDraftAppMediaCaptionsFromDom();
+      let uploaded = 0;
+      try {
+        if (window.showToast) window.showToast(`در حال آپلود ${files.length} تصویر...`);
+        for (const file of files.slice(0, 10)) {
+          const url = await _readAndUploadAdminWebp(file, 'apps');
+          if (url) {
+            _draftAppMediaScreenshots.push({ url, caption: '' });
+            uploaded += 1;
+          }
+        }
+        _renderAppMediaScreenshotsList();
+        if (uploaded > 0) {
+          if (window.showToast) window.showToast(`✅ ${uploaded} اسکرین‌شات آماده ثبت شد.`);
+          if (window.hapticFeedback) window.hapticFeedback('success');
+        }
+      } catch (e) {
+        if (window.showToast) window.showToast('❌ خطا در آپلود اسکرین‌شات.');
+      } finally {
+        if (ev?.target) ev.target.value = '';
+      }
+    },
+    removeAppMediaScreenshot(idx) {
+      _syncDraftAppMediaCaptionsFromDom();
+      if (idx >= 0 && idx < _draftAppMediaScreenshots.length) {
+        _draftAppMediaScreenshots.splice(idx, 1);
+        _renderAppMediaScreenshotsList();
+      }
+    },
+    applyAppMediaModal() {
+      if (!currentMediaAppId) return;
+      _syncDraftAppMediaCaptionsFromDom();
+      const guideRaw = $('adminAppMediaGuideInput')?.value || '';
+      const guide_steps = guideRaw.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      const screenshots = _draftAppMediaScreenshots.filter(s => s.url).map(s => ({ url: s.url, caption: s.caption || '' }));
+      if (!screenshots.length && !guide_steps.length) {
+        delete adminAppMediaMap[currentMediaAppId];
+      } else {
+        adminAppMediaMap[currentMediaAppId] = { screenshots, guide_steps };
+      }
+      _syncAppMediaCountBadges();
+      this.closeAppMediaModal();
+      if (window.showToast) window.showToast('✅ ثبت شد؛ برای اعمال نهایی «ذخیره تنظیمات» را بزنید.');
+      if (window.hapticFeedback) window.hapticFeedback('success');
+    },
     addAdminTvDnsRow() {
       syncAdminTvDnsFromDom();
       currentAdminTvDnsList.push({ name: '', primary: '', secondary: '', doh: '', dot: '' });
@@ -2235,6 +2715,21 @@ openUserChat(telegram_id, name, tag, topup_id) {
       renderAdminDnsToolsList(appOverrides?.dns_tools);
       renderAdminPrerequisitesList(appOverrides?.prerequisites);
 
+      adminAppMediaMap = {};
+      if (appOverrides?.app_media && typeof appOverrides.app_media === 'object') {
+        for (const [aid, entry] of Object.entries(appOverrides.app_media)) {
+          const norm = _normalizeAppMediaEntry(entry);
+          if (norm.screenshots.length || norm.guide_steps.length) {
+            adminAppMediaMap[aid] = norm;
+          }
+        }
+      }
+      _injectAdminAppMediaButtons();
+      _syncAppMediaCountBadges();
+
+      adminVisualTutorials = _normalizeVisualTutorials(s.visual_tutorials_json);
+      renderAdminVisualTutorials();
+
       // Telegram Supergroup Forum Topics
       const topicSettings = {
         settingTopicTopups: s.topic_topups,
@@ -2557,9 +3052,21 @@ openUserChat(telegram_id, name, tag, topup_id) {
         });
         clientAppsObj.prerequisites = prereqObj;
 
+        const cleanAppMedia = {};
+        for (const [aid, entry] of Object.entries(adminAppMediaMap || {})) {
+          const norm = _normalizeAppMediaEntry(entry);
+          if (norm.screenshots.length || norm.guide_steps.length) {
+            cleanAppMedia[aid] = norm;
+          }
+        }
+        clientAppsObj.app_media = cleanAppMedia;
+
         return JSON.stringify(clientAppsObj);
       })(),
     };
+
+    _syncAdminVisualTutorialsFromDom();
+    payload.visual_tutorials_json = JSON.stringify(adminVisualTutorials);
 
     if ($('settingTutorialChannelUrl')) {
       payload.tutorial_channel_url = $('settingTutorialChannelUrl').value.trim();

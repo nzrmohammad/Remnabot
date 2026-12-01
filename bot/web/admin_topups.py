@@ -10,7 +10,7 @@ from aiohttp import web
 from sqlalchemy import select
 
 from bot.common import admin_thread_kwargs
-from bot.db.models import User
+from bot.db.models import CryptoInvoice, User
 from bot.db.repositories.user_repo import UserRepository
 from bot.db.repositories.wallet_repo import WalletRepository
 from bot.services.app_settings import get_store_settings
@@ -317,3 +317,79 @@ async def get_admin_topup_photo(request: web.Request) -> web.Response:
     except Exception as exc:
         logger.exception("Error serving topup photo for #%s: %s", topup_id, exc)
         return web.Response(text="خطا در دریافت تصویر فیش", status=500)
+
+
+async def post_admin_verify_crypto_tx(request: web.Request) -> web.Response:
+    """Inspect a user-submitted blockchain TxID / Hash and check Store Wallet match & replay history."""
+    admin = _check_admin(request)
+    if not admin:
+        return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
+
+    try:
+        body = await request.json()
+    except Exception:
+        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
+    if not isinstance(body, dict):
+        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
+
+    tx_id = str(body.get("tx_id") or "").strip()
+    network = str(body.get("network") or "auto").strip()
+    if not tx_id:
+        return web.json_response({"ok": False, "error": "لطفاً شناسه تراکنش (TxID / Hash) را وارد کنید."}, status=400)
+
+    from bot.services.crypto.tx_inspector import _ton_hash_to_hex, inspect_blockchain_transaction
+
+    async with db_session(request) as session:
+        store_settings = await get_store_settings(session)
+        store_wallets = {
+            "TON": str(getattr(store_settings, "ton_wallet_address", "") or "").strip(),
+            "TRX": str(getattr(store_settings, "trx_wallet_address", "") or "").strip(),
+            "POL": str(getattr(store_settings, "pol_wallet_address", "") or "").strip(),
+        }
+        rates_toman = {
+            "TON": int(getattr(store_settings, "ton_rate_toman", 0) or 0),
+            "TRX": int(getattr(store_settings, "trx_rate_toman", 0) or 0),
+            "POL": int(getattr(store_settings, "pol_rate_toman", 0) or 0),
+        }
+
+        inspect_res = await inspect_blockchain_transaction(
+            tx_id=tx_id,
+            network=network,
+            store_wallets=store_wallets,
+            rates_toman=rates_toman,
+        )
+        if not inspect_res.get("ok"):
+            return web.json_response(inspect_res, status=400)
+
+        # Build candidate hash forms to catch any DB replay regardless of 0x / case / TON hex vs base64
+        candidates = {tx_id, tx_id.lower()}
+        stripped = tx_id[2:] if tx_id.lower().startswith("0x") else tx_id
+        candidates.update({stripped, stripped.lower(), f"0x{stripped.lower()}", _ton_hash_to_hex(tx_id)})
+        res_hash = str(inspect_res.get("tx_hash") or "").strip()
+        if res_hash:
+            candidates.update({res_hash, res_hash.lower(), _ton_hash_to_hex(res_hash)})
+
+        inv_stmt = (
+            select(CryptoInvoice, User)
+            .outerjoin(User, User.telegram_id == CryptoInvoice.telegram_id)
+            .where(CryptoInvoice.tx_hash.in_([c for c in candidates if c]))
+            .limit(1)
+        )
+        row = (await session.execute(inv_stmt)).first()
+        used_invoice = None
+        if row:
+            inv_obj, user_obj = row
+            used_invoice = {
+                "invoice_id": inv_obj.id,
+                "telegram_id": inv_obj.telegram_id,
+                "full_name": getattr(user_obj, "full_name", None) or "",
+                "username": getattr(user_obj, "username", None) or "",
+                "amount_toman": int(getattr(inv_obj, "amount_toman", 0) or 0),
+                "currency": getattr(inv_obj, "currency", "TON"),
+                "status": getattr(inv_obj, "status", ""),
+                "paid_at": inv_obj.paid_at.isoformat() if getattr(inv_obj, "paid_at", None) else None,
+            }
+
+        inspect_res["already_used"] = bool(used_invoice)
+        inspect_res["used_invoice"] = used_invoice
+        return web.json_response(inspect_res)
