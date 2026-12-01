@@ -255,32 +255,30 @@
         <div class="w-10 h-1 bg-slate-700/60 rounded-full mx-auto -mt-1 mb-0.5 flex-shrink-0"></div>
         <button type="button" data-act="closeAppShowcaseModal" class="modal-close-btn absolute top-3.5 end-3.5 z-10" title="بستن" aria-label="بستن جزئیات برنامه"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
 
-        <!-- Header -->
-        <div class="flex items-center gap-3 pe-8 flex-shrink-0" dir="ltr">
-          <div class="w-12 h-12 rounded-2xl card-inset border border-card-border flex items-center justify-center shrink-0 overflow-hidden shadow-md">
+        <!-- Centered Stacked Header (Icon above title, photo badge on right in RTL, zero close button overlap) -->
+        <div class="flex flex-col items-center text-center px-10 pt-0.5 flex-shrink-0">
+          <div class="w-14 h-14 rounded-2xl card-inset border border-card-border flex items-center justify-center shrink-0 overflow-hidden shadow-md">
             <img id="appShowcaseIcon" src="" alt="" class="w-full h-full object-cover rounded-2xl" />
             <span id="appShowcaseFallbackIcon" class="text-2xl hidden">📱</span>
           </div>
-          <div class="min-w-0 flex-1 text-left">
-            <h3 id="appShowcaseTitle" class="text-sm font-bold t-main font-sans truncate">App</h3>
-            <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
-              <span id="appShowcaseVersion" class="text-[11px] t-accent font-sans font-bold num-bidi"></span>
-              <span id="appShowcaseBadge" class="text-[10px] t-muted"></span>
-            </div>
+          <h3 id="appShowcaseTitle" class="text-sm font-extrabold t-main font-sans mt-2 truncate max-w-full" dir="ltr">App</h3>
+          <div class="flex items-center justify-center gap-2 mt-1 flex-wrap" dir="rtl">
+            <span id="appShowcaseBadge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-lg s-accent-soft border text-[10px] font-bold" dir="rtl"></span>
+            <span id="appShowcaseVersion" class="hidden px-2 py-0.5 rounded-lg card-inset border border-card-border text-[10px] t-muted font-sans font-bold num-bidi" dir="ltr"></span>
           </div>
         </div>
 
-        <!-- 3 Showcase Tabs -->
-        <div class="grid grid-cols-3 gap-1.5 p-1 card-inset rounded-2xl border border-card-border flex-shrink-0" dir="rtl">
-          <button type="button" id="appShowcaseTab_screenshots" data-act="switchAppShowcaseTab" data-arg="screenshots" class="py-1.5 px-2 rounded-xl text-[11px] font-bold transition flex items-center justify-center gap-1">
+        <!-- 3 Showcase Tabs (Reports-style pill segmented switcher) -->
+        <div class="card p-1 rounded-2xl border border-card-border shadow-sm flex items-center text-[10px] sm:text-xs gap-1 flex-shrink-0" dir="rtl">
+          <button type="button" id="appShowcaseTab_screenshots" data-act="switchAppShowcaseTab" data-arg="screenshots" class="flex-1 min-w-0 py-1.5 px-1 rounded-xl font-bold bg-blue-600 text-white shadow-sm transition text-center flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap text-[10px] sm:text-xs">
             <img src="/static/img/icons/photo.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
             <span data-i18n="showcase_tab_shots">تصاویر برنامه</span>
           </button>
-          <button type="button" id="appShowcaseTab_guide" data-act="switchAppShowcaseTab" data-arg="guide" class="py-1.5 px-2 rounded-xl text-[11px] font-bold transition flex items-center justify-center gap-1">
+          <button type="button" id="appShowcaseTab_guide" data-act="switchAppShowcaseTab" data-arg="guide" class="flex-1 min-w-0 py-1.5 px-1 rounded-xl font-medium t-muted hover:t-main transition text-center flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap text-[10px] sm:text-xs">
             <img src="/static/img/icons/tutorial.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
             <span data-i18n="showcase_tab_guide">آموزش اتصال</span>
           </button>
-          <button type="button" id="appShowcaseTab_download" data-act="switchAppShowcaseTab" data-arg="download" class="py-1.5 px-2 rounded-xl text-[11px] font-bold transition flex items-center justify-center gap-1">
+          <button type="button" id="appShowcaseTab_download" data-act="switchAppShowcaseTab" data-arg="download" class="flex-1 min-w-0 py-1.5 px-1 rounded-xl font-medium t-muted hover:t-main transition text-center flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap text-[10px] sm:text-xs">
             <img src="/static/img/icons/download.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
             <span data-i18n="showcase_tab_download">دانلود و نسخه</span>
           </button>
@@ -296,10 +294,19 @@
 
     <!-- ======================================================== -->
     <!-- 11.6. MODAL: MEDIA LIGHTBOX (بزرگ‌نمایی تمام‌صفحه اسکرین‌شات‌ها) -->
-    <div id="mediaLightboxModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeMediaLightbox" class="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-5 modal-backdrop hidden animate-fadeIn">
-      <div class="relative w-full max-w-[540px] flex flex-col items-center justify-center space-y-3">
-        <button type="button" data-act="closeMediaLightbox" class="modal-close-btn self-end shadow-lg" title="بستن" aria-label="بستن پیش‌نمایش تصویر"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
-        <img id="mediaLightboxImg" src="" alt="" class="media-lightbox-img max-w-full" />
+    <div id="mediaLightboxModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeMediaLightbox" class="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-5 media-lightbox-backdrop hidden">
+      <div class="relative w-full max-w-[560px] flex flex-col items-center justify-center space-y-2.5">
+        <div class="w-full flex items-center justify-between gap-2" dir="rtl">
+          <div class="inline-flex items-center gap-1 p-1 rounded-xl modal-card border border-card-border shadow-md" dir="ltr">
+            <button type="button" data-act="setMediaLightboxZoom" data-arg="-1" class="btn-icon w-7 h-7 rounded-lg text-xs font-extrabold t-main" title="کوچک‌نمایی" aria-label="کوچک‌نمایی">−</button>
+            <span id="mediaLightboxZoomLabel" class="text-[11px] font-sans font-bold t-accent px-1.5 num-bidi cursor-pointer" data-act="setMediaLightboxZoom" data-arg="0">100%</span>
+            <button type="button" data-act="setMediaLightboxZoom" data-arg="1" class="btn-icon w-7 h-7 rounded-lg text-xs font-extrabold t-main" title="بزرگ‌نمایی" aria-label="بزرگ‌نمایی">+</button>
+          </div>
+          <button type="button" data-act="closeMediaLightbox" class="modal-close-btn shadow-lg" title="بستن" aria-label="بستن پیش‌نمایش تصویر"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        </div>
+        <div id="mediaLightboxViewport" class="media-lightbox-viewport custom-scroll">
+          <img id="mediaLightboxImg" src="" alt="" data-act="cycleMediaLightboxZoom" class="media-lightbox-img" decoding="async" />
+        </div>
         <p id="mediaLightboxCaption" class="text-xs t-main text-center leading-relaxed px-3 py-1.5 rounded-xl modal-card border border-card-border hidden"></p>
       </div>
     </div>

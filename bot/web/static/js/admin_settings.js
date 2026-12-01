@@ -544,13 +544,16 @@
   let _draftAppMediaScreenshots = [];
 
   const VISUAL_TUTORIAL_OS_OPTIONS = [
-    { id: 'all', label: 'همه دستگاه‌ها' },
-    { id: 'android', label: 'اندروید (Android)' },
-    { id: 'ios', label: 'آیفون / آیپد (iOS)' },
-    { id: 'windows', label: 'ویندوز (Windows)' },
-    { id: 'macos', label: 'مک (macOS)' },
-    { id: 'linux', label: 'لینوکس (Linux)' },
+    { id: 'all', label: 'همه دستگاه‌ها', desc: 'نمایش برای تمام پلتفرم‌ها و سیستم‌عامل‌ها', icon: '/static/img/icons/globe.svg?v=fl2' },
+    { id: 'android', label: 'اندروید (Android)', desc: 'مخصوص گوشی و تبلت‌های اندروید', icon: '/static/img/icons/android.svg?v=fl2' },
+    { id: 'ios', label: 'آیفون / آیپد (iOS)', desc: 'مخصوص iPhone و iPad', icon: '/static/img/icons/phone.svg?v=fl2' },
+    { id: 'windows', label: 'ویندوز (Windows)', desc: 'مخصوص دسکتاپ و لپ‌تاپ ویندوز', icon: '/static/img/icons/windows.svg?v=fl2' },
+    { id: 'macos', label: 'مک (macOS)', desc: 'مخصوص MacBook و iMac', icon: '/static/img/icons/desktop.svg?v=fl2' },
+    { id: 'linux', label: 'لینوکس (Linux)', desc: 'مخصوص توزیع‌های لینوکس و سرور', icon: '/static/img/icons/desktop.svg?v=fl2' },
   ];
+
+  const VISUAL_TUTORIAL_TAG_PRESETS = ['عمومی', 'IPv6', 'DNS', 'iOS', 'اندروید', 'ویندوز', 'مک', 'کلاینت‌ها', 'رفع مشکل'];
+  let _activeTutorialOsTargetIdx = null;
 
   function _createIpv6PresetTutorial() {
     const uid = `tut_${Date.now().toString(36)}`;
@@ -644,22 +647,26 @@
     delete container.dataset.renderedEmpty;
 
     container.innerHTML = adminVisualTutorials.map((tut, tIdx) => {
-      const osOpts = VISUAL_TUTORIAL_OS_OPTIONS.map(o => (
-        `<option value="${escapeHtml(o.id)}"${tut.os === o.id ? ' selected' : ''}>${escapeHtml(o.label)}</option>`
-      )).join('');
+      const curOsObj = VISUAL_TUTORIAL_OS_OPTIONS.find(o => o.id === tut.os) || VISUAL_TUTORIAL_OS_OPTIONS[0];
+      const curTag = String(tut.category || 'عمومی').trim();
+      const presetTagsHtml = VISUAL_TUTORIAL_TAG_PRESETS.map(tag => {
+        const isTagActive = curTag === tag;
+        return `<button type="button" data-act="adminActions.selectVisualTutorialCategory" data-args="${escapeHtml(JSON.stringify([tIdx, tag]))}" class="px-2 py-0.5 rounded-lg text-[10px] font-bold border transition cursor-pointer whitespace-nowrap ${isTagActive ? 'bg-amber-500/20 border-amber-500/60 t-warn shadow-xs' : 'card-inset border-[var(--card-border)] t-muted hover:t-main'}">${escapeHtml(tag)}</button>`;
+      }).join('');
+
       const stepsHtml = (tut.steps || []).map((st, sIdx) => {
         const hasImg = Boolean(st.image);
         const stepImgBlock = hasImg
-          ? `<div class="flex items-center gap-2.5 p-2 rounded-xl card-inset border border-card-border">
-               <img src="${escapeHtml(st.image)}" alt="step" class="tutorial-step-thumb w-16 h-16 shrink-0" />
-               <div class="flex-1 min-w-0 space-y-1">
-                 <span class="text-[10px] t-success font-bold block">تصویر WebP ثبت‌شده</span>
+          ? `<div class="flex items-center gap-2.5 p-2 rounded-xl card-inset border border-card-border overflow-hidden max-w-full">
+               <img src="${escapeHtml(st.image)}" alt="step" class="w-16 h-16 rounded-xl object-cover shrink-0 border border-card-border" />
+               <div class="flex-1 min-w-0 space-y-1.5">
+                 <span class="text-[10px] t-success font-bold block truncate">تصویر WebP ثبت‌شده</span>
                  <div class="flex items-center gap-1.5 flex-wrap">
-                   <label class="btn btn-secondary text-[10px] py-1 px-2 rounded-lg cursor-pointer font-bold">
+                   <label class="btn btn-secondary text-[10px] py-1 px-2 rounded-lg cursor-pointer font-bold whitespace-nowrap shrink-0">
                      <span>تغییر تصویر</span>
                      <input type="file" accept="image/png,image/jpeg,image/webp" class="hidden" data-change="adminActions.uploadVisualTutorialStepImage" data-args="${escapeHtml(JSON.stringify(['$event', tIdx, sIdx]))}" />
                    </label>
-                   <button type="button" data-act="adminActions.removeVisualTutorialStepImage" data-args="${escapeHtml(JSON.stringify([tIdx, sIdx]))}" class="btn btn-secondary text-[10px] py-1 px-2 rounded-lg t-danger border-rose-500/30 font-bold">حذف تصویر</button>
+                   <button type="button" data-act="adminActions.removeVisualTutorialStepImage" data-args="${escapeHtml(JSON.stringify([tIdx, sIdx]))}" class="btn btn-secondary text-[10px] py-1 px-2 rounded-lg t-danger border-rose-500/30 font-bold whitespace-nowrap shrink-0">حذف تصویر</button>
                  </div>
                </div>
              </div>`
@@ -670,10 +677,15 @@
              </label>`;
 
         return `
-          <div class="visual-tut-step-row p-2.5 rounded-xl card-inset border border-card-border space-y-2">
+          <div class="visual-tut-step-row p-2.5 rounded-xl card-inset border border-card-border space-y-2 overflow-hidden">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-[11px] t-accent font-bold">مرحله ${sIdx + 1}</span>
-              <button type="button" data-act="adminActions.removeVisualTutorialStep" data-args="${escapeHtml(JSON.stringify([tIdx, sIdx]))}" class="text-[11px] t-danger hover:underline">حذف مرحله</button>
+              <div class="flex items-center gap-1.5">
+                <span class="step-num-badge bg-cyan-500/20 border border-cyan-500/40 t-accent text-[10px] font-bold">${sIdx + 1}</span>
+                <span class="text-[11px] t-accent font-bold">مرحله ${sIdx + 1}</span>
+              </div>
+              <button type="button" data-act="adminActions.removeVisualTutorialStep" data-args="${escapeHtml(JSON.stringify([tIdx, sIdx]))}" class="btn-icon w-7 h-7 rounded-lg t-danger hover:bg-rose-500/10 border border-rose-500/25 shrink-0" title="حذف مرحله" aria-label="حذف مرحله">
+                <img src="/static/img/icons/trash.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+              </button>
             </div>
             <input type="text" value="${escapeHtml(st.title || '')}" placeholder="عنوان مرحله (مثال: باز کردن تنظیمات شبکه)" class="tut-step-title input-base input-compact text-xs font-bold" />
             <textarea rows="2" placeholder="توضیحات گام‌به‌گام برای کاربر..." class="tut-step-desc input-base text-xs leading-relaxed">${escapeHtml(st.desc || '')}</textarea>
@@ -684,10 +696,10 @@
 
       const isCollapsed = tut.collapsed !== false;
       return `
-        <div class="visual-tut-card rounded-2xl border border-[var(--card-border)] card-inset p-3 space-y-2.5" data-tut-id="${escapeHtml(tut.id)}">
+        <div class="visual-tut-card rounded-2xl border border-[var(--card-border)] card-inset p-3 space-y-2.5 overflow-hidden" data-tut-id="${escapeHtml(tut.id)}">
           <div class="flex items-center justify-between gap-2">
             <button type="button" data-act="adminActions.toggleVisualTutorialCard" data-arg="$this" class="flex-1 flex items-center gap-2 text-right min-w-0 p-0 bg-transparent border-0 cursor-pointer">
-              <span class="px-2 py-0.5 rounded-lg bg-amber-500/15 t-warn border border-amber-500/30 text-[10px] font-bold shrink-0">${escapeHtml(tut.category || 'عمومی')}</span>
+              <span class="tut-card-cat-badge px-2 py-0.5 rounded-lg bg-amber-500/15 t-warn border border-amber-500/30 text-[10px] font-bold shrink-0">${escapeHtml(curTag)}</span>
               <b class="text-xs t-main font-bold truncate">${escapeHtml(tut.title || 'آموزش بدون عنوان')}</b>
               <span class="text-[10px] t-muted shrink-0">(${(tut.steps || []).length} مرحله)</span>
             </button>
@@ -704,16 +716,25 @@
                 <label class="text-[11px] t-muted block mb-1">عنوان آموزش:</label>
                 <input type="text" value="${escapeHtml(tut.title || '')}" placeholder="مثال: آموزش فعال‌سازی IPv6" class="tut-title-inp input-base input-compact text-xs font-bold" />
               </div>
-              <div class="grid grid-cols-2 gap-2">
+              <div class="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 gap-2">
                 <div>
                   <label class="text-[11px] t-muted block mb-1">پلتفرم هدف:</label>
-                  <select class="tut-os-inp input-base input-compact text-xs">${osOpts}</select>
+                  <input type="hidden" class="tut-os-inp" value="${escapeHtml(curOsObj.id)}" />
+                  <button type="button" data-act="adminActions.openVisualTutorialOsModal" data-args="${escapeHtml(JSON.stringify([tIdx]))}" class="w-full input-base input-compact text-xs font-bold flex items-center justify-between gap-1.5 cursor-pointer hover:border-cyan-500/50 transition">
+                    <span class="truncate">${escapeHtml(curOsObj.label)}</span>
+                    <img src="/static/img/icons/chevron-down.svg?v=fl2" class="ui-icon-img w-3 h-3 t-muted shrink-0" width="12" height="12" alt="" />
+                  </button>
                 </div>
                 <div>
                   <label class="text-[11px] t-muted block mb-1">دسته‌بندی (تگ):</label>
-                  <input type="text" value="${escapeHtml(tut.category || 'عمومی')}" placeholder="IPv6 / اتصال" class="tut-cat-inp input-base input-compact text-xs" />
+                  <input type="text" value="${escapeHtml(curTag)}" placeholder="IPv6 / اتصال" class="tut-cat-inp input-base input-compact text-xs" />
                 </div>
               </div>
+            </div>
+
+            <div class="flex items-center gap-1 flex-wrap">
+              <span class="text-[10px] t-muted ml-1">تگ‌های آماده:</span>
+              ${presetTagsHtml}
             </div>
 
             <label class="flex items-center gap-2 cursor-pointer text-[11px] t-main">
@@ -831,13 +852,13 @@
       return;
     }
     listEl.innerHTML = _draftAppMediaScreenshots.map((shot, idx) => `
-      <div class="p-2 rounded-xl card-inset border border-card-border flex items-center gap-2.5">
-        <img src="${escapeHtml(shot.url)}" alt="screenshot" class="tutorial-step-thumb w-14 h-14 shrink-0" />
+      <div class="p-2 rounded-xl card-inset border border-card-border flex items-center gap-2.5 overflow-hidden max-w-full">
+        <img src="${escapeHtml(shot.url)}" alt="screenshot" class="w-14 h-14 rounded-xl object-cover shrink-0 border border-card-border" />
         <div class="flex-1 min-w-0 space-y-1">
           <input type="text" value="${escapeHtml(shot.caption || '')}" placeholder="توضیح کوتاه زیر عکس (اختیاری)..." class="app-media-caption-inp input-base input-compact text-xs" />
-          <div class="flex items-center justify-between text-[10px] t-muted">
+          <div class="flex items-center justify-between gap-2 text-[10px] t-muted">
             <span class="num-bidi">تصویر #${idx + 1}</span>
-            <button type="button" data-act="adminActions.removeAppMediaScreenshot" data-args="${escapeHtml(JSON.stringify([idx]))}" class="t-danger hover:underline font-bold">حذف عکس</button>
+            <button type="button" data-act="adminActions.removeAppMediaScreenshot" data-args="${escapeHtml(JSON.stringify([idx]))}" class="t-danger hover:underline font-bold whitespace-nowrap">حذف عکس</button>
           </div>
         </div>
       </div>`).join('');
@@ -848,6 +869,56 @@
 
   // Support Chat, Campaigns, App Recommendations & Settings Actions
   Object.assign(window.adminActions, {
+    async openVisualTutorialOsModal(tIdx) {
+      _syncAdminVisualTutorialsFromDom();
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'settings_ops_modals');
+      }
+      const modal = $('adminTutorialOsModal');
+      const list = $('adminTutorialOsList');
+      if (!modal || !list) return;
+      _activeTutorialOsTargetIdx = Number(tIdx);
+      const curOs = adminVisualTutorials[_activeTutorialOsTargetIdx]?.os || 'all';
+      list.innerHTML = VISUAL_TUTORIAL_OS_OPTIONS.map(o => {
+        const isSel = o.id === curOs;
+        return `
+          <button type="button" data-act="adminActions.selectVisualTutorialOs" data-arg="${escapeHtml(o.id)}" class="w-full p-3 rounded-2xl border transition cursor-pointer flex items-center justify-between gap-2.5 text-right ${isSel ? 'bg-blue-600/15 border-blue-500 shadow-sm' : 'card-inset border-card-border hover:border-cyan-500/40'}">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-8 h-8 rounded-xl card-inset border border-card-border flex items-center justify-center shrink-0">
+                <img src="${escapeHtml(o.icon)}" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+              </div>
+              <div class="min-w-0">
+                <b class="text-xs ${isSel ? 't-accent' : 't-main'} block truncate">${escapeHtml(o.label)}</b>
+                <span class="text-[10px] t-muted block truncate mt-0.5">${escapeHtml(o.desc)}</span>
+              </div>
+            </div>
+            ${isSel ? '<span class="w-5 h-5 rounded-full bg-cyan-500/20 t-accent border border-cyan-500/40 flex items-center justify-center shrink-0"><img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-3 h-3" width="12" height="12" alt="✓" /></span>' : ''}
+          </button>`;
+      }).join('');
+      modal.classList.remove('hidden');
+      if (window.hapticFeedback) window.hapticFeedback('selection');
+    },
+    closeVisualTutorialOsModal() {
+      $('adminTutorialOsModal')?.classList.add('hidden');
+    },
+    selectVisualTutorialOs(osId) {
+      const tIdx = _activeTutorialOsTargetIdx;
+      this.closeVisualTutorialOsModal();
+      if (tIdx === null || !adminVisualTutorials[tIdx]) return;
+      adminVisualTutorials[tIdx].os = VISUAL_TUTORIAL_OS_OPTIONS.some(o => o.id === osId) ? osId : 'all';
+      adminVisualTutorials[tIdx].collapsed = false;
+      renderAdminVisualTutorials();
+      if (window.hapticFeedback) window.hapticFeedback('selection');
+    },
+    selectVisualTutorialCategory(tIdx, tag) {
+      _syncAdminVisualTutorialsFromDom();
+      const tut = adminVisualTutorials[tIdx];
+      if (!tut) return;
+      tut.category = String(tag || 'عمومی').trim() || 'عمومی';
+      tut.collapsed = false;
+      renderAdminVisualTutorials();
+      if (window.hapticFeedback) window.hapticFeedback('selection');
+    },
     toggleVisualTutorialCard(btn) {
       const card = btn?.closest?.('.visual-tut-card');
       const body = card?.querySelector?.('.visual-tut-body');

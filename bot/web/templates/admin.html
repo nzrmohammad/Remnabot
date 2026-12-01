@@ -727,16 +727,15 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <div class="space-y-1">
-                <label for="txidVerifyNetwork" class="text-[11px] t-muted font-bold block">شبکه ارز:</label>
-                <select id="txidVerifyNetwork" class="input-base text-xs font-bold">
-                  <option value="auto">تشخیص خودکار (Auto)</option>
-                  <option value="TON">تون (TON)</option>
-                  <option value="TRX">ترون (TRX)</option>
-                  <option value="POL">پالیگان (POL / Polygon)</option>
-                  <option value="BNB">بایننس کوین (BNB / BSC)</option>
-                  <option value="DOGE">دوج‌کوین (DOGE)</option>
-                  <option value="SOL">سولانا (SOL / Solana)</option>
-                </select>
+                <label class="text-[11px] t-muted font-bold block">شبکه ارز:</label>
+                <input type="hidden" id="txidVerifyNetwork" value="auto" />
+                <button id="txidVerifyNetworkBtn" type="button" data-act="adminActions.openTxidNetworkModal" class="w-full input-base text-xs font-bold flex items-center justify-between gap-2 cursor-pointer hover:border-cyan-500/50 transition active:scale-[0.99]">
+                  <span class="flex items-center gap-2 min-w-0">
+                    <img id="txidVerifyNetworkIcon" src="/static/img/icons/globe.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+                    <span id="txidVerifyNetworkLabel" class="truncate">تشخیص خودکار (Auto)</span>
+                  </span>
+                  <img src="/static/img/icons/chevron-down.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 t-muted shrink-0" width="14" height="14" alt="" />
+                </button>
               </div>
               <div class="sm:col-span-2 space-y-1">
                 <label for="txidVerifyInput" class="text-[11px] t-muted font-bold block">شناسه تراکنش / هش (TxID / Hash):</label>
@@ -747,7 +746,7 @@
               </div>
             </div>
 
-            <button id="txidVerifyBtn" type="button" data-act="adminActions.verifyCryptoTx" class="btn btn-primary w-full py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow active:scale-[0.98] transition">
+            <button id="txidVerifyBtn" type="button" data-act="adminActions.verifyCryptoTx" class="btn btn-primary w-full px-4 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-md shadow-cyan-500/20 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white border border-cyan-400/25 active:scale-[0.98] transition">
               <img src="/static/img/icons/search.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 brightness-0 invert" width="16" height="16" alt="" />
               <span>استعلام آنی از بلاک‌چین و دیتابیس</span>
             </button>

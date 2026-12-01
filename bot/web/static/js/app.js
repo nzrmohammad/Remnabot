@@ -1627,15 +1627,15 @@ function _renderVisualTutorialAccordionsHtml(tutorials, compact) {
     const osLabel = osBadgeMap[tut.os] || osBadgeMap.all;
     const stepsHtml = (tut.steps || []).map((st, sIdx) => {
       const imgHtml = st.image
-        ? `<button type="button" class="btn-open-lightbox mt-2 w-full rounded-xl overflow-hidden border border-card-border block bg-transparent p-0 cursor-pointer group" data-src="${escapeHtml(st.image)}" data-caption="${escapeHtml(st.title || tut.title || '')}">
-             <img src="${escapeHtml(st.image)}" alt="${escapeHtml(st.title || '')}" class="tutorial-step-thumb w-full max-h-52 object-cover" loading="lazy" />
-             <span class="block py-1 px-2 text-[10px] t-accent font-bold text-center card-inset border-t border-card-border">${_appTr('🔍 برای بزرگ‌نمایی لمس کنید', '🔍 Tap to zoom')}</span>
+        ? `<button type="button" class="btn-open-lightbox mt-2 w-full rounded-xl overflow-hidden border border-card-border block card-inset p-1.5 cursor-pointer group" data-src="${escapeHtml(st.image)}" data-caption="${escapeHtml(st.title || tut.title || '')}">
+             <img src="${escapeHtml(st.image)}" alt="${escapeHtml(st.title || '')}" class="tutorial-step-thumb" loading="lazy" />
+             <span class="block pt-1.5 pb-0.5 px-2 text-[10px] t-accent font-bold text-center">${_appTr('🔍 برای بزرگ‌نمایی لمس کنید', '🔍 Tap to zoom')}</span>
            </button>`
         : '';
       return `
         <div class="p-2.5 rounded-xl card-inset border border-card-border space-y-1">
           <div class="flex items-center gap-2">
-            <span class="w-5 h-5 rounded-full bg-cyan-500/20 border border-cyan-500/40 t-accent text-[10px] font-bold flex items-center justify-center shrink-0 num-bidi">${sIdx + 1}</span>
+            <span class="step-num-badge bg-cyan-500/20 border border-cyan-500/40 t-accent">${sIdx + 1}</span>
             <b class="text-xs t-main font-bold">${escapeHtml(st.title || _appTr(`مرحله ${sIdx + 1}`, `Step ${sIdx + 1}`))}</b>
           </div>
           ${st.desc ? `<p class="text-[11px] t-muted leading-relaxed whitespace-pre-line">${escapeHtml(st.desc)}</p>` : ''}
@@ -1645,17 +1645,17 @@ function _renderVisualTutorialAccordionsHtml(tutorials, compact) {
 
     return `
       <div class="tut-acc-card rounded-2xl card-inset border border-card-border overflow-hidden">
-        <button type="button" class="btn-tut-accordion w-full p-3 flex items-center justify-between gap-2 text-right bg-transparent border-0 cursor-pointer" aria-expanded="${!compact && tIdx === 0 ? 'true' : 'false'}">
+        <button type="button" class="btn-tut-accordion w-full p-3 flex items-center justify-between gap-2 text-right bg-transparent border-0 cursor-pointer" aria-expanded="false">
           <div class="flex items-center gap-2 min-w-0">
             <span class="px-2 py-0.5 rounded-lg bg-amber-500/15 t-warn border border-amber-500/30 text-[10px] font-bold shrink-0">${escapeHtml(tut.category || _appTr('آموزش', 'Guide'))}</span>
             <b class="text-xs t-main font-bold truncate">${escapeHtml(tut.title || _appTr('راهنمای اتصال', 'Connection Guide'))}</b>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
             <span class="text-[10px] t-muted">${escapeHtml(osLabel)}</span>
-            <svg class="tut-acc-chevron w-4 h-4 t-muted transition-transform duration-200${!compact && tIdx === 0 ? ' rotate-180' : ''}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+            <svg class="tut-acc-chevron w-4 h-4 t-muted transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
           </div>
         </button>
-        <div class="tut-acc-body p-3 pt-2 border-t border-card-border space-y-2${!compact && tIdx === 0 ? '' : ' hidden'}">
+        <div class="tut-acc-body p-3 pt-2 border-t border-card-border space-y-2 hidden">
           ${stepsHtml || `<div class="text-[11px] t-muted text-center py-2">${_appTr('مرحله‌ای ثبت نشده است.', 'No steps configured.')}</div>`}
         </div>
       </div>`;
@@ -1713,11 +1713,47 @@ function renderVisualGuidesTab() {
   _bindVisualTutorialAccordions(listContainer);
 }
 
+let _mediaLightboxZoomLevel = 0;
+
+function _applyMediaLightboxZoom(level) {
+  const img = $('mediaLightboxImg');
+  const vp = $('mediaLightboxViewport');
+  const lbl = $('mediaLightboxZoomLabel');
+  const clamped = Math.max(0, Math.min(2, Number(level) || 0));
+  _mediaLightboxZoomLevel = clamped;
+  if (img) {
+    img.classList.toggle('is-zoomed-1', clamped === 1);
+    img.classList.toggle('is-zoomed-2', clamped === 2);
+  }
+  if (vp) {
+    vp.classList.toggle('items-start', clamped > 0);
+    vp.classList.toggle('justify-start', clamped > 0);
+    vp.classList.toggle('items-center', clamped === 0);
+    vp.classList.toggle('justify-center', clamped === 0);
+  }
+  if (lbl) {
+    lbl.textContent = clamped === 2 ? '210%' : (clamped === 1 ? '145%' : '100%');
+  }
+}
+
+function setMediaLightboxZoom(arg) {
+  const step = Number(arg);
+  if (step === 0) _applyMediaLightboxZoom(0);
+  else _applyMediaLightboxZoom(_mediaLightboxZoomLevel + (step > 0 ? 1 : -1));
+  hapticFeedback('selection');
+}
+
+function cycleMediaLightboxZoom() {
+  _applyMediaLightboxZoom((_mediaLightboxZoomLevel + 1) % 3);
+  hapticFeedback('selection');
+}
+
 function openMediaLightbox(src, caption) {
   const modal = $('mediaLightboxModal');
   const img = $('mediaLightboxImg');
   const capEl = $('mediaLightboxCaption');
   if (!modal || !img || !src) return;
+  _applyMediaLightboxZoom(0);
   img.src = src;
   if (capEl) {
     const cleanCap = String(caption || '').trim();
@@ -1731,10 +1767,13 @@ function openMediaLightbox(src, caption) {
 
 function closeMediaLightbox() {
   closeModal('mediaLightboxModal');
+  _applyMediaLightboxZoom(0);
   const img = $('mediaLightboxImg');
   if (img) img.src = '';
   syncTelegramBackButton();
 }
+window.setMediaLightboxZoom = setMediaLightboxZoom;
+window.cycleMediaLightboxZoom = cycleMediaLightboxZoom;
 
 let _activeShowcaseCtx = null;
 
@@ -1754,14 +1793,14 @@ function _renderAppShowcaseBody() {
   const ctx = _activeShowcaseCtx;
   if (!bodyEl || !ctx) return;
 
+  const baseTabCls = 'flex-1 min-w-0 py-1.5 px-1 rounded-xl transition text-center flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap text-[10px] sm:text-xs';
   ['screenshots', 'guide', 'download'].forEach(tab => {
     const btn = $(`appShowcaseTab_${tab}`);
     if (!btn) return;
     const isAct = ctx.activeTab === tab;
-    btn.classList.toggle('bg-cyan-600', isAct);
-    btn.classList.toggle('text-white', isAct);
-    btn.classList.toggle('shadow', isAct);
-    btn.classList.toggle('t-muted', !isAct);
+    btn.className = isAct
+      ? `${baseTabCls} font-bold bg-blue-600 text-white shadow-sm`
+      : `${baseTabCls} font-medium t-muted hover:t-main`;
   });
 
   if (ctx.activeTab === 'screenshots') {
@@ -1774,7 +1813,7 @@ function _renderAppShowcaseBody() {
       <div class="grid grid-cols-2 gap-2.5">
         ${shots.map(s => `
           <button type="button" class="btn-open-lightbox card-inset border border-card-border rounded-2xl overflow-hidden flex flex-col text-right p-0 cursor-pointer active:scale-95 transition" data-src="${escapeHtml(s.url)}" data-caption="${escapeHtml(s.caption || ctx.name)}">
-            <img src="${escapeHtml(s.url)}" alt="${escapeHtml(s.caption || ctx.name)}" class="app-showcase-thumb w-full h-36 object-cover" loading="lazy" />
+            <img src="${escapeHtml(s.url)}" alt="${escapeHtml(s.caption || ctx.name)}" class="app-showcase-thumb" loading="lazy" />
             ${s.caption ? `<span class="p-2 text-[10px] t-main leading-snug block w-full">${escapeHtml(s.caption)}</span>` : `<span class="p-1.5 text-[10px] t-accent font-bold text-center block w-full">${_appTr('🔍 بزرگ‌نمایی', '🔍 Zoom')}</span>`}
           </button>`).join('')}
       </div>`;
@@ -1796,7 +1835,7 @@ function _renderAppShowcaseBody() {
       <div class="space-y-2">
         ${items.map((txt, idx) => `
           <div class="p-2.5 rounded-xl card-inset border border-card-border flex items-start gap-2.5">
-            <span class="w-5 h-5 rounded-full bg-cyan-500/20 border border-cyan-500/40 t-accent text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5 num-bidi">${idx + 1}</span>
+            <span class="step-num-badge bg-cyan-500/20 border border-cyan-500/40 t-accent mt-0.5">${idx + 1}</span>
             <p class="text-xs t-main leading-relaxed flex-1">${escapeHtml(txt)}</p>
           </div>`).join('')}
         ${ctx.tutorialUrl ? `<button type="button" class="btn-showcase-ext w-full btn btn-secondary text-xs py-2 rounded-xl font-bold t-accent border border-cyan-500/30" data-url="${escapeHtml(ctx.tutorialUrl)}">${_appTr('📖 مشاهده آموزش تکمیلی', '📖 Open External Guide')}</button>` : ''}
@@ -1868,12 +1907,20 @@ async function openAppShowcaseModal(os, appId) {
   const titleEl = $('appShowcaseTitle');
   if (titleEl) titleEl.textContent = name;
   const verEl = $('appShowcaseVersion');
-  if (verEl) verEl.textContent = version ? `v${toEnglishDigits(version)}` : '';
+  if (verEl) {
+    verEl.textContent = version ? `v${toEnglishDigits(version)}` : '';
+    verEl.classList.toggle('hidden', !version);
+  }
   const badgeEl = $('appShowcaseBadge');
   if (badgeEl) {
-    badgeEl.textContent = mediaEntry.screenshots.length
-      ? _appTr(`• ${mediaEntry.screenshots.length} تصویر`, `• ${mediaEntry.screenshots.length} shots`)
-      : '';
+    const shotCount = mediaEntry.screenshots.length;
+    if (shotCount > 0) {
+      badgeEl.innerHTML = `<span class="num-bidi font-bold" dir="ltr">${shotCount}</span> <span>${_appTr('تصویر', shotCount === 1 ? 'shot' : 'shots')}</span>`;
+      badgeEl.classList.remove('hidden');
+    } else {
+      badgeEl.innerHTML = '';
+      badgeEl.classList.add('hidden');
+    }
   }
   const iconEl = $('appShowcaseIcon');
   const fallbackEl = $('appShowcaseFallbackIcon');

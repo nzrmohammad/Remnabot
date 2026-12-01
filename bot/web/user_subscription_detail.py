@@ -761,7 +761,11 @@ async def build_active_subscription(
     }
     burn_rate["advisor"] = compute_renewal_advisor(
         burn_rate,
-        {"days_left": days_left, "traffic_remaining_gb": traffic_remaining_gb},
+        {
+            "days_left": days_left,
+            "traffic_remaining_gb": traffic_remaining_gb,
+            "traffic_total_gb": round(limit_bytes / (1024**3), 2) if limit_bytes > 0 else 0.0,
+        },
         lang=lang,
     )
 

@@ -445,7 +445,7 @@
           'planModal', 'couponModal', 'deletePlanModal', 'deleteCouponModal',
           'batchVoucherModal', 'couponUsagesModal', 'cryptoRatesModal', 'receiptPhotoModal',
           'campaignDetailModal', 'createCampaignModal', 'deleteCampaignModal',
-          'planBadgePickerModal', 'planSquadPickerModal',
+          'planBadgePickerModal', 'planSquadPickerModal', 'txidNetworkPickerModal',
         ],
         nodes_infra_modals: [
           'editSslDomainModal', 'deleteSslDomainModal', 'nodeBillingModal',
@@ -461,7 +461,7 @@
           'broadcastModal', 'broadcastReportModal', 'confirmActionModal',
           'operationReportModal', 'accessModeModal', 'recommendedAppPickerModal',
           'defaultSquadPickerModal', 'cardTemplateModal', 'cardColorModal',
-          'timezoneModal', 'githubAppSyncModal',
+          'timezoneModal', 'githubAppSyncModal', 'adminAppMediaModal', 'adminTutorialOsModal',
         ],
       },
       {
@@ -483,6 +483,7 @@
         'adminActions.openBatchVoucherModal': 'plans_finance_modals',
         'adminActions.openPlanBadgePickerModal': 'plans_finance_modals',
         'adminActions.openPlanSquadPickerModal': 'plans_finance_modals',
+        'adminActions.openTxidNetworkModal': 'plans_finance_modals',
         'adminActions.openCryptoRatesModal': 'plans_finance_modals',
         'adminActions.openReceiptImageModal': 'plans_finance_modals',
         'adminActions.showReceiptInfoModal': 'plans_finance_modals',
@@ -521,6 +522,8 @@
         'adminActions.openCardTemplateModal': 'settings_ops_modals',
         'adminActions.openCardColorModal': 'settings_ops_modals',
         'adminActions.openTimezoneModal': 'settings_ops_modals',
+        'adminActions.openAppMediaModal': 'settings_ops_modals',
+        'adminActions.openVisualTutorialOsModal': 'settings_ops_modals',
         openGithubAppSyncModal: 'settings_ops_modals',
       }
     );

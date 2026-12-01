@@ -975,6 +975,10 @@ label:active .switch-label .switch-ball {
 .admin-subtab-btn[aria-selected="true"] svg {
   color: var(--on-accent);
 }
+.admin-subtab-btn.is-active .ui-icon-img,
+.admin-subtab-btn[aria-selected="true"] .ui-icon-img {
+  filter: brightness(0) invert(1);
+}
 
 /* Admin Top Consumers Week Selector */
 .admin-week-btn {
@@ -1779,9 +1783,81 @@ html.vkb-open #adminContentArea {
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
 }
 @media (prefers-reduced-motion: reduce) { .app-icon-has-media { animation: none; } }
-.tutorial-step-thumb { max-height: 220px; width: 100%; object-fit: contain; cursor: zoom-in; }
-.app-showcase-thumb { max-height: 280px; width: 100%; object-fit: contain; cursor: zoom-in; }
-.media-lightbox-img { max-height: 78vh; max-width: 100%; object-fit: contain; }
+.tutorial-step-thumb {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: 240px;
+  height: auto;
+  margin-inline: auto;
+  border-radius: 0.75rem;
+  object-fit: contain;
+  cursor: zoom-in;
+}
+.app-showcase-thumb {
+  width: 100%;
+  height: 9.5rem;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+  cursor: zoom-in;
+}
+.step-num-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  min-width: 1.375rem;
+  min-height: 1.375rem;
+  border-radius: 9999px;
+  font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums lining-nums;
+  padding-top: 1px;
+  flex-shrink: 0;
+}
+.media-lightbox-backdrop {
+  background-color: rgba(8, 13, 24, 0.92);
+  overscroll-behavior: contain;
+}
+.media-lightbox-viewport {
+  width: 100%;
+  max-height: 76vh;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-x pan-y pinch-zoom;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 1rem;
+}
+.media-lightbox-img {
+  max-height: 74vh;
+  max-width: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 0.75rem;
+  transition: width 0.2s cubic-bezier(0.22, 1, 0.36, 1), transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  user-select: none;
+  cursor: zoom-in;
+}
+.media-lightbox-img.is-zoomed-1 {
+  max-height: none;
+  max-width: none;
+  width: 145%;
+  cursor: zoom-in;
+}
+.media-lightbox-img.is-zoomed-2 {
+  max-height: none;
+  max-width: none;
+  width: 210%;
+  cursor: zoom-out;
+}
 
 
 

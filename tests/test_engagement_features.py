@@ -61,6 +61,26 @@ def test_smart_renewal_advisor_recommendations():
     assert "/روز" not in fast["summary"]
     assert " و 30 روز" in fast["summary"]
     assert fast["custom_plan_enabled"] is True
+    assert fast["show_dashboard_alert"] is True
+
+    # Plenty of traffic remaining (85/100 GB, projected 15d): avoid prematurely alarming dashboard chip
+    fast_plenty = compute_renewal_advisor(
+        {"avg_daily_gb": 5.5, "status": "fast", "days_left_plan": 25, "projected_days": 15.4},
+        {"days_left": 25, "traffic_remaining_gb": 85.0, "traffic_total_gb": 100.0},
+        custom_settings=cs,
+        lang="fa",
+    )
+    assert fast_plenty["status"] == "fast"
+    assert fast_plenty["show_dashboard_alert"] is False
+
+    # Running low (25/100 GB <= 40%): show dashboard alert chip
+    fast_low = compute_renewal_advisor(
+        {"avg_daily_gb": 2.0, "status": "fast", "days_left_plan": 20, "projected_days": 12.5},
+        {"days_left": 20, "traffic_remaining_gb": 25.0, "traffic_total_gb": 100.0},
+        custom_settings=cs,
+        lang="fa",
+    )
+    assert fast_low["show_dashboard_alert"] is True
 
     idle_en = compute_renewal_advisor(
         {"avg_daily_gb": 0.0, "status": "idle", "days_left_plan": 15},

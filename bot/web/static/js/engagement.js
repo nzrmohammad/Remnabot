@@ -91,7 +91,7 @@
       setTimeout(() => builder.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
     }
     if (typeof showToast === 'function') {
-      const recGbText = typeof fmtTraffic === 'function' ? fmtTraffic(recGb) : `${recGb}`;
+      const recGbText = typeof fmtTraffic === 'function' ? fmtTraffic(recGb, { html: false }) : `${recGb}`;
       showToast(
         _isEn()
           ? `Suggested custom plan (${recGbText} / ${recDays} days) applied.`
@@ -137,7 +137,15 @@
     }
 
     if (dashChip) {
-      const showDashAlert = canCustom && (advisor.status === 'fast' || advisor.status === 'exhausted');
+      const subData = data?.active_sub || {};
+      const remGb = Number(subData.traffic_remaining_gb ?? 0);
+      const totGb = Number(subData.traffic_total_gb ?? 0);
+      const remPct = totGb > 0 ? (remGb / totGb) * 100 : 100;
+      const projDays = Number(subData.burn_rate?.projected_days);
+      const lowRemaining = remPct <= 40 || remGb <= 10 || (Number.isFinite(projDays) && projDays <= 5);
+      const showDashAlert = typeof advisor.show_dashboard_alert === 'boolean'
+        ? advisor.show_dashboard_alert
+        : (canCustom && (advisor.status === 'exhausted' || (advisor.status === 'fast' && lowRemaining)));
       dashChip.classList.toggle('hidden', !showDashAlert);
       if (showDashAlert) {
         const recTraffic = typeof fmtTraffic === 'function' ? fmtTraffic(recGb, { html: false }) : `${recGb}`;
@@ -651,16 +659,23 @@
         const claimedRowsHtml = claims.length
           ? claims.map((cl, idx) => {
             const cName = _esc(cl.claimer_name || (cl.username ? `@${cl.username}` : `User ${cl.telegram_id || idx + 1}`));
-            const cUser = cl.username ? ` <span class="t-muted text-[10px]" dir="ltr">(@${_esc(cl.username)})</span>` : '';
+            const cIdentity = cl.username
+              ? `@${_esc(cl.username)}${cl.telegram_id ? ` • ${cl.telegram_id}` : ''}`
+              : (cl.telegram_id ? `ID: ${cl.telegram_id}` : '');
             const cTime = _formatClaimTime(cl.claimed_at);
             return `
-              <div class="flex items-center justify-between gap-2 py-1 border-b border-card-border last:border-b-0 text-[11px]">
-                <div class="min-w-0 flex items-center gap-1.5">
-                  <span class="w-4 h-4 rounded-full bg-amber-500/15 t-warn text-[10px] font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
-                  <span class="t-main font-medium truncate">${cName}${cUser}</span>
-                  ${cTime ? `<span class="text-[10px] t-muted shrink-0" dir="ltr">${cTime}</span>` : ''}
+              <div class="rp-claimer-row py-1.5 border-b border-card-border last:border-b-0 text-[11px] space-y-1">
+                <div class="flex items-center justify-between gap-2 min-w-0">
+                  <div class="min-w-0 flex items-center gap-1.5">
+                    <span class="w-4 h-4 rounded-full bg-amber-500/15 t-warn text-[10px] font-bold inline-flex items-center justify-center shrink-0 leading-none">${idx + 1}</span>
+                    <span class="t-main font-medium truncate">${cName}</span>
+                  </div>
+                  ${cIdentity ? `<span class="text-[10px] t-accent font-sans num-bidi shrink-0 max-w-[46%] truncate" dir="ltr">${cIdentity}</span>` : ''}
                 </div>
-                <span class="font-bold text-emerald-500 shrink-0 inline-flex items-center gap-1">${_renderMoneyInlineParts(cl.amount)}</span>
+                <div class="flex items-center justify-between gap-2 ps-5 text-[10px]">
+                  <span class="font-bold text-emerald-500 inline-flex items-center gap-1">${_renderMoneyInlineParts(cl.amount)}</span>
+                  ${cTime ? `<span class="t-muted shrink-0 num-bidi" dir="ltr">${cTime}</span>` : '<span></span>'}
+                </div>
               </div>
             `;
           }).join('')

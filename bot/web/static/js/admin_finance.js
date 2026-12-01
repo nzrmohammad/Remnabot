@@ -688,7 +688,59 @@ async openCryptoRatesModal() {
   });
 
   // Global modal triggers for inline onclick backwards-compatibility
+  const TXID_NETWORK_OPTIONS = [
+    { id: 'auto', label: 'تشخیص خودکار (Auto)', desc: 'تشخیص شبکه از روی الگوی آدرس یا TxID', icon: '/static/img/icons/globe.svg?v=fl2' },
+    { id: 'TON', label: 'تون (TON)', desc: 'شبکه Toncoin / TON Center', icon: '/static/img/icons/ton.svg?v=fl2' },
+    { id: 'TRX', label: 'ترون (TRX)', desc: 'شبکه TRON / TRC20', icon: '/static/img/icons/tron.svg?v=fl2' },
+    { id: 'POL', label: 'پالیگان (POL / Polygon)', desc: 'شبکه Polygon PoS / ERC20', icon: '/static/img/icons/polygon.svg?v=fl2' },
+    { id: 'BNB', label: 'بایننس کوین (BNB / BSC)', desc: 'شبکه BNB Smart Chain (BEP20)', icon: '/static/img/icons/bnb.svg?v=fl2' },
+    { id: 'DOGE', label: 'دوج‌کوین (DOGE)', desc: 'شبکه Dogecoin Mainnet', icon: '/static/img/icons/doge.svg?v=fl2' },
+    { id: 'SOL', label: 'سولانا (SOL / Solana)', desc: 'شبکه Solana Mainnet', icon: '/static/img/icons/sol.svg?v=fl2' },
+  ];
+
   Object.assign(window.adminActions, {
+    async openTxidNetworkModal() {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'plans_finance_modals');
+      }
+      const modal = $('txidNetworkPickerModal');
+      const list = $('txidNetworkPickerList');
+      if (!modal || !list) return;
+      const curVal = $('txidVerifyNetwork')?.value || 'auto';
+      list.innerHTML = TXID_NETWORK_OPTIONS.map(opt => {
+        const isSel = opt.id === curVal;
+        return `
+          <button type="button" data-act="adminActions.selectTxidNetwork" data-arg="${escapeHtml(opt.id)}" class="w-full p-3 rounded-2xl border transition cursor-pointer flex items-center justify-between gap-2.5 text-right ${isSel ? 'bg-blue-600/15 border-blue-500 shadow-sm' : 'card-inset border-card-border hover:border-cyan-500/40'}">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-8 h-8 rounded-xl card-inset border border-card-border flex items-center justify-center shrink-0">
+                <img src="${escapeHtml(opt.icon)}" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+              </div>
+              <div class="min-w-0">
+                <b class="text-xs ${isSel ? 't-accent' : 't-main'} block truncate">${escapeHtml(opt.label)}</b>
+                <span class="text-[10px] t-muted block truncate mt-0.5">${escapeHtml(opt.desc)}</span>
+              </div>
+            </div>
+            ${isSel ? '<span class="w-5 h-5 rounded-full bg-cyan-500/20 t-accent border border-cyan-500/40 flex items-center justify-center shrink-0"><img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-3 h-3" width="12" height="12" alt="✓" /></span>' : ''}
+          </button>`;
+      }).join('');
+      modal.classList.remove('hidden');
+      window.hapticFeedback?.('selection');
+    },
+    closeTxidNetworkModal() {
+      $('txidNetworkPickerModal')?.classList.add('hidden');
+    },
+    selectTxidNetwork(netId) {
+      const chosen = TXID_NETWORK_OPTIONS.find(o => o.id === netId) || TXID_NETWORK_OPTIONS[0];
+      const inp = $('txidVerifyNetwork');
+      const lbl = $('txidVerifyNetworkLabel');
+      const icon = $('txidVerifyNetworkIcon');
+      if (inp) inp.value = chosen.id;
+      if (lbl) lbl.textContent = chosen.label;
+      if (icon) icon.src = chosen.icon;
+      this.closeTxidNetworkModal();
+      window.hapticFeedback?.('selection');
+    },
+
     async pasteTxidVerifyInput() {
       const inp = $('txidVerifyInput');
       if (!inp) return;
@@ -720,7 +772,7 @@ async openCryptoRatesModal() {
       const origHtml = btn ? btn.innerHTML : '';
       if (btn) {
         btn.disabled = true;
-        btn.innerText = 'در حال استعلام از بلاک‌چین...';
+        btn.innerHTML = '<span class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin shrink-0"></span><span>در حال استعلام از بلاک‌چین...</span>';
       }
 
       try {

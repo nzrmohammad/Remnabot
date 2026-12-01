@@ -218,6 +218,10 @@ def compute_renewal_advisor(
     status = str(br.get("status") or "idle")
     days_left = int(br.get("days_left_plan") or (sub or {}).get("days_left") or 0)
     remaining_gb = float((sub or {}).get("traffic_remaining_gb") or 0.0)
+    total_gb = float((sub or {}).get("traffic_total_gb") or 0.0)
+    remaining_pct = (remaining_gb / total_gb * 100.0) if total_gb > 0 else 100.0
+    proj_days_raw = br.get("projected_days")
+    proj_days = float(proj_days_raw) if proj_days_raw is not None else None
 
     def _round_slider_gb(raw_gb: float) -> int:
         stepped = int(math.ceil(max(float(min_gb), raw_gb) / 5.0) * 5)
@@ -272,12 +276,25 @@ def compute_renewal_advisor(
             else f"مصرف اخیر پایین بوده است؛ بسته اقتصادی {rec_gb} گیگابایت و {rec_days} روز برایتان آماده شد."
         )
 
+    # Surface dashboard alert only when exhausted or genuinely running low on data
+    show_dashboard_alert = bool(
+        custom_enabled
+        and (
+            status == "exhausted"
+            or (
+                status == "fast"
+                and (remaining_pct <= 40.0 or remaining_gb <= 10.0 or (proj_days is not None and proj_days <= 5.0))
+            )
+        )
+    )
+
     return {
         "status": status,
         "avg_daily_gb": round(avg_daily, 2),
         "recommended_gb": rec_gb,
         "recommended_days": rec_days,
         "custom_plan_enabled": custom_enabled,
+        "show_dashboard_alert": show_dashboard_alert,
         "title": title,
         "summary": summary,
         "cta_label": "Apply in Custom Plan" if is_en else "تنظیم خودکار در بسته دلخواه",

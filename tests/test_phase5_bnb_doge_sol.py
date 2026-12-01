@@ -362,8 +362,11 @@ def test_phase5_ui_icons_and_contracts() -> None:
     admin_html = Path("bot/web/templates/admin.html").read_text(encoding="utf-8")
     for el_id in ("settingBnbRate", "settingDogeRate", "settingSolRate", "settingBnbWallet", "settingDogeWallet", "settingSolWallet", "settingBnbSwitch", "settingDogeSwitch", "settingSolSwitch"):
         assert f'id="{el_id}"' in admin_html
-    for opt in ('value="BNB"', 'value="DOGE"', 'value="SOL"'):
-        assert opt in admin_html
+    admin_finance_js = Path("bot/web/static/js/admin_finance.js").read_text(encoding="utf-8")
+    admin_finance_modals = Path("bot/web/templates/partials/admin/plans_finance_modals.html").read_text(encoding="utf-8")
+    assert 'id="txidNetworkPickerModal"' in admin_finance_modals
+    for opt in ("id: 'BNB'", "id: 'DOGE'", "id: 'SOL'"):
+        assert opt in admin_finance_js
 
     wallet_html = Path("bot/web/templates/partials/app/wallet_modals.html").read_text(encoding="utf-8")
     for el_id in ("topupMethodBnbBtn", "topupMethodDogeBtn", "topupMethodSolBtn", "topupBnbView", "topupDogeView", "topupSolView"):

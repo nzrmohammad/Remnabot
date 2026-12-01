@@ -357,10 +357,17 @@ def test_phase4_ui_and_asset_wiring_contracts() -> None:
     app_js = Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
     api_js = Path("bot/web/static/js/api.js").read_text(encoding="utf-8")
 
+    admin_plans_modals = Path("bot/web/templates/partials/admin/plans_finance_modals.html").read_text(encoding="utf-8")
+    commerce_modals = Path("bot/web/templates/partials/app/commerce_modals.html").read_text(encoding="utf-8")
+    eng_js = Path("bot/web/static/js/engagement.js").read_text(encoding="utf-8")
+    gift_js = Path("bot/web/static/js/gift_invoice.js").read_text(encoding="utf-8")
+
     # Admin templates & JS
-    for needle in ('id="settingsBoxVisualTutorials"', 'id="subtabBtnTxidVerifier"', 'id="subtabContentTxidVerifier"'):
+    for needle in ('id="settingsBoxVisualTutorials"', 'id="subtabBtnTxidVerifier"', 'id="subtabContentTxidVerifier"', 'id="txidVerifyNetworkBtn"'):
         assert needle in admin_html
-    for needle in ('id="adminAppMediaModal"', 'id="adminAppMediaFileInput"', 'id="adminAppMediaScreenshotsList"', 'id="adminAppMediaGuideInput"'):
+    assert '<select id="txidVerifyNetwork"' not in admin_html
+    assert 'id="txidNetworkPickerModal"' in admin_plans_modals
+    for needle in ('id="adminAppMediaModal"', 'id="adminAppMediaFileInput"', 'id="adminAppMediaScreenshotsList"', 'id="adminAppMediaGuideInput"', 'id="adminTutorialOsModal"'):
         assert needle in admin_ops_modals
 
     # User templates & styles
@@ -371,19 +378,32 @@ def test_phase4_ui_and_asset_wiring_contracts() -> None:
         'id="appShowcaseTab_screenshots"',
         'id="appShowcaseTab_guide"',
         'id="appShowcaseTab_download"',
+        'mediaLightboxViewport',
+        'setMediaLightboxZoom',
     ):
         assert needle in app_acc_modals
+    assert "min-h-[380px]" not in commerce_modals
 
     for cls in (
         ".app-icon-has-media",
         ".app-media-badge",
         ".tutorial-step-thumb",
         ".app-showcase-thumb",
+        ".step-num-badge",
+        ".media-lightbox-backdrop",
         ".media-lightbox-img",
     ):
         assert cls in comp_css
 
     assert "uploadAdminMedia(" in api_js and "verifyAdminCryptoTx(" in api_js
-    assert "verifyCryptoTx(" in admin_finance_js
+    assert "verifyCryptoTx(" in admin_finance_js and "openTxidNetworkModal(" in admin_finance_js
     assert "openAppMediaModal(" in admin_settings_js and "addVisualTutorial(" in admin_settings_js
+    assert "openVisualTutorialOsModal(" in admin_settings_js and "selectVisualTutorialCategory(" in admin_settings_js
+    assert "<select class=\"tut-os-inp" not in admin_settings_js
+    assert "trash.svg" in admin_settings_js
     assert "openAppShowcaseModal(" in app_js and "openMediaLightbox(" in app_js and "renderVisualGuidesTab(" in app_js
+    assert "!compact && tIdx === 0" not in app_js
+    assert "step-num-badge" in app_js
+    assert "fmtTraffic(recGb, { html: false })" in eng_js
+    assert "rp-claimer-row" in eng_js
+    assert "_formatGiftPlanSpecsHtml(" in gift_js

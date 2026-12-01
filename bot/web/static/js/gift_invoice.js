@@ -147,6 +147,24 @@ function closeGiftServiceSelectModal() {
 }
 window.closeGiftServiceSelectModal = closeGiftServiceSelectModal;
 
+function _formatGiftPlanSpecsHtml(plan) {
+  const isEn = _appIsEn();
+  const isTimeOnly = plan.plan_type === 'time' || (plan.duration_days > 0 && (!plan.traffic_gb || plan.traffic_gb <= 0));
+  const isTrafficOnly = plan.plan_type === 'traffic' || (plan.traffic_gb > 0 && (!plan.duration_days || plan.duration_days <= 0));
+  const daysWord = _appTr('روز', plan.duration_days === 1 ? 'day' : 'days');
+  const unlimLabel = _appTr('نامحدود', 'Unlimited');
+  const durHtml = plan.duration_days > 0
+    ? `<span class="inline-flex items-center gap-1 font-sans" dir="${isEn ? 'ltr' : 'rtl'}"><img src="/static/img/icons/clock.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" alt="" /><b class="t-main"><bdi class="num-bidi" dir="ltr">${plan.duration_days}</bdi> ${daysWord}</b></span>`
+    : `<span class="inline-flex items-center gap-1 font-sans"><img src="/static/img/icons/clock.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" alt="" /><b class="t-main">${unlimLabel}</b></span>`;
+  const trafLabel = plan.traffic_gb > 0 ? fmtTraffic(plan.traffic_gb, { html: false }) : unlimLabel;
+  const trafHtml = plan.traffic_gb > 0
+    ? `<span class="inline-flex items-center gap-1 font-sans" dir="ltr"><img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" alt="" /><b class="font-sans num-bidi t-main" dir="ltr">${escapeHtml(trafLabel)}</b></span>`
+    : `<span class="inline-flex items-center gap-1 font-sans"><img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" alt="" /><b class="t-main">${unlimLabel}</b></span>`;
+  if (isTimeOnly) return durHtml;
+  if (isTrafficOnly) return trafHtml;
+  return isEn ? `${trafHtml}${durHtml}` : `${durHtml}${trafHtml}`;
+}
+
 function renderGiftServiceSelectModalList() {
   const container = $('giftServiceSelectModalList');
   if (!container) return;
@@ -165,24 +183,7 @@ function renderGiftServiceSelectModalList() {
       : { valueText: baseGiftPrice.toLocaleString('en-US'), unit: _appTr('تومان', 'Toman') };
     const priceStr = giftDisp.valueText;
     const giftUnit = giftDisp.unit;
-    const isTimeOnly = p.plan_type === 'time' || (p.duration_days > 0 && (!p.traffic_gb || p.traffic_gb <= 0));
-    const isTrafficOnly = p.plan_type === 'traffic' || (p.traffic_gb > 0 && (!p.duration_days || p.duration_days <= 0));
-    const daysWord = _appTr('روز', p.duration_days === 1 ? 'day' : 'days');
-    const unlimLabel = _appTr('نامحدود', 'Unlimited');
-    const durLabel = p.duration_days > 0 ? `${p.duration_days} ${daysWord}` : unlimLabel;
-    const trafLabel = p.traffic_gb > 0 ? fmtTraffic(p.traffic_gb, { html: false }) : unlimLabel;
-
-    let specsHtml = '';
-    if (isTimeOnly) {
-      specsHtml = `<span class="inline-flex items-center gap-1 font-sans"><img src="/static/img/icons/clock.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 inline-block" alt="" /><b class="t-main">${durLabel}</b></span>`;
-    } else if (isTrafficOnly) {
-      specsHtml = `<span class="inline-flex items-center gap-1 font-sans" dir="ltr"><img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 inline-block" alt="" /><b class="font-sans num-bidi t-main">${fmtTraffic(p.traffic_gb, { html: false })}</b></span>`;
-    } else {
-      specsHtml = `
-        <span class="inline-flex items-center gap-1 font-sans"><img src="/static/img/icons/clock.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 inline-block" alt="" /><b class="t-main">${durLabel}</b></span>
-        <span class="inline-flex items-center gap-1 font-sans" dir="ltr"><img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 inline-block" alt="" /><b class="font-sans num-bidi t-main">${trafLabel}</b></span>
-      `;
-    }
+    const specsHtml = _formatGiftPlanSpecsHtml(p);
 
     const priceHtml = `
       <div class="flex items-center gap-1 shrink-0" dir="${isEn ? 'ltr' : 'rtl'}">
@@ -192,8 +193,8 @@ function renderGiftServiceSelectModalList() {
     `;
     const infoHtml = `
       <div class="space-y-1 min-w-0 ${isEn ? 'text-left' : 'text-left pl-1'} flex-1">
-        <b class="text-xs t-main block truncate">${formatPlanTitle(p.name, { iconPosition: 'left' })}</b>
-        <div class="flex items-center justify-start gap-2 text-[11px] t-muted" dir="ltr">
+        <b class="text-xs t-main block truncate" dir="ltr">${formatPlanTitle(p.name, { iconPosition: 'left' })}</b>
+        <div class="flex items-center ${isEn ? 'justify-start' : 'justify-end'} gap-2.5 text-[11px] t-muted flex-wrap" dir="${isEn ? 'ltr' : 'rtl'}">
           ${specsHtml}
         </div>
       </div>
@@ -231,10 +232,9 @@ function selectGiftService(serviceId) {
   if (iconEl) iconEl.classList.add('hidden');
   if (specsEl) {
     specsEl.removeAttribute('data-i18n');
-    const parts = [];
-    if (chosen.duration_days > 0) parts.push(`${chosen.duration_days} ${_appTr('روز', chosen.duration_days === 1 ? 'day' : 'days')}`);
-    if (chosen.traffic_gb > 0) parts.push(fmtTraffic(chosen.traffic_gb, { html: false }));
-    specsEl.innerText = parts.join(' • ');
+    specsEl.dir = isEn ? 'ltr' : 'rtl';
+    specsEl.className = `text-[11px] t-muted flex items-center ${isEn ? 'justify-start' : 'justify-end'} gap-2.5 flex-wrap leading-snug`;
+    specsEl.innerHTML = _formatGiftPlanSpecsHtml(chosen);
     specsEl.classList.remove('hidden');
   }
   const priceDisp = _appFmtMoney(chosen.original_price ?? chosen.price ?? 0);

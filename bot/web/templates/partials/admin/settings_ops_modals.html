@@ -427,3 +427,19 @@
         </div>
       </div>
     </div>
+
+    <!-- MODAL: Visual Tutorial Target OS Picker (پلتفرم هدف آموزش تصویری) -->
+    <div id="adminTutorialOsModal" role="dialog" aria-modal="true" data-self-only="1" data-act="adminActions.closeVisualTutorialOsModal" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-3 sm:p-4 hidden">
+      <div class="modal-card border border-[var(--card-border)] rounded-3xl p-4 sm:p-5 w-full max-w-[350px] max-h-[82vh] flex flex-col space-y-3 shadow-2xl relative">
+        <div class="flex justify-between items-center border-b border-[var(--card-border)] pb-2.5 shrink-0">
+          <div class="flex items-center gap-2">
+            <img src="/static/img/icons/tutorial.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+            <h4 class="text-xs font-bold t-main">انتخاب پلتفرم هدف آموزش</h4>
+          </div>
+          <button type="button" data-act="adminActions.closeVisualTutorialOsModal" class="modal-close-btn" aria-label="بستن"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        </div>
+        <div id="adminTutorialOsList" class="space-y-2 flex-1 overflow-y-auto custom-scroll text-xs px-1 py-0.5">
+          <!-- Dynamically populated OS options -->
+        </div>
+      </div>
+    </div>

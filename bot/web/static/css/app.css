@@ -46,7 +46,10 @@ html.theme-light .speedtest-entry-btn {
 #repSubNightly.bg-blue-600 img,
 #repSubWeekly.bg-blue-600 img,
 #repSubMonthly.bg-blue-600 img,
-#repSubAnalytics.bg-blue-600 img {
+#repSubAnalytics.bg-blue-600 img,
+#appShowcaseTab_screenshots.bg-blue-600 img,
+#appShowcaseTab_guide.bg-blue-600 img,
+#appShowcaseTab_download.bg-blue-600 img {
   filter: brightness(0) invert(1);
 }
 html.theme-light .speedtest-title,
