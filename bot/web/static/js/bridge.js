@@ -19,6 +19,7 @@
     'shadowrocket://',
     'sub://',
     'flclash://',
+    'dodoapp://',
     'tronlinkoutside://',
   ];
 

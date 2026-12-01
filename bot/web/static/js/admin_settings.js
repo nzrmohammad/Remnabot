@@ -30,9 +30,9 @@
   ];
 
   const OS_APPS_MAP = {
-    ios: ['shadowrocket', 'streisand', 'v2box', 'incy', 'happ', 'onexray', 'hiddify', 'karing', 'v2raytun'],
-    android: ['v2rayng', 'pattng', 'happ', 'hiddify', 'karing', 'zedsecure', 'incy', 'v2raytun', 'blackwall', 'flclash'],
-    windows: ['v2rayn', 'pattn', 'hiddify', 'happ', 'karing', 'zedsecure', 'incy', 'v2raytun', 'blackwall', 'byp', 'flclash'],
+    ios: ['shadowrocket', 'streisand', 'v2box', 'incy', 'happ', 'onexray', 'hiddify', 'karing', 'v2raytun', 'dodo'],
+    android: ['v2rayng', 'pattng', 'happ', 'hiddify', 'karing', 'zedsecure', 'incy', 'v2raytun', 'blackwall', 'flclash', 'dodo'],
+    windows: ['v2rayn', 'pattn', 'hiddify', 'happ', 'karing', 'zedsecure', 'incy', 'v2raytun', 'blackwall', 'byp', 'flclash', 'dodo'],
     macos: ['hiddify', 'karing', 'pattn', 'zedsecure', 'happ', 'incy', 'v2box', 'v2raytun', 'blackwall', 'flclash'],
     linux: ['hiddify', 'karing', 'pattn', 'zedsecure', 'incy', 'nekoray', 'v2raya', 'blackwall', 'flclash'],
   };
@@ -57,13 +57,14 @@
     zedsecure: { name: 'Zedsecure', icon: '🛡️', version: '3.1.8', hasGithub: true, hasPortable: true },
     v2raytun: { name: 'v2RayTun', icon: '🛡️', version: '2.4.0', hasPortable: true, hasStoreOnMac: true },
     blackwall: { name: 'Blackwall', icon: '🛡️', version: '0.2.5', hasGithub: true, hasPortable: true },
+    dodo: { name: 'DoDo APP', icon: '🐦', version: '2.2.0-2107', hasGithub: true },
   };
 
   function renderAdminExtraAppCards() {
     const extraByOs = {
-      ios: ['karing', 'v2raytun'],
-      android: ['pattng', 'karing', 'zedsecure', 'v2raytun', 'blackwall', 'flclash'],
-      windows: ['pattn', 'karing', 'zedsecure', 'v2raytun', 'blackwall', 'byp', 'flclash'],
+      ios: ['karing', 'v2raytun', 'dodo'],
+      android: ['pattng', 'karing', 'zedsecure', 'v2raytun', 'blackwall', 'flclash', 'dodo'],
+      windows: ['pattn', 'karing', 'zedsecure', 'v2raytun', 'blackwall', 'byp', 'flclash', 'dodo'],
       macos: ['karing', 'pattn', 'zedsecure', 'v2raytun', 'blackwall', 'flclash'],
       linux: ['karing', 'pattn', 'zedsecure', 'blackwall', 'flclash'],
     };
@@ -2877,6 +2878,7 @@ openUserChat(telegram_id, name, tag, topup_id) {
     v2raytun: { playStore: 'https://play.google.com/store/apps/details?id=com.v2raytun.android', appStore: 'https://apps.apple.com/app/v2raytun/id6476628114' },
     onexray: { appStore: 'https://apps.apple.com/app/onexray/id6745748773' },
     incy: { playStore: 'https://play.google.com/store/apps/details?id=com.incy.app', appStore: 'https://apps.apple.com/us/app/incy/id6756943388' },
+    dodo: { appStore: 'https://apps.apple.com/us/app/dodo-app/id6759006686' },
   };
 
   const OS_ICON_MAP = {
@@ -3054,6 +3056,7 @@ openUserChat(telegram_id, name, tag, topup_id) {
 
       const isMultiOsApp = (appId === 'happ' && Boolean(dlInfo.android?.version)) ||
                            (appId === 'incy') ||
+                           (Boolean(dlInfo.ios?.version) && Boolean(dlInfo.android?.version || dlInfo.windows?.version)) ||
                            (Boolean(dlInfo.android?.version) && Boolean(dlInfo.windows?.version) && dlInfo.android.version !== dlInfo.windows.version);
 
       const supportedOses = Object.entries(OS_APPS_MAP).filter(([_, ids]) => ids.includes(appId)).map(([os]) => os);
@@ -3070,6 +3073,7 @@ openUserChat(telegram_id, name, tag, topup_id) {
       if (isMultiOsApp) {
         const desktopVer = dlInfo.windows?.version || dlInfo.macos?.version || dlInfo.linux?.version || latestVer || '';
         const androidVer = dlInfo.android?.version || (appId === 'incy' ? '4.0.1' : '');
+        const iosVer = dlInfo.ios?.version || '';
         const curDesktop = $(`appVersion_windows_${appId}`)?.value || $(`appVersion_macos_${appId}`)?.value || '';
         const curAndroid = $(`appVersion_android_${appId}`)?.value || '';
         const curIos = $(`appVersion_ios_${appId}`)?.value || '';
@@ -3077,7 +3081,7 @@ openUserChat(telegram_id, name, tag, topup_id) {
         versionSectionHtml = `
           <!-- Row 2: Versions Display (Stacked vertically for Multi-OS apps) -->
           <div class="space-y-1.5 text-xs card-inset rounded-xl p-2.5 border border-[var(--card-border)]">
-            <div class="text-[10px] t-accent font-bold px-1 mb-1">آخرین نسخه (گیت‌هاب):</div>
+            <div class="text-[10px] t-accent font-bold px-1 mb-1">آخرین نسخه (گیت‌هاب / اپ‌استور):</div>
             <div class="flex items-center justify-between px-1">
               <span class="t-muted text-[11px]">🖥️ نسخه دسکتاپ (Windows / Mac / Linux):</span>
               <b class="font-sans ${desktopVer ? 't-success font-bold' : 't-muted'} num-bidi" dir="ltr">${desktopVer ? `v${escapeHtml(desktopVer)}` : '—'}</b>
@@ -3086,6 +3090,11 @@ openUserChat(telegram_id, name, tag, topup_id) {
               <span class="t-muted text-[11px]">🤖 نسخه اندروید (Android):</span>
               <b class="font-sans ${androidVer ? 't-success font-bold' : 't-muted'} num-bidi" dir="ltr">${androidVer ? `v${escapeHtml(androidVer)}` : '—'}</b>
             </div>
+            ${iosVer ? `
+            <div class="flex items-center justify-between px-1">
+              <span class="t-muted text-[11px]">🍎 نسخه آیفون (iOS App Store):</span>
+              <b class="font-sans t-success font-bold num-bidi" dir="ltr">v${escapeHtml(iosVer)}</b>
+            </div>` : ''}
             <div class="border-t border-card-border pt-1.5 mt-1 space-y-1">
               <div class="text-[10px] t-muted font-medium px-1">نسخه فعلی در تنظیمات:</div>
               <div class="flex items-center justify-between px-1">

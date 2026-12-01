@@ -110,7 +110,8 @@ FA_TEXTS: dict[str, str] = {
             "👤 اکانت : <code>{username}</code>\n"
             "📱 سیستم‌عامل : <b>{platform}</b>\n"
             "🏷 مدل دستگاه : <b>{model}</b>\n"
-            "🌍 آی‌پی : <code>{ip}</code>\n\n"
+            "🌍 آی‌پی : <code>{ip}</code>\n"
+            "🔑 شناسه دستگاه (HWID) : <code>{hwid}</code>\n\n"
             "⚠️ اگر این اتصال توسط شما نبوده، لطفاً دستگاه را از بخش مدیریت دستگاه‌ها بررسی یا حذف کنید."
         ),
         "revoke_confirm": (

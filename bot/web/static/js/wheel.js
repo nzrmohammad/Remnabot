@@ -62,7 +62,10 @@ function showWheelResultModal({ icon = '🎉', title = _wheelTr('تبریک!', '
       iconEl.innerText = icon;
     }
   }
-  if (titleEl) titleEl.innerText = title;
+  if (titleEl) {
+    titleEl.removeAttribute('data-i18n');
+    titleEl.innerText = title;
+  }
   if (bodyEl) {
     const safeUrl = channelUrl && typeof window.safeHttpUrl === 'function' ? window.safeHttpUrl(channelUrl) : '';
     if (safeUrl) {
@@ -377,24 +380,41 @@ function updateWheelUIState(canSpin, hasActiveSub, nextSeconds, streak, multipli
   }
 }
 
+function _syncWheelStateFromCache() {
+  const ws = window.lastUserData?.wheel_status;
+  if (!ws) {
+    const spinBtn = document.getElementById('spinWheelBtn');
+    if (spinBtn && !isSpinningWheel) spinBtnState(spinBtn, true, '...');
+    return false;
+  }
+  let effectiveCooldown = 0;
+  if (wheelTargetEndTime > 0) {
+    effectiveCooldown = checkAndUpdateWheelCooldown();
+  } else {
+    const rawSec = Number(ws.next_spin_seconds || 0);
+    const elapsedSec = ws._syncedAt ? Math.max(0, Math.round((Date.now() - ws._syncedAt) / 1000)) : 0;
+    effectiveCooldown = Math.max(0, rawSec - elapsedSec);
+  }
+  const tickets = Number(ws.spin_tickets || 0);
+  updateWheelUIState(
+    effectiveCooldown <= 0 || tickets > 0,
+    ws.has_active_sub,
+    effectiveCooldown,
+    ws.streak || 0,
+    ws.streak_multiplier || 1.0,
+    tickets
+  );
+  return true;
+}
+
 async function openLuckyWheel() {
   if (typeof window.ensureHtmlPartial === 'function') {
     await window.ensureHtmlPartial('app', 'wheel_modals');
   }
   setupLuckyWheel();
   window.api?.haptic?.('selection');
-  checkAndUpdateWheelCooldown();
-  if (window.lastUserData?.wheel_status) {
-    const ws = window.lastUserData.wheel_status;
-    const effectiveCooldown = wheelCooldownSeconds;
-    updateWheelUIState(
-      effectiveCooldown <= 0 || (currentWheelTickets > 0),
-      ws.has_active_sub,
-      effectiveCooldown,
-      ws.streak || 0,
-      ws.streak_multiplier || 1.0,
-      ws.spin_tickets || 0
-    );
+  if (!_syncWheelStateFromCache()) {
+    window.syncUserDataWithApi?.(window.currentAccountId);
   }
   if (typeof window.openModal === 'function') {
     window.openModal('luckyWheelModal');
@@ -407,7 +427,9 @@ async function openLuckyWheel() {
 
 function setupLuckyWheel() {
   const luckyWheelModal = document.getElementById('luckyWheelModal');
-  if (!luckyWheelModal || luckyWheelModal.dataset.wheelBound === '1') return;
+  if (!luckyWheelModal) return;
+  _syncWheelStateFromCache();
+  if (luckyWheelModal.dataset.wheelBound === '1') return;
   luckyWheelModal.dataset.wheelBound = '1';
   window._luckyWheelSetupDone = true;
   const spinWheelBtn = document.getElementById('spinWheelBtn');

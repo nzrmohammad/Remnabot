@@ -160,8 +160,9 @@ Remnabot features a dynamic client app recommendation and sync engine. Administr
 | **v2rayTun** | Sing-box | ✅ | ✅ | ❌ | ❌ | ❌ | Smooth and intuitive mobile client with swift single-tap connectivity |
 | **Incy** | Sing-box | ✅ | ✅ | ❌ | ❌ | ❌ | Streamlined, user-friendly client optimized for fast single-click connections |
 | **Byp** | Xray-core | ❌ | ❌ | ✅ | ❌ | ❌ | Ultra-lightweight Windows client featuring per-process split tunneling and ultra-low gaming latency |
-| **Blackwall** | Sing-box | ❌ | ❌ | ✅ | ✅ | ✅ | Modern, minimalist desktop client for Windows, macOS, and Linux |
+| **Blackwall** | Sing-box | ✅ | ❌ | ✅ | ✅ | ✅ | Modern, minimalist desktop client for Windows, macOS, and Linux |
 | **MahsaNG** | Xray-core | ✅ | ❌ | ❌ | ❌ | ❌ | Specialized Android client engineered to circumvent severe censorship and traffic throttling |
+| **DoDo APP** | Xray-core | ✅ | ✅ | ✅ | ❌ | ❌ | Modern cross-platform client ([dodoproxy.app](https://dodoproxy.app)) with App Store iOS & [GitHub releases](https://github.com/Jaman003/dodo_program) |
 
 ---
 

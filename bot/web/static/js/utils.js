@@ -425,9 +425,9 @@ function showToast(msg, typeOrDuration = 3200, duration = 3200) {
 
   // Clean Code & DRY: Auto-detect toast type from leading emoji prefixes and strip them
   if (!type) {
-    if (/^[✅✔]/u.test(text)) {
+    if (/^[✅✔🎉]/u.test(text)) {
       type = 'success';
-      text = text.replace(/^[✅✔]\s*/u, '');
+      text = text.replace(/^[✅✔🎉]\s*/u, '');
     } else if (/^[❌✖🚫]/u.test(text)) {
       type = 'error';
       text = text.replace(/^[❌✖🚫]\s*/u, '');

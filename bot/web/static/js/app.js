@@ -903,6 +903,14 @@ const CLIENT_APPS_DATA = {
       desc: 'کلاینت سریع و پایدار iOS مبتنی بر هسته Xray با اتصال یک‌کلیکه',
       icon: '🛡️',
       scheme: (url) => `v2raytun://import/${url}`
+    },
+    {
+      id: 'dodo',
+      name: 'DoDo APP',
+      version: '2.5.5',
+      desc: 'کلاینت مدرن و سبک در اپ‌استور با پشتیبانی از لینک رمزنگاری‌شده و اتصال سریع',
+      icon: '🐦',
+      scheme: (url) => `dodoapp://import?url=${encodeURIComponent(url)}`
     }
   ],
   android: [
@@ -989,6 +997,14 @@ const CLIENT_APPS_DATA = {
       desc: 'کلاینت مدرن اندروید بر پایه کلش متا (Mihomo) و فلاتر با طراحی چشم‌نواز',
       icon: '⚡',
       scheme: (url) => `clash://install-config?url=${encodeURIComponent(url)}&name=${encodeURIComponent(window.lastUserData?.bot_username || 'Subscription')}`
+    },
+    {
+      id: 'dodo',
+      name: 'DoDo APP',
+      version: '2.2.0-2107',
+      desc: 'کلاینت سریع و روان اندروید مبتنی بر Xray با پشتیبانی کامل از اشتراک‌های رمناویو',
+      icon: '🐦',
+      scheme: (url) => `dodoapp://import?url=${encodeURIComponent(url)}`
     }
   ],
   windows: [
@@ -1079,6 +1095,14 @@ const CLIENT_APPS_DATA = {
       desc: 'کلاینت چندسکویی فوق‌العاده مدرن و زیبا بر پایه کلش متا (Mihomo) و فلاتر',
       icon: '⚡',
       scheme: (url) => `clash://install-config?url=${encodeURIComponent(url)}&name=${encodeURIComponent(window.lastUserData?.bot_username || 'Subscription')}`
+    },
+    {
+      id: 'dodo',
+      name: 'DoDo APP',
+      version: '1.0.2',
+      desc: 'نسخه ویندوز کلاینت DoDo APP با رابط کاربری ساده و مدیریت یکپارچه اشتراک',
+      icon: '🐦',
+      scheme: (url) => `dodoapp://import?url=${encodeURIComponent(url)}`
     }
   ],
   macos: [
@@ -4256,6 +4280,7 @@ function hydrateUserInterface(data) {
     // Wheel Status (lightweight dashboard badge even before wheel.js loads)
     if (data.wheel_status) {
       const ws = data.wheel_status;
+      ws._syncedAt = Date.now();
       if (typeof updateWheelUIState === 'function') {
         updateWheelUIState(
           ws.can_spin,

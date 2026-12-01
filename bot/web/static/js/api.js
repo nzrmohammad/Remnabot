@@ -274,7 +274,7 @@ const api = {
       create_new,
     };
     if (custom_username) payload.custom_username = custom_username;
-    return this.post('/api/user/purchase', payload);
+    return this.post('/api/user/purchase', payload, { timeout: 45000 });
   },
 
   async createGift(data) {
@@ -314,7 +314,7 @@ const api = {
     };
     if (custom_username) payload.custom_username = custom_username;
     if (squad_uuid) payload.squad_uuid = squad_uuid;
-    return this.post('/api/user/custom-plan/purchase', payload);
+    return this.post('/api/user/custom-plan/purchase', payload, { timeout: 45000 });
   },
 
   async getTopupInfo(options = {}) {

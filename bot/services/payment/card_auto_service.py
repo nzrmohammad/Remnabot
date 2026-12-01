@@ -5,13 +5,16 @@ and processing incoming bank SMS messages to credit user wallets instantly.
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 import random
 import re
+import time
 from html import escape
 from typing import Any
 
 from aiogram import Bot
+from aiogram.exceptions import TelegramRetryAfter
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -25,6 +28,55 @@ from bot.services.formatting import ltr_frag
 from bot.services.payment.bank_sms_parser import normalize_sms_digits, parse_bank_sms
 
 logger = logging.getLogger(__name__)
+
+_ADMIN_CHAT_THROTTLE: dict[tuple[int, int | str], float] = {}
+
+
+async def _send_admin_message_with_retry(
+    bot: Bot,
+    chat_id: int | str,
+    text: str,
+    *,
+    parse_mode: str = "HTML",
+    max_attempts: int = 3,
+    min_interval_sec: float = 0.9,
+    **kwargs: Any,
+) -> Any:
+    """Send message to admin chat with light pacing and TelegramRetryAfter backoff."""
+    is_mock = type(bot).__name__ in ("MagicMock", "AsyncMock", "Mock")
+    if not is_mock:
+        try:
+            loop_key = (id(asyncio.get_running_loop()), chat_id)
+            now = time.monotonic()
+            next_allowed = _ADMIN_CHAT_THROTTLE.get(loop_key, 0.0)
+            wait_sec = next_allowed - now
+            _ADMIN_CHAT_THROTTLE[loop_key] = max(now, next_allowed) + min_interval_sec
+            if wait_sec > 0:
+                await asyncio.sleep(wait_sec)
+        except RuntimeError:
+            pass
+
+    for attempt in range(max_attempts):
+        try:
+            return await bot.send_message(
+                chat_id=chat_id,
+                text=text,
+                parse_mode=parse_mode,
+                **kwargs,
+            )
+        except TelegramRetryAfter as exc:
+            if attempt >= max_attempts - 1:
+                raise
+            delay = min(max(float(getattr(exc, "retry_after", 5.0)), 1.0) + 0.5, 30.0)
+            logger.warning(
+                "Flood control on admin chat %s; retrying after %.1fs (attempt %d/%d)",
+                chat_id,
+                delay,
+                attempt + 1,
+                max_attempts,
+            )
+            await asyncio.sleep(delay)
+    return None
 
 
 async def generate_card_auto_invoice(
@@ -199,9 +251,10 @@ async def notify_admin_sms_webhook_log(
     )
 
     try:
-        await bot.send_message(
-            chat_id=settings.ADMIN_CHAT_ID,
-            text=text,
+        await _send_admin_message_with_retry(
+            bot,
+            settings.ADMIN_CHAT_ID,
+            text,
             parse_mode="HTML",
             **thread_kwargs,
         )
@@ -422,9 +475,10 @@ async def _process_incoming_sms_inner(
                     f"📝 متن پیامک:\n<code>{escape(raw_message[:300])}</code>\n\n"
                     "ℹ️ علت: کاربر فاکتوری با این مبلغ ثبت نکرده یا مهلت فاکتور به پایان رسیده بود."
                 )
-                await bot.send_message(
-                    chat_id=settings.ADMIN_CHAT_ID,
-                    text=admin_text,
+                await _send_admin_message_with_retry(
+                    bot,
+                    settings.ADMIN_CHAT_ID,
+                    admin_text,
                     parse_mode="HTML",
                     **thread_kwargs,
                 )
@@ -523,9 +577,10 @@ async def _process_incoming_sms_inner(
                 f"📱 فرستنده: \u200e<code>\u2066{escape(sender.strip())}\u2069</code>\u200e\n"
                 f"💳 موجودی جدید کاربر: <b>{new_bal:,} تومان</b>"
             )
-            await bot.send_message(
-                chat_id=settings.ADMIN_CHAT_ID,
-                text=admin_msg,
+            await _send_admin_message_with_retry(
+                bot,
+                settings.ADMIN_CHAT_ID,
+                admin_msg,
                 parse_mode="HTML",
                 **thread_kwargs,
             )

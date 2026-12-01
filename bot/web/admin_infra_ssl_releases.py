@@ -37,12 +37,14 @@ GITHUB_REPOS: dict[str, str] = {
     "incy": "INCY-DEV/incy-platforms",
     "v2raytun": "DigneZzZ/v2raytun",
     "byp": "devlsam/byp",
+    "dodo": "Jaman003/dodo_program",
 }
 
 APPSTORE_IDS: dict[str, str] = {
     "shadowrocket": "932747118",
     "streisand": "6450534064",
     "v2box": "6446814690",
+    "dodo": "6759006686",
 }
 
 _ASSET_IGNORE_TOKENS = (
@@ -249,9 +251,26 @@ def _extract_github_downloads(app_id: str, assets_raw: Any) -> dict[str, dict[st
     return downloads
 
 
+_PLATFORM_TAG_PREFIXES = ("android-", "windows-", "win-", "macos-", "linux-", "desktop-", "ios-")
+
+
+def _clean_tag_version(raw_tag: str) -> tuple[str, bool]:
+    """Normalize release tag and report whether it carries a platform prefix."""
+    tag = str(raw_tag or "").strip()
+    low = tag.lower()
+    has_plat_prefix = False
+    for pref in _PLATFORM_TAG_PREFIXES:
+        if low.startswith(pref):
+            tag = tag[len(pref):]
+            has_plat_prefix = True
+            break
+    return tag.lstrip("vV"), has_plat_prefix
+
+
 async def _fetch_single_github_release(session: Any, app_id: str, repo: str) -> tuple[str, str, dict[str, dict[str, str]]]:
     """Fetch version tag and platform download URLs for one GitHub or App Store app."""
     gh_headers = {"User-Agent": "Remnabot-App-Monitor/1.0"}
+    appstore_ver = ""
     if app_id in APPSTORE_IDS:
         itunes_url = f"https://itunes.apple.com/lookup?id={APPSTORE_IDS[app_id]}"
         try:
@@ -260,19 +279,18 @@ async def _fetch_single_github_release(session: Any, app_id: str, repo: str) -> 
                     payload = await resp.json(content_type=None)
                     results = payload.get("results") or []
                     if results and isinstance(results[0], dict):
-                        ver = str(results[0].get("version") or "").strip()
-                        if ver:
-                            return app_id, ver, {}
+                        appstore_ver = str(results[0].get("version") or "").strip()
         except Exception as exc:
             logger.warning("Failed to fetch App Store version for %s: %s", app_id, exc)
-        return app_id, "", {}
+        if not repo:
+            return app_id, appstore_ver, {}
 
     if not repo:
         return app_id, "", {}
 
     candidates = [
         f"https://api.github.com/repos/{repo}/releases/latest",
-        f"https://api.github.com/repos/{repo}/releases?per_page=10",
+        f"https://api.github.com/repos/{repo}/releases?per_page=15",
     ]
     for idx, endpoint in enumerate(candidates):
         try:
@@ -282,20 +300,52 @@ async def _fetch_single_github_release(session: Any, app_id: str, repo: str) -> 
                 if resp.status != 200:
                     continue
                 payload = await resp.json()
-                release = payload if isinstance(payload, dict) else (
-                    next((r for r in payload if isinstance(r, dict) and not r.get("draft")), None)
-                    or (payload[0] if isinstance(payload, list) and payload and isinstance(payload[0], dict) else None)
-                )
+                if isinstance(payload, list):
+                    non_drafts = [r for r in payload if isinstance(r, dict) and not r.get("draft")]
+                    release = non_drafts[0] if non_drafts else (payload[0] if payload and isinstance(payload[0], dict) else None)
+                elif isinstance(payload, dict):
+                    non_drafts = [payload]
+                    release = payload
+                else:
+                    non_drafts = []
+                    release = None
                 if not release:
                     continue
-                clean_ver = str(release.get("tag_name") or "").strip().lstrip("vV")
+                clean_ver, is_plat_scoped = _clean_tag_version(str(release.get("tag_name") or ""))
                 if clean_ver.lower() == "draft" and idx == 0:
+                    continue
+                # Platform-tagged repos (e.g. windows-v1.0.2 & android-v2.2.0-2107) publish one OS per release; scan full list.
+                if idx == 0 and is_plat_scoped:
                     continue
                 if clean_ver.lower() in ("latest", "release", "current"):
                     v_match = re.search(r"(\d+\.\d+(?:\.\d+)*)", f"{release.get('name') or ''} {release.get('body') or ''}")
                     if v_match:
                         clean_ver = v_match.group(1)
+
+                if isinstance(payload, list) and is_plat_scoped:
+                    dl_map: dict[str, dict[str, str]] = {}
+                    for rel in non_drafts:
+                        rel_ver, _ = _clean_tag_version(str(rel.get("tag_name") or ""))
+                        rel_dl = _extract_github_downloads(app_id, rel.get("assets"))
+                        for plat, plat_cfg in rel_dl.items():
+                            if plat not in dl_map:
+                                cfg_copy = dict(plat_cfg)
+                                if rel_ver:
+                                    cfg_copy["version"] = rel_ver
+                                dl_map[plat] = cfg_copy
+                    if appstore_ver:
+                        dl_map.setdefault("ios", {})["version"] = appstore_ver
+                    top_ver = (
+                        dl_map.get("android", {}).get("version")
+                        or dl_map.get("windows", {}).get("version")
+                        or clean_ver
+                        or appstore_ver
+                    )
+                    return app_id, top_ver, dl_map
+
                 dl_map = _extract_github_downloads(app_id, release.get("assets"))
+                if appstore_ver:
+                    dl_map.setdefault("ios", {})["version"] = appstore_ver
                 if clean_ver:
                     if app_id == "blackwall" and clean_ver.lower().endswith("-en"):
                         clean_ver = clean_ver[:-3]
@@ -367,6 +417,8 @@ async def _fetch_single_github_release(session: Any, app_id: str, repo: str) -> 
     except Exception as exc:
         logger.debug("HTML redirect fallback failed for %s: %s", repo, exc)
 
+    if appstore_ver:
+        return app_id, appstore_ver, {"ios": {"version": appstore_ver}}
     return app_id, "", {}
 
 
@@ -377,7 +429,7 @@ async def get_admin_github_releases(request: web.Request) -> web.Response:
         return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
 
     target_app = request.query.get("app_id", "").strip().lower()
-    all_targets: dict[str, str] = {**GITHUB_REPOS, **{k: "" for k in APPSTORE_IDS}}
+    all_targets: dict[str, str] = {**{k: "" for k in APPSTORE_IDS}, **GITHUB_REPOS}
     items_to_check = {target_app: all_targets[target_app]} if target_app in all_targets else all_targets
 
     from bot.services.http_client import shared_http_session

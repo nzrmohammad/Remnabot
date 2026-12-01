@@ -110,7 +110,8 @@ EN_TEXTS: dict[str, str] = {
             "👤 Account : <code>{username}</code>\n"
             "📱 Platform : <b>{platform}</b>\n"
             "🏷 Device Model : <b>{model}</b>\n"
-            "🌍 IP : <code>{ip}</code>\n\n"
+            "🌍 IP : <code>{ip}</code>\n"
+            "🔑 HWID : <code>{hwid}</code>\n\n"
             "⚠️ If this was not you, please check or remove the device in Account Management."
         ),
         "revoke_confirm": (

@@ -1706,14 +1706,14 @@ function updatePendingCardUI(invoice, remainingSec, type = 'TON') {
   const amtEl = document.getElementById('activeCryptoPendingAmount');
   if (amtEl) {
     if (type === 'TRX') {
-      amtEl.innerText = `${invoice.amount_trx || invoice.amount_ton} TRX`;
+      amtEl.innerHTML = `<span class="num-bidi" dir="ltr">${escapeHtml(String(invoice.amount_trx || invoice.amount_ton || ''))} TRX</span>`;
     } else if (type === 'POL') {
-      amtEl.innerText = `${invoice.amount_pol || invoice.amount_ton} POL`;
+      amtEl.innerHTML = `<span class="num-bidi" dir="ltr">${escapeHtml(String(invoice.amount_pol || invoice.amount_ton || ''))} POL</span>`;
     } else if (type === 'CARD') {
       const rial = invoice.exact_rial || (Number(invoice.exact_amount || 0) * 10);
-      amtEl.innerText = `${Number(rial).toLocaleString('en-US')} ${_wTr('ریال', 'Rial')}`;
+      amtEl.innerHTML = `<span class="num-bidi" dir="ltr">${Number(rial).toLocaleString('en-US')}</span> ${escapeHtml(_wTr('ریال', 'Rial'))}`;
     } else {
-      amtEl.innerText = `${invoice.amount_ton} TON`;
+      amtEl.innerHTML = `<span class="num-bidi" dir="ltr">${escapeHtml(String(invoice.amount_ton || ''))} TON</span>`;
     }
   }
 

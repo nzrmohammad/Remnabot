@@ -61,6 +61,7 @@ async def check_account_new_devices(
         platform = escape(str(d.get("platform") or "—"))
         model = escape(str(d.get("deviceModel") or "—"))
         ip = escape(str(d.get("requestIp") or "—"))
+        hwid_safe = escape(str(hwid or "—"))
 
         text = t(
             lang,
@@ -69,6 +70,7 @@ async def check_account_new_devices(
             platform=platform,
             model=model,
             ip=ip,
+            hwid=hwid_safe,
         )
 
         kb = InlineKeyboardBuilder()

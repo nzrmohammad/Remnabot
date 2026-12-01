@@ -626,6 +626,7 @@ async def serve_open_client(request: web.Request) -> web.Response:
         "shadowrocket://",
         "sub://",
         "flclash://",
+        "dodoapp://",
     )
     if not any(scheme.lower().startswith(s) for s in safe_schemes):
         return web.Response(text="طرح‌واره نامعتبر است.", status=400)

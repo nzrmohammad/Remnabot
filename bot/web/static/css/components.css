@@ -540,7 +540,9 @@ input.num-bidi::placeholder,
   text-align: right;
 }
 
+html[dir="rtl"] :is(#contentArea, #adminContentArea, body) input.num-bidi:placeholder-shown,
 input.num-bidi:placeholder-shown {
+  direction: rtl;
   text-align: right;
 }
 
@@ -552,8 +554,8 @@ html[dir="ltr"] textarea:not([dir="rtl"]) {
 
 html[dir="ltr"] input:not([dir="rtl"])::placeholder,
 html[dir="ltr"] textarea:not([dir="rtl"])::placeholder,
-html[dir="ltr"] input.num-bidi:not([dir="rtl"])::placeholder,
-html[dir="ltr"] input.num-bidi:not([dir="rtl"]):placeholder-shown {
+html[dir="ltr"] :is(#contentArea, #adminContentArea, body) input.num-bidi:not([dir="rtl"])::placeholder,
+html[dir="ltr"] :is(#contentArea, #adminContentArea, body) input.num-bidi:not([dir="rtl"]):placeholder-shown {
   direction: ltr;
   text-align: left;
 }

@@ -1157,8 +1157,11 @@ async function openShopGuidanceModal({ title, badgeText, badgeClass, message, ac
 }
 window.openShopGuidanceModal = openShopGuidanceModal;
 
+let _purchaseInFlight = false;
+
 async function executePurchase() {
-  if (!currentPendingPlan) return;
+  if (!currentPendingPlan || _purchaseInFlight) return;
+  _purchaseInFlight = true;
   const { id: planId, price: planPrice, name: planName, isCustom, gb, days } = currentPendingPlan;
   const confirmBtn = document.getElementById('confirmPurchaseBtn');
   const origConfirmText = confirmBtn?.innerText || _shopTr('✅ تایید و خرید آنی', '✅ Confirm & Purchase Now');
@@ -1215,10 +1218,23 @@ async function executePurchase() {
       if (typeof syncUserDataWithApi === 'function') {
         syncUserDataWithApi(window.currentAccountId);
       }
+    } else if (res?.is_timeout || res?.status === 408 || res?._status === 408) {
+      closeModal('checkoutConfirmModal');
+      showToast(_shopTr(
+        '⏳ پاسخ سرور طول کشید؛ در حال بررسی نهایی وضعیت سفارش...',
+        '⏳ Server response took longer than usual; checking order status...'
+      ), 'sync', 4500);
+      if (typeof syncUserDataWithApi === 'function') {
+        syncUserDataWithApi(window.currentAccountId, { refresh: true });
+      }
     } else {
       const errMsg = res?.data?.message || res?.message || _shopTr('خطا در ثبت خرید', 'Purchase failed');
       const errCode = res?.data?.error || res?.error;
-      showToast(`❌ ${errMsg}`);
+      if (errCode === 'conflict' || res?.status === 409 || res?._status === 409) {
+        showToast(`⏳ ${errMsg}`, 'sync');
+      } else {
+        showToast(`❌ ${errMsg}`, 'error');
+      }
       hapticFeedback('error');
       if (errCode === 'username_invalid' || errCode === 'username_taken') {
         customUsernameInput?.focus();
@@ -1237,8 +1253,9 @@ async function executePurchase() {
       }
     }
   } catch (err) {
-    showToast(_shopTr('❌ خطا در برقراری ارتباط با سرور.', '❌ Server connection error.'));
+    showToast(_shopTr('❌ خطا در برقراری ارتباط با سرور.', '❌ Server connection error.'), 'error');
   } finally {
+    _purchaseInFlight = false;
     if (confirmBtn) {
       confirmBtn.disabled = false;
       confirmBtn.innerText = origConfirmText;
