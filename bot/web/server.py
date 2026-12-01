@@ -283,7 +283,7 @@ async def cors_and_security_middleware(request: web.Request, handler):
         "style-src 'self'; "
         "img-src 'self' data: blob: https:; "
         "font-src 'self' data:; "
-        "connect-src 'self' https://api.telegram.org https://*.telegram.org https://ipwho.is https://speed.cloudflare.com; "
+        "connect-src 'self' https://api.telegram.org https://*.telegram.org https://ipwho.is https://speed.cloudflare.com https://walletbot.me https://bridge.tonapi.io https://tonconnectbridge.mytonwallet.org https://tonbridge.telegram.org https://config.ton.org; "
         "frame-ancestors 'self' https://web.telegram.org https://*.telegram.org;"
     )
     response.headers["X-Content-Type-Options"] = "nosniff"
@@ -795,6 +795,7 @@ def create_web_app(
     app.router.add_get("/partials/{scope}/{name}", serve_html_partial)
     app.router.add_get("/health", health_check)
     app.router.add_get("/open-client", serve_open_client)
+    app.router.add_get("/tonconnect-manifest.json", routes_user.get_tonconnect_manifest)
 
     # Static & persisted uploaded media files
     if STATIC_DIR.exists():
@@ -818,6 +819,7 @@ def create_web_app(
     app.router.add_post("/api/user/topup/crypto/cancel", routes_user.post_user_topup_crypto_cancel)
     app.router.add_post("/api/user/topup/crypto/check", routes_user.post_user_topup_crypto_check)
     app.router.add_post("/api/user/topup/crypto/tonconnect_submit", routes_user.post_user_topup_tonconnect_submit)
+    app.router.add_get("/api/user/topup/ton/wallets", routes_user.get_user_topup_ton_wallets)
     app.router.add_post("/api/user/topup/trx", routes_user.post_user_topup_trx)
     app.router.add_post("/api/user/topup/trx/verify", routes_user.post_user_topup_trx_verify)
     app.router.add_post("/api/user/topup/pol", routes_user.post_user_topup_pol)

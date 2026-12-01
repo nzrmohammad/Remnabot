@@ -40,14 +40,32 @@
     }
   }
 
-  const copyBtn = document.getElementById('copyBtn');
-  if (copyBtn) {
-    copyBtn.addEventListener('click', () => {
-      const copyText = String(copyBtn.dataset.copyText || '').trim();
-      const copiedMsg = String(copyBtn.dataset.copiedMsg || 'کپی شد.');
+  const copyBtns = document.querySelectorAll('#copyBtn, .btn-copy-bridge');
+  copyBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const copyText = String(btn.dataset.copyText || '').trim();
+      const copiedMsg = String(btn.dataset.copiedMsg || 'کپی شد.');
       if (navigator.clipboard && copyText) {
-        navigator.clipboard.writeText(copyText).then(() => alert(copiedMsg));
+        navigator.clipboard.writeText(copyText).then(() => alert(copiedMsg)).catch(() => {});
       }
     });
-  }
+  });
+
+  document.querySelectorAll('a[data-fallback]').forEach((anchor) => {
+    anchor.addEventListener('click', () => {
+      const fallbackUrl = String(anchor.dataset.fallback || '').trim();
+      if (!fallbackUrl) return;
+      let leftApp = false;
+      const onHide = () => { leftApp = true; };
+      window.addEventListener('blur', onHide, { once: true });
+      document.addEventListener('visibilitychange', onHide, { once: true });
+      setTimeout(() => {
+        window.removeEventListener('blur', onHide);
+        document.removeEventListener('visibilitychange', onHide);
+        if (!leftApp && !document.hidden) {
+          try { window.location.href = fallbackUrl; } catch (e) {}
+        }
+      }, 1100);
+    });
+  });
 })();

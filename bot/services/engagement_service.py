@@ -1099,6 +1099,33 @@ async def get_user_red_packets(
         )
     ).scalars().all()
 
+    sent_ids = [rp.id for rp in sent_rows]
+    claims_by_packet: dict[int, list[dict[str, Any]]] = {}
+    if sent_ids:
+        sent_claim_rows = (
+            await session.execute(
+                select(RedPacketClaim, User)
+                .outerjoin(User, RedPacketClaim.telegram_id == User.telegram_id)
+                .where(RedPacketClaim.packet_id.in_(sent_ids))
+                .order_by(RedPacketClaim.id.asc())
+            )
+        ).all()
+        for cl, cl_user in sent_claim_rows:
+            uname = getattr(cl_user, "username", None) if cl_user else None
+            full_nm = getattr(cl_user, "full_name", None) if cl_user else None
+            display_name = (
+                (cl.claimer_name or "").strip()
+                or (full_nm or "").strip()
+                or (f"@{uname}" if uname else f"کاربر {cl.telegram_id}")
+            )
+            claims_by_packet.setdefault(int(cl.packet_id), []).append({
+                "telegram_id": int(cl.telegram_id),
+                "claimer_name": display_name,
+                "username": uname,
+                "amount": int(cl.amount),
+                "claimed_at": cl.claimed_at.isoformat() if cl.claimed_at else None,
+            })
+
     sent_out: list[dict[str, Any]] = []
     for rp in sent_rows:
         exp_utc = rp.expires_at if rp.expires_at.tzinfo else rp.expires_at.replace(tzinfo=timezone.utc)
@@ -1116,6 +1143,7 @@ async def get_user_red_packets(
             "can_refund": bool(is_expired and not rp.is_refunded and int(rp.remaining_amount or 0) > 0),
             "share_url": f"https://t.me/{bot_username}?start=drop_{rp.code}" if bot_username else rp.code,
             "created_at": rp.created_at.isoformat() if rp.created_at else None,
+            "claims": claims_by_packet.get(int(rp.id), []),
         })
 
     claims_rows = (

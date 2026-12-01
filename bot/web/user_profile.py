@@ -981,10 +981,19 @@ async def _get_user_me_uncached(
         bot_token = str(request.app.get("bot_token", "") or "")
         referral_qr_url = build_signed_qr_url(ref_link, bot_token) if (ref_link and bot_token) else ""
 
+        store_logo_url = str(getattr(store_settings, "store_logo_url", "") or "").strip()
+        store_brand_name = str(
+            getattr(store_settings, "invoice_company_name", "")
+            or getattr(store_settings, "bot_name", "")
+            or ""
+        ).strip()
+
         data = {
             "partial": is_partial,
             "panel_error": panel_error,
             "bot_username": bot_username,
+            "store_logo_url": store_logo_url,
+            "store_name": store_brand_name,
             "referral_reward_gb": referral_reward_gb,
             "referral_commission_percent": int(getattr(store_settings, "referral_commission_percent", 0) or 0),
             "referral_renew_commission_enabled": bool(getattr(store_settings, "referral_renew_commission_enabled", False)),

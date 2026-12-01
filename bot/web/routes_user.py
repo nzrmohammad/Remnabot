@@ -58,9 +58,11 @@ from bot.web.user_support import (
     post_user_support_message,
 )
 from bot.web.user_topup import (
+    get_tonconnect_manifest,
     get_user_topup_card_auto_status,
     get_user_topup_crypto_active,
     get_user_topup_info,
+    get_user_topup_ton_wallets,
     get_user_topup_trx_redirect,
     post_user_auto_renew,
     post_user_redeem_voucher,
@@ -112,6 +114,8 @@ __all__ = [
     "post_user_topup_crypto_check",
     "post_user_topup_stars",
     "post_user_topup_tonconnect_submit",
+    "get_tonconnect_manifest",
+    "get_user_topup_ton_wallets",
     "post_user_topup_trx",
     "post_user_topup_trx_verify",
     "post_user_topup_pol",

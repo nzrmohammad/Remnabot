@@ -260,15 +260,21 @@
           <!-- Service Specific Visual Card (Opens dedicated selection modal) -->
           <div id="giftServiceSection" class="space-y-1.5 hidden">
             <span class="text-[11px] t-muted block" data-i18n="gift_plan_lbl">بسته اشتراک هدیه:</span>
-            <div role="button" tabindex="0" id="giftSelectedServiceCard" data-act="openGiftServiceSelectModal" class="card-inset p-3 rounded-2xl border border-pink-500/30 flex items-center justify-between gap-2.5 cursor-pointer hover:border-pink-500 transition">
-              <div class="flex items-center gap-2 min-w-0 flex-1 text-start">
-                <span id="giftSelectedServiceIcon" class="shrink-0 flex items-center justify-center"><img src="/static/img/icons/package.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" /></span>
-                <div class="min-w-0 flex-1">
+            <div role="button" tabindex="0" id="giftSelectedServiceCard" data-act="openGiftServiceSelectModal" dir="rtl" class="card-inset p-3 rounded-2xl border border-pink-500/30 flex items-center justify-between gap-2.5 cursor-pointer hover:border-pink-500 transition">
+              <div class="flex flex-col items-start gap-1 shrink-0 text-right">
+                <div id="giftSelectedServicePriceWrap" class="flex items-center gap-1 font-sans">
+                  <b id="giftSelectedServicePrice" class="text-xs font-extrabold t-pink num-bidi" dir="ltr">--</b>
+                  <span id="giftSelectedServicePriceUnit" class="text-[11px] t-muted">تومان</span>
+                </div>
+                <span class="text-[10px] text-pink-500 font-bold px-2 py-0.5 rounded-lg card-inset border border-pink-500/30 shrink-0 whitespace-nowrap" data-i18n="select_btn">انتخاب</span>
+              </div>
+              <div class="flex items-center gap-2 min-w-0 flex-1 justify-end text-left" dir="ltr">
+                <div class="min-w-0 flex-1 text-left">
                   <b id="giftSelectedServiceTitle" class="text-xs t-main block leading-snug break-words" data-i18n="gift_select_plan_t">انتخاب بسته اشتراک</b>
                   <span id="giftSelectedServiceSpecs" class="text-[11px] t-muted block leading-snug break-words mt-0.5" data-i18n="gift_select_plan_d">جهت انتخاب بسته دلخواه برای هدیه کلیک فرمایید</span>
                 </div>
+                <span id="giftSelectedServiceIcon" class="shrink-0 flex items-center justify-center"><img src="/static/img/icons/package.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" /></span>
               </div>
-              <span class="text-xs text-pink-500 font-bold px-2.5 py-1 rounded-lg card-inset border border-pink-500/30 shrink-0 whitespace-nowrap" data-i18n="select_btn">انتخاب</span>
             </div>
             <input type="hidden" id="giftServiceSelect" value="" />
           </div>
@@ -355,7 +361,7 @@
           <!-- Success Link Container (hidden by default) -->
           <div id="giftCreatedSuccessBox" class="card-inset p-3 rounded-2xl border border-emerald-500/40 space-y-2 hidden">
             <div class="flex items-center gap-1.5 text-xs text-emerald-500 font-bold">
-              <img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle ml-1" width="16" height="16" alt="" /> <span data-i18n="gift_created_t">هدیه شما با موفقیت ایجاد شد!</span>
+              <img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle ml-1" width="16" height="16" alt="" /> <span id="giftCreatedBoxTitle" data-i18n="gift_created_t">هدیه شما با موفقیت ایجاد شد!</span>
             </div>
             <div id="giftCreatedCodeRow" class="space-y-1">
               <span class="text-[11px] t-muted block" data-i18n="gift_code_lbl">کد هدیه اختصاصی:</span>
@@ -365,12 +371,16 @@
               </div>
             </div>
             <div id="giftCreatedLinkRow" class="space-y-1">
-              <span class="text-[11px] t-muted block" data-i18n="gift_link_hint">لینک دریافت هدیه برای ارسال به دوستتان:</span>
+              <span id="giftCreatedLinkLabel" class="text-[11px] t-muted block" data-i18n="gift_link_hint">لینک دریافت هدیه برای ارسال به دوستتان:</span>
               <div class="flex items-center gap-1.5">
-                <button type="button" data-act="copyGiftShareLink" class="btn btn-secondary text-xs p-2.5 rounded-xl shrink-0 font-bold active:scale-95" title="کپی لینک"><img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle ml-1" width="14" height="14" alt="" /> <span data-i18n="copy_link_btn">کپی لینک</span></button>
+                <button type="button" data-act="copyGiftShareLink" class="btn btn-secondary text-xs p-2.5 rounded-xl shrink-0 font-bold active:scale-95 inline-flex items-center gap-1.5" title="کپی لینک"><span data-i18n="copy_link_btn">کپی لینک</span><img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /></button>
                 <input type="text" id="giftCreatedLinkInput" readonly class="input-base text-xs font-sans num-bidi p-2.5 rounded-xl flex-1 select-all text-left" dir="ltr" />
               </div>
             </div>
+            <button type="button" id="giftCreatedShareTgBtn" class="hidden w-full py-2.5 px-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow active:scale-[0.98] transition">
+              <img src="/static/img/icons/chat.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" />
+              <span id="giftCreatedShareTgLabel">ارسال لینک به دوستان در تلگرام</span>
+            </button>
             <p id="giftCreatedNotice" class="text-[11px] t-muted leading-relaxed"></p>
           </div>
         </div>
@@ -414,10 +424,12 @@
     <!-- 16. MODAL: DIGITAL INVOICE & OFFICIAL RECEIPT (فاکتور رسمی) -->
     <!-- ======================================================== -->
     <div id="invoiceModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeInvoiceModal" class="fixed inset-0 modal-backdrop z-[80] flex items-center justify-center p-3 sm:p-4 hidden animate-fadeIn overflow-y-auto">
-      <div class="modal-card border border-cyan-500/40 rounded-3xl p-4 sm:p-5 w-full text-right space-y-3.5 shadow-2xl relative max-w-[390px] my-auto">
+      <div class="modal-card invoice-modal-card border border-cyan-500/40 rounded-3xl p-4 sm:p-5 w-full text-right space-y-3.5 shadow-2xl relative overflow-hidden max-w-[390px] my-auto">
+        <img id="invWatermarkLogo" src="" alt="" aria-hidden="true" data-img-fallback="hide" class="inv-watermark-logo hidden" />
         <!-- Official Header -->
-        <div class="border-b border-card-border pb-3 flex items-start justify-between gap-3 pt-1">
+        <div class="relative z-10 border-b border-card-border pb-3 flex items-start justify-between gap-3 pt-1">
           <div class="flex items-center gap-2.5">
+            <img id="invSellerLogoImg" src="" alt="" data-img-fallback="hide" class="hidden w-9 h-9 rounded-xl object-contain border border-card-border card-inset p-1 shrink-0" />
             <span id="invSellerDefaultIcon" class="text-2xl">🧾</span>
             <div>
               <h3 class="text-xs font-bold t-main" data-i18n="inv_header_title">فاکتور رسمی خدمات دیجیتال</h3>

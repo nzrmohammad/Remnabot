@@ -81,6 +81,7 @@ function syncGiftModalCurrencyUI() {
   const currBalUnit = $('giftBalanceUnit');
   if (currBalEl) currBalEl.innerText = balDisp.valueText;
   if (currBalUnit) currBalUnit.innerText = balDisp.unit;
+  if (_giftSelectedService) selectGiftService(_giftSelectedService.id);
   updateGiftCostDisplay();
 }
 window.syncGiftModalCurrencyUI = syncGiftModalCurrencyUI;
@@ -215,21 +216,31 @@ function selectGiftService(serviceId) {
 
   const titleEl = $('giftSelectedServiceTitle');
   const specsEl = $('giftSelectedServiceSpecs');
+  const priceWrap = $('giftSelectedServicePriceWrap');
+  const priceEl = $('giftSelectedServicePrice');
+  const priceUnitEl = $('giftSelectedServicePriceUnit');
   const hiddenInp = $('giftServiceSelect');
 
   const iconEl = $('giftSelectedServiceIcon');
+  const isEn = _appIsEn();
 
-  if (titleEl) titleEl.innerHTML = formatPlanTitle(chosen.name, { iconPosition: 'left' });
+  if (titleEl) {
+    titleEl.removeAttribute('data-i18n');
+    titleEl.innerHTML = formatPlanTitle(chosen.name, { iconPosition: 'left' });
+  }
   if (iconEl) iconEl.classList.add('hidden');
   if (specsEl) {
+    specsEl.removeAttribute('data-i18n');
     const parts = [];
     if (chosen.duration_days > 0) parts.push(`${chosen.duration_days} ${_appTr('روز', chosen.duration_days === 1 ? 'day' : 'days')}`);
     if (chosen.traffic_gb > 0) parts.push(fmtTraffic(chosen.traffic_gb, { html: false }));
-    const priceText = _appFmtMoney(chosen.original_price ?? chosen.price ?? 0).fullText;
-    parts.push(priceText);
     specsEl.innerText = parts.join(' • ');
     specsEl.classList.remove('hidden');
   }
+  const priceDisp = _appFmtMoney(chosen.original_price ?? chosen.price ?? 0);
+  if (priceWrap) priceWrap.dir = isEn ? 'ltr' : 'rtl';
+  if (priceEl) priceEl.innerText = priceDisp.valueText;
+  if (priceUnitEl) priceUnitEl.innerText = priceDisp.unit;
   if (hiddenInp) hiddenInp.value = chosen.id;
 
   updateGiftCostDisplay();
@@ -397,6 +408,12 @@ async function submitCreateGift() {
     const d = res.data || res || {};
     const successBox = $('giftCreatedSuccessBox');
     if (successBox) {
+      const boxTitle = $('giftCreatedBoxTitle');
+      if (boxTitle) boxTitle.innerText = _appTr('هدیه شما با موفقیت ایجاد شد!', 'Gift created successfully!');
+      $('giftCreatedCodeRow')?.classList.remove('hidden');
+      const linkLbl = $('giftCreatedLinkLabel');
+      if (linkLbl) linkLbl.innerText = _appTr('لینک دریافت هدیه برای ارسال به دوستتان:', 'Gift claim link to send to your friend:');
+      $('giftCreatedShareTgBtn')?.classList.add('hidden');
       successBox.classList.remove('hidden');
       const codeInput = $('giftCreatedCodeInput');
       if (codeInput) codeInput.value = d.code || '';
@@ -416,6 +433,11 @@ async function submitCreateGift() {
           );
         }
       }
+      requestAnimationFrame(() => {
+        try {
+          successBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } catch (e) {}
+      });
     }
 
     if (d.cost) {
@@ -591,12 +613,73 @@ let currentInvoiceType = '';
 
 const invoiceClientCache = new Map();
 
+function _resolveInvoiceLogoUrl(inv) {
+  const raw = String(
+    inv?.seller?.logo_url
+    || window.lastUserData?.store_logo_url
+    || window.storeSettings?.store_logo_url
+    || ''
+  ).trim();
+  if (!raw) return '';
+  if (raw.startsWith('/')) return raw;
+  return typeof window.safeHttpUrl === 'function' ? window.safeHttpUrl(raw) : '';
+}
+
+function _loadCanvasLogoImage(url) {
+  if (!url) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    let settled = false;
+    const done = (val) => {
+      if (settled) return;
+      settled = true;
+      resolve(val);
+    };
+    const timer = setTimeout(() => done(null), 2500);
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      clearTimeout(timer);
+      done(img.naturalWidth > 0 ? img : null);
+    };
+    img.onerror = () => {
+      clearTimeout(timer);
+      done(null);
+    };
+    img.src = url;
+  });
+}
+
 function renderInvoiceModalFields(inv, orderId) {
   currentInvoiceData = inv;
   $('invNumberDisplay').innerText = inv.invoice_number || `INV-${orderId}`;
   $('invDateDisplay').innerText = `${inv.date_jalali} - ${inv.time_jalali}`;
-  $('invSellerName').innerText = inv.seller?.name || _appTr('سرویس ابری رمنا', 'Remna Cloud Service');
-  if ($('invSellerDefaultIcon')) $('invSellerDefaultIcon').classList.remove('hidden');
+  $('invSellerName').innerText = inv.seller?.name || window.lastUserData?.store_name || _appTr('سرویس ابری رمنا', 'Remna Cloud Service');
+  const logoUrl = _resolveInvoiceLogoUrl(inv);
+  const wmLogo = $('invWatermarkLogo');
+  const hdrLogo = $('invSellerLogoImg');
+  const defIcon = $('invSellerDefaultIcon');
+  if (wmLogo) {
+    if (logoUrl) {
+      wmLogo.src = logoUrl;
+      wmLogo.classList.remove('hidden');
+    } else {
+      wmLogo.removeAttribute('src');
+      wmLogo.classList.add('hidden');
+    }
+  }
+  if (hdrLogo && defIcon) {
+    if (logoUrl) {
+      hdrLogo.src = logoUrl;
+      hdrLogo.classList.remove('hidden');
+      defIcon.classList.add('hidden');
+    } else {
+      hdrLogo.removeAttribute('src');
+      hdrLogo.classList.add('hidden');
+      defIcon.classList.remove('hidden');
+    }
+  } else if (defIcon) {
+    defIcon.classList.remove('hidden');
+  }
   const bName = inv.buyer?.name || _appTr('کاربر گرامی', 'Valued User');
   const bId = inv.buyer?.telegram_id || '';
   if ($('invBuyerName')) $('invBuyerName').innerText = bName;
@@ -719,7 +802,8 @@ async function openInvoiceModal(orderId, itemType = '') {
       date_jalali: tx.date_jalali ? String(tx.date_jalali).split(' ')[0] : '—',
       time_jalali: tx.date_jalali && String(tx.date_jalali).includes('-') ? String(tx.date_jalali).split('-')[1]?.trim() : '—',
       seller: {
-        name: _appTr('سرویس ابری رمنا', 'Remna Cloud Service'),
+        name: window.lastUserData?.store_name || _appTr('سرویس ابری رمنا', 'Remna Cloud Service'),
+        logo_url: _resolveInvoiceLogoUrl(null),
         support: _appTr('پشتیبانی ربات تلگرام', 'Telegram Bot Support'),
       },
       buyer: {
@@ -857,19 +941,61 @@ async function generateInvoiceShareCard(invData) {
   ctx.lineWidth = 2;
   ctx.strokeRect(24, 24, 592, 792);
 
+  // 3.5 Store Logo Watermark (centered subtle background imprint)
+  const logoImg = await _loadCanvasLogoImage(_resolveInvoiceLogoUrl(inv));
+  if (logoImg && logoImg.naturalWidth > 0 && logoImg.naturalHeight > 0) {
+    const maxWm = 280;
+    const wmScale = Math.min(maxWm / logoImg.naturalWidth, maxWm / logoImg.naturalHeight);
+    const wmW = logoImg.naturalWidth * wmScale;
+    const wmH = logoImg.naturalHeight * wmScale;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(26, 26, 588, 788);
+    ctx.clip();
+    ctx.globalAlpha = 0.085;
+    ctx.drawImage(logoImg, (640 - wmW) / 2, (840 - wmH) / 2, wmW, wmH);
+    ctx.restore();
+  }
+
   // 4. Header Badge: Official Digital Receipt
   const isEn = _appIsEn();
   const canvasFont = isEn ? 'Inter, sans-serif' : 'Vazirmatn, sans-serif';
   const primaryAlign = isEn ? 'left' : 'right';
   const oppAlign = isEn ? 'right' : 'left';
-  const primaryOuterX = isEn ? 48 : 592;
+  const logoBoxSize = 46;
+  let primaryOuterX = isEn ? 48 : 592;
+  if (logoImg && logoImg.naturalWidth > 0 && logoImg.naturalHeight > 0) {
+    const logoX = isEn ? 48 : 592 - logoBoxSize;
+    const logoY = 50;
+    ctx.save();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    if (typeof ctx.roundRect === 'function') {
+      ctx.roundRect(logoX, logoY, logoBoxSize, logoBoxSize, 12);
+    } else {
+      ctx.rect(logoX, logoY, logoBoxSize, logoBoxSize);
+    }
+    ctx.fill();
+    ctx.stroke();
+    ctx.clip();
+    const hPad = 4;
+    const hMax = logoBoxSize - hPad * 2;
+    const hScale = Math.min(hMax / logoImg.naturalWidth, hMax / logoImg.naturalHeight);
+    const hW = logoImg.naturalWidth * hScale;
+    const hH = logoImg.naturalHeight * hScale;
+    ctx.drawImage(logoImg, logoX + (logoBoxSize - hW) / 2, logoY + (logoBoxSize - hH) / 2, hW, hH);
+    ctx.restore();
+    primaryOuterX = isEn ? (48 + logoBoxSize + 12) : (592 - logoBoxSize - 12);
+  }
   const oppOuterX = isEn ? 592 : 48;
   const boxPrimaryX = isEn ? 68 : 572;
   const boxOppX = isEn ? 572 : 68;
   const ticketPrimaryX = isEn ? 70 : 570;
 
   ctx.fillStyle = '#06b6d4';
-  ctx.font = `bold 22px ${canvasFont}`;
+  ctx.font = `bold 20px ${canvasFont}`;
   ctx.textAlign = primaryAlign;
   ctx.fillText(_appTr('⚡ رسید رسمی پرداخت و اشتراک رمنا', '⚡ Remna Official Payment Receipt'), primaryOuterX, 72);
 
@@ -1065,6 +1191,10 @@ window.downloadPurchaseSuccessCard = async function() {
       date_jalali: new Date().toLocaleDateString(_appIsEn() ? 'en-US' : 'fa-IR'),
       time_jalali: '',
       item: { title: name, traffic_text: traffic, duration_text: days },
+      seller: {
+        name: window.lastUserData?.store_name || _appTr('سرویس ابری رمنا', 'Remna Cloud Service'),
+        logo_url: _resolveInvoiceLogoUrl(null),
+      },
       payment: { amount_toman: Number(String(price).replace(/[^0-9]/g, '')), status: _appTr('پرداخت شده و فعال', 'Paid & Active') },
       buyer: { name: user, telegram_id: window.lastUserData?.user?.id }
     };

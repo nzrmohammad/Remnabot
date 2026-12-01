@@ -353,16 +353,26 @@ async def send_invoice_to_telegram(
                     logger.debug("Failed sending remote logo photo: %s", p_err)
             else:
                 clean_path = logo_url.split("?")[0].lstrip("/")
-                base_dir = (Path(__file__).resolve().parent.parent / "web" / "static").resolve()
-                candidate_paths = [
-                    (base_dir / clean_path).resolve(),
-                    (base_dir / clean_path.removeprefix("static/")).resolve(),
-                ]
-                disk_path = None
-                for cand in candidate_paths:
-                    if cand.is_relative_to(base_dir) and cand.is_file():
-                        disk_path = cand
-                        break
+
+                def _find_disk_logo() -> Path | None:
+                    if clean_path.startswith("media/uploads/"):
+                        uploads_dir = Path("data/uploads").resolve()
+                        rel = clean_path.removeprefix("media/uploads/").lstrip("/")
+                        cand = (uploads_dir / rel).resolve()
+                        if cand.is_relative_to(uploads_dir) and cand.is_file():
+                            return cand
+                    base_dir = (Path(__file__).resolve().parent.parent / "web" / "static").resolve()
+                    candidate_paths = [
+                        (base_dir / clean_path).resolve(),
+                        (base_dir / clean_path.removeprefix("static/")).resolve(),
+                    ]
+                    for cand in candidate_paths:
+                        if cand.is_relative_to(base_dir) and cand.is_file():
+                            return cand
+                    return None
+
+                import asyncio
+                disk_path = await asyncio.to_thread(_find_disk_logo)
 
                 if disk_path:
                     try:

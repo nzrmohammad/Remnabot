@@ -32,7 +32,9 @@ from bot.web.user_topup_chain import (
     post_user_topup_trx_verify,
 )
 from bot.web.user_topup_crypto import (
+    get_tonconnect_manifest,
     get_user_topup_crypto_active,
+    get_user_topup_ton_wallets,
     post_user_topup_crypto,
     post_user_topup_crypto_cancel,
     post_user_topup_crypto_check,
@@ -494,9 +496,11 @@ __all__ = [
     "db_session",
     "enforce_invite_only",
     "get_store_settings",
+    "get_tonconnect_manifest",
     "get_user_topup_card_auto_status",
     "get_user_topup_crypto_active",
     "get_user_topup_info",
+    "get_user_topup_ton_wallets",
     "get_user_topup_trx_redirect",
     "post_user_auto_renew",
     "post_user_redeem_voucher",

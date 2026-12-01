@@ -172,22 +172,22 @@ def test_guidance_text_not_italic():
 
 
 def test_tronlink_deeplink_sun_amount_and_parameters():
-    """TronLink DeepLink must specify valid parameters, Mainnet chainId, and prioritize native TRON URI."""
+    """TronLink DeepLink must specify valid parameters, Mainnet chainId (0x2b6653dc), and safe wallet launcher."""
     user_topup = "\n".join(
         Path(f"bot/web/{n}.py").read_text(encoding="utf-8")
         for n in ("user_topup", "user_topup_card", "user_topup_crypto", "user_topup_chain")
     )
     wallet_js = Path("bot/web/static/js/wallet.js").read_text(encoding="utf-8")
 
-    # In user_topup.py
-    assert '"chainId": "0x2b6653de"' in user_topup
+    # In user_topup_chain.py (TRON Mainnet = 728126428 = 0x2b6653dc)
+    assert '"chainId": "0x2b6653dc"' in user_topup
     assert '"dappName": "Remnabot Cloud"' in user_topup
     assert '"actionId": action_id' in user_topup
     assert "safe_tron_uri" in user_topup
 
-    # In wallet.js
-    assert "const tronUri = `tron:${inv.pay_address}?amount=${trxAmount}`;" in wallet_js
-    assert "window.location.href = tronUri;" in wallet_js
+    # In wallet.js (desktop tronWeb direct signing + universal external redirect fallback)
+    assert "window.tronWeb?.trx?.sendTransaction" in wallet_js
+    assert "_openWalletUniversalUrl(redirectUrl)" in wallet_js
 
 
 def test_gift_modal_clarity_and_nowrap():

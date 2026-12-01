@@ -538,17 +538,62 @@
       }
 
       const box = document.getElementById('giftCreatedSuccessBox');
+      const boxTitle = document.getElementById('giftCreatedBoxTitle');
+      const codeRow = document.getElementById('giftCreatedCodeRow');
       const codeInp = document.getElementById('giftCreatedCodeInput');
+      const linkLbl = document.getElementById('giftCreatedLinkLabel');
       const linkInp = document.getElementById('giftCreatedLinkInput');
+      const shareBtn = document.getElementById('giftCreatedShareTgBtn');
+      const shareLbl = document.getElementById('giftCreatedShareTgLabel');
       const notice = document.getElementById('giftCreatedNotice');
-      if (box) box.classList.remove('hidden');
+      const shareUrl = res.share_url || res.code || '';
+      if (codeRow) codeRow.classList.add('hidden');
+      if (boxTitle) {
+        boxTitle.innerText = _isEn() ? 'Group Red Packet Created!' : 'پاکت شانس گروهی ساخته شد!';
+      }
+      if (linkLbl) {
+        linkLbl.innerText = _isEn()
+          ? 'Group Red Packet link (copy or send directly to your group):'
+          : 'لینک اختصاصی پاکت گروهی (کپی کنید یا مستقیم در گروه بفرستید):';
+      }
       if (codeInp) codeInp.value = res.code || '';
-      if (linkInp) linkInp.value = res.share_url || res.code || '';
+      if (linkInp) linkInp.value = shareUrl;
       const totalDispStr = _fmtMoneyFull(totalAmt);
       if (notice) {
         notice.innerText = _isEn()
           ? `Share this link in your group! ${maxClaims} people can claim from ${totalDispStr} (expires in 48h).`
           : `این لینک را در گروه دوستان ارسال کنید! حداکثر ${maxClaims} نفر می‌توانند از مبلغ ${totalDispStr} سهم خود را دریافت کنند (مهلت 48 ساعت).`;
+      }
+      if (shareBtn) {
+        if (shareUrl && shareUrl.startsWith('http')) {
+          shareBtn.classList.remove('hidden');
+          if (shareLbl) {
+            shareLbl.innerText = _isEn() ? 'Send Red Packet to Telegram Group' : 'ارسال پاکت به گروه/دوستان در تلگرام';
+          }
+          shareBtn.onclick = () => {
+            const shareText = _isEn()
+              ? `🧧 Tap the link below to claim your lucky share from my ${totalDispStr} Group Red Packet (${maxClaims} spots):`
+              : `🧧 روی لینک زیر بزنید و سهم خودتان را از پاکت شانس ${totalDispStr} (${maxClaims} نفره) دریافت کنید:`;
+            const tgShare = `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`;
+            if (window.Telegram?.WebApp?.openTelegramLink) {
+              window.Telegram.WebApp.openTelegramLink(tgShare);
+            } else if (typeof window.openExternalUrl === 'function') {
+              window.openExternalUrl(tgShare);
+            } else {
+              window.open(tgShare, '_blank', 'noopener,noreferrer');
+            }
+          };
+        } else {
+          shareBtn.classList.add('hidden');
+        }
+      }
+      if (box) {
+        box.classList.remove('hidden');
+        requestAnimationFrame(() => {
+          try {
+            box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          } catch (e) {}
+        });
       }
       if (typeof res.new_balance === 'number') {
         const balDisp = document.getElementById('giftCurrentBalanceDisplay');
@@ -557,6 +602,7 @@
         if (balDisp) balDisp.innerText = updParts.valueText;
         if (balUnit) balUnit.innerText = updParts.unit;
       }
+      if (typeof window.renderRedPacketsHistory === 'function') window.renderRedPacketsHistory();
       if (typeof window.syncUserDataWithApi === 'function') window.syncUserDataWithApi(window.currentAccountId);
     } catch (e) {
       if (typeof showToast === 'function') showToast(_isEn() ? 'Server error.' : 'خطا در ارتباط با سرور.', 'error');
@@ -564,6 +610,27 @@
       if (btn) btn.disabled = false;
     }
   };
+
+  function _renderMoneyInlineParts(tomanAmt) {
+    const p = _fmtMoneyParts(tomanAmt);
+    return `<span class="num-bidi font-sans" dir="ltr">${_esc(p.valueText)}</span> <span>${_esc(p.unit)}</span>`;
+  }
+
+  function _formatClaimTime(isoStr) {
+    if (!isoStr) return '';
+    if (typeof window.formatDateToJalali === 'function') {
+      try {
+        return _esc(window.formatDateToJalali(isoStr));
+      } catch (e) {}
+    }
+    try {
+      const d = new Date(isoStr);
+      if (!Number.isNaN(d.getTime())) {
+        return d.toLocaleTimeString(_isEn() ? 'en-US' : 'fa-IR', { hour: '2-digit', minute: '2-digit' });
+      }
+    } catch (e) {}
+    return '';
+  }
 
   window.renderRedPacketsHistory = async function () {
     const box = document.getElementById('giftRedPacketsHistoryList');
@@ -580,18 +647,54 @@
         const refundBtn = rp.can_refund
           ? `<button type="button" data-act="refundRedPacketItem" data-args="[${Number(rp.id)}]" class="px-2 py-0.5 rounded-lg s-warn-soft border border-amber-500/30 text-[10px] font-bold active:scale-95 transition">${_isEn() ? 'Refund' : 'استرداد'}</button>`
           : '';
+        const claims = Array.isArray(rp.claims) ? rp.claims : [];
+        const claimedRowsHtml = claims.length
+          ? claims.map((cl, idx) => {
+            const cName = _esc(cl.claimer_name || (cl.username ? `@${cl.username}` : `User ${cl.telegram_id || idx + 1}`));
+            const cUser = cl.username ? ` <span class="t-muted text-[10px]" dir="ltr">(@${_esc(cl.username)})</span>` : '';
+            const cTime = _formatClaimTime(cl.claimed_at);
+            return `
+              <div class="flex items-center justify-between gap-2 py-1 border-b border-card-border last:border-b-0 text-[11px]">
+                <div class="min-w-0 flex items-center gap-1.5">
+                  <span class="w-4 h-4 rounded-full bg-amber-500/15 t-warn text-[10px] font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+                  <span class="t-main font-medium truncate">${cName}${cUser}</span>
+                  ${cTime ? `<span class="text-[10px] t-muted shrink-0" dir="ltr">${cTime}</span>` : ''}
+                </div>
+                <span class="font-bold text-emerald-500 shrink-0 inline-flex items-center gap-1">${_renderMoneyInlineParts(cl.amount)}</span>
+              </div>
+            `;
+          }).join('')
+          : `<div class="text-[11px] t-muted text-center py-1">${_isEn() ? 'No one has claimed from this link yet.' : 'هنوز کسی از این لینک سهم خود را دریافت نکرده است.'}</div>`;
+        const remHtml = _renderMoneyInlineParts(rp.remaining_amount || 0);
+        const drawerSummary = _isEn()
+          ? `Remaining: <b>${remHtml}</b>`
+          : `مبلغ باقیمانده: <b>${remHtml}</b>`;
+
         return `
-          <div class="card-inset p-2.5 rounded-xl border border-card-border space-y-1 text-xs">
+          <div class="card-inset p-2.5 rounded-xl border border-card-border space-y-1.5 text-xs">
             <div class="flex items-center justify-between gap-2">
-              <b class="text-[11px] t-main font-sans num-bidi">${_fmtMoneyFull(rp.total_amount)}</b>
+              <b class="text-[11px] t-main font-sans inline-flex items-center gap-1">${_renderMoneyInlineParts(rp.total_amount)}</b>
               <div class="flex items-center gap-1.5">
-                <span class="text-[10px] font-sans font-bold px-2 py-0.5 rounded-full card-inset border border-card-border num-bidi" dir="ltr">${rp.claimed_count}/${rp.max_claims}</span>
+                <button type="button" data-rp-toggle="${Number(rp.id)}" class="rp-claims-toggle-btn text-[10px] font-sans font-bold px-2 py-0.5 rounded-full card-inset border border-card-border hover:border-amber-500/50 transition active:scale-95 inline-flex items-center gap-1 cursor-pointer" title="${_isEn() ? 'View claimers' : 'مشاهده دریافت‌کنندگان'}">
+                  <span class="num-bidi" dir="ltr">${rp.claimed_count}/${rp.max_claims}</span>
+                  <img src="/static/img/icons/chevron-down.svg?v=fl2" class="ui-icon-img w-3 h-3 shrink-0 transition-transform duration-150" width="12" height="12" alt="" />
+                </button>
                 ${refundBtn}
               </div>
             </div>
+            <div id="rpClaimsDrawer_${Number(rp.id)}" class="hidden card-inset rounded-xl p-2 border border-amber-500/20 space-y-1">
+              <div class="flex items-center justify-between text-[10px] t-muted pb-1 border-b border-card-border">
+                <span>${_isEn() ? 'Claimers & Rewards:' : 'دریافت‌کنندگان لینک و مبالغ:'}</span>
+                <span class="inline-flex items-center gap-1">${drawerSummary}</span>
+              </div>
+              <div class="max-h-36 overflow-y-auto">${claimedRowsHtml}</div>
+            </div>
             <div class="flex items-center justify-between text-[11px] pt-1 border-t border-card-border" dir="ltr">
               <code class="font-sans t-muted text-[10px] select-all">${_esc(rp.code)}</code>
-              <button type="button" data-rp-link="${_esc(rp.share_url)}" class="rp-copy-link-btn t-accent font-bold hover:underline bg-transparent border-0 p-0">${_isEn() ? 'Copy Group Link' : 'کپی لینک گروهی'}</button>
+              <button type="button" data-rp-link="${_esc(rp.share_url)}" dir="${_isEn() ? 'ltr' : 'rtl'}" class="rp-copy-link-btn t-accent font-bold hover:underline bg-transparent border-0 p-0 inline-flex items-center gap-1 cursor-pointer">
+                <span>${_isEn() ? 'Copy Group Link' : 'کپی لینک گروهی'}</span>
+                <img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" />
+              </button>
             </div>
           </div>
         `;
@@ -602,6 +705,18 @@
             copyToClipboard(btn.dataset.rpLink);
             if (typeof showToast === 'function') showToast(_isEn() ? 'Copied!' : 'لینک کپی شد!');
           }
+        };
+      });
+      box.querySelectorAll('.rp-claims-toggle-btn').forEach(btn => {
+        btn.onclick = () => {
+          const rpId = btn.dataset.rpToggle;
+          const drawer = rpId ? document.getElementById(`rpClaimsDrawer_${rpId}`) : null;
+          if (!drawer) return;
+          const isOpening = drawer.classList.contains('hidden');
+          drawer.classList.toggle('hidden', !isOpening);
+          const chev = btn.querySelector('img');
+          if (chev) chev.classList.toggle('rotate-180', isOpening);
+          _haptic('selection');
         };
       });
     } catch (e) {

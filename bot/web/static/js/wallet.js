@@ -1929,31 +1929,260 @@ function restoreActiveCryptoInvoice() {
 let currentTrxInvoice = null;
 let trxCountdownTimerInterval = null;
 
+function _openWalletUniversalUrl(url) {
+  if (!url) return;
+  const strUrl = String(url);
+  if (strUrl.startsWith('https://t.me/') && window.Telegram?.WebApp?.openTelegramLink) {
+    try {
+      window.Telegram.WebApp.openTelegramLink(strUrl);
+      return;
+    } catch (_) {}
+  }
+  if (window.Telegram?.WebApp?.openLink) {
+    try {
+      window.Telegram.WebApp.openLink(strUrl);
+      return;
+    } catch (_) {}
+  }
+  window.openExternalUrl ? window.openExternalUrl(strUrl) : window.open(strUrl, '_blank', 'noopener,noreferrer');
+}
+
 function updateTronLinkButton(inv) {
   const btn = document.getElementById('openTronLinkBtn');
   if (!btn || !inv || !inv.pay_address || !inv.amount_trx) return;
   const trxAmount = Number(inv.amount_trx);
-  const tronUri = `tron:${inv.pay_address}?amount=${trxAmount}`;
   const redirectUrl = `${window.location.origin}/api/user/topup/trx/redirect?address=${encodeURIComponent(inv.pay_address)}&amount=${trxAmount}`;
 
   btn.href = redirectUrl;
-  btn.onclick = (e) => {
+  btn.onclick = async (e) => {
     e.preventDefault();
     if (typeof copyToClipboard === 'function') {
       copyToClipboard(inv.pay_address, _wTr(`📋 آدرس ترون کپی شد (${trxAmount} TRX)`, `📋 TRON address copied (${trxAmount} TRX)`));
     }
 
-    if (window.Telegram?.WebApp?.openLink) {
-      window.Telegram.WebApp.openLink(redirectUrl);
-      return;
+    // Desktop Chrome Extension / TronLink DApp browser direct signing when not inside Telegram Mini App
+    if (!window.Telegram?.WebApp?.initData && window.tronWeb?.ready && window.tronWeb?.trx?.sendTransaction) {
+      try {
+        const sunAmount = Math.round(trxAmount * 1_000_000);
+        const broadcast = await window.tronWeb.trx.sendTransaction(inv.pay_address, sunAmount);
+        const txHash = broadcast?.txid || broadcast?.transaction?.txID;
+        if (txHash) {
+          const input = document.getElementById('trxTxIdInput');
+          if (input) input.value = txHash;
+          showToast(_wTr('✅ تراکنش ترون ثبت شد! در حال بررسی خودکار...', '✅ TRON transaction sent! Verifying...'));
+          setTimeout(() => document.getElementById('submitTrxTxIdBtn')?.click(), 1200);
+          return;
+        }
+      } catch (tronErr) {
+        console.warn('TronWeb direct tx skipped:', tronErr);
+      }
     }
 
-    try {
-      window.location.href = tronUri;
-    } catch (_) {
-      window.openExternalUrl ? window.openExternalUrl(redirectUrl) : window.open(redirectUrl, '_blank', 'noopener,noreferrer');
-    }
+    _openWalletUniversalUrl(redirectUrl);
   };
+}
+
+let _tonConnectSdkPromise = null;
+let _tonConnectorInstance = null;
+
+function _resolveWalletAssetVer() {
+  const refScript = document.querySelector('script[src*="/static/js/"][src*="?v="]');
+  const match = refScript ? String(refScript.getAttribute('src') || '').match(/\?v=([a-zA-Z0-9_.-]+)/) : null;
+  return match ? `?v=${match[1]}` : '';
+}
+
+function ensureTonConnectSdk() {
+  if (window.TonConnectSDK?.TonConnect) {
+    return Promise.resolve(window.TonConnectSDK);
+  }
+  if (!_tonConnectSdkPromise) {
+    _tonConnectSdkPromise = new Promise((resolve, reject) => {
+      const existing = document.querySelector('script[src*="tonconnect-sdk.min.js"]');
+      if (existing) {
+        if (window.TonConnectSDK?.TonConnect) return resolve(window.TonConnectSDK);
+        existing.addEventListener('load', () => resolve(window.TonConnectSDK));
+        existing.addEventListener('error', (err) => { _tonConnectSdkPromise = null; reject(err); });
+        return;
+      }
+      const script = document.createElement('script');
+      script.src = `/static/js/vendor/tonconnect-sdk.min.js${_resolveWalletAssetVer()}`;
+      script.async = true;
+      script.onload = () => (window.TonConnectSDK?.TonConnect ? resolve(window.TonConnectSDK) : reject(new Error('TonConnectSDK missing')));
+      script.onerror = (err) => { _tonConnectSdkPromise = null; reject(err); };
+      document.head.appendChild(script);
+    });
+  }
+  return _tonConnectSdkPromise;
+}
+
+async function _getTonConnector() {
+  const sdk = await ensureTonConnectSdk();
+  if (!_tonConnectorInstance) {
+    _tonConnectorInstance = new sdk.TonConnect({
+      manifestUrl: `${window.location.origin}/tonconnect-manifest.json`,
+      walletsListSource: `${window.location.origin}/api/user/topup/ton/wallets`,
+    });
+    await _tonConnectorInstance.restoreConnection().catch(() => {});
+  }
+  return { sdk, connector: _tonConnectorInstance };
+}
+
+async function _connectTelegramWallet(connector) {
+  await connector.restoreConnection().catch(() => {});
+  if (connector.connected && connector.wallet) {
+    return connector.wallet;
+  }
+
+  let tgWallet = null;
+  try {
+    const wallets = await connector.getWallets();
+    tgWallet = (wallets || []).find((w) => w.appName === 'telegram-wallet' || String(w.universalLink || '').includes('t.me/walt'));
+  } catch (_) {}
+  if (!tgWallet) {
+    tgWallet = {
+      universalLink: 'https://t.me/walt?attach=wallet',
+      bridgeUrl: 'https://walletbot.me/tonconnect-bridge/bridge',
+    };
+  }
+
+  const universalUrl = await new Promise((resolve, reject) => {
+    let unsub = null;
+    const timer = setTimeout(() => {
+      try { if (unsub) unsub(); } catch (_) {}
+      reject(new Error('TonConnect connection timeout'));
+    }, 120000);
+
+    unsub = connector.onStatusChange((walletInfo) => {
+      if (walletInfo) {
+        clearTimeout(timer);
+        try { if (unsub) unsub(); } catch (_) {}
+        resolve(walletInfo);
+      }
+    }, (err) => {
+      clearTimeout(timer);
+      try { if (unsub) unsub(); } catch (_) {}
+      reject(err || new Error('TonConnect connection rejected'));
+    });
+
+    const connectUrl = connector.connect({
+      universalLink: tgWallet.universalLink,
+      bridgeUrl: tgWallet.bridgeUrl,
+    });
+    _openWalletUniversalUrl(connectUrl);
+  });
+
+  return universalUrl;
+}
+
+function _openTonDeepLinkFallback(inv) {
+  if (!inv?.pay_address) return;
+  const amountNano = Math.round((Number(inv.amount_ton) || 0) * 1e9);
+  const text = encodeURIComponent(inv.comment || '');
+  _openWalletUniversalUrl(`ton://transfer/${inv.pay_address}?amount=${amountNano}&text=${text}`);
+}
+
+function _pollTonPaymentAfterSubmit(invoiceId, attempt = 0) {
+  if (attempt >= 6 || !currentTopupInvoice || currentTopupInvoice.id !== invoiceId) return;
+  setTimeout(async () => {
+    if (!currentTopupInvoice || currentTopupInvoice.id !== invoiceId) return;
+    try {
+      const res = await window.api.checkCryptoInvoice(invoiceId);
+      if (res?.ok && res.paid) {
+        showToast(_wTr('🎉 پرداخت تایید شد و کیف پول شارژ گردید!', '🎉 Payment confirmed and wallet credited!'));
+        clearActiveCryptoInvoice();
+        closeModal('topupModal');
+        if (typeof syncUserDataWithApi === 'function') syncUserDataWithApi(window.currentAccountId);
+        return;
+      }
+    } catch (_) {}
+    _pollTonPaymentAfterSubmit(invoiceId, attempt + 1);
+  }, 3500);
+}
+
+async function payTonWithTonConnect(btn) {
+  const inv = currentTopupInvoice;
+  if (!inv?.pay_address) {
+    showToast(_wTr('⚠️ ابتدا فاکتور پرداخت TON را ایجاد فرمایید.', '⚠️ Please create a TON invoice first.'));
+    return;
+  }
+  const amountNano = Math.round((Number(inv.amount_ton) || 0) * 1e9);
+  if (!Number.isFinite(amountNano) || amountNano <= 0) {
+    _openTonDeepLinkFallback(inv);
+    return;
+  }
+
+  const originalHtml = btn ? btn.innerHTML : '';
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = `<svg class="w-4 h-4 shrink-0 animate-spin" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg><span>${_wTr('در حال اتصال به کیف پول تلگرام...', 'Connecting Telegram Wallet...')}</span>`;
+  }
+
+  try {
+    const { sdk, connector } = await _getTonConnector();
+    const walletInfo = await _connectTelegramWallet(connector);
+
+    if (btn) {
+      btn.innerHTML = `<svg class="w-4 h-4 shrink-0 animate-spin" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg><span>${_wTr('تایید تراکنش در ولت تلگرام...', 'Confirm transaction in Wallet...')}</span>`;
+    }
+
+    const msg = {
+      address: inv.pay_address,
+      amount: String(amountNano),
+      ...(inv.comment_boc ? { payload: inv.comment_boc } : {}),
+    };
+    let settled = false;
+    const txPromise = connector.sendTransaction({
+      validUntil: Math.floor(Date.now() / 1000) + 600,
+      messages: [msg],
+    });
+
+    const walletUniversal = walletInfo?.universalLink || connector.wallet?.universalLink;
+    if (walletUniversal && !walletInfo?.embedded && !walletInfo?.injected) {
+      setTimeout(() => {
+        if (!settled) _openWalletUniversalUrl(walletUniversal);
+      }, 250);
+    }
+
+    let txResult;
+    try {
+      txResult = await txPromise;
+    } finally {
+      settled = true;
+    }
+
+    if (txResult?.boc && window.api?.submitTonConnectInvoice) {
+      showToast(_wTr('⏳ تراکنش امضا شد! در حال بررسی و ثبت آنی در شبکه تون...', '⏳ Transaction signed! Verifying on TON network...'));
+      const subRes = await window.api.submitTonConnectInvoice(inv.id, txResult.boc);
+      if (subRes?.ok && subRes.paid) {
+        showToast(_wTr('🎉 پرداخت با والت رسمی تلگرام با موفقیت تایید شد!', '🎉 Payment confirmed via Telegram Wallet!'));
+        clearActiveCryptoInvoice();
+        closeModal('topupModal');
+        if (typeof syncUserDataWithApi === 'function') syncUserDataWithApi(window.currentAccountId);
+      } else {
+        showToast(subRes?.message || _wTr('تراکنش ثبت شد و تا لحظاتی دیگر تأیید می‌شود.', 'Transaction submitted, confirming shortly.'));
+        _pollTonPaymentAfterSubmit(inv.id);
+      }
+      return;
+    }
+    throw new Error('Missing signed BOC from TonConnect');
+  } catch (err) {
+    const errMsg = String(err?.message || '');
+    if ((window.TonConnectSDK?.UserRejectsError && err instanceof window.TonConnectSDK.UserRejectsError) || /reject|cancel|declin/i.test(errMsg)) {
+      showToast(_wTr('تراکنش در کیف پول تلگرام لغو شد.', 'Telegram Wallet transaction cancelled.'));
+      return;
+    }
+    if (_tonConnectorInstance?.connected) {
+      _tonConnectorInstance.disconnect().catch(() => {});
+    }
+    console.warn('TonConnect payment fallback:', err);
+    showToast(_wTr('در حال هدایت مستقیم به کیف پول...', 'Opening wallet directly...'));
+    _openTonDeepLinkFallback(inv);
+  } finally {
+    if (btn && originalHtml) {
+      btn.disabled = false;
+      btn.innerHTML = originalHtml;
+    }
+  }
 }
 
 function startTrxCountdownTimer(seconds = 3600) {
@@ -2677,17 +2906,7 @@ function setupWalletTopupModalListeners() {
   document.getElementById('cryptoTonkeeperLink')?.addEventListener('click', (e) => {
     e.preventDefault();
     const targetLink = currentTopupInvoice?.universal_link || currentTopupInvoice?.deep_link;
-    if (targetLink) {
-      if (window.Telegram?.WebApp?.openLink) {
-        try {
-          window.Telegram.WebApp.openLink(targetLink);
-        } catch(err) {
-          window.openExternalUrl ? window.openExternalUrl(targetLink) : window.open(targetLink, '_blank', 'noopener,noreferrer');
-        }
-      } else {
-        window.openExternalUrl ? window.openExternalUrl(targetLink) : window.open(targetLink, '_blank', 'noopener,noreferrer');
-      }
-    }
+    _openWalletUniversalUrl(targetLink);
   });
 
   document.getElementById('copyTonAmountBtn')?.addEventListener('click', () => {
@@ -2745,23 +2964,7 @@ function setupWalletTopupModalListeners() {
   });
 
   document.getElementById('tonConnectPayBtn')?.addEventListener('click', () => {
-    if (!currentTopupInvoice?.pay_address) {
-      showToast(_wTr('⚠️ ابتدا فاکتور پرداخت TON را ایجاد فرمایید.', '⚠️ Please create a TON invoice first.'));
-      return;
-    }
-    const address = currentTopupInvoice.pay_address;
-    const amountNano = Math.round((Number(currentTopupInvoice.amount_ton) || 0) * 1e9);
-    const text = encodeURIComponent(currentTopupInvoice.comment || '');
-    const tonUrl = `ton://transfer/${address}?amount=${amountNano}&text=${text}`;
-    if (window.Telegram?.WebApp?.openLink) {
-      try {
-        window.Telegram.WebApp.openLink(tonUrl);
-      } catch (e) {
-        window.openExternalUrl ? window.openExternalUrl(tonUrl) : window.open(tonUrl, '_blank', 'noopener,noreferrer');
-      }
-    } else {
-      window.openExternalUrl ? window.openExternalUrl(tonUrl) : window.open(tonUrl, '_blank', 'noopener,noreferrer');
-    }
+    payTonWithTonConnect(document.getElementById('tonConnectPayBtn'));
   });
 
   // TRX Gateway Listeners
@@ -2924,10 +3127,11 @@ function setupWalletTopupModalListeners() {
     }
 
     const toAddress = currentPolInvoice.pay_address;
-    const weiValStr = currentPolInvoice.wei || '0';
+    const rawWei = String(currentPolInvoice.wei || '0').trim();
+    const safeWeiDec = /^\d+$/.test(rawWei) ? rawWei : '0';
     let weiHex = '0x0';
     try {
-      weiHex = '0x' + BigInt(weiValStr).toString(16);
+      weiHex = '0x' + BigInt(safeWeiDec).toString(16);
     } catch (_) {
       weiHex = '0x0';
     }
@@ -2991,13 +3195,9 @@ function setupWalletTopupModalListeners() {
       }
     }
 
-    // Deep link fallback for mobile / TMA
-    const deepLink = `https://metamask.app.link/send/${toAddress}?value=${weiHex}&chainId=137`;
-    if (window.Telegram?.WebApp?.openLink) {
-      window.Telegram.WebApp.openLink(deepLink);
-    } else {
-      window.openExternalUrl ? window.openExternalUrl(deepLink) : window.open(deepLink, '_blank', 'noopener,noreferrer');
-    }
+    // EIP-681 deep link fallback for mobile / TMA (chainId via @137 and decimal wei value)
+    const deepLink = `https://metamask.app.link/send/${toAddress}@137?value=${encodeURIComponent(safeWeiDec)}`;
+    _openWalletUniversalUrl(deepLink);
   });
 
   document.getElementById('submitPolTxIdBtn')?.addEventListener('click', async () => {

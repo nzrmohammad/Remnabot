@@ -280,7 +280,7 @@ async def get_user_topup_trx_redirect(request: web.Request) -> web.Response:
         "actionId": action_id,
         "protocol": "TronLink",
         "version": "1.0",
-        "chainId": "0x2b6653de",
+        "chainId": "0x2b6653dc",
         "dappName": "Remnabot Cloud",
         "dappIcon": f"{request.scheme}://{request.host}/static/img/apps/v2rayng.png",
         "to": address,
@@ -316,8 +316,9 @@ async def get_user_topup_trx_redirect(request: web.Request) -> web.Response:
     <p class="bridge-desc bridge-desc-muted">در حال هدایت به کیف پول ترون... اگر به صورت خودکار باز نشد، دکمه زیر را لمس فرمایید:</p>
     <a href="{safe_tronlink_url}" data-fallback="{safe_tron_uri}" class="btn btn-tronlink">⚡️ باز کردن مستقیم در ترون‌لینک (TronLink)</a>
     <a href="{safe_tron_uri}" class="btn btn-secondary-wallet">باز کردن در Trust Wallet / سایر کیف پول‌ها</a>
+    <button type="button" class="btn btn-secondary btn-copy-bridge" data-copy-text="{safe_addr}" data-copied-msg="آدرس کیف پول ترون کپی شد.">📋 کپی آدرس ترون</button>
     <div class="info-box">
-      <div>مبلغ: <b class="amt-highlight">{safe_amt} TRX</b></div>
+      <div>مبلغ دقیق: <b class="amt-highlight">{safe_amt} TRX</b></div>
       <div class="addr-line">{safe_addr}</div>
     </div>
   </div>

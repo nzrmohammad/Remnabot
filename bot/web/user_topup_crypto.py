@@ -1,8 +1,10 @@
 """TMA TON, TON Connect, and active crypto invoice endpoints."""
 from __future__ import annotations
 
+import base64
 import logging
 import math
+import struct
 from datetime import datetime, timedelta, timezone
 
 from aiohttp import web
@@ -10,6 +12,61 @@ from aiohttp import web
 from bot.services.crypto.ton import fetch_ton_transactions
 
 logger = logging.getLogger(__name__)
+
+_DEFAULT_TON_WALLETS: list[dict[str, object]] = [
+    {
+        "app_name": "telegram-wallet",
+        "name": "Wallet in Telegram",
+        "image": "https://wallet.tg/images/logo-288.png",
+        "about_url": "https://walt.io/",
+        "universal_url": "https://t.me/walt?attach=wallet",
+        "bridge": [{"type": "sse", "url": "https://walletbot.me/tonconnect-bridge/bridge"}],
+        "platforms": ["ios", "android", "macos", "windows", "linux"],
+    },
+    {
+        "app_name": "tonkeeper",
+        "name": "Tonkeeper",
+        "image": "https://tonkeeper.com/assets/tonconnect-icon.png",
+        "about_url": "https://tonkeeper.com",
+        "universal_url": "https://app.tonkeeper.com/ton-connect",
+        "deepLink": "tonkeeper-tc://",
+        "bridge": [
+            {"type": "sse", "url": "https://bridge.tonapi.io/bridge"},
+            {"type": "js", "key": "tonkeeper"},
+        ],
+        "platforms": ["ios", "android", "chrome", "firefox", "macos", "windows", "linux"],
+    },
+    {
+        "app_name": "mytonwallet",
+        "name": "MyTonWallet",
+        "image": "https://static.mywallet.io/mywallet/icon-288.png",
+        "about_url": "https://mywallet.io/",
+        "universal_url": "https://connect.mytonwallet.org",
+        "deepLink": "mytonwallet-tc://",
+        "bridge": [
+            {"type": "js", "key": "mytonwallet"},
+            {"type": "sse", "url": "https://tonconnectbridge.mytonwallet.org/bridge/"},
+        ],
+        "platforms": ["chrome", "windows", "macos", "linux", "ios", "android", "firefox"],
+    },
+]
+
+
+def _encode_ton_comment_boc(comment: str) -> str:
+    """Encode UTF-8 invoice comment into standard single-cell Base64 TON BoC payload."""
+    raw_comment = str(comment or "").strip().encode("utf-8")[:123]
+    if not raw_comment:
+        return ""
+    payload = b"\x00\x00\x00\x00" + raw_comment
+    cell = bytes([0, len(payload) * 2]) + payload
+    body = b"\xb5\xee\x9c\x72\x41\x01\x01\x01\x00" + bytes([len(cell)]) + b"\x00" + cell
+    crc = 0xFFFFFFFF
+    for byte_val in body:
+        crc ^= byte_val
+        for _ in range(8):
+            crc = (crc >> 1) ^ 0x82F63B78 if (crc & 1) else (crc >> 1)
+    crc ^= 0xFFFFFFFF
+    return base64.b64encode(body + struct.pack("<I", crc)).decode("ascii")
 
 
 def _topup():
@@ -66,6 +123,7 @@ async def post_user_topup_crypto(request: web.Request) -> web.Response:
 
         deep_link = f"ton://transfer/{invoice.pay_address}?amount={invoice.nanotons}&text={invoice.comment}"
         universal_link = f"https://app.tonkeeper.com/transfer/{invoice.pay_address}?amount={invoice.nanotons}&text={invoice.comment}"
+        comment_boc = _encode_ton_comment_boc(invoice.comment or "")
         return web.json_response({
             "ok": True,
             "invoice": {
@@ -76,6 +134,7 @@ async def post_user_topup_crypto(request: web.Request) -> web.Response:
                 "ton_rate_toman": store.ton_rate_toman,
                 "pay_address": invoice.pay_address,
                 "comment": invoice.comment,
+                "comment_boc": comment_boc,
                 "deep_link": deep_link,
                 "universal_link": universal_link,
                 "expires_minutes": 60,
@@ -108,6 +167,7 @@ async def get_user_topup_crypto_active(request: web.Request) -> web.Response:
         currency = getattr(invoice, "currency", "TON") or "TON"
         deep_link = f"ton://transfer/{invoice.pay_address}?amount={invoice.nanotons}&text={invoice.comment}" if currency == "TON" else None
         universal_link = f"https://app.tonkeeper.com/transfer/{invoice.pay_address}?amount={invoice.nanotons}&text={invoice.comment}" if currency == "TON" else None
+        comment_boc = _encode_ton_comment_boc(invoice.comment or "") if currency == "TON" else None
 
         return web.json_response({
             "ok": True,
@@ -124,6 +184,7 @@ async def get_user_topup_crypto_active(request: web.Request) -> web.Response:
                 "wei": str(invoice.nanotons or 0),
                 "pay_address": invoice.pay_address,
                 "comment": invoice.comment,
+                "comment_boc": comment_boc,
                 "deep_link": deep_link,
                 "universal_link": universal_link,
                 "remaining_seconds": remaining_secs,
@@ -257,3 +318,80 @@ async def post_user_topup_crypto_cancel(request: web.Request) -> web.Response:
         logger.info("Cancelled crypto invoice: id=%s tg_id=%s currency=%s", inv.id, telegram_id, getattr(inv, "currency", "TON"))
         await session.commit()
         return web.json_response({"ok": True, "status": "cancelled", "message": "فاکتور با موفقیت لغو شد."})
+
+
+async def get_tonconnect_manifest(request: web.Request) -> web.Response:
+    """Serve dynamic TON Connect 2.0 app manifest with permissive CORS for wallet apps."""
+    proto = (request.headers.get("X-Forwarded-Proto") or request.scheme or "https").split(",")[0].strip()
+    host = (request.headers.get("X-Forwarded-Host") or request.host or "localhost").split(",")[0].strip()
+    base_url = f"{proto}://{host}"
+    app_name = "Remnabot Store"
+    icon_url = f"{base_url}/static/img/icons/ton.svg"
+
+    try:
+        tp = _topup()
+        async with tp.db_session(request) as session:
+            store = await tp.get_store_settings(session)
+            raw_name = (
+                getattr(store, "invoice_company_name", "")
+                or getattr(store, "bot_name", "")
+                or ""
+            ).strip()
+            if raw_name:
+                app_name = raw_name
+            raw_logo = (getattr(store, "store_logo_url", "") or "").strip()
+            if raw_logo.startswith(("http://", "https://")):
+                icon_url = raw_logo
+            elif raw_logo.startswith("/"):
+                icon_url = f"{base_url}{raw_logo.split('?', 1)[0]}"
+    except Exception:
+        pass
+
+    return web.json_response(
+        {"url": base_url, "name": app_name, "iconUrl": icon_url},
+        headers={
+            "Access-Control-Allow-Origin": "*",
+            "Cache-Control": "public, max-age=300",
+        },
+    )
+
+
+async def get_user_topup_ton_wallets(request: web.Request) -> web.Response:
+    """Serve TON Connect wallets registry from local origin with remote refresh and built-in fallback."""
+    cache = request.app.get("cache") if getattr(request, "app", None) is not None else None
+    cache_key = "tonconnect:wallets_v2"
+    if cache and hasattr(cache, "get"):
+        try:
+            cached = await cache.get(cache_key)
+            if isinstance(cached, list) and cached:
+                return web.json_response(cached, headers={"Cache-Control": "public, max-age=1800"})
+        except Exception:
+            pass
+
+    wallets = _DEFAULT_TON_WALLETS
+    try:
+        from bot.services.http_client import shared_http_session
+        async with shared_http_session() as http_sess:
+            for src_url in (
+                "https://config.ton.org/wallets-v2.json",
+                "https://raw.githubusercontent.com/ton-blockchain/wallets-list/main/wallets-v2.json",
+            ):
+                try:
+                    async with http_sess.get(src_url, timeout=4) as resp:
+                        if resp.status == 200:
+                            payload = await resp.json(content_type=None)
+                            if isinstance(payload, list) and payload:
+                                wallets = payload
+                                break
+                except Exception:
+                    continue
+    except Exception:
+        pass
+
+    if cache and hasattr(cache, "set") and wallets is not _DEFAULT_TON_WALLETS:
+        try:
+            await cache.set(cache_key, wallets, ttl_seconds=21600)
+        except Exception:
+            pass
+
+    return web.json_response(wallets, headers={"Cache-Control": "public, max-age=1800"})
