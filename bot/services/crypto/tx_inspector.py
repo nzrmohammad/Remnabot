@@ -1,4 +1,4 @@
-"""On-chain transaction forensic inspector for Admin TxID Verifier (TON / TRX / POL)."""
+"""On-chain transaction forensic inspector for Admin TxID Verifier (TON / TRX / POL / BNB / DOGE / SOL)."""
 from __future__ import annotations
 
 import base64
@@ -9,7 +9,15 @@ from typing import Any
 
 import aiohttp
 
+from bot.services.crypto.bnb import BSC_RPCS
+from bot.services.crypto.doge import _fetch_doge_tx_summary, normalize_doge_tx_hash
+from bot.services.crypto.evm import inspect_evm_transaction
 from bot.services.crypto.pol import POLYGON_RPCS
+from bot.services.crypto.sol import (
+    _extract_sol_transfer_summary,
+    fetch_sol_tx_details,
+    normalize_sol_tx_sig,
+)
 from bot.services.crypto.ton import fetch_ton_transactions
 from bot.services.crypto.trx import hex_to_tron_address
 from bot.services.http_client import shared_http_session
@@ -17,6 +25,7 @@ from bot.services.http_client import shared_http_session
 logger = logging.getLogger(__name__)
 
 _HEADERS = {"User-Agent": "Remnabot/1.0"}
+_SOL_SIG_RE = re.compile(r"^[1-9A-HJ-NP-Za-km-z]{80,96}$")
 
 
 def detect_tx_network(tx_id: str) -> str:
@@ -24,6 +33,8 @@ def detect_tx_network(tx_id: str) -> str:
     raw = (tx_id or "").strip()
     if re.fullmatch(r"0x[0-9a-fA-F]{64}", raw):
         return "POL"
+    if _SOL_SIG_RE.fullmatch(raw):
+        return "SOL"
     if re.fullmatch(r"[0-9a-fA-F]{64}", raw):
         return "TRX"
     return "TON"
@@ -91,6 +102,8 @@ def _match_wallet(network: str, to_addr: str, store_wallet: str) -> bool | None:
         return normalize_ton_address_canonical(to_addr) == normalize_ton_address_canonical(store_wallet)
     if network == "TRX":
         return hex_to_tron_address(to_addr).lower() == hex_to_tron_address(store_wallet).lower()
+    if network in ("DOGE", "SOL"):
+        return to_addr.strip() == store_wallet.strip()
     return to_addr.strip().lower() == store_wallet.strip().lower()
 
 
@@ -154,7 +167,6 @@ async def _inspect_ton_tx(tx_id: str, store_wallet: str = "") -> dict[str, Any]:
     except Exception as exc:
         logger.debug("TonAPI lookup error for %s: %s", clean_id, exc)
 
-    # Fallback: scan incoming store TON wallet history via TonCenter if TonAPI failed
     if store_wallet:
         try:
             txs = await fetch_ton_transactions(store_wallet, limit=100, max_pages=3)
@@ -250,63 +262,110 @@ async def _inspect_trx_tx(tx_id: str, store_wallet: str = "") -> dict[str, Any]:
 
 
 async def _inspect_pol_tx(tx_id: str, store_wallet: str = "") -> dict[str, Any]:
-    clean_tx = (tx_id or "").strip().lower()
-    if not clean_tx.startswith("0x"):
-        clean_tx = "0x" + clean_tx
-    explorer = f"https://polygonscan.com/tx/{clean_tx}"
-    res = _base_result("POL", clean_tx, store_wallet, explorer)
-    if not re.fullmatch(r"0x[0-9a-f]{64}", clean_tx):
-        res["status_label"] = "فرمت هش تراکنش پالیگان نامعتبر است (باید 0x و ۶۴ کاراکتر هگز باشد)."
+    return await inspect_evm_transaction(
+        tx_id=tx_id,
+        network="POL",
+        network_label="Polygon",
+        rpcs=POLYGON_RPCS,
+        explorer_base="https://polygonscan.com/tx",
+        store_wallet=store_wallet,
+        session_ctx=shared_http_session,
+    )
+
+
+async def _inspect_bnb_tx(tx_id: str, store_wallet: str = "") -> dict[str, Any]:
+    return await inspect_evm_transaction(
+        tx_id=tx_id,
+        network="BNB",
+        network_label="BNB Smart Chain (BSC)",
+        rpcs=BSC_RPCS,
+        explorer_base="https://bscscan.com/tx",
+        store_wallet=store_wallet,
+        session_ctx=shared_http_session,
+    )
+
+
+async def _inspect_doge_tx(tx_id: str, store_wallet: str = "") -> dict[str, Any]:
+    clean_tx = normalize_doge_tx_hash(tx_id)
+    explorer = f"https://dogechain.info/tx/{clean_tx}"
+    res = _base_result("DOGE", clean_tx, store_wallet, explorer)
+    if not re.fullmatch(r"[0-9a-f]{64}", clean_tx):
+        res["status_label"] = "فرمت شناسه تراکنش دوج‌کوین نامعتبر است (باید ۶۴ کاراکتر هگز باشد)."
         return res
 
-    timeout = aiohttp.ClientTimeout(total=6)
-    headers = {**_HEADERS, "Content-Type": "application/json"}
-    for rpc_url in POLYGON_RPCS:
-        try:
-            async with shared_http_session(timeout=timeout) as session:
-                async with session.post(rpc_url, json={"jsonrpc": "2.0", "method": "eth_getTransactionByHash", "params": [clean_tx], "id": 1}, headers=headers) as resp:
-                    if resp.status != 200:
-                        continue
-                    tx_info = (await resp.json()).get("result")
-                    if not tx_info:
-                        continue
+    summary = await _fetch_doge_tx_summary(clean_tx)
+    if not summary:
+        return res
 
-                res["found"] = True
-                res["from_address"] = str(tx_info.get("from") or "")
-                res["to_address"] = str(tx_info.get("to") or "")
-                res["matched_store_wallet"] = _match_wallet("POL", res["to_address"], store_wallet)
-                raw_wei = int(tx_info.get("value") or "0x0", 16)
-                amt_pol = round(raw_wei / 1e18, 6)
-                res["amount"] = amt_pol
-                res["amount_formatted"] = f"{amt_pol:g} POL"
+    outputs = summary.get("outputs") or []
+    store_clean = (store_wallet or "").strip()
+    matched_out = [o for o in outputs if store_clean and store_clean in (o.get("addresses") or [])]
 
-                async with session.post(rpc_url, json={"jsonrpc": "2.0", "method": "eth_getTransactionReceipt", "params": [clean_tx], "id": 2}, headers=headers) as r_resp:
-                    receipt = (await r_resp.json()).get("result") if r_resp.status == 200 else None
+    if matched_out:
+        total_koinu = sum(int(o.get("koinu") or 0) for o in matched_out)
+        to_addr = store_clean
+        matched_flag: bool | None = True
+    elif outputs:
+        total_koinu = int(outputs[0].get("koinu") or 0)
+        addrs = outputs[0].get("addresses") or []
+        to_addr = addrs[0] if addrs else ""
+        matched_flag = False if store_clean else None
+    else:
+        total_koinu = 0
+        to_addr = ""
+        matched_flag = None
 
-                if not receipt:
-                    res["status"] = "pending"
-                    res["status_label"] = "تراکنش یافت شد ولی هنوز در بلاک تایید (Mined) نشده است"
-                    return res
+    confs = int(summary.get("confirmations") or 0)
+    amt_doge = round(total_koinu / 1e8, 6)
+    res.update({
+        "found": True,
+        "confirmed": confs >= 1,
+        "status": "confirmed" if confs >= 1 else "pending",
+        "status_label": (
+            f"معتبر و تاییدشده در شبکه Dogecoin ({confs} تاییدیه)"
+            if confs >= 1
+            else "تراکنش یافت شد ولی هنوز تاییدیه (Confirmation) نگرفته است"
+        ),
+        "tx_hash": summary.get("tx_hash") or clean_tx,
+        "amount": amt_doge,
+        "amount_formatted": f"{amt_doge:g} DOGE",
+        "from_address": (summary.get("inputs") or [""])[0],
+        "to_address": to_addr,
+        "matched_store_wallet": matched_flag,
+        "timestamp_iso": _format_ts(summary.get("timestamp_ms")),
+    })
+    return res
 
-                status_ok = str(receipt.get("status") or "") in ("0x1", "1")
-                res["confirmed"] = status_ok
-                res["status"] = "confirmed" if status_ok else "failed"
-                res["status_label"] = "معتبر و تاییدشده در شبکه Polygon" if status_ok else "تراکنش در شبکه Polygon ناموفق (Reverted) است"
 
-                block_num = receipt.get("blockNumber")
-                if block_num:
-                    async with session.post(rpc_url, json={"jsonrpc": "2.0", "method": "eth_getBlockByNumber", "params": [block_num, False], "id": 3}, headers=headers) as b_resp:
-                        if b_resp.status == 200:
-                            b_res = (await b_resp.json()).get("result") or {}
-                            ts_raw = b_res.get("timestamp")
-                            if ts_raw is not None:
-                                sec = int(ts_raw, 16) if isinstance(ts_raw, str) and ts_raw.startswith("0x") else int(ts_raw)
-                                res["timestamp_iso"] = _format_ts(sec)
-                return res
-        except Exception as exc:
-            logger.debug("Polygon inspect error on %s for %s: %s", rpc_url, clean_tx, exc)
-            continue
+async def _inspect_sol_tx(tx_id: str, store_wallet: str = "") -> dict[str, Any]:
+    clean_sig = normalize_sol_tx_sig(tx_id)
+    explorer = f"https://solscan.io/tx/{clean_sig}"
+    res = _base_result("SOL", clean_sig, store_wallet, explorer)
+    if not re.fullmatch(r"[1-9A-HJ-NP-Za-km-z]{64,96}", clean_sig):
+        res["status_label"] = "فرمت امضای تراکنش سولانا (Signature) نامعتبر است."
+        return res
 
+    tx_res = await fetch_sol_tx_details(clean_sig)
+    if not tx_res:
+        return res
+
+    meta = tx_res.get("meta") or {}
+    ok_flag = meta.get("err") is None
+    received_lamports, src, dst = _extract_sol_transfer_summary(tx_res, (store_wallet or "").strip())
+    amt_sol = round(received_lamports / 1e9, 6)
+    res.update({
+        "found": True,
+        "confirmed": ok_flag,
+        "status": "confirmed" if ok_flag else "failed",
+        "status_label": "معتبر و تاییدشده در شبکه Solana" if ok_flag else "تراکنش در شبکه Solana ناموفق بوده است",
+        "tx_hash": clean_sig,
+        "amount": amt_sol,
+        "amount_formatted": f"{amt_sol:g} SOL",
+        "from_address": src,
+        "to_address": dst,
+        "matched_store_wallet": _match_wallet("SOL", dst, store_wallet),
+        "timestamp_iso": _format_ts(tx_res.get("blockTime")),
+    })
     return res
 
 
@@ -314,6 +373,9 @@ _NETWORK_INSPECTORS = {
     "TON": _inspect_ton_tx,
     "TRX": _inspect_trx_tx,
     "POL": _inspect_pol_tx,
+    "BNB": _inspect_bnb_tx,
+    "DOGE": _inspect_doge_tx,
+    "SOL": _inspect_sol_tx,
 }
 
 
@@ -326,10 +388,7 @@ async def inspect_blockchain_transaction(
     """Inspect a transaction across supported networks using a uniform dispatch table."""
     clean_id = (tx_id or "").strip()
     if not clean_id:
-        return {
-            "ok": False,
-            "error": "لطفاً شناسه تراکنش (TxID / Hash) را وارد نمایید.",
-        }
+        return {"ok": False, "error": "لطفاً شناسه تراکنش (TxID / Hash) را وارد نمایید."}
 
     req_net = (network or "auto").strip().upper()
     resolved_net = detect_tx_network(clean_id) if req_net in ("AUTO", "") else req_net
@@ -341,12 +400,26 @@ async def inspect_blockchain_transaction(
     rate_map = rates_toman or {}
     res = await inspector_fn(clean_id, str(wallet_map.get(resolved_net) or "").strip())
 
-    # If auto-detected 64-hex TRX wasn't found on Tron, retry TON once (TON hashes can also be 64-hex)
+    # Auto mode disambiguation across shared hash formats:
+    # 1) 0x + 64 hex can be POL or BNB -> check BNB if POL not found or store BNB wallet matches better
+    if req_net in ("AUTO", "") and resolved_net == "POL":
+        should_probe_bnb = (not res.get("found")) or (
+            bool(wallet_map.get("BNB")) and res.get("matched_store_wallet") is not True
+        )
+        if should_probe_bnb:
+            bnb_alt = await _inspect_bnb_tx(clean_id, str(wallet_map.get("BNB") or "").strip())
+            if bnb_alt.get("found") and (not res.get("found") or bnb_alt.get("matched_store_wallet") is True):
+                res = bnb_alt
+                resolved_net = "BNB"
+
+    # 2) 64-char hex without 0x can be TRX, DOGE, or TON
     if req_net in ("AUTO", "") and resolved_net == "TRX" and not res.get("found"):
-        ton_alt = await _inspect_ton_tx(clean_id, str(wallet_map.get("TON") or "").strip())
-        if ton_alt.get("found"):
-            res = ton_alt
-            resolved_net = "TON"
+        for alt_net, alt_fn in (("DOGE", _inspect_doge_tx), ("TON", _inspect_ton_tx)):
+            alt_res = await alt_fn(clean_id, str(wallet_map.get(alt_net) or "").strip())
+            if alt_res.get("found"):
+                res = alt_res
+                resolved_net = alt_net
+                break
 
     rate = int(rate_map.get(resolved_net) or 0)
     if rate > 0 and float(res.get("amount") or 0) > 0:

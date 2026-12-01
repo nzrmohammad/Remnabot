@@ -2397,6 +2397,15 @@ openUserChat(telegram_id, name, tag, topup_id) {
       const polSwitch = $('settingPolSwitch');
       if (polSwitch) polSwitch.checked = s.pol_enabled !== false;
 
+      const bnbSwitch = $('settingBnbSwitch');
+      if (bnbSwitch) bnbSwitch.checked = !!s.bnb_enabled;
+
+      const dogeSwitch = $('settingDogeSwitch');
+      if (dogeSwitch) dogeSwitch.checked = !!s.doge_enabled;
+
+      const solSwitch = $('settingSolSwitch');
+      if (solSwitch) solSwitch.checked = !!s.sol_enabled;
+
       const trialSwitch = $('settingTrialSwitch');
       if (trialSwitch) trialSwitch.checked = !!s.trial_enabled;
 
@@ -2634,6 +2643,24 @@ openUserChat(telegram_id, name, tag, topup_id) {
 
       const polWallet = $('settingPolWallet');
       if (polWallet) polWallet.value = s.pol_wallet_address || '';
+
+      const bnbRate = $('settingBnbRate');
+      if (bnbRate) bnbRate.value = s.bnb_rate_toman ?? 0;
+
+      const bnbWallet = $('settingBnbWallet');
+      if (bnbWallet) bnbWallet.value = s.bnb_wallet_address || '';
+
+      const dogeRate = $('settingDogeRate');
+      if (dogeRate) dogeRate.value = s.doge_rate_toman ?? 0;
+
+      const dogeWallet = $('settingDogeWallet');
+      if (dogeWallet) dogeWallet.value = s.doge_wallet_address || '';
+
+      const solRate = $('settingSolRate');
+      if (solRate) solRate.value = s.sol_rate_toman ?? 0;
+
+      const solWallet = $('settingSolWallet');
+      if (solWallet) solWallet.value = s.sol_wallet_address || '';
 
       // Trial & Referral
       const trialTraffic = $('settingTrialTraffic');
@@ -2957,6 +2984,15 @@ openUserChat(telegram_id, name, tag, topup_id) {
       pol_enabled: $('settingPolSwitch')?.checked ?? true,
       pol_rate_toman: parseInt($('settingPolRate')?.value || '0', 10),
       pol_wallet_address: $('settingPolWallet')?.value?.trim() || '',
+      bnb_enabled: $('settingBnbSwitch')?.checked ?? false,
+      bnb_rate_toman: parseInt($('settingBnbRate')?.value || '0', 10),
+      bnb_wallet_address: $('settingBnbWallet')?.value?.trim() || '',
+      doge_enabled: $('settingDogeSwitch')?.checked ?? false,
+      doge_rate_toman: parseInt($('settingDogeRate')?.value || '0', 10),
+      doge_wallet_address: $('settingDogeWallet')?.value?.trim() || '',
+      sol_enabled: $('settingSolSwitch')?.checked ?? false,
+      sol_rate_toman: parseInt($('settingSolRate')?.value || '0', 10),
+      sol_wallet_address: $('settingSolWallet')?.value?.trim() || '',
       trial_traffic_gb: parseInt($('settingTrialTraffic')?.value || '1', 10),
       trial_duration_days: parseInt($('settingTrialDays')?.value || '1', 10),
       referral_reward_gb: parseInt($('settingRefReward')?.value || '5', 10),

@@ -733,6 +733,9 @@
                   <option value="TON">تون (TON)</option>
                   <option value="TRX">ترون (TRX)</option>
                   <option value="POL">پالیگان (POL / Polygon)</option>
+                  <option value="BNB">بایننس کوین (BNB / BSC)</option>
+                  <option value="DOGE">دوج‌کوین (DOGE)</option>
+                  <option value="SOL">سولانا (SOL / Solana)</option>
                 </select>
               </div>
               <div class="sm:col-span-2 space-y-1">
@@ -1127,6 +1130,18 @@
                 <input type="number" id="settingPolRate" dir="ltr" placeholder="0 (خودکار از نوبیتکس)" class="input-base font-sans num-bidi text-purple-700 dark:text-purple-300" />
               </div>
               <div>
+                <label class="text-[11px] t-muted block mb-1">نرخ BNB (تومان)</label>
+                <input type="number" id="settingBnbRate" dir="ltr" placeholder="0 (خودکار از نوبیتکس)" class="input-base font-sans num-bidi text-amber-700 dark:text-amber-300" />
+              </div>
+              <div>
+                <label class="text-[11px] t-muted block mb-1">نرخ دوج‌کوین DOGE (تومان)</label>
+                <input type="number" id="settingDogeRate" dir="ltr" placeholder="0 (خودکار از نوبیتکس)" class="input-base font-sans num-bidi text-yellow-700 dark:text-yellow-300" />
+              </div>
+              <div>
+                <label class="text-[11px] t-muted block mb-1">نرخ سولانا SOL (تومان)</label>
+                <input type="number" id="settingSolRate" dir="ltr" placeholder="0 (خودکار از نوبیتکس)" class="input-base font-sans num-bidi text-teal-700 dark:text-teal-300" />
+              </div>
+              <div>
                 <label class="text-[11px] t-muted block mb-1">نرخ هر استارز (تومان)</label>
                 <input type="number" id="settingStarsRate" dir="ltr" placeholder="1500" class="input-base font-sans num-bidi text-amber-700 dark:text-amber-300" />
               </div>
@@ -1152,6 +1167,24 @@
             <div>
               <label class="text-[11px] t-muted block mb-1">آدرس کیف پول پلیگان (POL - شبکه Polygon)</label>
               <input type="text" id="settingPolWallet" dir="ltr" placeholder="0x..." class="input-base font-sans num-bidi t-muted text-[11px]" />
+            </div>
+
+            <!-- BNB Wallet Address -->
+            <div>
+              <label class="text-[11px] t-muted block mb-1">آدرس کیف پول بایننس کوین (BNB - شبکه BSC BEP-20)</label>
+              <input type="text" id="settingBnbWallet" dir="ltr" placeholder="0x..." class="input-base font-sans num-bidi t-muted text-[11px]" />
+            </div>
+
+            <!-- DOGE Wallet Address -->
+            <div>
+              <label class="text-[11px] t-muted block mb-1">آدرس کیف پول دوج‌کوین (DOGE - شبکه Dogecoin)</label>
+              <input type="text" id="settingDogeWallet" dir="ltr" placeholder="D..." class="input-base font-sans num-bidi t-muted text-[11px]" />
+            </div>
+
+            <!-- SOL Wallet Address -->
+            <div>
+              <label class="text-[11px] t-muted block mb-1">آدرس کیف پول سولانا (SOL - شبکه Solana)</label>
+              <input type="text" id="settingSolWallet" dir="ltr" placeholder="Base58 Solana Address..." class="input-base font-sans num-bidi t-muted text-[11px]" />
             </div>
 
             <!-- Crypto Payment Switch -->
@@ -1190,6 +1223,48 @@
               </div>
               <label class="relative inline-flex items-center cursor-pointer">
                 <input type="checkbox" class="sr-only switch-checkbox" id="settingPolSwitch">
+                <div class="switch-label w-11 h-6 bg-slate-700 rounded-full transition-colors duration-200 flex items-center px-0.5">
+                  <div class="switch-ball w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200"></div>
+                </div>
+              </label>
+            </div>
+
+            <!-- BNB Payment Switch -->
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="t-main font-semibold block text-xs">درگاه بایننس کوین (BNB - شبکه BSC BEP-20)</span>
+                <span class="text-[11px] t-muted">پرداخت مستقیم با متامسک / والت و استعلام خودکار شبکه BSC</span>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" class="sr-only switch-checkbox" id="settingBnbSwitch">
+                <div class="switch-label w-11 h-6 bg-slate-700 rounded-full transition-colors duration-200 flex items-center px-0.5">
+                  <div class="switch-ball w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200"></div>
+                </div>
+              </label>
+            </div>
+
+            <!-- DOGE Payment Switch -->
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="t-main font-semibold block text-xs">درگاه دوج‌کوین (DOGE - شبکه Dogecoin)</span>
+                <span class="text-[11px] t-muted">پرداخت مستقیم دوج‌کوین و تایید خودکار با TxID</span>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" class="sr-only switch-checkbox" id="settingDogeSwitch">
+                <div class="switch-label w-11 h-6 bg-slate-700 rounded-full transition-colors duration-200 flex items-center px-0.5">
+                  <div class="switch-ball w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200"></div>
+                </div>
+              </label>
+            </div>
+
+            <!-- SOL Payment Switch -->
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="t-main font-semibold block text-xs">درگاه سولانا (SOL - شبکه Solana)</span>
+                <span class="text-[11px] t-muted">پرداخت مستقیم با Phantom / Solana Pay و استعلام Signature</span>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" class="sr-only switch-checkbox" id="settingSolSwitch">
                 <div class="switch-label w-11 h-6 bg-slate-700 rounded-full transition-colors duration-200 flex items-center px-0.5">
                   <div class="switch-ball w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200"></div>
                 </div>

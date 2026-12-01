@@ -70,14 +70,149 @@ function _wTr(fa, en) {
     : (_wIsEn() ? en : fa);
 }
 
+const _VALID_WALLET_CURRENCIES = ['toman', 'ton', 'usdt', 'trx', 'pol', 'bnb', 'doge', 'sol', 'stars'];
+
 const WALLET_CURRENCY_OPTIONS = [
   { id: 'toman', name: 'تومان (IRT)', nameEn: 'Toman (IRT)', desc: 'واحد پایه پولی ایران (پیش‌فرض سامانه ⭐)', descEn: 'Iranian Toman currency', icon: '/static/img/icons/coins.svg?v=fl2' },
   { id: 'ton', name: 'تون (TON)', nameEn: 'Toncoin (TON)', desc: 'شبکه بلاکچین تلگرام The Open Network', descEn: 'Telegram The Open Network blockchain (Default ⭐)', icon: '/static/img/icons/ton.svg?v=fl2' },
   { id: 'usdt', name: 'تتر (USDT)', nameEn: 'Tether (USDT)', desc: 'استیبل‌کوین دلاری تتر معادل دلار آمریکا', descEn: 'USD-pegged Tether stablecoin equivalent', icon: '/static/img/icons/credit-card.svg?v=fl2' },
   { id: 'trx', name: 'ترون (TRX)', nameEn: 'TRON (TRX)', desc: 'ارز دیجیتال شبکه پرسرعت TRON', descEn: 'Fast & low-fee TRON network token', icon: '/static/img/icons/tron.svg?v=fl2' },
   { id: 'pol', name: 'پالیگان (POL / MATIC)', nameEn: 'Polygon (POL / MATIC)', desc: 'ارز دیجیتال اکوسیستم و شبکه Polygon', descEn: 'Polygon network ecosystem token', icon: '/static/img/icons/polygon.svg?v=fl2' },
+  { id: 'bnb', name: 'بایننس کوین (BNB)', nameEn: 'BNB (BSC BEP-20)', desc: 'ارز بومی شبکه بایننس اسمارت چین (BSC)', descEn: 'Native BNB Smart Chain token', icon: '/static/img/icons/bnb.svg?v=fl2' },
+  { id: 'doge', name: 'دوج‌کوین (DOGE)', nameEn: 'Dogecoin (DOGE)', desc: 'رمزارز شبکه اصلی دوج‌کوین', descEn: 'Dogecoin mainnet cryptocurrency', icon: '/static/img/icons/doge.svg?v=fl2' },
+  { id: 'sol', name: 'سولانا (SOL)', nameEn: 'Solana (SOL)', desc: 'رمزارز فوق‌پرسرعت شبکه سولانا', descEn: 'High-speed Solana mainnet token', icon: '/static/img/icons/sol.svg?v=fl2' },
   { id: 'stars', name: 'ستاره تلگرام (Stars ⭐️)', nameEn: 'Telegram Stars ⭐️', desc: 'اعتبار رسمی ستاره‌های درون‌برنامه‌ای تلگرام', descEn: 'Official Telegram in-app Stars balance', icon: '/static/img/icons/star.svg?v=fl2' },
 ];
+
+const _EXTRA_CHAIN_CONFIGS = {
+  BNB: {
+    code: 'BNB',
+    slug: 'bnb',
+    tab: 'bnb',
+    viewId: 'topupBnbView',
+    tabBtnId: 'topupMethodBnbBtn',
+    emoji: '🟡',
+    icon: '/static/img/icons/bnb.svg?v=fl2',
+    nameFa: 'بایننس کوین (BNB)',
+    nameEn: 'BNB (BSC)',
+    introFa: 'پرداخت مستقیم بایننس کوین (BNB) روی شبکه بایننس اسمارت چین (BEP-20)',
+    introEn: 'Direct BNB transfer on BNB Smart Chain (BEP-20)',
+    amountField: 'amount_bnb',
+    rateField: 'bnb_rate_toman',
+    enabledField: 'bnb_enabled',
+    decimals: 5,
+    borderCls: 'border-amber-500/40',
+    accentTextCls: 'text-amber-500 dark:text-amber-300',
+    addrTextCls: 'text-amber-700 dark:text-amber-300',
+    guideBorderCls: 'border-amber-500/20',
+    markerCls: 'marker:text-amber-400',
+    directPayType: 'metamask_bsc',
+    directBtnFa: 'پرداخت مستقیم با متامسک (BSC)',
+    directBtnEn: 'Pay Directly with MetaMask (BSC)',
+    hashLabelFa: 'شناسه تراکنش یا هش (TxHash):',
+    hashLabelEn: 'Transaction Hash (TxHash):',
+    hashPlaceholderFa: 'هش تراکنش (0x) پس از انتقال',
+    hashPlaceholderEn: 'Paste TxHash (0x...) after transfer',
+    createApi: (amt) => window.api.createBnbInvoice(amt),
+    verifyApi: (id, tx) => window.api.verifyBnbInvoice(id, tx),
+    guidesFa: [
+      '<b>شبکه مجاز (BSC BEP-20):</b> انتقال باید منحصراً روی شبکه <b>BNB Smart Chain (شناسه زنجیره 56)</b> انجام شود. ارسال روی شبکه Beacon (BEP-2) یا اتریوم باعث عدم شناسایی می‌شود!',
+      '<b>مبلغ دقیق:</b> لطفاً رقم نمایش داده‌شده با 5 رقم اعشار را دقیقاً انتقال دهید.',
+      '<b>روش پرداخت:</b> می‌توانید با کلیک روی دکمه متامسک پرداخت را انجام دهید یا هش (TxHash) را در کادر بالا وارد نمایید.',
+    ],
+    guidesEn: [
+      '<b>Supported Network:</b> Transfer strictly via <b>BNB Smart Chain (BSC BEP-20 / Chain ID 56)</b>.',
+      '<b>Exact Amount:</b> Send the exact 5-decimal BNB amount displayed above.',
+      '<b>Verification:</b> Pay directly with MetaMask or paste your 0x TxHash above.',
+    ],
+  },
+  DOGE: {
+    code: 'DOGE',
+    slug: 'doge',
+    tab: 'doge',
+    viewId: 'topupDogeView',
+    tabBtnId: 'topupMethodDogeBtn',
+    emoji: '🐕',
+    icon: '/static/img/icons/doge.svg?v=fl2',
+    nameFa: 'دوج‌کوین (DOGE)',
+    nameEn: 'Dogecoin (DOGE)',
+    introFa: 'پرداخت مستقیم دوج‌کوین (DOGE) روی شبکه اصلی Dogecoin با تایید آن‌چین',
+    introEn: 'Direct Dogecoin (DOGE) payment on Dogecoin Mainnet',
+    amountField: 'amount_doge',
+    rateField: 'doge_rate_toman',
+    enabledField: 'doge_enabled',
+    decimals: 4,
+    borderCls: 'border-yellow-500/40',
+    accentTextCls: 'text-yellow-600 dark:text-yellow-300',
+    addrTextCls: 'text-yellow-700 dark:text-yellow-300',
+    guideBorderCls: 'border-yellow-500/20',
+    markerCls: 'marker:text-yellow-400',
+    directPayType: 'none',
+    hashLabelFa: 'شناسه تراکنش (TxID):',
+    hashLabelEn: 'Transaction ID (TxID):',
+    hashPlaceholderFa: 'کد یا شناسه تراکنش (TxID) پس از واریز',
+    hashPlaceholderEn: 'Paste Dogecoin TxID after transfer',
+    createApi: (amt) => window.api.createDogeInvoice(amt),
+    verifyApi: (id, tx) => window.api.verifyDogeInvoice(id, tx),
+    guidesFa: [
+      '<b>شبکه مجاز (Dogecoin Mainnet):</b> انتقال باید فقط روی شبکه اصلی <b>Dogecoin</b> انجام شود (نه نسخه BEP-20 یا ERC-20).',
+      '<b>مبلغ دقیق:</b> لطفاً دقیقاً رقم اعشاری فاکتور را (بدون کسر کارمزد صرافی از مبلغ) واریز نمایید.',
+      '<b>تایید شبکه:</b> پس از دریافت اولین تاییدیه بلاکچین (~1 دقیقه)، دکمه بررسی وضعیت اعتبار شما را شارژ می‌کند.',
+    ],
+    guidesEn: [
+      '<b>Supported Network:</b> Send native <b>DOGE on Dogecoin Mainnet</b> only (not BEP-20/ERC-20).',
+      '<b>Exact Amount:</b> Transfer the exact decimal amount shown (excluding withdrawal fee).',
+      '<b>Confirmation:</b> Tap Check Status once confirmed on chain (~1 min).',
+    ],
+  },
+  SOL: {
+    code: 'SOL',
+    slug: 'sol',
+    tab: 'sol',
+    viewId: 'topupSolView',
+    tabBtnId: 'topupMethodSolBtn',
+    emoji: '🟣',
+    icon: '/static/img/icons/sol.svg?v=fl2',
+    nameFa: 'سولانا (SOL)',
+    nameEn: 'Solana (SOL)',
+    introFa: 'پرداخت فوق‌سریع سولانا (SOL) روی شبکه Solana با پشتیبانی از Phantom و Solflare',
+    introEn: 'Fast native SOL payment on Solana Mainnet',
+    amountField: 'amount_sol',
+    rateField: 'sol_rate_toman',
+    enabledField: 'sol_enabled',
+    decimals: 5,
+    borderCls: 'border-teal-500/40',
+    accentTextCls: 'text-teal-500 dark:text-teal-300',
+    addrTextCls: 'text-teal-700 dark:text-teal-300',
+    guideBorderCls: 'border-teal-500/20',
+    markerCls: 'marker:text-teal-400',
+    directPayType: 'solana_pay',
+    directBtnFa: 'پرداخت مستقیم با ولت سولانا (Phantom / Solflare)',
+    directBtnEn: 'Pay via Solana Wallet (Solana Pay)',
+    hashLabelFa: 'امضا یا شناسه تراکنش (Signature):',
+    hashLabelEn: 'Transaction Signature:',
+    hashPlaceholderFa: 'کد Signature تراکنش پس از واریز',
+    hashPlaceholderEn: 'Paste Solana transaction signature',
+    createApi: (amt) => window.api.createSolInvoice(amt),
+    verifyApi: (id, tx) => window.api.verifySolInvoice(id, tx),
+    guidesFa: [
+      '<b>شبکه مجاز (Solana):</b> فقط ارز بومی <b>SOL</b> را روی شبکه اصلی <b>Solana</b> انتقال دهید.',
+      '<b>مبلغ دقیق:</b> لطفاً رقم دقیق 5 رقم اعشار نمایش‌داده‌شده را ارسال کنید.',
+      '<b>تایید آنی:</b> پس از ارسال از Phantom / TrustWallet / صرافی، کد Signature تراکنش را اینجا وارد کرده و بررسی وضعیت را بزنید.',
+    ],
+    guidesEn: [
+      '<b>Supported Network:</b> Native <b>SOL on Solana Mainnet</b> only.',
+      '<b>Exact Amount:</b> Send the exact 5-decimal SOL amount shown above.',
+      '<b>Instant Verification:</b> Paste the Solana transaction Signature and tap Check Status.',
+    ],
+  },
+};
+
+const _extraChainState = {
+  BNB: { invoice: null, interval: null },
+  DOGE: { invoice: null, interval: null },
+  SOL: { invoice: null, interval: null },
+};
 
 window.getDefaultWalletCurrency = function() {
   if (typeof window.getDefaultDisplayCurrency === 'function') {
@@ -90,11 +225,10 @@ window.getEffectiveWalletCurrency = function() {
   if (typeof window.getEffectiveDisplayCurrency === 'function') {
     return window.getEffectiveDisplayCurrency();
   }
-  const valid = ['toman', 'ton', 'usdt', 'trx', 'pol', 'stars'];
   const isManual = localStorage.getItem('user_wallet_currency_manual') === '1';
   const stored = localStorage.getItem('user_wallet_currency');
-  if (isManual && valid.includes(stored)) return stored;
-  if (!isManual && valid.includes(stored) && stored !== 'toman' && stored !== 'ton') return stored;
+  if (isManual && _VALID_WALLET_CURRENCIES.includes(stored)) return stored;
+  if (!isManual && _VALID_WALLET_CURRENCIES.includes(stored) && stored !== 'toman' && stored !== 'ton') return stored;
   return window.getDefaultWalletCurrency();
 };
 
@@ -148,17 +282,15 @@ window.selectWalletCurrency = function(curr) {
 };
 
 window.cycleWalletCurrency = function() {
-  const currencies = ['toman', 'ton', 'usdt', 'trx', 'pol', 'stars'];
   const cur = window.getEffectiveWalletCurrency();
-  const nextIdx = (currencies.indexOf(cur) + 1) % currencies.length;
+  const nextIdx = (_VALID_WALLET_CURRENCIES.indexOf(cur) + 1) % _VALID_WALLET_CURRENCIES.length;
   localStorage.setItem('user_wallet_currency_manual', '1');
-  window.setWalletCurrency(currencies[nextIdx]);
+  window.setWalletCurrency(_VALID_WALLET_CURRENCIES[nextIdx]);
 };
 
 window.syncWalletCurrencySelectorUi = function() {
-  const valid = ['toman', 'ton', 'usdt', 'trx', 'pol', 'stars'];
   const rawCurr = window.getEffectiveWalletCurrency();
-  const target = valid.includes(rawCurr) ? rawCurr : window.getDefaultWalletCurrency();
+  const target = _VALID_WALLET_CURRENCIES.includes(rawCurr) ? rawCurr : window.getDefaultWalletCurrency();
 
   const inputEl = document.getElementById('userCurrencyInput');
   const dispEl = document.getElementById('userCurrencyDisplay');
@@ -173,8 +305,7 @@ window.syncWalletCurrencySelectorUi = function() {
 };
 
 window.setWalletCurrency = function(curr, opts = {}) {
-  const valid = ['toman', 'ton', 'usdt', 'trx', 'pol', 'stars'];
-  const target = valid.includes(curr) ? curr : window.getDefaultWalletCurrency();
+  const target = _VALID_WALLET_CURRENCIES.includes(curr) ? curr : window.getDefaultWalletCurrency();
   localStorage.setItem('user_wallet_currency', target);
   if (opts.manual === false) {
     localStorage.removeItem('user_wallet_currency_manual');
@@ -884,6 +1015,13 @@ function updateTopupDisplays(amt) {
     const polDisplay = document.getElementById('polAmountDisplay');
     if (polDisplay) polDisplay.innerText = `${polAmt} POL`;
   }
+  Object.values(_EXTRA_CHAIN_CONFIGS).forEach((cfg) => {
+    const rate = Number(window.storeSettings?.[cfg.rateField] || 0);
+    if (rate > 0 && !_extraChainState[cfg.code]?.invoice) {
+      const dispEl = document.getElementById(`${cfg.slug}AmountDisplay`);
+      if (dispEl) dispEl.innerText = `${((amt || 0) / rate).toFixed(cfg.decimals)} ${cfg.code}`;
+    }
+  });
   const starsRate = window.storeSettings?.stars_rate_toman || 1500;
   const starsCount = Math.max(1, Math.ceil((amt || 0) / starsRate));
   const starsReqEl = document.getElementById('starsRequiredCount');
@@ -1170,7 +1308,10 @@ async function loadTopupInfo(options = {}) {
       const hasCrypto = res.crypto_enabled === true;
       const hasTrx = res.trx_enabled === true;
       const hasPol = res.pol_enabled === true;
-      const anyMethodEnabled = hasCard || hasStars || hasCrypto || hasTrx || hasPol;
+      const hasBnb = res.bnb_enabled === true;
+      const hasDoge = res.doge_enabled === true;
+      const hasSol = res.sol_enabled === true;
+      const anyMethodEnabled = hasCard || hasStars || hasCrypto || hasTrx || hasPol || hasBnb || hasDoge || hasSol;
 
       const tabsContainer = document.getElementById('topupMethodTabs');
       const amountSection = document.getElementById('topupAmountSection');
@@ -1180,16 +1321,15 @@ async function loadTopupInfo(options = {}) {
       const viewCrypto = document.getElementById('topupCryptoView');
       const viewTrx = document.getElementById('topupTrxView');
       const viewPol = document.getElementById('topupPolView');
+      const viewBnb = document.getElementById('topupBnbView');
+      const viewDoge = document.getElementById('topupDogeView');
+      const viewSol = document.getElementById('topupSolView');
 
       if (!anyMethodEnabled) {
         tabsContainer?.classList.add('hidden');
         amountSection?.classList.add('hidden');
         document.getElementById('topupGatewayCheckWarning')?.classList.add('hidden');
-        viewCard?.classList.add('hidden');
-        viewStars?.classList.add('hidden');
-        viewCrypto?.classList.add('hidden');
-        viewTrx?.classList.add('hidden');
-        viewPol?.classList.add('hidden');
+        [viewCard, viewStars, viewCrypto, viewTrx, viewPol, viewBnb, viewDoge, viewSol].forEach(v => v?.classList.add('hidden'));
         disabledState?.classList.remove('hidden');
       } else {
         disabledState?.classList.add('hidden');
@@ -1201,6 +1341,9 @@ async function loadTopupInfo(options = {}) {
         document.getElementById('topupMethodCryptoBtn')?.classList.toggle('hidden', !hasCrypto);
         document.getElementById('topupMethodTrxBtn')?.classList.toggle('hidden', !hasTrx);
         document.getElementById('topupMethodPolBtn')?.classList.toggle('hidden', !hasPol);
+        document.getElementById('topupMethodBnbBtn')?.classList.toggle('hidden', !hasBnb);
+        document.getElementById('topupMethodDogeBtn')?.classList.toggle('hidden', !hasDoge);
+        document.getElementById('topupMethodSolBtn')?.classList.toggle('hidden', !hasSol);
         document.getElementById('topupMethodStarsBtn')?.classList.toggle('hidden', !hasStars);
 
         const activeMethod = window.currentTopupTab || 'card';
@@ -1209,10 +1352,13 @@ async function loadTopupInfo(options = {}) {
           crypto: hasCrypto,
           trx: hasTrx,
           pol: hasPol,
+          bnb: hasBnb,
+          doge: hasDoge,
+          sol: hasSol,
           stars: hasStars,
         };
         if (!methodEnabledMap[activeMethod]) {
-          const fallback = ['card', 'crypto', 'trx', 'pol', 'stars'].find(k => methodEnabledMap[k]);
+          const fallback = ['card', 'crypto', 'trx', 'pol', 'bnb', 'doge', 'sol', 'stars'].find(k => methodEnabledMap[k]);
           if (fallback) switchTopupTab(fallback);
         }
       }
@@ -1264,34 +1410,32 @@ function getActiveInvoiceType() {
   if (currentTopupInvoice && currentTopupInvoice.id) return 'TON';
   if (currentTrxInvoice && currentTrxInvoice.id) return 'TRX';
   if (currentPolInvoice && currentPolInvoice.id) return 'POL';
+  for (const code of Object.keys(_EXTRA_CHAIN_CONFIGS)) {
+    if (_extraChainState[code]?.invoice?.id) return code;
+  }
   return null;
 }
 
 function updateTopupMutexUI() {
   const activeType = getActiveInvoiceType();
   const amountSection = document.getElementById('topupAmountSection');
-  const btnCard = document.getElementById('topupMethodCardBtn');
-  const btnStars = document.getElementById('topupMethodStarsBtn');
-  const btnCrypto = document.getElementById('topupMethodCryptoBtn');
-  const btnTrx = document.getElementById('topupMethodTrxBtn');
-  const btnPol = document.getElementById('topupMethodPolBtn');
   const tabs = [
-    { el: btnCard, type: 'CARD' },
-    { el: btnCrypto, type: 'TON' },
-    { el: btnTrx, type: 'TRX' },
-    { el: btnPol, type: 'POL' },
-    { el: btnStars, type: null }
+    { el: document.getElementById('topupMethodCardBtn'), type: 'CARD' },
+    { el: document.getElementById('topupMethodCryptoBtn'), type: 'TON' },
+    { el: document.getElementById('topupMethodTrxBtn'), type: 'TRX' },
+    { el: document.getElementById('topupMethodPolBtn'), type: 'POL' },
+    { el: document.getElementById('topupMethodBnbBtn'), type: 'BNB' },
+    { el: document.getElementById('topupMethodDogeBtn'), type: 'DOGE' },
+    { el: document.getElementById('topupMethodSolBtn'), type: 'SOL' },
+    { el: document.getElementById('topupMethodStarsBtn'), type: null },
   ];
 
   if (activeType) {
     if (amountSection) amountSection.classList.add('hidden');
     tabs.forEach(({ el, type }) => {
       if (!el) return;
-      if (type === activeType) {
-        el.classList.remove('opacity-40');
-      } else {
-        el.classList.add('opacity-40');
-      }
+      if (type === activeType) el.classList.remove('opacity-40');
+      else el.classList.add('opacity-40');
     });
   } else {
     if (amountSection) amountSection.classList.remove('hidden');
@@ -1304,12 +1448,28 @@ function updateTopupMutexUI() {
 function switchTopupTab(tab) {
   const activeType = getActiveInvoiceType();
   if (activeType) {
-    const requiredTab = activeType === 'CARD' ? 'card' : (activeType === 'TRX' ? 'trx' : (activeType === 'POL' ? 'pol' : 'crypto'));
+    const requiredTabMap = {
+      CARD: 'card',
+      TRX: 'trx',
+      POL: 'pol',
+      BNB: 'bnb',
+      DOGE: 'doge',
+      SOL: 'sol',
+      TON: 'crypto',
+    };
+    const requiredTab = requiredTabMap[activeType] || 'crypto';
     if (tab !== requiredTab) {
       if (window.showToast) {
-        const typeName = activeType === 'CARD'
-          ? _wTr('کارت‌به‌کارت', 'Card-to-Card')
-          : (activeType === 'TRX' ? _wTr('ترون (TRX)', 'TRON (TRX)') : (activeType === 'POL' ? _wTr('پلیگان (POL)', 'Polygon (POL)') : _wTr('تون (TON)', 'TON')));
+        const typeLabelMap = {
+          CARD: _wTr('کارت‌به‌کارت', 'Card-to-Card'),
+          TRX: _wTr('ترون (TRX)', 'TRON (TRX)'),
+          POL: _wTr('پلیگان (POL)', 'Polygon (POL)'),
+          BNB: _wTr('بایننس کوین (BNB)', 'BNB (BSC)'),
+          DOGE: _wTr('دوج‌کوین (DOGE)', 'Dogecoin (DOGE)'),
+          SOL: _wTr('سولانا (SOL)', 'Solana (SOL)'),
+          TON: _wTr('تون (TON)', 'TON'),
+        };
+        const typeName = typeLabelMap[activeType] || activeType;
         window.showToast(
           _wTr(`شما یک فاکتور فعال در جریان (${typeName}) دارید. لطفاً ابتدا آن را پرداخت یا لغو نمایید.`, `You have an active pending invoice (${typeName}). Please pay or cancel it first.`),
           'warning'
@@ -1319,48 +1479,30 @@ function switchTopupTab(tab) {
     }
   }
   window.currentTopupTab = tab;
-  const btnCard = document.getElementById('topupMethodCardBtn');
-  const btnStars = document.getElementById('topupMethodStarsBtn');
-  const btnCrypto = document.getElementById('topupMethodCryptoBtn');
-  const btnTrx = document.getElementById('topupMethodTrxBtn');
-  const btnPol = document.getElementById('topupMethodPolBtn');
+  const tabMap = {
+    card: { btn: document.getElementById('topupMethodCardBtn'), view: document.getElementById('topupCardView') },
+    stars: { btn: document.getElementById('topupMethodStarsBtn'), view: document.getElementById('topupStarsView') },
+    crypto: { btn: document.getElementById('topupMethodCryptoBtn'), view: document.getElementById('topupCryptoView') },
+    trx: { btn: document.getElementById('topupMethodTrxBtn'), view: document.getElementById('topupTrxView') },
+    pol: { btn: document.getElementById('topupMethodPolBtn'), view: document.getElementById('topupPolView') },
+    bnb: { btn: document.getElementById('topupMethodBnbBtn'), view: document.getElementById('topupBnbView') },
+    doge: { btn: document.getElementById('topupMethodDogeBtn'), view: document.getElementById('topupDogeView') },
+    sol: { btn: document.getElementById('topupMethodSolBtn'), view: document.getElementById('topupSolView') },
+  };
 
-  const viewCard = document.getElementById('topupCardView');
-  const viewStars = document.getElementById('topupStarsView');
-  const viewCrypto = document.getElementById('topupCryptoView');
-  const viewTrx = document.getElementById('topupTrxView');
-  const viewPol = document.getElementById('topupPolView');
-
-  [btnCard, btnStars, btnCrypto, btnTrx, btnPol].forEach(b => {
-    if (b) {
-      b.classList.remove('bg-blue-600', 'text-white');
-      b.classList.add('text-slate-400');
+  Object.values(tabMap).forEach(({ btn, view }) => {
+    if (btn) {
+      btn.classList.remove('bg-blue-600', 'text-white');
+      btn.classList.add('text-slate-400');
     }
-  });
-  [viewCard, viewStars, viewCrypto, viewTrx, viewPol].forEach(v => {
-    if (v) v.classList.add('hidden');
+    if (view) view.classList.add('hidden');
   });
 
-  if (tab === 'card') {
-    btnCard?.classList.add('bg-blue-600', 'text-white');
-    btnCard?.classList.remove('text-slate-400');
-    viewCard?.classList.remove('hidden');
-  } else if (tab === 'stars') {
-    btnStars?.classList.add('bg-blue-600', 'text-white');
-    btnStars?.classList.remove('text-slate-400');
-    viewStars?.classList.remove('hidden');
-  } else if (tab === 'crypto') {
-    btnCrypto?.classList.add('bg-blue-600', 'text-white');
-    btnCrypto?.classList.remove('text-slate-400');
-    viewCrypto?.classList.remove('hidden');
-  } else if (tab === 'trx') {
-    btnTrx?.classList.add('bg-blue-600', 'text-white');
-    btnTrx?.classList.remove('text-slate-400');
-    viewTrx?.classList.remove('hidden');
-  } else if (tab === 'pol') {
-    btnPol?.classList.add('bg-blue-600', 'text-white');
-    btnPol?.classList.remove('text-slate-400');
-    viewPol?.classList.remove('hidden');
+  const target = tabMap[tab];
+  if (target) {
+    target.btn?.classList.add('bg-blue-600', 'text-white');
+    target.btn?.classList.remove('text-slate-400');
+    target.view?.classList.remove('hidden');
   }
 }
 
@@ -1692,15 +1834,15 @@ function updatePendingCardUI(invoice, remainingSec, type = 'TON') {
 
   const titleEl = document.getElementById('activePendingCardTitle');
   if (titleEl) {
-    if (type === 'TRX') {
-      titleEl.innerText = _wTr('فاکتور ترون (TRX) در جریان', 'Active TRON (TRX) Invoice');
-    } else if (type === 'POL') {
-      titleEl.innerText = _wTr('فاکتور پلیگان (POL) در جریان', 'Active Polygon (POL) Invoice');
-    } else if (type === 'CARD') {
-      titleEl.innerText = _wTr('فاکتور کارت‌به‌کارت در جریان', 'Active Card Payment Invoice');
-    } else {
-      titleEl.innerText = _wTr('فاکتور تون (TON) در جریان', 'Active TON Invoice');
-    }
+    const titleMap = {
+      TRX: _wTr('فاکتور ترون (TRX) در جریان', 'Active TRON (TRX) Invoice'),
+      POL: _wTr('فاکتور پلیگان (POL) در جریان', 'Active Polygon (POL) Invoice'),
+      BNB: _wTr('فاکتور بایننس کوین (BNB) در جریان', 'Active BNB (BSC) Invoice'),
+      DOGE: _wTr('فاکتور دوج‌کوین (DOGE) در جریان', 'Active Dogecoin (DOGE) Invoice'),
+      SOL: _wTr('فاکتور سولانا (SOL) در جریان', 'Active Solana (SOL) Invoice'),
+      CARD: _wTr('فاکتور کارت‌به‌کارت در جریان', 'Active Card Payment Invoice'),
+    };
+    titleEl.innerText = titleMap[type] || _wTr('فاکتور تون (TON) در جریان', 'Active TON Invoice');
   }
 
   const amtEl = document.getElementById('activeCryptoPendingAmount');
@@ -1709,6 +1851,10 @@ function updatePendingCardUI(invoice, remainingSec, type = 'TON') {
       amtEl.innerHTML = `<span class="num-bidi" dir="ltr">${escapeHtml(String(invoice.amount_trx || invoice.amount_ton || ''))} TRX</span>`;
     } else if (type === 'POL') {
       amtEl.innerHTML = `<span class="num-bidi" dir="ltr">${escapeHtml(String(invoice.amount_pol || invoice.amount_ton || ''))} POL</span>`;
+    } else if (_EXTRA_CHAIN_CONFIGS[type]) {
+      const cfg = _EXTRA_CHAIN_CONFIGS[type];
+      const dispAmt = invoice[cfg.amountField] || invoice.amount_ton || '';
+      amtEl.innerHTML = `<span class="num-bidi" dir="ltr">${escapeHtml(String(dispAmt))} ${cfg.code}</span>`;
     } else if (type === 'CARD') {
       const rial = invoice.exact_rial || (Number(invoice.exact_amount || 0) * 10);
       amtEl.innerHTML = `<span class="num-bidi" dir="ltr">${Number(rial).toLocaleString('en-US')}</span> ${escapeHtml(_wTr('ریال', 'Rial'))}`;
@@ -1863,30 +2009,31 @@ async function syncActiveInvoicesWithServer() {
       const inv = res.invoice;
       const currency = inv.currency || 'TON';
       const remSec = inv.remaining_seconds || 3600;
+      if (currency !== 'TON') clearActiveCryptoInvoice();
+      if (currency !== 'TRX') clearActiveTrxInvoice();
+      if (currency !== 'POL') clearActivePolInvoice();
+      Object.keys(_EXTRA_CHAIN_CONFIGS).forEach((c) => {
+        if (currency !== c) clearActiveExtraChainInvoice(c);
+      });
       if (currency === 'TRX') {
-        clearActiveCryptoInvoice();
-        clearActivePolInvoice();
         saveActiveTrxInvoice(inv, remSec);
         restoreActiveTrxInvoice();
       } else if (currency === 'POL') {
-        clearActiveCryptoInvoice();
-        clearActiveTrxInvoice();
         saveActivePolInvoice(inv, remSec);
         restoreActivePolInvoice();
+      } else if (_EXTRA_CHAIN_CONFIGS[currency]) {
+        saveActiveExtraChainInvoice(currency, inv, remSec);
+        restoreActiveExtraChainInvoice(currency);
       } else {
-        clearActiveTrxInvoice();
-        clearActivePolInvoice();
         saveActiveCryptoInvoice(inv, remSec);
         restoreActiveCryptoInvoice();
       }
     } else if (res && res.ok && !res.has_active) {
-      if (window.activePendingInvoiceType === 'TON') {
-        clearActiveCryptoInvoice();
-      } else if (window.activePendingInvoiceType === 'TRX') {
-        clearActiveTrxInvoice();
-      } else if (window.activePendingInvoiceType === 'POL') {
-        clearActivePolInvoice();
-      }
+      const pType = window.activePendingInvoiceType;
+      if (pType === 'TON') clearActiveCryptoInvoice();
+      else if (pType === 'TRX') clearActiveTrxInvoice();
+      else if (pType === 'POL') clearActivePolInvoice();
+      else if (_EXTRA_CHAIN_CONFIGS[pType]) clearActiveExtraChainInvoice(pType);
     }
   } catch (e) {}
 }
@@ -2406,6 +2553,379 @@ function restoreActivePolInvoice() {
   }
 }
 
+function _getExtraChainStorageKey(code) {
+  const tgId = window.lastUserData?.user?.telegram_id || window.Telegram?.WebApp?.initDataUnsafe?.user?.id || 'default';
+  return `remna_active_${String(code || '').toLowerCase()}_invoice_${tgId}`;
+}
+
+function _stopExtraChainTimer(code) {
+  const st = _extraChainState[code];
+  if (st?.interval) {
+    clearInterval(st.interval);
+    st.interval = null;
+  }
+}
+
+function _startExtraChainCountdown(code, seconds = 3600) {
+  const cfg = _EXTRA_CHAIN_CONFIGS[code];
+  const st = _extraChainState[code];
+  if (!cfg || !st) return;
+  _stopExtraChainTimer(code);
+  let targetEnd = Date.now() + (seconds * 1000);
+  try {
+    const raw = localStorage.getItem(_getExtraChainStorageKey(code));
+    if (raw) {
+      const data = JSON.parse(raw);
+      if (data && data.expires_at) targetEnd = data.expires_at;
+    }
+  } catch (e) {}
+
+  const updateDisplay = () => {
+    const remaining = Math.max(0, Math.floor((targetEnd - Date.now()) / 1000));
+    const timer = document.getElementById(`${cfg.slug}CountdownTimer`);
+    const pendingTimer = document.getElementById('activeCryptoPendingTimer');
+    if (remaining <= 0) {
+      const expText = _wTr('00:00 (منقضی شد)', '00:00 (Expired)');
+      if (timer) timer.innerText = expText;
+      if (pendingTimer && window.activePendingInvoiceType === cfg.code) pendingTimer.innerText = expText;
+      _stopExtraChainTimer(code);
+      return;
+    }
+    const mins = Math.floor(remaining / 60);
+    const secs = remaining % 60;
+    const timeStr = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    if (timer) timer.innerText = timeStr;
+    if (pendingTimer && window.activePendingInvoiceType === cfg.code) pendingTimer.innerText = timeStr;
+  };
+  updateDisplay();
+  st.interval = setInterval(updateDisplay, 1000);
+}
+
+function saveActiveExtraChainInvoice(code, inv, durationSec = 3600) {
+  try {
+    localStorage.setItem(_getExtraChainStorageKey(code), JSON.stringify({
+      invoice: inv,
+      expires_at: Date.now() + (durationSec * 1000),
+    }));
+  } catch (e) {}
+}
+
+function clearActiveExtraChainInvoice(code) {
+  const cfg = _EXTRA_CHAIN_CONFIGS[code];
+  const st = _extraChainState[code];
+  if (!cfg || !st) return;
+  try { localStorage.removeItem(_getExtraChainStorageKey(code)); } catch (e) {}
+  _stopExtraChainTimer(code);
+  st.invoice = null;
+  document.getElementById(`${cfg.slug}InvoiceDetails`)?.classList.add('hidden');
+  document.getElementById(`${cfg.slug}InvoiceInitial`)?.classList.remove('hidden');
+  const inp = document.getElementById(`${cfg.slug}TxIdInput`);
+  if (inp) inp.value = '';
+  if (window.activePendingInvoiceType === cfg.code) updatePendingCardUI(null);
+  updateTopupMutexUI();
+}
+
+function _applyExtraChainInvoiceToUi(cfg, inv, remainingSec) {
+  _ensureExtraChainViewsRendered();
+  document.getElementById(`${cfg.slug}InvoiceInitial`)?.classList.add('hidden');
+  document.getElementById(`${cfg.slug}InvoiceDetails`)?.classList.remove('hidden');
+  const amtEl = document.getElementById(`${cfg.slug}AmountDisplay`);
+  if (amtEl) amtEl.innerText = `${inv[cfg.amountField] || inv.amount_ton || ''} ${cfg.code}`;
+  const addrEl = document.getElementById(`${cfg.slug}PayAddress`);
+  if (addrEl) addrEl.innerText = inv.pay_address || '--';
+  _startExtraChainCountdown(cfg.code, remainingSec);
+  updatePendingCardUI(inv, remainingSec, cfg.code);
+  updateTopupMutexUI();
+}
+
+function restoreActiveExtraChainInvoice(code) {
+  const cfg = _EXTRA_CHAIN_CONFIGS[code];
+  const st = _extraChainState[code];
+  if (!cfg || !st) return false;
+  try {
+    const raw = localStorage.getItem(_getExtraChainStorageKey(code));
+    if (!raw) {
+      if (window.activePendingInvoiceType === cfg.code) updatePendingCardUI(null);
+      return false;
+    }
+    const data = JSON.parse(raw);
+    const remainingSec = Math.floor((data.expires_at - Date.now()) / 1000);
+    if (remainingSec <= 0 || !data.invoice) {
+      clearActiveExtraChainInvoice(code);
+      return false;
+    }
+    st.invoice = data.invoice;
+    _applyExtraChainInvoiceToUi(cfg, data.invoice, remainingSec);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function _renderExtraChainShell(cfg) {
+  const container = document.getElementById(cfg.viewId);
+  if (!container || container.dataset.rendered === '1') return;
+  container.dataset.rendered = '1';
+  const s = cfg.slug;
+  const guides = (_wIsEn() ? cfg.guidesEn : cfg.guidesFa)
+    .map(item => `<li>${item}</li>`)
+    .join('');
+
+  let directPayHtml = '';
+  if (cfg.directPayType === 'metamask_bsc') {
+    directPayHtml = `
+      <button id="openBscMetaMaskBtn" type="button" class="btn btn-secondary w-full py-2.5 rounded-xl transition active:scale-[0.98] flex items-center justify-center gap-2 text-xs font-bold">
+        <img src="${cfg.icon}" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" />
+        <span>${escapeHtml(_wTr(cfg.directBtnFa, cfg.directBtnEn))}</span>
+      </button>`;
+  } else if (cfg.directPayType === 'solana_pay') {
+    directPayHtml = `
+      <button id="openSolanaPayBtn" type="button" class="btn btn-secondary w-full py-2.5 rounded-xl transition active:scale-[0.98] flex items-center justify-center gap-2 text-xs font-bold">
+        <img src="${cfg.icon}" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" />
+        <span>${escapeHtml(_wTr(cfg.directBtnFa, cfg.directBtnEn))}</span>
+      </button>`;
+  }
+
+  container.innerHTML = `
+    <div id="${s}InvoiceInitial" class="text-center py-2 space-y-2">
+      <p class="text-[11px] t-muted">${escapeHtml(_wTr(cfg.introFa, cfg.introEn))}</p>
+      <button id="generate${cfg.code}InvoiceBtn" type="button" class="w-full bg-sky-600 hover:bg-sky-500 text-white font-bold py-2.5 rounded-xl transition shadow active:scale-[0.98] flex items-center justify-center gap-1.5">
+        <img src="${cfg.icon}" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+        <span>${escapeHtml(_wTr(`ایجاد فاکتور ${cfg.nameFa}`, `Create ${cfg.nameEn} Invoice`))}</span>
+      </button>
+    </div>
+
+    <div id="${s}InvoiceDetails" class="space-y-2.5 hidden">
+      <div class="card-inset rounded-2xl p-3 border ${cfg.borderCls} space-y-2">
+        <div class="flex justify-between items-center text-[11px] pb-1.5 border-b border-card-border">
+          <span class="t-muted">${escapeHtml(_wTr('مهلت واریز و ثبت:', 'Payment Deadline:'))}</span>
+          <span id="${s}CountdownTimer" class="font-sans num-bidi font-bold ${cfg.accentTextCls} text-xs" dir="ltr">60:00</span>
+        </div>
+        <div class="flex justify-between items-center text-[11px] pb-1.5 border-b border-card-border">
+          <span class="t-muted">${escapeHtml(_wTr('مقدار قابل واریز:', 'Exact Amount Due:'))}</span>
+          <div class="flex items-center gap-1">
+            <button id="copy${cfg.code}AmountBtn" type="button" class="min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-1 rounded-lg bg-transparent border-0 shadow-none ${cfg.accentTextCls} transition active:scale-95" title="${escapeHtml(_wTr('کپی مقدار', 'Copy Amount'))}">
+              <img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+            </button>
+            <b id="${s}AmountDisplay" class="${cfg.accentTextCls} font-sans num-bidi font-bold" dir="ltr">-- ${cfg.code}</b>
+          </div>
+        </div>
+        <div class="space-y-1">
+          <span class="t-muted text-[11px] block">${escapeHtml(_wTr(`آدرس کیف پول ${cfg.nameFa}:`, `${cfg.nameEn} Destination Address:`))}</span>
+          <button id="copy${cfg.code}AddressBtn" type="button" class="w-full text-left card-inset p-2.5 rounded-xl font-sans text-[11px] break-all select-all transition ${cfg.addrTextCls} font-bold flex items-center justify-between gap-2 cursor-pointer active:scale-[0.99] min-w-0" dir="ltr">
+            <span id="${s}PayAddress" class="break-all leading-relaxed flex-1 min-w-0 font-bold ${cfg.addrTextCls}">--</span>
+            <img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 ${cfg.accentTextCls}" width="14" height="14" alt="" />
+          </button>
+        </div>
+        <div class="space-y-1 pt-1.5 border-t border-card-border">
+          <label class="text-[11px] t-muted font-bold block">${escapeHtml(_wTr(cfg.hashLabelFa, cfg.hashLabelEn))}</label>
+          <input type="text" id="${s}TxIdInput" placeholder="${escapeHtml(_wTr(cfg.hashPlaceholderFa, cfg.hashPlaceholderEn))}" class="input-base w-full p-2 rounded-xl font-sans num-bidi text-xs outline-none" />
+        </div>
+        <div class="card-inset rounded-xl p-2.5 space-y-1.5 border ${cfg.guideBorderCls} text-[11px] leading-relaxed text-justify">
+          <div class="flex items-center gap-1.5 font-bold ${cfg.accentTextCls}">
+            <img src="/static/img/icons/lightbulb.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" />
+            <span>${escapeHtml(_wTr(`راهنمای واریز امن ${cfg.nameFa}:`, `${cfg.nameEn} Deposit Guide:`))}</span>
+          </div>
+          <ul class="space-y-1 t-muted pr-3 list-disc ${cfg.markerCls} text-justify">${guides}</ul>
+        </div>
+      </div>
+
+      <div class="space-y-2 pt-1">
+        ${directPayHtml}
+        <div class="grid grid-cols-2 gap-2">
+          <button id="submit${cfg.code}TxIdBtn" type="button" class="btn btn-primary py-2.5 px-3 rounded-xl font-bold flex items-center justify-center gap-1.5 text-xs active:scale-95 transition shadow-sm">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            <span>${escapeHtml(_wTr('بررسی وضعیت', 'Check Status'))}</span>
+          </button>
+          <button id="cancel${cfg.code}InvoiceBtn" type="button" class="w-full bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-600 dark:text-rose-400 font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 active:scale-95 transition shadow-xs">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            <span>${escapeHtml(_wTr('انصراف', 'Cancel'))}</span>
+          </button>
+        </div>
+      </div>
+    </div>`;
+
+  _bindExtraChainHandlers(cfg);
+}
+
+function _ensureExtraChainViewsRendered() {
+  Object.values(_EXTRA_CHAIN_CONFIGS).forEach(_renderExtraChainShell);
+}
+
+async function _payWithEvmMetaMask({ chainIdHex, chainIdDec, chainName, currencySymbol, rpcUrl, explorerUrl, invoice, amountField, inputEl, submitBtnEl }) {
+  if (!invoice || !invoice.pay_address) {
+    showToast(_wTr(`⚠️ ابتدا فاکتور ${currencySymbol} را ایجاد فرمایید.`, `⚠️ Please create a ${currencySymbol} invoice first.`));
+    return;
+  }
+  const toAddress = invoice.pay_address;
+  const rawWei = String(invoice.wei || '0').trim();
+  const safeWeiDec = /^\d+$/.test(rawWei) ? rawWei : '0';
+  let weiHex = '0x0';
+  try { weiHex = '0x' + BigInt(safeWeiDec).toString(16); } catch (_) { weiHex = '0x0'; }
+
+  const dispAmt = invoice[amountField] || invoice.amount_ton || '';
+  if (typeof copyToClipboard === 'function') {
+    copyToClipboard(toAddress, _wTr(`📋 آدرس ولت کپی شد (${dispAmt} ${currencySymbol})`, `📋 Wallet address copied (${dispAmt} ${currencySymbol})`));
+  }
+
+  if (window.ethereum) {
+    try {
+      try {
+        await window.ethereum.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: chainIdHex }] });
+      } catch (switchError) {
+        if (switchError.code === 4902) {
+          await window.ethereum.request({
+            method: 'wallet_addEthereumChain',
+            params: [{
+              chainId: chainIdHex,
+              chainName,
+              nativeCurrency: { name: currencySymbol, symbol: currencySymbol, decimals: 18 },
+              rpcUrls: [rpcUrl],
+              blockExplorerUrls: [explorerUrl],
+            }],
+          });
+        }
+      }
+      const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+      if (accounts && accounts.length > 0) {
+        const txHash = await window.ethereum.request({
+          method: 'eth_sendTransaction',
+          params: [{ from: accounts[0], to: toAddress, value: weiHex, chainId: chainIdHex }],
+        });
+        if (txHash) {
+          if (inputEl) inputEl.value = txHash;
+          showToast(_wTr('✅ تراکنش در متامسک ثبت شد! در حال تأیید خودکار...', '✅ Transaction submitted in MetaMask! Verifying...'));
+          setTimeout(() => submitBtnEl?.click(), 1200);
+          return;
+        }
+      }
+    } catch (ethErr) {
+      if (ethErr.code === 4001) {
+        showToast(_wTr('تراکنش در متامسک لغو شد.', 'MetaMask transaction cancelled.'));
+        return;
+      }
+    }
+  }
+  const deepLink = Number(chainIdDec) === 137
+    ? `https://metamask.app.link/send/${toAddress}@137?value=${encodeURIComponent(safeWeiDec)}`
+    : `https://metamask.app.link/send/${toAddress}@${chainIdDec}?value=${encodeURIComponent(safeWeiDec)}`;
+  _openWalletUniversalUrl(deepLink);
+}
+
+function _bindExtraChainHandlers(cfg) {
+  const s = cfg.slug;
+  const st = _extraChainState[cfg.code];
+
+  document.getElementById(`generate${cfg.code}InvoiceBtn`)?.addEventListener('click', async () => {
+    const amt = getTopupAmountToman();
+    if (!validateTopupAmount(amt)) return;
+    const btn = document.getElementById(`generate${cfg.code}InvoiceBtn`);
+    btn.disabled = true;
+    btn.innerText = _wTr(`در حال ایجاد فاکتور ${cfg.nameFa}...`, `Creating ${cfg.nameEn} invoice...`);
+    try {
+      const res = await cfg.createApi(amt);
+      if (res.ok && res.invoice) {
+        st.invoice = res.invoice;
+        const sec = res.invoice.remaining_seconds || (res.invoice.expires_minutes ? res.invoice.expires_minutes * 60 : 3600);
+        saveActiveExtraChainInvoice(cfg.code, res.invoice, sec);
+        _applyExtraChainInvoiceToUi(cfg, res.invoice, sec);
+      } else {
+        showToast(`❌ ${res.message || _wTr('خطا در ایجاد فاکتور', 'Error creating invoice')}`);
+      }
+    } catch (e) {
+      showToast(_wTr('❌ خطا در برقراری ارتباط با سرور.', '❌ Server connection error.'));
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = `<img src="${cfg.icon}" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" /><span>${escapeHtml(_wTr(`ایجاد فاکتور ${cfg.nameFa}`, `Create ${cfg.nameEn} Invoice`))}</span>`;
+    }
+  });
+
+  const handleCopyAddr = () => {
+    const addr = document.getElementById(`${s}PayAddress`)?.innerText?.trim();
+    if (addr && addr !== '--') {
+      copyToClipboard(addr, _wTr(`📋 آدرس ولت ${cfg.nameFa} کپی شد.`, `📋 ${cfg.code} wallet address copied.`));
+      hapticFeedback('success');
+    }
+  };
+  document.getElementById(`copy${cfg.code}AddressBtn`)?.addEventListener('click', handleCopyAddr);
+  document.getElementById(`${s}PayAddress`)?.addEventListener('click', handleCopyAddr);
+
+  document.getElementById(`copy${cfg.code}AmountBtn`)?.addEventListener('click', () => {
+    const amt = st.invoice?.[cfg.amountField] || st.invoice?.amount_ton;
+    if (amt) {
+      copyToClipboard(String(amt), _wTr(`📋 مقدار ${cfg.code} کپی شد.`, `📋 ${cfg.code} amount copied.`));
+      hapticFeedback('success');
+    }
+  });
+
+  document.getElementById(`cancel${cfg.code}InvoiceBtn`)?.addEventListener('click', async () => {
+    if (st.invoice?.id && window.api?.cancelCryptoInvoice) {
+      try { await window.api.cancelCryptoInvoice(st.invoice.id); } catch (e) {}
+    }
+    clearActiveExtraChainInvoice(cfg.code);
+    updateTopupMutexUI();
+    showToast(_wTr(`فاکتور ${cfg.nameFa} لغو شد.`, `${cfg.code} invoice cancelled.`));
+  });
+
+  document.getElementById(`submit${cfg.code}TxIdBtn`)?.addEventListener('click', async () => {
+    if (!st.invoice?.id) {
+      showToast(_wTr(`⚠️ ابتدا فاکتور ${cfg.nameFa} را ایجاد فرمایید.`, `⚠️ Please create a ${cfg.code} invoice first.`));
+      return;
+    }
+    const txId = document.getElementById(`${s}TxIdInput`)?.value?.trim();
+    if (!txId) {
+      showToast(_wTr('⚠️ لطفاً شناسه/هش تراکنش را وارد فرمایید.', '⚠️ Please enter the transaction hash/signature.'));
+      return;
+    }
+    const btn = document.getElementById(`submit${cfg.code}TxIdBtn`);
+    btn.disabled = true;
+    btn.innerHTML = `<svg class="w-4 h-4 shrink-0 animate-spin" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg><span>${_wTr('در حال بررسی...', 'Checking...')}</span>`;
+    try {
+      const res = await cfg.verifyApi(st.invoice.id, txId);
+      if (res.ok && res.paid) {
+        showToast(_wTr(`🎉 واریز ${cfg.code} تأیید شد و کیف پول شارژ گردید!`, `🎉 ${cfg.code} deposit verified and wallet credited!`));
+        clearActiveExtraChainInvoice(cfg.code);
+        closeModal('topupModal');
+        hapticFeedback('success');
+        if (typeof syncUserDataWithApi === 'function') syncUserDataWithApi(window.currentAccountId);
+      } else {
+        showToast(`❌ ${res.message || _wTr(`تراکنش در شبکه ${cfg.nameEn} تأیید نشد`, `Transaction not confirmed on ${cfg.nameEn}`)}`);
+      }
+    } catch (e) {
+      showToast(_wTr('❌ خطا در بررسی تراکنش.', '❌ Failed to verify transaction.'));
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = `<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg><span>${_wTr('بررسی وضعیت', 'Check Status')}</span>`;
+    }
+  });
+
+  if (cfg.code === 'BNB') {
+    document.getElementById('openBscMetaMaskBtn')?.addEventListener('click', () => {
+      _payWithEvmMetaMask({
+        chainIdHex: '0x38',
+        chainIdDec: 56,
+        chainName: 'BNB Smart Chain Mainnet',
+        currencySymbol: 'BNB',
+        rpcUrl: 'https://bsc-dataseed.binance.org/',
+        explorerUrl: 'https://bscscan.com/',
+        invoice: _extraChainState.BNB.invoice,
+        amountField: 'amount_bnb',
+        inputEl: document.getElementById('bnbTxIdInput'),
+        submitBtnEl: document.getElementById('submitBNBTxIdBtn'),
+      });
+    });
+  }
+
+  if (cfg.code === 'SOL') {
+    document.getElementById('openSolanaPayBtn')?.addEventListener('click', () => {
+      const inv = _extraChainState.SOL.invoice;
+      if (!inv?.pay_address) return;
+      const uri = inv.deep_link || `solana:${inv.pay_address}?amount=${inv.amount_sol || inv.amount_ton || ''}`;
+      _openWalletUniversalUrl(uri);
+    });
+  }
+}
+
 async function openTopupModal(defaultAmt, forceCrypto = false) {
   if (typeof window.ensureHtmlPartial === 'function') {
     await window.ensureHtmlPartial('app', 'wallet_modals');
@@ -2431,17 +2951,17 @@ async function openTopupModal(defaultAmt, forceCrypto = false) {
       const hasActiveCrypto = restoreActiveCryptoInvoice();
       const hasActiveTrx = restoreActiveTrxInvoice();
       const hasActivePol = restoreActivePolInvoice();
+      const hasActiveBnb = restoreActiveExtraChainInvoice('BNB');
+      const hasActiveDoge = restoreActiveExtraChainInvoice('DOGE');
+      const hasActiveSol = restoreActiveExtraChainInvoice('SOL');
       const activeType = getActiveInvoiceType();
-      const anyEnabled = s.card_enabled !== false || s.stars_enabled !== false || s.crypto_enabled !== false || s.trx_enabled !== false || s.pol_enabled !== false;
+      const anyEnabled = s.card_enabled !== false || s.stars_enabled !== false || s.crypto_enabled !== false || s.trx_enabled !== false || s.pol_enabled !== false || s.bnb_enabled === true || s.doge_enabled === true || s.sol_enabled === true;
       if (!anyEnabled) {
         document.getElementById('topupMethodTabs')?.classList.add('hidden');
         document.getElementById('topupAmountSection')?.classList.add('hidden');
         document.getElementById('topupGatewayCheckWarning')?.classList.add('hidden');
-        document.getElementById('topupCardView')?.classList.add('hidden');
-        document.getElementById('topupStarsView')?.classList.add('hidden');
-        document.getElementById('topupCryptoView')?.classList.add('hidden');
-        document.getElementById('topupTrxView')?.classList.add('hidden');
-        document.getElementById('topupPolView')?.classList.add('hidden');
+        ['topupCardView', 'topupStarsView', 'topupCryptoView', 'topupTrxView', 'topupPolView', 'topupBnbView', 'topupDogeView', 'topupSolView']
+          .forEach(id => document.getElementById(id)?.classList.add('hidden'));
         document.getElementById('topupAllDisabledState')?.classList.remove('hidden');
       } else {
         document.getElementById('topupGatewayCheckWarning')?.classList.remove('hidden');
@@ -2453,12 +2973,24 @@ async function openTopupModal(defaultAmt, forceCrypto = false) {
           switchTopupTab('trx');
         } else if (activeType === 'POL') {
           switchTopupTab('pol');
+        } else if (activeType === 'BNB') {
+          switchTopupTab('bnb');
+        } else if (activeType === 'DOGE') {
+          switchTopupTab('doge');
+        } else if (activeType === 'SOL') {
+          switchTopupTab('sol');
         } else if ((hasActiveCrypto || forceCrypto) && s.crypto_enabled !== false) {
           switchToCryptoTab();
         } else if (hasActiveTrx && s.trx_enabled !== false) {
           switchTopupTab('trx');
         } else if (hasActivePol && s.pol_enabled !== false) {
           switchTopupTab('pol');
+        } else if (hasActiveBnb && s.bnb_enabled === true) {
+          switchTopupTab('bnb');
+        } else if (hasActiveDoge && s.doge_enabled === true) {
+          switchTopupTab('doge');
+        } else if (hasActiveSol && s.sol_enabled === true) {
+          switchTopupTab('sol');
         } else if (!isInitial && window.currentTopupTab) {
           if (window.currentTopupTab === 'stars' && s.stars_enabled !== false) {
             switchTopupTab('stars');
@@ -2466,12 +2998,24 @@ async function openTopupModal(defaultAmt, forceCrypto = false) {
             switchToCryptoTab();
           } else if (window.currentTopupTab === 'trx' && s.trx_enabled !== false) {
             switchTopupTab('trx');
+          } else if (window.currentTopupTab === 'pol' && s.pol_enabled !== false) {
+            switchTopupTab('pol');
+          } else if (window.currentTopupTab === 'bnb' && s.bnb_enabled === true) {
+            switchTopupTab('bnb');
+          } else if (window.currentTopupTab === 'doge' && s.doge_enabled === true) {
+            switchTopupTab('doge');
+          } else if (window.currentTopupTab === 'sol' && s.sol_enabled === true) {
+            switchTopupTab('sol');
           } else if (window.currentTopupTab === 'card' && s.card_enabled !== false) {
             switchToCardTab();
           } else {
             if (s.card_enabled !== false) switchToCardTab();
             else if (s.crypto_enabled !== false) switchToCryptoTab();
             else if (s.trx_enabled !== false) switchTopupTab('trx');
+            else if (s.pol_enabled !== false) switchTopupTab('pol');
+            else if (s.bnb_enabled === true) switchTopupTab('bnb');
+            else if (s.doge_enabled === true) switchTopupTab('doge');
+            else if (s.sol_enabled === true) switchTopupTab('sol');
             else if (s.stars_enabled !== false) switchTopupTab('stars');
           }
         } else if (s.card_enabled !== false) {
@@ -2480,6 +3024,14 @@ async function openTopupModal(defaultAmt, forceCrypto = false) {
           switchToCryptoTab();
         } else if (s.trx_enabled !== false) {
           switchTopupTab('trx');
+        } else if (s.pol_enabled !== false) {
+          switchTopupTab('pol');
+        } else if (s.bnb_enabled === true) {
+          switchTopupTab('bnb');
+        } else if (s.doge_enabled === true) {
+          switchTopupTab('doge');
+        } else if (s.sol_enabled === true) {
+          switchTopupTab('sol');
         } else if (s.stars_enabled !== false) {
           switchTopupTab('stars');
         }
@@ -2497,6 +3049,7 @@ async function openTopupModal(defaultAmt, forceCrypto = false) {
   };
 
   // Apply cached storeSettings immediately if available
+  _ensureExtraChainViewsRendered();
   try {
     applyMethodTabs(window.storeSettings, true);
   } catch (e) {}
@@ -2531,6 +3084,9 @@ function setupWalletListeners() {
     } else if (pType === 'POL') {
       await openTopupModal(50000);
       switchTopupTab('pol');
+    } else if (_EXTRA_CHAIN_CONFIGS[pType]) {
+      await openTopupModal(50000);
+      switchTopupTab(_EXTRA_CHAIN_CONFIGS[pType].tab);
     } else if (pType === 'CARD') {
       await openTopupModal(50000);
       switchTopupTab('card');
@@ -2573,6 +3129,7 @@ function setupWalletListeners() {
   restoreActiveCryptoInvoice();
   restoreActiveTrxInvoice();
   restoreActivePolInvoice();
+  Object.keys(_EXTRA_CHAIN_CONFIGS).forEach(restoreActiveExtraChainInvoice);
   // Pre-fetch topup settings in background for instant modal responsiveness
   loadTopupInfo().catch(() => {});
 
@@ -2586,6 +3143,7 @@ function setupWalletTopupModalListeners() {
   const modalEl = document.getElementById('topupModal');
   if (!modalEl || modalEl.dataset.topupModalBound === '1') return;
   modalEl.dataset.topupModalBound = '1';
+  _ensureExtraChainViewsRendered();
 
   const topupAmountInput = document.getElementById('topupAmountInput');
   topupAmountInput?.addEventListener('input', () => {
@@ -2630,6 +3188,14 @@ function setupWalletTopupModalListeners() {
   methodPolBtn?.addEventListener('click', () => {
     switchTopupTab('pol');
     restoreActivePolInvoice();
+  });
+
+  Object.values(_EXTRA_CHAIN_CONFIGS).forEach((cfg) => {
+    document.getElementById(cfg.tabBtnId)?.addEventListener('click', () => {
+      _ensureExtraChainViewsRendered();
+      switchTopupTab(cfg.tab);
+      restoreActiveExtraChainInvoice(cfg.code);
+    });
   });
 
   document.getElementById('closeTopupModalBtn')?.addEventListener('click', () => {
@@ -3120,84 +3686,19 @@ function setupWalletTopupModalListeners() {
     showToast(_wTr('فاکتور پلیگان لغو شد.', 'Polygon invoice cancelled.'));
   });
 
-  document.getElementById('openMetaMaskBtn')?.addEventListener('click', async () => {
-    if (!currentPolInvoice || !currentPolInvoice.pay_address) {
-      showToast(_wTr('⚠️ ابتدا فاکتور پلیگان را ایجاد فرمایید.', '⚠️ Please create a Polygon invoice first.'));
-      return;
-    }
-
-    const toAddress = currentPolInvoice.pay_address;
-    const rawWei = String(currentPolInvoice.wei || '0').trim();
-    const safeWeiDec = /^\d+$/.test(rawWei) ? rawWei : '0';
-    let weiHex = '0x0';
-    try {
-      weiHex = '0x' + BigInt(safeWeiDec).toString(16);
-    } catch (_) {
-      weiHex = '0x0';
-    }
-
-    if (typeof copyToClipboard === 'function') {
-      copyToClipboard(toAddress, _wTr(`📋 آدرس ولت کپی شد (${currentPolInvoice.amount_pol} POL)`, `📋 Wallet address copied (${currentPolInvoice.amount_pol} POL)`));
-    }
-
-    // Direct Web3 MetaMask
-    if (window.ethereum) {
-      try {
-        const chainIdHex = '0x89'; // Polygon Mainnet (137)
-        try {
-          await window.ethereum.request({
-            method: 'wallet_switchEthereumChain',
-            params: [{ chainId: chainIdHex }],
-          });
-        } catch (switchError) {
-          if (switchError.code === 4902) {
-            await window.ethereum.request({
-              method: 'wallet_addEthereumChain',
-              params: [{
-                chainId: chainIdHex,
-                chainName: 'Polygon Mainnet',
-                nativeCurrency: { name: 'POL', symbol: 'POL', decimals: 18 },
-                rpcUrls: ['https://polygon-rpc.com/'],
-                blockExplorerUrls: ['https://polygonscan.com/'],
-              }],
-            });
-          }
-        }
-
-        const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
-        if (accounts && accounts.length > 0) {
-          const txParams = {
-            from: accounts[0],
-            to: toAddress,
-            value: weiHex,
-            chainId: chainIdHex,
-          };
-          const txHash = await window.ethereum.request({
-            method: 'eth_sendTransaction',
-            params: [txParams],
-          });
-          if (txHash) {
-            const input = document.getElementById('polTxIdInput');
-            if (input) input.value = txHash;
-            showToast(_wTr('✅ تراکنش در متامسک ثبت شد! در حال تأیید خودکار...', '✅ Transaction submitted in MetaMask! Verifying...'));
-            setTimeout(() => {
-              document.getElementById('submitPolTxIdBtn')?.click();
-            }, 1200);
-            return;
-          }
-        }
-      } catch (ethErr) {
-        console.warn('MetaMask error:', ethErr);
-        if (ethErr.code === 4001) {
-          showToast(_wTr('تراکنش در متامسک لغو شد.', 'MetaMask transaction cancelled.'));
-          return;
-        }
-      }
-    }
-
-    // EIP-681 deep link fallback for mobile / TMA (chainId via @137 and decimal wei value)
-    const deepLink = `https://metamask.app.link/send/${toAddress}@137?value=${encodeURIComponent(safeWeiDec)}`;
-    _openWalletUniversalUrl(deepLink);
+  document.getElementById('openMetaMaskBtn')?.addEventListener('click', () => {
+    _payWithEvmMetaMask({
+      chainIdHex: '0x89',
+      chainIdDec: 137,
+      chainName: 'Polygon Mainnet',
+      currencySymbol: 'POL',
+      rpcUrl: 'https://polygon-rpc.com/',
+      explorerUrl: 'https://polygonscan.com/',
+      invoice: currentPolInvoice,
+      amountField: 'amount_pol',
+      inputEl: document.getElementById('polTxIdInput'),
+      submitBtnEl: document.getElementById('submitPolTxIdBtn'),
+    });
   });
 
   document.getElementById('submitPolTxIdBtn')?.addEventListener('click', async () => {
@@ -3235,6 +3736,7 @@ function setupWalletTopupModalListeners() {
   restoreActiveCryptoInvoice();
   restoreActiveTrxInvoice();
   restoreActivePolInvoice();
+  Object.keys(_EXTRA_CHAIN_CONFIGS).forEach(restoreActiveExtraChainInvoice);
   if (window.storeSettings) {
     loadTopupInfo({ refresh: false }).catch(() => {});
   }

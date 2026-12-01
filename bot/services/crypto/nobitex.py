@@ -48,6 +48,9 @@ async def get_crypto_rates_summary(force_refresh: bool = False) -> dict:
         best_eur_price, best_eur_source = data.get("best_eur", (None, ""))
         best_trx_price, best_trx_source = data.get("best_trx", (None, ""))
         best_pol_price, best_pol_source = data.get("best_pol", (None, ""))
+        best_bnb_price, best_bnb_source = data.get("best_bnb", (None, ""))
+        best_doge_price, best_doge_source = data.get("best_doge", (None, ""))
+        best_sol_price, best_sol_source = data.get("best_sol", (None, ""))
         summary = {
             "ok": True,
             "ton_prices": data.get("ton", {}),
@@ -55,6 +58,9 @@ async def get_crypto_rates_summary(force_refresh: bool = False) -> dict:
             "eur_prices": data.get("eur", {}),
             "trx_prices": data.get("trx", {}),
             "pol_prices": data.get("pol", {}),
+            "bnb_prices": data.get("bnb", {}),
+            "doge_prices": data.get("doge", {}),
+            "sol_prices": data.get("sol", {}),
             "closed_status": data.get("closed_status", {}),
             "binance_usd": data.get("binance_usd"),
             "global_ton_usd": data.get("global_ton_usd"),
@@ -62,13 +68,19 @@ async def get_crypto_rates_summary(force_refresh: bool = False) -> dict:
             "binance_eur_usd": data.get("binance_eur_usd"),
             "binance_trx_usd": data.get("binance_trx_usd"),
             "binance_pol_usd": data.get("binance_pol_usd"),
+            "binance_bnb_usd": data.get("binance_bnb_usd"),
+            "binance_doge_usd": data.get("binance_doge_usd"),
+            "binance_sol_usd": data.get("binance_sol_usd"),
             "best_ton": {"price": best_ton_price, "source": best_ton_source},
             "best_usdt": {"price": best_usdt_price, "source": best_usdt_source},
             "best_eur": {"price": best_eur_price, "source": best_eur_source},
             "best_trx": {"price": best_trx_price, "source": best_trx_source},
             "best_pol": {"price": best_pol_price, "source": best_pol_source},
+            "best_bnb": {"price": best_bnb_price, "source": best_bnb_source},
+            "best_doge": {"price": best_doge_price, "source": best_doge_source},
+            "best_sol": {"price": best_sol_price, "source": best_sol_source},
         }
-        if best_ton_price or best_usdt_price or best_eur_price or best_trx_price or best_pol_price:
+        if any((best_ton_price, best_usdt_price, best_eur_price, best_trx_price, best_pol_price, best_bnb_price, best_doge_price, best_sol_price)):
             _rates_cache = summary
             _rates_cache_time = now
         return summary

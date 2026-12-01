@@ -9,11 +9,47 @@ from bot.services.http_client import shared_http_session
 
 logger = logging.getLogger(__name__)
 
+_ALTCOIN_MARKET_SPECS: dict[str, dict[str, tuple[str, ...]]] = {
+    "trx": {
+        "nobitex": ("trx-rls", "trx-irt"),
+        "bitpin_tmn": ("TRX_IRT", "TRX_TMN", "TRXIRT"),
+        "bitpin_rls": ("TRX_RLS",),
+        "wallex": ("TRXTMN", "TRXIRT"),
+        "binance": ("TRXUSDT",),
+    },
+    "pol": {
+        "nobitex": ("pol-rls", "pol-irt", "matic-rls", "matic-irt"),
+        "bitpin_tmn": ("POL_IRT", "POL_TMN", "POLIRT", "MATIC_IRT", "MATIC_TMN"),
+        "bitpin_rls": ("POL_RLS", "MATIC_RLS"),
+        "wallex": ("POLTMN", "POLIRT", "MATICTMN", "MATICIRT"),
+        "binance": ("POLUSDT", "MATICUSDT"),
+    },
+    "bnb": {
+        "nobitex": ("bnb-rls", "bnb-irt"),
+        "bitpin_tmn": ("BNB_IRT", "BNB_TMN", "BNBIRT"),
+        "bitpin_rls": ("BNB_RLS",),
+        "wallex": ("BNBTMN", "BNBIRT"),
+        "binance": ("BNBUSDT",),
+    },
+    "doge": {
+        "nobitex": ("doge-rls", "doge-irt"),
+        "bitpin_tmn": ("DOGE_IRT", "DOGE_TMN", "DOGEIRT"),
+        "bitpin_rls": ("DOGE_RLS",),
+        "wallex": ("DOGETMN", "DOGEIRT"),
+        "binance": ("DOGEUSDT",),
+    },
+    "sol": {
+        "nobitex": ("sol-rls", "sol-irt"),
+        "bitpin_tmn": ("SOL_IRT", "SOL_TMN", "SOLIRT"),
+        "bitpin_rls": ("SOL_RLS",),
+        "wallex": ("SOLTMN", "SOLIRT"),
+        "binance": ("SOLUSDT",),
+    },
+}
+
 
 async def fetch_all_exchange_prices(usdt_rate: int | None = None) -> dict:
-    """Fetch live TON and USDT prices across domestic exchanges (Nobitex, Bitpin, Wallex)
-    and international benchmark (Binance TON/USDT).
-    """
+    """Fetch live TON, USDT, EUR, TRX, POL, BNB, DOGE, and SOL prices across exchanges."""
     settings = get_settings()
     proxy = settings.IRAN_PROXY.strip() if getattr(settings, "IRAN_PROXY", "") else None
 
@@ -28,10 +64,8 @@ async def fetch_all_exchange_prices(usdt_rate: int | None = None) -> dict:
     ton_prices: dict[str, int] = {}
     usdt_prices: dict[str, int] = {}
     eur_prices: dict[str, int] = {}
-    trx_prices: dict[str, int] = {}
-    binance_trx_usd: float | None = None
-    pol_prices: dict[str, int] = {}
-    binance_pol_usd: float | None = None
+    alt_prices: dict[str, dict[str, int]] = {k: {} for k in _ALTCOIN_MARKET_SPECS}
+    binance_alt_usd: dict[str, float | None] = {k: None for k in _ALTCOIN_MARKET_SPECS}
     closed_status: dict[str, str] = {}
     binance_ton_usd: float | None = None
     binance_eur_usd: float | None = None
@@ -77,21 +111,18 @@ async def fetch_all_exchange_prices(usdt_rate: int | None = None) -> dict:
                             elif eur_info.get("latest"):
                                 eur_prices["نوبیتکس"] = int(float(eur_info["latest"]) // 10)
 
-                        # TRX stats
-                        trx_info = st.get("trx-rls") or st.get("trx-irt")
-                        if trx_info:
-                            if trx_info.get("isClosed") or trx_info.get("status") == "closed":
-                                closed_status["نوبیتکس_trx"] = "موقتاً غیرفعال"
-                            elif trx_info.get("latest"):
-                                trx_prices["نوبیتکس"] = int(float(trx_info["latest"]) // 10)
-
-                        # POL stats (Polygon POL / MATIC)
-                        pol_info = st.get("pol-rls") or st.get("pol-irt") or st.get("matic-rls") or st.get("matic-irt")
-                        if pol_info:
-                            if pol_info.get("isClosed") or pol_info.get("status") == "closed":
-                                closed_status["نوبیتکس_pol"] = "موقتاً غیرفعال"
-                            elif pol_info.get("latest"):
-                                pol_prices["نوبیتکس"] = int(float(pol_info["latest"]) // 10)
+                        # Altcoins stats (TRX, POL, BNB, DOGE, SOL)
+                        for coin_key, spec in _ALTCOIN_MARKET_SPECS.items():
+                            for market_sym in spec["nobitex"]:
+                                c_info = st.get(market_sym)
+                                if not c_info:
+                                    continue
+                                if c_info.get("isClosed") or c_info.get("status") == "closed":
+                                    closed_status[f"نوبیتکس_{coin_key}"] = "موقتاً غیرفعال"
+                                    break
+                                if c_info.get("latest"):
+                                    alt_prices[coin_key]["نوبیتکس"] = int(float(c_info["latest"]) // 10)
+                                    break
             except Exception as e:
                 logger.debug("Nobitex stats failed: %s", e)
 
@@ -136,22 +167,18 @@ async def fetch_all_exchange_prices(usdt_rate: int | None = None) -> dict:
                                     p = m.get("price") or (m.get("order_book_info") or {}).get("last_trade_price")
                                     if p:
                                         usdt_prices["بیت‌پین"] = int(float(p) // 10)
-                                elif code in ("TRX_IRT", "TRX_TMN", "TRXIRT"):
-                                    p = m.get("price") or (m.get("order_book_info") or {}).get("last_trade_price")
-                                    if p:
-                                        trx_prices["بیت‌پین"] = int(float(p))
-                                elif code == "TRX_RLS":
-                                    p = m.get("price") or (m.get("order_book_info") or {}).get("last_trade_price")
-                                    if p:
-                                        trx_prices["بیت‌پین"] = int(float(p) // 10)
-                                elif code in ("POL_IRT", "POL_TMN", "POLIRT", "MATIC_IRT", "MATIC_TMN"):
-                                    p = m.get("price") or (m.get("order_book_info") or {}).get("last_trade_price")
-                                    if p:
-                                        pol_prices["بیت‌پین"] = int(float(p))
-                                elif code in ("POL_RLS", "MATIC_RLS"):
-                                    p = m.get("price") or (m.get("order_book_info") or {}).get("last_trade_price")
-                                    if p:
-                                        pol_prices["بیت‌پین"] = int(float(p) // 10)
+                                else:
+                                    for coin_key, spec in _ALTCOIN_MARKET_SPECS.items():
+                                        if code in spec["bitpin_tmn"]:
+                                            p = m.get("price") or (m.get("order_book_info") or {}).get("last_trade_price")
+                                            if p:
+                                                alt_prices[coin_key]["بیت‌پین"] = int(float(p))
+                                            break
+                                        if code in spec["bitpin_rls"]:
+                                            p = m.get("price") or (m.get("order_book_info") or {}).get("last_trade_price")
+                                            if p:
+                                                alt_prices[coin_key]["بیت‌پین"] = int(float(p) // 10)
+                                            break
                             if "بیت‌پین" in ton_prices or "بیت‌پین" in usdt_prices:
                                 break
                 except Exception as e:
@@ -176,18 +203,13 @@ async def fetch_all_exchange_prices(usdt_rate: int | None = None) -> dict:
                                 if lp and str(lp).strip() not in ("", "-"):
                                     usdt_prices["والکس"] = int(float(lp))
                                     break
-                        for sym in ("TRXTMN", "TRXIRT"):
-                            if sym in symbols:
-                                lp = (symbols[sym].get("stats") or {}).get("lastPrice")
-                                if lp and str(lp).strip() not in ("", "-"):
-                                    trx_prices["والکس"] = int(float(lp))
-                                    break
-                        for sym in ("POLTMN", "POLIRT", "MATICTMN", "MATICIRT"):
-                            if sym in symbols:
-                                lp = (symbols[sym].get("stats") or {}).get("lastPrice")
-                                if lp and str(lp).strip() not in ("", "-"):
-                                    pol_prices["والکس"] = int(float(lp))
-                                    break
+                        for coin_key, spec in _ALTCOIN_MARKET_SPECS.items():
+                            for sym in spec["wallex"]:
+                                if sym in symbols:
+                                    lp = (symbols[sym].get("stats") or {}).get("lastPrice")
+                                    if lp and str(lp).strip() not in ("", "-"):
+                                        alt_prices[coin_key]["والکس"] = int(float(lp))
+                                        break
             except Exception as e:
                 logger.debug("Wallex failed: %s", e)
 
@@ -282,29 +304,18 @@ async def fetch_all_exchange_prices(usdt_rate: int | None = None) -> dict:
             except Exception as e:
                 logger.debug("Binance EUR failed: %s", e)
 
-            try:
-                nonlocal binance_trx_usd
-                async with _http_get("https://api.binance.com/api/v3/ticker/price?symbol=TRXUSDT") as resp:
-                    if resp.status == 200:
-                        data = await resp.json()
-                        p = float(data.get("price", "0"))
-                        if p > 0:
-                            binance_trx_usd = p
-            except Exception as e:
-                logger.debug("Binance TRX failed: %s", e)
-
-            try:
-                nonlocal binance_pol_usd
-                for sym in ("POLUSDT", "MATICUSDT"):
-                    async with _http_get(f"https://api.binance.com/api/v3/ticker/price?symbol={sym}") as resp:
-                        if resp.status == 200:
-                            data = await resp.json()
-                            p = float(data.get("price", "0"))
-                            if p > 0:
-                                binance_pol_usd = p
-                                break
-            except Exception as e:
-                logger.debug("Binance POL failed: %s", e)
+            for coin_key, spec in _ALTCOIN_MARKET_SPECS.items():
+                try:
+                    for sym in spec["binance"]:
+                        async with _http_get(f"https://api.binance.com/api/v3/ticker/price?symbol={sym}") as resp:
+                            if resp.status == 200:
+                                data = await resp.json()
+                                p = float(data.get("price", "0"))
+                                if p > 0:
+                                    binance_alt_usd[coin_key] = p
+                                    break
+                except Exception as e:
+                    logger.debug("Binance %s failed: %s", coin_key.upper(), e)
 
         await asyncio.gather(
             _fetch_nobitex(),
@@ -369,29 +380,21 @@ async def fetch_all_exchange_prices(usdt_rate: int | None = None) -> dict:
             best_eur_source = src if src != "بایننس" else f"بایننس (${binance_eur_usd:.3f})"
             break
 
-    best_trx_price: int | None = None
-    best_trx_source = ""
-    for src in ("نوبیتکس", "بیت‌پین", "والکس"):
-        if src in trx_prices:
-            best_trx_price = trx_prices[src]
-            best_trx_source = src
-            break
-
-    if best_trx_price is None and binance_trx_usd and effective_usdt > 0:
-        best_trx_price = int(round(binance_trx_usd * effective_usdt))
-        best_trx_source = f"بایننس (${binance_trx_usd:.4f})"
-
-    best_pol_price: int | None = None
-    best_pol_source = ""
-    for src in ("نوبیتکس", "بیت‌پین", "والکس"):
-        if src in pol_prices:
-            best_pol_price = pol_prices[src]
-            best_pol_source = src
-            break
-
-    if best_pol_price is None and binance_pol_usd and effective_usdt > 0:
-        best_pol_price = int(round(binance_pol_usd * effective_usdt))
-        best_pol_source = f"بایننس (${binance_pol_usd:.4f})"
+    best_alts: dict[str, tuple[int | None, str]] = {}
+    for coin_key in _ALTCOIN_MARKET_SPECS:
+        best_p: int | None = None
+        best_src = ""
+        coin_map = alt_prices[coin_key]
+        for src in ("نوبیتکس", "بیت‌پین", "والکس"):
+            if src in coin_map:
+                best_p = coin_map[src]
+                best_src = src
+                break
+        usd_val = binance_alt_usd[coin_key]
+        if best_p is None and usd_val and effective_usdt > 0:
+            best_p = int(round(usd_val * effective_usdt))
+            best_src = f"بایننس (${usd_val:.4f})"
+        best_alts[coin_key] = (best_p, best_src)
 
     if not ton_prices:
         logger.warning(
@@ -400,30 +403,39 @@ async def fetch_all_exchange_prices(usdt_rate: int | None = None) -> dict:
         )
     if not usdt_prices:
         logger.warning("All domestic exchange rates failed for USDT; fallback_usdt=%s", effective_usdt)
-    if not trx_prices:
+    if not alt_prices["trx"]:
         logger.warning(
             "All domestic exchange rates failed for TRX; fallback=%s source=%r",
-            best_trx_price, best_trx_source,
+            best_alts["trx"][0], best_alts["trx"][1],
         )
 
     return {
         "ton": ton_prices,
         "usdt": usdt_prices,
         "eur": eur_prices,
-        "trx": trx_prices,
-        "pol": pol_prices,
+        "trx": alt_prices["trx"],
+        "pol": alt_prices["pol"],
+        "bnb": alt_prices["bnb"],
+        "doge": alt_prices["doge"],
+        "sol": alt_prices["sol"],
         "closed_status": closed_status,
         "binance_usd": global_ton_usd,
         "global_ton_usd": global_ton_usd,
         "global_ton_source": global_ton_source,
         "binance_eur_usd": binance_eur_usd,
-        "binance_trx_usd": binance_trx_usd,
-        "binance_pol_usd": binance_pol_usd,
+        "binance_trx_usd": binance_alt_usd["trx"],
+        "binance_pol_usd": binance_alt_usd["pol"],
+        "binance_bnb_usd": binance_alt_usd["bnb"],
+        "binance_doge_usd": binance_alt_usd["doge"],
+        "binance_sol_usd": binance_alt_usd["sol"],
         "best_ton": (best_ton_price, best_ton_source),
         "best_usdt": (best_usdt_price, best_usdt_source),
         "best_eur": (best_eur_price, best_eur_source),
-        "best_trx": (best_trx_price, best_trx_source),
-        "best_pol": (best_pol_price, best_pol_source),
+        "best_trx": best_alts["trx"],
+        "best_pol": best_alts["pol"],
+        "best_bnb": best_alts["bnb"],
+        "best_doge": best_alts["doge"],
+        "best_sol": best_alts["sol"],
     }
 
 

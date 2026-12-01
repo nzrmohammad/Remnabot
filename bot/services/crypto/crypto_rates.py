@@ -344,95 +344,71 @@ def format_usdt_rate_alert(
     return text, kb.as_markup()
 
 
+def _calc_diff_label(best_price: int | None, current_rate: int) -> str:
+    if best_price is not None and current_rate > 0:
+        diff = best_price - current_rate
+        pct = diff / current_rate * 100.0
+        if diff > 0:
+            return f"{diff:,}+ ت (%{pct:.1f}+)"
+        if diff < 0:
+            return f"{abs(diff):,}- ت (%{abs(pct):.1f}-)"
+        return "بدون تغییر"
+    return "تنظیم‌نشده" if current_rate <= 0 else "دریافت نشد"
+
+
 def format_full_crypto_market_alert(
     market_data: dict,
     store,
     hour_str: str = "",
 ) -> tuple[str, InlineKeyboardMarkup | None]:
-    """Format comprehensive market notification covering TON, USDT, TRX, POL, Stars, and EUR."""
+    """Format comprehensive market notification covering TON, USDT, TRX, POL, BNB, DOGE, SOL, Stars, and EUR."""
     ton_prices = market_data.get("ton", {})
     usdt_prices = market_data.get("usdt", {})
-    trx_prices = market_data.get("trx", {})
-    pol_prices = market_data.get("pol", {})
     global_usd = market_data.get("global_ton_usd") or market_data.get("binance_usd")
     global_source = market_data.get("global_ton_source") or "بایننس"
-    binance_trx_usd = market_data.get("binance_trx_usd")
-    binance_pol_usd = market_data.get("binance_pol_usd")
 
-    current_ton_rate = store.ton_rate_toman if isinstance(getattr(store, "ton_rate_toman", None), (int, float)) else 0
-    current_usdt_rate = store.usdt_rate_toman if isinstance(getattr(store, "usdt_rate_toman", None), (int, float)) else 0
-    current_stars_rate = store.stars_rate_toman if isinstance(getattr(store, "stars_rate_toman", None), (int, float)) else 0
-    current_eur_rate = store.eur_rate_toman if isinstance(getattr(store, "eur_rate_toman", None), (int, float)) else 0
-    current_trx_rate = store.trx_rate_toman if isinstance(getattr(store, "trx_rate_toman", None), (int, float)) else 0
-    current_pol_rate = store.pol_rate_toman if isinstance(getattr(store, "pol_rate_toman", None), (int, float)) else 0
+    def _rate(field: str) -> int:
+        val = getattr(store, field, 0)
+        return int(val) if isinstance(val, (int, float)) else 0
 
-    best_ton_p, best_ton_src = market_data.get("best_ton", (None, ""))
-    if best_ton_p is not None and current_ton_rate > 0:
-        diff_ton = best_ton_p - current_ton_rate
-        pct_ton = (diff_ton / current_ton_rate * 100.0)
-        if diff_ton > 0:
-            diff_ton_str = f"{diff_ton:,}+ ت (%{pct_ton:.1f}+)"
-        elif diff_ton < 0:
-            diff_ton_str = f"{abs(diff_ton):,}- ت (%{abs(pct_ton):.1f}-)"
-        else:
-            diff_ton_str = "بدون تغییر"
-    elif current_ton_rate <= 0:
-        diff_ton_str = "تنظیم‌نشده"
-    else:
-        diff_ton_str = "دریافت نشد"
+    current_ton_rate = _rate("ton_rate_toman")
+    current_usdt_rate = _rate("usdt_rate_toman")
+    current_stars_rate = _rate("stars_rate_toman")
+    current_eur_rate = _rate("eur_rate_toman")
 
-    best_usdt_p, best_usdt_src = market_data.get("best_usdt", (None, ""))
-    if best_usdt_p is not None and current_usdt_rate > 0:
-        diff_usdt = best_usdt_p - current_usdt_rate
-        pct_usdt = (diff_usdt / current_usdt_rate * 100.0)
-        if diff_usdt > 0:
-            diff_usdt_str = f"{diff_usdt:,}+ ت (%{pct_usdt:.1f}+)"
-        elif diff_usdt < 0:
-            diff_usdt_str = f"{abs(diff_usdt):,}- ت (%{abs(pct_usdt):.1f}-)"
-        else:
-            diff_usdt_str = "بدون تغییر"
-    elif current_usdt_rate <= 0:
-        diff_usdt_str = "تنظیم‌نشده"
-    else:
-        diff_usdt_str = "دریافت نشد"
-
-    best_trx_p, best_trx_src = market_data.get("best_trx", (None, ""))
-    if best_trx_p is not None and current_trx_rate > 0:
-        diff_trx = best_trx_p - current_trx_rate
-        pct_trx = (diff_trx / current_trx_rate * 100.0)
-        if diff_trx > 0:
-            diff_trx_str = f"{diff_trx:,}+ ت (%{pct_trx:.1f}+)"
-        elif diff_trx < 0:
-            diff_trx_str = f"{abs(diff_trx):,}- ت (%{abs(pct_trx):.1f}-)"
-        else:
-            diff_trx_str = "بدون تغییر"
-    elif current_trx_rate <= 0:
-        diff_trx_str = "تنظیم‌نشده"
-    else:
-        diff_trx_str = "دریافت نشد"
-
-    best_pol_p, best_pol_src = market_data.get("best_pol", (None, ""))
-    if best_pol_p is not None and current_pol_rate > 0:
-        diff_pol = best_pol_p - current_pol_rate
-        pct_pol = (diff_pol / current_pol_rate * 100.0)
-        if diff_pol > 0:
-            diff_pol_str = f"{diff_pol:,}+ ت (%{pct_pol:.1f}+)"
-        elif diff_pol < 0:
-            diff_pol_str = f"{abs(diff_pol):,}- ت (%{abs(pct_pol):.1f}-)"
-        else:
-            diff_pol_str = "بدون تغییر"
-    elif current_pol_rate <= 0:
-        diff_pol_str = "تنظیم‌نشده"
-    else:
-        diff_pol_str = "دریافت نشد"
+    best_ton_p, _ = market_data.get("best_ton", (None, ""))
+    best_usdt_p, _ = market_data.get("best_usdt", (None, ""))
+    diff_ton_str = _calc_diff_label(best_ton_p, current_ton_rate)
+    diff_usdt_str = _calc_diff_label(best_usdt_p, current_usdt_rate)
 
     ref_usdt = best_usdt_p or current_usdt_rate
     lossless_stars = max(100, round(ref_usdt * 0.013)) if ref_usdt else 0
     fragment_stars = round(ref_usdt * 0.015)
 
     time_header = f" — ساعت {hour_str}" if hour_str else ""
-
     closed = market_data.get("closed_status", {})
+
+    def _bot_rate_line(rate: int, diff_str: str) -> str:
+        if rate > 0:
+            return f"   ⚙️ فعلی در بات: <b>{rate:,} ت</b> ({diff_str})"
+        return "   ⚙️ فعلی در بات: <b>— (تنظیم‌نشده)</b>"
+
+    def _append_coin_section(title: str, prices: dict, closed_key: str, global_val: float | None, current_rate: int, best_price: int | None, usd_fmt: str = ".4f") -> None:
+        lines.append("")
+        lines.append(title)
+        for name in ("نوبیتکس", "بیت‌پین", "والکس"):
+            p = prices.get(name)
+            if p:
+                val = f"<b>{p:,}</b> تومان"
+            elif closed.get(f"{name}_{closed_key}"):
+                val = f"⚠️ {closed[f'{name}_{closed_key}']}"
+            else:
+                val = "عدم دسترسی"
+            lines.append(f"   ▫️ {name}: {val}")
+        if global_val:
+            lines.append(f"   🌐 بایننس جهانی: <b>${global_val:{usd_fmt}}</b>")
+        lines.append(_bot_rate_line(current_rate, _calc_diff_label(best_price, current_rate)))
+
     lines = [
         f"📊 <b>گزارش جامع نرخ لحظه‌ای ارزها{time_header}</b>",
         "──────────────────",
@@ -447,11 +423,6 @@ def format_full_crypto_market_alert(
         else:
             val = "عدم دسترسی"
         lines.append(f"   ▫️ {name}: {val}")
-    def _bot_rate_line(rate: int, diff_str: str) -> str:
-        if rate > 0:
-            return f"   ⚙️ فعلی در بات: <b>{rate:,} ت</b> ({diff_str})"
-        return "   ⚙️ فعلی در بات: <b>— (تنظیم‌نشده)</b>"
-
     if global_usd:
         lines.append(f"   🌐 {global_source} جهانی: <b>${global_usd:.2f}</b>")
     lines.append(_bot_rate_line(current_ton_rate, diff_ton_str))
@@ -469,35 +440,23 @@ def format_full_crypto_market_alert(
         lines.append(f"   ▫️ {name}: {val}")
     lines.append(_bot_rate_line(current_usdt_rate, diff_usdt_str))
 
-    lines.append("")
-    lines.append("🔴 <b>قیمت ترون (TRX):</b>")
-    for name in ("نوبیتکس", "بیت‌پین", "والکس"):
-        p = trx_prices.get(name)
-        if p:
-            val = f"<b>{p:,}</b> تومان"
-        elif closed.get(f"{name}_trx"):
-            val = f"⚠️ {closed[f'{name}_trx']}"
-        else:
-            val = "عدم دسترسی"
-        lines.append(f"   ▫️ {name}: {val}")
-    if binance_trx_usd:
-        lines.append(f"   🌐 بایننس جهانی: <b>${binance_trx_usd:.4f}</b>")
-    lines.append(_bot_rate_line(current_trx_rate, diff_trx_str))
-
-    lines.append("")
-    lines.append("🟣 <b>قیمت پلیگان (POL):</b>")
-    for name in ("نوبیتکس", "بیت‌پین", "والکس"):
-        p = pol_prices.get(name)
-        if p:
-            val = f"<b>{p:,}</b> تومان"
-        elif closed.get(f"{name}_pol"):
-            val = f"⚠️ {closed[f'{name}_pol']}"
-        else:
-            val = "عدم دسترسی"
-        lines.append(f"   ▫️ {name}: {val}")
-    if binance_pol_usd:
-        lines.append(f"   🌐 بایننس جهانی: <b>${binance_pol_usd:.4f}</b>")
-    lines.append(_bot_rate_line(current_pol_rate, diff_pol_str))
+    for key, title, rate_field, usd_fmt in (
+        ("trx", "🔴 <b>قیمت ترون (TRX):</b>", "trx_rate_toman", ".4f"),
+        ("pol", "🟣 <b>قیمت پلیگان (POL):</b>", "pol_rate_toman", ".4f"),
+        ("bnb", "🟡 <b>قیمت بایننس کوین (BNB):</b>", "bnb_rate_toman", ".2f"),
+        ("doge", "🐕 <b>قیمت دوج‌کوین (DOGE):</b>", "doge_rate_toman", ".4f"),
+        ("sol", "🟣 <b>قیمت سولانا (SOL):</b>", "sol_rate_toman", ".2f"),
+    ):
+        best_p, _ = market_data.get(f"best_{key}", (None, ""))
+        _append_coin_section(
+            title,
+            market_data.get(key, {}),
+            key,
+            market_data.get(f"binance_{key}_usd"),
+            _rate(rate_field),
+            best_p,
+            usd_fmt=usd_fmt,
+        )
 
     lines.append("")
     lines.append("⭐️ <b>نرخ پیشنهادی استارز تلگرام:</b>")
@@ -513,6 +472,5 @@ def format_full_crypto_market_alert(
     curr_eur_str = f"{current_eur_rate:,} تومان" if current_eur_rate > 0 else "— (تنظیم‌نشده)"
     lines.append(f"💶 <b>نرخ مبنای یورو در بات:</b> <b>{curr_eur_str}</b>")
 
-    text = "\n".join(lines)
-    return text, None
+    return "\n".join(lines), None
 

@@ -43,6 +43,15 @@ class StoreSettings:
     pol_wallet_address: str = ""
     pol_rate_toman: int = 0
     pol_enabled: bool = False
+    bnb_wallet_address: str = ""
+    bnb_rate_toman: int = 0
+    bnb_enabled: bool = False
+    doge_wallet_address: str = ""
+    doge_rate_toman: int = 0
+    doge_enabled: bool = False
+    sol_wallet_address: str = ""
+    sol_rate_toman: int = 0
+    sol_enabled: bool = False
     usdt_rate_toman: int = field(default_factory=lambda: getattr(get_settings(), "USDT_RATE_TOMAN", 0))
     eur_rate_toman: int = 0
     card_enabled: bool = True
@@ -150,6 +159,15 @@ async def get_store_settings(session: AsyncSession) -> StoreSettings:
         pol_wallet_address=values.get("pol_wallet_address", getattr(env, "POL_WALLET_ADDRESS", "")),
         pol_rate_toman=_int(values.get("pol_rate_toman"), getattr(env, "POL_RATE_TOMAN", 0)),
         pol_enabled=_bool(values.get("pol_enabled"), getattr(env, "POL_ENABLED", False)),
+        bnb_wallet_address=values.get("bnb_wallet_address", getattr(env, "BNB_WALLET_ADDRESS", "")),
+        bnb_rate_toman=_int(values.get("bnb_rate_toman"), getattr(env, "BNB_RATE_TOMAN", 0)),
+        bnb_enabled=_bool(values.get("bnb_enabled"), getattr(env, "BNB_ENABLED", False)),
+        doge_wallet_address=values.get("doge_wallet_address", getattr(env, "DOGE_WALLET_ADDRESS", "")),
+        doge_rate_toman=_int(values.get("doge_rate_toman"), getattr(env, "DOGE_RATE_TOMAN", 0)),
+        doge_enabled=_bool(values.get("doge_enabled"), getattr(env, "DOGE_ENABLED", False)),
+        sol_wallet_address=values.get("sol_wallet_address", getattr(env, "SOL_WALLET_ADDRESS", "")),
+        sol_rate_toman=_int(values.get("sol_rate_toman"), getattr(env, "SOL_RATE_TOMAN", 0)),
+        sol_enabled=_bool(values.get("sol_enabled"), getattr(env, "SOL_ENABLED", False)),
         usdt_rate_toman=_int(values.get("usdt_rate_toman"), env.USDT_RATE_TOMAN),
         eur_rate_toman=_int(values.get("eur_rate_toman"), getattr(env, "EUR_RATE_TOMAN", 0) or 0),
         card_enabled=_bool(values.get("card_enabled"), True),

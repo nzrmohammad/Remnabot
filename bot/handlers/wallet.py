@@ -28,9 +28,8 @@ from bot.handlers.wallet_card import (
     router as card_router,
 )
 from bot.handlers.wallet_crypto import (
-    _render_pol_invoice,
+    _render_chain_invoice,
     _render_ton_invoice,
-    _render_trx_invoice,
     ton_invoice_cancel,
     ton_invoice_check,
 )
@@ -39,6 +38,11 @@ from bot.handlers.wallet_crypto import (
 )
 from bot.locales.texts import t
 from bot.services.app_settings import get_store_settings, is_maintenance
+from bot.services.crypto.chains import (
+    CHAIN_GATEWAY_SPECS,
+    CHAIN_ORDER,
+    allocate_chain_invoice_amount,
+)
 from bot.services.formatting import format_datetime
 from bot.services.menu import delete_message_silently, render_menu
 from bot.services.render import render_wallet
@@ -218,10 +222,14 @@ async def topup_start(
     )
     has_stars = bool(getattr(store, "stars_enabled", False) and getattr(store, "stars_rate_toman", 0) > 0)
     has_ton = bool(store.crypto_enabled and store.ton_wallet_address and store.ton_wallet_address.strip() and store.ton_rate_toman > 0)
-    has_trx = bool(getattr(store, "trx_enabled", False) and getattr(store, "trx_wallet_address", "") and store.trx_wallet_address.strip())
-    has_pol = bool(getattr(store, "pol_enabled", False) and getattr(store, "pol_wallet_address", "") and store.pol_wallet_address.strip())
+    enabled_chains = [
+        CHAIN_GATEWAY_SPECS[code]
+        for code in CHAIN_ORDER
+        if getattr(store, CHAIN_GATEWAY_SPECS[code].enabled_field, False)
+        and str(getattr(store, CHAIN_GATEWAY_SPECS[code].wallet_field, "") or "").strip()
+    ]
 
-    if not has_card and not has_stars and not has_ton and not has_trx and not has_pol:
+    if not has_card and not has_stars and not has_ton and not enabled_chains:
         await call.answer(t(lang, "topup_no_card"), show_alert=True)
         return
 
@@ -232,14 +240,15 @@ async def topup_start(
         kb.button(text="⭐️ تلگرام استارز (Stars)", callback_data="wallet:method:stars")
     if has_ton:
         kb.button(text="💎 شبکه تون (TON)", callback_data="wallet:method:ton")
-    if has_trx:
-        kb.button(text="🔴 شبکه ترون (TRX)", callback_data="wallet:method:trx")
-    if has_pol:
-        kb.button(text="🟣 شبکه پلیگان (POL)", callback_data="wallet:method:pol")
+    for spec in enabled_chains:
+        kb.button(
+            text=f"{spec.emoji} {spec.name_fa} ({spec.code})",
+            callback_data=f"wallet:method:{spec.slug}",
+        )
 
     kb.button(text="🎟 کارت شارژ / گیفت‌کارت", callback_data="wallet:voucher")
     kb.button(text=t(lang, "btn_cancel"), callback_data="menu:wallet")
-    kb.adjust(2, 2, 2, 1)
+    kb.adjust(2)
 
     gateway_warn = (
         "\n\n⚠️ <b>توجه مهم پیش از پرداخت:</b> همیشه پیش از واریز، همین بخش را بررسی کنید و از فعال بودن درگاه و اطلاعات مقصد فعلی مطمئن شوید تا در صورت غیرفعال بودن درگاه متضرر نشوید."
@@ -415,10 +424,9 @@ async def _render_topup_amount_prompt(
             hint_crypto = f"\n\n⭐️ <b>نرخ محاسبه:</b> هر استارز = <b>{s_rate:,}</b> تومان"
         else:
             hint_crypto = "\n\n⭐️ <b>تلگرام استارز:</b> نرخ تبدیل در حال حاضر تنظیم نشده است."
-    elif method == "trx":
-        hint_crypto = "\n\n🔴 <b>شبکه ترون:</b> محاسبه نرخ لحظه‌ای معادل ریال / تتر"
-    elif method == "pol":
-        hint_crypto = "\n\n🟣 <b>شبکه پلیگان:</b> محاسبه نرخ لحظه‌ای معادل ریال / تتر"
+    elif method.upper() in CHAIN_GATEWAY_SPECS:
+        spec = CHAIN_GATEWAY_SPECS[method.upper()]
+        hint_crypto = f"\n\n{spec.emoji} <b>{spec.network_fa}:</b> محاسبه نرخ لحظه‌ای معادل ریال / تتر"
 
     prompt_text = t(lang, "topup_amount_prompt", min=_fmt(store.topup_min_amount)) + hint_crypto
     await render_menu(bot, user, user_repo, prompt_text, kb.as_markup())
@@ -478,7 +486,7 @@ async def _create_and_render_stars_invoice(
     await render_menu(bot, user, user_repo, text, kb.as_markup())
 
 
-async def _create_and_render_trx_invoice(
+async def _create_and_render_chain_invoice(
     bot: Bot,
     user: Any,
     user_repo: UserRepository,
@@ -486,72 +494,46 @@ async def _create_and_render_trx_invoice(
     state: FSMContext,
     store: Any,
     amount: int,
+    currency: str,
 ) -> None:
     from bot.db.repositories.crypto_repo import CryptoRepository
-    from bot.services.crypto.trx import fetch_trx_rate
-    crypto_repo = CryptoRepository(session)
 
-    trx_rate = getattr(store, "trx_rate_toman", 0)
-    if trx_rate <= 0:
-        trx_rate = await fetch_trx_rate(0)
-    if trx_rate <= 0:
-        await bot.send_message(user.telegram_id, "⚠️ نرخ ترون در حال حاضر در دسترس نیست. لطفاً دقایقی دیگر تلاش کنید یا از روش‌های دیگر پرداخت استفاده نمایید.")
+    spec = CHAIN_GATEWAY_SPECS[currency]
+    crypto_repo = CryptoRepository(session)
+    rate_val = int(getattr(store, spec.rate_field, 0) or 0)
+    if rate_val <= 0:
+        if currency == "TRX":
+            from bot.services.crypto.trx import fetch_trx_rate as _fetch_rate
+        elif currency == "POL":
+            from bot.services.crypto.pol import fetch_pol_rate as _fetch_rate
+        elif currency == "BNB":
+            from bot.services.crypto.bnb import fetch_bnb_rate as _fetch_rate
+        elif currency == "DOGE":
+            from bot.services.crypto.doge import fetch_doge_rate as _fetch_rate
+        else:
+            from bot.services.crypto.sol import fetch_sol_rate as _fetch_rate
+        rate_val = await _fetch_rate(0)
+    if rate_val <= 0:
+        await bot.send_message(
+            user.telegram_id,
+            f"⚠️ نرخ {spec.name_fa} در حال حاضر در دسترس نیست. لطفاً دقایقی دیگر تلاش کنید یا از روش‌های دیگر پرداخت استفاده نمایید.",
+        )
         return
 
-    base_sun = max(1_000_000, math.ceil((amount / trx_rate) * 100) * 10_000)
-    sun = await crypto_repo.allocate_unique_crypto_units(base_sun, 10_000, "TRX", max_steps=99)
-    trx_amount_str = f"{sun / 1e6:.2f}"
-
+    units, amt_str = await allocate_chain_invoice_amount(crypto_repo, spec, amount, rate_val)
+    wallet_addr = str(getattr(store, spec.wallet_field, "") or "").strip()
     invoice = await crypto_repo.create_invoice(
         telegram_id=user.telegram_id,
         amount_toman=amount,
-        amount_ton=trx_amount_str,
-        nanotons=sun,
-        pay_address=store.trx_wallet_address.strip(),
+        amount_ton=amt_str,
+        nanotons=units,
+        pay_address=wallet_addr,
         expires_minutes=60,
-        currency="TRX",
+        currency=spec.code,
     )
     await session.commit()
     await state.clear()
-    await _render_trx_invoice(bot, user, user_repo, session, invoice)
-
-
-async def _create_and_render_pol_invoice(
-    bot: Bot,
-    user: Any,
-    user_repo: UserRepository,
-    session: AsyncSession,
-    state: FSMContext,
-    store: Any,
-    amount: int,
-) -> None:
-    from bot.db.repositories.crypto_repo import CryptoRepository
-    from bot.services.crypto.pol import fetch_pol_rate
-    crypto_repo = CryptoRepository(session)
-
-    pol_rate = getattr(store, "pol_rate_toman", 0)
-    if pol_rate <= 0:
-        pol_rate = await fetch_pol_rate(0)
-    if pol_rate <= 0:
-        await bot.send_message(user.telegram_id, "⚠️ نرخ پلیگان در حال حاضر در دسترس نیست. لطفاً دقایقی دیگر تلاش کنید یا از روش‌های دیگر پرداخت استفاده نمایید.")
-        return
-
-    base_wei = max(10_000_000_000_000_000, math.ceil((amount / pol_rate) * 1000) * 1_000_000_000_000_000)
-    wei = await crypto_repo.allocate_unique_crypto_units(base_wei, 100_000_000_000_000, "POL", max_steps=99)
-    pol_amount_str = f"{wei / 1e18:.4f}"
-
-    invoice = await crypto_repo.create_invoice(
-        telegram_id=user.telegram_id,
-        amount_toman=amount,
-        amount_ton=pol_amount_str,
-        nanotons=wei,
-        pay_address=store.pol_wallet_address.strip(),
-        expires_minutes=60,
-        currency="POL",
-    )
-    await session.commit()
-    await state.clear()
-    await _render_pol_invoice(bot, user, user_repo, session, invoice)
+    await _render_chain_invoice(bot, user, user_repo, session, invoice)
 
 
 async def _create_and_render_ton_invoice(
@@ -685,21 +667,13 @@ async def topup_preset_amount(
         await call.answer()
         return
 
-    if method == "trx":
-        if not (getattr(store, "trx_enabled", False) and getattr(store, "trx_wallet_address", "") and store.trx_wallet_address.strip()):
-            await call.answer("❌ پرداخت با ترون موقتاً غیرفعال است.", show_alert=True)
+    if method.upper() in CHAIN_GATEWAY_SPECS:
+        spec = CHAIN_GATEWAY_SPECS[method.upper()]
+        if not (getattr(store, spec.enabled_field, False) and str(getattr(store, spec.wallet_field, "") or "").strip()):
+            await call.answer(f"❌ پرداخت با {spec.name_fa} ({spec.code}) موقتاً غیرفعال است.", show_alert=True)
             return
 
-        await _create_and_render_trx_invoice(bot, user, user_repo, session, state, store, amount)
-        await call.answer()
-        return
-
-    if method == "pol":
-        if not (getattr(store, "pol_enabled", False) and getattr(store, "pol_wallet_address", "") and store.pol_wallet_address.strip()):
-            await call.answer("❌ پرداخت با پلیگان موقتاً غیرفعال است.", show_alert=True)
-            return
-
-        await _create_and_render_pol_invoice(bot, user, user_repo, session, state, store, amount)
+        await _create_and_render_chain_invoice(bot, user, user_repo, session, state, store, amount, spec.code)
         await call.answer()
         return
 
@@ -816,20 +790,13 @@ async def topup_amount(
         await _create_and_render_ton_invoice(bot, user, user_repo, session, state, store, amount)
         return
 
-    if method == "trx":
-        if not (getattr(store, "trx_enabled", False) and getattr(store, "trx_wallet_address", "") and store.trx_wallet_address.strip()):
-            await render_menu(bot, user, user_repo, "❌ پرداخت با ترون موقتاً غیرفعال است.", kb.as_markup())
+    if method.upper() in CHAIN_GATEWAY_SPECS:
+        spec = CHAIN_GATEWAY_SPECS[method.upper()]
+        if not (getattr(store, spec.enabled_field, False) and str(getattr(store, spec.wallet_field, "") or "").strip()):
+            await render_menu(bot, user, user_repo, f"❌ پرداخت با {spec.name_fa} ({spec.code}) موقتاً غیرفعال است.", kb.as_markup())
             return
 
-        await _create_and_render_trx_invoice(bot, user, user_repo, session, state, store, amount)
-        return
-
-    if method == "pol":
-        if not (getattr(store, "pol_enabled", False) and getattr(store, "pol_wallet_address", "") and store.pol_wallet_address.strip()):
-            await render_menu(bot, user, user_repo, "❌ پرداخت با پلیگان موقتاً غیرفعال است.", kb.as_markup())
-            return
-
-        await _create_and_render_pol_invoice(bot, user, user_repo, session, state, store, amount)
+        await _create_and_render_chain_invoice(bot, user, user_repo, session, state, store, amount, spec.code)
         return
 
     if getattr(store, "card_auto_enabled", False):

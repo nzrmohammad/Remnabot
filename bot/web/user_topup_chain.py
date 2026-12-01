@@ -1,16 +1,17 @@
-"""TMA TRX (Tron) and POL (Polygon) invoice, verification, and TronLink bridge endpoints."""
+"""TMA Chain Gateway (TRX, POL, BNB, DOGE, SOL) invoice, verification, and TronLink bridge endpoints."""
 from __future__ import annotations
 
 import html
 import json
 import logging
-import math
 import re
 import time
 import urllib.parse
 from typing import Any
 
 from aiohttp import web
+
+from bot.services.crypto.chains import CHAIN_GATEWAY_SPECS, allocate_chain_invoice_amount
 
 logger = logging.getLogger(__name__)
 
@@ -20,13 +21,52 @@ def _topup():
     return user_topup
 
 
-async def post_user_topup_trx(request: web.Request) -> web.Response:
-    """Create a TRX (Tron) invoice for authenticated user."""
+def _get_chain_handlers(currency: str) -> tuple[Any, Any, Any]:
+    """Lazy-import (fetch_rate_fn, verify_invoice_fn, notify_fn) for a chain currency."""
+    if currency == "TRX":
+        from bot.services.crypto.trx import (
+            fetch_trx_rate,
+            notify_trx_credit,
+            verify_and_credit_trx_invoice,
+        )
+        return fetch_trx_rate, verify_and_credit_trx_invoice, notify_trx_credit
+    if currency == "POL":
+        from bot.services.crypto.pol import (
+            fetch_pol_rate,
+            notify_pol_credit,
+            verify_and_credit_pol_invoice,
+        )
+        return fetch_pol_rate, verify_and_credit_pol_invoice, notify_pol_credit
+    if currency == "BNB":
+        from bot.services.crypto.bnb import (
+            fetch_bnb_rate,
+            notify_bnb_credit,
+            verify_and_credit_bnb_invoice,
+        )
+        return fetch_bnb_rate, verify_and_credit_bnb_invoice, notify_bnb_credit
+    if currency == "DOGE":
+        from bot.services.crypto.doge import (
+            fetch_doge_rate,
+            notify_doge_credit,
+            verify_and_credit_doge_invoice,
+        )
+        return fetch_doge_rate, verify_and_credit_doge_invoice, notify_doge_credit
+    from bot.services.crypto.sol import (
+        fetch_sol_rate,
+        notify_sol_credit,
+        verify_and_credit_sol_invoice,
+    )
+    return fetch_sol_rate, verify_and_credit_sol_invoice, notify_sol_credit
+
+
+async def _create_chain_invoice(request: web.Request, currency: str) -> web.Response:
+    """Shared invoice creation pipeline across TRX, POL, BNB, DOGE, and SOL."""
     tp = _topup()
     user_auth, err = tp.require_user(request)
     if err:
         return err
 
+    spec = CHAIN_GATEWAY_SPECS[currency]
     try:
         body = await request.json()
     except Exception:
@@ -46,68 +86,80 @@ async def post_user_topup_trx(request: web.Request) -> web.Response:
             return inv_err
 
         store = await tp.get_store_settings(session)
-        if not (getattr(store, "trx_enabled", False) and getattr(store, "trx_wallet_address", "") and store.trx_wallet_address.strip()):
-            return web.json_response({"ok": False, "message": "پرداخت با ترون (TRX) در حال حاضر غیرفعال است."}, status=400)
+        wallet_addr = str(getattr(store, spec.wallet_field, "") or "").strip()
+        if not (getattr(store, spec.enabled_field, False) and wallet_addr):
+            return web.json_response(
+                {"ok": False, "message": f"پرداخت با {spec.name_fa} ({spec.code}) در حال حاضر غیرفعال است."},
+                status=400,
+            )
 
         pre_err = await tp._validate_amount_and_active_invoice_mutex(session, telegram_id, amount, store)
         if pre_err:
             return pre_err
 
-        from bot.services.crypto.trx import fetch_trx_rate
-        trx_rate = getattr(store, "trx_rate_toman", 0)
-        if trx_rate <= 0:
-            trx_rate = await fetch_trx_rate(0)
-        if trx_rate <= 0:
+        fetch_rate_fn, _, _ = _get_chain_handlers(currency)
+        rate_val = int(getattr(store, spec.rate_field, 0) or 0)
+        if rate_val <= 0:
+            rate_val = await fetch_rate_fn(0)
+        if rate_val <= 0:
             return web.json_response(
-                {"ok": False, "message": "نرخ ترون در حال حاضر در دسترس نیست. لطفاً دقایقی دیگر تلاش کنید یا از روش‌های دیگر پرداخت استفاده نمایید."},
+                {
+                    "ok": False,
+                    "message": f"نرخ {spec.name_fa} در حال حاضر در دسترس نیست. لطفاً دقایقی دیگر تلاش کنید یا از روش‌های دیگر پرداخت استفاده نمایید.",
+                },
                 status=503,
             )
 
         crypto_repo = tp.CryptoRepository(session)
-        base_suns = max(1_000_000, math.ceil((amount / trx_rate) * 100) * 10_000)
-        suns = await crypto_repo.allocate_unique_crypto_units(base_suns, 100, "TRX", max_steps=99)
-        trx_amount_str = f"{suns / 1_000_000:.4f}"
+        units, amt_str = await allocate_chain_invoice_amount(crypto_repo, spec, amount, rate_val)
 
         invoice = await crypto_repo.create_invoice(
             telegram_id=telegram_id,
             amount_toman=amount,
-            amount_ton=trx_amount_str,
-            nanotons=suns,
-            pay_address=store.trx_wallet_address.strip(),
+            amount_ton=amt_str,
+            nanotons=units,
+            pay_address=wallet_addr,
             expires_minutes=60,
-            currency="TRX",
+            currency=spec.code,
         )
         await session.commit()
-        logger.info("Created TRX invoice: id=%s tg_id=%s amount_toman=%s trx_amount=%s trx_rate=%s", invoice.id, telegram_id, amount, trx_amount_str, trx_rate)
+        logger.info(
+            "Created %s invoice: id=%s tg_id=%s amount_toman=%s amt=%s rate=%s",
+            spec.code,
+            invoice.id,
+            telegram_id,
+            amount,
+            amt_str,
+            rate_val,
+        )
 
-        return web.json_response({
-            "ok": True,
-            "invoice": {
-                "id": invoice.id,
-                "amount_toman": invoice.amount_toman,
-                "amount_trx": trx_amount_str,
-                "suns": suns,
-                "trx_rate_toman": trx_rate,
-                "pay_address": invoice.pay_address,
-                "comment": invoice.comment,
-                "currency": "TRX",
-                "expires_minutes": 60,
-            },
-        })
+        unit_val: int | str = str(units) if spec.unit_key == "wei" else int(units)
+        inv_payload: dict[str, Any] = {
+            "id": invoice.id,
+            "amount_toman": invoice.amount_toman,
+            spec.amount_field: amt_str,
+            spec.unit_key: unit_val,
+            spec.rate_field: rate_val,
+            "pay_address": invoice.pay_address,
+            "comment": invoice.comment,
+            "currency": spec.code,
+            "expires_minutes": 60,
+        }
+        if spec.code == "SOL":
+            inv_payload["deep_link"] = f"solana:{invoice.pay_address}?amount={amt_str}"
+
+        return web.json_response({"ok": True, "invoice": inv_payload})
 
 
-async def _verify_chain_invoice(
-    request: web.Request,
-    *,
-    verify_fn: Any,
-    notify_fn: Any,
-    empty_hash_msg: str,
-) -> web.Response:
-    """Shared TxID/TxHash verification flow for TRX and POL invoices."""
+async def _verify_chain_invoice(request: web.Request, currency: str) -> web.Response:
+    """Shared TxID/TxHash verification flow across TRX, POL, BNB, DOGE, and SOL invoices."""
     tp = _topup()
     user_auth, err = tp.require_user(request)
     if err:
         return err
+
+    spec = CHAIN_GATEWAY_SPECS[currency]
+    _, verify_fn, notify_fn = _get_chain_handlers(currency)
 
     try:
         body = await request.json()
@@ -121,7 +173,7 @@ async def _verify_chain_invoice(
     if not invoice_id:
         return web.json_response({"ok": False, "message": "شناسه فاکتور الزامی است."}, status=400)
     if not tx_hash:
-        return web.json_response({"ok": False, "message": empty_hash_msg}, status=400)
+        return web.json_response({"ok": False, "message": f"لطفاً {spec.hash_label_fa} را وارد نمایید."}, status=400)
 
     try:
         inv_id_int = int(invoice_id)
@@ -157,102 +209,44 @@ async def _verify_chain_invoice(
         return web.json_response({"ok": True, "paid": False, "message": msg})
 
 
+async def post_user_topup_trx(request: web.Request) -> web.Response:
+    return await _create_chain_invoice(request, "TRX")
+
+
 async def post_user_topup_trx_verify(request: web.Request) -> web.Response:
-    """Verify on-chain TxID for a TRX invoice submitted by user."""
-    from bot.services.crypto.trx import notify_trx_credit, verify_and_credit_trx_invoice
-    return await _verify_chain_invoice(
-        request,
-        verify_fn=verify_and_credit_trx_invoice,
-        notify_fn=notify_trx_credit,
-        empty_hash_msg="لطفاً شناسه تراکنش (TxID) را وارد نمایید.",
-    )
+    return await _verify_chain_invoice(request, "TRX")
 
 
 async def post_user_topup_pol(request: web.Request) -> web.Response:
-    """Create a POL (Polygon) invoice for authenticated user."""
-    tp = _topup()
-    user_auth, err = tp.require_user(request)
-    if err:
-        return err
-
-    try:
-        body = await request.json()
-    except Exception:
-        body = {}
-    if not isinstance(body, dict):
-        body = {}
-
-    try:
-        amount = int(body.get("amount") or 0)
-    except (ValueError, TypeError):
-        return web.json_response({"ok": False, "message": "مبلغ نامعتبر است."}, status=400)
-
-    telegram_id = int(user_auth["id"])
-    async with tp.db_session(request) as session:
-        inv_err = await tp.enforce_invite_only(session, telegram_id, user_auth, remnawave=request.app.get("remnawave"))
-        if inv_err:
-            return inv_err
-
-        store = await tp.get_store_settings(session)
-        if not (getattr(store, "pol_enabled", False) and getattr(store, "pol_wallet_address", "") and store.pol_wallet_address.strip()):
-            return web.json_response({"ok": False, "message": "پرداخت با پلیگان (POL) در حال حاضر غیرفعال است."}, status=400)
-
-        pre_err = await tp._validate_amount_and_active_invoice_mutex(session, telegram_id, amount, store)
-        if pre_err:
-            return pre_err
-
-        from bot.services.crypto.pol import fetch_pol_rate
-        pol_rate = getattr(store, "pol_rate_toman", 0)
-        if pol_rate <= 0:
-            pol_rate = await fetch_pol_rate(0)
-        if pol_rate <= 0:
-            return web.json_response(
-                {"ok": False, "message": "نرخ پلیگان در حال حاضر در دسترس نیست. لطفاً دقایقی دیگر تلاش کنید یا از روش‌های دیگر پرداخت استفاده نمایید."},
-                status=503,
-            )
-
-        crypto_repo = tp.CryptoRepository(session)
-        base_wei = max(10_000_000_000_000_000, math.ceil((amount / pol_rate) * 1000) * 1_000_000_000_000_000)
-        wei = await crypto_repo.allocate_unique_crypto_units(base_wei, 100_000_000_000_000, "POL", max_steps=99)
-        pol_amount_str = f"{wei / 1e18:.4f}"
-
-        invoice = await crypto_repo.create_invoice(
-            telegram_id=telegram_id,
-            amount_toman=amount,
-            amount_ton=pol_amount_str,
-            nanotons=wei,
-            pay_address=store.pol_wallet_address.strip(),
-            expires_minutes=60,
-            currency="POL",
-        )
-        await session.commit()
-        logger.info("Created POL invoice: id=%s tg_id=%s amount_toman=%s pol_amount=%s pol_rate=%s", invoice.id, telegram_id, amount, pol_amount_str, pol_rate)
-
-        return web.json_response({
-            "ok": True,
-            "invoice": {
-                "id": invoice.id,
-                "amount_toman": invoice.amount_toman,
-                "amount_pol": pol_amount_str,
-                "wei": str(wei),
-                "pol_rate_toman": pol_rate,
-                "pay_address": invoice.pay_address,
-                "comment": invoice.comment,
-                "currency": "POL",
-                "expires_minutes": 60,
-            },
-        })
+    return await _create_chain_invoice(request, "POL")
 
 
 async def post_user_topup_pol_verify(request: web.Request) -> web.Response:
-    """Verify on-chain TxID/TxHash for a POL invoice submitted by user."""
-    from bot.services.crypto.pol import notify_pol_credit, verify_and_credit_pol_invoice
-    return await _verify_chain_invoice(
-        request,
-        verify_fn=verify_and_credit_pol_invoice,
-        notify_fn=notify_pol_credit,
-        empty_hash_msg="لطفاً شناسه تراکنش یا هش (TxHash) را وارد نمایید.",
-    )
+    return await _verify_chain_invoice(request, "POL")
+
+
+async def post_user_topup_bnb(request: web.Request) -> web.Response:
+    return await _create_chain_invoice(request, "BNB")
+
+
+async def post_user_topup_bnb_verify(request: web.Request) -> web.Response:
+    return await _verify_chain_invoice(request, "BNB")
+
+
+async def post_user_topup_doge(request: web.Request) -> web.Response:
+    return await _create_chain_invoice(request, "DOGE")
+
+
+async def post_user_topup_doge_verify(request: web.Request) -> web.Response:
+    return await _verify_chain_invoice(request, "DOGE")
+
+
+async def post_user_topup_sol(request: web.Request) -> web.Response:
+    return await _create_chain_invoice(request, "SOL")
+
+
+async def post_user_topup_sol_verify(request: web.Request) -> web.Response:
+    return await _verify_chain_invoice(request, "SOL")
 
 
 async def get_user_topup_trx_redirect(request: web.Request) -> web.Response:

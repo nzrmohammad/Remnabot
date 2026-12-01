@@ -366,6 +366,30 @@ const api = {
     return this.post('/api/user/topup/pol/verify', { invoice_id, tx_hash });
   },
 
+  async createBnbInvoice(amount) {
+    return this.post('/api/user/topup/bnb', { amount });
+  },
+
+  async verifyBnbInvoice(invoice_id, tx_hash) {
+    return this.post('/api/user/topup/bnb/verify', { invoice_id, tx_hash });
+  },
+
+  async createDogeInvoice(amount) {
+    return this.post('/api/user/topup/doge', { amount });
+  },
+
+  async verifyDogeInvoice(invoice_id, tx_hash) {
+    return this.post('/api/user/topup/doge/verify', { invoice_id, tx_hash });
+  },
+
+  async createSolInvoice(amount) {
+    return this.post('/api/user/topup/sol', { amount });
+  },
+
+  async verifySolInvoice(invoice_id, tx_hash) {
+    return this.post('/api/user/topup/sol/verify', { invoice_id, tx_hash });
+  },
+
   async submitTonConnectInvoice(invoice_id, tx_hash) {
     return this.post('/api/user/topup/crypto/tonconnect_submit', { invoice_id, tx_hash });
   },

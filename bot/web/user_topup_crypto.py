@@ -165,10 +165,16 @@ async def get_user_topup_crypto_active(request: web.Request) -> web.Response:
 
         remaining_secs = max(0, int((exp_utc - now).total_seconds()))
         currency = getattr(invoice, "currency", "TON") or "TON"
-        deep_link = f"ton://transfer/{invoice.pay_address}?amount={invoice.nanotons}&text={invoice.comment}" if currency == "TON" else None
+        if currency == "TON":
+            deep_link = f"ton://transfer/{invoice.pay_address}?amount={invoice.nanotons}&text={invoice.comment}"
+        elif currency == "SOL":
+            deep_link = f"solana:{invoice.pay_address}?amount={invoice.amount_ton}"
+        else:
+            deep_link = None
         universal_link = f"https://app.tonkeeper.com/transfer/{invoice.pay_address}?amount={invoice.nanotons}&text={invoice.comment}" if currency == "TON" else None
         comment_boc = _encode_ton_comment_boc(invoice.comment or "") if currency == "TON" else None
 
+        units_int = int(invoice.nanotons or 0)
         return web.json_response({
             "ok": True,
             "has_active": True,
@@ -178,10 +184,15 @@ async def get_user_topup_crypto_active(request: web.Request) -> web.Response:
                 "amount_ton": invoice.amount_ton,
                 "amount_trx": invoice.amount_ton,
                 "amount_pol": invoice.amount_ton,
+                "amount_bnb": invoice.amount_ton,
+                "amount_doge": invoice.amount_ton,
+                "amount_sol": invoice.amount_ton,
                 "currency": currency,
-                "nanotons": int(invoice.nanotons or 0),
-                "suns": int(invoice.nanotons or 0),
-                "wei": str(invoice.nanotons or 0),
+                "nanotons": units_int,
+                "suns": units_int,
+                "wei": str(units_int),
+                "koinu": units_int,
+                "lamports": units_int,
                 "pay_address": invoice.pay_address,
                 "comment": invoice.comment,
                 "comment_boc": comment_boc,

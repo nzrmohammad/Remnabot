@@ -26,8 +26,14 @@ from bot.web.user_topup_card import (
 )
 from bot.web.user_topup_chain import (
     get_user_topup_trx_redirect,
+    post_user_topup_bnb,
+    post_user_topup_bnb_verify,
+    post_user_topup_doge,
+    post_user_topup_doge_verify,
     post_user_topup_pol,
     post_user_topup_pol_verify,
+    post_user_topup_sol,
+    post_user_topup_sol_verify,
     post_user_topup_trx,
     post_user_topup_trx_verify,
 )
@@ -60,11 +66,13 @@ def _resolve_topup_max(store: object) -> int:
 
 def _format_crypto_curr_name(currency: str | None) -> str:
     curr = (currency or "TON").strip().upper()
-    if curr == "POL":
-        return "پلیگان (POL)"
-    if curr == "TRX":
-        return "ترون (TRX)"
-    return "تون (TON)"
+    return {
+        "POL": "پلیگان (POL)",
+        "TRX": "ترون (TRX)",
+        "BNB": "بایننس کوین (BNB)",
+        "DOGE": "دوج‌کوین (DOGE)",
+        "SOL": "سولانا (SOL)",
+    }.get(curr, "تون (TON)")
 
 
 def _as_utc(dt: datetime | None) -> datetime:
@@ -246,6 +254,23 @@ async def get_user_topup_info(request: web.Request) -> web.Response:
         pol_wallet_str = pol_wallet.strip() if isinstance(pol_wallet, str) else ""
         pol_enabled = bool(getattr(store, "pol_enabled", False) is True and pol_wallet_str)
 
+        async def _resolve_extra_chain(code: str, fetch_fn: Any) -> tuple[bool, str, int]:
+            w_raw = getattr(store, f"{code}_wallet_address", "")
+            w_str = w_raw.strip() if isinstance(w_raw, str) else ""
+            enabled = bool(getattr(store, f"{code}_enabled", False) is True and w_str)
+            r_val = _safe_int(getattr(store, f"{code}_rate_toman", 0))
+            if enabled and r_val <= 0:
+                r_val = await fetch_fn(0)
+            return enabled, w_str, r_val
+
+        from bot.services.crypto.bnb import fetch_bnb_rate
+        from bot.services.crypto.doge import fetch_doge_rate
+        from bot.services.crypto.sol import fetch_sol_rate
+
+        bnb_enabled, bnb_wallet_str, bnb_rate = await _resolve_extra_chain("bnb", fetch_bnb_rate)
+        doge_enabled, doge_wallet_str, doge_rate = await _resolve_extra_chain("doge", fetch_doge_rate)
+        sol_enabled, sol_wallet_str, sol_rate = await _resolve_extra_chain("sol", fetch_sol_rate)
+
         crypto_enabled = getattr(store, "crypto_enabled", False) is True
         ton_wallet = getattr(store, "ton_wallet_address", "")
         ton_wallet_str = ton_wallet.strip() if isinstance(ton_wallet, str) else ""
@@ -318,6 +343,15 @@ async def get_user_topup_info(request: web.Request) -> web.Response:
             "pol_enabled": pol_enabled,
             "pol_wallet_address": pol_wallet_str,
             "pol_rate_toman": pol_rate,
+            "bnb_enabled": bnb_enabled,
+            "bnb_wallet_address": bnb_wallet_str,
+            "bnb_rate_toman": bnb_rate,
+            "doge_enabled": doge_enabled,
+            "doge_wallet_address": doge_wallet_str,
+            "doge_rate_toman": doge_rate,
+            "sol_enabled": sol_enabled,
+            "sol_wallet_address": sol_wallet_str,
+            "sol_rate_toman": sol_rate,
             "usdt_rate_toman": usdt_rate,
             "stars_enabled": stars_enabled,
             "stars_rate_toman": stars_resolved,
@@ -507,11 +541,17 @@ __all__ = [
     "post_user_topup_card",
     "post_user_topup_card_auto_cancel",
     "post_user_topup_card_auto_create",
+    "post_user_topup_bnb",
+    "post_user_topup_bnb_verify",
     "post_user_topup_crypto",
     "post_user_topup_crypto_cancel",
     "post_user_topup_crypto_check",
+    "post_user_topup_doge",
+    "post_user_topup_doge_verify",
     "post_user_topup_pol",
     "post_user_topup_pol_verify",
+    "post_user_topup_sol",
+    "post_user_topup_sol_verify",
     "post_user_topup_stars",
     "post_user_topup_tonconnect_submit",
     "post_user_topup_trx",

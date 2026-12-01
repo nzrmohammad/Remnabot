@@ -31,8 +31,17 @@
           <button id="topupMethodTrxBtn" type="button" class="flex-1 min-w-[65px] py-2 px-2.5 rounded-xl font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1">
             <img src="/static/img/icons/tron.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle ml-1" width="14" height="14" alt="" /> <span data-i18n="topup_tab_trx">ترون</span>
           </button>
-          <button id="topupMethodPolBtn" type="button" class="flex-1 min-w-[65px] py-2 px-2.5 rounded-xl font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1">
+          <button id="topupMethodPolBtn" type="button" class="flex-1 min-w-[65px] shrink-0 whitespace-nowrap py-2 px-2.5 rounded-xl font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1">
             <img src="/static/img/icons/polygon.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle ml-1" width="14" height="14" alt="" /> <span data-i18n="topup_tab_pol">پلیگان</span>
+          </button>
+          <button id="topupMethodBnbBtn" type="button" class="flex-1 min-w-[65px] shrink-0 whitespace-nowrap py-2 px-2.5 rounded-xl font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1 hidden">
+            <img src="/static/img/icons/bnb.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle ml-1" width="14" height="14" alt="" /> <span data-i18n="topup_tab_bnb">BNB</span>
+          </button>
+          <button id="topupMethodDogeBtn" type="button" class="flex-1 min-w-[65px] shrink-0 whitespace-nowrap py-2 px-2.5 rounded-xl font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1 hidden">
+            <img src="/static/img/icons/doge.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle ml-1" width="14" height="14" alt="" /> <span data-i18n="topup_tab_doge">دوج</span>
+          </button>
+          <button id="topupMethodSolBtn" type="button" class="flex-1 min-w-[65px] shrink-0 whitespace-nowrap py-2 px-2.5 rounded-xl font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1 hidden">
+            <img src="/static/img/icons/sol.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle ml-1" width="14" height="14" alt="" /> <span data-i18n="topup_tab_sol">سولانا</span>
           </button>
           <button id="topupMethodStarsBtn" type="button" class="flex-1 min-w-[65px] py-2 px-2.5 rounded-xl font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1">
             <img src="/static/img/icons/star.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span data-i18n="topup_tab_stars">استارز</span>
@@ -574,6 +583,11 @@
             </div>
           </div>
         </div>
+
+        <!-- 4.5. BNB, DOGE, SOL Sections (Dynamically rendered via DRY Chain Engine) -->
+        <div id="topupBnbView" class="space-y-3 hidden"></div>
+        <div id="topupDogeView" class="space-y-3 hidden"></div>
+        <div id="topupSolView" class="space-y-3 hidden"></div>
 
         <!-- 5. Telegram Stars Section -->
         <div id="topupStarsView" class="space-y-3 hidden">

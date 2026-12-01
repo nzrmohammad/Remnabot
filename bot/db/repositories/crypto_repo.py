@@ -145,11 +145,14 @@ class CryptoRepository:
         curr_units = nanotons
         curr_amt_str = str(amount_ton)
         scale_map = {
-            "TON": (100_000, 1_000_000_000),
-            "TRX": (100, 1_000_000),
-            "POL": (100_000_000_000_000, 10**18),
+            "TON": (100_000, 1_000_000_000, 4),
+            "TRX": (100, 1_000_000, 4),
+            "POL": (100_000_000_000_000, 10**18, 4),
+            "BNB": (10_000_000_000_000, 10**18, 5),
+            "DOGE": (10_000, 100_000_000, 4),
+            "SOL": (10_000, 1_000_000_000, 5),
         }
-        step_units, denom = scale_map.get(currency, (1, 1))
+        step_units, denom, dec = scale_map.get(currency, (1, 1, 4))
 
         for attempt in range(5):
             comment = await self.generate_unique_comment()
@@ -180,7 +183,7 @@ class CryptoRepository:
                     used = await self.get_pending_nanotons(currency)
                     if curr_units in used:
                         curr_units = await self.allocate_unique_crypto_units(curr_units, step_units, currency)
-                        curr_amt_str = f"{curr_units / denom:.4f}"
+                        curr_amt_str = f"{curr_units / denom:.{dec}f}"
         raise RuntimeError("Failed to create unique crypto invoice after 5 attempts")
 
     async def mark_paid(

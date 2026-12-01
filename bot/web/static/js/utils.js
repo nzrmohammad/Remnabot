@@ -1375,7 +1375,7 @@ function initModalAccessibility() {
 }
 
 // SSOT Display Currency Helper (shared across Wallet, Shop, Loyalty, Commission & Gift views)
-const _DISPLAY_CURRENCY_VALID = ['toman', 'ton', 'usdt', 'trx', 'pol', 'stars'];
+const _DISPLAY_CURRENCY_VALID = ['toman', 'ton', 'usdt', 'trx', 'pol', 'bnb', 'doge', 'sol', 'stars'];
 
 function getDefaultDisplayCurrency() {
   return _utilsIsEn() ? 'ton' : 'toman';
@@ -1405,6 +1405,9 @@ function getDisplayCurrencyMeta(currOverride = null) {
     usdt: { id: 'usdt', rate: Number(s.usdt_rate_toman) || 75000, unit: 'USDT', shortUnit: 'USDT', decimals: 2 },
     trx: { id: 'trx', rate: Number(s.trx_rate_toman) || 12000, unit: 'TRX', shortUnit: 'TRX', decimals: 2 },
     pol: { id: 'pol', rate: Number(s.pol_rate_toman) || 35000, unit: 'POL', shortUnit: 'POL', decimals: 3 },
+    bnb: { id: 'bnb', rate: Number(s.bnb_rate_toman) || 45000000, unit: 'BNB', shortUnit: 'BNB', decimals: 5 },
+    doge: { id: 'doge', rate: Number(s.doge_rate_toman) || 25000, unit: 'DOGE', shortUnit: 'DOGE', decimals: 2 },
+    sol: { id: 'sol', rate: Number(s.sol_rate_toman) || 14000000, unit: 'SOL', shortUnit: 'SOL', decimals: 5 },
     stars: { id: 'stars', rate: Number(s.stars_rate_toman) || 1500, unit: '⭐️', shortUnit: 'Stars ⭐️', decimals: 0 },
   };
   return map[curr] || map.toman;

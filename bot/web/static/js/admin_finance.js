@@ -270,184 +270,71 @@ async openCryptoRatesModal() {
         const bestEur = res.best_eur || {};
         const bestTrx = res.best_trx || {};
         const bestPol = res.best_pol || {};
-        window.lastLiveCryptoRates = { ton: bestTon.price, usdt: bestUsdt.price, eur: bestEur.price, trx: bestTrx.price, pol: bestPol.price };
+        const bestBnb = res.best_bnb || {};
+        const bestDoge = res.best_doge || {};
+        const bestSol = res.best_sol || {};
+        window.lastLiveCryptoRates = {
+          ton: bestTon.price,
+          usdt: bestUsdt.price,
+          eur: bestEur.price,
+          trx: bestTrx.price,
+          pol: bestPol.price,
+          bnb: bestBnb.price,
+          doge: bestDoge.price,
+          sol: bestSol.price,
+        };
         if (bestEur.price) window.currentEurRate = bestEur.price;
         if (bestUsdt.price) window.currentUsdRate = bestUsdt.price;
 
-        const usdtList = Object.entries(res.usdt_prices || {});
-        const eurList = Object.entries(res.eur_prices || {});
-        const tonList = Object.entries(res.ton_prices || {});
-        const trxList = Object.entries(res.trx_prices || {});
-        const polList = Object.entries(res.pol_prices || {});
-        const binanceUsd = res.binance_usd;
-        const binanceEurUsd = res.binance_eur_usd;
-        const binanceTrxUsd = res.binance_trx_usd;
-        const binancePolUsd = res.binance_pol_usd;
-
-        let usdtRowsHtml = '';
-        if (usdtList.length > 0) {
-          usdtRowsHtml = usdtList.map(([src, p]) => `
+        const _buildRateSectionHtml = (coinType, title, pricesObj, bestObj, usdPrice, usdDigits, btnCls, usdCls) => {
+          const rows = Object.entries(pricesObj || {}).map(([src, p]) => `
             <div class="flex items-center justify-between py-1.5 px-2.5 rounded-xl card-inset border border-card-border hover:border-cyan-500/40 transition">
               <span class="t-main font-medium text-[11px]">${escapeHtml(src)}</span>
               <div class="flex items-center gap-2">
                 <span class="font-sans font-bold t-main text-[11px] num-bidi">${formatNumber(p)} <span class="text-[11px] t-muted font-sans">تومان</span></span>
-                <button type="button" data-act="adminActions.applySpecificRate" data-args='["usdt", ${Number(p)}, "$this"]' class="bg-transparent hover:bg-emerald-500/10 t-success hover:text-emerald-600 dark:hover:text-emerald-300 border border-emerald-500/40 text-[11px] font-bold px-2 py-0.5 rounded-lg transition active:scale-95">
+                <button type="button" data-act="adminActions.applySpecificRate" data-args='["${coinType}", ${Number(p)}, "$this"]' class="${btnCls} text-[11px] font-bold px-2 py-0.5 rounded-lg transition active:scale-95">
                   اعمال
                 </button>
               </div>
-            </div>
-          `).join('');
-        }
+            </div>`).join('');
+          let globalRow = '';
+          if (usdPrice) {
+            const globalSrc = coinType === 'ton'
+              ? (res.global_ton_source ? `${res.global_ton_source} (جهانی)` : 'بایننس (جهانی)')
+              : 'بایننس (جهانی)';
+            globalRow = `
+              <div class="flex items-center justify-between py-1.5 px-2.5 rounded-xl card-inset border border-card-border hover:border-cyan-500/40 transition">
+                <span class="t-main font-medium text-[11px]">${escapeHtml(globalSrc)}</span>
+                <div class="flex items-center gap-2">
+                  <span class="font-sans font-bold ${usdCls} text-[11px] num-bidi">$${Number(usdPrice).toFixed(usdDigits)}</span>
+                  ${bestObj?.price ? `
+                  <button type="button" data-act="adminActions.applySpecificRate" data-args='["${coinType}", ${Number(bestObj.price)}, "$this"]' class="${btnCls} text-[11px] font-bold px-2 py-0.5 rounded-lg transition active:scale-95">
+                    اعمال
+                  </button>` : ''}
+                </div>
+              </div>`;
+          }
+          const combined = rows + globalRow;
+          return `
+            <div class="space-y-1.5 mt-3 first:mt-0">
+              <span class="text-[11px] font-bold t-muted block px-1">${escapeHtml(title)}</span>
+              <div class="space-y-1">${combined || '<div class="text-[11px] t-muted text-center py-1">اطلاعاتی دریافت نشد</div>'}</div>
+            </div>`;
+        };
 
-        let eurRowsHtml = '';
-        if (eurList.length > 0) {
-          eurRowsHtml = eurList.map(([src, p]) => `
-            <div class="flex items-center justify-between py-1.5 px-2.5 rounded-xl card-inset border border-card-border hover:border-cyan-500/40 transition">
-              <span class="t-main font-medium text-[11px]">${escapeHtml(src)}</span>
-              <div class="flex items-center gap-2">
-                <span class="font-sans font-bold t-main text-[11px] num-bidi">${formatNumber(p)} <span class="text-[11px] t-muted font-sans">تومان</span></span>
-                <button type="button" data-act="adminActions.applySpecificRate" data-args='["eur", ${Number(p)}, "$this"]' class="bg-transparent hover:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300 border border-indigo-500/40 text-[11px] font-bold px-2 py-0.5 rounded-lg transition active:scale-95">
-                  اعمال
-                </button>
-              </div>
-            </div>
-          `).join('');
-        }
-
-        let tonRowsHtml = '';
-        if (tonList.length > 0) {
-          tonRowsHtml = tonList.map(([src, p]) => `
-            <div class="flex items-center justify-between py-1.5 px-2.5 rounded-xl card-inset border border-card-border hover:border-cyan-500/40 transition">
-              <span class="t-main font-medium text-[11px]">${escapeHtml(src)}</span>
-              <div class="flex items-center gap-2">
-                <span class="font-sans font-bold t-main text-[11px] num-bidi">${formatNumber(p)} <span class="text-[11px] t-muted font-sans">تومان</span></span>
-                <button type="button" data-act="adminActions.applySpecificRate" data-args='["ton", ${Number(p)}, "$this"]' class="bg-transparent hover:bg-cyan-500/10 t-accent hover:text-cyan-600 dark:hover:text-cyan-300 border border-cyan-500/40 text-[11px] font-bold px-2 py-0.5 rounded-lg transition active:scale-95">
-                  اعمال
-                </button>
-              </div>
-            </div>
-          `).join('');
-        }
-
-        if (binanceUsd) {
-          const tonTomanBinance = bestTon.price;
-          const globalSrc = res.global_ton_source ? `${res.global_ton_source} (جهانی)` : 'بایننس (جهانی)';
-          tonRowsHtml += `
-            <div class="flex items-center justify-between py-1.5 px-2.5 rounded-xl card-inset border border-card-border hover:border-cyan-500/40 transition">
-              <span class="t-main font-medium text-[11px]">${escapeHtml(globalSrc)}</span>
-              <div class="flex items-center gap-2">
-                <span class="font-sans font-bold text-cyan-600 dark:text-cyan-300 text-[11px] num-bidi">${Number(binanceUsd).toFixed(2)}</span>
-                ${tonTomanBinance ? `
-                <button type="button" data-act="adminActions.applySpecificRate" data-args='["ton", ${Number(tonTomanBinance)}, "$this"]' class="bg-transparent hover:bg-cyan-500/10 t-accent hover:text-cyan-600 dark:hover:text-cyan-300 border border-cyan-500/40 text-[11px] font-bold px-2 py-0.5 rounded-lg transition active:scale-95">
-                  اعمال
-                </button>` : ''}
-              </div>
-            </div>
-          `;
-        }
-
-        let trxRowsHtml = '';
-        if (trxList.length > 0) {
-          trxRowsHtml = trxList.map(([src, p]) => `
-            <div class="flex items-center justify-between py-1.5 px-2.5 rounded-xl card-inset border border-card-border hover:border-cyan-500/40 transition">
-              <span class="t-main font-medium text-[11px]">${escapeHtml(src)}</span>
-              <div class="flex items-center gap-2">
-                <span class="font-sans font-bold t-main text-[11px] num-bidi">${formatNumber(p)} <span class="text-[11px] t-muted font-sans">تومان</span></span>
-                <button type="button" data-act="adminActions.applySpecificRate" data-args='["trx", ${Number(p)}, "$this"]' class="bg-transparent hover:bg-rose-500/10 t-danger border border-rose-500/40 text-[11px] font-bold px-2 py-0.5 rounded-lg transition active:scale-95">
-                  اعمال
-                </button>
-              </div>
-            </div>
-          `).join('');
-        }
-
-        if (binanceTrxUsd) {
-          const trxTomanBinance = bestTrx.price;
-          trxRowsHtml += `
-            <div class="flex items-center justify-between py-1.5 px-2.5 rounded-xl card-inset border border-card-border hover:border-cyan-500/40 transition">
-              <span class="t-main font-medium text-[11px]">بایننس (جهانی)</span>
-              <div class="flex items-center gap-2">
-                <span class="font-sans font-bold text-rose-600 dark:text-rose-300 text-[11px] num-bidi">${Number(binanceTrxUsd).toFixed(4)}</span>
-                ${trxTomanBinance ? `
-                <button type="button" data-act="adminActions.applySpecificRate" data-args='["trx", ${Number(trxTomanBinance)}, "$this"]' class="bg-transparent hover:bg-rose-500/10 t-danger border border-rose-500/40 text-[11px] font-bold px-2 py-0.5 rounded-lg transition active:scale-95">
-                  اعمال
-                </button>` : ''}
-              </div>
-            </div>
-          `;
-        }
-
-        let polRowsHtml = '';
-        if (polList.length > 0) {
-          polRowsHtml = polList.map(([src, p]) => `
-            <div class="flex items-center justify-between py-1.5 px-2.5 rounded-xl card-inset border border-card-border hover:border-cyan-500/40 transition">
-              <span class="t-main font-medium text-[11px]">${escapeHtml(src)}</span>
-              <div class="flex items-center gap-2">
-                <span class="font-sans font-bold t-main text-[11px] num-bidi">${formatNumber(p)} <span class="text-[11px] t-muted font-sans">تومان</span></span>
-                <button type="button" data-act="adminActions.applySpecificRate" data-args='["pol", ${Number(p)}, "$this"]' class="bg-transparent hover:bg-purple-500/10 t-purple border border-purple-500/40 text-[11px] font-bold px-2 py-0.5 rounded-lg transition active:scale-95">
-                  اعمال
-                </button>
-              </div>
-            </div>
-          `).join('');
-        }
-
-        if (binancePolUsd) {
-          const polTomanBinance = bestPol.price;
-          polRowsHtml += `
-            <div class="flex items-center justify-between py-1.5 px-2.5 rounded-xl card-inset border border-card-border hover:border-cyan-500/40 transition">
-              <span class="t-main font-medium text-[11px]">بایننس (جهانی)</span>
-              <div class="flex items-center gap-2">
-                <span class="font-sans font-bold t-purple text-[11px] num-bidi">$${Number(binancePolUsd).toFixed(4)}</span>
-                ${polTomanBinance ? `
-                <button type="button" data-act="adminActions.applySpecificRate" data-args='["pol", ${Number(polTomanBinance)}, "$this"]' class="bg-transparent hover:bg-purple-500/10 t-purple border border-purple-500/40 text-[11px] font-bold px-2 py-0.5 rounded-lg transition active:scale-95">
-                  اعمال
-                </button>` : ''}
-              </div>
-            </div>
-          `;
-        }
+        const ratesBodyHtml = [
+          _buildRateSectionHtml('usdt', 'استعلام صرافی‌های داخلی (USDT تتر):', res.usdt_prices, bestUsdt, null, 0, 'bg-transparent hover:bg-emerald-500/10 t-success border border-emerald-500/40', 't-success'),
+          _buildRateSectionHtml('eur', 'استعلام نرخ ارز یورو (EUR):', res.eur_prices, bestEur, null, 0, 'bg-transparent hover:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/40', 't-main'),
+          _buildRateSectionHtml('ton', 'استعلام صرافی‌ها (TON تون):', res.ton_prices, bestTon, res.binance_usd, 2, 'bg-transparent hover:bg-cyan-500/10 t-accent border border-cyan-500/40', 'text-cyan-600 dark:text-cyan-300'),
+          _buildRateSectionHtml('trx', 'استعلام صرافی‌ها (TRX ترون):', res.trx_prices, bestTrx, res.binance_trx_usd, 4, 'bg-transparent hover:bg-rose-500/10 t-danger border border-rose-500/40', 'text-rose-600 dark:text-rose-300'),
+          _buildRateSectionHtml('pol', 'استعلام صرافی‌ها (POL پلیگان):', res.pol_prices, bestPol, res.binance_pol_usd, 4, 'bg-transparent hover:bg-purple-500/10 t-purple border border-purple-500/40', 't-purple'),
+          _buildRateSectionHtml('bnb', 'استعلام صرافی‌ها (BNB بایننس کوین):', res.bnb_prices, bestBnb, res.binance_bnb_usd, 2, 'bg-transparent hover:bg-amber-500/10 t-warn border border-amber-500/40', 'text-amber-600 dark:text-amber-300'),
+          _buildRateSectionHtml('doge', 'استعلام صرافی‌ها (DOGE دوج‌کوین):', res.doge_prices, bestDoge, res.binance_doge_usd, 4, 'bg-transparent hover:bg-yellow-500/10 text-yellow-600 dark:text-yellow-400 border border-yellow-500/40', 'text-yellow-600 dark:text-yellow-300'),
+          _buildRateSectionHtml('sol', 'استعلام صرافی‌ها (SOL سولانا):', res.sol_prices, bestSol, res.binance_sol_usd, 2, 'bg-transparent hover:bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/40', 'text-teal-600 dark:text-teal-300'),
+        ].join('');
 
         container.innerHTML = `
-          <!-- All USDT Exchanges List -->
-          <div class="space-y-1.5">
-            <span class="text-[11px] font-bold t-muted block px-1">استعلام صرافی‌های داخلی (USDT تتر):</span>
-            <div class="space-y-1">
-              ${usdtRowsHtml || '<div class="text-[11px] t-muted text-center py-1">اطلاعاتی دریافت نشد</div>'}
-            </div>
-          </div>
-
-          <!-- All EUR Rates List -->
-          <div class="space-y-1.5 mt-3">
-            <span class="text-[11px] font-bold t-muted block px-1">استعلام نرخ ارز یورو (EUR):</span>
-            <div class="space-y-1">
-              ${eurRowsHtml || '<div class="text-[11px] t-muted text-center py-1">اطلاعاتی دریافت نشد</div>'}
-            </div>
-          </div>
-
-          <!-- All TON Exchanges List -->
-          <div class="space-y-1.5 mt-3">
-            <span class="text-[11px] font-bold t-muted block px-1">استعلام صرافی‌ها (TON تون):</span>
-            <div class="space-y-1">
-              ${tonRowsHtml || '<div class="text-[11px] t-muted text-center py-1">اطلاعاتی دریافت نشد</div>'}
-            </div>
-          </div>
-
-          <!-- All TRX Exchanges List -->
-          <div class="space-y-1.5 mt-3">
-            <span class="text-[11px] font-bold t-muted block px-1">استعلام صرافی‌ها (TRX ترون):</span>
-            <div class="space-y-1">
-              ${trxRowsHtml || '<div class="text-[11px] t-muted text-center py-1">اطلاعاتی دریافت نشد</div>'}
-            </div>
-          </div>
-
-          <!-- All POL Exchanges List -->
-          <div class="space-y-1.5 mt-3">
-            <span class="text-[11px] font-bold t-muted block px-1">استعلام صرافی‌ها (POL پلیگان):</span>
-            <div class="space-y-1">
-              ${polRowsHtml || '<div class="text-[11px] t-muted text-center py-1">اطلاعاتی دریافت نشد</div>'}
-            </div>
-          </div>
+          ${ratesBodyHtml}
 
           <!-- Stars Auto-Calculation from Live USDT Benchmark -->
           <div class="space-y-1.5 mt-3 pt-2.5 border-t border-card-border">
@@ -544,35 +431,30 @@ async openCryptoRatesModal() {
       if (!window.lastLiveCryptoRates) window.lastLiveCryptoRates = {};
       window.lastLiveCryptoRates[type] = numVal;
 
+      const rateCfgMap = {
+        usdt: { inputId: 'settingUsdtRate', field: 'usdt_rate_toman', label: 'تتر' },
+        eur: { inputId: 'settingEurRate', field: 'eur_rate_toman', label: 'یورو' },
+        ton: { inputId: 'settingTonRate', field: 'ton_rate_toman', label: 'تون' },
+        trx: { inputId: 'settingTrxRate', field: 'trx_rate_toman', label: 'ترون' },
+        pol: { inputId: 'settingPolRate', field: 'pol_rate_toman', label: 'پلیگان' },
+        bnb: { inputId: 'settingBnbRate', field: 'bnb_rate_toman', label: 'بایننس کوین (BNB)' },
+        doge: { inputId: 'settingDogeRate', field: 'doge_rate_toman', label: 'دوج‌کوین (DOGE)' },
+        sol: { inputId: 'settingSolRate', field: 'sol_rate_toman', label: 'سولانا (SOL)' },
+        stars: { inputId: 'settingStarsRate', field: 'stars_rate_toman', label: 'استارز' },
+      };
+      const cfg = rateCfgMap[type];
       const payload = {};
-      if (type === 'usdt') {
-        const inp = $('settingUsdtRate');
+      if (cfg) {
+        const inp = $(cfg.inputId);
         if (inp) inp.value = numVal;
-        payload.usdt_rate_toman = numVal;
-        window.currentUsdRate = numVal;
-        this.updateStarsHint();
-        this.updateModalStarsRates(numVal);
-      } else if (type === 'eur') {
-        const inp = $('settingEurRate');
-        if (inp) inp.value = numVal;
-        payload.eur_rate_toman = numVal;
-        window.currentEurRate = numVal;
-      } else if (type === 'ton') {
-        const inp = $('settingTonRate');
-        if (inp) inp.value = numVal;
-        payload.ton_rate_toman = numVal;
-      } else if (type === 'trx') {
-        const inp = $('settingTrxRate');
-        if (inp) inp.value = numVal;
-        payload.trx_rate_toman = numVal;
-      } else if (type === 'pol') {
-        const inp = $('settingPolRate');
-        if (inp) inp.value = numVal;
-        payload.pol_rate_toman = numVal;
-      } else if (type === 'stars') {
-        const inp = $('settingStarsRate');
-        if (inp) inp.value = numVal;
-        payload.stars_rate_toman = numVal;
+        payload[cfg.field] = numVal;
+        if (type === 'usdt') {
+          window.currentUsdRate = numVal;
+          this.updateStarsHint();
+          this.updateModalStarsRates(numVal);
+        } else if (type === 'eur') {
+          window.currentEurRate = numVal;
+        }
       }
 
       if (btnEl) {
@@ -590,7 +472,7 @@ async openCryptoRatesModal() {
       try {
         const res = await window.api.saveAdminSettings(payload);
         if (res && res.ok) {
-          const typeName = type === 'usdt' ? 'تتر' : (type === 'eur' ? 'یورو' : (type === 'ton' ? 'تون' : (type === 'trx' ? 'ترون' : (type === 'pol' ? 'پلیگان' : 'استارز'))));
+          const typeName = cfg?.label || type.toUpperCase();
           if (window.showToast) window.showToast(`✅ نرخ ${typeName} به ${formatNumber(numVal)} تومان ذخیره شد`);
           if (window.hapticFeedback) window.hapticFeedback('success');
         } else {
@@ -602,42 +484,32 @@ async openCryptoRatesModal() {
     },
 
     async applyLiveCryptoRates() {
-      const usdtInp = $('settingUsdtRate');
-      const eurInp = $('settingEurRate');
-      const tonInp = $('settingTonRate');
-      const trxInp = $('settingTrxRate');
-      const polInp = $('settingPolRate');
+      const rateMappings = [
+        ['usdt', 'settingUsdtRate', 'usdt_rate_toman', 95000],
+        ['ton', 'settingTonRate', 'ton_rate_toman', 0],
+        ['eur', 'settingEurRate', 'eur_rate_toman', 105000],
+        ['trx', 'settingTrxRate', 'trx_rate_toman', 0],
+        ['pol', 'settingPolRate', 'pol_rate_toman', 0],
+        ['bnb', 'settingBnbRate', 'bnb_rate_toman', 0],
+        ['doge', 'settingDogeRate', 'doge_rate_toman', 0],
+        ['sol', 'settingSolRate', 'sol_rate_toman', 0],
+      ];
+      const payload = {};
+      rateMappings.forEach(([key, inpId, field, fallback]) => {
+        const inp = $(inpId);
+        const val = window.lastLiveCryptoRates?.[key] || parseInt(inp?.value || String(fallback), 10);
+        if (inp && val) inp.value = val;
+        if (key === 'usdt' && val) window.currentUsdRate = val;
+        if (key === 'eur' && val) window.currentEurRate = val;
+        payload[field] = val;
+      });
       const starsInp = $('settingStarsRate');
-
-      const usdtVal = window.lastLiveCryptoRates?.usdt || parseInt(usdtInp?.value || '95000', 10);
-      const tonVal = window.lastLiveCryptoRates?.ton || parseInt(tonInp?.value || '0', 10);
-      const eurVal = window.lastLiveCryptoRates?.eur || parseInt(eurInp?.value || '105000', 10);
-      const trxVal = window.lastLiveCryptoRates?.trx || parseInt(trxInp?.value || '0', 10);
-      const polVal = window.lastLiveCryptoRates?.pol || parseInt(polInp?.value || '0', 10);
+      const usdtVal = payload.usdt_rate_toman || 95000;
       const starsVal = window.lastLiveCryptoRates?.stars || parseInt(starsInp?.value || '0', 10) || Math.round(usdtVal * 0.013);
-
-      if (usdtInp && usdtVal) {
-        usdtInp.value = usdtVal;
-        window.currentUsdRate = usdtVal;
-      }
-      if (tonInp && tonVal) tonInp.value = tonVal;
-      if (trxInp && trxVal) trxInp.value = trxVal;
-      if (polInp && polVal) polInp.value = polVal;
-      if (eurInp && eurVal) {
-        eurInp.value = eurVal;
-        window.currentEurRate = eurVal;
-      }
       if (starsInp && starsVal) starsInp.value = starsVal;
+      payload.stars_rate_toman = starsVal;
 
       try {
-        const payload = {
-          usdt_rate_toman: usdtVal,
-          ton_rate_toman: tonVal,
-          trx_rate_toman: trxVal,
-          pol_rate_toman: polVal,
-          eur_rate_toman: eurVal,
-          stars_rate_toman: starsVal,
-        };
         const res = await window.api.saveAdminSettings(payload);
         if (res && res.ok) {
           if (window.showToast) window.showToast('✅ تمامی نرخ‌ها با موفقیت ذخیره شدند');

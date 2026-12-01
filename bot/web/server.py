@@ -176,6 +176,12 @@ async def api_rate_limit_middleware(request: web.Request, handler):
             "/api/user/topup/trx/verify",
             "/api/user/topup/pol",
             "/api/user/topup/pol/verify",
+            "/api/user/topup/bnb",
+            "/api/user/topup/bnb/verify",
+            "/api/user/topup/doge",
+            "/api/user/topup/doge/verify",
+            "/api/user/topup/sol",
+            "/api/user/topup/sol/verify",
             "/api/user/topup/stars",
         }
         is_sensitive = request.path in sensitive_paths and request.method == "POST"
@@ -824,6 +830,12 @@ def create_web_app(
     app.router.add_post("/api/user/topup/trx/verify", routes_user.post_user_topup_trx_verify)
     app.router.add_post("/api/user/topup/pol", routes_user.post_user_topup_pol)
     app.router.add_post("/api/user/topup/pol/verify", routes_user.post_user_topup_pol_verify)
+    app.router.add_post("/api/user/topup/bnb", routes_user.post_user_topup_bnb)
+    app.router.add_post("/api/user/topup/bnb/verify", routes_user.post_user_topup_bnb_verify)
+    app.router.add_post("/api/user/topup/doge", routes_user.post_user_topup_doge)
+    app.router.add_post("/api/user/topup/doge/verify", routes_user.post_user_topup_doge_verify)
+    app.router.add_post("/api/user/topup/sol", routes_user.post_user_topup_sol)
+    app.router.add_post("/api/user/topup/sol/verify", routes_user.post_user_topup_sol_verify)
     app.router.add_get("/api/user/topup/trx/redirect", routes_user.get_user_topup_trx_redirect)
     app.router.add_post("/api/user/topup/stars", routes_user.post_user_topup_stars)
     app.router.add_post("/api/user/validate_coupon", routes_user.post_user_validate_coupon)
