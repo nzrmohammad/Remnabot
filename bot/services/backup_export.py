@@ -162,7 +162,7 @@ _DECLARATIVE_EXPORT_SPECS: tuple[tuple[str, Any, tuple[str | tuple[str, Any, boo
         "monthly_cost_eur", "currency", "due_date", "notes", "alert_notified",
         "created_at", "updated_at",
     ), False),
-    ("traffic_snapshots", HourlyTrafficSnapshot, ("id", "timestamp", "total_bytes", "delta_bytes", "created_at"), True),
+    ("traffic_snapshots", HourlyTrafficSnapshot, ("id", "timestamp", "total_bytes", "delta_bytes", ("top_country_code", None, False), "created_at"), True),
     ("campaigns", Campaign, ("id", "code", "name", "cost", "created_at"), False),
     ("gift_cards", GiftCard, (
         "id", "code", "sender_telegram_id", "sender_name", "receiver_telegram_id",

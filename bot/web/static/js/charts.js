@@ -12,6 +12,114 @@ function _chartTr(fa, en) {
     ? window.trText(fa, en)
     : (_chartIsEn() ? en : fa);
 }
+function _chartFontFamily() {
+  if (typeof window !== 'undefined' && typeof window.getAppFontFamily === 'function') {
+    return window.getAppFontFamily();
+  }
+  return (typeof document !== 'undefined' && document.documentElement.classList.contains('font-dastkhat'))
+    ? "'Dastkhat', 'Vazirmatn', sans-serif"
+    : 'Vazirmatn';
+}
+
+const _chartFlagImageCache = new Map();
+
+function _getChartFlagEntry(cc, chart) {
+  const code = String(cc || '').trim().toLowerCase();
+  if (!/^[a-z]{2}$/.test(code)) return null;
+  let entry = _chartFlagImageCache.get(code);
+  if (!entry) {
+    entry = { img: null, loaded: false, failed: false, pendingCharts: new Set() };
+    _chartFlagImageCache.set(code, entry);
+    const img = new Image();
+    entry.img = img;
+    img.onload = () => {
+      entry.loaded = true;
+      entry.pendingCharts.forEach((ch) => {
+        if (ch && ch.ctx && ch.canvas && document.contains(ch.canvas)) {
+          try { ch.draw('none'); } catch (_) {}
+        }
+      });
+      entry.pendingCharts.clear();
+    };
+    img.onerror = () => {
+      entry.failed = true;
+      entry.pendingCharts.forEach((ch) => {
+        if (ch && ch.ctx && ch.canvas && document.contains(ch.canvas)) {
+          try { ch.draw('none'); } catch (_) {}
+        }
+      });
+      entry.pendingCharts.clear();
+    };
+    img.src = `/static/img/flags/${code}.svg`;
+  }
+  if (!entry.loaded && !entry.failed && chart) {
+    entry.pendingCharts.add(chart);
+  }
+  return entry;
+}
+
+const _barCountryFlagsPlugin = {
+  id: 'barCountryFlags',
+  afterDatasetsDraw(chart) {
+    const cfg = chart.options?.plugins?.barCountryFlags;
+    const codes = cfg?.countries;
+    if (!Array.isArray(codes) || !codes.length) return;
+    const meta = chart.getDatasetMeta(0);
+    if (!meta || !Array.isArray(meta.data) || !meta.data.length) return;
+
+    const ctx = chart.ctx;
+    const chartTop = chart.chartArea?.top ?? 0;
+    const isLight = document.documentElement.classList.contains('theme-light');
+    meta.data.forEach((bar, idx) => {
+      const val = Number(chart.data?.datasets?.[0]?.data?.[idx] || 0);
+      const rawCc = codes[idx];
+      if (!rawCc || val <= 0) return;
+      const cc = String(rawCc).trim().toUpperCase();
+      if (!/^[A-Z]{2}$/.test(cc)) return;
+
+      const barW = bar.width || 16;
+      const flagW = Math.min(18, Math.max(12, Math.round(barW * 0.85)));
+      const flagH = Math.round(flagW * 0.68);
+      const x = Math.round(bar.x - flagW / 2);
+      const y = Math.round(Math.max(Math.max(2, chartTop - flagH - 4), bar.y - flagH - 4));
+
+      const entry = _getChartFlagEntry(cc, chart);
+      ctx.save();
+      if (entry?.loaded && entry.img) {
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(x, y, flagW, flagH, 2.5);
+        else ctx.rect(x, y, flagW, flagH);
+        ctx.clip();
+        ctx.drawImage(entry.img, x, y, flagW, flagH);
+        ctx.restore();
+
+        ctx.save();
+        ctx.strokeStyle = isLight ? 'rgba(15, 23, 42, 0.22)' : 'rgba(255, 255, 255, 0.28)';
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(x, y, flagW, flagH, 2.5);
+        else ctx.rect(x, y, flagW, flagH);
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        ctx.fillStyle = isLight ? 'rgba(241, 245, 249, 0.92)' : 'rgba(30, 41, 59, 0.92)';
+        ctx.strokeStyle = isLight ? 'rgba(100, 116, 139, 0.4)' : 'rgba(148, 163, 184, 0.35)';
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(x, y, flagW, flagH, 2.5);
+        else ctx.rect(x, y, flagW, flagH);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = isLight ? '#0f172a' : '#e2e8f0';
+        ctx.font = `bold 8px ${_chartFontFamily()}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(cc, bar.x, y + flagH / 2 + 0.5);
+        ctx.restore();
+      }
+    });
+  }
+};
 
 window.chartInstances = window.chartInstances || {};
 
@@ -49,7 +157,7 @@ function ensureChart() {
   return chartLoadPromise;
 }
 
-async function renderBarChart(containerId, totals, labels, isMonthly = false) {
+async function renderBarChart(containerId, totals, labels, isMonthly = false, countries = null) {
   let canvas = document.getElementById(containerId);
   if (!canvas) return;
 
@@ -99,9 +207,20 @@ async function renderBarChart(containerId, totals, labels, isMonthly = false) {
   }
 
   const isEn = _chartIsEn();
+  const fontFam = _chartFontFamily();
+  let flagsSettingOn = true;
+  if (typeof window.isChartBarFlagsEnabled === 'function') {
+    flagsSettingOn = window.isChartBarFlagsEnabled();
+  } else {
+    try { flagsSettingOn = localStorage.getItem('remna_chart_flags') !== 'simple'; } catch (_) {}
+  }
+  const cleanCountries = Array.isArray(countries) ? countries.map(c => (c ? String(c).trim().toUpperCase() : '')) : [];
+  const showFlags = flagsSettingOn && cleanCountries.some(c => /^[A-Z]{2}$/.test(c));
+
   const ctx = canvas.getContext('2d');
   window.chartInstances[chartKey] = new Chart(ctx, {
     type: 'bar',
+    plugins: showFlags ? [_barCountryFlagsPlugin] : [],
     data: {
       labels: cleanLabels,
       datasets: [{
@@ -117,11 +236,15 @@ async function renderBarChart(containerId, totals, labels, isMonthly = false) {
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      layout: {
+        padding: { top: showFlags ? 20 : 0 }
+      },
       animation: {
         duration: 600,
         easing: 'easeOutQuart'
       },
       plugins: {
+        barCountryFlags: showFlags ? { countries: cleanCountries } : undefined,
         legend: { display: false },
         tooltip: {
           rtl: !isEn,
@@ -132,8 +255,8 @@ async function renderBarChart(containerId, totals, labels, isMonthly = false) {
           borderColor: tokens?.tooltipBorder || (isLight ? '#cbd5e1' : '#334155'),
           borderWidth: 1,
           bodyColor: tokens?.tooltipBody || (isLight ? '#0369a1' : '#38bdf8'),
-          titleFont: { family: 'Vazirmatn', size: 11, weight: 'bold' },
-          bodyFont: { family: 'Vazirmatn', size: 12, weight: 'bold' },
+          titleFont: { family: fontFam, size: 11, weight: 'bold' },
+          bodyFont: { family: fontFam, size: 12, weight: 'bold' },
           padding: 8,
           cornerRadius: 8,
           callbacks: {
@@ -179,7 +302,17 @@ async function renderBarChart(containerId, totals, labels, isMonthly = false) {
             },
             label: function(context) {
               const val = context.raw != null ? context.raw : 0;
-              return `${_chartTr('مصرف:', 'Usage:')} ${fmtTraffic(val, { html: false, isolate: true })}`;
+              const usageLine = `${_chartTr('مصرف:', 'Usage:')} ${fmtTraffic(val, { html: false, isolate: true })}`;
+              if (showFlags && Number(val) > 0) {
+                const cc = cleanCountries[context.dataIndex];
+                if (/^[A-Z]{2}$/.test(cc)) {
+                  const info = typeof getCountryInfo === 'function' ? getCountryInfo(cc) : null;
+                  const cName = info ? (isEn ? info.nameEn : info.nameFa) : cc;
+                  const cFlag = typeof getFlagEmoji === 'function' ? getFlagEmoji(cc) : cc;
+                  return [usageLine, `${_chartTr('کشور غالب:', 'Top Server:')} ${cFlag} ${cName}`];
+                }
+              }
+              return usageLine;
             }
           }
         }
@@ -194,14 +327,14 @@ async function renderBarChart(containerId, totals, labels, isMonthly = false) {
             maxTicksLimit: 12,
             maxRotation: 45,
             minRotation: 45,
-            font: { family: 'Vazirmatn', size: 8.5, weight: '600' },
+            font: { family: fontFam, size: 8.5, weight: '600' },
             callback: function(val, index) {
               const raw = cleanLabels[index] ?? this.getLabelForValue(val);
               return toEnglishDigits(String(raw));
             }
           } : {
             color: textColor,
-            font: { family: 'Vazirmatn', size: 10, weight: isLight ? '600' : '500' }
+            font: { family: fontFam, size: 10, weight: isLight ? '600' : '500' }
           }
         },
         y: {
@@ -214,7 +347,7 @@ async function renderBarChart(containerId, totals, labels, isMonthly = false) {
           border: { display: false },
           ticks: {
             color: textColor,
-            font: { family: 'Vazirmatn', size: 9, weight: isLight ? '600' : '500' },
+            font: { family: fontFam, size: 9, weight: isLight ? '600' : '500' },
             callback: function(val) {
               return fmtTraffic(val, { html: false, isolate: true });
             }
@@ -333,7 +466,7 @@ async function renderDonutChart(containerId, labels, data, isDevice = false) {
               const curIsLight = document.documentElement.classList.contains('theme-light') || !document.documentElement.classList.contains('dark');
               return typeof getChartThemeTokens === 'function' ? getChartThemeTokens(curIsLight).legend : (curIsLight ? '#0f172a' : '#f8fafc');
             },
-            font: { family: 'Vazirmatn', size: 10.5, weight: '600' },
+            font: { family: _chartFontFamily(), size: 10.5, weight: '600' },
             padding: 8,
             generateLabels: function(chart) {
               const data = chart.data;
@@ -368,8 +501,8 @@ async function renderDonutChart(containerId, labels, data, isDevice = false) {
           borderColor: tokens?.tooltipBorder || (isLight ? '#cbd5e1' : '#334155'),
           borderWidth: 1,
           bodyColor: tokens?.tooltipBody || (isLight ? '#0369a1' : '#38bdf8'),
-          titleFont: { family: 'Vazirmatn', size: 10, weight: 'bold' },
-          bodyFont: { family: 'Vazirmatn', size: 11, weight: 'bold' },
+          titleFont: { family: _chartFontFamily(), size: 10, weight: 'bold' },
+          bodyFont: { family: _chartFontFamily(), size: 11, weight: 'bold' },
           padding: 8,
           cornerRadius: 8,
           callbacks: {
@@ -496,8 +629,8 @@ async function renderLineCurveChart(containerId, labels, data, peakHour = null, 
           borderColor: isLight ? '#e2e8f0' : '#334155',
           borderWidth: 1,
           bodyColor: tokens?.warn || '#fbbf24',
-          titleFont: { family: 'Vazirmatn', size: 10, weight: 'bold' },
-          bodyFont: { family: 'Vazirmatn', size: 11, weight: 'bold' },
+          titleFont: { family: _chartFontFamily(), size: 10, weight: 'bold' },
+          bodyFont: { family: _chartFontFamily(), size: 11, weight: 'bold' },
           padding: 8,
           cornerRadius: 8,
           callbacks: {
@@ -518,7 +651,7 @@ async function renderLineCurveChart(containerId, labels, data, peakHour = null, 
           border: { display: false },
           ticks: {
             color: textColor,
-            font: { family: 'Vazirmatn', size: 9.5, weight: isLight ? '600' : '500' },
+            font: { family: _chartFontFamily(), size: 9.5, weight: isLight ? '600' : '500' },
             maxTicksLimit: cleanLabels.length > 24 ? 10 : 12,
           }
         },
@@ -530,7 +663,7 @@ async function renderLineCurveChart(containerId, labels, data, peakHour = null, 
           border: { display: false },
           ticks: {
             color: textColor,
-            font: { family: 'Vazirmatn', size: 9, weight: isLight ? '600' : '500' },
+            font: { family: _chartFontFamily(), size: 9, weight: isLight ? '600' : '500' },
             callback: (v) => fmtTraffic(v, { html: false, isolate: true })
           }
         }

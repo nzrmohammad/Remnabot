@@ -491,6 +491,7 @@ async def _restore_telemetry_and_settings(session: AsyncSession, data: dict[str,
         lambda hts: HourlyTrafficSnapshot(
             id=hts.get("id"), timestamp=_parse_dt(hts.get("timestamp")),
             total_bytes=hts.get("total_bytes", 0), delta_bytes=hts.get("delta_bytes", 0),
+            top_country_code=hts.get("top_country_code"),
             created_at=_parse_dt(hts.get("created_at")),
         ),
         stats, "traffic_snapshots",

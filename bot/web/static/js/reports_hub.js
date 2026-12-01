@@ -72,7 +72,8 @@ function updateMonthlyReportView(index) {
         'repMonthlyChartCanvas',
         mData.month_weeks_totals_gb || [0, 0, 0, 0],
         isEn ? ['Week 1', 'Week 2', 'Week 3', 'Week 4'] : ['هفته 1', 'هفته 2', 'هفته 3', 'هفته 4'],
-        true
+        true,
+        mData.month_weeks_countries || sub.month_weeks_countries || null
       );
     } catch (e) {
       console.warn('Could not render monthly chart:', e);
@@ -321,10 +322,16 @@ function updateUserPeakHoursView(sub) {
   const yest24 = sub.yesterday_hourly_usage?.hourly_data_24 || yest12.flatMap(v => [Number(v) / 2, Number(v) / 2]);
   const currHour = Number.isInteger(sub.hourly_usage?.current_hour) ? sub.hourly_usage.current_hour : 23;
 
+  const todayCountries12 = sub.hourly_usage?.countries || null;
+  const yestCountries12 = sub.yesterday_hourly_usage?.countries || null;
+  const todayCountries24 = sub.hourly_usage?.hourly_countries_24 || [];
+  const yestCountries24 = sub.yesterday_hourly_usage?.hourly_countries_24 || [];
+
   let plotLabels = labels24;
   let plotData = today24;
   let barData = today12;
   let barLabels = labels12;
+  let barCountries = todayCountries12;
   let peakHour = null;
   let extraOpts = {};
 
@@ -332,6 +339,7 @@ function updateUserPeakHoursView(sub) {
     plotLabels = sub.yesterday_hourly_usage?.hourly_labels_24 || labels24;
     plotData = yest24;
     barData = yest12;
+    barCountries = yestCountries12;
     peakHour = formatSinglePeakHour(sub.yesterday_hourly_usage?.peak_hour, plotLabels, plotData, 23);
   } else if (currentUserPeakHoursMode === 'compare') {
     // Continuous rolling 24h timeline: yesterday (currHour+1..23) -> today (0..currHour).
@@ -347,7 +355,7 @@ function updateUserPeakHoursView(sub) {
       rollingLabels.push(h === currHour + 1 ? `${_appTr('دیروز', 'Yesterday')} ${lbl}` : lbl);
       rollingData.push(Number(yest24[h]) || 0);
       rollingTooltipTitles.push(_appTr(`دیروز - ساعت ${toEnglishDigits(lbl)}`, `Yesterday - ${toEnglishDigits(lbl)}`));
-      rawHours.push({ hour: h, val: Number(yest24[h]) || 0 });
+      rawHours.push({ hour: h, val: Number(yest24[h]) || 0, cc: yestCountries24[h] || (yestCountries12?.[Math.floor(h / 2)] || null) });
     }
     const splitTodayIndex = rollingLabels.length;
     for (let h = 0; h < todayCount; h++) {
@@ -355,7 +363,7 @@ function updateUserPeakHoursView(sub) {
       rollingLabels.push(h === 0 ? `${_appTr('امروز', 'Today')} ${lbl}` : lbl);
       rollingData.push(Number(today24[h]) || 0);
       rollingTooltipTitles.push(_appTr(`امروز - ساعت ${toEnglishDigits(lbl)}`, `Today - ${toEnglishDigits(lbl)}`));
-      rawHours.push({ hour: h, val: Number(today24[h]) || 0 });
+      rawHours.push({ hour: h, val: Number(today24[h]) || 0, cc: todayCountries24[h] || (todayCountries12?.[Math.floor(h / 2)] || null) });
     }
 
     plotLabels = rollingLabels;
@@ -372,6 +380,7 @@ function updateUserPeakHoursView(sub) {
     );
     barLabels = [];
     barData = [];
+    barCountries = [];
     const groupHoursIntoBars = (slice) => {
       for (let i = 0; i < slice.length; i += 2) {
         const a = slice[i];
@@ -379,6 +388,7 @@ function updateUserPeakHoursView(sub) {
         const endH = ((b ? b.hour : a.hour) + 1) % 24;
         barLabels.push(`${String(a.hour).padStart(2, '0')}-${String(endH).padStart(2, '0')}`);
         barData.push(Number(((a.val || 0) + (b?.val || 0)).toFixed(3)));
+        barCountries.push(((b?.val || 0) > (a.val || 0) ? b?.cc : a.cc) || b?.cc || a.cc || null);
       }
     };
     groupHoursIntoBars(rawHours.slice(0, splitTodayIndex));
@@ -387,6 +397,7 @@ function updateUserPeakHoursView(sub) {
     plotLabels = labels24;
     plotData = today24;
     barData = today12;
+    barCountries = todayCountries12;
     extraOpts = { cutoffIndex: currHour };
     peakHour = formatSinglePeakHour(sub.hourly_usage?.peak_hour, plotLabels, plotData, currHour);
   }
@@ -427,16 +438,16 @@ function updateUserPeakHoursView(sub) {
 
   if (typeof renderBarChart === 'function') {
     if (hasModeTraffic) {
-      renderBarChart('repPeakHoursBarCanvas', barData, barLabels, false);
+      renderBarChart('repPeakHoursBarCanvas', barData, barLabels, false, barCountries);
     }
-    renderBarChart('repDailyChartCanvas', today12, labels12, false);
+    renderBarChart('repDailyChartCanvas', today12, labels12, false, todayCountries12);
     const hasY = Boolean((sub.yesterday_used_gb && Number(sub.yesterday_used_gb) > 0) || yest12.some(v => Number(v) > 0));
     const nCanvas = $('repNightlyChartCanvas');
     const nEmpty = $('repNightlyEmptyState');
     if (nCanvas) nCanvas.classList.toggle('hidden', !hasY);
     if (nEmpty) nEmpty.classList.toggle('hidden', hasY);
     if (hasY) {
-      renderBarChart('repNightlyChartCanvas', yest12, labels12, false);
+      renderBarChart('repNightlyChartCanvas', yest12, labels12, false, yestCountries12);
     }
   }
 

@@ -1219,6 +1219,30 @@
                 <button type="button" data-color="yellow" data-act="setUserWalletCardColor" data-arg="yellow" class="wallet-card-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="طلایی متالیک" aria-label="طلایی متالیک"></button>
               </div>
             </div>
+
+            <!-- App Font Switcher (فونت رابط کاربری) -->
+            <div class="flex items-center justify-between gap-2 py-1 border-t border-card-border pt-2">
+              <div class="min-w-0">
+                <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/sparkles.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="font_setting_t">فونت رابط کاربری</span></span>
+                <span class="text-[11px] t-muted block mt-0.5" data-i18n="font_setting_d">انتخاب بین فونت رسمی وزیرمتن و فونت دستخط</span>
+              </div>
+              <div class="flex items-center gap-1 card-inset p-0.5 rounded-lg shrink-0" role="group" aria-label="انتخاب فونت">
+                <button type="button" id="fontVazirBtn" data-act="setUserFont" data-arg="vazirmatn" data-i18n="font_vazir_btn" class="px-2.5 py-1 text-[11px] rounded-md font-bold transition bg-blue-600 text-white shadow-sm">وزیرمتن</button>
+                <button type="button" id="fontDastkhatBtn" data-act="setUserFont" data-arg="dastkhat" data-i18n="font_dastkhat_btn" class="px-2.5 py-1 text-[11px] rounded-md font-medium transition t-muted hover:t-main">دستخط</button>
+              </div>
+            </div>
+
+            <!-- Report Bar Chart Country Flags Switch (حالت نمایش پرچم در نمودار گزارش) -->
+            <div class="flex items-center justify-between gap-2 py-1 border-t border-card-border pt-2">
+              <div class="min-w-0">
+                <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/reports.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="chart_flags_t">ظاهر نمودارهای میله‌ای</span></span>
+                <span class="text-[11px] t-muted block mt-0.5" data-i18n="chart_flags_d">نمایش پرچم کشور روی میله‌های مصرف در گزارش‌ها</span>
+              </div>
+              <div class="flex items-center gap-1 card-inset p-0.5 rounded-lg shrink-0" role="group" aria-label="حالت نمودار میله‌ای">
+                <button type="button" id="chartFlagModeFlagsBtn" data-act="setUserChartFlagMode" data-arg="flags" data-i18n="chart_flags_on_btn" class="px-2.5 py-1 text-[11px] rounded-md font-bold transition bg-blue-600 text-white shadow-sm">با پرچم</button>
+                <button type="button" id="chartFlagModeSimpleBtn" data-act="setUserChartFlagMode" data-arg="simple" data-i18n="chart_flags_simple_btn" class="px-2.5 py-1 text-[11px] rounded-md font-medium transition t-muted hover:t-main">ساده</button>
+              </div>
+            </div>
           </div>
         </div>
 

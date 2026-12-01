@@ -241,15 +241,16 @@ function renderReportsCharts(sub) {
 
   if (typeof renderBarChart === 'function') {
     const isEn = _appIsEn();
-    renderBarChart('repDailyChartCanvas', hourlyData, hourlyLabels, false);
+    renderBarChart('repDailyChartCanvas', hourlyData, hourlyLabels, false, currentSub.hourly_usage?.countries || null);
     if (hasYTraffic) {
-      renderBarChart('repNightlyChartCanvas', yHourlyData, yHourlyLabels, false);
+      renderBarChart('repNightlyChartCanvas', yHourlyData, yHourlyLabels, false, currentSub.yesterday_hourly_usage?.countries || null);
     }
     renderBarChart(
       'repWeeklyChartCanvas',
       currentSub.week_daily_totals_gb || [0, 0, 0, 0, 0, 0, 0],
       currentSub.week_day_labels || (isEn ? ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'] : ['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج']),
-      false
+      false,
+      currentSub.week_day_countries || null
     );
   }
   if (typeof window.updateMonthlyReportView === 'function') {
@@ -259,7 +260,8 @@ function renderReportsCharts(sub) {
       'repMonthlyChartCanvas',
       currentSub.month_weeks_totals_gb || [0, 0, 0, 0],
       _appIsEn() ? ['Week 1', 'Week 2', 'Week 3', 'Week 4'] : ['هفته 1', 'هفته 2', 'هفته 3', 'هفته 4'],
-      true
+      true,
+      currentSub.month_weeks_countries || null
     );
   }
   if (typeof window.renderActiveSubAnalytics === 'function') {
@@ -3025,6 +3027,107 @@ function setupAccountSwitcher() {
   _bindSwitchAccountModalInner();
 }
 
+function _applySegmentedPillState(activeBtn, inactiveBtn) {
+  const activeCls = 'px-2.5 py-1 text-[11px] rounded-md font-bold transition bg-blue-600 text-white shadow-sm';
+  const inactiveCls = 'px-2.5 py-1 text-[11px] rounded-md font-medium transition t-muted hover:t-main';
+  if (activeBtn) {
+    activeBtn.className = activeCls;
+    activeBtn.setAttribute('aria-pressed', 'true');
+  }
+  if (inactiveBtn) {
+    inactiveBtn.className = inactiveCls;
+    inactiveBtn.setAttribute('aria-pressed', 'false');
+  }
+}
+
+function getUserFont() {
+  try {
+    return localStorage.getItem('remna_user_font') === 'dastkhat' ? 'dastkhat' : 'vazirmatn';
+  } catch (_) {
+    return 'vazirmatn';
+  }
+}
+
+function getAppFontFamily() {
+  return document.documentElement.classList.contains('font-dastkhat')
+    ? "'Dastkhat', 'Vazirmatn', sans-serif"
+    : 'Vazirmatn';
+}
+
+function getUserChartFlagMode() {
+  try {
+    return localStorage.getItem('remna_chart_flags') === 'simple' ? 'simple' : 'flags';
+  } catch (_) {
+    return 'flags';
+  }
+}
+
+function isChartBarFlagsEnabled() {
+  return getUserChartFlagMode() !== 'simple';
+}
+
+function _syncUserAppearanceControls() {
+  const isDastkhat = getUserFont() === 'dastkhat';
+  document.documentElement.classList.toggle('font-dastkhat', isDastkhat);
+  const vazirBtn = $('fontVazirBtn');
+  const dastBtn = $('fontDastkhatBtn');
+  if (isDastkhat) _applySegmentedPillState(dastBtn, vazirBtn);
+  else _applySegmentedPillState(vazirBtn, dastBtn);
+
+  const flagsOn = isChartBarFlagsEnabled();
+  const flagsBtn = $('chartFlagModeFlagsBtn');
+  const simpleBtn = $('chartFlagModeSimpleBtn');
+  if (flagsOn) _applySegmentedPillState(flagsBtn, simpleBtn);
+  else _applySegmentedPillState(simpleBtn, flagsBtn);
+}
+
+function _refreshReportsVisualsIfReady() {
+  if (!window.lastUserData?.active_sub && !window.cachedPeakHoursSub) return;
+  if (isTabVisible('tab-reports')) {
+    try { renderReportsCharts(); } catch (_) {}
+    if (window.cachedPeakHoursSub && typeof window.updateUserPeakHoursView === 'function') {
+      try { window.updateUserPeakHoursView(window.cachedPeakHoursSub); } catch (_) {}
+    }
+  } else {
+    _dirtyTabs.reports = true;
+  }
+}
+
+window.setUserFont = function(fontName, showFeedback = true) {
+  const norm = String(fontName || '').trim().toLowerCase() === 'dastkhat' ? 'dastkhat' : 'vazirmatn';
+  try { localStorage.setItem('remna_user_font', norm); } catch (_) {}
+  _syncUserAppearanceControls();
+  window.hapticFeedback?.('selection');
+  _refreshReportsVisualsIfReady();
+  if (showFeedback) {
+    showToast(
+      norm === 'dastkhat'
+        ? _appTr('✅ فونت برنامه به «دستخط» تغییر یافت.', '✅ Font changed to Dastkhat.')
+        : _appTr('✅ فونت برنامه به «وزیرمتن» تغییر یافت.', '✅ Font changed to Vazirmatn.'),
+      'success'
+    );
+  }
+};
+
+window.setUserChartFlagMode = function(mode, showFeedback = true) {
+  const norm = String(mode || '').trim().toLowerCase() === 'simple' ? 'simple' : 'flags';
+  try { localStorage.setItem('remna_chart_flags', norm); } catch (_) {}
+  _syncUserAppearanceControls();
+  window.hapticFeedback?.('selection');
+  _refreshReportsVisualsIfReady();
+  if (showFeedback) {
+    showToast(
+      norm === 'flags'
+        ? _appTr('✅ نمایش پرچم کشور روی نمودارهای میله‌ای فعال شد.', '✅ Country flags enabled on usage bar charts.')
+        : _appTr('✅ نمودارهای میله‌ای روی حالت ساده تنظیم شد.', '✅ Bar charts switched to simple mode.'),
+      'success'
+    );
+  }
+};
+
+window.getAppFontFamily = getAppFontFamily;
+window.isChartBarFlagsEnabled = isChartBarFlagsEnabled;
+
 // 13. Profile Switches & Actions
 function setupProfileHandlers() {
   $('langFaBtn')?.addEventListener('click', () => changeAppLanguage('fa'));
@@ -3915,6 +4018,7 @@ function hydrateUserInterface(data) {
     if (window.toggleWalletCardView) {
       window.toggleWalletCardView(isGraphicWallet, false);
     }
+    _syncUserAppearanceControls();
   });
 
   // --- PHASE 4: Wallet Transactions History (DB Data) ---

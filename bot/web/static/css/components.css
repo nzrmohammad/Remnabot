@@ -608,7 +608,7 @@ html body :is(
   samp,
   input[type="date"]
 ) {
-  font-family: 'Vazirmatn', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums lining-nums;
   font-feature-settings: "cv01" 0, "ss01" 0, "numr" 0, "tnum" 1;
 }
@@ -625,7 +625,7 @@ input.node-date-input::-webkit-datetime-edit-text,
 input.node-date-input::-webkit-datetime-edit-year-field,
 input.node-date-input::-webkit-datetime-edit-month-field,
 input.node-date-input::-webkit-datetime-edit-day-field {
-  font-family: 'Vazirmatn', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-sans);
   font-variant-numeric: tabular-nums lining-nums;
   font-feature-settings: "cv01" 0, "ss01" 0, "numr" 0, "tnum" 1;
 }
@@ -1374,7 +1374,7 @@ html.theme-light #customPlanDiscountDisplay {
 
 /* --- Standard Persian Sans Typography --- */
 .font-sans {
-  font-family: 'Vazirmatn', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Segoe UI Emoji', sans-serif;
+  font-family: var(--font-sans);
 }
 
 /* --- Settings Box Inputs Typography --- */
@@ -1385,7 +1385,7 @@ html.theme-light #customPlanDiscountDisplay {
   line-height: 1.25rem;
 }
 
-/* --- Enforce Vazirmatn Font on Badges, Action Cards, Modals & SVG Text --- */
+/* --- Enforce App Font on Badges, Action Cards, Modals & SVG Text --- */
 .shop-plan-badge,
 .tutorial-entry-btn,
 .lucky-wheel-entry-btn,
@@ -1395,7 +1395,7 @@ html.theme-light #customPlanDiscountDisplay {
 #wheelResultModal,
 #wheelSvg text,
 #wheelSvg tspan {
-  font-family: 'Vazirmatn', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font-sans);
 }
 
 /* Plan Badge Picker custom scroll and gutter spacing */

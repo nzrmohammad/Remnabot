@@ -31,6 +31,10 @@
         root.dir = 'ltr';
       }
     }
+
+    if (localStorage.getItem('remna_user_font') === 'dastkhat') {
+      root.classList.add('font-dastkhat');
+    }
   } catch (e) {}
 
   setTimeout(() => {

@@ -34,6 +34,15 @@ _WEEKDAYS_SHORT_FA = ["ش", "ی", "د", "س", "چ", "پ", "ج"]
 _WEEKDAYS_SHORT_EN = ["Sat", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri"]
 
 
+def _dominant_country_from_counts(counts: dict[str, int]) -> str | None:
+    """Return the uppercase 2-letter country code with the highest traffic weight."""
+    if not counts:
+        return None
+    best_cc = max(counts, key=lambda c: counts[c])
+    clean = str(best_cc or "").strip().upper()
+    return clean if len(clean) == 2 and clean.isalpha() else None
+
+
 def _build_monthly_history(
     series: list[dict[str, Any]] | None, now_dt: datetime, *, lang: str = "fa"
 ) -> list[dict[str, Any]]:
@@ -55,6 +64,7 @@ def _build_monthly_history(
 
     for ty, tm in target_months:
         weeks_bytes = [0, 0, 0, 0]
+        weeks_cc_bytes: list[dict[str, int]] = [{} for _ in range(4)]
         node_totals: dict[str, dict[str, Any]] = {}
         m_name = month_names[tm - 1]
         full_name = f"{m_name} {ty}"
@@ -83,6 +93,7 @@ def _build_monthly_history(
                         if val > 0:
                             w_idx = min(3, (d_j.day - 1) // 7)
                             weeks_bytes[w_idx] += val
+                            weeks_cc_bytes[w_idx][c_code] = weeks_cc_bytes[w_idx].get(c_code, 0) + val
                             node_totals[n_name]["total_bytes"] += val
 
         total_bytes = sum(weeks_bytes)
@@ -109,6 +120,10 @@ def _build_monthly_history(
             "total_bytes": total_bytes,
             "total_used_gb": round(total_bytes / (1024**3), 2),
             "month_weeks_totals_gb": [round(b / (1024**3), 2) for b in weeks_bytes],
+            "month_weeks_countries": [
+                _dominant_country_from_counts(weeks_cc_bytes[i]) if weeks_bytes[i] > 0 else None
+                for i in range(4)
+            ],
             "nodes_breakdown": nodes_breakdown,
         })
 
@@ -155,6 +170,8 @@ async def calc_bandwidth_stats(
     yesterday_breakdown = []
     all_nodes_breakdown = []
     week_daily_totals = [0] * 7
+    week_daily_cc_bytes: list[dict[str, int]] = [{} for _ in range(7)]
+    week_day_countries: list[str | None] = [None] * 7
     week_nodes_dict: dict[str, Any] = {}
     week_total_bytes = 0
 
@@ -233,10 +250,18 @@ async def calc_bandwidth_stats(
                     "total_bytes": node_week,
                 }
             for i, val in enumerate(last_7):
-                week_daily_totals[i] += int(val or 0)
+                val_int = int(val or 0)
+                week_daily_totals[i] += val_int
+                if val_int > 0:
+                    week_daily_cc_bytes[i][c_code] = week_daily_cc_bytes[i].get(c_code, 0) + val_int
 
+        week_day_countries = [
+            _dominant_country_from_counts(week_daily_cc_bytes[i]) if week_daily_totals[i] > 0 else None
+            for i in range(7)
+        ]
         monthly_history = _build_monthly_history(series, now_dt, lang=lang)
         month_weeks_totals_gb = monthly_history[0]["month_weeks_totals_gb"] if monthly_history else [0.0, 0.0, 0.0, 0.0]
+        month_weeks_countries = monthly_history[0].get("month_weeks_countries", [None] * 4) if monthly_history else [None] * 4
     else:
         try:
             start_today_dt = start_of_today(tz_name)
@@ -272,10 +297,16 @@ async def calc_bandwidth_stats(
             weeks_gb[w_idx] = today_gb
 
         monthly_history = _build_monthly_history([], now_dt, lang=lang)
+        month_weeks_countries = [None, None, None, None]
         if today_bytes > 0 and monthly_history:
+            fallback_cc = today_breakdown[0]["country_code"] if today_breakdown else None
+            if fallback_cc:
+                week_day_countries[6] = fallback_cc
+                month_weeks_countries[w_idx] = fallback_cc
             monthly_history[0]["total_bytes"] = today_bytes
             monthly_history[0]["total_used_gb"] = today_gb
             monthly_history[0]["month_weeks_totals_gb"] = weeks_gb
+            monthly_history[0]["month_weeks_countries"] = list(month_weeks_countries)
             monthly_history[0]["nodes_breakdown"] = today_breakdown
         month_weeks_totals_gb = weeks_gb
 
@@ -311,10 +342,12 @@ async def calc_bandwidth_stats(
         "week_used_gb": round(week_total_bytes / (1024**3), 2),
         "week_breakdown": week_breakdown,
         "week_daily_totals": week_daily_totals,
+        "week_day_countries": week_day_countries,
         "busiest_day_name": busiest_day_name,
         "busiest_day_amount": busiest_day_amount,
         "week_day_labels": week_day_labels,
         "month_weeks_totals_gb": month_weeks_totals_gb,
+        "month_weeks_countries": month_weeks_countries,
         "monthly_history": monthly_history,
         "uid_arg": uid_arg,
     }
@@ -392,11 +425,27 @@ def calc_usage_curves(
     yesterday_slot_bytes = [0] * 12
     today_hour_bytes = [0] * 24
     yesterday_hour_bytes = [0] * 24
+    today_slot_cc: list[dict[str, int]] = [{} for _ in range(12)]
+    yesterday_slot_cc: list[dict[str, int]] = [{} for _ in range(12)]
+    today_hour_cc: list[dict[str, int]] = [{} for _ in range(24)]
+    yesterday_hour_cc: list[dict[str, int]] = [{} for _ in range(24)]
+
+    user_default_cc: str | None = None
+    if source_breakdown:
+        best_src = max(
+            source_breakdown,
+            key=lambda item: float(item.get("total_bytes") or item.get("total_gb") or 0),
+        )
+        raw_src_cc = str(best_src.get("country_code") or "").strip().upper()
+        if len(raw_src_cc) == 2 and raw_src_cc.isalpha():
+            user_default_cc = raw_src_cc
 
     if snapshots_24h:
         for s in snapshots_24h:
             s_ts = getattr(s, "timestamp", None)
             s_delta = getattr(s, "delta_bytes", 0) or 0
+            s_cc = str(getattr(s, "top_country_code", None) or "").strip().upper()
+            valid_cc = len(s_cc) == 2 and s_cc.isalpha()
             if s_ts:
                 local_s_ts = s_ts.replace(tzinfo=timezone.utc).astimezone(tz) if s_ts.tzinfo is None else s_ts.astimezone(tz)
                 h2 = (local_s_ts.hour // 2) % 12
@@ -404,9 +453,17 @@ def calc_usage_curves(
                 if local_s_ts.date() == today_date:
                     today_slot_bytes[h2] += s_delta
                     today_hour_bytes[h24] += s_delta
+                    if valid_cc:
+                        w = max(1, int(s_delta))
+                        today_slot_cc[h2][s_cc] = today_slot_cc[h2].get(s_cc, 0) + w
+                        today_hour_cc[h24][s_cc] = today_hour_cc[h24].get(s_cc, 0) + w
                 elif local_s_ts.date() == yesterday_date:
                     yesterday_slot_bytes[h2] += s_delta
                     yesterday_hour_bytes[h24] += s_delta
+                    if valid_cc:
+                        w = max(1, int(s_delta))
+                        yesterday_slot_cc[h2][s_cc] = yesterday_slot_cc[h2].get(s_cc, 0) + w
+                        yesterday_hour_cc[h24][s_cc] = yesterday_hour_cc[h24].get(s_cc, 0) + w
 
     # 1. Today Hourly Usage
     total_today_snap = sum(today_slot_bytes)
@@ -485,14 +542,29 @@ def calc_usage_curves(
             p_key = "📱 Other" if lang == "en" else "📱 سایر"
         platform_counts[p_key] = platform_counts.get(p_key, 0) + 1
 
+    def _resolve_bucket_countries(vals: list[float], cc_buckets: list[dict[str, int]]) -> list[str | None]:
+        return [
+            (_dominant_country_from_counts(cc_buckets[idx]) or user_default_cc)
+            if float(val or 0) > 0
+            else None
+            for idx, val in enumerate(vals)
+        ]
+
+    today_slot_countries = _resolve_bucket_countries(today_hourly_vals, today_slot_cc)
+    today_hour_countries = _resolve_bucket_countries(today_hourly_24, today_hour_cc)
+    yesterday_slot_countries = _resolve_bucket_countries(yesterday_hourly_vals, yesterday_slot_cc)
+    yesterday_hour_countries = _resolve_bucket_countries(yesterday_hourly_24, yesterday_hour_cc)
+
     return {
         "traffic_split": traffic_split,
         "country_share": {"labels": country_labels, "data": country_gb_vals},
         "hourly_usage": {
             "labels": hourly_curve_labels,
             "data": today_hourly_vals,
+            "countries": today_slot_countries,
             "hourly_labels_24": hourly_labels_24,
             "hourly_data_24": today_hourly_24,
+            "hourly_countries_24": today_hour_countries,
             "current_hour": curr_h,
             "peak_hour": peak_hour_str,
             "is_estimated": False,
@@ -502,8 +574,10 @@ def calc_usage_curves(
         "yesterday_hourly_usage": {
             "labels": hourly_curve_labels,
             "data": yesterday_hourly_vals,
+            "countries": yesterday_slot_countries,
             "hourly_labels_24": hourly_labels_24,
             "hourly_data_24": yesterday_hourly_24,
+            "hourly_countries_24": yesterday_hour_countries,
             "peak_hour": y_peak_hour_str,
             "has_traffic": y_base_gb > 0,
         },
@@ -735,11 +809,13 @@ async def build_active_subscription(
         "week_used_gb": bw["week_used_gb"],
         "week_breakdown": bw["week_breakdown"],
         "week_daily_totals_gb": [round(b / (1024**3), 2) for b in bw["week_daily_totals"]],
+        "week_day_countries": bw.get("week_day_countries") or [None] * 7,
         "busiest_day_name": bw["busiest_day_name"],
         "busiest_day_amount": bw["busiest_day_amount"],
         "current_month_name": current_month_name,
         "month_used_gb": traffic_used_gb,
         "month_weeks_totals_gb": bw["month_weeks_totals_gb"],
+        "month_weeks_countries": bw.get("month_weeks_countries") or [None] * 4,
         "monthly_history": bw.get("monthly_history", []),
         "week_day_labels": bw["week_day_labels"],
         "traffic_split": curves["traffic_split"],

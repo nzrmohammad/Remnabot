@@ -599,6 +599,7 @@ class HourlyTrafficSnapshot(Base):
     timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     total_bytes: Mapped[int] = mapped_column(BigInteger, default=0)
     delta_bytes: Mapped[int] = mapped_column(BigInteger, default=0)
+    top_country_code: Mapped[str | None] = mapped_column(String(8), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
