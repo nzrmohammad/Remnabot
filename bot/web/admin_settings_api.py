@@ -503,7 +503,11 @@ async def post_admin_upload_media(request: web.Request) -> web.Response:
     if not admin:
         return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
 
-    img_bytes, meta, err_msg = await _extract_uploaded_image_bytes(request, json_fields=("image", "logo_image"))
+    img_bytes, meta, err_msg = await _extract_uploaded_image_bytes(
+        request,
+        json_fields=("image", "logo_image"),
+        max_bytes=10 * 1024 * 1024,
+    )
     if err_msg or not img_bytes:
         return web.json_response({"ok": False, "error": err_msg or "هیچ تصویری دریافت نشد."}, status=400)
 

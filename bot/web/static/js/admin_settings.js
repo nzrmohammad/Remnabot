@@ -555,30 +555,13 @@
   const VISUAL_TUTORIAL_TAG_PRESETS = ['عمومی', 'IPv6', 'DNS', 'iOS', 'اندروید', 'ویندوز', 'مک', 'کلاینت‌ها', 'رفع مشکل'];
   let _activeTutorialOsTargetIdx = null;
 
-  function _createIpv6PresetTutorial() {
-    const uid = `tut_${Date.now().toString(36)}`;
-    return {
-      id: uid,
-      title: 'فعال‌سازی IPv6 در اندروید و آیفون (iOS)',
-      os: 'all',
-      category: 'IPv6',
-      active: true,
-      collapsed: false,
-      steps: [
-        {
-          title: 'تنظیم APN در اندروید',
-          desc: 'در گوشی اندروید وارد Settings > Mobile Networks > Access Point Names شوید، روی سیم‌کارت فعال بزنید و گزینه APN Protocol را روی IPv4/IPv6 قرار دهید و ذخیره کنید.',
-          image: '',
-          _collapsed: true,
-        },
-        {
-          title: 'بررسی فعال بودن IPv6 در آیفون (iOS)',
-          desc: 'در آیفون اپراتورهایی مانند همراه‌اول و ایرانسل روی اینترنت 4G/5G معمولاً IPv6 را فعال دارند. در صورت نیاز VPN را خاموش کرده و در بخش Wi-Fi یا Cellular اتصال را بررسی کنید.',
-          image: '',
-          _collapsed: true,
-        },
-      ],
-    };
+  function _normalizeStepImages(st) {
+    const imgs = Array.isArray(st?.images)
+      ? st.images.map(u => String(u || '').trim()).filter(Boolean)
+      : [];
+    const primary = String(st?.image || '').trim();
+    if (primary && !imgs.includes(primary)) imgs.unshift(primary);
+    return imgs;
   }
 
   function _normalizeVisualTutorials(raw) {
@@ -599,12 +582,16 @@
       active: t?.active !== false,
       collapsed: true,
       steps: Array.isArray(t?.steps)
-        ? t.steps.map(st => ({
-            title: String(st?.title || '').trim(),
-            desc: String(st?.desc || '').trim(),
-            image: String(st?.image || '').trim(),
-            _collapsed: true,
-          }))
+        ? t.steps.map(st => {
+            const imgs = _normalizeStepImages(st);
+            return {
+              title: String(st?.title || '').trim(),
+              desc: String(st?.desc || '').trim(),
+              image: imgs[0] || '',
+              images: imgs,
+              _collapsed: true,
+            };
+          })
         : [],
     }));
   }
@@ -620,10 +607,21 @@
     cards.forEach((card, tIdx) => {
       const steps = [];
       card.querySelectorAll('.visual-tut-step-row').forEach(row => {
+        let imgs = [];
+        const rawImgs = row.querySelector('.tut-step-images')?.value || '';
+        if (rawImgs) {
+          try {
+            const parsed = JSON.parse(rawImgs);
+            if (Array.isArray(parsed)) imgs = parsed.map(u => String(u || '').trim()).filter(Boolean);
+          } catch (e) {}
+        }
+        const legacyImg = row.querySelector('.tut-step-img')?.value?.trim() || '';
+        if (legacyImg && !imgs.includes(legacyImg)) imgs.unshift(legacyImg);
         steps.push({
           title: row.querySelector('.tut-step-title')?.value?.trim() || '',
           desc: row.querySelector('.tut-step-desc')?.value?.trim() || '',
-          image: row.querySelector('.tut-step-img')?.value?.trim() || '',
+          image: imgs[0] || '',
+          images: imgs,
           _collapsed: row.querySelector('.visual-tut-step-body')?.classList.contains('hidden') ?? true,
         });
       });
@@ -647,11 +645,15 @@
       os: t.os,
       category: t.category,
       active: t.active !== false,
-      steps: (t.steps || []).map(st => ({
-        title: st.title || '',
-        desc: st.desc || '',
-        image: st.image || '',
-      })),
+      steps: (t.steps || []).map(st => {
+        const imgs = _normalizeStepImages(st);
+        return {
+          title: st.title || '',
+          desc: st.desc || '',
+          image: imgs[0] || '',
+          images: imgs,
+        };
+      }),
     }));
   }
 
@@ -660,7 +662,7 @@
     if (!container) return;
     if (!adminVisualTutorials.length) {
       container.dataset.renderedEmpty = '1';
-      container.innerHTML = '<div class="p-4 rounded-xl card-inset border border-card-border text-center text-[11px] t-muted">هنوز آموزش تصویری ثبت نشده است. با «نمونه IPv6» یا «آموزش جدید» شروع کنید.</div>';
+      container.innerHTML = '<div class="p-4 rounded-xl card-inset border border-card-border text-center text-[11px] t-muted">هنوز آموزش تصویری ثبت نشده است. با دکمه «آموزش جدید» شروع کنید.</div>';
       return;
     }
     delete container.dataset.renderedEmpty;
@@ -674,28 +676,29 @@
       }).join('');
 
       const stepsHtml = (tut.steps || []).map((st, sIdx) => {
-        const hasImg = Boolean(st.image);
+        const stepImgs = _normalizeStepImages(st);
+        const hasImg = stepImgs.length > 0;
         const isStepCollapsed = st._collapsed !== false;
         const stepSummary = st.title ? escapeHtml(st.title) : `مرحله ${sIdx + 1}`;
-        const stepImgBlock = hasImg
-          ? `<div class="flex items-center gap-2.5 p-2 rounded-xl card-inset border border-card-border overflow-hidden max-w-full">
-               <img src="${escapeHtml(st.image)}" alt="step" class="w-16 h-16 rounded-xl object-cover shrink-0 border border-card-border" />
-               <div class="flex-1 min-w-0 space-y-1.5">
-                 <span class="text-[10px] t-success font-bold block truncate">تصویر WebP ثبت‌شده</span>
-                 <div class="flex items-center gap-1.5 flex-wrap">
-                   <label class="btn btn-secondary text-[10px] py-1 px-2 rounded-lg cursor-pointer font-bold whitespace-nowrap shrink-0">
-                     <span>تغییر تصویر</span>
-                     <input type="file" accept="image/png,image/jpeg,image/webp" class="hidden" data-change="adminActions.uploadVisualTutorialStepImage" data-args="${escapeHtml(JSON.stringify(['$event', tIdx, sIdx]))}" />
-                   </label>
-                   <button type="button" data-act="adminActions.removeVisualTutorialStepImage" data-args="${escapeHtml(JSON.stringify([tIdx, sIdx]))}" class="btn btn-secondary text-[10px] py-1 px-2 rounded-lg t-danger border-rose-500/30 font-bold whitespace-nowrap shrink-0">حذف تصویر</button>
-                 </div>
-               </div>
-             </div>`
-          : `<label class="w-full py-2 px-3 rounded-xl border border-dashed border-[var(--card-border)] hover:border-cyan-500/50 flex items-center justify-center gap-1.5 text-[11px] t-muted hover:t-accent cursor-pointer transition">
-               <img src="/static/img/icons/photo.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
-               <span>آپلود اسکرین‌شات این مرحله (تبدیل خودکار به WebP)</span>
-               <input type="file" accept="image/png,image/jpeg,image/webp" class="hidden" data-change="adminActions.uploadVisualTutorialStepImage" data-args="${escapeHtml(JSON.stringify(['$event', tIdx, sIdx]))}" />
-             </label>`;
+        const existingImgsHtml = stepImgs.map((imgUrl, imgIdx) => `
+          <div class="flex items-center gap-2.5 p-2 rounded-xl card-inset border border-card-border overflow-hidden max-w-full">
+            <img src="${escapeHtml(imgUrl)}" alt="step" class="w-14 h-14 rounded-xl object-cover shrink-0 border border-card-border" />
+            <div class="flex-1 min-w-0 flex items-center justify-between gap-2">
+              <span class="text-[10px] t-success font-bold truncate num-bidi" dir="rtl">تصویر #${imgIdx + 1}</span>
+              <button type="button" data-act="adminActions.removeVisualTutorialStepImage" data-args="${escapeHtml(JSON.stringify([tIdx, sIdx, imgIdx]))}" class="hit-area-expand w-7 h-7 rounded-lg card border border-rose-500/35 hover:border-rose-500/60 hover:bg-rose-500/10 t-danger transition flex items-center justify-center active:scale-95 shrink-0" title="حذف تصویر" aria-label="حذف تصویر">
+                <img src="/static/img/icons/trash.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+              </button>
+            </div>
+          </div>`).join('');
+        const stepImgBlock = `
+          <div class="space-y-1.5">
+            ${existingImgsHtml}
+            <label class="w-full py-2 px-3 rounded-xl border border-dashed border-[var(--card-border)] hover:border-cyan-500/50 flex items-center justify-center gap-1.5 text-[11px] t-muted hover:t-accent cursor-pointer transition">
+              <img src="/static/img/icons/photo.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+              <span>${hasImg ? 'افزودن تصویر بیشتر برای این مرحله' : 'آپلود تصویر برای این مرحله (چندتایی یا تکی)'}</span>
+              <input type="file" accept="image/*" multiple class="hidden" data-change="adminActions.uploadVisualTutorialStepImage" data-args="${escapeHtml(JSON.stringify(['$event', tIdx, sIdx]))}" />
+            </label>
+          </div>`;
 
         return `
           <div class="visual-tut-step-row p-2.5 rounded-xl card border border-card-border space-y-2 overflow-hidden">
@@ -703,7 +706,7 @@
               <button type="button" data-act="adminActions.toggleVisualTutorialStep" data-arg="$this" class="flex-1 flex items-center gap-1.5 text-right min-w-0 p-0 bg-transparent border-0 cursor-pointer">
                 <span class="step-num-badge bg-cyan-500/20 border border-cyan-500/40 t-accent text-[10px] font-bold shrink-0">${sIdx + 1}</span>
                 <span class="text-[11px] t-main font-bold truncate">${stepSummary}</span>
-                ${hasImg ? '<span class="w-4 h-4 rounded-md bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0" title="دارای تصویر"><img src="/static/img/icons/photo.svg?v=fl2" class="ui-icon-img w-2.5 h-2.5" width="10" height="10" alt="" /></span>' : ''}
+                ${hasImg ? `<span class="px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 t-success text-[10px] font-bold inline-flex items-center gap-0.5 shrink-0" title="تعداد تصاویر"><img src="/static/img/icons/photo.svg?v=fl2" class="ui-icon-img w-2.5 h-2.5" width="10" height="10" alt="" /><span class="num-bidi">${stepImgs.length}</span></span>` : ''}
                 <svg class="visual-tut-step-chevron w-3.5 h-3.5 t-muted shrink-0 mr-auto transition-transform duration-200${isStepCollapsed ? '' : ' rotate-180'}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
               </button>
               <button type="button" data-act="adminActions.removeVisualTutorialStep" data-args="${escapeHtml(JSON.stringify([tIdx, sIdx]))}" class="hit-area-expand w-7 h-7 rounded-lg card-inset border border-rose-500/35 hover:border-rose-500/60 hover:bg-rose-500/10 t-danger transition flex items-center justify-center active:scale-95 shrink-0" title="حذف مرحله" aria-label="حذف مرحله">
@@ -713,7 +716,8 @@
             <div class="visual-tut-step-body space-y-2 pt-2 border-t border-[var(--card-border)]${isStepCollapsed ? ' hidden' : ''}">
               <input type="text" value="${escapeHtml(st.title || '')}" placeholder="عنوان مرحله (مثال: باز کردن تنظیمات شبکه)" class="tut-step-title input-base input-compact text-xs font-bold" />
               <textarea rows="2" placeholder="توضیحات گام‌به‌گام برای کاربر..." class="tut-step-desc input-base text-xs leading-relaxed">${escapeHtml(st.desc || '')}</textarea>
-              <input type="hidden" value="${escapeHtml(st.image || '')}" class="tut-step-img" />
+              <input type="hidden" value="${escapeHtml(stepImgs[0] || '')}" class="tut-step-img" />
+              <input type="hidden" value="${escapeHtml(JSON.stringify(stepImgs))}" class="tut-step-images" />
               ${stepImgBlock}
             </div>
           </div>`;
@@ -728,7 +732,6 @@
             <button type="button" data-act="adminActions.toggleVisualTutorialCard" data-arg="$this" class="flex-1 flex items-center gap-2 text-right min-w-0 p-0 bg-transparent border-0 cursor-pointer">
               <span class="tut-card-cat-badge px-2 py-0.5 rounded-lg bg-amber-500/15 t-warn border border-amber-500/30 text-[10px] font-bold shrink-0">${escapeHtml(curTag)}</span>
               <b class="text-xs t-main font-bold truncate">${escapeHtml(tut.title || 'آموزش بدون عنوان')}</b>
-              <span class="text-[10px] t-muted shrink-0">(${(tut.steps || []).length} مرحله)</span>
               <svg class="visual-tut-chevron w-3.5 h-3.5 t-muted shrink-0 mr-auto transition-transform duration-200${isCollapsed ? '' : ' rotate-180'}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
             </button>
             <div class="flex items-center gap-1 shrink-0">
@@ -801,10 +804,44 @@
     return { screenshots, guide_steps };
   }
 
-  function _readFileAsDataUrl(file) {
+  function _prepareUploadDataUrl(file) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
-      reader.onload = e => resolve(e.target?.result || '');
+      reader.onload = (e) => {
+        const rawUrl = e.target?.result || '';
+        const needsCompress = file.size > 2.2 * 1024 * 1024 || !/^image\/(png|jpeg|webp)$/i.test(file.type || '');
+        if (!needsCompress || typeof Image === 'undefined' || typeof document === 'undefined') {
+          resolve(rawUrl);
+          return;
+        }
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const maxDim = 1600;
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              const scale = Math.min(maxDim / width, maxDim / height);
+              width = Math.max(1, Math.round(width * scale));
+              height = Math.max(1, Math.round(height * scale));
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) {
+              resolve(rawUrl);
+              return;
+            }
+            ctx.drawImage(img, 0, 0, width, height);
+            const outUrl = canvas.toDataURL('image/jpeg', 0.88);
+            resolve(outUrl || rawUrl);
+          } catch (err) {
+            resolve(rawUrl);
+          }
+        };
+        img.onerror = () => resolve(rawUrl);
+        img.src = rawUrl;
+      };
       reader.onerror = () => reject(new Error('read_failed'));
       reader.readAsDataURL(file);
     });
@@ -812,11 +849,11 @@
 
   async function _readAndUploadAdminWebp(file, scope) {
     if (!file) return null;
-    if (file.size > 6 * 1024 * 1024) {
-      if (window.showToast) window.showToast('⚠️ حداکثر حجم فایل تصویر 6 مگابایت است.');
+    if (file.size > 10 * 1024 * 1024) {
+      if (window.showToast) window.showToast('⚠️ حداکثر حجم فایل تصویر 10 مگابایت است.');
       return null;
     }
-    const base64Data = await _readFileAsDataUrl(file);
+    const base64Data = await _prepareUploadDataUrl(file);
     const res = await window.api.uploadAdminMedia(base64Data, scope);
     if (!res || !res.ok || !res.url) {
       if (window.showToast) window.showToast(`❌ ${res?.error || 'خطا در تبدیل و آپلود تصویر'}`);
@@ -986,25 +1023,21 @@
       }
       if (window.hapticFeedback) window.hapticFeedback('selection');
     },
-    addVisualTutorial(preset) {
+    addVisualTutorial() {
       _syncAdminVisualTutorialsFromDom();
       const boxBody = $('settingsBoxVisualTutorials');
       if (boxBody && boxBody.classList.contains('hidden')) {
         this.toggleSettingsBox('settingsBoxVisualTutorials');
       }
-      if (preset === 'ipv6') {
-        adminVisualTutorials.unshift(_createIpv6PresetTutorial());
-      } else {
-        adminVisualTutorials.unshift({
-          id: `tut_${Date.now().toString(36)}`,
-          title: '',
-          os: 'all',
-          category: 'عمومی',
-          active: true,
-          collapsed: false,
-          steps: [{ title: '', desc: '', image: '', _collapsed: false }],
-        });
-      }
+      adminVisualTutorials.unshift({
+        id: `tut_${Date.now().toString(36)}`,
+        title: '',
+        os: 'all',
+        category: 'عمومی',
+        active: true,
+        collapsed: false,
+        steps: [{ title: '', desc: '', image: '', images: [], _collapsed: false }],
+      });
       renderAdminVisualTutorials();
       _markSettingsDirty();
       if (window.hapticFeedback) window.hapticFeedback('selection');
@@ -1034,7 +1067,7 @@
       if (!tut) return;
       tut.collapsed = false;
       tut.steps = tut.steps || [];
-      tut.steps.push({ title: '', desc: '', image: '', _collapsed: false });
+      tut.steps.push({ title: '', desc: '', image: '', images: [], _collapsed: false });
       renderAdminVisualTutorials();
       _markSettingsDirty();
       if (window.hapticFeedback) window.hapticFeedback('selection');
@@ -1049,20 +1082,30 @@
       _markSettingsDirty();
     },
     async uploadVisualTutorialStepImage(ev, tIdx, sIdx) {
-      const file = ev?.target?.files?.[0];
-      if (!file) return;
+      const files = Array.from(ev?.target?.files || []);
+      if (!files.length) return;
       _syncAdminVisualTutorialsFromDom();
+      let uploaded = 0;
       try {
-        if (window.showToast) window.showToast('در حال تبدیل و آپلود تصویر...');
-        const url = await _readAndUploadAdminWebp(file, 'tutorials');
-        if (url && adminVisualTutorials[tIdx]?.steps?.[sIdx]) {
+        if (window.showToast) window.showToast(`در حال تبدیل و آپلود ${files.length} تصویر...`);
+        const step = adminVisualTutorials[tIdx]?.steps?.[sIdx];
+        if (step) {
+          const imgs = _normalizeStepImages(step);
+          for (const file of files.slice(0, 10)) {
+            const url = await _readAndUploadAdminWebp(file, 'tutorials');
+            if (url) {
+              imgs.push(url);
+              uploaded += 1;
+            }
+          }
+          step.images = imgs;
+          step.image = imgs[0] || '';
+          step._collapsed = false;
           adminVisualTutorials[tIdx].collapsed = false;
-          adminVisualTutorials[tIdx].steps[sIdx]._collapsed = false;
-          adminVisualTutorials[tIdx].steps[sIdx].image = url;
           renderAdminVisualTutorials();
-          _markSettingsDirty();
-          if (window.showToast) window.showToast('✅ تصویر مرحله با فرمت WebP ذخیره شد.');
-          if (window.hapticFeedback) window.hapticFeedback('success');
+          if (uploaded > 0) _markSettingsDirty();
+          if (uploaded > 0 && window.showToast) window.showToast(`✅ ${uploaded} تصویر با فرمت WebP ذخیره شد.`);
+          if (uploaded > 0 && window.hapticFeedback) window.hapticFeedback('success');
         }
       } catch (e) {
         if (window.showToast) window.showToast('❌ خطا در آپلود تصویر.');
@@ -1070,12 +1113,15 @@
         if (ev?.target) ev.target.value = '';
       }
     },
-    removeVisualTutorialStepImage(tIdx, sIdx) {
+    removeVisualTutorialStepImage(tIdx, sIdx, imgIdx = 0) {
       _syncAdminVisualTutorialsFromDom();
       const step = adminVisualTutorials[tIdx]?.steps?.[sIdx];
       if (!step) return;
-      const oldUrl = step.image;
-      step.image = '';
+      const imgs = _normalizeStepImages(step);
+      const delIdx = (typeof imgIdx === 'number' && imgIdx >= 0 && imgIdx < imgs.length) ? imgIdx : 0;
+      const [oldUrl] = imgs.splice(delIdx, 1);
+      step.images = imgs;
+      step.image = imgs[0] || '';
       step._collapsed = false;
       adminVisualTutorials[tIdx].collapsed = false;
       renderAdminVisualTutorials();

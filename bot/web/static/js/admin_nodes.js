@@ -407,7 +407,6 @@
               </span>
               <div class="flex items-center gap-2 min-w-0">
                 <span class="font-sans text-blue-600 dark:text-cyan-300 text-xs font-semibold truncate max-w-[175px] select-all" dir="ltr" title="${escapeHtml(n.address || '—')}">${escapeHtml(n.address || '—')}</span>
-                ${n.address && n.address !== '—' ? `<button type="button" data-host="${escapeHtml(n.address)}" data-name="${escapeHtml(n.name || 'Node')}" class="btn-node-quick-diag hit-area-expand p-1 rounded-lg border border-emerald-500/35 t-success hover:bg-emerald-500/10 transition shrink-0" title="تست پینگ / اتصال سرور" aria-label="تست پینگ سرور"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.14 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"/></svg></button>` : ''}
               </div>
             </div>
 
@@ -703,13 +702,6 @@
         </div>
       `;
     }).join('');
-
-    if (typeof window.delegateClick === 'function') {
-      window.delegateClick(container, '.btn-node-quick-diag', (el, e) => {
-        e.stopPropagation();
-        window.openQuickDiagnosticModal?.(el.dataset.host || '', null, el.dataset.name || 'Node');
-      });
-    }
 
     openNodeBoxIds.forEach(boxId => {
       const bodyEl = document.getElementById(boxId);

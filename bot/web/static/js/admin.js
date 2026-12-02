@@ -454,7 +454,7 @@
           'panelSnippetEditorModal', 'panelProviderEditorModal', 'panelBillCreateModal',
           'panelBillProviderPickerModal', 'panelIntSquadEditorModal', 'panelTokenCreateModal',
           'panelExtSquadUsersModal', 'nodeCreateModal', 'nodeCountryPickerModal',
-          'panelConfigProfileEditorModal', 'panelExtSquadEditorModal', 'quickDiagnosticModal',
+          'panelConfigProfileEditorModal', 'panelExtSquadEditorModal',
           'panelActionConfirmModal',
         ],
         settings_ops_modals: [
@@ -512,7 +512,6 @@
         'panelCtrl.openExtSquadUsersModal': 'nodes_infra_modals',
         'panelCtrl.openTokenModal': 'nodes_infra_modals',
         'panelCtrl.openConfigProfileModal': 'nodes_infra_modals',
-        openQuickDiagnosticModal: 'nodes_infra_modals',
         'adminActions.openAccessModeModal': 'settings_ops_modals',
         'adminActions.openRecommendedAppModal': 'settings_ops_modals',
         'adminActions.openDefaultSquadPickerModal': 'settings_ops_modals',

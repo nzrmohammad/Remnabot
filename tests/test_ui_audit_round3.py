@@ -284,7 +284,7 @@ def test_admin_marketing_badges_and_plan_limit_label():
     assert ">اختیاری</span>" in admin_html
 
     # Badge modal list padding
-    assert "pl-1 pr-2 py-1" in admin_html
+    assert "scroll-right text-xs pl-1.5 pr-2 py-1" in admin_html
 
 
 def test_top_consumers_period_sync():

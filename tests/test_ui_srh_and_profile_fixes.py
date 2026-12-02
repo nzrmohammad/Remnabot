@@ -306,7 +306,7 @@ def test_ui_fixes_markup_and_js_contracts():
     assert "v2raytun:" in admin_settings_js
     assert "ارائه‌دهنده (هاست)" not in admin_nodes_js
     assert "هزینه ارزی سرویس:" in admin_nodes_js
-    assert "px-2.5 text-xs" in admin_html[admin_html.find('id="hwidModal"'):admin_html.find('id="bulkUsersModal"')]
+    assert "scroll-right pl-2 pr-2.5 text-xs" in admin_html[admin_html.find('id="hwidModal"'):admin_html.find('id="bulkUsersModal"')]
     assert "'موفق'" not in admin_users_js[admin_users_js.find("async loadUserSrh"):admin_users_js.find("async loadHwidDevices")]
 
     # 11. v2RayTun real PNG/WebP icon, node cost rows (Toman + Dollar + Euro, no due border/icon, inline provider/cost),
@@ -688,16 +688,18 @@ async def test_node_billing_inline_rows_due_date_ui_plan_align_and_due_alert(ses
     assert "syncNodeBillingToPanel" not in admin_nodes_js
     assert 'id="nodesSearchInput"' in admin_html and 'id="createNodeBtn"' in admin_html
     assert 'id="panelBillsFilterBar"' in admin_html and 'id="panelBillsSummaryBar"' in admin_html
-    for mid in ("nodeCreateModal", "nodeCountryPickerModal", "panelConfigProfileEditorModal", "panelExtSquadEditorModal", "quickDiagnosticModal"):
+    for mid in ("nodeCreateModal", "nodeCountryPickerModal", "panelConfigProfileEditorModal", "panelExtSquadEditorModal"):
         assert f'id="{mid}"' in admin_html
+    assert 'id="quickDiagnosticModal"' not in admin_html
     assert admin_html.find('id="panelCreateNodePort"') < admin_html.find('id="panelCreateNodeAddress"')
     assert admin_html.find('id="nodeBillingPanelPort"') < admin_html.find('id="nodeBillingPanelAddress"')
-    assert 'id="panelCreateNodeComposeOut"' in admin_html and 'id="quickDiagModeTcp"' in admin_html
+    assert 'id="panelCreateNodeComposeOut"' in admin_html
+    assert 'id="quickDiagModeTcp"' not in admin_html
     assert 'id="nodeCountrySearchInput"' not in admin_html
     assert "مرکز کنترل پنل Remnawave" not in admin_html and 'id="refreshPanelControlBtn"' not in admin_html
     assert "سفارش معلق:" not in admin_nodes_js and "size_mb" not in admin_nodes_js
     assert "btn-delete-node" in admin_nodes_js
-    assert "renderCurrencyIcon" in admin_nodes_js and "openQuickDiagnosticModal" in admin_nodes_js
+    assert "renderCurrencyIcon" in admin_nodes_js and "openQuickDiagnosticModal" not in admin_nodes_js
     assert 'input[type="date"]' in components_css
     assert "::-webkit-datetime-edit" in components_css
     assert "font-mono" not in charts_js

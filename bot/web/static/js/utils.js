@@ -2629,128 +2629,6 @@ function getCountryInfo(code) {
   return hit || { code: cc, nameFa: cc, nameEn: cc };
 }
 
-let _quickDiagState = { host: '', port: 443, label: '', mode: 'ping' };
-
-function closeQuickDiagnosticModal() {
-  document.getElementById('quickDiagnosticModal')?.classList.add('hidden');
-}
-
-function _syncQuickDiagModeUi() {
-  const isTcp = _quickDiagState.mode === 'tcp';
-  const pingBtn = document.getElementById('quickDiagModePing');
-  const tcpBtn = document.getElementById('quickDiagModeTcp');
-  const portInput = document.getElementById('quickDiagPortInput');
-  const activeCls = 'flex-1 py-1.5 px-2 rounded-xl text-[11px] font-bold transition bg-cyan-600 text-white shadow';
-  const inactiveCls = 'flex-1 py-1.5 px-2 rounded-xl text-[11px] font-medium transition card-inset border border-card-border t-muted hover:t-main';
-  if (pingBtn) pingBtn.className = isTcp ? inactiveCls : activeCls;
-  if (tcpBtn) tcpBtn.className = isTcp ? activeCls : inactiveCls;
-  if (portInput) {
-    portInput.classList.toggle('hidden', !isTcp);
-    if (!portInput.value) portInput.value = String(_quickDiagState.port || 443);
-  }
-}
-
-async function _runQuickDiagnostic() {
-  const targetEl = document.getElementById('quickDiagnosticTarget');
-  const badgeEl = document.getElementById('quickDiagnosticBadge');
-  const listEl = document.getElementById('quickDiagnosticList');
-  const cleanHost = _quickDiagState.host;
-  const isTcp = _quickDiagState.mode === 'tcp';
-  const portInputVal = parseInt(document.getElementById('quickDiagPortInput')?.value || '', 10);
-  const effectivePort = portInputVal > 0 && portInputVal <= 65535 ? portInputVal : (_quickDiagState.port || 443);
-  _quickDiagState.port = effectivePort;
-
-  if (targetEl) {
-    targetEl.innerText = `${_quickDiagState.label ? _quickDiagState.label + ' • ' : ''}${cleanHost}${isTcp ? ':' + effectivePort : ''}`;
-  }
-  _syncQuickDiagModeUi();
-  if (badgeEl) {
-    badgeEl.className = 'badge badge-info';
-    badgeEl.innerText = _utilsTr('در حال بررسی...', 'Checking...');
-  }
-  if (listEl) {
-    const modeLabel = isTcp ? _utilsTr(`پورت TCP (${effectivePort})`, `TCP port (${effectivePort})`) : _utilsTr('پینگ (ICMP)', 'Ping (ICMP)');
-    listEl.innerHTML = `<div class="p-5 text-center t-muted text-xs">${_utilsIsEn() ? `Testing ${modeLabel} from Check-Host nodes...` : `در حال تست ${modeLabel} از نودهای Check-Host...`}</div>`;
-  }
-
-  try {
-    const payload = { host: cleanHost, check_type: isTcp ? 'tcp' : 'ping', max_nodes: 8 };
-    if (isTcp) payload.port = effectivePort;
-    const res = await window.api?.runCheckHost?.(payload);
-    if (!res || !res.ok || !Array.isArray(res.results) || !res.results.length) {
-      if (badgeEl) {
-        badgeEl.className = 'badge badge-danger';
-        badgeEl.innerText = _utilsTr('ناموفق', 'Failed');
-      }
-      if (listEl) listEl.innerHTML = `<div class="p-4 text-center t-danger text-xs font-bold">${escapeHtml(res?.error || res?.message || _utilsTr('نتیجه‌ای دریافت نشد', 'No results received'))}</div>`;
-      return;
-    }
-    const okCount = res.results.filter(r => r.ok).length;
-    if (badgeEl) {
-      badgeEl.className = okCount > 0 ? 'badge badge-success' : 'badge badge-danger';
-      badgeEl.innerText = _utilsTr(`${okCount}/${res.results.length} موفق`, `${okCount}/${res.results.length} OK`);
-    }
-    if (listEl) {
-      const isEn = _utilsIsEn();
-      const icmpHint = (!isTcp && okCount === 0) ? `
-        <div class="card p-2.5 rounded-xl border border-amber-500/35 bg-amber-500/10 text-[10.5px] t-warn space-y-1.5" dir="${isEn ? 'ltr' : 'rtl'}">
-          <div class="font-bold">${_utilsTr('احتمالاً پینگ ICMP روی فایروال این سرور بسته است.', 'ICMP ping is likely blocked by this server firewall.')}</div>
-          <div class="flex items-center justify-between gap-2">
-            <span class="t-muted">${_utilsTr('پورت 443 یا پورت Xray سرور را با TCP تست کنید:', 'Test port 443 or your Xray port using TCP:')}</span>
-            <button type="button" data-act="setQuickDiagnosticMode" data-arg="tcp" class="px-2.5 py-1 rounded-lg bg-cyan-600 text-white font-bold shrink-0">${_utilsTr('تست TCP :443', 'Test TCP :443')}</button>
-          </div>
-        </div>
-      ` : '';
-      listEl.innerHTML = icmpHint + res.results.map(r => {
-        const cls = r.ok ? 'border-emerald-500/30 t-success' : 'border-rose-500/30 t-danger';
-        const val = r.ping_ms !== undefined && r.ping_ms !== null ? `${escapeHtml(r.ping_ms)} ms` : escapeHtml(r.status || (r.ok ? 'OK' : 'Timeout'));
-        return `
-          <div class="card-inset px-2.5 py-2 rounded-xl border ${cls} flex items-center justify-between gap-2 text-[11px]" dir="ltr">
-            <span class="t-main font-bold truncate">${escapeHtml(r.flag || '🌐')} ${escapeHtml(r.node_name || r.location || '')}</span>
-            <span class="font-sans font-bold shrink-0">${val}</span>
-          </div>
-        `;
-      }).join('');
-    }
-  } catch (err) {
-    if (badgeEl) {
-      badgeEl.className = 'badge badge-danger';
-      badgeEl.innerText = _utilsTr('خطا', 'Error');
-    }
-    if (listEl) listEl.innerHTML = `<div class="p-4 text-center t-danger text-xs">${escapeHtml(err?.message || _utilsTr('خطای شبکه', 'Network error'))}</div>`;
-  }
-}
-
-function setQuickDiagnosticMode(mode = 'ping') {
-  _quickDiagState.mode = mode === 'tcp' ? 'tcp' : 'ping';
-  _runQuickDiagnostic();
-}
-
-async function openQuickDiagnosticModal(rawHost, rawPort = null, label = '') {
-  if (typeof ensureHtmlPartial === 'function') {
-    await ensureHtmlPartial('admin', 'nodes_infra_modals');
-  }
-  const modal = document.getElementById('quickDiagnosticModal');
-  if (!modal) return;
-  const cleanHost = String(rawHost || '').trim().replace(/^https?:\/\//i, '').split('/')[0].split(':')[0].trim();
-  const parsedPort = rawPort && Number(rawPort) > 0 ? Number(rawPort) : null;
-  if (!cleanHost || cleanHost === '—') {
-    if (window.showToast) window.showToast(_utilsTr('آدرس معتبری برای تست یافت نشد.', 'No valid host address found to test.'), 'warning');
-    return;
-  }
-  _quickDiagState = {
-    host: cleanHost,
-    port: parsedPort || 443,
-    label: String(label || ''),
-    mode: parsedPort ? 'tcp' : 'ping',
-  };
-  const portInput = document.getElementById('quickDiagPortInput');
-  if (portInput) portInput.value = String(_quickDiagState.port);
-  modal.classList.remove('hidden');
-  if (window.hapticFeedback) window.hapticFeedback('selection');
-  await _runQuickDiagnostic();
-}
-
 // Apply dynamic width/gradient data attributes via CSSOM without inline style attributes (strict CSP)
 const _SAFE_CSS_COLOR_RE = /^(?:#[0-9a-fA-F]{3,8}|rgba?\([0-9.,\s]+\))$/;
 function applyDataStyles(root = typeof document !== 'undefined' ? document : null) {
@@ -3051,9 +2929,6 @@ if (typeof window !== 'undefined') {
   window.convertDisplayNumberToToman = convertDisplayNumberToToman;
   window.buildCurrencyInputConfig = buildCurrencyInputConfig;
   window.syncAccordionChevrons = syncAccordionChevrons;
-  window.openQuickDiagnosticModal = openQuickDiagnosticModal;
-  window.closeQuickDiagnosticModal = closeQuickDiagnosticModal;
-  window.setQuickDiagnosticMode = setQuickDiagnosticMode;
 }
 
 if (typeof module !== 'undefined' && module.exports) {
@@ -3074,9 +2949,6 @@ if (typeof module !== 'undefined' && module.exports) {
     buildCurrencyInputConfig,
     syncAccordionChevrons,
     setupAccordion,
-    openQuickDiagnosticModal,
-    closeQuickDiagnosticModal,
-    setQuickDiagnosticMode,
     uiIcon,
     renderFlagHtml,
     getCountryCodeFromEmoji,

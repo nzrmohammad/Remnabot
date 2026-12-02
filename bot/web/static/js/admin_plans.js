@@ -436,7 +436,7 @@
         if (badgeSel && (!badgeSel.value || badgeSel.value === 'time')) badgeSel.value = 'traffic';
         if (notice) {
           notice.className = 'text-[10.5px] text-cyan-700 dark:text-cyan-300 mt-1.5 p-2 rounded-xl bg-cyan-500/10 border border-cyan-500/30 leading-relaxed font-medium';
-          notice.innerHTML = '⚡️ <b>بسته افزایش حجم:</b> تاریخ انقضای سرویس فعلی کاربر تغییر نمی‌کند و صرفاً به سقف ترافیک اکانت اضافه می‌شود.';
+          notice.innerHTML = `${uiIcon('zap', 'w-3.5 h-3.5 shrink-0 inline-block align-text-bottom ml-1')}<b>بسته افزایش حجم:</b> تاریخ انقضای سرویس فعلی کاربر تغییر نمی‌کند و صرفاً به سقف ترافیک اکانت اضافه می‌شود.`;
           notice.classList.remove('hidden');
         }
       } else if (type === 'time') {
@@ -458,7 +458,7 @@
         if (badgeSel && (!badgeSel.value || badgeSel.value === 'traffic')) badgeSel.value = 'time';
         if (notice) {
           notice.className = 'text-[10.5px] text-amber-700 dark:text-amber-300 mt-1.5 p-2 rounded-xl bg-amber-500/10 border border-amber-500/30 leading-relaxed font-medium';
-          notice.innerHTML = `<span class="inline-flex items-center gap-1.5">${uiIcon('clock', 'w-4 h-4 shrink-0 inline-block align-middle')}<b>بسته افزایش زمان:</b></span> ترافیک اکانت بدون تغییر مانده و صرفاً مدت زمان اعتبار سرویس افزایش می‌یابد.`;
+          notice.innerHTML = `${uiIcon('clock', 'w-3.5 h-3.5 shrink-0 inline-block align-text-bottom ml-1')}<b>بسته افزایش زمان:</b> ترافیک اکانت بدون تغییر مانده و صرفاً مدت زمان اعتبار سرویس افزایش می‌یابد.`;
           notice.classList.remove('hidden');
         }
       } else {

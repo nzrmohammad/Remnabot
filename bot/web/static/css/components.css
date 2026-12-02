@@ -340,6 +340,11 @@ html.theme-light .textarea-base:focus {
   border-radius: 0.75rem;
 }
 
+.input-base.input-search-padded {
+  padding-inline-start: 2.5rem;
+  padding-inline-end: 2.25rem;
+}
+
 .ref-input-box input {
   font-size: 10px;
 }

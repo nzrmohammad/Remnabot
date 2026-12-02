@@ -255,16 +255,18 @@
         <div class="w-10 h-1 bg-slate-700/60 rounded-full mx-auto -mt-1 mb-0.5 flex-shrink-0"></div>
         <button type="button" data-act="closeAppShowcaseModal" class="modal-close-btn absolute top-3.5 end-3.5 z-10" title="بستن" aria-label="بستن جزئیات برنامه"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
 
-        <!-- Centered Stacked Header (Icon above title, photo badge on right in RTL, zero close button overlap) -->
+        <!-- Centered Stacked Header (Icon above title + version badge, photo count below) -->
         <div class="flex flex-col items-center text-center px-10 pt-0.5 flex-shrink-0">
           <div class="w-14 h-14 rounded-2xl card-inset border border-card-border flex items-center justify-center shrink-0 overflow-hidden shadow-md">
             <img id="appShowcaseIcon" src="" alt="" class="w-full h-full object-cover rounded-2xl" />
             <span id="appShowcaseFallbackIcon" class="text-2xl hidden">📱</span>
           </div>
-          <h3 id="appShowcaseTitle" class="text-sm font-extrabold t-main font-sans mt-2 truncate max-w-full" dir="ltr">App</h3>
+          <div class="flex items-center justify-center gap-2 mt-2 max-w-full flex-wrap" dir="ltr">
+            <h3 id="appShowcaseTitle" class="text-sm font-extrabold t-main font-sans truncate max-w-[220px]">App</h3>
+            <span id="appShowcaseVersion" class="hidden px-2 py-0.5 rounded-lg card-inset border border-card-border text-[10px] t-accent font-sans font-bold num-bidi shrink-0"></span>
+          </div>
           <div class="flex items-center justify-center gap-2 mt-1 flex-wrap" dir="rtl">
             <span id="appShowcaseBadge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-lg s-accent-soft border text-[10px] font-bold" dir="rtl"></span>
-            <span id="appShowcaseVersion" class="hidden px-2 py-0.5 rounded-lg card-inset border border-card-border text-[10px] t-muted font-sans font-bold num-bidi" dir="ltr"></span>
           </div>
         </div>
 
@@ -280,7 +282,7 @@
           </button>
           <button type="button" id="appShowcaseTab_download" data-act="switchAppShowcaseTab" data-arg="download" class="flex-1 min-w-0 py-1.5 px-1 rounded-xl font-medium t-muted hover:t-main transition text-center flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap text-[10px] sm:text-xs">
             <img src="/static/img/icons/download.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
-            <span data-i18n="showcase_tab_download">دانلود و نسخه</span>
+            <span data-i18n="showcase_tab_download">دانلود</span>
           </button>
         </div>
 

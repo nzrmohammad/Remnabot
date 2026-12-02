@@ -797,7 +797,7 @@
         <!-- Settings Quick Search Bar -->
         <div class="relative flex items-center">
           <svg class="w-4 h-4 t-muted absolute right-3 pointer-events-none shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
-          <input id="adminSettingsSearchInput" type="text" data-input="adminActions.filterAdminSettings" data-arg="$value" placeholder="جستجو در تنظیمات (مثلاً: تست، بلوبانک، SOL، تاپیک...)" class="input-base pr-9 pl-9 text-xs outline-none" />
+          <input id="adminSettingsSearchInput" type="text" data-input="adminActions.filterAdminSettings" data-arg="$value" placeholder="جستجو در تنظیمات (مثلاً: تست، بلوبانک، SOL، تاپیک...)" class="input-base input-search-padded text-xs outline-none" />
           <button id="adminSettingsSearchClearBtn" type="button" data-act="adminActions.clearAdminSettingsSearch" class="hidden absolute left-2 w-6 h-6 rounded-lg card-inset border border-card-border t-muted hover:t-main flex items-center justify-center transition" title="پاک کردن جستجو" aria-label="پاک کردن جستجو">
             <img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3 h-3 shrink-0" width="12" height="12" alt="" />
           </button>
@@ -1484,78 +1484,78 @@
               <div>
                 <label class="text-[11px] t-muted block mb-0.5 font-medium truncate flex items-center gap-1"><img src="/static/img/icons/credit-card.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" />تاپیک فیش‌های واریزی</label>
                 <div class="flex items-center gap-1">
-                  <input type="text" id="settingTopicTopups" data-topic-label="Topups" dir="ltr" placeholder="مثلاً: 2" class="flex-1 min-w-0 card-inset rounded-lg px-2 py-1 text-[10px] font-sans num-bidi font-medium text-cyan-700 dark:text-cyan-300 outline-none focus:border-cyan-500 transition placeholder:text-[10px]" />
                   <button type="button" data-act="adminActions.testAdminTopic" data-args="[&quot;topups&quot;, &quot;settingTopicTopups&quot;]" class="w-7 h-7 rounded-lg card-inset border border-card-border hover:border-cyan-500/50 t-accent flex items-center justify-center shrink-0 active:scale-95 transition" title="ارسال پیام تست" aria-label="ارسال پیام تست"><svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg></button>
+                  <input type="text" id="settingTopicTopups" data-topic-label="Topups" dir="ltr" placeholder="مثلاً: 2" class="flex-1 min-w-0 card-inset rounded-lg px-2 py-1 text-[10px] font-sans num-bidi font-medium text-cyan-700 dark:text-cyan-300 outline-none focus:border-cyan-500 transition placeholder:text-[10px]" />
                 </div>
               </div>
               <div>
                 <label class="text-[11px] t-muted block mb-0.5 font-medium truncate flex items-center gap-1"><img src="/static/img/icons/cart.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" />تاپیک سفارشات و خرید</label>
                 <div class="flex items-center gap-1">
-                  <input type="text" id="settingTopicOrders" data-topic-label="Orders" dir="ltr" placeholder="مثلاً: 3" class="flex-1 min-w-0 card-inset rounded-lg px-2 py-1 text-[11px] font-sans num-bidi font-medium t-success outline-none focus:border-emerald-500 transition placeholder:text-[11px]" />
                   <button type="button" data-act="adminActions.testAdminTopic" data-args="[&quot;orders&quot;, &quot;settingTopicOrders&quot;]" class="w-7 h-7 rounded-lg card-inset border border-card-border hover:border-cyan-500/50 t-accent flex items-center justify-center shrink-0 active:scale-95 transition" title="ارسال پیام تست" aria-label="ارسال پیام تست"><svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg></button>
+                  <input type="text" id="settingTopicOrders" data-topic-label="Orders" dir="ltr" placeholder="مثلاً: 3" class="flex-1 min-w-0 card-inset rounded-lg px-2 py-1 text-[11px] font-sans num-bidi font-medium t-success outline-none focus:border-emerald-500 transition placeholder:text-[11px]" />
                 </div>
               </div>
               <div>
                 <label class="text-[11px] t-muted block mb-0.5 font-medium truncate flex items-center gap-1"><img src="/static/img/icons/chat.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" />تاپیک پشتیبانی و تیکت</label>
                 <div class="flex items-center gap-1">
-                  <input type="text" id="settingTopicSupport" data-topic-label="Support" dir="ltr" placeholder="مثلاً: 4" class="flex-1 min-w-0 card-inset rounded-lg px-2 py-1 text-[11px] font-sans num-bidi font-medium text-blue-700 dark:text-blue-300 outline-none focus:border-blue-500 transition placeholder:text-[11px]" />
                   <button type="button" data-act="adminActions.testAdminTopic" data-args="[&quot;support&quot;, &quot;settingTopicSupport&quot;]" class="w-7 h-7 rounded-lg card-inset border border-card-border hover:border-cyan-500/50 t-accent flex items-center justify-center shrink-0 active:scale-95 transition" title="ارسال پیام تست" aria-label="ارسال پیام تست"><svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg></button>
+                  <input type="text" id="settingTopicSupport" data-topic-label="Support" dir="ltr" placeholder="مثلاً: 4" class="flex-1 min-w-0 card-inset rounded-lg px-2 py-1 text-[11px] font-sans num-bidi font-medium text-blue-700 dark:text-blue-300 outline-none focus:border-blue-500 transition placeholder:text-[11px]" />
                 </div>
               </div>
               <div>
                 <label class="text-[11px] t-muted block mb-0.5 font-medium truncate flex items-center gap-1"><img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" />تاپیک هشدارهای سیستم</label>
                 <div class="flex items-center gap-1">
-                  <input type="text" id="settingTopicAlerts" data-topic-label="Alerts" dir="ltr" placeholder="مثلاً: 5" class="flex-1 min-w-0 card-inset rounded-lg px-2 py-1 text-[11px] font-sans num-bidi font-medium text-amber-700 dark:text-amber-300 outline-none focus:border-amber-500 transition placeholder:text-[11px]" />
                   <button type="button" data-act="adminActions.testAdminTopic" data-args="[&quot;alerts&quot;, &quot;settingTopicAlerts&quot;]" class="w-7 h-7 rounded-lg card-inset border border-card-border hover:border-cyan-500/50 t-accent flex items-center justify-center shrink-0 active:scale-95 transition" title="ارسال پیام تست" aria-label="ارسال پیام تست"><svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg></button>
+                  <input type="text" id="settingTopicAlerts" data-topic-label="Alerts" dir="ltr" placeholder="مثلاً: 5" class="flex-1 min-w-0 card-inset rounded-lg px-2 py-1 text-[11px] font-sans num-bidi font-medium text-amber-700 dark:text-amber-300 outline-none focus:border-amber-500 transition placeholder:text-[11px]" />
                 </div>
               </div>
               <div>
                 <label class="text-[11px] t-muted block mb-0.5 font-medium truncate flex items-center gap-1"><img src="/static/img/icons/database.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" />تاپیک بکاپ دیتابیس</label>
                 <div class="flex items-center gap-1">
-                  <input type="text" id="settingTopicBackups" data-topic-label="Backups" dir="ltr" placeholder="مثلاً: 6" class="flex-1 min-w-0 card-inset rounded-lg px-2 py-1 text-[11px] font-sans num-bidi font-medium t-success outline-none focus:border-emerald-500 transition placeholder:text-[11px]" />
                   <button type="button" data-act="adminActions.testAdminTopic" data-args="[&quot;backups&quot;, &quot;settingTopicBackups&quot;]" class="w-7 h-7 rounded-lg card-inset border border-card-border hover:border-cyan-500/50 t-accent flex items-center justify-center shrink-0 active:scale-95 transition" title="ارسال پیام تست" aria-label="ارسال پیام تست"><svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg></button>
+                  <input type="text" id="settingTopicBackups" data-topic-label="Backups" dir="ltr" placeholder="مثلاً: 6" class="flex-1 min-w-0 card-inset rounded-lg px-2 py-1 text-[11px] font-sans num-bidi font-medium t-success outline-none focus:border-emerald-500 transition placeholder:text-[11px]" />
                 </div>
               </div>
               <div>
                 <label class="text-[11px] t-muted block mb-0.5 font-medium truncate flex items-center gap-1"><img src="/static/img/icons/desktop.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" />تاپیک وضعیت سرورها</label>
                 <div class="flex items-center gap-1">
-                  <input type="text" id="settingTopicNodes" data-topic-label="Nodes" dir="ltr" placeholder="مثلاً: 7" class="flex-1 min-w-0 card-inset rounded-lg px-2 py-1 text-[11px] font-sans num-bidi font-medium t-success outline-none focus:border-emerald-500 transition placeholder:text-[11px]" />
                   <button type="button" data-act="adminActions.testAdminTopic" data-args="[&quot;nodes&quot;, &quot;settingTopicNodes&quot;]" class="w-7 h-7 rounded-lg card-inset border border-card-border hover:border-cyan-500/50 t-accent flex items-center justify-center shrink-0 active:scale-95 transition" title="ارسال پیام تست" aria-label="ارسال پیام تست"><svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg></button>
+                  <input type="text" id="settingTopicNodes" data-topic-label="Nodes" dir="ltr" placeholder="مثلاً: 7" class="flex-1 min-w-0 card-inset rounded-lg px-2 py-1 text-[11px] font-sans num-bidi font-medium t-success outline-none focus:border-emerald-500 transition placeholder:text-[11px]" />
                 </div>
               </div>
               <div>
                 <label class="text-[11px] t-muted block mb-0.5 font-medium truncate flex items-center gap-1"><img src="/static/img/icons/reports.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" />تاپیک گزارش‌های مدیریتی</label>
                 <div class="flex items-center gap-1">
-                  <input type="text" id="settingTopicReports" data-topic-label="Reports" dir="ltr" placeholder="مثلاً: 8" class="flex-1 min-w-0 card-inset rounded-lg px-2 py-1 text-[11px] font-sans num-bidi font-medium text-cyan-700 dark:text-cyan-300 outline-none focus:border-cyan-500 transition placeholder:text-[11px]" />
                   <button type="button" data-act="adminActions.testAdminTopic" data-args="[&quot;reports&quot;, &quot;settingTopicReports&quot;]" class="w-7 h-7 rounded-lg card-inset border border-card-border hover:border-cyan-500/50 t-accent flex items-center justify-center shrink-0 active:scale-95 transition" title="ارسال پیام تست" aria-label="ارسال پیام تست"><svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg></button>
+                  <input type="text" id="settingTopicReports" data-topic-label="Reports" dir="ltr" placeholder="مثلاً: 8" class="flex-1 min-w-0 card-inset rounded-lg px-2 py-1 text-[11px] font-sans num-bidi font-medium text-cyan-700 dark:text-cyan-300 outline-none focus:border-cyan-500 transition placeholder:text-[11px]" />
                 </div>
               </div>
               <div>
                 <label class="text-[11px] t-muted block mb-0.5 font-medium truncate flex items-center gap-1"><img src="/static/img/icons/coins.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" />تاپیک پرداخت کریپتو</label>
                 <div class="flex items-center gap-1">
-                  <input type="text" id="settingTopicCrypto" data-topic-label="Crypto" dir="ltr" placeholder="مثلاً: 9" class="flex-1 min-w-0 card-inset rounded-lg px-2 py-1 text-[11px] font-sans num-bidi font-medium text-purple-700 dark:text-purple-300 outline-none focus:border-purple-500 transition placeholder:text-[11px]" />
                   <button type="button" data-act="adminActions.testAdminTopic" data-args="[&quot;crypto&quot;, &quot;settingTopicCrypto&quot;]" class="w-7 h-7 rounded-lg card-inset border border-card-border hover:border-cyan-500/50 t-accent flex items-center justify-center shrink-0 active:scale-95 transition" title="ارسال پیام تست" aria-label="ارسال پیام تست"><svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg></button>
+                  <input type="text" id="settingTopicCrypto" data-topic-label="Crypto" dir="ltr" placeholder="مثلاً: 9" class="flex-1 min-w-0 card-inset rounded-lg px-2 py-1 text-[11px] font-sans num-bidi font-medium text-purple-700 dark:text-purple-300 outline-none focus:border-purple-500 transition placeholder:text-[11px]" />
                 </div>
               </div>
               <div>
                 <label class="text-[11px] t-muted block mb-0.5 font-medium truncate flex items-center gap-1"><img src="/static/img/icons/warning.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" />تاپیک لاگ و خطای سیستم</label>
                 <div class="flex items-center gap-1">
-                  <input type="text" id="settingTopicErrors" data-topic-label="Errors" dir="ltr" placeholder="مثلاً: 10" class="flex-1 min-w-0 card-inset rounded-lg px-2 py-1 text-[11px] font-sans num-bidi font-medium t-danger outline-none focus:border-rose-500 transition placeholder:text-[11px]" />
                   <button type="button" data-act="adminActions.testAdminTopic" data-args="[&quot;errors&quot;, &quot;settingTopicErrors&quot;]" class="w-7 h-7 rounded-lg card-inset border border-card-border hover:border-cyan-500/50 t-accent flex items-center justify-center shrink-0 active:scale-95 transition" title="ارسال پیام تست" aria-label="ارسال پیام تست"><svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg></button>
+                  <input type="text" id="settingTopicErrors" data-topic-label="Errors" dir="ltr" placeholder="مثلاً: 10" class="flex-1 min-w-0 card-inset rounded-lg px-2 py-1 text-[11px] font-sans num-bidi font-medium t-danger outline-none focus:border-rose-500 transition placeholder:text-[11px]" />
                 </div>
               </div>
               <div>
                 <label class="text-[11px] t-muted block mb-0.5 font-medium truncate flex items-center gap-1"><img src="/static/img/icons/inbox.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" />تاپیک ثبت دستی پیامک بانک</label>
                 <div class="flex items-center gap-1">
-                  <input type="text" id="settingTopicSmsManual" data-topic-label="SmsManual" dir="ltr" placeholder="مثلاً: 11" class="flex-1 min-w-0 card-inset rounded-lg px-2 py-1 text-[11px] font-sans num-bidi font-medium t-warn outline-none focus:border-amber-500 transition placeholder:text-[11px]" />
                   <button type="button" data-act="adminActions.testAdminTopic" data-args="[&quot;sms_manual&quot;, &quot;settingTopicSmsManual&quot;]" class="w-7 h-7 rounded-lg card-inset border border-card-border hover:border-cyan-500/50 t-accent flex items-center justify-center shrink-0 active:scale-95 transition" title="ارسال پیام تست" aria-label="ارسال پیام تست"><svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg></button>
+                  <input type="text" id="settingTopicSmsManual" data-topic-label="SmsManual" dir="ltr" placeholder="مثلاً: 11" class="flex-1 min-w-0 card-inset rounded-lg px-2 py-1 text-[11px] font-sans num-bidi font-medium t-warn outline-none focus:border-amber-500 transition placeholder:text-[11px]" />
                 </div>
               </div>
               <div class="col-span-2">
                 <label class="text-[11px] t-muted block mb-0.5 font-medium truncate flex items-center gap-1"><img src="/static/img/icons/antenna.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" />تاپیک لاگ وب‌هوک پیامک</label>
                 <div class="flex items-center gap-1">
-                  <input type="text" id="settingTopicSmsLogs" data-topic-label="SmsLogs" dir="ltr" placeholder="مثلاً: 12" class="flex-1 min-w-0 card-inset rounded-lg px-2 py-1 text-[11px] font-sans num-bidi font-medium t-accent outline-none focus:border-cyan-500 transition placeholder:text-[11px]" />
                   <button type="button" data-act="adminActions.testAdminTopic" data-args="[&quot;sms_logs&quot;, &quot;settingTopicSmsLogs&quot;]" class="w-7 h-7 rounded-lg card-inset border border-card-border hover:border-cyan-500/50 t-accent flex items-center justify-center shrink-0 active:scale-95 transition" title="ارسال پیام تست" aria-label="ارسال پیام تست"><svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg></button>
+                  <input type="text" id="settingTopicSmsLogs" data-topic-label="SmsLogs" dir="ltr" placeholder="مثلاً: 12" class="flex-1 min-w-0 card-inset rounded-lg px-2 py-1 text-[11px] font-sans num-bidi font-medium t-accent outline-none focus:border-cyan-500 transition placeholder:text-[11px]" />
                 </div>
               </div>
             </div>
@@ -2465,7 +2465,6 @@
             <div class="flex items-center justify-between gap-2 flex-wrap">
               <span class="text-[11px] t-muted">تصاویر آپلودشده به‌صورت خودکار به WebP کم‌حجم تبدیل و در تب «آموزش‌ها» نمایش داده می‌شوند.</span>
               <div class="flex items-center gap-1.5">
-                <button type="button" data-act="adminActions.addVisualTutorial" data-arg="ipv6" class="btn btn-secondary text-[11px] py-1.5 px-2.5 rounded-xl font-bold">+ نمونه IPv6</button>
                 <button type="button" data-act="adminActions.addVisualTutorial" data-arg="blank" class="btn btn-primary text-[11px] py-1.5 px-2.5 rounded-xl font-bold flex items-center gap-1">
                   <img src="/static/img/icons/plus.svg?v=fl2" class="ui-icon-img w-3 h-3 brightness-0 invert" width="12" height="12" alt="" />
                   <span>آموزش جدید</span>

@@ -815,26 +815,6 @@
       </div>
     </div>
 
-    <!-- MODAL: Quick Host / Node Port & Ping Diagnostic -->
-    <div id="quickDiagnosticModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4 hidden">
-      <div class="modal-card border border-card-border rounded-3xl p-5 w-full max-w-[400px] max-h-[85vh] flex flex-col space-y-3 shadow-2xl relative">
-        <div class="flex justify-between items-center border-b border-card-border pb-2.5 shrink-0">
-          <h4 class="text-xs font-bold t-main truncate">تست سریع پورت و پینگ (Check-Host)</h4>
-          <button type="button" data-act="closeQuickDiagnosticModal" class="modal-close-btn" aria-label="بستن"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
-        </div>
-        <div class="flex items-center justify-between gap-2 text-[11px] shrink-0">
-          <span id="quickDiagnosticTarget" class="t-main font-sans font-bold truncate" dir="ltr">—</span>
-          <span id="quickDiagnosticBadge" class="badge badge-info shrink-0">در حال بررسی...</span>
-        </div>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button type="button" id="quickDiagModePing" data-act="setQuickDiagnosticMode" data-arg="ping" class="flex-1 py-1.5 px-2 rounded-xl text-[11px] font-bold transition bg-cyan-600 text-white shadow">پینگ (ICMP)</button>
-          <button type="button" id="quickDiagModeTcp" data-act="setQuickDiagnosticMode" data-arg="tcp" class="flex-1 py-1.5 px-2 rounded-xl text-[11px] font-medium transition card-inset border border-card-border t-muted hover:t-main">تست پورت TCP</button>
-          <input type="number" id="quickDiagPortInput" min="1" max="65535" dir="ltr" value="443" data-change="setQuickDiagnosticMode" data-arg="tcp" class="quick-diag-port-inp input-base input-compact h-8 rounded-xl text-[11px] font-sans num-bidi text-center shrink-0 hidden" title="پورت TCP" />
-        </div>
-        <div id="quickDiagnosticList" class="space-y-1.5 overflow-y-auto custom-scroll scroll-right flex-1 pr-0.5"></div>
-      </div>
-    </div>
-
     <!-- MODAL: Reusable Confirmation Dialog (Panel & Node Actions) -->
     <div id="panelActionConfirmModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4 hidden">
       <div class="modal-card border border-card-border rounded-3xl p-5 w-full max-w-[350px] space-y-3.5 shadow-2xl relative">

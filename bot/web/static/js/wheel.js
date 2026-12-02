@@ -317,12 +317,9 @@ function updateWheelUIState(canSpin, hasActiveSub, nextSeconds, streak, multipli
   const fNum = (n) => (typeof toEnglishDigits === 'function' ? toEnglishDigits(n) : String(n ?? ''));
 
   if (streakTextEl) {
-    const multStr = currentWheelMultiplier > 1.0
-      ? _wheelTr(` (شانس ${currentWheelMultiplier.toFixed(1)}×)`, ` (${currentWheelMultiplier.toFixed(1)}× luck)`)
-      : '';
     streakTextEl.textContent = _wheelIsEn()
-      ? `Daily Streak: ${currentWheelStreak}d${multStr}`
-      : `زنجیره روزانه: ${currentWheelStreak} روز${multStr}`;
+      ? `Daily Streak: ${currentWheelStreak}d`
+      : `زنجیره روزانه: ${currentWheelStreak} روز`;
   }
   if (streakBadgeEl) {
     streakBadgeEl.className = currentWheelStreak >= 3 ? 'badge-streak streak-boost' : 'badge-streak';

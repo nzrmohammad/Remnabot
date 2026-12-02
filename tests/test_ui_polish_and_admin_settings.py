@@ -212,8 +212,8 @@ def test_custom_plan_extra_device_settings_and_layout():
     assert '?v=64.0' not in admin_html
     assert '?v=64.0' not in app_html
 
-    # High-Risk users modal padding
-    assert 'id="highRiskUsersModalList" class="space-y-2.5 flex-1 overflow-y-auto custom-scroll max-h-[55vh] text-xs p-1.5"' in admin_html
+    # High-Risk users modal padding & right scrollbar
+    assert 'id="highRiskUsersModalList" class="space-y-2.5 flex-1 overflow-y-auto custom-scroll scroll-right max-h-[55vh] text-xs p-1.5"' in admin_html
 
 
 def test_admin_settings_ux_upgrades_subtabs_search_sticky_and_validation():
@@ -256,6 +256,31 @@ def test_admin_settings_ux_upgrades_subtabs_search_sticky_and_validation():
     for needle in ("switchSettingsSubtab", "filterAdminSettings", "testAdminTopic", "_WALLET_RULES", "_setSettingsDirty"):
         assert needle in admin_settings_js
     assert "testAdminTopic(" in api_js
+
+    # 5. Follow-up UX polish: search padding, topic button right-of-input, no IPv6 sample / step count,
+    # multi-image tutorial steps, scroll-right on modals, 1-line plan mode, baseline alignment, wheel & app showcase
+    comp_css = Path("bot/web/static/css/components.css").read_text(encoding="utf-8")
+    users_modals = Path("bot/web/templates/partials/admin/users_modals.html").read_text(encoding="utf-8")
+    plans_modals = Path("bot/web/templates/partials/admin/plans_finance_modals.html").read_text(encoding="utf-8")
+    account_modals = Path("bot/web/templates/partials/app/account_modals.html").read_text(encoding="utf-8")
+    wheel_js = Path("bot/web/static/js/wheel.js").read_text(encoding="utf-8")
+    app_js = Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
+
+    assert ".input-base.input-search-padded" in comp_css and "input-search-padded" in admin_html
+    assert admin_html.find('data-args="[&quot;topups&quot;, &quot;settingTopicTopups&quot;]"') < admin_html.find('id="settingTopicTopups"')
+    assert "نمونه IPv6" not in admin_html and "نمونه IPv6" not in admin_settings_js
+    assert "مرحله)" not in admin_settings_js
+    assert "_normalizeStepImages(" in admin_settings_js and "tut-step-images" in admin_settings_js
+    for pane_id in ("hwidTabPane", "sessionsTabPane", "srhTabPane"):
+        assert f'id="{pane_id}" class="flex-1 overflow-y-auto overflow-x-hidden min-w-0 max-h-[50vh] custom-scroll scroll-right' in users_modals
+    assert 'id="planBadgePickerList" class="space-y-2.5 flex-1 overflow-y-auto custom-scroll scroll-right' in plans_modals
+    assert "مقادیر اصلی بسته" not in plans_modals
+    assert "whitespace-nowrap" in plans_modals[plans_modals.find('id="planTypeBtn-traffic"'):plans_modals.find('id="planTypeNotice"')]
+    assert "شانس ${currentWheelMultiplier" not in wheel_js
+    assert '<span data-i18n="showcase_tab_download">دانلود</span>' in account_modals
+    assert "نسخه پیشنهادی:" not in app_js
+    showcase_hdr = account_modals[account_modals.find('id="appShowcaseTitle"') - 120:account_modals.find('id="appShowcaseBadge"')]
+    assert 'id="appShowcaseVersion"' in showcase_hdr
 
 
 @pytest.mark.anyio

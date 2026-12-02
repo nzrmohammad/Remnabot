@@ -1626,12 +1626,20 @@ function _renderVisualTutorialAccordionsHtml(tutorials, compact) {
     };
     const osLabel = osBadgeMap[tut.os] || osBadgeMap.all;
     const stepsHtml = (tut.steps || []).map((st, sIdx) => {
-      const imgHtml = st.image
-        ? `<button type="button" class="btn-open-lightbox mt-2 w-full rounded-xl overflow-hidden border border-card-border block card-inset p-1.5 cursor-pointer group" data-src="${escapeHtml(st.image)}" data-caption="${escapeHtml(st.title || tut.title || '')}">
-             <img src="${escapeHtml(st.image)}" alt="${escapeHtml(st.title || '')}" class="tutorial-step-thumb" loading="lazy" />
+      const stepImgs = (Array.isArray(st.images) && st.images.length ? st.images : (st.image ? [st.image] : [])).filter(Boolean);
+      const imgHtml = stepImgs.length === 1
+        ? `<button type="button" class="btn-open-lightbox mt-2 w-full rounded-xl overflow-hidden border border-card-border block card-inset p-1.5 cursor-pointer group" data-src="${escapeHtml(stepImgs[0])}" data-caption="${escapeHtml(st.title || tut.title || '')}">
+             <img src="${escapeHtml(stepImgs[0])}" alt="${escapeHtml(st.title || '')}" class="tutorial-step-thumb" loading="lazy" />
              <span class="block pt-1.5 pb-0.5 px-2 text-[10px] t-accent font-bold text-center">${_appTr('🔍 برای بزرگ‌نمایی لمس کنید', '🔍 Tap to zoom')}</span>
            </button>`
-        : '';
+        : (stepImgs.length > 1
+          ? `<div class="grid grid-cols-2 gap-2 mt-2">${stepImgs.map((imgUrl, iIdx) => `
+              <button type="button" class="btn-open-lightbox rounded-xl overflow-hidden border border-card-border block card-inset p-1 cursor-pointer group" data-src="${escapeHtml(imgUrl)}" data-caption="${escapeHtml((st.title || tut.title || '') + ' (' + (iIdx + 1) + ')')}">
+                <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(st.title || '')}" class="app-showcase-thumb" loading="lazy" />
+                <span class="block pt-1 pb-0.5 text-[10px] t-accent font-bold text-center">${_appTr('🔍 بزرگ‌نمایی', '🔍 Zoom')}</span>
+              </button>`).join('')}
+            </div>`
+          : '');
       return `
         <div class="p-2.5 rounded-xl card-inset border border-card-border space-y-1">
           <div class="flex items-center gap-2">
@@ -1806,7 +1814,7 @@ function _renderAppShowcaseBody() {
   if (ctx.activeTab === 'screenshots') {
     const shots = ctx.mediaEntry.screenshots || [];
     if (!shots.length) {
-      bodyEl.innerHTML = `<div class="p-5 text-center rounded-2xl card-inset border border-card-border space-y-1.5"><div class="text-2xl">📸</div><b class="text-xs t-main block">${_appTr('اسکرین‌شاتی ثبت نشده است', 'No screenshots available')}</b><span class="text-[11px] t-muted block">${_appTr('می‌توانید از تب «آموزش اتصال» یا «دانلود و نسخه» استفاده کنید.', 'Use Setup Guide or Download tabs above.')}</span></div>`;
+      bodyEl.innerHTML = `<div class="p-5 text-center rounded-2xl card-inset border border-card-border space-y-1.5"><div class="text-2xl">📸</div><b class="text-xs t-main block">${_appTr('اسکرین‌شاتی ثبت نشده است', 'No screenshots available')}</b><span class="text-[11px] t-muted block">${_appTr('می‌توانید از تب «آموزش اتصال» یا «دانلود» استفاده کنید.', 'Use Setup Guide or Download tabs above.')}</span></div>`;
       return;
     }
     bodyEl.innerHTML = `
@@ -1847,10 +1855,6 @@ function _renderAppShowcaseBody() {
     if (ctx.portableUrl) links.push({ label: _appTr('⚡ دانلود نسخه پرتابل (Portable)', '⚡ Download Portable'), url: ctx.portableUrl, primary: false });
     bodyEl.innerHTML = `
       <div class="space-y-2.5">
-        <div class="p-3 rounded-xl card-inset border border-card-border flex items-center justify-between text-xs">
-          <span class="t-muted">${_appTr('نسخه پیشنهادی:', 'Recommended Version:')}</span>
-          <b class="t-accent font-sans num-bidi" dir="ltr">${ctx.version ? `v${escapeHtml(toEnglishDigits(ctx.version))}` : _appTr('آخرین نسخه', 'Latest')}</b>
-        </div>
         ${links.length
           ? links.map(l => `<button type="button" class="btn-showcase-ext w-full ${l.primary ? 'btn btn-primary' : 'btn btn-secondary'} text-xs py-2.5 rounded-xl font-bold flex items-center justify-center gap-2 active:scale-95 transition" data-url="${escapeHtml(l.url)}">${l.label}</button>`).join('')
           : `<div class="p-4 text-center text-xs t-muted card-inset rounded-xl border border-card-border">${_appTr('لینک دانلود برای این برنامه ثبت نشده است.', 'No download URL available.')}</div>`}

@@ -517,15 +517,20 @@ async def test_lucky_wheel_active_sub_and_24h_timer():
 
 @pytest.mark.anyio
 async def test_lucky_wheel_prize_application_traffic_and_days():
+    from datetime import datetime, timedelta, timezone
     from unittest.mock import patch
 
     from aiohttp.test_utils import make_mocked_request
 
     from bot.web.user_shop import post_user_spin
 
+    future_dt = (datetime.now(timezone.utc) + timedelta(days=30)).replace(hour=0, minute=0, second=0, microsecond=0)
+    expire_iso = future_dt.isoformat().replace("+00:00", "Z")
+    expected_next_day = (future_dt + timedelta(days=1)).strftime("%Y-%m-%d")
+
     mock_remnawave = AsyncMock()
     mock_remnawave.get_users_by_telegram_id.return_value = [
-        {"status": "ACTIVE", "id": 101, "trafficLimitBytes": 10 * 1024**3, "expireAt": "2026-12-01T00:00:00Z"}
+        {"status": "ACTIVE", "id": 101, "trafficLimitBytes": 10 * 1024**3, "expireAt": expire_iso}
     ]
     mock_remnawave.update_user_subscription.return_value = {"id": 101}
     cache = FastCache(redis_client=None)
@@ -548,7 +553,7 @@ async def test_lucky_wheel_prize_application_traffic_and_days():
         assert data["applied"] is True
         # Verify call arguments: id, expireAt, new_limit (10GB + 1GB = 11GB)
         mock_remnawave.update_user_subscription.assert_awaited_once_with(
-            101, "2026-12-01T00:00:00Z", 11 * 1024**3
+            101, expire_iso, 11 * 1024**3
         )
 
     # Force prize to days (1 day)
@@ -564,7 +569,7 @@ async def test_lucky_wheel_prize_application_traffic_and_days():
         mock_remnawave.update_user_subscription.assert_awaited_once()
         call_args = mock_remnawave.update_user_subscription.call_args[0]
         assert call_args[0] == 101
-        assert "2026-12-02" in call_args[1]  # 2026-12-01 + 1 day = 2026-12-02
+        assert expected_next_day in call_args[1]
 
 @pytest.mark.anyio
 async def test_lucky_wheel_streak_and_referral_tickets(session_factory):
