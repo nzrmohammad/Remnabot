@@ -1,4 +1,4 @@
-"""TMA Chain Gateway (TRX, POL, BNB, DOGE, SOL) invoice, verification, and TronLink bridge endpoints."""
+"""TMA Chain Gateway (TRX, POL, BNB, DOGE, SOL, XRP, XLM) invoice, verification, and TronLink bridge endpoints."""
 from __future__ import annotations
 
 import html
@@ -51,16 +51,30 @@ def _get_chain_handlers(currency: str) -> tuple[Any, Any, Any]:
             verify_and_credit_doge_invoice,
         )
         return fetch_doge_rate, verify_and_credit_doge_invoice, notify_doge_credit
-    from bot.services.crypto.sol import (
-        fetch_sol_rate,
-        notify_sol_credit,
-        verify_and_credit_sol_invoice,
+    if currency == "SOL":
+        from bot.services.crypto.sol import (
+            fetch_sol_rate,
+            notify_sol_credit,
+            verify_and_credit_sol_invoice,
+        )
+        return fetch_sol_rate, verify_and_credit_sol_invoice, notify_sol_credit
+    if currency == "XRP":
+        from bot.services.crypto.xrp import (
+            fetch_xrp_rate,
+            notify_xrp_credit,
+            verify_and_credit_xrp_invoice,
+        )
+        return fetch_xrp_rate, verify_and_credit_xrp_invoice, notify_xrp_credit
+    from bot.services.crypto.xlm import (
+        fetch_xlm_rate,
+        notify_xlm_credit,
+        verify_and_credit_xlm_invoice,
     )
-    return fetch_sol_rate, verify_and_credit_sol_invoice, notify_sol_credit
+    return fetch_xlm_rate, verify_and_credit_xlm_invoice, notify_xlm_credit
 
 
 async def _create_chain_invoice(request: web.Request, currency: str) -> web.Response:
-    """Shared invoice creation pipeline across TRX, POL, BNB, DOGE, and SOL."""
+    """Shared invoice creation pipeline across supported chain gateways."""
     tp = _topup()
     user_auth, err = tp.require_user(request)
     if err:
@@ -152,7 +166,7 @@ async def _create_chain_invoice(request: web.Request, currency: str) -> web.Resp
 
 
 async def _verify_chain_invoice(request: web.Request, currency: str) -> web.Response:
-    """Shared TxID/TxHash verification flow across TRX, POL, BNB, DOGE, and SOL invoices."""
+    """Shared TxID/TxHash verification flow across supported chain gateway invoices."""
     tp = _topup()
     user_auth, err = tp.require_user(request)
     if err:
@@ -247,6 +261,22 @@ async def post_user_topup_sol(request: web.Request) -> web.Response:
 
 async def post_user_topup_sol_verify(request: web.Request) -> web.Response:
     return await _verify_chain_invoice(request, "SOL")
+
+
+async def post_user_topup_xrp(request: web.Request) -> web.Response:
+    return await _create_chain_invoice(request, "XRP")
+
+
+async def post_user_topup_xrp_verify(request: web.Request) -> web.Response:
+    return await _verify_chain_invoice(request, "XRP")
+
+
+async def post_user_topup_xlm(request: web.Request) -> web.Response:
+    return await _create_chain_invoice(request, "XLM")
+
+
+async def post_user_topup_xlm_verify(request: web.Request) -> web.Response:
+    return await _verify_chain_invoice(request, "XLM")
 
 
 async def get_user_topup_trx_redirect(request: web.Request) -> web.Response:

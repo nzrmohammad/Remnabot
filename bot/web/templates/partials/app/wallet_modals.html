@@ -43,6 +43,12 @@
           <button id="topupMethodSolBtn" type="button" class="flex-1 min-w-[65px] shrink-0 whitespace-nowrap py-2 px-2.5 rounded-xl font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1 hidden">
             <img src="/static/img/icons/sol.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle ml-1" width="14" height="14" alt="" /> <span data-i18n="topup_tab_sol">سولانا</span>
           </button>
+          <button id="topupMethodXrpBtn" type="button" class="flex-1 min-w-[65px] shrink-0 whitespace-nowrap py-2 px-2.5 rounded-xl font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1 hidden">
+            <img src="/static/img/icons/xrp.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle ml-1" width="14" height="14" alt="" /> <span data-i18n="topup_tab_xrp">ریپل</span>
+          </button>
+          <button id="topupMethodXlmBtn" type="button" class="flex-1 min-w-[65px] shrink-0 whitespace-nowrap py-2 px-2.5 rounded-xl font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1 hidden">
+            <img src="/static/img/icons/xlm.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle ml-1" width="14" height="14" alt="" /> <span data-i18n="topup_tab_xlm">استلار</span>
+          </button>
           <button id="topupMethodStarsBtn" type="button" class="flex-1 min-w-[65px] py-2 px-2.5 rounded-xl font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1">
             <img src="/static/img/icons/star.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span data-i18n="topup_tab_stars">استارز</span>
           </button>
@@ -584,10 +590,12 @@
           </div>
         </div>
 
-        <!-- 4.5. BNB, DOGE, SOL Sections (Dynamically rendered via DRY Chain Engine) -->
+        <!-- 4.5. BNB, DOGE, SOL, XRP, XLM Sections (Dynamically rendered via DRY Chain Engine) -->
         <div id="topupBnbView" class="space-y-3 hidden"></div>
         <div id="topupDogeView" class="space-y-3 hidden"></div>
         <div id="topupSolView" class="space-y-3 hidden"></div>
+        <div id="topupXrpView" class="space-y-3 hidden"></div>
+        <div id="topupXlmView" class="space-y-3 hidden"></div>
 
         <!-- 5. Telegram Stars Section -->
         <div id="topupStarsView" class="space-y-3 hidden">
@@ -634,7 +642,7 @@
           </div>
         </div>
 
-        <div id="walletCurrencyOptionsList" class="space-y-1.5 flex-1 max-h-[64vh] overflow-y-auto custom-scroll px-1.5 py-0.5">
+        <div id="walletCurrencyOptionsList" class="space-y-1.5 flex-1 max-h-[64vh] overflow-y-auto custom-scroll scroll-right px-1.5 py-0.5">
           <!-- Dynamically populated options -->
         </div>
       </div>

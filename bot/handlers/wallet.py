@@ -510,8 +510,12 @@ async def _create_and_render_chain_invoice(
             from bot.services.crypto.bnb import fetch_bnb_rate as _fetch_rate
         elif currency == "DOGE":
             from bot.services.crypto.doge import fetch_doge_rate as _fetch_rate
-        else:
+        elif currency == "SOL":
             from bot.services.crypto.sol import fetch_sol_rate as _fetch_rate
+        elif currency == "XRP":
+            from bot.services.crypto.xrp import fetch_xrp_rate as _fetch_rate
+        else:
+            from bot.services.crypto.xlm import fetch_xlm_rate as _fetch_rate
         rate_val = await _fetch_rate(0)
     if rate_val <= 0:
         await bot.send_message(

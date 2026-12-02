@@ -361,7 +361,7 @@ def format_full_crypto_market_alert(
     store,
     hour_str: str = "",
 ) -> tuple[str, InlineKeyboardMarkup | None]:
-    """Format comprehensive market notification covering TON, USDT, TRX, POL, BNB, DOGE, SOL, Stars, and EUR."""
+    """Format comprehensive market notification covering TON, USDT, TRX, POL, BNB, DOGE, SOL, XRP, XLM, Stars, and EUR."""
     ton_prices = market_data.get("ton", {})
     usdt_prices = market_data.get("usdt", {})
     global_usd = market_data.get("global_ton_usd") or market_data.get("binance_usd")
@@ -446,6 +446,8 @@ def format_full_crypto_market_alert(
         ("bnb", "🟡 <b>قیمت بایننس کوین (BNB):</b>", "bnb_rate_toman", ".2f"),
         ("doge", "🐕 <b>قیمت دوج‌کوین (DOGE):</b>", "doge_rate_toman", ".4f"),
         ("sol", "🟣 <b>قیمت سولانا (SOL):</b>", "sol_rate_toman", ".2f"),
+        ("xrp", "💧 <b>قیمت ریپل (XRP):</b>", "xrp_rate_toman", ".4f"),
+        ("xlm", "🚀 <b>قیمت استلار (XLM):</b>", "xlm_rate_toman", ".4f"),
     ):
         best_p, _ = market_data.get(f"best_{key}", (None, ""))
         _append_coin_section(

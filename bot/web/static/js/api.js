@@ -390,6 +390,22 @@ const api = {
     return this.post('/api/user/topup/sol/verify', { invoice_id, tx_hash });
   },
 
+  async createXrpInvoice(amount) {
+    return this.post('/api/user/topup/xrp', { amount });
+  },
+
+  async verifyXrpInvoice(invoice_id, tx_hash) {
+    return this.post('/api/user/topup/xrp/verify', { invoice_id, tx_hash });
+  },
+
+  async createXlmInvoice(amount) {
+    return this.post('/api/user/topup/xlm', { amount });
+  },
+
+  async verifyXlmInvoice(invoice_id, tx_hash) {
+    return this.post('/api/user/topup/xlm/verify', { invoice_id, tx_hash });
+  },
+
   async submitTonConnectInvoice(invoice_id, tx_hash) {
     return this.post('/api/user/topup/crypto/tonconnect_submit', { invoice_id, tx_hash });
   },

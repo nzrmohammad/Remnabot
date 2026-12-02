@@ -348,6 +348,8 @@ async def post_admin_verify_crypto_tx(request: web.Request) -> web.Response:
             "BNB": str(getattr(store_settings, "bnb_wallet_address", "") or "").strip(),
             "DOGE": str(getattr(store_settings, "doge_wallet_address", "") or "").strip(),
             "SOL": str(getattr(store_settings, "sol_wallet_address", "") or "").strip(),
+            "XRP": str(getattr(store_settings, "xrp_wallet_address", "") or "").strip(),
+            "XLM": str(getattr(store_settings, "xlm_wallet_address", "") or "").strip(),
         }
         rates_toman = {
             "TON": int(getattr(store_settings, "ton_rate_toman", 0) or 0),
@@ -356,6 +358,8 @@ async def post_admin_verify_crypto_tx(request: web.Request) -> web.Response:
             "BNB": int(getattr(store_settings, "bnb_rate_toman", 0) or 0),
             "DOGE": int(getattr(store_settings, "doge_rate_toman", 0) or 0),
             "SOL": int(getattr(store_settings, "sol_rate_toman", 0) or 0),
+            "XRP": int(getattr(store_settings, "xrp_rate_toman", 0) or 0),
+            "XLM": int(getattr(store_settings, "xlm_rate_toman", 0) or 0),
         }
 
         inspect_res = await inspect_blockchain_transaction(

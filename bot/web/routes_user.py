@@ -84,6 +84,10 @@ from bot.web.user_topup import (
     post_user_topup_tonconnect_submit,
     post_user_topup_trx,
     post_user_topup_trx_verify,
+    post_user_topup_xlm,
+    post_user_topup_xlm_verify,
+    post_user_topup_xrp,
+    post_user_topup_xrp_verify,
     post_webhook_sms,
 )
 
@@ -132,6 +136,10 @@ __all__ = [
     "post_user_topup_doge_verify",
     "post_user_topup_sol",
     "post_user_topup_sol_verify",
+    "post_user_topup_xrp",
+    "post_user_topup_xrp_verify",
+    "post_user_topup_xlm",
+    "post_user_topup_xlm_verify",
     "get_user_topup_trx_redirect",
     "get_user_support_messages",
     "post_user_support_message",

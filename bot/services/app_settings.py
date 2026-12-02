@@ -52,6 +52,12 @@ class StoreSettings:
     sol_wallet_address: str = ""
     sol_rate_toman: int = 0
     sol_enabled: bool = False
+    xrp_wallet_address: str = ""
+    xrp_rate_toman: int = 0
+    xrp_enabled: bool = False
+    xlm_wallet_address: str = ""
+    xlm_rate_toman: int = 0
+    xlm_enabled: bool = False
     usdt_rate_toman: int = field(default_factory=lambda: getattr(get_settings(), "USDT_RATE_TOMAN", 0))
     eur_rate_toman: int = 0
     card_enabled: bool = True
@@ -168,6 +174,12 @@ async def get_store_settings(session: AsyncSession) -> StoreSettings:
         sol_wallet_address=values.get("sol_wallet_address", getattr(env, "SOL_WALLET_ADDRESS", "")),
         sol_rate_toman=_int(values.get("sol_rate_toman"), getattr(env, "SOL_RATE_TOMAN", 0)),
         sol_enabled=_bool(values.get("sol_enabled"), getattr(env, "SOL_ENABLED", False)),
+        xrp_wallet_address=values.get("xrp_wallet_address", getattr(env, "XRP_WALLET_ADDRESS", "")),
+        xrp_rate_toman=_int(values.get("xrp_rate_toman"), getattr(env, "XRP_RATE_TOMAN", 0)),
+        xrp_enabled=_bool(values.get("xrp_enabled"), getattr(env, "XRP_ENABLED", False)),
+        xlm_wallet_address=values.get("xlm_wallet_address", getattr(env, "XLM_WALLET_ADDRESS", "")),
+        xlm_rate_toman=_int(values.get("xlm_rate_toman"), getattr(env, "XLM_RATE_TOMAN", 0)),
+        xlm_enabled=_bool(values.get("xlm_enabled"), getattr(env, "XLM_ENABLED", False)),
         usdt_rate_toman=_int(values.get("usdt_rate_toman"), env.USDT_RATE_TOMAN),
         eur_rate_toman=_int(values.get("eur_rate_toman"), getattr(env, "EUR_RATE_TOMAN", 0) or 0),
         card_enabled=_bool(values.get("card_enabled"), True),

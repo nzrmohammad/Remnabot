@@ -158,9 +158,55 @@ CHAIN_GATEWAY_SPECS: dict[str, ChainGatewaySpec] = {
         hash_label_fa="امضا یا شناسه تراکنش (Signature)",
         hash_prompt_fa="لطفاً امضا یا شناسه تراکنش (Signature) سولانا را ارسال نمایید:",
     ),
+    "XRP": ChainGatewaySpec(
+        code="XRP",
+        slug="xrp",
+        emoji="💧",
+        name_fa="ریپل",
+        name_en="Ripple (XRP)",
+        network_fa="شبکه ریپل (XRP Ledger)",
+        denom=1_000_000,
+        step_units=100,  # 0.0001 XRP unique suffix (100 drops)
+        min_units=100_000,  # 0.1 XRP min
+        decimals=4,
+        dust_cap_units=50,
+        max_over_units=50,
+        explorer_label="XRPScan",
+        tx_url_template="https://xrpscan.com/tx/{tx}",
+        enabled_field="xrp_enabled",
+        wallet_field="xrp_wallet_address",
+        rate_field="xrp_rate_toman",
+        amount_field="amount_xrp",
+        unit_key="drops",
+        hash_label_fa="شناسه تراکنش (TxID)",
+        hash_prompt_fa="لطفاً شناسه تراکنش (Hash ۶۴ کاراکتری) انتقال ریپل خود را ارسال نمایید:",
+    ),
+    "XLM": ChainGatewaySpec(
+        code="XLM",
+        slug="xlm",
+        emoji="🚀",
+        name_fa="استلار",
+        name_en="Stellar (XLM)",
+        network_fa="شبکه استلار (Stellar)",
+        denom=10_000_000,
+        step_units=1_000,  # 0.0001 XLM unique suffix (1000 stroops)
+        min_units=1_000_000,  # 0.1 XLM min
+        decimals=4,
+        dust_cap_units=500,
+        max_over_units=500,
+        explorer_label="StellarExpert",
+        tx_url_template="https://stellar.expert/explorer/public/tx/{tx}",
+        enabled_field="xlm_enabled",
+        wallet_field="xlm_wallet_address",
+        rate_field="xlm_rate_toman",
+        amount_field="amount_xlm",
+        unit_key="stroops",
+        hash_label_fa="شناسه تراکنش (TxHash)",
+        hash_prompt_fa="لطفاً شناسه تراکنش (Hash ۶۴ کاراکتری) انتقال استلار خود را ارسال نمایید:",
+    ),
 }
 
-CHAIN_ORDER = ("TRX", "POL", "BNB", "DOGE", "SOL")
+CHAIN_ORDER = ("TRX", "POL", "BNB", "DOGE", "SOL", "XRP", "XLM")
 
 
 async def resolve_coin_toman_rate(
@@ -249,7 +295,7 @@ async def verify_and_credit_chain_invoice(
     crypto_repo_cls: type[CryptoRepository] = CryptoRepository,
     wallet_repo_cls: type[WalletRepository] = WalletRepository,
 ) -> tuple[bool, int, str]:
-    """Unified idempotent anti-replay verify + credit pipeline for TRX/POL/BNB/DOGE/SOL."""
+    """Unified idempotent anti-replay verify + credit pipeline for extra blockchain gateways."""
     clean_tx = normalize_hash_fn(tx_hash) if normalize_hash_fn else (tx_hash or "").strip()
 
     if getattr(invoice, "currency", spec.code) != spec.code:

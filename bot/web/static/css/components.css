@@ -1457,6 +1457,9 @@ html.theme-light #customPlanDiscountDisplay {
 .scroll-right > * {
   direction: rtl;
 }
+html[dir="ltr"] .scroll-right > * {
+  direction: ltr;
+}
 
 /* Universal no-scrollbar utility */
 .no-scrollbar::-webkit-scrollbar {
@@ -1782,6 +1785,8 @@ html.vkb-open #adminContentArea {
 /* Invoice modal centered store logo watermark */
 .invoice-modal-card > :not(.inv-watermark-logo) { position: relative; z-index: 1; }
 .inv-watermark-logo { position: absolute; top: 50%; left: 50%; width: 220px; height: 220px; object-fit: contain; transform: translate(-50%, -50%); opacity: 0.065; z-index: 0; pointer-events: none; user-select: none; }
+html.theme-light .invoice-modal-card .card-inset { background-color: rgba(248, 250, 252, 0.68); }
+html.theme-light .inv-watermark-logo { opacity: 0.13; }
 
 /* Interactive client app icon glow halo & media badge + lightbox preview */
 @keyframes appMediaRingPulse {

@@ -31,7 +31,7 @@ class Settings(BaseSettings):
     ADMIN_TOPIC_SMS_MANUAL: int | None = None  # Topic ID for manual bank SMS pasting
     ADMIN_TOPIC_SMS_LOGS: int | None = None  # Topic ID for incoming bank SMS webhook and processing decisions
 
-    # --- Crypto (TON, TRX, POL, BNB, DOGE & SOL on-chain top-up) ---
+    # --- Crypto (TON, TRX, POL, BNB, DOGE, SOL, XRP & XLM on-chain top-up) ---
     TON_WALLET_ADDRESS: str = ""
     TON_RATE_TOMAN: int = 0
     CRYPTO_ENABLED: bool = False
@@ -50,6 +50,12 @@ class Settings(BaseSettings):
     SOL_WALLET_ADDRESS: str = ""
     SOL_RATE_TOMAN: int = 0
     SOL_ENABLED: bool = False
+    XRP_WALLET_ADDRESS: str = ""
+    XRP_RATE_TOMAN: int = 0
+    XRP_ENABLED: bool = False
+    XLM_WALLET_ADDRESS: str = ""
+    XLM_RATE_TOMAN: int = 0
+    XLM_ENABLED: bool = False
     USDT_RATE_TOMAN: int = 0
     EUR_RATE_TOMAN: int = 0
     IRAN_PROXY: str = ""

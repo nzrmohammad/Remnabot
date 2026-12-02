@@ -151,6 +151,8 @@ class CryptoRepository:
             "BNB": (10_000_000_000_000, 10**18, 5),
             "DOGE": (10_000, 100_000_000, 4),
             "SOL": (10_000, 1_000_000_000, 5),
+            "XRP": (100, 1_000_000, 4),
+            "XLM": (1_000, 10_000_000, 4),
         }
         step_units, denom, dec = scale_map.get(currency, (1, 1, 4))
 

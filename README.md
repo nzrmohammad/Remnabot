@@ -40,6 +40,7 @@
 - [🔍 Troubleshooting & Conflict Resolution](#-troubleshooting--conflict-resolution)
 - [💾 Migration & Server Relocation](#-migration--server-relocation)
 - [⚙️ Configuration Guide (`.env`)](#-configuration-guide-env)
+- [💎 Crypto Gateways & Recommended Wallets](#-crypto-gateways--recommended-wallets)
 - [⏰ Background Schedulers & Lifecycle Engine](#-background-schedulers--lifecycle-engine)
 - [🧪 Testing & Quality Assurance](#-testing--quality-assurance)
 - [👨‍💻 Community & License](#-community--license)
@@ -62,7 +63,7 @@ Remnabot provides a production-grade Telegram client portal and administrative o
 - **💬 Persistent Support Desk**: Bidirectional user-to-admin support chat backed by **PostgreSQL** (`support_chat_messages`) with Redis fast-cache warm-up and backup/restore inclusion.
 - **💳 Automated Card-to-Card SMS & Wallet Integrity**: Dedicated **ForApp** & **SMS Forwarder** webhook matching (`SMS_WEBHOOK_SECRET`), unique micro-deposit verification, Blubank & Minimalist templates, SHA-256 duplicate slip prevention, and Telegram Supergroup Forum Topic routing.
 - **💎 Multi-Chain On-Chain Crypto, Stars & TxID Inspector**:
-  - **6 Supported Chains**: **TON**, **TRX (Tron)**, **POL (Polygon)**, **BNB (BSC BEP-20)**, **DOGE (Dogecoin)**, and **SOL (Solana)** with live on-chain verification and dedicated Admin **TxID Inspector**.
+  - **8 Supported Chains**: **TON**, **TRX (Tron)**, **POL (Polygon)**, **BNB (BSC BEP-20)**, **DOGE (Dogecoin)**, **SOL (Solana)**, **XRP (Ripple XRPL)**, and **XLM (Stellar Lumens)** with live on-chain verification and dedicated Admin **TxID Inspector**.
   - **Telegram Stars (XTR)**: Native Telegram Stars invoices directly in the Mini App and bot.
   - **Multi-Source Rate Engine**: Real-time rates from domestic exchanges (Nobitex, Bitpin, Wallex, Tetherland, Ramzinex) and Binance benchmarks.
 - **👑 Squad Operations, Executive Reports & Broadcast Queue**: Internal & External Squad management with interactive user assignment, daily/weekly/monthly executive reports, and checkpointed Redis broadcast queues (`task_queue.py`).
@@ -196,7 +197,7 @@ remnawave-bot/
 │   ├── locales/                    # Bilingual localization dictionaries (Persian & English)
 │   ├── middlewares/                # Processing Pipeline: Ban check, DB session injection, rate limit
 │   ├── services/                   # Domain Logic & Asynchronous Automation Workers
-│   │   ├── crypto/                 # Multi-exchange rates, TON/TRX/POL/BNB/DOGE/SOL engines & tx_inspector
+│   │   ├── crypto/                 # Multi-exchange rates, TON/TRX/POL/BNB/DOGE/SOL/XRP/XLM engines & tx_inspector
 │   │   ├── payment/                # Card-to-card auto SMS verification & micro-deposit router
 │   │   ├── reports/                # Nightly, weekly, & monthly executive summary generators
 │   │   ├── remnawave.py            # Remnawave v3+ REST API client & cluster adapter
@@ -326,7 +327,7 @@ Create the following 11 topics inside your supergroup. Use the suggested short t
 | **5** | **Fiscal & Bandwidth Reports** | `Reports` | 📊 | `ADMIN_TOPIC_REPORTS` | `adm:set:topic_reports` | Daily (23:59), weekly, and monthly fiscal summaries, node traffic breakdown by country flags, and top users. |
 | **6** | **System & Expiry Alerts** | `Alerts` | 🚨 | `ADMIN_TOPIC_ALERTS` | `adm:set:topic_alerts` | Bandwidth consumption warnings (80%, 90%, 100%), pre-expiry countdowns, and grace-period enforcements. |
 | **7** | **Automated Database Backups** | `Backups` | 💾 | `ADMIN_TOPIC_BACKUPS` | `adm:set:topic_backups` | Encrypted daily PostgreSQL snapshot dispatch with auto-pruning of older dumps. |
-| **8** | **Crypto & Live Market Rates** | `Crypto` | 💎 | `ADMIN_TOPIC_CRYPTO` | `adm:set:topic_crypto` | 4x daily market rate updates (TON/USDT/TRX/POL/BNB/DOGE/SOL) & payment alerts. |
+| **8** | **Crypto & Live Market Rates** | `Crypto` | 💎 | `ADMIN_TOPIC_CRYPTO` | `adm:set:topic_crypto` | 4x daily market rate updates (TON/USDT/TRX/POL/BNB/DOGE/SOL/XRP/XLM) & payment alerts. |
 | **9** | **System Error Logs** | `Errors` | ⚠️ | `ADMIN_TOPIC_ERRORS` | `adm:set:topic_errors` | Real-time traceback dumps and runtime alerts for rapid diagnostics. |
 | **10** | **Manual Bank SMS Parsing** | `SmsManual` | 📥 | `ADMIN_TOPIC_SMS_MANUAL` | `topic_sms_manual` | Paste bank SMS texts manually inside this topic for instant parsing and matching against pending invoices. |
 | **11** | **SMS Webhook Logs & Decisions** | `SmsLogs` | 📡 | `ADMIN_TOPIC_SMS_LOGS` | `topic_sms_logs` | Real-time audit feed of incoming SMS forwarder webhooks, extracted amounts, and automated approval decisions. |
@@ -418,7 +419,7 @@ WEB_BIND_IP=127.0.0.1
 
 Remnabot features a built-in, asynchronous, high-performance web service delivering **two dedicated Telegram Mini Apps** (a ready-to-use TLS reverse-proxy template is also available in [`deploy/nginx.conf.example`](deploy/nginx.conf.example)):
 1. **👤 Client Portal WebApp (`/app`)**: Circular traffic dashboard, multi-account switcher, collapsible per-country reports, interactive Lucky Wheel & Weekly Missions, Visual Connection Guides with clickable image zoom, Red Packets & P2P transfers, speed/latency benchmark, and 1-tap client deep-links (`/open-client`).
-2. **👑 Cluster Admin Suite (`/admin`)**: Real-time KPIs, node telemetry, Internal & External Squad user management, visual tutorial CMS uploader (`/media/uploads/`), on-chain TxID inspector (`TON/TRX/POL/BNB/DOGE/SOL`), instant user modifier (`+GB`, `+Days`, Kill HWID sessions), support desk, and live broadcasts.
+2. **👑 Cluster Admin Suite (`/admin`)**: Real-time KPIs, node telemetry, Internal & External Squad user management, visual tutorial CMS uploader (`/media/uploads/`), on-chain TxID inspector (`TON/TRX/POL/BNB/DOGE/SOL/XRP/XLM`), instant user modifier (`+GB`, `+Days`, Kill HWID sessions), support desk, and live broadcasts.
 
 #### 1. WebSocket Upgrade Mapping (`nginx.conf`):
 Ensure your Nginx configuration contains the `$connection_upgrade` map inside the top-level `http {}` block:
@@ -821,6 +822,8 @@ All primary credentials are configuration-driven via `.env` (see `.env.example`)
 | `BNB_ENABLED` / `BNB_*` | No | `false` | Enable BNB Smart Chain BEP-20 (`BNB_WALLET_ADDRESS`, `BNB_RATE_TOMAN`). |
 | `DOGE_ENABLED` / `DOGE_*` | No | `false` | Enable Dogecoin (`DOGE_WALLET_ADDRESS`, `DOGE_RATE_TOMAN`). |
 | `SOL_ENABLED` / `SOL_*` | No | `false` | Enable Solana (`SOL_WALLET_ADDRESS`, `SOL_RATE_TOMAN`). |
+| `XRP_ENABLED` / `XRP_*` | No | `false` | Enable Ripple (`XRP_WALLET_ADDRESS`, `XRP_RATE_TOMAN`). |
+| `XLM_ENABLED` / `XLM_*` | No | `false` | Enable Stellar (`XLM_WALLET_ADDRESS`, `XLM_RATE_TOMAN`). |
 | `USDT_RATE_TOMAN` / `EUR_RATE_TOMAN` | No | `0` | Reference USDT & EUR prices in Toman used for rate conversions & fallback pricing. |
 | `IRAN_PROXY` | No | *(empty)* | Optional HTTP/SOCKS5 proxy for querying Iranian crypto exchanges from a foreign VPS. |
 | `CARD_NUMBER` / `CARD_HOLDER` | No | *(empty)* | Bank card number and holder name for card-to-card top-ups. |
@@ -829,6 +832,30 @@ All primary credentials are configuration-driven via `.env` (see `.env.example`)
 | `EXPIRY_GRACE_DAYS` / `EXPIRY_REMIND_DAYS` | No | `3` / `"3,1,0"` | Grace days after expiry & reminder milestones (`EXPIRY_CHECK_INTERVAL_MINUTES=60`, `ALERT_CHECK_INTERVAL_MINUTES=180`). |
 | `TIMEZONE` | No | `Asia/Tehran` | IANA timezone for scheduled reports, billing cycles, and Jalali dates. |
 | `LOG_LEVEL` / `LOG_FILE` / `SENTRY_DSN` | No | `INFO` / *(empty)* | Logging verbosity, persistent rotating log path (e.g. `data/bot.log`), and optional Sentry DSN. |
+
+---
+
+## 💎 Crypto Gateways & Recommended Wallets
+
+Always configure **non-custodial (self-custody)** receiving wallet addresses in Admin Settings rather than custodial exchange deposit wallets:
+
+> [!IMPORTANT]
+> **Why Self-Custody Receiving Wallets?**
+> Automated amount-matched chains (`TRX`, `POL`, `BNB`, `DOGE`, `SOL`, `XRP`, `XLM`) identify user invoices by exact decimal suffixes without needing exchange Destination Tags or Memos. Using a personal non-custodial wallet ensures funds never freeze due to missing Tags/Memos and prevents exchange internal sweeps or dynamic deposit-address rotation.
+
+| Coin | Network | Address Prefix | Destination Tag / Memo | Best Recommended Wallets |
+| :--- | :--- | :--- | :--- | :--- |
+| **TON** | The Open Network | `UQ...` / `EQ...` | Comment (`memo`) auto-filled | **Tonkeeper** (Best), **MyTonWallet**, **Trust Wallet** |
+| **TRX** | TRON Mainnet | `T...` (34 chars) | Not required | **TronLink** (Best dApp support), **Trust Wallet**, **Exodus** |
+| **POL** | Polygon PoS (EVM) | `0x...` (42 chars) | Not required | **MetaMask** (Best dApp/Web3), **Trust Wallet**, **Rabby** |
+| **BNB** | BNB Smart Chain (`BEP-20`) | `0x...` (42 chars, NOT `bnb1`) | Not required | **Trust Wallet**, **MetaMask**, **Binance Web3 Wallet** |
+| **DOGE** | Dogecoin Mainnet | `D...` (NOT `0x`) | Not required | **Trust Wallet**, **Exodus**, **MyDoge** |
+| **SOL** | Solana Mainnet | Base58 (`32-44` chars) | Not required | **Phantom** (Best), **Solflare** (`Solana Pay`), **Trust Wallet** |
+| **XRP** | XRP Ledger (`XRPL`) | `r...` (`25-35` chars) | Optional / Leave blank (`>= 1 XRP` reserve on new XRPL wallets) | **Xaman (Xumm)** (Dedicated XRPL gold standard), **Trust Wallet**, **Exodus** |
+| **XLM** | Stellar Mainnet | `G...` (56 chars uppercase) | Not required / Leave blank | **LOBSTR** (Dedicated Stellar gold standard), **Trust Wallet**, **Exodus** |
+
+> [!TIP]
+> **Multi-Chain Convenience**: If you prefer one mobile app to hold and monitor **TRX, POL, BNB, DOGE, SOL, XRP, and XLM** under a single 12-word recovery phrase, **Trust Wallet** or **Exodus** works cleanly across all of them. For dedicated Web3/network power features, pair **Tonkeeper** (TON), **Phantom** (SOL), **Xaman** (XRP), and **LOBSTR** (XLM).
 
 ---
 
@@ -845,7 +872,7 @@ Remnabot executes asynchronous automation routines using internal non-blocking s
 | `devices_loop` | Inspects active HWID sessions and alerts users when newly connected devices appear. |
 | `expiry_loop` & `auto_renew_sweep_loop` | Sends pre-expiry reminders, runs auto-renewals, enforces grace periods, and disables expired accounts. |
 | `alerts_loop` | Evaluates bandwidth thresholds (`80%`, `90%`, `100%`) and sends renewal nudges. |
-| `nobitex_rate_loop` & `ton_watcher_loop` | Polls crypto exchange rates (`TON/USDT/TRX/POL/BNB/DOGE/SOL`) and watches incoming TON chain deposits. |
+| `nobitex_rate_loop` & `ton_watcher_loop` | Polls crypto exchange rates (`TON/USDT/TRX/POL/BNB/DOGE/SOL/XRP/XLM`) and watches incoming TON chain deposits. |
 | `birthday_sweep_loop` & `wheel_reminder_loop` | Dispatches birthday perks and lucky-wheel streak/spin reminders. |
 | `retention_loop` | Identifies expired accounts after win-back cooldown and sends re-engagement offers. |
 | `auto_backup_loop` | Creates daily encrypted JSON backups (`BACKUP_PASSWORD`) and uploads them to Telegram. |
@@ -856,7 +883,7 @@ Remnabot executes asynchronous automation routines using internal non-blocking s
 
 ## 🧪 Testing & Quality Assurance
 
-Remnabot includes **777 automated Python tests + 29 JavaScript tests (806 total)** covering database migrations, security guards, CSS specificity & `!important` budget (`tests/test_css_guard.py`), asset build integrity, REST APIs, and aiogram handlers:
+Remnabot includes **780 automated Python tests + 29 JavaScript tests (809 total)** covering database migrations, security guards, CSS specificity & `!important` budget (`tests/test_css_guard.py`), asset build integrity, REST APIs, and aiogram handlers:
 
 ```bash
 # Build production CSS & minified JS bundles (tailwind.min.css + dist/*.min.js)

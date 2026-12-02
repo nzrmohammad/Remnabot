@@ -228,7 +228,7 @@
         </div>
 
         <!-- Tab 1: New Gift View -->
-        <div id="giftNewView" class="space-y-2.5 flex-1 min-h-0 overflow-y-auto custom-scroll overscroll-contain touch-pan-y pb-1 pr-0.5">
+        <div id="giftNewView" class="space-y-2.5 flex-1 min-h-0 overflow-y-auto custom-scroll scroll-right overscroll-contain touch-pan-y pb-1 pr-0.5">
           <!-- Step 1: Select Gift Type (Balance, Service, or Group Red Packet) -->
           <div class="space-y-1">
             <span class="text-[11px] t-muted block" data-i18n="gift_type_label">نوع هدیه:</span>
@@ -266,12 +266,11 @@
                   <b id="giftSelectedServicePrice" class="text-xs font-extrabold t-pink num-bidi" dir="ltr">--</b>
                   <span id="giftSelectedServicePriceUnit" class="text-[11px] t-muted">تومان</span>
                 </div>
-                <span class="text-[10px] text-pink-500 font-bold px-2 py-0.5 rounded-lg card-inset border border-pink-500/30 shrink-0 whitespace-nowrap" data-i18n="select_btn">انتخاب</span>
               </div>
               <div class="flex items-center gap-2 min-w-0 flex-1 justify-end text-left">
                 <div class="min-w-0 flex-1 text-left">
                   <b id="giftSelectedServiceTitle" class="text-xs t-main block leading-snug break-words" dir="ltr" data-i18n="gift_select_plan_t">انتخاب بسته اشتراک</b>
-                  <span id="giftSelectedServiceSpecs" class="text-[11px] t-muted flex items-center justify-end gap-2.5 flex-wrap leading-snug mt-0.5" dir="ltr" data-i18n="gift_select_plan_d">جهت انتخاب بسته دلخواه برای هدیه کلیک فرمایید</span>
+                  <span id="giftSelectedServiceSpecs" class="text-[11px] t-muted flex items-center justify-end gap-1.5 flex-wrap leading-snug mt-0.5" dir="ltr" data-i18n="gift_select_plan_d">جهت انتخاب بسته دلخواه برای هدیه کلیک فرمایید</span>
                 </div>
                 <span id="giftSelectedServiceIcon" class="shrink-0 flex items-center justify-center"><img src="/static/img/icons/package.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" /></span>
               </div>
@@ -386,7 +385,7 @@
         </div>
 
         <!-- Tab 2: Gifts History (لیست هدایای ارسال شده) -->
-        <div id="giftHistoryView" class="space-y-3 flex-1 min-h-0 overflow-y-auto custom-scroll overscroll-contain touch-pan-y pb-1 pr-0.5 hidden">
+        <div id="giftHistoryView" class="space-y-3 flex-1 min-h-0 overflow-y-auto custom-scroll scroll-right overscroll-contain touch-pan-y pb-1 pr-0.5 hidden">
           <div class="space-y-1.5">
             <span class="text-[11px] t-muted block" data-i18n="rp_history_lbl">پاکت‌های شانس گروهی شما:</span>
             <div id="giftRedPacketsHistoryList" class="space-y-2"></div>
@@ -415,7 +414,7 @@
             <span class="text-[11px] t-muted block" data-i18n="gift_select_modal_d">یکی از بسته‌های زیر را برای هدیه انتخاب فرمایید:</span>
           </div>
         </div>
-        <div id="giftServiceSelectModalList" class="space-y-2 max-h-[72vh] overflow-y-auto custom-scroll pr-0.5">
+        <div id="giftServiceSelectModalList" class="space-y-2 max-h-[72vh] overflow-y-auto custom-scroll scroll-right pr-0.5">
           <div class="p-4 rounded-xl card-inset text-center text-xs t-muted" data-i18n="gift_select_loading">در حال بارگذاری بسته‌ها...</div>
         </div>
       </div>

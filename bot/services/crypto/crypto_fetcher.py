@@ -45,11 +45,25 @@ _ALTCOIN_MARKET_SPECS: dict[str, dict[str, tuple[str, ...]]] = {
         "wallex": ("SOLTMN", "SOLIRT"),
         "binance": ("SOLUSDT",),
     },
+    "xrp": {
+        "nobitex": ("xrp-rls", "xrp-irt"),
+        "bitpin_tmn": ("XRP_IRT", "XRP_TMN", "XRPIRT"),
+        "bitpin_rls": ("XRP_RLS",),
+        "wallex": ("XRPTMN", "XRPIRT"),
+        "binance": ("XRPUSDT",),
+    },
+    "xlm": {
+        "nobitex": ("xlm-rls", "xlm-irt"),
+        "bitpin_tmn": ("XLM_IRT", "XLM_TMN", "XLMIRT"),
+        "bitpin_rls": ("XLM_RLS",),
+        "wallex": ("XLMTMN", "XLMIRT"),
+        "binance": ("XLMUSDT",),
+    },
 }
 
 
 async def fetch_all_exchange_prices(usdt_rate: int | None = None) -> dict:
-    """Fetch live TON, USDT, EUR, TRX, POL, BNB, DOGE, and SOL prices across exchanges."""
+    """Fetch live TON, USDT, EUR, TRX, POL, BNB, DOGE, SOL, XRP, and XLM prices across exchanges."""
     settings = get_settings()
     proxy = settings.IRAN_PROXY.strip() if getattr(settings, "IRAN_PROXY", "") else None
 
@@ -418,6 +432,8 @@ async def fetch_all_exchange_prices(usdt_rate: int | None = None) -> dict:
         "bnb": alt_prices["bnb"],
         "doge": alt_prices["doge"],
         "sol": alt_prices["sol"],
+        "xrp": alt_prices["xrp"],
+        "xlm": alt_prices["xlm"],
         "closed_status": closed_status,
         "binance_usd": global_ton_usd,
         "global_ton_usd": global_ton_usd,
@@ -428,6 +444,8 @@ async def fetch_all_exchange_prices(usdt_rate: int | None = None) -> dict:
         "binance_bnb_usd": binance_alt_usd["bnb"],
         "binance_doge_usd": binance_alt_usd["doge"],
         "binance_sol_usd": binance_alt_usd["sol"],
+        "binance_xrp_usd": binance_alt_usd["xrp"],
+        "binance_xlm_usd": binance_alt_usd["xlm"],
         "best_ton": (best_ton_price, best_ton_source),
         "best_usdt": (best_usdt_price, best_usdt_source),
         "best_eur": (best_eur_price, best_eur_source),
@@ -436,6 +454,8 @@ async def fetch_all_exchange_prices(usdt_rate: int | None = None) -> dict:
         "best_bnb": best_alts["bnb"],
         "best_doge": best_alts["doge"],
         "best_sol": best_alts["sol"],
+        "best_xrp": best_alts["xrp"],
+        "best_xlm": best_alts["xlm"],
     }
 
 

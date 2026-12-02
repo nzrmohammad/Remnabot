@@ -70,7 +70,7 @@ function _wTr(fa, en) {
     : (_wIsEn() ? en : fa);
 }
 
-const _VALID_WALLET_CURRENCIES = ['toman', 'ton', 'usdt', 'trx', 'pol', 'bnb', 'doge', 'sol', 'stars'];
+const _VALID_WALLET_CURRENCIES = ['toman', 'ton', 'usdt', 'trx', 'pol', 'bnb', 'doge', 'sol', 'xrp', 'xlm', 'stars'];
 
 const WALLET_CURRENCY_OPTIONS = [
   { id: 'toman', name: 'تومان (IRT)', nameEn: 'Toman (IRT)', desc: 'واحد پایه پولی ایران (پیش‌فرض سامانه ⭐)', descEn: 'Iranian Toman currency', icon: '/static/img/icons/coins.svg?v=fl2' },
@@ -81,6 +81,8 @@ const WALLET_CURRENCY_OPTIONS = [
   { id: 'bnb', name: 'بایننس کوین (BNB)', nameEn: 'BNB (BSC BEP-20)', desc: 'ارز بومی شبکه بایننس اسمارت چین (BSC)', descEn: 'Native BNB Smart Chain token', icon: '/static/img/icons/bnb.svg?v=fl2' },
   { id: 'doge', name: 'دوج‌کوین (DOGE)', nameEn: 'Dogecoin (DOGE)', desc: 'رمزارز شبکه اصلی دوج‌کوین', descEn: 'Dogecoin mainnet cryptocurrency', icon: '/static/img/icons/doge.svg?v=fl2' },
   { id: 'sol', name: 'سولانا (SOL)', nameEn: 'Solana (SOL)', desc: 'رمزارز فوق‌پرسرعت شبکه سولانا', descEn: 'High-speed Solana mainnet token', icon: '/static/img/icons/sol.svg?v=fl2' },
+  { id: 'xrp', name: 'ریپل (XRP)', nameEn: 'Ripple (XRP)', desc: 'رمزارز سریع شبکه ریپل (XRP Ledger)', descEn: 'Ultra-fast XRP Ledger native currency', icon: '/static/img/icons/xrp.svg?v=fl2' },
+  { id: 'xlm', name: 'استلار (XLM)', nameEn: 'Stellar (XLM)', desc: 'رمزارز کم‌کارمزد شبکه استلار (Lumens)', descEn: 'Fast & low-fee Stellar Lumens currency', icon: '/static/img/icons/xlm.svg?v=fl2' },
   { id: 'stars', name: 'ستاره تلگرام (Stars ⭐️)', nameEn: 'Telegram Stars ⭐️', desc: 'اعتبار رسمی ستاره‌های درون‌برنامه‌ای تلگرام', descEn: 'Official Telegram in-app Stars balance', icon: '/static/img/icons/star.svg?v=fl2' },
 ];
 
@@ -206,12 +208,92 @@ const _EXTRA_CHAIN_CONFIGS = {
       '<b>Instant Verification:</b> Paste the Solana transaction Signature and tap Check Status.',
     ],
   },
+  XRP: {
+    code: 'XRP',
+    slug: 'xrp',
+    tab: 'xrp',
+    viewId: 'topupXrpView',
+    tabBtnId: 'topupMethodXrpBtn',
+    emoji: '💧',
+    icon: '/static/img/icons/xrp.svg?v=fl2',
+    nameFa: 'ریپل (XRP)',
+    nameEn: 'Ripple (XRP)',
+    introFa: 'پرداخت آنی ریپل (XRP) روی شبکه اصلی XRP Ledger با تایید 3 ثانیه‌ای',
+    introEn: 'Instant XRP payment on XRP Ledger Mainnet',
+    amountField: 'amount_xrp',
+    rateField: 'xrp_rate_toman',
+    enabledField: 'xrp_enabled',
+    decimals: 4,
+    borderCls: 'border-sky-500/40',
+    accentTextCls: 'text-sky-500 dark:text-sky-300',
+    addrTextCls: 'text-sky-700 dark:text-sky-300',
+    guideBorderCls: 'border-sky-500/20',
+    markerCls: 'marker:text-sky-400',
+    directPayType: 'none',
+    hashLabelFa: 'شناسه تراکنش (TxID / Hash):',
+    hashLabelEn: 'Transaction Hash (TxID):',
+    hashPlaceholderFa: 'کد هش تراکنش 64 رقمی ریپل پس از واریز',
+    hashPlaceholderEn: 'Paste 64-char XRPL TxHash after transfer',
+    createApi: (amt) => window.api.createXrpInvoice(amt),
+    verifyApi: (id, tx) => window.api.verifyXrpInvoice(id, tx),
+    guidesFa: [
+      '<b>شبکه مجاز (XRP Ledger):</b> فقط ارز بومی <b>XRP</b> را روی شبکه اصلی <b>Ripple (XRPL)</b> ارسال کنید (نه BEP-20/ERC-20).',
+      '<b>تگ مقصد (Destination Tag):</b> نیازی به وارد کردن Tag نیست و می‌توانید آن را خالی بگذارید؛ سیستم مبلغ را از روی 4 رقم اعشار تشخیص می‌دهد.',
+      '<b>مبلغ دقیق:</b> رقم 4 رقم اعشار نمایش‌داده‌شده را دقیقاً (بدون کسر کارمزد از مبلغ) واریز و سپس TxID را ثبت کنید.',
+    ],
+    guidesEn: [
+      '<b>Supported Network:</b> Native <b>XRP on XRP Ledger (XRPL)</b> only (not BEP-20/ERC-20).',
+      '<b>Destination Tag:</b> No Tag is required — leave it blank; your invoice matches by its unique 4-decimal XRP amount.',
+      '<b>Exact Amount:</b> Send the exact 4-decimal XRP amount shown above, then paste TxID.',
+    ],
+  },
+  XLM: {
+    code: 'XLM',
+    slug: 'xlm',
+    tab: 'xlm',
+    viewId: 'topupXlmView',
+    tabBtnId: 'topupMethodXlmBtn',
+    emoji: '🚀',
+    icon: '/static/img/icons/xlm.svg?v=fl2',
+    nameFa: 'استلار (XLM)',
+    nameEn: 'Stellar (XLM)',
+    introFa: 'پرداخت سریع و فوق‌کم‌کارمزد استلار (XLM) روی شبکه Stellar Lumens',
+    introEn: 'Fast & low-fee XLM payment on Stellar Mainnet',
+    amountField: 'amount_xlm',
+    rateField: 'xlm_rate_toman',
+    enabledField: 'xlm_enabled',
+    decimals: 4,
+    borderCls: 'border-indigo-500/40',
+    accentTextCls: 'text-indigo-500 dark:text-indigo-300',
+    addrTextCls: 'text-indigo-700 dark:text-indigo-300',
+    guideBorderCls: 'border-indigo-500/20',
+    markerCls: 'marker:text-indigo-400',
+    directPayType: 'none',
+    hashLabelFa: 'شناسه تراکنش (TxHash):',
+    hashLabelEn: 'Transaction Hash (TxHash):',
+    hashPlaceholderFa: 'کد هش تراکنش 64 رقمی استلار پس از انتقال',
+    hashPlaceholderEn: 'Paste 64-char Stellar TxHash after transfer',
+    createApi: (amt) => window.api.createXlmInvoice(amt),
+    verifyApi: (id, tx) => window.api.verifyXlmInvoice(id, tx),
+    guidesFa: [
+      '<b>شبکه مجاز (Stellar Network):</b> فقط ارز بومی <b>XLM</b> را روی شبکه اصلی <b>Stellar</b> انتقال دهید.',
+      '<b>ممو (Memo):</b> نیازی به Memo نیست و می‌توانید خالی بگذارید؛ فاکتور شما به‌صورت خودکار از روی 4 رقم اعشار مبلغ شناسایی می‌شود.',
+      '<b>مبلغ دقیق:</b> لطفاً رقم 4 رقم اعشار فاکتور را دقیقاً ارسال کرده و کد هش را در کادر بالا بررسی نمایید.',
+    ],
+    guidesEn: [
+      '<b>Supported Network:</b> Native <b>XLM on Stellar Mainnet</b> only.',
+      '<b>Memo:</b> No Memo is required — leave it blank; matching is done via exact 4-decimal XLM amount.',
+      '<b>Exact Amount:</b> Transfer the exact 4-decimal XLM amount shown above, then paste TxHash.',
+    ],
+  },
 };
 
 const _extraChainState = {
   BNB: { invoice: null, interval: null },
   DOGE: { invoice: null, interval: null },
   SOL: { invoice: null, interval: null },
+  XRP: { invoice: null, interval: null },
+  XLM: { invoice: null, interval: null },
 };
 
 window.getDefaultWalletCurrency = function() {
@@ -1311,7 +1393,9 @@ async function loadTopupInfo(options = {}) {
       const hasBnb = res.bnb_enabled === true;
       const hasDoge = res.doge_enabled === true;
       const hasSol = res.sol_enabled === true;
-      const anyMethodEnabled = hasCard || hasStars || hasCrypto || hasTrx || hasPol || hasBnb || hasDoge || hasSol;
+      const hasXrp = res.xrp_enabled === true;
+      const hasXlm = res.xlm_enabled === true;
+      const anyMethodEnabled = hasCard || hasStars || hasCrypto || hasTrx || hasPol || hasBnb || hasDoge || hasSol || hasXrp || hasXlm;
 
       const tabsContainer = document.getElementById('topupMethodTabs');
       const amountSection = document.getElementById('topupAmountSection');
@@ -1324,12 +1408,14 @@ async function loadTopupInfo(options = {}) {
       const viewBnb = document.getElementById('topupBnbView');
       const viewDoge = document.getElementById('topupDogeView');
       const viewSol = document.getElementById('topupSolView');
+      const viewXrp = document.getElementById('topupXrpView');
+      const viewXlm = document.getElementById('topupXlmView');
 
       if (!anyMethodEnabled) {
         tabsContainer?.classList.add('hidden');
         amountSection?.classList.add('hidden');
         document.getElementById('topupGatewayCheckWarning')?.classList.add('hidden');
-        [viewCard, viewStars, viewCrypto, viewTrx, viewPol, viewBnb, viewDoge, viewSol].forEach(v => v?.classList.add('hidden'));
+        [viewCard, viewStars, viewCrypto, viewTrx, viewPol, viewBnb, viewDoge, viewSol, viewXrp, viewXlm].forEach(v => v?.classList.add('hidden'));
         disabledState?.classList.remove('hidden');
       } else {
         disabledState?.classList.add('hidden');
@@ -1344,6 +1430,8 @@ async function loadTopupInfo(options = {}) {
         document.getElementById('topupMethodBnbBtn')?.classList.toggle('hidden', !hasBnb);
         document.getElementById('topupMethodDogeBtn')?.classList.toggle('hidden', !hasDoge);
         document.getElementById('topupMethodSolBtn')?.classList.toggle('hidden', !hasSol);
+        document.getElementById('topupMethodXrpBtn')?.classList.toggle('hidden', !hasXrp);
+        document.getElementById('topupMethodXlmBtn')?.classList.toggle('hidden', !hasXlm);
         document.getElementById('topupMethodStarsBtn')?.classList.toggle('hidden', !hasStars);
 
         const activeMethod = window.currentTopupTab || 'card';
@@ -1355,10 +1443,12 @@ async function loadTopupInfo(options = {}) {
           bnb: hasBnb,
           doge: hasDoge,
           sol: hasSol,
+          xrp: hasXrp,
+          xlm: hasXlm,
           stars: hasStars,
         };
         if (!methodEnabledMap[activeMethod]) {
-          const fallback = ['card', 'crypto', 'trx', 'pol', 'bnb', 'doge', 'sol', 'stars'].find(k => methodEnabledMap[k]);
+          const fallback = ['card', 'crypto', 'trx', 'pol', 'bnb', 'doge', 'sol', 'xrp', 'xlm', 'stars'].find(k => methodEnabledMap[k]);
           if (fallback) switchTopupTab(fallback);
         }
       }
@@ -1455,6 +1545,8 @@ function switchTopupTab(tab) {
       BNB: 'bnb',
       DOGE: 'doge',
       SOL: 'sol',
+      XRP: 'xrp',
+      XLM: 'xlm',
       TON: 'crypto',
     };
     const requiredTab = requiredTabMap[activeType] || 'crypto';
@@ -1467,6 +1559,8 @@ function switchTopupTab(tab) {
           BNB: _wTr('بایننس کوین (BNB)', 'BNB (BSC)'),
           DOGE: _wTr('دوج‌کوین (DOGE)', 'Dogecoin (DOGE)'),
           SOL: _wTr('سولانا (SOL)', 'Solana (SOL)'),
+          XRP: _wTr('ریپل (XRP)', 'Ripple (XRP)'),
+          XLM: _wTr('استلار (XLM)', 'Stellar (XLM)'),
           TON: _wTr('تون (TON)', 'TON'),
         };
         const typeName = typeLabelMap[activeType] || activeType;
@@ -1488,6 +1582,8 @@ function switchTopupTab(tab) {
     bnb: { btn: document.getElementById('topupMethodBnbBtn'), view: document.getElementById('topupBnbView') },
     doge: { btn: document.getElementById('topupMethodDogeBtn'), view: document.getElementById('topupDogeView') },
     sol: { btn: document.getElementById('topupMethodSolBtn'), view: document.getElementById('topupSolView') },
+    xrp: { btn: document.getElementById('topupMethodXrpBtn'), view: document.getElementById('topupXrpView') },
+    xlm: { btn: document.getElementById('topupMethodXlmBtn'), view: document.getElementById('topupXlmView') },
   };
 
   Object.values(tabMap).forEach(({ btn, view }) => {
@@ -2954,13 +3050,15 @@ async function openTopupModal(defaultAmt, forceCrypto = false) {
       const hasActiveBnb = restoreActiveExtraChainInvoice('BNB');
       const hasActiveDoge = restoreActiveExtraChainInvoice('DOGE');
       const hasActiveSol = restoreActiveExtraChainInvoice('SOL');
+      const hasActiveXrp = restoreActiveExtraChainInvoice('XRP');
+      const hasActiveXlm = restoreActiveExtraChainInvoice('XLM');
       const activeType = getActiveInvoiceType();
-      const anyEnabled = s.card_enabled !== false || s.stars_enabled !== false || s.crypto_enabled !== false || s.trx_enabled !== false || s.pol_enabled !== false || s.bnb_enabled === true || s.doge_enabled === true || s.sol_enabled === true;
+      const anyEnabled = s.card_enabled !== false || s.stars_enabled !== false || s.crypto_enabled !== false || s.trx_enabled !== false || s.pol_enabled !== false || s.bnb_enabled === true || s.doge_enabled === true || s.sol_enabled === true || s.xrp_enabled === true || s.xlm_enabled === true;
       if (!anyEnabled) {
         document.getElementById('topupMethodTabs')?.classList.add('hidden');
         document.getElementById('topupAmountSection')?.classList.add('hidden');
         document.getElementById('topupGatewayCheckWarning')?.classList.add('hidden');
-        ['topupCardView', 'topupStarsView', 'topupCryptoView', 'topupTrxView', 'topupPolView', 'topupBnbView', 'topupDogeView', 'topupSolView']
+        ['topupCardView', 'topupStarsView', 'topupCryptoView', 'topupTrxView', 'topupPolView', 'topupBnbView', 'topupDogeView', 'topupSolView', 'topupXrpView', 'topupXlmView']
           .forEach(id => document.getElementById(id)?.classList.add('hidden'));
         document.getElementById('topupAllDisabledState')?.classList.remove('hidden');
       } else {
@@ -2979,6 +3077,10 @@ async function openTopupModal(defaultAmt, forceCrypto = false) {
           switchTopupTab('doge');
         } else if (activeType === 'SOL') {
           switchTopupTab('sol');
+        } else if (activeType === 'XRP') {
+          switchTopupTab('xrp');
+        } else if (activeType === 'XLM') {
+          switchTopupTab('xlm');
         } else if ((hasActiveCrypto || forceCrypto) && s.crypto_enabled !== false) {
           switchToCryptoTab();
         } else if (hasActiveTrx && s.trx_enabled !== false) {
@@ -2991,6 +3093,10 @@ async function openTopupModal(defaultAmt, forceCrypto = false) {
           switchTopupTab('doge');
         } else if (hasActiveSol && s.sol_enabled === true) {
           switchTopupTab('sol');
+        } else if (hasActiveXrp && s.xrp_enabled === true) {
+          switchTopupTab('xrp');
+        } else if (hasActiveXlm && s.xlm_enabled === true) {
+          switchTopupTab('xlm');
         } else if (!isInitial && window.currentTopupTab) {
           if (window.currentTopupTab === 'stars' && s.stars_enabled !== false) {
             switchTopupTab('stars');
@@ -3006,6 +3112,10 @@ async function openTopupModal(defaultAmt, forceCrypto = false) {
             switchTopupTab('doge');
           } else if (window.currentTopupTab === 'sol' && s.sol_enabled === true) {
             switchTopupTab('sol');
+          } else if (window.currentTopupTab === 'xrp' && s.xrp_enabled === true) {
+            switchTopupTab('xrp');
+          } else if (window.currentTopupTab === 'xlm' && s.xlm_enabled === true) {
+            switchTopupTab('xlm');
           } else if (window.currentTopupTab === 'card' && s.card_enabled !== false) {
             switchToCardTab();
           } else {
@@ -3016,6 +3126,8 @@ async function openTopupModal(defaultAmt, forceCrypto = false) {
             else if (s.bnb_enabled === true) switchTopupTab('bnb');
             else if (s.doge_enabled === true) switchTopupTab('doge');
             else if (s.sol_enabled === true) switchTopupTab('sol');
+            else if (s.xrp_enabled === true) switchTopupTab('xrp');
+            else if (s.xlm_enabled === true) switchTopupTab('xlm');
             else if (s.stars_enabled !== false) switchTopupTab('stars');
           }
         } else if (s.card_enabled !== false) {
@@ -3032,6 +3144,10 @@ async function openTopupModal(defaultAmt, forceCrypto = false) {
           switchTopupTab('doge');
         } else if (s.sol_enabled === true) {
           switchTopupTab('sol');
+        } else if (s.xrp_enabled === true) {
+          switchTopupTab('xrp');
+        } else if (s.xlm_enabled === true) {
+          switchTopupTab('xlm');
         } else if (s.stars_enabled !== false) {
           switchTopupTab('stars');
         }

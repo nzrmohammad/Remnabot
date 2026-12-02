@@ -20,6 +20,18 @@ from bot.services.crypto.sol import (
 )
 from bot.services.crypto.ton import fetch_ton_transactions
 from bot.services.crypto.trx import hex_to_tron_address
+from bot.services.crypto.xlm import (
+    _extract_xlm_transfer_summary,
+    _parse_horizon_timestamp_ms,
+    fetch_xlm_tx_details,
+    normalize_xlm_tx_hash,
+)
+from bot.services.crypto.xrp import (
+    _extract_xrp_timestamp_ms,
+    _extract_xrp_transfer_summary,
+    fetch_xrp_tx_details,
+    normalize_xrp_tx_hash,
+)
 from bot.services.http_client import shared_http_session
 
 logger = logging.getLogger(__name__)
@@ -102,7 +114,7 @@ def _match_wallet(network: str, to_addr: str, store_wallet: str) -> bool | None:
         return normalize_ton_address_canonical(to_addr) == normalize_ton_address_canonical(store_wallet)
     if network == "TRX":
         return hex_to_tron_address(to_addr).lower() == hex_to_tron_address(store_wallet).lower()
-    if network in ("DOGE", "SOL"):
+    if network in ("DOGE", "SOL", "XRP", "XLM"):
         return to_addr.strip() == store_wallet.strip()
     return to_addr.strip().lower() == store_wallet.strip().lower()
 
@@ -369,6 +381,79 @@ async def _inspect_sol_tx(tx_id: str, store_wallet: str = "") -> dict[str, Any]:
     return res
 
 
+async def _inspect_xrp_tx(tx_id: str, store_wallet: str = "") -> dict[str, Any]:
+    clean_tx = normalize_xrp_tx_hash(tx_id)
+    explorer = f"https://xrpscan.com/tx/{clean_tx}"
+    res = _base_result("XRP", clean_tx, store_wallet, explorer)
+    if not re.fullmatch(r"[0-9A-F]{64}", clean_tx):
+        res["status_label"] = "فرمت شناسه تراکنش ریپل نامعتبر است (باید ۶۴ کاراکتر هگز باشد)."
+        return res
+
+    tx_res = await fetch_xrp_tx_details(clean_tx)
+    if not tx_res:
+        return res
+
+    meta = tx_res.get("meta") if isinstance(tx_res.get("meta"), dict) else {}
+    validated = tx_res.get("validated") is True
+    ok_flag = validated and meta.get("TransactionResult") == "tesSUCCESS"
+    drops, src, dst, comment, _is_pay = _extract_xrp_transfer_summary(tx_res)
+    amt_xrp = round(drops / 1_000_000, 6)
+    status_val = "confirmed" if ok_flag else ("pending" if not validated else "failed")
+    status_lbl = (
+        "معتبر و تاییدشده در شبکه Ripple (XRPL)"
+        if ok_flag
+        else ("تراکنش یافت شد ولی هنوز در لجر ریپل تایید نهایی نشده است" if not validated else "تراکنش در شبکه Ripple ناموفق بوده است")
+    )
+    res.update({
+        "found": True,
+        "confirmed": ok_flag,
+        "status": status_val,
+        "status_label": status_lbl,
+        "tx_hash": str(tx_res.get("hash") or clean_tx),
+        "amount": amt_xrp,
+        "amount_formatted": f"{amt_xrp:g} XRP",
+        "from_address": src,
+        "to_address": dst,
+        "matched_store_wallet": _match_wallet("XRP", dst, store_wallet),
+        "comment": comment,
+        "timestamp_iso": _format_ts(_extract_xrp_timestamp_ms(tx_res)),
+    })
+    return res
+
+
+async def _inspect_xlm_tx(tx_id: str, store_wallet: str = "") -> dict[str, Any]:
+    clean_tx = normalize_xlm_tx_hash(tx_id)
+    explorer = f"https://stellar.expert/explorer/public/tx/{clean_tx}"
+    res = _base_result("XLM", clean_tx, store_wallet, explorer)
+    if not re.fullmatch(r"[0-9a-f]{64}", clean_tx):
+        res["status_label"] = "فرمت شناسه تراکنش استلار نامعتبر است (باید ۶۴ کاراکتر هگز باشد)."
+        return res
+
+    bundle = await fetch_xlm_tx_details(clean_tx)
+    if not bundle:
+        return res
+
+    tx_data = bundle.get("tx") or {}
+    ok_flag = tx_data.get("successful") is True
+    stroops, src, dst, memo_text = _extract_xlm_transfer_summary(bundle, (store_wallet or "").strip())
+    amt_xlm = round(stroops / 10_000_000, 6)
+    res.update({
+        "found": True,
+        "confirmed": ok_flag,
+        "status": "confirmed" if ok_flag else "failed",
+        "status_label": "معتبر و تاییدشده در شبکه Stellar (XLM)" if ok_flag else "تراکنش در شبکه Stellar ناموفق بوده است",
+        "tx_hash": str(tx_data.get("hash") or clean_tx),
+        "amount": amt_xlm,
+        "amount_formatted": f"{amt_xlm:g} XLM",
+        "from_address": src,
+        "to_address": dst,
+        "matched_store_wallet": _match_wallet("XLM", dst, store_wallet),
+        "comment": memo_text,
+        "timestamp_iso": _format_ts(_parse_horizon_timestamp_ms(tx_data.get("created_at"))),
+    })
+    return res
+
+
 _NETWORK_INSPECTORS = {
     "TON": _inspect_ton_tx,
     "TRX": _inspect_trx_tx,
@@ -376,6 +461,8 @@ _NETWORK_INSPECTORS = {
     "BNB": _inspect_bnb_tx,
     "DOGE": _inspect_doge_tx,
     "SOL": _inspect_sol_tx,
+    "XRP": _inspect_xrp_tx,
+    "XLM": _inspect_xlm_tx,
 }
 
 
@@ -412,9 +499,14 @@ async def inspect_blockchain_transaction(
                 res = bnb_alt
                 resolved_net = "BNB"
 
-    # 2) 64-char hex without 0x can be TRX, DOGE, or TON
+    # 2) 64-char hex without 0x can be TRX, DOGE, XRP, XLM, or TON
     if req_net in ("AUTO", "") and resolved_net == "TRX" and not res.get("found"):
-        for alt_net, alt_fn in (("DOGE", _inspect_doge_tx), ("TON", _inspect_ton_tx)):
+        for alt_net, alt_fn in (
+            ("DOGE", _inspect_doge_tx),
+            ("XRP", _inspect_xrp_tx),
+            ("XLM", _inspect_xlm_tx),
+            ("TON", _inspect_ton_tx),
+        ):
             alt_res = await alt_fn(clean_id, str(wallet_map.get(alt_net) or "").strip())
             if alt_res.get("found"):
                 res = alt_res

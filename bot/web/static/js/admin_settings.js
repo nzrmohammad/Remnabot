@@ -2751,6 +2751,12 @@ openUserChat(telegram_id, name, tag, topup_id) {
       const solSwitch = $('settingSolSwitch');
       if (solSwitch) solSwitch.checked = !!s.sol_enabled;
 
+      const xrpSwitch = $('settingXrpSwitch');
+      if (xrpSwitch) xrpSwitch.checked = !!s.xrp_enabled;
+
+      const xlmSwitch = $('settingXlmSwitch');
+      if (xlmSwitch) xlmSwitch.checked = !!s.xlm_enabled;
+
       const trialSwitch = $('settingTrialSwitch');
       if (trialSwitch) trialSwitch.checked = !!s.trial_enabled;
 
@@ -3006,6 +3012,18 @@ openUserChat(telegram_id, name, tag, topup_id) {
 
       const solWallet = $('settingSolWallet');
       if (solWallet) solWallet.value = s.sol_wallet_address || '';
+
+      const xrpRate = $('settingXrpRate');
+      if (xrpRate) xrpRate.value = s.xrp_rate_toman ?? 0;
+
+      const xrpWallet = $('settingXrpWallet');
+      if (xrpWallet) xrpWallet.value = s.xrp_wallet_address || '';
+
+      const xlmRate = $('settingXlmRate');
+      if (xlmRate) xlmRate.value = s.xlm_rate_toman ?? 0;
+
+      const xlmWallet = $('settingXlmWallet');
+      if (xlmWallet) xlmWallet.value = s.xlm_wallet_address || '';
 
       // Trial & Referral
       const trialTraffic = $('settingTrialTraffic');
@@ -3340,6 +3358,12 @@ openUserChat(telegram_id, name, tag, topup_id) {
       sol_enabled: $('settingSolSwitch')?.checked ?? false,
       sol_rate_toman: parseInt($('settingSolRate')?.value || '0', 10),
       sol_wallet_address: $('settingSolWallet')?.value?.trim() || '',
+      xrp_enabled: $('settingXrpSwitch')?.checked ?? false,
+      xrp_rate_toman: parseInt($('settingXrpRate')?.value || '0', 10),
+      xrp_wallet_address: $('settingXrpWallet')?.value?.trim() || '',
+      xlm_enabled: $('settingXlmSwitch')?.checked ?? false,
+      xlm_rate_toman: parseInt($('settingXlmRate')?.value || '0', 10),
+      xlm_wallet_address: $('settingXlmWallet')?.value?.trim() || '',
       trial_traffic_gb: parseInt($('settingTrialTraffic')?.value || '1', 10),
       trial_duration_days: parseInt($('settingTrialDays')?.value || '1', 10),
       referral_reward_gb: parseInt($('settingRefReward')?.value || '5', 10),
@@ -4143,6 +4167,20 @@ openUserChat(telegram_id, name, tag, topup_id) {
       hint: val => (/^0x/i.test(val)
         ? 'آدرس 0x مربوط به شبکه‌های EVM است؛ آدرس Base58 سولانا را وارد کنید.'
         : 'آدرس سولانا باید 32 تا 44 کاراکتر Base58 باشد.'),
+    },
+    settingXrpWallet: {
+      re: /^r[1-9A-HJ-NP-Za-km-z]{24,34}$/,
+      ok: '✓ فرمت آدرس ریپل (XRPL) معتبر است',
+      hint: val => (/^0x/i.test(val)
+        ? 'آدرس 0x مربوط به شبکه‌های EVM است؛ آدرس اصلی XRPL (شروع با r) را وارد کنید.'
+        : 'آدرس ریپل باید با r شروع شود و 25 تا 35 کاراکتر Base58 باشد.'),
+    },
+    settingXlmWallet: {
+      re: /^G[A-Z2-7]{55}$/,
+      ok: '✓ فرمت آدرس استلار (Stellar) معتبر است',
+      hint: val => (/^0x/i.test(val)
+        ? 'آدرس 0x مربوط به شبکه‌های EVM است؛ کلید عمومی استلار (56 کاراکتر شروع با G) را وارد کنید.'
+        : 'آدرس استلار باید با حرف بزرگ G شروع شود و دقیقاً 56 کاراکتر Base32 باشد.'),
     },
   };
 

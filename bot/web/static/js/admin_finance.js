@@ -273,6 +273,8 @@ async openCryptoRatesModal() {
         const bestBnb = res.best_bnb || {};
         const bestDoge = res.best_doge || {};
         const bestSol = res.best_sol || {};
+        const bestXrp = res.best_xrp || {};
+        const bestXlm = res.best_xlm || {};
         window.lastLiveCryptoRates = {
           ton: bestTon.price,
           usdt: bestUsdt.price,
@@ -282,6 +284,8 @@ async openCryptoRatesModal() {
           bnb: bestBnb.price,
           doge: bestDoge.price,
           sol: bestSol.price,
+          xrp: bestXrp.price,
+          xlm: bestXlm.price,
         };
         if (bestEur.price) window.currentEurRate = bestEur.price;
         if (bestUsdt.price) window.currentUsdRate = bestUsdt.price;
@@ -331,6 +335,8 @@ async openCryptoRatesModal() {
           _buildRateSectionHtml('bnb', 'استعلام صرافی‌ها (BNB بایننس کوین):', res.bnb_prices, bestBnb, res.binance_bnb_usd, 2, 'bg-transparent hover:bg-amber-500/10 t-warn border border-amber-500/40', 'text-amber-600 dark:text-amber-300'),
           _buildRateSectionHtml('doge', 'استعلام صرافی‌ها (DOGE دوج‌کوین):', res.doge_prices, bestDoge, res.binance_doge_usd, 4, 'bg-transparent hover:bg-yellow-500/10 text-yellow-600 dark:text-yellow-400 border border-yellow-500/40', 'text-yellow-600 dark:text-yellow-300'),
           _buildRateSectionHtml('sol', 'استعلام صرافی‌ها (SOL سولانا):', res.sol_prices, bestSol, res.binance_sol_usd, 2, 'bg-transparent hover:bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/40', 'text-teal-600 dark:text-teal-300'),
+          _buildRateSectionHtml('xrp', 'استعلام صرافی‌ها (XRP ریپل):', res.xrp_prices, bestXrp, res.binance_xrp_usd, 4, 'bg-transparent hover:bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/40', 'text-sky-600 dark:text-sky-300'),
+          _buildRateSectionHtml('xlm', 'استعلام صرافی‌ها (XLM استلار):', res.xlm_prices, bestXlm, res.binance_xlm_usd, 4, 'bg-transparent hover:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/40', 'text-indigo-600 dark:text-indigo-300'),
         ].join('');
 
         container.innerHTML = `
@@ -440,6 +446,8 @@ async openCryptoRatesModal() {
         bnb: { inputId: 'settingBnbRate', field: 'bnb_rate_toman', label: 'بایننس کوین (BNB)' },
         doge: { inputId: 'settingDogeRate', field: 'doge_rate_toman', label: 'دوج‌کوین (DOGE)' },
         sol: { inputId: 'settingSolRate', field: 'sol_rate_toman', label: 'سولانا (SOL)' },
+        xrp: { inputId: 'settingXrpRate', field: 'xrp_rate_toman', label: 'ریپل (XRP)' },
+        xlm: { inputId: 'settingXlmRate', field: 'xlm_rate_toman', label: 'استلار (XLM)' },
         stars: { inputId: 'settingStarsRate', field: 'stars_rate_toman', label: 'استارز' },
       };
       const cfg = rateCfgMap[type];
@@ -493,6 +501,8 @@ async openCryptoRatesModal() {
         ['bnb', 'settingBnbRate', 'bnb_rate_toman', 0],
         ['doge', 'settingDogeRate', 'doge_rate_toman', 0],
         ['sol', 'settingSolRate', 'sol_rate_toman', 0],
+        ['xrp', 'settingXrpRate', 'xrp_rate_toman', 0],
+        ['xlm', 'settingXlmRate', 'xlm_rate_toman', 0],
       ];
       const payload = {};
       rateMappings.forEach(([key, inpId, field, fallback]) => {
@@ -696,6 +706,8 @@ async openCryptoRatesModal() {
     { id: 'BNB', label: 'بایننس کوین (BNB / BSC)', desc: 'شبکه BNB Smart Chain (BEP20)', icon: '/static/img/icons/bnb.svg?v=fl2' },
     { id: 'DOGE', label: 'دوج‌کوین (DOGE)', desc: 'شبکه Dogecoin Mainnet', icon: '/static/img/icons/doge.svg?v=fl2' },
     { id: 'SOL', label: 'سولانا (SOL / Solana)', desc: 'شبکه Solana Mainnet', icon: '/static/img/icons/sol.svg?v=fl2' },
+    { id: 'XRP', label: 'ریپل (XRP / XRPL)', desc: 'شبکه XRP Ledger Mainnet', icon: '/static/img/icons/xrp.svg?v=fl2' },
+    { id: 'XLM', label: 'استلار (XLM / Stellar)', desc: 'شبکه Stellar Lumens Mainnet', icon: '/static/img/icons/xlm.svg?v=fl2' },
   ];
 
   Object.assign(window.adminActions, {

@@ -188,14 +188,20 @@ def _get_chain_verifier_and_notifier(currency: str):
     if code == "DOGE":
         from bot.services.crypto.doge import notify_doge_credit, verify_and_credit_doge_invoice
         return verify_and_credit_doge_invoice, notify_doge_credit
-    from bot.services.crypto.sol import notify_sol_credit, verify_and_credit_sol_invoice
-    return verify_and_credit_sol_invoice, notify_sol_credit
+    if code == "SOL":
+        from bot.services.crypto.sol import notify_sol_credit, verify_and_credit_sol_invoice
+        return verify_and_credit_sol_invoice, notify_sol_credit
+    if code == "XRP":
+        from bot.services.crypto.xrp import notify_xrp_credit, verify_and_credit_xrp_invoice
+        return verify_and_credit_xrp_invoice, notify_xrp_credit
+    from bot.services.crypto.xlm import notify_xlm_credit, verify_and_credit_xlm_invoice
+    return verify_and_credit_xlm_invoice, notify_xlm_credit
 
 
 async def _render_chain_invoice(
     bot: Bot, user, user_repo: UserRepository, session: AsyncSession, invoice,
 ) -> None:
-    """Unified invoice renderer for TRX, POL, BNB, DOGE, and SOL."""
+    """Unified invoice renderer for extra blockchain gateways."""
     code = (getattr(invoice, "currency", "TRX") or "TRX").strip().upper()
     spec = CHAIN_GATEWAY_SPECS.get(code, CHAIN_GATEWAY_SPECS["TRX"])
 
@@ -226,7 +232,7 @@ async def _render_pol_invoice(bot: Bot, user, user_repo: UserRepository, session
     await _render_chain_invoice(bot, user, user_repo, session, invoice)
 
 
-@router.callback_query(F.data.regexp(r"^wallet:(trx|pol|bnb|doge|sol):submit_tx:\d+$"))
+@router.callback_query(F.data.regexp(r"^wallet:(trx|pol|bnb|doge|sol|xrp|xlm):submit_tx:\d+$"))
 async def chain_invoice_submit_tx(
     call: CallbackQuery, bot: Bot, user_repo: UserRepository, state: FSMContext,
 ):
@@ -338,7 +344,7 @@ async def crypto_tx_hash_message(
         await render_menu(bot, user, user_repo, err_text, kb_retry.as_markup())
 
 
-@router.callback_query(F.data.regexp(r"^wallet:(trx|pol|bnb|doge|sol):cancel:\d+$"))
+@router.callback_query(F.data.regexp(r"^wallet:(trx|pol|bnb|doge|sol|xrp|xlm):cancel:\d+$"))
 async def chain_invoice_cancel(
     call: CallbackQuery,
     bot: Bot,

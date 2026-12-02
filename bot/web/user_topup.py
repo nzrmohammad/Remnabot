@@ -36,6 +36,10 @@ from bot.web.user_topup_chain import (
     post_user_topup_sol_verify,
     post_user_topup_trx,
     post_user_topup_trx_verify,
+    post_user_topup_xlm,
+    post_user_topup_xlm_verify,
+    post_user_topup_xrp,
+    post_user_topup_xrp_verify,
 )
 from bot.web.user_topup_crypto import (
     get_tonconnect_manifest,
@@ -72,6 +76,8 @@ def _format_crypto_curr_name(currency: str | None) -> str:
         "BNB": "بایننس کوین (BNB)",
         "DOGE": "دوج‌کوین (DOGE)",
         "SOL": "سولانا (SOL)",
+        "XRP": "ریپل (XRP)",
+        "XLM": "استلار (XLM)",
     }.get(curr, "تون (TON)")
 
 
@@ -266,10 +272,14 @@ async def get_user_topup_info(request: web.Request) -> web.Response:
         from bot.services.crypto.bnb import fetch_bnb_rate
         from bot.services.crypto.doge import fetch_doge_rate
         from bot.services.crypto.sol import fetch_sol_rate
+        from bot.services.crypto.xlm import fetch_xlm_rate
+        from bot.services.crypto.xrp import fetch_xrp_rate
 
         bnb_enabled, bnb_wallet_str, bnb_rate = await _resolve_extra_chain("bnb", fetch_bnb_rate)
         doge_enabled, doge_wallet_str, doge_rate = await _resolve_extra_chain("doge", fetch_doge_rate)
         sol_enabled, sol_wallet_str, sol_rate = await _resolve_extra_chain("sol", fetch_sol_rate)
+        xrp_enabled, xrp_wallet_str, xrp_rate = await _resolve_extra_chain("xrp", fetch_xrp_rate)
+        xlm_enabled, xlm_wallet_str, xlm_rate = await _resolve_extra_chain("xlm", fetch_xlm_rate)
 
         crypto_enabled = getattr(store, "crypto_enabled", False) is True
         ton_wallet = getattr(store, "ton_wallet_address", "")
@@ -352,6 +362,12 @@ async def get_user_topup_info(request: web.Request) -> web.Response:
             "sol_enabled": sol_enabled,
             "sol_wallet_address": sol_wallet_str,
             "sol_rate_toman": sol_rate,
+            "xrp_enabled": xrp_enabled,
+            "xrp_wallet_address": xrp_wallet_str,
+            "xrp_rate_toman": xrp_rate,
+            "xlm_enabled": xlm_enabled,
+            "xlm_wallet_address": xlm_wallet_str,
+            "xlm_rate_toman": xlm_rate,
             "usdt_rate_toman": usdt_rate,
             "stars_enabled": stars_enabled,
             "stars_rate_toman": stars_resolved,
@@ -556,6 +572,10 @@ __all__ = [
     "post_user_topup_tonconnect_submit",
     "post_user_topup_trx",
     "post_user_topup_trx_verify",
+    "post_user_topup_xrp",
+    "post_user_topup_xrp_verify",
+    "post_user_topup_xlm",
+    "post_user_topup_xlm_verify",
     "post_webhook_sms",
     "require_user",
 ]

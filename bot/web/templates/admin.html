@@ -1177,7 +1177,7 @@
           </div>
         </div>
         <!-- 3. Crypto & Rates Settings Box -->
-        <div class="settings-box shadow transition-all hidden" data-settings-group="finance" data-settings-keywords="ارز دیجیتال کریپتو crypto تتر usdt تون ton ترون trx پلیگان pol bnb بایننس doge دوج کوین sol سولانا استارز stars یورو eur کیف پول wallet نرخ نوبیتکس">
+        <div class="settings-box shadow transition-all hidden" data-settings-group="finance" data-settings-keywords="ارز دیجیتال کریپتو crypto تتر usdt تون ton ترون trx پلیگان pol bnb بایننس doge دوج کوین sol سولانا xrp ریپل xlm استلار استارز stars یورو eur کیف پول wallet نرخ نوبیتکس">
           <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none hover:bg-slate-750/40 transition" data-act="adminActions.toggleSettingsBox" data-arg="settingsBoxCrypto" data-target="settingsBoxCrypto">
             <div class="flex items-center gap-2.5">
               <div class="w-8 h-8 rounded-xl bg-cyan-500/15 t-accent border border-cyan-500/30 flex items-center justify-center flex-shrink-0">
@@ -1220,6 +1220,14 @@
               <div>
                 <label class="text-[11px] t-muted block mb-1">نرخ سولانا SOL (تومان)</label>
                 <input type="number" id="settingSolRate" dir="ltr" placeholder="0 (خودکار از نوبیتکس)" class="input-base font-sans num-bidi text-teal-700 dark:text-teal-300" />
+              </div>
+              <div>
+                <label class="text-[11px] t-muted block mb-1">نرخ ریپل XRP (تومان)</label>
+                <input type="number" id="settingXrpRate" dir="ltr" placeholder="0 (خودکار از نوبیتکس)" class="input-base font-sans num-bidi text-sky-700 dark:text-sky-300" />
+              </div>
+              <div>
+                <label class="text-[11px] t-muted block mb-1">نرخ استلار XLM (تومان)</label>
+                <input type="number" id="settingXlmRate" dir="ltr" placeholder="0 (خودکار از نوبیتکس)" class="input-base font-sans num-bidi text-indigo-700 dark:text-indigo-300" />
               </div>
               <div>
                 <label class="text-[11px] t-muted block mb-1">نرخ هر استارز (تومان)</label>
@@ -1271,6 +1279,20 @@
               <label class="text-[11px] t-muted block mb-1">آدرس کیف پول سولانا (SOL - شبکه Solana)</label>
               <input type="text" id="settingSolWallet" dir="ltr" placeholder="Base58 Solana Address..." class="input-base font-sans num-bidi t-muted text-[11px]" />
               <span id="walletStatus_settingSolWallet" class="text-[10px] mt-1 block hidden"></span>
+            </div>
+
+            <!-- XRP Wallet Address -->
+            <div>
+              <label class="text-[11px] t-muted block mb-1">آدرس کیف پول ریپل (XRP - شبکه Ripple / XRPL)</label>
+              <input type="text" id="settingXrpWallet" dir="ltr" placeholder="r..." class="input-base font-sans num-bidi t-muted text-[11px]" />
+              <span id="walletStatus_settingXrpWallet" class="text-[10px] mt-1 block hidden"></span>
+            </div>
+
+            <!-- XLM Wallet Address -->
+            <div>
+              <label class="text-[11px] t-muted block mb-1">آدرس کیف پول استلار (XLM - شبکه Stellar)</label>
+              <input type="text" id="settingXlmWallet" dir="ltr" placeholder="G..." class="input-base font-sans num-bidi t-muted text-[11px]" />
+              <span id="walletStatus_settingXlmWallet" class="text-[10px] mt-1 block hidden"></span>
             </div>
 
             <!-- Crypto Payment Switch -->
@@ -1351,6 +1373,34 @@
               </div>
               <label class="relative inline-flex items-center cursor-pointer">
                 <input type="checkbox" class="sr-only switch-checkbox" id="settingSolSwitch">
+                <div class="switch-label w-11 h-6 bg-slate-700 rounded-full transition-colors duration-200 flex items-center px-0.5">
+                  <div class="switch-ball w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200"></div>
+                </div>
+              </label>
+            </div>
+
+            <!-- XRP Payment Switch -->
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="t-main font-semibold block text-xs">درگاه ریپل (XRP - شبکه XRPL)</span>
+                <span class="text-[11px] t-muted">پرداخت مستقیم XRP روی لجر ریپل و تایید خودکار TxID</span>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" class="sr-only switch-checkbox" id="settingXrpSwitch">
+                <div class="switch-label w-11 h-6 bg-slate-700 rounded-full transition-colors duration-200 flex items-center px-0.5">
+                  <div class="switch-ball w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200"></div>
+                </div>
+              </label>
+            </div>
+
+            <!-- XLM Payment Switch -->
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="t-main font-semibold block text-xs">درگاه استلار (XLM - شبکه Stellar)</span>
+                <span class="text-[11px] t-muted">پرداخت سریع XLM بدون نیاز به Memo و استعلام Horizon</span>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" class="sr-only switch-checkbox" id="settingXlmSwitch">
                 <div class="switch-label w-11 h-6 bg-slate-700 rounded-full transition-colors duration-200 flex items-center px-0.5">
                   <div class="switch-ball w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200"></div>
                 </div>
