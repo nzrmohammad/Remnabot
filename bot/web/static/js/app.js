@@ -4132,12 +4132,12 @@ function hydrateUserInterface(data) {
         const tierId = String(loyalty.id || 'bronze').toLowerCase();
         const tierColorMap = {
           bronze: 'text-amber-600 dark:text-amber-500',
-          silver: 'text-slate-600 dark:text-slate-100 font-black tracking-tight',
+          silver: 'text-sky-600 dark:text-sky-300 font-black tracking-tight',
           gold: 'text-amber-500 dark:text-amber-400',
-          platinum: 'text-cyan-500 dark:text-cyan-400',
-          ruby: 'text-purple-500 dark:text-purple-400',
-          emerald: 'text-emerald-500 dark:text-emerald-400',
-          diamond: 'text-amber-400 dark:text-amber-300'
+          platinum: 'text-cyan-600 dark:text-cyan-400',
+          ruby: 'text-purple-600 dark:text-purple-400',
+          emerald: 'text-emerald-600 dark:text-emerald-400',
+          diamond: 'text-amber-500 dark:text-amber-300'
         };
         const isEn = _appIsEn();
         const tierColorClass = tierColorMap[tierId] || 'text-amber-500';

@@ -345,6 +345,17 @@ html.theme-light .textarea-base:focus {
   padding-inline-end: 2.25rem;
 }
 
+/* Keep RTL placeholders aligned with trailing ellipsis on the left */
+html[dir="rtl"] input::placeholder,
+html[dir="rtl"] textarea::placeholder {
+  direction: rtl;
+  unicode-bidi: plaintext;
+}
+html[dir="rtl"] input[dir="auto"]:placeholder-shown {
+  direction: rtl;
+  text-align: right;
+}
+
 .ref-input-box input {
   font-size: 10px;
 }
@@ -801,7 +812,7 @@ html.theme-light .icon-github:not(.icon-white) {
 }
 
 .settings-box-header,
-.settings-box-header b,
+:where(.settings-box-header b),
 .settings-box-header .text-white {
   color: var(--text-main);
 }

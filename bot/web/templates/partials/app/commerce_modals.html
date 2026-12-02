@@ -203,7 +203,7 @@
     <!-- ======================================================== -->
         <!-- 15. MODAL: GIFT TO FRIENDS (ارسال هدیه به دوستان) -->
     <div id="giftModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeGiftModal" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-3 sm:p-4 hidden animate-fadeIn overflow-y-auto">
-      <div class="modal-card border border-pink-500/40 rounded-3xl p-4 sm:p-5 w-full text-start shadow-2xl relative max-w-[390px] sm:max-w-[420px] max-h-[88vh] flex flex-col my-auto">
+      <div class="modal-card border border-pink-500/40 rounded-3xl p-4 sm:p-5 w-full text-start shadow-2xl relative max-w-[390px] sm:max-w-[420px] max-h-[88vh] flex flex-col min-h-0 overflow-hidden my-auto">
         <button type="button" data-act="closeGiftModal" class="modal-close-btn absolute top-3 end-3 z-10" title="بستن" aria-label="بستن مودال هدیه"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
 
         <!-- Header -->
@@ -228,7 +228,7 @@
         </div>
 
         <!-- Tab 1: New Gift View -->
-        <div id="giftNewView" class="space-y-2.5 flex-1 overflow-y-auto pr-0.5">
+        <div id="giftNewView" class="space-y-2.5 flex-1 min-h-0 overflow-y-auto custom-scroll overscroll-contain touch-pan-y pb-1 pr-0.5">
           <!-- Step 1: Select Gift Type (Balance, Service, or Group Red Packet) -->
           <div class="space-y-1">
             <span class="text-[11px] t-muted block" data-i18n="gift_type_label">نوع هدیه:</span>
@@ -386,14 +386,14 @@
         </div>
 
         <!-- Tab 2: Gifts History (لیست هدایای ارسال شده) -->
-        <div id="giftHistoryView" class="space-y-3 flex-1 overflow-y-auto pr-0.5 hidden">
+        <div id="giftHistoryView" class="space-y-3 flex-1 min-h-0 overflow-y-auto custom-scroll overscroll-contain touch-pan-y pb-1 pr-0.5 hidden">
           <div class="space-y-1.5">
             <span class="text-[11px] t-muted block" data-i18n="rp_history_lbl">پاکت‌های شانس گروهی شما:</span>
             <div id="giftRedPacketsHistoryList" class="space-y-2"></div>
           </div>
           <div class="space-y-1.5">
             <span class="text-[11px] t-muted block" data-i18n="gift_history_lbl">لیست هدایای ارسال شده شما:</span>
-            <div id="giftsHistoryContainer" class="space-y-2 max-h-80 overflow-y-auto">
+            <div id="giftsHistoryContainer" class="space-y-2">
               <div class="p-3 rounded-xl card-inset text-center text-xs t-muted" data-i18n="tx_loading">
                 در حال دریافت تاریخچه...
               </div>
@@ -583,14 +583,14 @@
             </div>
 
             <!-- Tier 2: Silver -->
-            <div id="loyaltyTierCard_silver" class="card-inset p-2.5 rounded-2xl border border-card-border flex items-start gap-2.5 transition">
-              <div class="w-8 h-8 rounded-xl bg-slate-400/15 border border-slate-400/30 flex items-center justify-center shrink-0">
+            <div id="loyaltyTierCard_silver" class="card-inset p-2.5 rounded-2xl border border-sky-500/30 flex items-start gap-2.5 transition">
+              <div class="w-8 h-8 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center shrink-0">
                 <img src="/static/img/icons/medal-silver.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0 medal-pulse-silver" width="20" height="20" alt="" />
               </div>
               <div class="flex-1 min-w-0">
                 <div class="flex items-center justify-between">
-                  <b class="text-xs t-main" data-i18n="loyalty_tier_silver">نقره‌ای</b>
-                  <span id="loyaltyTierCard_silver_spent" class="text-[11px] font-bold text-slate-600 dark:text-slate-300 font-sans num-bidi">1,000,000 تومان</span>
+                  <b class="text-xs text-sky-600 dark:text-sky-300 font-bold" data-i18n="loyalty_tier_silver">نقره‌ای</b>
+                  <span id="loyaltyTierCard_silver_spent" class="text-[11px] font-bold text-sky-600 dark:text-sky-300 font-sans num-bidi">1,000,000 تومان</span>
                 </div>
                 <p class="text-[11px] t-muted mt-0.5 leading-snug"><span id="loyaltyTierCard_silver_pct" class="text-emerald-500 font-bold font-sans num-bidi" dir="ltr">3%</span> <b class="text-emerald-500 font-bold" data-i18n="discount_word">تخفیف</b></p>
               </div>
