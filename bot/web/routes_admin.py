@@ -22,7 +22,10 @@ from bot.web.admin_campaigns import (
 )
 from bot.web.admin_common import _check_admin as _check_admin
 from bot.web.admin_health_api import (
+    get_admin_logs,
     get_admin_system_health,
+    post_admin_backup_preview,
+    post_admin_backup_restore,
     post_admin_reconcile_run,
 )
 from bot.web.admin_infra_api import (
@@ -176,7 +179,10 @@ __all__ = [
     "post_admin_report_client_error",
     "get_admin_infra_billing",
     "get_admin_infra_providers",
+    "get_admin_logs",
     "get_admin_system_health",
+    "post_admin_backup_preview",
+    "post_admin_backup_restore",
     "post_admin_reconcile_run",
     "post_admin_node_cost",
     "post_admin_node_restart",

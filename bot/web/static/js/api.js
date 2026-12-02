@@ -891,6 +891,30 @@ const api = {
     return this.post('/api/admin/reconcile/run', {});
   },
 
+  async freezeSubscription(account_id = null, action = 'toggle') {
+    return this.post('/api/user/subscription/freeze', { account_id, action });
+  },
+
+  async getAdminLogs(params = {}) {
+    return this.get('/api/admin/logs', params);
+  },
+
+  async previewAdminBackup(formData) {
+    return this.request('/api/admin/backup/preview', {
+      method: 'POST',
+      body: formData,
+      timeout: 45000,
+    });
+  },
+
+  async restoreAdminBackup(formData) {
+    return this.request('/api/admin/backup/restore', {
+      method: 'POST',
+      body: formData,
+      timeout: 60000,
+    });
+  },
+
   haptic(type = 'success') {
     window.hapticFeedback?.(type);
   },

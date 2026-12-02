@@ -113,16 +113,21 @@ async def compute_bot_loyalty_discount(
     telegram_id: int,
     base_price: int,
     cache: Any = None,
+    traffic_gb: int = 0,
 ) -> int:
-    """Resolve user's VIP loyalty discount amount in Toman (SSOT for bot checkout/renew)."""
+    """Resolve user's VIP loyalty + active Flash Sale discount amount in Toman (SSOT for bot checkout/renew)."""
     if not isinstance(session, AsyncSession):
         return 0
-    from bot.services.loyalty import apply_loyalty_discount, get_user_loyalty
+    from bot.services.app_settings import get_store_settings
+    from bot.services.loyalty import get_user_loyalty
+    from bot.services.promotions import compute_effective_plan_pricing, get_active_flash_sale
 
+    store_settings = await get_store_settings(session)
+    flash_sale = get_active_flash_sale(store_settings)
     loyalty = await get_user_loyalty(session, telegram_id, cache=cache)
     pct = int(loyalty.get("discount_percent", 0) or 0)
-    disc_amt, _ = apply_loyalty_discount(base_price, pct)
-    return disc_amt
+    pricing = compute_effective_plan_pricing(base_price, traffic_gb, pct, flash_sale)
+    return int(pricing["auto_discount_amount"])
 
 
 async def prepare_bot_discounts(
@@ -131,11 +136,14 @@ async def prepare_bot_discounts(
     base_price: int,
     coupon_discount: int = 0,
     cache: Any = None,
+    traffic_gb: int = 0,
 ) -> tuple[int, int]:
-    """Return (loyalty_discount_amount, capped_total_discount) for purchase execution."""
-    loyalty_disc = await compute_bot_loyalty_discount(session, telegram_id, base_price, cache=cache)
-    total_disc = min(int(base_price), int(coupon_discount or 0) + loyalty_disc)
-    return loyalty_disc, total_disc
+    """Return (auto_discount_amount, capped_total_discount) for purchase execution."""
+    auto_disc = await compute_bot_loyalty_discount(
+        session, telegram_id, base_price, cache=cache, traffic_gb=traffic_gb
+    )
+    total_disc = min(int(base_price), int(coupon_discount or 0) + auto_disc)
+    return auto_disc, total_disc
 
 
 async def _render_buy_confirm(
@@ -181,7 +189,8 @@ async def _render_buy_confirm(
 
     if loyalty_discount_amount is None:
         loyalty_discount_amount = await compute_bot_loyalty_discount(
-            session, user.telegram_id, service.price, cache=cache
+            session, user.telegram_id, service.price, cache=cache,
+            traffic_gb=int(getattr(service, "traffic_gb", 0) or 0),
         )
     coupon_discount = max(0, min(int(service.price), int(discount_amount or 0)))
     total_discount = min(int(service.price), coupon_discount + int(loyalty_discount_amount or 0))

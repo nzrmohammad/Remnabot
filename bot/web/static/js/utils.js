@@ -2991,6 +2991,71 @@ function renderFinancialDiagnosticsHtml(diag, { compact = false } = {}) {
   return `<div class="space-y-2">${funnelHtml}${checksHtml}</div>`;
 }
 
+const IRAN_SHETAB_BINS = {
+  '603799': { code: 'melli', name_fa: 'بانک ملی ایران', name_en: 'Bank Melli Iran', badgeClass: 's-success-soft' },
+  '589210': { code: 'sepah', name_fa: 'بانک سپه', name_en: 'Bank Sepah', badgeClass: 's-warn-soft' },
+  '627648': { code: 'edbi', name_fa: 'بانک توسعه صادرات', name_en: 'EDBI Bank', badgeClass: 's-info-soft' },
+  '627961': { code: 'bim', name_fa: 'بانک صنعت و معدن', name_en: 'BIM Bank', badgeClass: 's-purple-soft' },
+  '603770': { code: 'keshavarzi', name_fa: 'بانک کشاورزی', name_en: 'Bank Keshavarzi', badgeClass: 's-success-soft' },
+  '639217': { code: 'keshavarzi', name_fa: 'بانک کشاورزی', name_en: 'Bank Keshavarzi', badgeClass: 's-success-soft' },
+  '628023': { code: 'maskan', name_fa: 'بانک مسکن', name_en: 'Bank Maskan', badgeClass: 's-warn-soft' },
+  '627760': { code: 'postbank', name_fa: 'پست بانک ایران', name_en: 'Post Bank', badgeClass: 's-success-soft' },
+  '502908': { code: 'ttbank', name_fa: 'بانک توسعه تعاون', name_en: 'TT Bank', badgeClass: 's-info-soft' },
+  '627412': { code: 'enbank', name_fa: 'بانک اقتصاد نوین', name_en: 'EN Bank', badgeClass: 's-purple-soft' },
+  '622106': { code: 'parsian', name_fa: 'بانک پارسیان', name_en: 'Parsian Bank', badgeClass: 's-danger-soft' },
+  '639194': { code: 'parsian', name_fa: 'بانک پارسیان', name_en: 'Parsian Bank', badgeClass: 's-danger-soft' },
+  '627884': { code: 'parsian', name_fa: 'بانک پارسیان', name_en: 'Parsian Bank', badgeClass: 's-danger-soft' },
+  '502229': { code: 'pasargad', name_fa: 'بانک پاسارگاد', name_en: 'Pasargad Bank', badgeClass: 's-warn-soft' },
+  '639347': { code: 'pasargad', name_fa: 'بانک پاسارگاد', name_en: 'Pasargad Bank', badgeClass: 's-warn-soft' },
+  '627488': { code: 'karafarin', name_fa: 'بانک کارآفرین', name_en: 'Karafarin Bank', badgeClass: 's-accent-soft' },
+  '502910': { code: 'karafarin', name_fa: 'بانک کارآفرین', name_en: 'Karafarin Bank', badgeClass: 's-accent-soft' },
+  '621986': { code: 'saman', name_fa: 'بانک سامان', name_en: 'Saman Bank', badgeClass: 's-info-soft' },
+  '62198619': { code: 'blubank', name_fa: 'بلوبانک (سامان)', name_en: 'BluBank (Saman)', badgeClass: 's-info-soft' },
+  '62198610': { code: 'blubank', name_fa: 'بلوبانک (سامان)', name_en: 'BluBank (Saman)', badgeClass: 's-info-soft' },
+  '610433': { code: 'mellat', name_fa: 'بانک ملت', name_en: 'Bank Mellat', badgeClass: 's-danger-soft' },
+  '991975': { code: 'mellat', name_fa: 'بانک ملت', name_en: 'Bank Mellat', badgeClass: 's-danger-soft' },
+  '639346': { code: 'sina', name_fa: 'بانک سینا', name_en: 'Sina Bank', badgeClass: 's-info-soft' },
+  '639607': { code: 'sarmayeh', name_fa: 'بانک سرمایه', name_en: 'Sarmayeh Bank', badgeClass: 's-info-soft' },
+  '636214': { code: 'ayandeh', name_fa: 'بانک آینده', name_en: 'Ayandeh Bank', badgeClass: 's-purple-soft' },
+  '502806': { code: 'shahr', name_fa: 'بانک شهر', name_en: 'Shahr Bank', badgeClass: 's-danger-soft' },
+  '504706': { code: 'shahr', name_fa: 'بانک شهر', name_en: 'Shahr Bank', badgeClass: 's-danger-soft' },
+  '502938': { code: 'dey', name_fa: 'بانک دی', name_en: 'Day Bank', badgeClass: 's-info-soft' },
+  '603769': { code: 'saderat', name_fa: 'بانک صادرات ایران', name_en: 'Bank Saderat', badgeClass: 's-info-soft' },
+  '585983': { code: 'tejarat', name_fa: 'بانک تجارت', name_en: 'Bank Tejarat', badgeClass: 's-info-soft' },
+  '5859831': { code: 'wepod', name_fa: 'ویپاد دیجیتال', name_en: 'Wepod Digital', badgeClass: 's-accent-soft' },
+  '627353': { code: 'tejarat', name_fa: 'بانک تجارت', name_en: 'Bank Tejarat', badgeClass: 's-info-soft' },
+  '589463': { code: 'refah', name_fa: 'بانک رفاه کارگران', name_en: 'Refah Bank', badgeClass: 's-info-soft' },
+  '627381': { code: 'ansar', name_fa: 'بانک سپه (انصار)', name_en: 'Bank Sepah (Ansar)', badgeClass: 's-warn-soft' },
+  '639370': { code: 'mehr', name_fa: 'بانک مهر ایران', name_en: 'Mehr Iran Bank', badgeClass: 's-success-soft' },
+  '606373': { code: 'mehr', name_fa: 'بانک مهر ایران', name_en: 'Mehr Iran Bank', badgeClass: 's-success-soft' },
+  '636949': { code: 'hekmat', name_fa: 'بانک سپه (حکمت)', name_en: 'Bank Sepah (Hekmat)', badgeClass: 's-info-soft' },
+  '505785': { code: 'iranzamin', name_fa: 'بانک ایران‌زمین', name_en: 'Iran Zamin Bank', badgeClass: 's-purple-soft' },
+  '505416': { code: 'gardeshgari', name_fa: 'بانک گردشگری', name_en: 'Tourism Bank', badgeClass: 's-danger-soft' },
+  '504172': { code: 'resalat', name_fa: 'بانک رسالت', name_en: 'Resalat Bank', badgeClass: 's-accent-soft' },
+  '505801': { code: 'kosar', name_fa: 'بانک سپه (کوثر)', name_en: 'Bank Sepah (Kosar)', badgeClass: 's-warn-soft' },
+  '606256': { code: 'melal', name_fa: 'موسسه اعتباری ملل', name_en: 'Melal Credit', badgeClass: 's-success-soft' },
+  '628157': { code: 'noor', name_fa: 'موسسه اعتباری نور', name_en: 'Noor Credit', badgeClass: 's-accent-soft' },
+  '507677': { code: 'noor', name_fa: 'موسسه اعتباری نور', name_en: 'Noor Credit', badgeClass: 's-accent-soft' },
+  '636795': { code: 'markazi', name_fa: 'بانک مرکزی', name_en: 'Central Bank', badgeClass: 's-neutral-soft' },
+  '585947': { code: 'khavarmianeh', name_fa: 'بانک خاورمیانه', name_en: 'Middle East Bank', badgeClass: 's-neutral-soft' },
+};
+
+function resolveIranianBankFromCard(cardNumber, lang = 'fa') {
+  const digits = toEnglishDigits(String(cardNumber || '')).replace(/\D/g, '');
+  if (digits.length < 6) return null;
+  const match = IRAN_SHETAB_BINS[digits.slice(0, 8)] || IRAN_SHETAB_BINS[digits.slice(0, 7)] || IRAN_SHETAB_BINS[digits.slice(0, 6)];
+  if (!match) return null;
+  const isEn = String(lang || 'fa').toLowerCase().startsWith('en');
+  return {
+    bin: digits.slice(0, 6),
+    code: match.code,
+    name: isEn ? match.name_en : match.name_fa,
+    name_fa: match.name_fa,
+    name_en: match.name_en,
+    badgeClass: match.badgeClass,
+  };
+}
+
 if (typeof window !== 'undefined') {
   window.renderFinancialDiagnosticsHtml = renderFinancialDiagnosticsHtml;
   window.COUNTRY_CATALOG = COUNTRY_CATALOG;
@@ -3012,6 +3077,7 @@ if (typeof window !== 'undefined') {
   window.getDefaultDisplayCurrency = getDefaultDisplayCurrency;
   window.getEffectiveDisplayCurrency = getEffectiveDisplayCurrency;
   window.getDisplayCurrencyMeta = getDisplayCurrencyMeta;
+  window.resolveIranianBankFromCard = resolveIranianBankFromCard;
   window.formatDisplayMoneyParts = formatDisplayMoneyParts;
   window.formatDisplayMoney = formatDisplayMoney;
   window.convertTomanToDisplayNumber = convertTomanToDisplayNumber;
@@ -3072,6 +3138,7 @@ if (typeof module !== 'undefined' && module.exports) {
     registerModalPartials,
     registerPartialOnLoad,
     renderFinancialDiagnosticsHtml,
+    resolveIranianBankFromCard,
   };
 }
 

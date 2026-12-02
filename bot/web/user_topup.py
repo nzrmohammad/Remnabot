@@ -322,6 +322,8 @@ async def get_user_topup_info(request: web.Request) -> web.Response:
         card_manual_enabled = True if type(card_manual_raw).__name__ == "MagicMock" else bool(card_manual_raw)
         card_num_present = bool(store.card_number and str(store.card_number).strip())
         card_auto_eff = bool(store.card_auto_enabled and card_num_present)
+        from bot.services.bank_bins import resolve_iranian_bank
+        card_bank_info = None if card_locked_reason else resolve_iranian_bank(store.card_number)
 
         payload = {
             "ok": True,
@@ -334,6 +336,7 @@ async def get_user_topup_info(request: web.Request) -> web.Response:
             "card_manual_receipt_enabled": card_manual_enabled,
             "card_number": "" if card_locked_reason else (store.card_number or ""),
             "card_holder": "" if card_locked_reason else (store.card_holder or ""),
+            "card_bank_info": card_bank_info,
             "card_blubank_color": blubank_color or "blue",
             "card_graphical_view_enabled": card_graphical,
             "card_template": card_tmpl,

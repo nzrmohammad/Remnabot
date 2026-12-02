@@ -140,7 +140,10 @@ async def get_admin_overview(request: web.Request) -> web.Response:
     else:
         cached_data = await cache.get(cache_key)
         if cached_data:
-            return web.json_response({"ok": True, "data": cached_data, "cached": True})
+            payload = dict(cached_data)
+            payload["admin_role"] = admin.get("admin_role", "superadmin")
+            payload["admin_permissions"] = admin.get("admin_permissions", [])
+            return web.json_response({"ok": True, "data": payload, "cached": True})
 
     remnawave = request.app["remnawave"]
 
@@ -148,10 +151,16 @@ async def get_admin_overview(request: web.Request) -> web.Response:
         if not is_refresh:
             cached_data = await cache.get(cache_key)
             if cached_data:
-                return web.json_response({"ok": True, "data": cached_data, "cached": True})
+                payload = dict(cached_data)
+                payload["admin_role"] = admin.get("admin_role", "superadmin")
+                payload["admin_permissions"] = admin.get("admin_permissions", [])
+                return web.json_response({"ok": True, "data": payload, "cached": True})
 
         now_utc = datetime.now(timezone.utc)
         async with db_session(request) as session:
             data = await _fetch_and_build_overview(session, remnawave, cache, now_utc, is_refresh)
             await cache.set(cache_key, data, ttl_seconds=30)
-            return web.json_response({"ok": True, "data": data, "cached": False})
+            payload = dict(data)
+            payload["admin_role"] = admin.get("admin_role", "superadmin")
+            payload["admin_permissions"] = admin.get("admin_permissions", [])
+            return web.json_response({"ok": True, "data": payload, "cached": False})

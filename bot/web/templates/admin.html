@@ -52,13 +52,19 @@
           <img src="/static/img/icons/crown.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
           <span>پنل مدیریت</span>
         </span>
+        <span id="adminRoleBadge" class="hidden px-2 py-0.5 rounded-lg text-[10px] font-bold s-warn-soft border"></span>
       </div>
 
-      <button id="adminThemeToggle" class="header-action-btn card-inset border border-slate-200 dark:border-[var(--card-border)] text-xs p-1.5 w-9 h-9 min-w-[36px] min-h-[36px] t-muted hover:t-main rounded-xl transition flex items-center justify-center active:scale-95 shadow-sm" title="تغییر تم" aria-label="تغییر تم پنل مدیریت">
-        <span id="adminThemeIcon" class="flex items-center justify-center">
-          <img src="/static/img/icons/sun.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" alt="" aria-hidden="true" loading="eager" width="16" height="16">
-        </span>
-      </button>
+      <div class="flex items-center gap-1.5">
+        <button id="openAuditLogsHeaderBtn" type="button" data-act="adminActions.openAuditLogsModal" class="header-action-btn card-inset border border-slate-200 dark:border-[var(--card-border)] text-xs p-1.5 w-9 h-9 min-w-[36px] min-h-[36px] t-muted hover:t-main rounded-xl transition flex items-center justify-center active:scale-95 shadow-sm" title="کاوشگر لاگ عملیات ادمین" aria-label="لاگ عملیات ادمین">
+          <img src="/static/img/icons/reports.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" alt="" aria-hidden="true" width="16" height="16">
+        </button>
+        <button id="adminThemeToggle" class="header-action-btn card-inset border border-slate-200 dark:border-[var(--card-border)] text-xs p-1.5 w-9 h-9 min-w-[36px] min-h-[36px] t-muted hover:t-main rounded-xl transition flex items-center justify-center active:scale-95 shadow-sm" title="تغییر تم" aria-label="تغییر تم پنل مدیریت">
+          <span id="adminThemeIcon" class="flex items-center justify-center">
+            <img src="/static/img/icons/sun.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" alt="" aria-hidden="true" loading="eager" width="16" height="16">
+          </span>
+        </button>
+      </div>
     </div>
 
 
@@ -983,7 +989,10 @@
               <input type="text" id="settingCardHolder" placeholder="نام صاحب کارت..." class="input-base t-main" />
             </div>
             <div>
-              <label class="text-[11px] t-muted block mb-1">شماره کارت</label>
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <label class="text-[11px] t-muted block">شماره کارت</label>
+                <span id="settingCardBankBadge" class="hidden badge s-info-soft text-[10.5px] font-bold"></span>
+              </div>
               <input type="text" id="settingCardNumber" dir="ltr" placeholder="6037..." class="input-base font-sans num-bidi text-cyan-700 dark:text-cyan-300" />
             </div>
             <!-- Graphical Card Toggle -->
@@ -2951,6 +2960,130 @@
             </div>
 
 
+          </div>
+        </div>
+
+        <!-- 11. Subscription Freeze & Flash Sale Box -->
+        <div class="settings-box shadow transition-all hidden" data-settings-group="growth" data-settings-keywords="فریز توقف اشتراک freeze تخفیف لحظه ای flash sale کمپین حراج">
+          <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none hover:bg-slate-750/40 transition" data-act="adminActions.toggleSettingsBox" data-arg="settingsBoxFreezeFlash" data-target="settingsBoxFreezeFlash">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-xl bg-amber-500/15 t-warn border border-amber-500/30 flex items-center justify-center flex-shrink-0">
+                <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+              </div>
+              <div>
+                <b class="text-xs text-white block">فریز اشتراک و فروش ویژه (Flash Sale)</b>
+                <span class="text-[11px] t-muted block mt-0.5">توقف موقت اشتراک توسط کاربر و پنجره تخفیف شگفت‌انگیز ساعتی</span>
+              </div>
+            </div>
+            <svg class="settings-box-chevron w-4 h-4 t-muted transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+          </div>
+          <div id="settingsBoxFreezeFlash" class="settings-box-body p-3.5 pt-3 border-t border-[var(--card-border)] space-y-3 text-xs hidden">
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="t-main font-semibold block text-xs">توقف موقت اشتراک (Subscription Freeze)</span>
+                <span class="text-[11px] t-muted">امکان فریز موقت سرویس با حفظ روزهای باقی‌مانده</span>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" class="sr-only switch-checkbox" id="settingFreezeEnabled" checked>
+                <div class="switch-label w-11 h-6 bg-slate-700 rounded-full transition-colors duration-200 flex items-center px-0.5">
+                  <div class="switch-ball w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200"></div>
+                </div>
+              </label>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="text-[11px] t-muted block mb-1">سقف فریز در ماه (0=نامحدود)</label>
+                <input type="number" min="0" max="30" id="settingFreezeMonthlyLimit" dir="ltr" value="2" class="input-base font-sans num-bidi" />
+              </div>
+              <div>
+                <label class="text-[11px] t-muted block mb-1">حداکثر مدت فریز (روز)</label>
+                <input type="number" min="1" max="90" id="settingFreezeMaxDays" dir="ltr" value="14" class="input-base font-sans num-bidi" />
+              </div>
+            </div>
+            <div class="border-t border-[var(--card-border)] pt-3 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <div>
+                  <span class="t-main font-semibold block text-xs">فروش شگفت‌انگیز زمان‌دار (Flash Sale)</span>
+                  <span class="text-[11px] t-muted">اعمال تخفیف خودکار با تایمر معکوس روی بسته‌های فروشگاه</span>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer">
+                  <input type="checkbox" class="sr-only switch-checkbox" id="settingFlashSaleEnabled">
+                  <div class="switch-label w-11 h-6 bg-slate-700 rounded-full transition-colors duration-200 flex items-center px-0.5">
+                    <div class="switch-ball w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200"></div>
+                  </div>
+                </label>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="text-[11px] t-muted block mb-1">درصد تخفیف (%)</label>
+                  <input type="number" min="0" max="80" id="settingFlashSaleDiscountPct" dir="ltr" value="0" class="input-base font-sans num-bidi" />
+                </div>
+                <div>
+                  <label class="text-[11px] t-muted block mb-1">حداقل حجم (GB، اختیاری)</label>
+                  <input type="number" min="0" max="5000" id="settingFlashSaleMinGb" dir="ltr" value="0" class="input-base font-sans num-bidi" />
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label class="text-[11px] t-muted block mb-1">عنوان بنر فروش ویژه</label>
+                  <input type="text" id="settingFlashSaleTitle" placeholder="مثال: حراج جمعه طلایی" class="input-base t-main" />
+                </div>
+                <div>
+                  <label class="text-[11px] t-muted block mb-1">زمان پایان (ISO مثال: 2026-12-31 23:59)</label>
+                  <input type="text" id="settingFlashSaleEndsAt" dir="ltr" placeholder="2026-12-31T23:59:00+03:30" class="input-base font-sans num-bidi text-[11px]" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 12. Security, Multi-Admin RBAC, Prometheus Metrics & Backup Restore Box -->
+        <div class="settings-box shadow transition-all" data-settings-group="general" data-settings-keywords="ادمین دسترسی نقش rbac متریک prometheus metrics لاگ بکاپ restore">
+          <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none hover:bg-slate-750/40 transition" data-act="adminActions.toggleSettingsBox" data-arg="settingsBoxRbacOps" data-target="settingsBoxRbacOps">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-xl bg-sky-500/15 t-info border border-sky-500/30 flex items-center justify-center flex-shrink-0">
+                <img src="/static/img/icons/shield.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+              </div>
+              <div>
+                <b class="text-xs text-white block">تیم ادمین‌ها (RBAC)، متریک و بازیابی بکاپ</b>
+                <span class="text-[11px] t-muted block mt-0.5">تفکیک دسترسی مالی/پشتیبانی، توکن /metrics و بازیابی امن دیتابیس</span>
+              </div>
+            </div>
+            <svg class="settings-box-chevron w-4 h-4 t-muted transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+          </div>
+          <div id="settingsBoxRbacOps" class="settings-box-body p-3.5 pt-3 border-t border-[var(--card-border)] space-y-3 text-xs hidden">
+            <input type="hidden" id="settingAdminRolesJson" value="{}" />
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="font-bold t-main text-xs">مدیریت ادمین‌های فرعی (RBAC)</span>
+                <span class="text-[10.5px] t-muted">ادمین‌های .env همیشه Superadmin هستند</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <input type="text" id="adminRbacAddTid" dir="ltr" placeholder="Telegram ID" class="input-base flex-1 font-sans num-bidi text-[11px]" />
+                <select id="adminRbacAddRole" class="input-base w-28 text-[11px]">
+                  <option value="support">پشتیبانی (Support)</option>
+                  <option value="finance">مالی (Finance)</option>
+                  <option value="superadmin">مدیر کل (Super)</option>
+                </select>
+                <button type="button" data-act="adminActions.addAdminRbacEntry" class="btn btn-primary px-3 py-2 rounded-xl text-[11px] font-bold shrink-0">افزودن</button>
+              </div>
+              <div id="adminRbacList" class="space-y-1.5"></div>
+            </div>
+
+            <div class="border-t border-[var(--card-border)] pt-2.5 space-y-1">
+              <label class="text-[11px] t-muted block">توکن دسترسی Prometheus (/metrics، اختیاری):</label>
+              <input type="text" id="settingMetricsToken" dir="ltr" placeholder="Bearer token یا خالی برای شبکه داخلی" class="input-base font-sans num-bidi text-[11px]" />
+              <p class="text-[10.5px] t-muted">مسیر مانیتورینگ: <code dir="ltr" class="t-accent">/metrics</code> و وضعیت سلامت زنده: <code dir="ltr" class="t-success">/health</code></p>
+            </div>
+
+            <div class="border-t border-[var(--card-border)] pt-2.5 grid grid-cols-2 gap-2">
+              <button type="button" data-act="adminActions.openBackupRestoreModal" class="btn btn-secondary py-2 px-3 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5">
+                <span>📦 پیش‌نمایش و بازیابی بکاپ</span>
+              </button>
+              <button type="button" data-act="adminActions.openAuditLogsModal" class="btn btn-secondary py-2 px-3 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5">
+                <span>📜 کاوشگر لاگ عملیات</span>
+              </button>
+            </div>
           </div>
         </div>
 

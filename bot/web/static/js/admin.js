@@ -188,6 +188,46 @@
     });
   }
 
+  window.applyAdminRbacPermissions = function (role, permissions) {
+    const cleanRole = String(role || 'superadmin').toLowerCase();
+    const perms = new Set(Array.isArray(permissions) ? permissions : []);
+    const isSuper = cleanRole === 'superadmin' || perms.has('*');
+    const has = (scope) => isSuper || perms.has(scope);
+
+    const badge = $('adminRoleBadge');
+    if (badge) {
+      const roleLabels = { superadmin: 'مدیر کل', finance: 'مدیر مالی', support: 'پشتیبانی' };
+      const roleCls = {
+        superadmin: 's-warn-soft border',
+        finance: 's-success-soft border',
+        support: 's-info-soft border',
+      };
+      badge.textContent = roleLabels[cleanRole] || cleanRole;
+      badge.className = `px-2 py-0.5 rounded-lg text-[10px] font-bold ${roleCls[cleanRole] || 's-neutral-soft border'}`;
+      badge.classList.remove('hidden');
+    }
+
+    const tabRules = {
+      'tab-admin-overview': true,
+      'tab-admin-users': has('users') || has('users_read'),
+      'tab-admin-plans': has('plans') || has('coupons'),
+      'tab-admin-nodes': has('superadmin_only'),
+      'tab-admin-tickets': has('topups') || has('campaigns') || has('tickets'),
+      'tab-admin-settings': has('superadmin_only'),
+    };
+    adminNavButtons.forEach(btn => {
+      const tabId = btn.getAttribute('data-admin-tab');
+      if (!tabId) return;
+      const allowed = Boolean(tabRules[tabId] ?? isSuper);
+      btn.classList.toggle('hidden', !allowed);
+    });
+    if (!tabRules[_activeAdminTabId]) {
+      document.querySelector('.admin-nav-btn[data-admin-tab="tab-admin-overview"]')?.click();
+    }
+    const auditBtn = $('openAuditLogsHeaderBtn');
+    if (auditBtn) auditBtn.classList.toggle('hidden', !has('logs'));
+  };
+
   adminNavButtons.forEach(btn => {
     btn.addEventListener('click', async () => {
       const targetId = btn.getAttribute('data-admin-tab');
@@ -462,6 +502,7 @@
           'operationReportModal', 'accessModeModal', 'recommendedAppPickerModal',
           'defaultSquadPickerModal', 'cardTemplateModal', 'cardColorModal',
           'timezoneModal', 'githubAppSyncModal', 'adminAppMediaModal', 'adminTutorialOsModal',
+          'adminAuditLogsModal', 'adminBackupRestoreModal',
         ],
       },
       {
@@ -521,6 +562,8 @@
         'adminActions.openTimezoneModal': 'settings_ops_modals',
         'adminActions.openAppMediaModal': 'settings_ops_modals',
         'adminActions.openVisualTutorialOsModal': 'settings_ops_modals',
+        'adminActions.openAuditLogsModal': 'settings_ops_modals',
+        'adminActions.openBackupRestoreModal': 'settings_ops_modals',
         openGithubAppSyncModal: 'settings_ops_modals',
       }
     );

@@ -51,10 +51,10 @@
 
 Remnabot provides a production-grade Telegram client portal and administrative operations suite:
 
-- **👤 Unified Client Hub & Reseller Mode**: Multi-subscription management under a single Telegram ID with per-account auto-renew overrides, one-step free trial provisioning, HWID device monitoring with 1-tap panic revoke, smart protocol config filtering, custom username creation, persistent bilingual localization (Persian & English), and integrated **Reseller Mode** (wholesale discounts & custom white-label receipt branding).
-- **📱 Next-Gen Telegram Mini App (TMA)**: High-performance, mobile-native client web application with lazy endpoint hydration (`/api/user/me?mode=fast` + `/api/user/transactions` + `/api/user/leaderboard`), FastCache (in-memory + Redis cache-aside), native haptics, tokenized dark/light themes (`tokens.css`), Toman equivalent sub-labels, and adaptive bilingual dates (**Jalali** in FA / **Gregorian** in EN).
+- **👤 Unified Client Hub & Reseller Mode**: Multi-subscription management under a single Telegram ID with per-account auto-renew overrides, **Subscription Freeze / Pause** (`SubscriptionFreeze` preserving remaining days + configurable monthly quota & auto-resume ceiling), one-step free trial provisioning, HWID device monitoring with 1-tap panic revoke, smart protocol config filtering, custom username creation, persistent bilingual localization (Persian & English), and integrated **Reseller Mode** (wholesale discounts & custom white-label receipt branding).
+- **📱 Next-Gen Telegram Mini App (TMA)**: High-performance, mobile-native client web application with lazy endpoint hydration (`/api/user/me?mode=fast` + `/api/user/transactions` + `/api/user/leaderboard`), FastCache (in-memory + Redis cache-aside), native haptics, tokenized dark/light themes (`tokens.css`), Toman equivalent sub-labels, contextual 1-tap **Upgrade / Add-on Upsell** recommendations, offline **Iranian Shetab Card BIN Lookup** badges, and adaptive bilingual dates (**Jalali** in FA / **Gregorian** in EN).
 - **🚀 Real-Time Speedtest Engine**: Zero-bloat client-server benchmark streaming non-compressible binary chunks with adaptive chunk sizing for slow & fast links, RFC 3550 Jitter, and median Ping.
-- **🎡 Gamified Lucky Wheel, VIP Perks & Retention**: Daily bilingual localized wheel spins, streak bonuses, VIP tier perks (extra grace days, monthly free wheel tickets, VIP priority support), and **Weekly Missions** (`300,000` Toman top-up & `5x` weekly spins).
+- **⚡ Flash Sale Engine, Gamified Lucky Wheel & VIP Perks**: Scheduled countdown **Flash Sales** with optional minimum-GB qualification across Shop, Custom Plans, and Telegram Bot checkout, daily bilingual wheel spins with streak bonuses, VIP tier perks (extra grace days, monthly free wheel tickets, VIP priority support), and **Weekly Missions** (`300,000` Toman top-up & `5x` weekly spins).
 - **🎁 Group Red Packets, P2P Wallet Transfers & Gifts**: Share group Red Packets (پاکت شانس گروهی) with claimer breakdown, transfer wallet credits, or gift prepaid plans with personalized cards.
 - **📚 Visual Connection Guides CMS & App Showcase**: Admin media uploader (`/app/data/media/uploads/`), step-by-step OS visual guides (`Android`, `iOS`, `Windows`, `macOS`, `Linux`) with interactive zoom lightbox, app download versions, and `/open-client` smart OS launcher (`Streisand`, `v2rayNG`, `Hiddify`, `Happ`, etc.).
 - **🎂 Birthday Rewards & Smart Renewal Advisor**: Jalali birthday picker, automated VIP discount codes, and AI-free data-driven burn-rate custom plan recommendations.
@@ -66,7 +66,7 @@ Remnabot provides a production-grade Telegram client portal and administrative o
   - **8 Supported Chains**: **TON**, **TRX (Tron)**, **POL (Polygon)**, **BNB (BSC BEP-20)**, **DOGE (Dogecoin)**, **SOL (Solana)**, **XRP (Ripple XRPL)**, and **XLM (Stellar Lumens)** with autonomous background chain watching (`multi_chain_watcher_loop`), destination-change stale invoice auto-expiry, XRPL 1 XRP reserve pre-checks, invoice conversion funnel diagnostics, and dedicated Admin **TxID Inspector**.
   - **Telegram Stars (XTR)**: Native Telegram Stars invoices directly in the Mini App and bot.
   - **Multi-Source Rate Engine**: Real-time rates from domestic exchanges (Nobitex, Bitpin, Wallex, Tetherland, Ramzinex) and Binance benchmarks, with optional anti-spike auto-rate synchronization.
-- **👑 Squad Operations, Executive Reports & Broadcast Queue**: Internal & External Squad management with interactive user assignment, daily/weekly/monthly executive reports, optional IP-free public status channel (`public_status_channel`), and checkpointed Redis broadcast queues (`task_queue.py`).
+- **👑 Multi-Admin RBAC, Audit Trail, Dry-Run Restore & Prometheus Observability**: Delegated sub-admin role scoping (`superadmin`, `finance`, `support` via `admin_roles_json`), filterable **Admin Audit Log Explorer** (`/api/admin/logs`), in-app **Dry-Run Backup Restore Preview** (`/api/admin/backup/preview` & `/api/admin/backup/restore` with pre-restore safety snapshots), Internal & External Squad operations, daily/weekly/monthly executive reports, optional IP-free public status channel, checkpointed Redis broadcast queue (`task_queue.py`), readiness probe (`/health`), and Prometheus OpenMetrics telemetry (`/metrics`).
 - **🤖 Intelligent Lifecycle Engine**: Autonomous workers handling pre-expiry warnings (`3,1,0` days), per-account auto-renewals with discounted shortfall top-up shortcuts, VIP grace periods, quota threshold alerts, and 2-stage user-bound win-back retention offers.
 - **🐳 Zero-Conflict Production Architecture**: Outbound-only long-polling, isolated PostgreSQL 16 and Redis 7 containers, multi-stage Node 20 ➔ Python 3.12-slim container builds, rolling 5-backup Telegram rotation + pre-restore safety snapshots (`secondary_backup_channel`), and automated Alembic startup migrations (`0001`–`0007` via `bot/db/migrate.py`).
 
@@ -218,7 +218,7 @@ remnawave-bot/
 │   │   └── cache.py                # FastCache with SWR, Redis locks & cache invalidation
 │   ├── config.py                   # Strongly-typed Pydantic v2 application settings
 │   └── main.py                     # Bot entrypoint, router binding, & scheduler launcher
-├── tests/                          # Automated Python & Node.js test suites (777 Python + 29 JS tests)
+├── tests/                          # Automated Python & Node.js test suites (799 Python + 31 JS tests)
 ├── docker-compose.yml              # Production orchestration (Bot, Postgres 16, Redis 7 + persistent media/backups)
 ├── Dockerfile                      # Multi-stage Node 20 -> Python 3.12-slim image w/ auto-migrate
 ├── requirements.txt                # Pinned production dependencies
@@ -563,17 +563,15 @@ docker compose logs -f bot
 ```
 
 > [!NOTE]
-> **Automated Alembic Startup Migrations**: On every container boot, `python -m bot.db.migrate` runs automatically before `bot.main`, provisioning fresh schemas cleanly from scratch or advancing existing databases through all revisions (`0001_baseline` ➔ `0006_hourly_snapshot_country`) with zero manual SQL steps.
+> **Automated Alembic Startup Migrations**: On every container boot, `python -m bot.db.migrate` runs automatically before `bot.main`, provisioning fresh schemas cleanly from scratch or advancing existing databases through all revisions (`0001_baseline` ➔ `0008_wave3_features`) with zero manual SQL steps.
 
-#### Verify Healthcheck Endpoint:
+#### Verify Healthcheck & Prometheus Metrics Endpoints:
 Run on your server:
 ```bash
-curl -I https://app.yourdomain.com/health
+curl -s https://app.yourdomain.com/health
+curl -s -H "Authorization: Bearer <metrics_token>" https://app.yourdomain.com/metrics
 ```
-You should receive `HTTP/1.1 200 OK` with JSON payload:
-```json
-{"status": "ok", "service": "remnabot-tma"}
-```
+`/health` probes PostgreSQL, Redis, and cached watcher heartbeats (`HTTP 200` with `"status": "ok"`, or `503` with `"status": "degraded"` when a critical dependency fails), while `/metrics` exposes OpenMetrics gauges (`remnabot_db_up`, `remnabot_panel_nodes_online`, `remnabot_invoice_funnel_total`, `remnabot_watcher_up`, etc.).
 
 ---
 
@@ -883,7 +881,7 @@ Remnabot executes asynchronous automation routines using internal non-blocking s
 
 ## 🧪 Testing & Quality Assurance
 
-Remnabot includes **792 automated Python tests + 30 JavaScript tests (822 total)** covering database migrations, security guards, CSS specificity & `!important` budget (`tests/test_css_guard.py`), asset build integrity, REST APIs, and aiogram handlers:
+Remnabot includes **799 automated Python tests + 31 JavaScript tests (830 total)** covering database migrations, security guards, CSS specificity & `!important` budget (`tests/test_css_guard.py`), asset build integrity, REST APIs, and aiogram handlers:
 
 ```bash
 # Build production CSS & minified JS bundles (tailwind.min.css + dist/*.min.js)

@@ -398,6 +398,8 @@
               <div id="dashboardTodayUsed" class="text-sm font-extrabold t-accent mt-0.5 font-sans num-bidi" dir="ltr">0.00 GB</div>
             </div>
           </div>
+          <div id="dashboardFreezeBar" class="hidden mt-2.5"></div>
+          <div id="dashboardUpsellCard" class="hidden mt-2.5"></div>
           <div id="dashboardRenewalAdvisorChip" class="hidden mt-2.5"></div>
           <div id="dashboardQuickRenewBar" class="hidden mt-2.5"></div>
         </div>
@@ -538,6 +540,9 @@
             <img src="/static/img/icons/settings.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" aria-hidden="true" /> <span data-i18n="shop_tab_custom">بسته دلخواه</span>
           </button>
         </div>
+
+        <!-- Flash Sale Banner (Live countdown when active) -->
+        <div id="shopFlashSaleBanner" class="hidden p-3 rounded-2xl border border-amber-500/40 s-warn-soft flex items-center justify-between gap-2 shadow-sm"></div>
 
         <!-- Smart Recommendation Notice (Auto-suggest based on remaining days & volume) -->
         <div id="shopSmartNotice" class="hidden p-2.5 rounded-2xl text-[11px] leading-relaxed transition flex items-center gap-2 shadow-sm"></div>

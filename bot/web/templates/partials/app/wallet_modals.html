@@ -144,7 +144,10 @@
 
                   <!-- Row 2: Card Number with Copy Button -->
                   <div class="card-inset rounded-2xl p-3 border border-[var(--card-border)] space-y-1.5">
-                    <span class="text-[11px] t-muted block text-right" data-i18n="card_number_label">شماره کارت مقصد:</span>
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-[11px] t-muted block text-right" data-i18n="card_number_label">شماره کارت مقصد:</span>
+                      <span id="cardAutoBankBadge" class="hidden badge s-info-soft text-[10px] font-bold"></span>
+                    </div>
                     <div class="flex items-center justify-between">
                       <button id="copyCardAutoBtn" type="button" data-act="copyCardNumber" data-arg="$this" class="p-1 rounded-lg bg-transparent border-0 shadow-none hover:bg-transparent t-accent transition active:scale-95 flex items-center justify-center shrink-0" title="کپی شماره کارت" aria-label="کپی شماره کارت">
                         <img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
@@ -289,7 +292,10 @@
               </div>
 
               <div class="card-inset rounded-2xl p-3 border border-[var(--card-border)] space-y-1.5">
-                <span class="text-[11px] t-muted block text-right" data-i18n="card_number_label">شماره کارت مقصد:</span>
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] t-muted block text-right" data-i18n="card_number_label">شماره کارت مقصد:</span>
+                  <span id="cardManualBankBadge" class="hidden badge s-info-soft text-[10px] font-bold"></span>
+                </div>
                 <div class="flex items-center justify-between">
                   <button id="copyTopupCardBtn" type="button" data-act="copyCardNumber" data-arg="$this" class="p-1 rounded-lg bg-transparent border-0 shadow-none hover:bg-transparent t-accent transition active:scale-95 flex items-center justify-center shrink-0" title="کپی شماره کارت" aria-label="کپی شماره کارت">
                     <img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />

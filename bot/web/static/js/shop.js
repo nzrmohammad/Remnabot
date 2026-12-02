@@ -323,6 +323,9 @@ async function updateCustomPlanCalculation() {
   const isConfigured = Boolean(pricePerGb > 0 || pricePerDay > 0 || baseFixed > 0);
   const loyalty = cachedPlansData?.loyalty || window.lastUserData?.loyalty || {};
   const loyaltyPct = Number(loyalty.discount_percent || 0);
+  const flashSale = cachedPlansData?.flash_sale || window.lastUserData?.flash_sale;
+  const flashMinGb = Number(flashSale?.min_gb || 0);
+  const flashPct = (flashSale?.active && gb >= flashMinGb) ? Number(flashSale.discount_percent || 0) : 0;
 
   const baseEl = document.getElementById('customPlanBasePriceDisplay');
   const discRow = document.getElementById('customPlanDiscountRow');
@@ -364,7 +367,10 @@ async function updateCustomPlanCalculation() {
     const localVolDiscAmt = Math.max(0, rawTraffic - discountedTraffic);
     const localHwidCost = Math.floor(discountedSubtotal * extraUserPct / 100);
     const localBase = discountedSubtotal + localHwidCost;
-    const localDisc = Math.floor((localBase * loyaltyPct) / 100);
+    const loyaltyAmt = Math.floor((localBase * loyaltyPct) / 100);
+    const afterLoy = Math.max(0, localBase - loyaltyAmt);
+    const flashAmt = flashPct > 0 ? Math.floor((afterLoy * flashPct) / 100) : 0;
+    const localDisc = Math.min(localBase, loyaltyAmt + flashAmt);
     const localFinal = Math.max(0, localBase - localDisc);
 
     const baseDisp = _shopMoneyParts(rawSubtotal);
@@ -405,6 +411,9 @@ async function updateCustomPlanCalculation() {
       if (discRow) discRow.classList.remove('hidden');
       const discPctEl = document.getElementById('customPlanDiscountPct');
       if (discPctEl) discPctEl.innerText = loyaltyPct;
+      if (discPctEl && flashPct > 0) {
+        discPctEl.innerText = loyaltyPct > 0 ? `${loyaltyPct}+${flashPct}` : flashPct;
+      }
       const discDisp = _shopMoneyParts(localDisc, '-');
       if (discEl) discEl.innerHTML = `<span dir="ltr" class="font-sans num-bidi">${discDisp.valueText}</span> ${discDisp.unit}`;
     } else {
@@ -603,6 +612,63 @@ function renderShopPlans(data) {
     }
   }
 
+  let _flashSaleTimer = null;
+  function renderFlashSaleBanner(flashSale) {
+    const banner = document.getElementById('shopFlashSaleBanner');
+    if (_flashSaleTimer) {
+      clearInterval(_flashSaleTimer);
+      _flashSaleTimer = null;
+    }
+    if (!banner) return;
+    if (!flashSale || !flashSale.active || !flashSale.discount_percent) {
+      banner.classList.add('hidden');
+      banner.innerHTML = '';
+      return;
+    }
+    const pct = toEnglishDigits(flashSale.discount_percent);
+    const title = escapeHtml(flashSale.title || _shopTr('فروش شگفت‌انگیز محدود', 'Limited Flash Sale'));
+    const minGb = Number(flashSale.min_gb || 0);
+    const minNote = minGb > 0 ? _shopTr(` (بسته‌های +${fmtTraffic(minGb, { html: false })})`, ` (${fmtTraffic(minGb, { html: false })}+ plans)`) : '';
+    const endsMs = flashSale.ends_at ? Date.parse(flashSale.ends_at) : null;
+    const fmtLeft = () => {
+      if (!endsMs || Number.isNaN(endsMs)) return '';
+      const sec = Math.max(0, Math.floor((endsMs - Date.now()) / 1000));
+      if (sec <= 0) {
+        banner.classList.add('hidden');
+        if (_flashSaleTimer) {
+          clearInterval(_flashSaleTimer);
+          _flashSaleTimer = null;
+        }
+        return '00:00:00';
+      }
+      const h = String(Math.floor(sec / 3600)).padStart(2, '0');
+      const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${h}:${m}:${s}`;
+    };
+    const timerTxt = fmtLeft();
+    banner.innerHTML = `
+      <div class="min-w-0 space-y-0.5">
+        <div class="text-xs font-extrabold t-main flex items-center gap-1.5">
+          <span>⚡</span>
+          <span class="truncate">${title}</span>
+          <span class="badge s-danger-soft text-[10px] font-sans num-bidi" dir="ltr">-${pct}%</span>
+        </div>
+        <div class="text-[10.5px] t-muted">${_shopTr('تخفیف خودکار روی قیمت بسته‌ها اعمال شد', 'Extra discount applied automatically')}${escapeHtml(minNote)}</div>
+      </div>
+      ${timerTxt ? `<span id="shopFlashCountdownClock" dir="ltr" class="font-sans num-bidi text-xs font-black px-2.5 py-1 rounded-xl bg-amber-500/20 border border-amber-500/40 t-warn shrink-0">${timerTxt}</span>` : ''}
+    `;
+    banner.classList.remove('hidden');
+    if (endsMs && !Number.isNaN(endsMs)) {
+      _flashSaleTimer = setInterval(() => {
+        const clk = document.getElementById('shopFlashCountdownClock');
+        if (!clk) return;
+        clk.textContent = fmtLeft();
+      }, 1000);
+    }
+  }
+  renderFlashSaleBanner(data?.flash_sale || window.lastUserData?.flash_sale);
+
   switchShopCategory(currentShopCategory, false);
   renderFilteredShopPlans();
 }
@@ -727,7 +793,8 @@ function renderFilteredShopPlans() {
     }
 
     const hasLoyaltyDiscount = Boolean(p.loyalty_discount_percent && p.loyalty_discount_percent > 0 && p.original_price && p.original_price > p.price);
-    const originalPriceToDisplay = hasLoyaltyDiscount ? p.original_price : p.price;
+    const hasFlashDiscount = Boolean(p.flash_discount_percent && p.flash_discount_percent > 0 && p.original_price && p.original_price > p.price);
+    const originalPriceToDisplay = (hasLoyaltyDiscount || hasFlashDiscount) ? p.original_price : p.price;
 
     let discountVal = 0;
     if (window.activeCoupon) {
@@ -738,7 +805,7 @@ function renderFilteredShopPlans() {
       }
     }
     const finalPrice = Math.max(0, p.price - discountVal);
-    const hasAnyDiscount = hasLoyaltyDiscount || (discountVal > 0);
+    const hasAnyDiscount = hasLoyaltyDiscount || hasFlashDiscount || (discountVal > 0);
     const finalDisp = _shopMoneyParts(finalPrice);
     const origDisp = _shopMoneyParts(originalPriceToDisplay || 0);
     const formattedFinal = finalDisp.valueText;
@@ -841,7 +908,8 @@ function renderFilteredShopPlans() {
       </div>
     ` : '';
 
-    const hasDiscountBadges = Boolean(discountVal > 0 || hasLoyaltyDiscount);
+    const hasDiscountBadges = Boolean(discountVal > 0 || hasLoyaltyDiscount || hasFlashDiscount);
+    const flashPctEnglish = toEnglishDigits(p.flash_discount_percent || 0);
     const buttonPriceText = hasAnyDiscount ? ` (${formattedFinal} ${planMoneyUnit})` : '';
     const priceRowHtml = `
             <div class="flex items-baseline justify-start gap-1.5 flex-wrap font-sans" dir="${isEn ? 'ltr' : 'rtl'}">
@@ -885,6 +953,7 @@ function renderFilteredShopPlans() {
         ${hasDiscountBadges ? `
           <div class="plan-discounts-box hidden flex items-center justify-start gap-1.5 flex-wrap my-2 -ml-2" dir="ltr">
             ${hasLoyaltyDiscount ? `<span class="badge ${tagThemeClass} text-[11px] font-sans num-bidi" title="${_shopTr('تخفیف وفاداری', 'Loyalty Discount')}"><span>${userTierIcon}</span><span>Loyalty (-${loyaltyPctEnglish}%)</span></span>` : ''}
+            ${hasFlashDiscount ? `<span class="badge s-danger-soft text-[11px] font-sans num-bidi" title="${_shopTr('فروش ویژه', 'Flash Sale')}"><span>⚡</span><span>Flash (-${flashPctEnglish}%)</span></span>` : ''}
             ${discountVal > 0 ? `<span class="badge ${tagThemeClass} text-[11px] font-sans num-bidi"><span>🏷</span><span>${window.activeCoupon?.code ? escapeHtml(window.activeCoupon.code) : _shopTr('کوپن', 'Coupon')} (-${toEnglishDigits(window.activeCoupon?.discount_percent || 0)}%)</span></span>` : ''}
           </div>
         ` : ''}

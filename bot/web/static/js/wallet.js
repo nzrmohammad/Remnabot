@@ -1482,6 +1482,19 @@ async function loadTopupInfo(options = {}) {
       if (manualClassicNum) manualClassicNum.innerText = formatCardNumberDisplay(rawNum);
       if (manualClassicHolder) manualClassicHolder.innerText = rawHolder;
       applyBluBankCardTheme(res.card_blubank_color || 'rose', res.card_template || 'blubank');
+      const bankMeta = res.card_bank_info || window.resolveIranianBankFromCard?.(rawNum, _wIsEn() ? 'en' : 'fa');
+      const bankLabel = bankMeta ? `🏦 ${_wIsEn() ? (bankMeta.name_en || bankMeta.name) : (bankMeta.name_fa || bankMeta.name)}` : '';
+      ['cardAutoBankBadge', 'cardManualBankBadge'].forEach(bid => {
+        const bEl = document.getElementById(bid);
+        if (!bEl) return;
+        if (bankLabel) {
+          bEl.textContent = bankLabel;
+          bEl.className = `badge ${bankMeta.badgeClass || 's-info-soft'} text-[10px] font-bold`;
+          bEl.classList.remove('hidden');
+        } else {
+          bEl.classList.add('hidden');
+        }
+      });
       if (window.renderUserWalletCard) window.renderUserWalletCard();
 
       const hasCard = res.card_enabled === true;

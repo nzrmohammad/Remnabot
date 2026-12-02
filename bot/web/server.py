@@ -122,6 +122,59 @@ async def api_ban_check_middleware(request: web.Request, handler):
 
 
 @web.middleware
+async def api_rbac_middleware(request: web.Request, handler):
+    """Resolve delegated Multi-Admin RBAC roles and enforce endpoint scopes on /api/admin/*."""
+    if request.method == "OPTIONS":
+        return await handler(request)
+    is_admin_api = request.path.startswith("/api/admin/")
+    is_profile_api = request.path == "/api/user/me"
+    if not (is_admin_api or is_profile_api):
+        return await handler(request)
+
+    from bot.services.rbac import (
+        VALID_ADMIN_ROLES,
+        get_cached_admin_roles,
+        has_admin_permission,
+        permissions_for_role,
+        required_scope_for_admin_path,
+    )
+    from bot.web.auth import resolve_cached_auth
+
+    auth_user = resolve_cached_auth(request)
+    if auth_user and auth_user.get("id") and not auth_user.get("is_preview"):
+        if auth_user.get("is_admin"):
+            auth_user["admin_role"] = "superadmin"
+            auth_user["admin_permissions"] = permissions_for_role("superadmin")
+        else:
+            roles_map = await get_cached_admin_roles(
+                request.app.get("session_factory"),
+                request.app.get("cache"),
+            )
+            delegated_role = roles_map.get(str(int(auth_user["id"])))
+            if delegated_role in VALID_ADMIN_ROLES and not auth_user.get("is_banned"):
+                auth_user["is_admin"] = True
+                auth_user["admin_role"] = delegated_role
+                auth_user["admin_permissions"] = permissions_for_role(delegated_role)
+            else:
+                auth_user.setdefault("admin_role", None)
+                auth_user.setdefault("admin_permissions", [])
+
+        if is_admin_api and auth_user.get("is_admin"):
+            needed_scope = required_scope_for_admin_path(request.path, request.method)
+            if not has_admin_permission(auth_user.get("admin_role"), needed_scope):
+                return web.json_response(
+                    {
+                        "ok": False,
+                        "error": "Insufficient admin permissions",
+                        "required_scope": needed_scope,
+                    },
+                    status=403,
+                )
+
+    return await handler(request)
+
+
+@web.middleware
 async def api_rate_limit_middleware(request: web.Request, handler):
     if request.app.get("is_dev", False) or request.method == "OPTIONS":
         return await handler(request)
@@ -515,8 +568,54 @@ async def serve_html_partial(request: web.Request) -> web.Response:
 
 
 async def health_check(request: web.Request) -> web.Response:
-    """Lightweight health check endpoint."""
-    return web.json_response({"status": "ok", "service": "remnabot-tma"})
+    """Liveness and readiness check probing DB, Redis, and worker heartbeats."""
+    from bot.services.system_health import probe_liveness_readiness
+
+    probe = await probe_liveness_readiness(
+        session_factory=request.app.get("session_factory"),
+        cache=request.app.get("cache"),
+    )
+    status_code = 200 if probe.get("status") == "ok" else 503
+    return web.json_response(probe, status=status_code)
+
+
+async def metrics_endpoint(request: web.Request) -> web.Response:
+    """Prometheus/OpenMetrics text exposition endpoint optionally protected by metrics_token."""
+    import hmac
+
+    from bot.services.app_settings import get_store_settings
+    from bot.services.system_health import collect_system_health, format_prometheus_metrics
+    from bot.web.db import db_session
+
+    session_factory = request.app.get("session_factory")
+    if session_factory is None:
+        return web.Response(text="# Service unavailable\n", status=503)
+
+    async with db_session(request) as session:
+        store_settings = await get_store_settings(session)
+        expected_token = str(getattr(store_settings, "metrics_token", "") or "").strip()
+        if expected_token:
+            auth_hdr = str(request.headers.get("Authorization") or "").strip()
+            bearer_token = auth_hdr[7:].strip() if auth_hdr.lower().startswith("bearer ") else ""
+            query_token = str(request.query.get("token") or "").strip()
+            provided = bearer_token or query_token
+            if not provided or not hmac.compare_digest(provided, expected_token):
+                return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
+
+        health = await collect_system_health(
+            session,
+            request.app.get("remnawave"),
+            cache=request.app.get("cache"),
+            settings=request.app.get("settings"),
+            force_refresh=False,
+        )
+
+    body = format_prometheus_metrics(health)
+    return web.Response(
+        text=body,
+        content_type="text/plain",
+        charset="utf-8",
+    )
 
 
 async def serve_dist_asset(request: web.Request) -> web.StreamResponse:
@@ -780,8 +879,8 @@ def create_web_app(
     cache=None,
 ) -> web.Application:
     app = web.Application(
-        middlewares=[cors_and_security_middleware, global_error_middleware, api_rate_limit_middleware, api_ban_check_middleware],
-        client_max_size=16 * 1024 * 1024,
+        middlewares=[cors_and_security_middleware, global_error_middleware, api_rate_limit_middleware, api_ban_check_middleware, api_rbac_middleware],
+        client_max_size=32 * 1024 * 1024,
     )
 
     # Injected dependencies
@@ -800,6 +899,7 @@ def create_web_app(
     app.router.add_get("/admin", serve_admin_html)
     app.router.add_get("/partials/{scope}/{name}", serve_html_partial)
     app.router.add_get("/health", health_check)
+    app.router.add_get("/metrics", metrics_endpoint)
     app.router.add_get("/open-client", serve_open_client)
     app.router.add_get("/tonconnect-manifest.json", routes_user.get_tonconnect_manifest)
 
@@ -860,6 +960,7 @@ def create_web_app(
     app.router.add_get("/api/user/support/messages", routes_user.get_user_support_messages)
     app.router.add_post("/api/user/support/messages", routes_user.post_user_support_message)
     app.router.add_get("/api/user/subscription/configs", routes_user.get_user_subscription_configs)
+    app.router.add_post("/api/user/subscription/freeze", routes_user.post_user_freeze_subscription)
     app.router.add_get("/api/user/speedtest/ping", routes_user.get_user_speedtest_ping)
     app.router.add_get("/api/user/speedtest/payload", routes_user.get_user_speedtest_payload)
     app.router.add_post("/api/user/speedtest/upload", routes_user.post_user_speedtest_upload)
@@ -936,6 +1037,9 @@ def create_web_app(
     app.router.add_get("/api/admin/infra/billing", routes_admin.get_admin_infra_billing)
     app.router.add_get("/api/admin/infra/providers", routes_admin.get_admin_infra_providers)
     app.router.add_get("/api/admin/system-health", routes_admin.get_admin_system_health)
+    app.router.add_get("/api/admin/logs", routes_admin.get_admin_logs)
+    app.router.add_post("/api/admin/backup/preview", routes_admin.post_admin_backup_preview)
+    app.router.add_post("/api/admin/backup/restore", routes_admin.post_admin_backup_restore)
     app.router.add_post("/api/admin/reconcile/run", routes_admin.post_admin_reconcile_run)
     app.router.add_post("/api/admin/infra/node-cost", routes_admin.post_admin_node_cost)
     app.router.add_post("/api/admin/infra/node/restart", routes_admin.post_admin_node_restart)

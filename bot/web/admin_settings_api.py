@@ -133,6 +133,16 @@ async def get_admin_settings(request: web.Request) -> web.Response:
             "public_status_channel": str(getattr(store_settings, "public_status_channel", "") or ""),
             "secondary_backup_channel": str(getattr(store_settings, "secondary_backup_channel", "") or ""),
             "backup_telegram_keep_count": int(getattr(store_settings, "backup_telegram_keep_count", 5) or 5),
+            "freeze_enabled": bool(getattr(store_settings, "freeze_enabled", True)),
+            "freeze_monthly_limit": int(getattr(store_settings, "freeze_monthly_limit", 2) or 2),
+            "freeze_max_days": int(getattr(store_settings, "freeze_max_days", 14) or 14),
+            "flash_sale_enabled": bool(getattr(store_settings, "flash_sale_enabled", False)),
+            "flash_sale_discount_pct": int(getattr(store_settings, "flash_sale_discount_pct", 0) or 0),
+            "flash_sale_title": str(getattr(store_settings, "flash_sale_title", "") or ""),
+            "flash_sale_ends_at": str(getattr(store_settings, "flash_sale_ends_at", "") or ""),
+            "flash_sale_min_gb": int(getattr(store_settings, "flash_sale_min_gb", 0) or 0),
+            "metrics_token": str(getattr(store_settings, "metrics_token", "") or ""),
+            "admin_roles_json": str(getattr(store_settings, "admin_roles_json", "") or ""),
         }
         bot = request.app.get("bot")
         settings_cfg = request.app.get("settings")
@@ -178,6 +188,7 @@ async def post_admin_settings(request: web.Request) -> web.Response:
             "card_graphical_view_enabled",
             "join_gate_enabled", "auto_clean_reports", "custom_plan_enabled", "loyalty_enabled",
             "crypto_auto_rate_sync_enabled",
+            "freeze_enabled", "flash_sale_enabled",
         )
         for bk in bool_keys:
             if bk in body:
@@ -212,6 +223,14 @@ async def post_admin_settings(request: web.Request) -> web.Response:
             "public_status_channel",
             "secondary_backup_channel",
             "backup_telegram_keep_count",
+            "freeze_monthly_limit",
+            "freeze_max_days",
+            "flash_sale_discount_pct",
+            "flash_sale_title",
+            "flash_sale_ends_at",
+            "flash_sale_min_gb",
+            "metrics_token",
+            "admin_roles_json",
         )
         for rk in raw_keys:
             if rk in body:
@@ -222,6 +241,9 @@ async def post_admin_settings(request: web.Request) -> web.Response:
                     v = json.dumps(v, ensure_ascii=False)
                 if rk == "custom_plan_allowed_squads":
                     v = ", ".join(parse_allowed_squad_uuids(str(v)))
+                elif rk == "admin_roles_json":
+                    from bot.services.rbac import parse_admin_roles_json
+                    v = json.dumps(parse_admin_roles_json(str(v)), ensure_ascii=False)
                 await app_repo.set(rk, str(v).strip())
 
         if "referral_commission_percent" in body and body["referral_commission_percent"] is not None:
@@ -293,9 +315,12 @@ async def post_admin_settings(request: web.Request) -> web.Response:
             await cache.delete("store_settings")
             await cache.delete("tma:admin:overview")
             await cache.delete("tma:user")
+            from bot.services.rbac import invalidate_admin_roles_cache
+            await invalidate_admin_roles_cache(cache)
 
         sensitive_keys = {
             "sms_webhook_secret",
+            "metrics_token",
             "ton_wallet_address",
             "trx_wallet_address",
             "pol_wallet_address",

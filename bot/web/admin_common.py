@@ -4,6 +4,7 @@ from typing import Any
 
 from aiohttp import web
 
+from bot.services.rbac import VALID_ADMIN_ROLES, has_admin_permission, permissions_for_role
 from bot.web.auth import get_authenticated_user, resolve_cached_auth
 from bot.web.db import db_session as db_session
 
@@ -17,7 +18,28 @@ def _check_admin(request: web.Request) -> dict[str, Any] | None:
     user = resolve_cached_auth(request, get_authenticated_user)
     if not user or not user.get("is_admin") or user.get("is_preview"):
         return None
+    role = str(user.get("admin_role") or "superadmin").strip().lower()
+    if role not in VALID_ADMIN_ROLES:
+        role = "superadmin"
+    user["admin_role"] = role
+    user.setdefault("admin_permissions", permissions_for_role(role))
     return user
+
+
+def require_admin(
+    request: web.Request,
+    scope: str | None = None,
+) -> tuple[dict[str, Any] | None, web.Response | None]:
+    """Validate admin authorization and optional RBAC scope."""
+    admin = _check_admin(request)
+    if not admin:
+        return None, web.json_response({"ok": False, "error": "Forbidden"}, status=403)
+    if scope and not has_admin_permission(admin.get("admin_role"), scope):
+        return None, web.json_response(
+            {"ok": False, "error": "Insufficient admin permissions", "required_scope": scope},
+            status=403,
+        )
+    return admin, None
 
 
 def format_service_name_icon_first(name: str | None) -> str:

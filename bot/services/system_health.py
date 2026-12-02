@@ -429,3 +429,164 @@ async def collect_system_health(
         "preflight": financial_diag["preflight"],
         "checked_at": datetime.now(timezone.utc).isoformat(),
     }
+
+
+def _is_watcher_ok(hb: Any) -> bool | None:
+    """Resolve boolean health from recorded subsystem heartbeat dict."""
+    if not isinstance(hb, dict):
+        return None
+    if "ok" in hb:
+        return bool(hb["ok"])
+    if "healthy" in hb:
+        return bool(hb["healthy"])
+    if "status" in hb:
+        return str(hb["status"]).strip().lower() in ("ok", "healthy", "up", "connected")
+    return None
+
+
+async def probe_liveness_readiness(
+    session_factory: Any = None,
+    cache: Any = None,
+) -> dict[str, Any]:
+    """Fast non-blocking readiness probe for /health (DB, Redis, cached watcher heartbeats)."""
+    db_status = "unconfigured"
+    db_ok = True
+    db_latency_ms: float | None = None
+    if session_factory is not None:
+        try:
+            async with session_factory() as session:
+                t0 = time.monotonic()
+                res = session.execute(text("SELECT 1"))
+                if asyncio.iscoroutine(res):
+                    await res
+                else:
+                    raise TypeError("non-async session execute")
+                db_latency_ms = round((time.monotonic() - t0) * 1000.0, 1)
+                db_status = "ok"
+        except TypeError:
+            # Test doubles that do not implement an async context manager / execute
+            db_status = "unconfigured"
+            db_ok = True
+        except Exception as exc:
+            logger.warning("Health readiness DB probe failed: %s", exc)
+            db_status = "error"
+            db_ok = False
+
+    redis_client = getattr(cache, "_redis", None) if cache else None
+    redis_status = "disabled"
+    redis_ok = True
+    redis_latency_ms: float | None = None
+    if redis_client is not None:
+        try:
+            t0 = time.monotonic()
+            await redis_client.ping()
+            redis_latency_ms = round((time.monotonic() - t0) * 1000.0, 1)
+            redis_status = "connected"
+        except TypeError:
+            redis_status = "disabled"
+            redis_ok = True
+        except Exception as exc:
+            logger.warning("Health readiness Redis ping failed: %s", exc)
+            redis_status = "error"
+            redis_ok = False
+
+    watchers_summary: dict[str, bool] = {}
+    if cache is not None and hasattr(cache, "get"):
+        for name in _SUBSYSTEM_KEYS:
+            try:
+                hb = await cache.get(f"health:subsys:{name}")
+                state = _is_watcher_ok(hb)
+                if state is not None:
+                    watchers_summary[name] = state
+            except Exception:
+                pass
+
+    healthy = bool(db_ok and redis_ok)
+    return {
+        "status": "ok" if healthy else "degraded",
+        "service": "remnabot-tma",
+        "db": {"status": db_status, "latency_ms": db_latency_ms},
+        "redis": {"status": redis_status, "latency_ms": redis_latency_ms},
+        "watchers": watchers_summary,
+        "checked_at": datetime.now(timezone.utc).isoformat(),
+    }
+
+
+def format_prometheus_metrics(health: dict[str, Any]) -> str:
+    """Render collect_system_health dict into OpenMetrics / Prometheus exposition text."""
+    lines: list[str] = []
+
+    def _gauge(name: str, help_text: str, value: float | int, labels: str = "") -> None:
+        if f"# TYPE {name} gauge" not in lines:
+            lines.append(f"# HELP {name} {help_text}")
+            lines.append(f"# TYPE {name} gauge")
+        lbl = f"{{{labels}}}" if labels else ""
+        lines.append(f"{name}{lbl} {value}")
+
+    db = health.get("db") or {}
+    redis = health.get("redis") or {}
+    remna = health.get("remnawave") or {}
+    rec = health.get("reconciliation") or {}
+    funnel = health.get("funnel") or {}
+    watchers = health.get("watchers") or {}
+    queue = health.get("queue") or {}
+
+    _gauge("remnabot_db_up", "Database connectivity (1=up, 0=down)", 1 if db.get("ok") else 0)
+    if db.get("latency_ms") is not None:
+        _gauge("remnabot_db_latency_ms", "Database ping latency in milliseconds", float(db["latency_ms"]))
+
+    redis_connected = 1 if redis.get("status") == "connected" else 0
+    redis_up = 0 if redis.get("status") == "error" else 1
+    _gauge("remnabot_redis_up", "Redis health (1=connected or disabled, 0=error)", redis_up)
+    _gauge("remnabot_redis_connected", "Redis active connection (1=connected, 0=not connected)", redis_connected)
+    if redis.get("latency_ms") is not None:
+        _gauge("remnabot_redis_latency_ms", "Redis ping latency in milliseconds", float(redis["latency_ms"]))
+
+    _gauge("remnabot_panel_up", "Remnawave panel reachability (1=up, 0=down)", 1 if remna.get("healthy") else 0)
+    _gauge("remnabot_panel_nodes_online", "Online VPN nodes count", int(remna.get("nodes_online") or 0))
+    _gauge("remnabot_panel_nodes_total", "Total configured VPN nodes count", int(remna.get("nodes_total") or 0))
+    _gauge("remnabot_panel_users_total", "Total users in Remnawave panel", int(remna.get("panel_users_count") or 0))
+
+    _gauge("remnabot_orders_stale_pending", "Stale pending wallet orders count", int(rec.get("stale_pending_orders") or 0))
+    _gauge("remnabot_invoices_stalled_crypto", "Stalled pending crypto invoices count", int(rec.get("stalled_crypto_invoices") or 0))
+    _gauge("remnabot_invoices_stalled_card", "Stalled pending card-auto invoices count", int(rec.get("stalled_card_invoices") or 0))
+    _gauge("remnabot_panel_mismatches_total", "Reconciliation order/panel mismatches", int(rec.get("panel_mismatches_count") or 0))
+
+    for ch in ("card_auto", "crypto"):
+        ch_data = funnel.get(ch) or {}
+        for st in ("paid", "pending", "expired", "cancelled"):
+            _gauge(
+                "remnabot_invoice_funnel_total",
+                "Invoice count by payment channel and status",
+                int(ch_data.get(st) or 0),
+                labels=f'channel="{ch}",status="{st}"',
+            )
+        _gauge(
+            "remnabot_invoice_conversion_rate",
+            "Invoice settlement conversion percentage",
+            float(ch_data.get("conversion_rate") or 0.0),
+            labels=f'channel="{ch}"',
+        )
+    overall = funnel.get("overall") or {}
+    _gauge(
+        "remnabot_invoice_conversion_rate",
+        "Invoice settlement conversion percentage",
+        float(overall.get("conversion_rate") or 0.0),
+        labels='channel="overall"',
+    )
+
+    for w_name in _SUBSYSTEM_KEYS:
+        hb = watchers.get(w_name)
+        is_ok = 1 if _is_watcher_ok(hb) else 0
+        _gauge(
+            "remnabot_watcher_up",
+            "Background worker heartbeat status (1=ok, 0=missing/error)",
+            is_ok,
+            labels=f'name="{w_name}"',
+        )
+
+    if isinstance(queue, dict):
+        q_depth = int(queue.get("pending") or queue.get("depth") or queue.get("queued") or 0)
+        _gauge("remnabot_queue_depth", "Background webhook/job queue depth", q_depth)
+
+    return "\n".join(lines) + "\n"

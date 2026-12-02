@@ -3564,9 +3564,12 @@ function hydrateUserInterface(data) {
     }
     renderDashboardBirthdayCountdown(user);
 
-    const hasActiveSub = Boolean(data.has_active_sub && (sub?.status === 'ACTIVE' || !sub?.status));
+    const hasActiveSub = Boolean(sub && (sub.is_paused || (data.has_active_sub && (sub.status === 'ACTIVE' || !sub.status))));
     if (profStatusBadge) {
-      if (hasActiveSub) {
+      if (sub?.is_paused) {
+        profStatusBadge.innerHTML = `<span class="inline-flex items-center gap-1.5"><span>❄️</span><span>${_appTr('متوقف موقت (فریز)', 'Paused (Frozen)')}</span></span>`;
+        profStatusBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-transparent text-sky-600 dark:text-sky-400 border border-sky-500/40 inline-flex items-center gap-1.5';
+      } else if (hasActiveSub) {
         profStatusBadge.innerHTML = `<span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500 inline-block shadow-sm"></span><span>${_appTr('کاربر فعال', 'Active User')}</span></span>`;
         profStatusBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-transparent text-emerald-600 dark:text-emerald-400 border border-emerald-500/40 inline-flex items-center gap-1.5';
       } else {
@@ -4029,7 +4032,7 @@ function hydrateUserInterface(data) {
 
   // --- PHASE 5: Active Subscription Gauge & Connection Link (Panel Data) ---
   safeStep('subscriptionAndGauge', () => {
-    const hasActiveSub = Boolean(data.has_active_sub && sub && (sub.status === 'ACTIVE' || !sub.status));
+    const hasActiveSub = Boolean(sub && (sub.is_paused || (data.has_active_sub && (sub.status === 'ACTIVE' || !sub.status))));
     const subGaugeCard = $('dashboardSubGaugeCard');
     const noSubCard = $('dashboardNoSubCard');
     const countryCard = $('dashboardCountryBreakdownCard');
@@ -4053,7 +4056,81 @@ function hydrateUserInterface(data) {
 
       const dLeft = sub.days_left ?? 0;
       const daysEl = $('dashboardDaysLeft');
-      if (daysEl) daysEl.innerText = _appIsEn() ? `${dLeft} ${dLeft === 1 ? 'day' : 'days'}` : `${dLeft} روز`;
+      if (daysEl) {
+        if (sub.is_paused) {
+          const savedDays = toEnglishDigits(sub.freeze?.remaining_days ?? dLeft);
+          daysEl.innerText = _appIsEn() ? `❄️ Paused (${savedDays}d saved)` : `❄️ فریز (${savedDays} روز ذخیره)`;
+        } else {
+          daysEl.innerText = _appIsEn() ? `${dLeft} ${dLeft === 1 ? 'day' : 'days'}` : `${dLeft} روز`;
+        }
+      }
+
+      const freezeBar = $('dashboardFreezeBar');
+      const freezeCfg = sub.freeze || data.freeze_settings || {};
+      if (freezeBar) {
+        const isPaused = Boolean(sub.is_paused || freezeCfg.is_paused);
+        const canShowFreeze = Boolean(freezeCfg.enabled !== false && (isPaused || (sub.status === 'ACTIVE' && sub.expire_at)));
+        if (canShowFreeze) {
+          const usedM = toEnglishDigits(freezeCfg.used_this_month ?? 0);
+          const limitM = freezeCfg.monthly_limit;
+          const quotaTxt = limitM && Number(limitM) > 0 ? `${usedM}/${toEnglishDigits(limitM)}` : usedM;
+          freezeBar.innerHTML = isPaused ? `
+            <div class="card-inset rounded-xl px-3 py-2 border border-sky-500/40 s-info-soft flex items-center justify-between gap-2 text-[11px]">
+              <div class="min-w-0">
+                <b class="t-main block">❄️ ${_appTr('اشتراک در حالت توقف موقت است', 'Subscription is Frozen')}</b>
+                <span class="t-muted">${_appTr(`روزهای ذخیره‌شده: ${toEnglishDigits(freezeCfg.remaining_days || 0)} روز`, `Saved duration: ${toEnglishDigits(freezeCfg.remaining_days || 0)} days`)}</span>
+              </div>
+              <button type="button" id="dashboardFreezeToggleBtn" class="btn btn-primary px-3 py-1.5 rounded-xl font-bold shrink-0 text-[11px]">▶️ ${_appTr('ادامه اشتراک', 'Resume')}</button>
+            </div>` : `
+            <div class="card-inset rounded-xl px-3 py-2 border border-[var(--card-border)] flex items-center justify-between gap-2 text-[11px]">
+              <div class="min-w-0 t-muted">
+                <span>❄️ ${_appTr(`توقف موقت اشتراک (${quotaTxt} در ماه)`, `Freeze Subscription (${quotaTxt}/mo)`)}</span>
+              </div>
+              <button type="button" id="dashboardFreezeToggleBtn" class="btn btn-secondary px-3 py-1.5 rounded-xl font-bold shrink-0 text-[11px]" ${freezeCfg.can_freeze_now === false ? 'disabled' : ''}>⏸ ${_appTr('فریز موقت', 'Freeze')}</button>
+            </div>`;
+          freezeBar.classList.remove('hidden');
+          const fBtn = $('dashboardFreezeToggleBtn');
+          if (fBtn) {
+            fBtn.onclick = () => window.toggleSubscriptionFreeze?.(sub.id, isPaused ? 'resume' : 'pause');
+          }
+        } else {
+          freezeBar.classList.add('hidden');
+        }
+      }
+
+      const upsellCard = $('dashboardUpsellCard');
+      const upsell = data.upsell;
+      if (upsellCard) {
+        if (upsell && upsell.title) {
+          upsellCard.innerHTML = `
+            <div class="card-inset rounded-xl p-2.5 border border-amber-500/35 s-warn-soft flex items-center justify-between gap-2 text-[11px]">
+              <div class="min-w-0 space-y-0.5">
+                <span class="badge s-warn-soft text-[10px] font-bold">${escapeHtml(upsell.badge || '')}</span>
+                <b class="t-main block truncate">${escapeHtml(upsell.title)}</b>
+                <span class="t-muted block text-[10.5px] leading-snug">${escapeHtml(upsell.subtitle || '')}</span>
+              </div>
+              <button type="button" id="dashboardUpsellCtaBtn" class="btn btn-primary px-3 py-1.5 rounded-xl font-bold text-[11px] shrink-0">${escapeHtml(upsell.cta_label || _appTr('مشاهده', 'Upgrade'))}</button>
+            </div>`;
+          upsellCard.classList.remove('hidden');
+          const ctaBtn = $('dashboardUpsellCtaBtn');
+          if (ctaBtn) {
+            ctaBtn.onclick = () => {
+              window.currentAccountId = sub.id || window.currentAccountId;
+              document.querySelector('.nav-btn[data-tab="tab-shop"], .nav-btn[data-target="tab-shop"]')?.click();
+              if (upsell.action === 'custom_plan') {
+                setTimeout(() => document.getElementById('shopCategoryBtn-custom')?.click(), 60);
+              } else if (upsell.plan?.id && typeof window.openPurchaseConfirmModal === 'function') {
+                setTimeout(() => {
+                  const targetBtn = document.querySelector(`.buy-plan-btn[data-id="${upsell.plan.id}"]`);
+                  targetBtn?.click();
+                }, 120);
+              }
+            };
+          }
+        } else {
+          upsellCard.classList.add('hidden');
+        }
+      }
 
       const expireEl = $('dashboardExpireDate');
       if (expireEl) {
@@ -5172,6 +5249,32 @@ window.triggerLogoEasterEgg = async function() {
     } finally {
       _easterEggInFlight = false;
     }
+  }
+};
+
+window.toggleSubscriptionFreeze = async function (accountId, action = 'toggle') {
+  const isResuming = action === 'resume';
+  const promptTxt = isResuming
+    ? _appTr('آیا اشتراک از حالت توقف خارج و مجدداً فعال شود؟ روزهای باقی‌مانده به انقضا اضافه خواهند شد.', 'Resume subscription now and extend expiry with saved duration?')
+    : _appTr('آیا اشتراک موقتاً متوقف (فریز) شود؟ تا پایان فریز، روزهای اشتراک مصرف نمی‌شوند و اتصال سرور قطع خواهد شد.', 'Pause subscription temporarily? Connection will pause and remaining days are preserved.');
+  const confirmed = typeof nativeConfirm === 'function' ? await nativeConfirm(promptTxt) : window.confirm(promptTxt);
+  if (!confirmed) return;
+
+  const btn = $('dashboardFreezeToggleBtn');
+  if (btn) btn.disabled = true;
+  try {
+    const res = await api.freezeSubscription(accountId, action);
+    if (!res || !res.ok || !res.data?.ok) {
+      showToast?.(res?.data?.error || _appTr('خطا در تغییر وضعیت توقف اشتراک', 'Failed to update freeze state'), 'error');
+      return;
+    }
+    hapticFeedback?.('notification', 'success');
+    showToast?.(res.data.message || _appTr('وضعیت اشتراک بروزرسانی شد', 'Subscription updated'), 'success');
+    if (typeof syncUserDataWithApi === 'function') {
+      await syncUserDataWithApi(window.currentAccountId, { refresh: true });
+    }
+  } finally {
+    if (btn) btn.disabled = false;
   }
 };
 

@@ -194,6 +194,8 @@
 
       const data = res.data;
       cachedOverviewData = data;
+      window.lastAdminOverview = data;
+      window.applyAdminRbacPermissions?.(data.admin_role, data.admin_permissions);
       const m = data.metrics || {};
       const nodes = data.nodes || [];
 

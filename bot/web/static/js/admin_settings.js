@@ -2570,6 +2570,33 @@
       // Bank & Topup
       const cardNum = $('settingCardNumber');
       if (cardNum) cardNum.value = s.card_number || '';
+      if (typeof _updateAdminCardBankBadge === 'function') _updateAdminCardBankBadge(s.card_number || '');
+
+      const freezeSw = $('settingFreezeEnabled');
+      if (freezeSw) freezeSw.checked = s.freeze_enabled !== false;
+      const freezeLim = $('settingFreezeMonthlyLimit');
+      if (freezeLim) freezeLim.value = s.freeze_monthly_limit ?? 2;
+      const freezeMax = $('settingFreezeMaxDays');
+      if (freezeMax) freezeMax.value = s.freeze_max_days ?? 14;
+
+      const flashSw = $('settingFlashSaleEnabled');
+      if (flashSw) flashSw.checked = !!s.flash_sale_enabled;
+      const flashPct = $('settingFlashSaleDiscountPct');
+      if (flashPct) flashPct.value = s.flash_sale_discount_pct ?? 0;
+      const flashMinGb = $('settingFlashSaleMinGb');
+      if (flashMinGb) flashMinGb.value = s.flash_sale_min_gb ?? 0;
+      const flashTitle = $('settingFlashSaleTitle');
+      if (flashTitle) flashTitle.value = s.flash_sale_title || '';
+      const flashEnds = $('settingFlashSaleEndsAt');
+      if (flashEnds) flashEnds.value = s.flash_sale_ends_at || '';
+
+      const metricsTok = $('settingMetricsToken');
+      if (metricsTok) metricsTok.value = s.metrics_token || '';
+      const rolesInput = $('settingAdminRolesJson');
+      if (rolesInput) {
+        rolesInput.value = s.admin_roles_json || '{}';
+        if (typeof _renderAdminRbacList === 'function') _renderAdminRbacList();
+      }
 
       const cardHolder = $('settingCardHolder');
       if (cardHolder) cardHolder.value = s.card_holder || '';
@@ -3156,6 +3183,16 @@
       public_status_channel: $('settingPublicStatusChannel')?.value?.trim() || '',
       secondary_backup_channel: $('settingSecondaryBackupChannel')?.value?.trim() || '',
       backup_telegram_keep_count: Math.min(20, Math.max(1, parseInt($('settingBackupKeepCount')?.value || '5', 10) || 5)),
+      freeze_enabled: $('settingFreezeEnabled')?.checked ?? true,
+      freeze_monthly_limit: Math.min(30, Math.max(0, parseInt($('settingFreezeMonthlyLimit')?.value || '2', 10) || 0)),
+      freeze_max_days: Math.min(90, Math.max(1, parseInt($('settingFreezeMaxDays')?.value || '14', 10) || 14)),
+      flash_sale_enabled: $('settingFlashSaleEnabled')?.checked ?? false,
+      flash_sale_discount_pct: Math.min(80, Math.max(0, parseInt($('settingFlashSaleDiscountPct')?.value || '0', 10) || 0)),
+      flash_sale_min_gb: Math.min(5000, Math.max(0, parseInt($('settingFlashSaleMinGb')?.value || '0', 10) || 0)),
+      flash_sale_title: $('settingFlashSaleTitle')?.value?.trim() || '',
+      flash_sale_ends_at: $('settingFlashSaleEndsAt')?.value?.trim() || '',
+      metrics_token: $('settingMetricsToken')?.value?.trim() || '',
+      admin_roles_json: $('settingAdminRolesJson')?.value?.trim() || '{}',
       trial_traffic_gb: parseInt($('settingTrialTraffic')?.value || '1', 10),
       trial_duration_days: parseInt($('settingTrialDays')?.value || '1', 10),
       referral_reward_gb: parseInt($('settingRefReward')?.value || '5', 10),
@@ -3726,6 +3763,293 @@
   _syncSettingsSubtabButtons();
   _applyAdminSettingsVisibility();
 
+
+  function _updateAdminCardBankBadge(rawCard) {
+    const badge = $('settingCardBankBadge');
+    if (!badge) return;
+    const bank = typeof window.resolveIranianBankFromCard === 'function'
+      ? window.resolveIranianBankFromCard(rawCard, 'fa')
+      : null;
+    if (!bank) {
+      badge.classList.add('hidden');
+      badge.textContent = '';
+      return;
+    }
+    badge.className = `badge ${bank.badgeClass} text-[10.5px] font-bold`;
+    badge.textContent = `🏦 ${bank.name_fa}`;
+    badge.classList.remove('hidden');
+  }
+
+  function _readAdminRolesObj() {
+    const raw = $('settingAdminRolesJson')?.value?.trim() || '{}';
+    try {
+      const parsed = JSON.parse(raw);
+      return (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function _renderAdminRbacList() {
+    const box = $('adminRbacList');
+    if (!box) return;
+    const esc = typeof window.escapeHtml === 'function' ? window.escapeHtml : (s => String(s ?? ''));
+    const roles = _readAdminRolesObj();
+    const entries = Object.entries(roles);
+    if (!entries.length) {
+      box.innerHTML = '<div class="text-[11px] t-muted card-inset rounded-xl p-2 text-center">ادمین فرعی تعریف نشده است</div>';
+      return;
+    }
+    const roleMeta = {
+      superadmin: { label: 'مدیر کل (Superadmin)', cls: 's-warn-soft' },
+      finance: { label: 'مدیر مالی (Finance)', cls: 's-success-soft' },
+      support: { label: 'پشتیبانی (Support)', cls: 's-info-soft' },
+    };
+    box.innerHTML = entries.map(([tid, role]) => {
+      const m = roleMeta[role] || { label: role, cls: 's-neutral-soft' };
+      return `
+        <div class="card-inset rounded-xl px-2.5 py-2 border border-[var(--card-border)] flex items-center justify-between gap-2 text-[11px]">
+          <div class="flex items-center gap-2 min-w-0">
+            <code class="font-sans num-bidi t-main font-bold" dir="ltr">${esc(tid)}</code>
+            <span class="badge ${m.cls} text-[10px] font-bold">${esc(m.label)}</span>
+          </div>
+          <button type="button" data-act="adminActions.removeAdminRbacEntry" data-arg="${esc(tid)}" class="text-rose-500 hover:text-rose-400 font-bold text-xs px-2 py-0.5 rounded-lg bg-rose-500/10">حذف</button>
+        </div>
+      `;
+    }).join('');
+  }
+
+  let _auditState = { offset: 0, limit: 25, total: 0 };
+
+  async function _fetchAuditLogs(offset = 0) {
+    const listEl = $('auditLogsListContainer');
+    const totalEl = $('auditLogsTotalBadge');
+    const pageEl = $('auditLogPageInfo');
+    const prevBtn = $('auditLogPrevBtn');
+    const nextBtn = $('auditLogNextBtn');
+    const actionSel = $('auditLogActionFilter');
+    const queryInp = $('auditLogQueryInput');
+    if (!listEl) return;
+
+    _auditState.offset = Math.max(0, Number(offset || 0));
+    const params = {
+      limit: _auditState.limit,
+      offset: _auditState.offset,
+    };
+    if (actionSel?.value) params.action = actionSel.value;
+    if (queryInp?.value?.trim()) params.q = queryInp.value.trim();
+
+    listEl.innerHTML = '<div class="p-6 text-center t-muted text-[11px]">در حال دریافت لاگ‌ها...</div>';
+    const res = await api?.getAdminLogs?.(params);
+    if (!res || !res.ok || !res.data?.ok) {
+      listEl.innerHTML = `<div class="p-6 text-center t-danger text-[11px]">${window.escapeHtml?.(res?.data?.error || 'خطا در دریافت لاگ‌ها')}</div>`;
+      return;
+    }
+
+    const d = res.data;
+    _auditState.total = Number(d.total || 0);
+    if (actionSel && Array.isArray(d.actions)) {
+      const prevVal = actionSel.value;
+      const esc = window.escapeHtml || (s => String(s ?? ''));
+      actionSel.innerHTML = '<option value="">همه عملیات‌ها</option>' +
+        d.actions.map(a => `<option value="${esc(a)}">${esc(a)}</option>`).join('');
+      actionSel.value = prevVal;
+    }
+
+    const curPage = Math.floor(_auditState.offset / _auditState.limit) + 1;
+    const maxPage = Math.max(1, Math.ceil(_auditState.total / _auditState.limit));
+    if (totalEl) totalEl.textContent = `${_auditState.total} رکورد ثبت‌شده`;
+    if (pageEl) pageEl.textContent = `${curPage} / ${maxPage}`;
+    if (prevBtn) prevBtn.disabled = _auditState.offset <= 0;
+    if (nextBtn) nextBtn.disabled = (_auditState.offset + _auditState.limit) >= _auditState.total;
+
+    const logs = Array.isArray(d.logs) ? d.logs : [];
+    if (!logs.length) {
+      listEl.innerHTML = '<div class="p-6 text-center t-muted text-[11px]">موردی مطابق فیلتر یافت نشد.</div>';
+      return;
+    }
+
+    const esc = window.escapeHtml || (s => String(s ?? ''));
+    listEl.innerHTML = logs.map(log => {
+      const dt = log.created_at ? (window.formatLocalizedDate?.(log.created_at, true) || log.created_at.slice(0, 16).replace('T', ' ')) : '—';
+      return `
+        <div class="card-inset rounded-2xl p-2.5 border border-[var(--card-border)] space-y-1">
+          <div class="flex items-center justify-between gap-2 text-[10.5px]">
+            <span class="badge s-info-soft font-sans font-bold" dir="ltr">${esc(log.action)}</span>
+            <span class="t-muted font-sans num-bidi" dir="ltr">${esc(dt)}</span>
+          </div>
+          <div class="text-[11px] t-main leading-relaxed break-words">${esc(log.detail || '—')}</div>
+          <div class="flex items-center gap-3 text-[10px] t-muted font-sans" dir="ltr">
+            <span>Admin: <b>${esc(log.admin_id)}</b></span>
+            ${log.target_user_id ? `<span>Target: <b>${esc(log.target_user_id)}</b></span>` : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  Object.assign(window.adminActions, {
+    addAdminRbacEntry() {
+      const tidInp = $('adminRbacAddTid');
+      const roleSel = $('adminRbacAddRole');
+      const hiddenInp = $('settingAdminRolesJson');
+      const tid = String(tidInp?.value || '').trim();
+      const role = String(roleSel?.value || 'support').trim().toLowerCase();
+      if (!/^-?\d+$/.test(tid)) {
+        window.showToast?.('شناسه تلگرام باید فقط عدد باشد', 'warning');
+        return;
+      }
+      const roles = _readAdminRolesObj();
+      roles[tid] = role;
+      if (hiddenInp) hiddenInp.value = JSON.stringify(roles);
+      if (tidInp) tidInp.value = '';
+      _renderAdminRbacList();
+      _markSettingsDirty();
+    },
+
+    removeAdminRbacEntry(tid) {
+      const hiddenInp = $('settingAdminRolesJson');
+      const roles = _readAdminRolesObj();
+      delete roles[String(tid)];
+      if (hiddenInp) hiddenInp.value = JSON.stringify(roles);
+      _renderAdminRbacList();
+      _markSettingsDirty();
+    },
+
+    async openAuditLogsModal() {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'settings_ops_modals');
+      }
+      const modal = $('adminAuditLogsModal');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      const qInp = $('auditLogQueryInput');
+      const actSel = $('auditLogActionFilter');
+      if (qInp && !qInp.dataset.boundAudit) {
+        qInp.dataset.boundAudit = '1';
+        let timer = null;
+        qInp.addEventListener('input', () => {
+          if (timer) clearTimeout(timer);
+          timer = setTimeout(() => _fetchAuditLogs(0), 250);
+        });
+      }
+      if (actSel && !actSel.dataset.boundAudit) {
+        actSel.dataset.boundAudit = '1';
+        actSel.addEventListener('change', () => _fetchAuditLogs(0));
+      }
+      await _fetchAuditLogs(0);
+    },
+
+    closeAuditLogsModal() {
+      $('adminAuditLogsModal')?.classList.add('hidden');
+    },
+
+    auditLogsPrevPage() {
+      _fetchAuditLogs(Math.max(0, _auditState.offset - _auditState.limit));
+    },
+
+    auditLogsNextPage() {
+      if (_auditState.offset + _auditState.limit < _auditState.total) {
+        _fetchAuditLogs(_auditState.offset + _auditState.limit);
+      }
+    },
+
+    async openBackupRestoreModal() {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'settings_ops_modals');
+      }
+      const modal = $('adminBackupRestoreModal');
+      if (!modal) return;
+      $('backupPreviewResultBox')?.classList.add('hidden');
+      $('backupExecuteRestoreBtn')?.classList.add('hidden');
+      modal.classList.remove('hidden');
+    },
+
+    closeBackupRestoreModal() {
+      $('adminBackupRestoreModal')?.classList.add('hidden');
+    },
+
+    async runBackupDryRunPreview() {
+      const fileInp = $('backupRestoreFileInput');
+      const pwdInp = $('backupRestorePasswordInput');
+      const repChk = $('backupRestoreReplaceChk');
+      const resBox = $('backupPreviewResultBox');
+      const execBtn = $('backupExecuteRestoreBtn');
+      const btn = $('backupPreviewBtn');
+      const file = fileInp?.files?.[0];
+      if (!file) {
+        window.showToast?.('ابتدا فایل بکاپ (.json یا .zip) را انتخاب کنید', 'warning');
+        return;
+      }
+      const fd = new FormData();
+      fd.append('file', file);
+      if (pwdInp?.value?.trim()) fd.append('password', pwdInp.value.trim());
+      fd.append('replace_existing', repChk?.checked !== false ? '1' : '0');
+
+      if (btn) btn.disabled = true;
+      try {
+        const res = await api?.previewAdminBackup?.(fd);
+        if (!res || !res.ok || !res.data?.ok) {
+          window.showToast?.(res?.data?.error || 'خطا در پیش‌نمایش بکاپ', 'error');
+          if (resBox) resBox.classList.add('hidden');
+          if (execBtn) execBtn.classList.add('hidden');
+          return;
+        }
+        const p = res.data.preview || {};
+        const c = p.counts || {};
+        if (resBox) {
+          resBox.innerHTML = `
+            <div class="font-bold t-success mb-1">✅ فایل بکاپ معتبر و قابل بازیابی است (حالت Dry-Run)</div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <div>کاربران: <b class="t-main font-sans num-bidi">${c.users || 0}</b></div>
+              <div>سفارشات: <b class="t-main font-sans num-bidi">${c.orders || 0}</b></div>
+              <div>پلن‌ها: <b class="t-main font-sans num-bidi">${c.services || 0}</b></div>
+              <div>تنظیمات: <b class="t-main font-sans num-bidi">${c.settings || 0}</b></div>
+              <div>کل موجودی کیف‌پول‌ها: <b class="t-success font-sans num-bidi">${window.formatNumber?.(p.total_wallet_toman || 0) || p.total_wallet_toman || 0}</b> تومان</div>
+              <div>حالت: <b class="t-warn">${p.replace_existing ? 'جایگزینی کامل + اسنپ‌شات' : 'ادغام رکوردهای جدید'}</b></div>
+            </div>
+          `;
+          resBox.classList.remove('hidden');
+        }
+        if (execBtn) execBtn.classList.remove('hidden');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    },
+
+    async executeBackupRestoreConfirm() {
+      const fileInp = $('backupRestoreFileInput');
+      const pwdInp = $('backupRestorePasswordInput');
+      const repChk = $('backupRestoreReplaceChk');
+      const execBtn = $('backupExecuteRestoreBtn');
+      const file = fileInp?.files?.[0];
+      if (!file) return;
+
+      const fd = new FormData();
+      fd.append('file', file);
+      if (pwdInp?.value?.trim()) fd.append('password', pwdInp.value.trim());
+      fd.append('replace_existing', repChk?.checked !== false ? '1' : '0');
+
+      if (execBtn) execBtn.disabled = true;
+      try {
+        const res = await api?.restoreAdminBackup?.(fd);
+        if (!res || !res.ok || !res.data?.ok) {
+          window.showToast?.(res?.data?.error || 'خطا در بازیابی بکاپ', 'error');
+          return;
+        }
+        window.showToast?.(res.data.message || 'بکاپ با موفقیت بازگردانی شد', 'success');
+        $('adminBackupRestoreModal')?.classList.add('hidden');
+        window.syncAdminOverview?.(true);
+        fetchAdminSettings?.();
+      } finally {
+        if (execBtn) execBtn.disabled = false;
+      }
+    },
+  });
+
+  $('settingCardNumber')?.addEventListener('input', (e) => {
+    _updateAdminCardBankBadge(e.target.value);
+  });
 
   // Global exports
   window.OS_APPS_MAP = OS_APPS_MAP;

@@ -7,7 +7,7 @@ from aiohttp import web
 
 from bot.services.configs import parse_subscription_text
 from bot.services.formatting import country_name as fmt_country_name
-from bot.web.cache import FastCache
+from bot.web.cache import FastCache, user_action_lock
 from bot.web.user_common import require_user, resolve_tma_lang
 
 logger = logging.getLogger(__name__)
@@ -247,3 +247,116 @@ async def get_user_subscription_configs(request: web.Request) -> web.Response:
         "configs": [],
         "message": "No configs found in Remnawave panel." if is_en else "کانفیگی در پنل رمنانو یافت نشد.",
     })
+
+
+async def post_user_freeze_subscription(request: web.Request) -> web.Response:
+    """Pause (freeze) or resume an active user subscription, preserving remaining days."""
+    user_auth, err = require_user(request)
+    if err:
+        return err
+
+    is_en = resolve_tma_lang(request) == "en"
+    if user_auth.get("is_preview"):
+        return web.json_response(
+            {"ok": False, "error": "This action is only available inside Telegram." if is_en else "این عملیات فقط در محیط رسمی تلگرام امکان‌پذیر است."},
+            status=400,
+        )
+
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    if not isinstance(body, dict):
+        body = {}
+
+    telegram_id = int(user_auth["id"])
+    action = str(body.get("action") or "toggle").strip().lower()
+    if action not in ("pause", "resume", "toggle"):
+        return web.json_response(
+            {"ok": False, "error": "Invalid freeze action." if is_en else "عملیات توقف اشتراک نامعتبر است."},
+            status=400,
+        )
+
+    remnawave = request.app.get("remnawave")
+    if not remnawave:
+        return web.json_response(
+            {"ok": False, "error": "Panel service unavailable." if is_en else "سرویس سرور در دسترس نیست."},
+            status=503,
+        )
+    cache: FastCache = request.app["cache"]
+
+    from bot.services.freeze import get_freeze_status_map, pause_subscription, resume_subscription
+    from bot.web.user_common import db_session
+    from bot.web.user_shop import _select_panel_account
+
+    async with user_action_lock(
+        cache, telegram_id, "freeze", ttl_seconds=15
+    ) as acquired:
+        if not acquired:
+            return web.json_response(
+                {"ok": False, "error": "Please wait a moment and try again." if is_en else "لطفاً چند لحظه صبر کرده و دوباره تلاش کنید."},
+                status=429,
+            )
+
+        panel_users = await remnawave.get_users_by_telegram_id(telegram_id)
+        if not panel_users:
+            return web.json_response(
+                {"ok": False, "error": "No subscription found." if is_en else "اشتراکی یافت نشد."},
+                status=404,
+            )
+
+        account_id = body.get("account_id") or body.get("panel_user_id")
+        target = _select_panel_account(panel_users, account_id)
+        if target is None:
+            return web.json_response(
+                {"ok": False, "error": "Selected account not found." if is_en else "اکانت انتخاب‌شده یافت نشد."},
+                status=404,
+            )
+
+        async with db_session(request) as session:
+            if action == "toggle":
+                fmap = await get_freeze_status_map(session, telegram_id)
+                cur_state = fmap.get(str(target.get("id") or ""), {})
+                action = "resume" if cur_state.get("is_paused") else "pause"
+
+            if action == "pause":
+                ok, code, state = await pause_subscription(session, remnawave, telegram_id, target, cache=cache)
+            else:
+                ok, code, state = await resume_subscription(session, remnawave, telegram_id, target, cache=cache)
+
+        if not ok:
+            msg_map = (
+                {
+                    "freeze_disabled": "Subscription freeze is currently disabled by administrator.",
+                    "already_paused": "This subscription is already paused.",
+                    "not_paused": "This subscription is not currently paused.",
+                    "not_active": "Only ACTIVE subscriptions can be frozen.",
+                    "unlimited_no_freeze": "Unlimited-duration plans cannot be frozen.",
+                    "too_close_to_expiry": "Less than 1 hour left; freeze requires at least 1 hour remaining.",
+                    "monthly_limit_reached": "Monthly freeze limit reached for this account.",
+                    "panel_error": "Failed to sync freeze state with the VPN panel.",
+                }
+                if is_en
+                else {
+                    "freeze_disabled": "قابلیت توقف موقت اشتراک توسط مدیریت غیرفعال شده است.",
+                    "already_paused": "این اشتراک هم‌اکنون در حالت توقف موقت است.",
+                    "not_paused": "این اشتراک در حال حاضر متوقف نیست.",
+                    "not_active": "تنها اشتراک‌های فعال قابل توقف موقت هستند.",
+                    "unlimited_no_freeze": "اشتراک‌های بدون محدودیت زمانی قابل توقف نیستند.",
+                    "too_close_to_expiry": "کمتر از 1 ساعت از اشتراک باقی مانده و امکان فریز وجود ندارد.",
+                    "monthly_limit_reached": "سقف دفعات توقف ماهانه این اشتراک تکمیل شده است.",
+                    "panel_error": "خطا در همگام‌سازی وضعیت توقف با سرور.",
+                }
+            )
+            status_code = 502 if code == "panel_error" else 400
+            return web.json_response(
+                {"ok": False, "code": code, "error": msg_map.get(code, code), "freeze": state},
+                status=status_code,
+            )
+
+        message = (
+            ("Subscription resumed and expiry extended." if code == "resumed" else "Subscription paused; remaining time saved.")
+            if is_en
+            else ("اشتراک مجدداً فعال شد و زمان باقی‌مانده به تاریخ انقضا اضافه گردید." if code == "resumed" else "اشتراک متوقف شد و روزهای باقی‌مانده ذخیره گردید.")
+        )
+        return web.json_response({"ok": True, "code": code, "message": message, "freeze": state})

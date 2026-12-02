@@ -149,7 +149,8 @@ async def confirm_new_account(
             await call.answer(t(lang, coupon_err), show_alert=True)
             return
         loyalty_disc_amt, total_discount = await prepare_bot_discounts(
-            session, user.telegram_id, service.price, discount_amount, cache=cache
+            session, user.telegram_id, service.price, discount_amount, cache=cache,
+            traffic_gb=int(getattr(service, "traffic_gb", 0) or 0),
         )
 
         result = await execute_purchase(
@@ -339,7 +340,8 @@ async def service_confirm(
             await call.answer(t(lang, coupon_err), show_alert=True)
             return
         loyalty_disc_amt, total_discount = await prepare_bot_discounts(
-            session, user.telegram_id, service.price, discount_amount, cache=cache
+            session, user.telegram_id, service.price, discount_amount, cache=cache,
+            traffic_gb=int(getattr(service, "traffic_gb", 0) or 0),
         )
 
         result = await execute_purchase(

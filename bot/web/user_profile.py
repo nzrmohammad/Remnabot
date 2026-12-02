@@ -43,7 +43,7 @@ from bot.services.app_settings import (
     parse_allowed_squad_uuids,
 )
 from bot.services.formatting import COUNTRY_FLAGS_MAP, country_flag, now_tz
-from bot.services.loyalty import apply_loyalty_discount, get_user_loyalty
+from bot.services.loyalty import get_user_loyalty
 from bot.services.wallet_history import fetch_user_transactions, format_jalali_dt
 from bot.web.admin_overview_charts import USERS_PERIODIC_BANDWIDTH_CACHE_KEY  # noqa: F401
 
@@ -725,14 +725,34 @@ async def _get_user_me_uncached(
             account_auto_map = await user_repo.get_account_auto_renew_map(telegram_id)
         except Exception:
             account_auto_map = {}
+        try:
+            from bot.services.freeze import get_freeze_status_map, serialize_freeze_state
+            freeze_map = await get_freeze_status_map(session, telegram_id, store_settings=store_settings)
+        except Exception:
+            from bot.services.freeze import serialize_freeze_state
+            freeze_map = {}
+        default_freeze = serialize_freeze_state(
+            None,
+            freeze_enabled=store_settings.freeze_enabled,
+            monthly_limit=store_settings.freeze_monthly_limit,
+            max_days=store_settings.freeze_max_days,
+        )
         default_auto_renew = bool(getattr(db_user, "auto_renew", False))
         for acc_item in accounts_list or []:
             if isinstance(acc_item, dict):
                 acc_key = str(acc_item.get("id") or "")
                 acc_item["auto_renew"] = account_auto_map.get(acc_key, default_auto_renew)
+                acc_freeze = freeze_map.get(acc_key, default_freeze)
+                acc_item["freeze"] = acc_freeze
+                acc_item["is_paused"] = bool(acc_freeze.get("is_paused"))
         if isinstance(active_sub, dict):
             act_key = str(active_sub.get("id") or "")
             active_sub["auto_renew"] = account_auto_map.get(act_key, default_auto_renew)
+            act_freeze = freeze_map.get(act_key, default_freeze)
+            active_sub["freeze"] = act_freeze
+            active_sub["is_paused"] = bool(act_freeze.get("is_paused"))
+            if active_sub["is_paused"]:
+                has_active_sub = True
 
         active_primary = None
         if panel_users:
@@ -839,6 +859,13 @@ async def _get_user_me_uncached(
             acc_results = await asyncio.gather(*(_fetch_squad_acc_flags(sk) for sk in unresolved_squads))
             squad_accessible_flags = dict(acc_results)
 
+        from bot.services.promotions import (
+            compute_contextual_upsell,
+            compute_effective_plan_pricing,
+            get_active_flash_sale,
+        )
+
+        flash_sale = get_active_flash_sale(store_settings)
         loyalty_data = await get_user_loyalty(session, telegram_id, cache=cache, lang=user_lang)
         loyalty_pct = loyalty_data.get("discount_percent", 0)
 
@@ -863,7 +890,11 @@ async def _get_user_me_uncached(
             else:
                 plan_flags = list(default_cluster_flags)
 
-            disc_amt, final_price = apply_loyalty_discount(s.price, loyalty_pct)
+            pricing = compute_effective_plan_pricing(s.price, s.traffic_gb, loyalty_pct, flash_sale)
+            disc_amt = pricing["loyalty_discount_amount"]
+            flash_disc_pct = pricing["flash_discount_percent"]
+            flash_disc_amt = pricing["flash_discount_amount"]
+            final_price = pricing["sale_price"]
 
             plans_data.append({
                 "id": s.id,
@@ -873,6 +904,8 @@ async def _get_user_me_uncached(
                 "final_price": final_price,
                 "loyalty_discount_percent": loyalty_pct,
                 "loyalty_discount_amount": disc_amt,
+                "flash_discount_percent": flash_disc_pct,
+                "flash_discount_amount": flash_disc_amt,
                 "duration_days": s.duration_days,
                 "traffic_gb": s.traffic_gb,
                 "description": s.description,
@@ -1115,6 +1148,8 @@ async def _get_user_me_uncached(
                 "language": user_lang,
                 "photo_url": user_auth.get("photo_url", ""),
                 "is_admin": user_auth.get("is_admin", False),
+                "admin_role": user_auth.get("admin_role") or ("superadmin" if user_auth.get("is_admin") else None),
+                "admin_permissions": user_auth.get("admin_permissions") or [],
                 "auto_renew": raw_auto_renew if isinstance(raw_auto_renew, bool) else False,
                 "is_reseller": raw_is_reseller if isinstance(raw_is_reseller, bool) else False,
                 "reseller_discount_pct": (
@@ -1149,6 +1184,13 @@ async def _get_user_me_uncached(
             "quests": quests_data,
             "card_themes": card_themes_data,
             "loyalty": loyalty_data,
+            "flash_sale": flash_sale,
+            "freeze_settings": {
+                "enabled": store_settings.freeze_enabled,
+                "monthly_limit": store_settings.freeze_monthly_limit,
+                "max_days": store_settings.freeze_max_days,
+            },
+            "upsell": compute_contextual_upsell(active_sub, plans_data, lang=user_lang),
             "custom_plan_settings": {
                 "enabled": store_settings.custom_plan_enabled,
                 "price_per_gb": store_settings.custom_plan_price_per_gb,

@@ -23,6 +23,7 @@ const {
   buildCurrencyInputConfig,
   setupAccordion,
   syncAccordionChevrons,
+  resolveIranianBankFromCard,
 } = require('../../bot/web/static/js/utils.js');
 const {
   normalizeAppLang,
@@ -1240,6 +1241,23 @@ test('wallet.js locks Card-to-Card when display currency != toman and binds topu
   assert.strictEqual(byId.get('topupCardCurrencyLockNotice').classList.contains('hidden'), true);
   assert.strictEqual(byId.get('topupCardDetailsBox').classList.contains('hidden'), false);
   assert.strictEqual(byId.get('topupAmountSection').classList.contains('hidden'), false);
+});
+
+test('resolveIranianBankFromCard identifies Iranian BINs across languages', () => {
+  const blu = resolveIranianBankFromCard('6219-8619-1234-5678', 'fa');
+  assert.strictEqual(blu.code, 'blubank');
+  assert.strictEqual(blu.name, 'بلوبانک (سامان)');
+
+  const samanEn = resolveIranianBankFromCard('6219 8600 0000 1111', 'en');
+  assert.strictEqual(samanEn.code, 'saman');
+  assert.strictEqual(samanEn.name, 'Saman Bank');
+
+  const melli = resolveIranianBankFromCard('۶۰۳۷۹۹۱۲۳۴۵۶۷۸۹۰', 'fa');
+  assert.strictEqual(melli.code, 'melli');
+  assert.strictEqual(melli.badgeClass, 's-success-soft');
+
+  assert.strictEqual(resolveIranianBankFromCard('1234', 'fa'), null);
+  assert.strictEqual(resolveIranianBankFromCard('4111111111111111', 'en'), null);
 });
 
 (async () => {

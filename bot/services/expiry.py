@@ -176,6 +176,14 @@ async def run_expiry_check(
         store = await get_store_settings(session)
         grace = max(0, store.expiry_grace_days)
         remind_days = _parse_remind_days(store.expiry_remind_days)
+        paused_freeze_keys: set[tuple[int, str]] = set()
+        try:
+            from bot.services.freeze import auto_resume_overdue_freezes
+            _resumed_cnt, paused_freeze_keys = await auto_resume_overdue_freezes(
+                bot, session, remnawave, panel_by_tid, cache=effective_cache
+            )
+        except Exception as freeze_exc:
+            logger.debug("expiry freeze check skipped: %s", freeze_exc)
 
         users = await UserRepository(session).all_users()
         for user in users:
@@ -185,6 +193,8 @@ async def run_expiry_check(
                 for account in accounts:
                     account_id = account.get("id")
                     if account_id is None:
+                        continue
+                    if (user.telegram_id, str(account_id)) in paused_freeze_keys:
                         continue
                     expire_at = parse_iso(account.get("expireAt"))
                     if expire_at is None:

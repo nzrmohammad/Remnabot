@@ -8,7 +8,7 @@ from aiohttp import web
 from bot.db.models import Service
 from bot.db.repositories.user_repo import UserRepository
 from bot.locales.texts import normalize_lang, t
-from bot.services.loyalty import apply_loyalty_discount, get_user_loyalty
+from bot.services.loyalty import get_user_loyalty
 from bot.services.purchases import execute_purchase, filter_active_panel_users
 from bot.web.cache import FastCache, invalidate_user_cache, user_action_lock
 from bot.web.user_common import db_session, enforce_invite_only, require_user, resolve_tma_lang
@@ -483,10 +483,22 @@ async def _post_user_purchase_body(
         bot = request.app.get("bot")
         session_factory = request.app.get("session_factory")
 
+        from bot.services.app_settings import get_store_settings
+        from bot.services.promotions import compute_effective_plan_pricing, get_active_flash_sale
+
+        store_settings = await get_store_settings(session)
+        flash_sale = get_active_flash_sale(store_settings)
         loyalty_info = await get_user_loyalty(session, telegram_id, cache=cache)
         loyalty_disc_pct = loyalty_info.get("discount_percent", 0)
-        loyalty_disc_amount, _ = apply_loyalty_discount(service.price, loyalty_disc_pct)
-        total_discount = min(service.price, discount_amount + loyalty_disc_amount)
+        pricing = compute_effective_plan_pricing(
+            service.price,
+            getattr(service, "traffic_gb", 0),
+            loyalty_disc_pct,
+            flash_sale,
+            coupon_discount=discount_amount,
+        )
+        loyalty_disc_amount = pricing["auto_discount_amount"]
+        total_discount = pricing["total_discount_amount"]
 
         result = await execute_purchase(
             remnawave=remnawave,

@@ -441,3 +441,74 @@
         </div>
       </div>
     </div>
+
+    <!-- MODAL: Admin Audit Log Explorer -->
+    <div id="adminAuditLogsModal" role="dialog" aria-modal="true" data-self-only="1" data-act="adminActions.closeAuditLogsModal" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-3 sm:p-4 hidden">
+      <div class="modal-card border border-[var(--card-border)] rounded-3xl p-4 sm:p-5 w-full max-w-[440px] max-h-[88vh] flex flex-col space-y-3 shadow-2xl relative">
+        <div class="flex justify-between items-center border-b border-[var(--card-border)] pb-2.5 shrink-0">
+          <div class="flex items-center gap-2">
+            <img src="/static/img/icons/reports.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+            <div>
+              <h4 class="text-xs font-bold t-main">کاوشگر لاگ عملیات ادمین (Audit Trail)</h4>
+              <span id="auditLogsTotalBadge" class="text-[10.5px] t-muted block">در حال دریافت...</span>
+            </div>
+          </div>
+          <button type="button" data-act="adminActions.closeAuditLogsModal" class="modal-close-btn" aria-label="بستن"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        </div>
+
+        <div class="grid grid-cols-5 gap-1.5 shrink-0">
+          <input type="text" id="auditLogQueryInput" placeholder="جستجو (متن، ادمین، کاربر...)" class="input-base col-span-3 text-[11px]" />
+          <select id="auditLogActionFilter" class="input-base col-span-2 text-[11px]">
+            <option value="">همه عملیات‌ها</option>
+          </select>
+        </div>
+
+        <div id="auditLogsListContainer" class="flex-1 overflow-y-auto custom-scroll scroll-right space-y-2 pr-1 text-xs min-h-[180px]">
+          <div class="p-6 text-center t-muted text-[11px]">در حال دریافت لاگ‌ها...</div>
+        </div>
+
+        <div class="pt-2 border-t border-[var(--card-border)] flex items-center justify-between gap-2 shrink-0 text-[11px]">
+          <button type="button" id="auditLogPrevBtn" data-act="adminActions.auditLogsPrevPage" class="btn btn-secondary px-3 py-1.5 rounded-xl font-bold">قبلی</button>
+          <span id="auditLogPageInfo" class="t-muted font-sans num-bidi" dir="ltr">1 / 1</span>
+          <button type="button" id="auditLogNextBtn" data-act="adminActions.auditLogsNextPage" class="btn btn-secondary px-3 py-1.5 rounded-xl font-bold">بعدی</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: Dry-Run Backup Preview & Safe Restore -->
+    <div id="adminBackupRestoreModal" role="dialog" aria-modal="true" data-self-only="1" data-act="adminActions.closeBackupRestoreModal" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-3 sm:p-4 hidden">
+      <div class="modal-card border border-[var(--card-border)] rounded-3xl p-4 sm:p-5 w-full max-w-[400px] max-h-[88vh] flex flex-col space-y-3 shadow-2xl relative">
+        <div class="flex justify-between items-center border-b border-[var(--card-border)] pb-2.5 shrink-0">
+          <div class="flex items-center gap-2">
+            <img src="/static/img/icons/shield.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+            <h4 class="text-xs font-bold t-main">پیش‌نمایش و بازیابی امن بکاپ (Dry-Run)</h4>
+          </div>
+          <button type="button" data-act="adminActions.closeBackupRestoreModal" class="modal-close-btn" aria-label="بستن"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto custom-scroll scroll-right space-y-3 pr-1 text-xs">
+          <div class="card-inset p-3 rounded-2xl border border-[var(--card-border)] space-y-2">
+            <label class="text-[11px] t-muted block font-medium">انتخاب فایل بکاپ (.json یا .zip رمزنگاری‌شده):</label>
+            <input type="file" id="backupRestoreFileInput" accept=".json,.dump,.zip" class="input-base text-[11px]" />
+            <label class="text-[11px] t-muted block font-medium pt-1">رمز عبور فایل بکاپ (در صورت رمزنگاری):</label>
+            <input type="password" id="backupRestorePasswordInput" dir="ltr" placeholder="اختیاری (BACKUP_PASSWORD)" class="input-base font-sans num-bidi text-[11px]" />
+            <label class="flex items-center gap-2 pt-1 cursor-pointer select-none">
+              <input type="checkbox" id="backupRestoreReplaceChk" checked class="rounded border-slate-600" />
+              <span class="text-[11px] t-main">پاکسازی داده‌های فعلی پیش از بازیابی (پیش‌نیاز بازیابی کامل + اسنپ‌شات خودکار)</span>
+            </label>
+          </div>
+
+          <button type="button" id="backupPreviewBtn" data-act="adminActions.runBackupDryRunPreview" class="btn btn-secondary w-full py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5">
+            <span>🔍 پیش‌نمایش بدون تغییر دیتابیس (Dry-Run)</span>
+          </button>
+
+          <div id="backupPreviewResultBox" class="hidden card-inset p-3 rounded-2xl border border-emerald-500/35 space-y-2 text-[11px]"></div>
+        </div>
+
+        <div class="pt-2 border-t border-[var(--card-border)] shrink-0">
+          <button type="button" id="backupExecuteRestoreBtn" data-act="adminActions.executeBackupRestoreConfirm" class="hidden w-full btn btn-danger py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 shadow">
+            <span>⚠️ تایید نهایی و بازگردانی دیتابیس</span>
+          </button>
+        </div>
+      </div>
+    </div>

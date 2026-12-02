@@ -16,7 +16,7 @@ from bot.services.app_settings import (
     parse_allowed_squad_uuids,
     resolve_custom_plan_squad,
 )
-from bot.services.loyalty import apply_loyalty_discount, get_user_loyalty
+from bot.services.loyalty import get_user_loyalty
 from bot.services.purchases import filter_active_panel_users
 from bot.web.user_common import resolve_tma_lang
 
@@ -132,9 +132,15 @@ async def post_user_custom_plan_calculate(request: web.Request) -> web.Response:
         hwid_cost = int(discounted_subtotal * extra_user_pct / 100)
         volume_discount_amount = max(0, raw_base - base_price)
 
+        from bot.services.promotions import compute_effective_plan_pricing, get_active_flash_sale
+
+        flash_sale = get_active_flash_sale(store_settings)
         loyalty = await get_user_loyalty(session, telegram_id, cache=cache)
         loyalty_pct = loyalty.get("discount_percent", 0)
-        disc_amt, final_price = apply_loyalty_discount(base_price, loyalty_pct)
+        pricing = compute_effective_plan_pricing(base_price, traffic_gb, loyalty_pct, flash_sale)
+        disc_amt = pricing["loyalty_discount_amount"]
+        flash_amt = pricing["flash_discount_amount"]
+        final_price = pricing["final_payable"]
 
         return web.json_response({
             "ok": True,
@@ -150,6 +156,9 @@ async def post_user_custom_plan_calculate(request: web.Request) -> web.Response:
             "volume_discount_amount": volume_discount_amount,
             "loyalty_discount_percent": loyalty_pct,
             "loyalty_discount_amount": disc_amt,
+            "flash_discount_percent": pricing["flash_discount_percent"],
+            "flash_discount_amount": flash_amt,
+            "flash_sale": flash_sale,
             "final_price": final_price,
             "is_configured": is_configured,
             "enabled": store_settings.custom_plan_enabled,
@@ -285,9 +294,14 @@ async def _post_user_custom_plan_purchase_body(
                 "message": "Calculated custom price is invalid." if is_en else "تعرفه محاسبه شده نامعتبر است.",
             }, status=400)
 
+        from bot.services.promotions import compute_effective_plan_pricing, get_active_flash_sale
+
+        flash_sale = get_active_flash_sale(store_settings)
         loyalty = await get_user_loyalty(session, telegram_id, cache=cache)
         loyalty_pct = loyalty.get("discount_percent", 0)
-        disc_amt, final_price = apply_loyalty_discount(base_price, loyalty_pct)
+        pricing = compute_effective_plan_pricing(base_price, traffic_gb, loyalty_pct, flash_sale)
+        disc_amt = pricing["auto_discount_amount"]
+        final_price = pricing["sale_price"]
 
         chosen_acc = None
         panel_users = filter_active_panel_users(await remnawave.get_users_by_telegram_id(telegram_id))

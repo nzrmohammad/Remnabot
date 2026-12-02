@@ -36,6 +36,7 @@ from bot.db.models import (
     ReportSettings,
     RetentionState,
     Service,
+    SubscriptionFreeze,
     SupportChatMessage,
     SupportMessage,
     Topup,
@@ -160,6 +161,11 @@ _DECLARATIVE_EXPORT_SPECS: tuple[tuple[str, Any, tuple[str | tuple[str, Any, boo
     ("known_devices", KnownDevice, ("id", "telegram_id", "account_id", "hwid", "platform", "device_model", "created_at"), True),
     ("retention_states", RetentionState, ("telegram_id", ("stage", 1, False), ("last_coupon_code", None, False), "notified_at"), False),
     ("account_auto_renews", AccountAutoRenew, ("id", "telegram_id", "panel_account_id", "enabled", "updated_at"), False),
+    ("subscription_freezes", SubscriptionFreeze, (
+        "id", "telegram_id", "panel_account_id", "is_paused", "frozen_at",
+        "remaining_seconds", "last_freeze_month", "freeze_count_month",
+        "total_freezes", "created_at", "updated_at",
+    ), False),
     ("node_costs", NodeCost, (
         "id", "node_uuid", "node_id", "node_name", "provider", "monthly_cost_toman",
         "monthly_cost_eur", "currency", "due_date", "notes", "alert_notified",

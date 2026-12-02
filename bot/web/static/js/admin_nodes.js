@@ -2202,6 +2202,14 @@ async openEditSslDomainModal(domain) {
       </div>
       ${diagHtml}
       ${mismatchHtml}
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button type="button" data-act="adminActions.openAuditLogsModal" class="btn btn-secondary text-[11px] py-2 px-2.5 rounded-xl flex items-center justify-center gap-1.5 font-bold">
+          <span>📜 لاگ عملیات ادمین</span>
+        </button>
+        <button type="button" data-act="adminActions.openBackupRestoreModal" class="btn btn-secondary text-[11px] py-2 px-2.5 rounded-xl flex items-center justify-center gap-1.5 font-bold">
+          <span>📦 بازیابی بکاپ (Dry-Run)</span>
+        </button>
+      </div>
     `;
   }
 
