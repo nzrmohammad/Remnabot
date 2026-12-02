@@ -73,10 +73,12 @@ async def get_order_invoice_data(
         if t_dt_local:
             j_dt = jdatetime.datetime.fromgregorian(datetime=t_dt_local)
             date_jalali = f"{j_dt.year}/{j_dt.month:02d}/{j_dt.day:02d}"
+            date_gregorian = t_dt_local.strftime("%Y-%m-%d")
             time_jalali = f"{j_dt.hour:02d}:{j_dt.minute:02d}:{j_dt.second:02d}"
             invoice_number = f"TOP-{j_dt.year % 100:02d}{j_dt.month:02d}-{topup.id:05d}"
         else:
             date_jalali = "—"
+            date_gregorian = "—"
             time_jalali = "—"
             invoice_number = f"TOP-0000-{topup.id:05d}"
 
@@ -103,6 +105,7 @@ async def get_order_invoice_data(
             "order_id": topup.id,
             "invoice_number": invoice_number,
             "date_jalali": date_jalali,
+            "date_gregorian": date_gregorian,
             "time_jalali": time_jalali,
             "created_at_iso": t_dt.isoformat() if t_dt else "",
             "seller": {
@@ -160,10 +163,12 @@ async def get_order_invoice_data(
     if o_dt_local:
         j_dt = jdatetime.datetime.fromgregorian(datetime=o_dt_local)
         date_jalali = f"{j_dt.year}/{j_dt.month:02d}/{j_dt.day:02d}"
+        date_gregorian = o_dt_local.strftime("%Y-%m-%d")
         time_jalali = f"{j_dt.hour:02d}:{j_dt.minute:02d}:{j_dt.second:02d}"
         invoice_number = generate_invoice_number(order.id, j_dt)
     else:
         date_jalali = "—"
+        date_gregorian = "—"
         time_jalali = "—"
         invoice_number = f"INV-0000-{order.id:05d}"
 
@@ -205,6 +210,7 @@ async def get_order_invoice_data(
         "order_id": order.id,
         "invoice_number": invoice_number,
         "date_jalali": date_jalali,
+        "date_gregorian": date_gregorian,
         "time_jalali": time_jalali,
         "created_at_iso": o_dt.isoformat() if o_dt else "",
         "seller": {

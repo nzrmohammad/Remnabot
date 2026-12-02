@@ -148,24 +148,40 @@ async def test_weekly_quests_spin_tickets_only_and_single_claim(session_factory)
         await session.commit()
 
         # Claim before completion fails
-        early = await claim_weekly_quest_reward(session, tid, "weekly_wallet_boost", lang="en")
+        early = await claim_weekly_quest_reward(session, tid, "weekly_topup_300k", lang="en")
         assert early["ok"] is False
 
-        # Complete server-verified wallet_boost quest (client-only quests removed)
-        await record_weekly_quest_event(session, tid, "wallet_boost")
+        # Partial top-up (100k < 300k target) keeps quest locked
+        await record_weekly_quest_event(session, tid, "wallet_topup", increment=100_000)
+        partial_state = await get_weekly_quests_state(session, tid, lang="fa")
+        assert [q["id"] for q in partial_state["quests"]] == ["weekly_topup_300k", "weekly_spin_5"]
+        partial_topup = next(q for q in partial_state["quests"] if q["id"] == "weekly_topup_300k")
+        assert partial_topup["progress"] == 100_000
+        assert partial_topup["target"] == 300_000
+        assert partial_topup["can_claim"] is False
+
+        # Cumulative top-up (+200k => 300k) unlocks quest
+        await record_weekly_quest_event(session, tid, "wallet_topup", increment=200_000)
         state = await get_weekly_quests_state(session, tid, lang="fa")
         assert state["reward_policy"] == "spin_tickets_and_badges_only"
-        assert [q["id"] for q in state["quests"]] == ["weekly_wallet_boost", "weekly_spin_3"]
-        boost_item = next(q for q in state["quests"] if q["id"] == "weekly_wallet_boost")
-        assert boost_item["can_claim"] is True
+        topup_item = next(q for q in state["quests"] if q["id"] == "weekly_topup_300k")
+        assert topup_item["can_claim"] is True
+
+        # Spin quest requires 5 weekly spins (3 spins not yet claimable, 5 unlocks)
+        await record_weekly_quest_event(session, tid, "spin", increment=3)
+        mid_spin = next(q for q in (await get_weekly_quests_state(session, tid, lang="en"))["quests"] if q["id"] == "weekly_spin_5")
+        assert mid_spin["progress"] == 3 and mid_spin["target"] == 5 and mid_spin["can_claim"] is False
+        await record_weekly_quest_event(session, tid, "spin", increment=2)
+        done_spin = next(q for q in (await get_weekly_quests_state(session, tid, lang="en"))["quests"] if q["id"] == "weekly_spin_5")
+        assert done_spin["progress"] == 5 and done_spin["can_claim"] is True
 
         # Claim twice in same week -> second fails cleanly, tickets increment by exact +1, wallet untouched
-        first_claim = await claim_weekly_quest_reward(session, tid, "weekly_wallet_boost", lang="fa")
+        first_claim = await claim_weekly_quest_reward(session, tid, "weekly_topup_300k", lang="fa")
         assert first_claim["ok"] is True
         assert first_claim["reward_type"] == "spin_ticket"
         assert first_claim["spin_tickets"] == 1
 
-        second_claim = await claim_weekly_quest_reward(session, tid, "weekly_wallet_boost", lang="fa")
+        second_claim = await claim_weekly_quest_reward(session, tid, "weekly_topup_300k", lang="fa")
         assert second_claim["ok"] is False
 
         user_row = (await session.execute(select(User).where(User.telegram_id == tid))).scalar_one()
@@ -356,7 +372,7 @@ async def test_web_engagement_endpoints_integration(session_factory):
         bad_theme = await client.post("/api/user/theme", json={"theme_id": "obsidian_diamond"}, headers=headers_alice)
         assert bad_theme.status == 403
 
-        # P2P transfer automatically completes weekly_wallet_boost quest
+        # P2P transfer alone must NOT unlock the 300k top-up quest (only wallet topups qualify)
         p2p_res = await client.post(
             "/api/user/wallet/transfer",
             json={"recipient": "@api_bob", "amount": 15_000, "note": "Lunch"},
@@ -364,6 +380,10 @@ async def test_web_engagement_endpoints_integration(session_factory):
         )
         assert p2p_res.status == 200
         assert (await p2p_res.json())["new_balance"] == 85_000
+
+        # Server-verified 300k wallet top-up unlocks weekly_topup_300k quest
+        async with session_factory() as qs_sess:
+            await record_weekly_quest_event(qs_sess, 770400, "wallet_topup", increment=300_000)
 
         # Red packet create (Alice) & claim (Bob)
         rp_create = await client.post(
@@ -387,11 +407,11 @@ async def test_web_engagement_endpoints_integration(session_factory):
         assert me_res.status == 200
         me_data = (await me_res.json())["data"]
         assert "quests" in me_data
-        assert [q["id"] for q in me_data["quests"]["quests"]] == ["weekly_wallet_boost", "weekly_spin_3"]
-        boost_q = next(q for q in me_data["quests"]["quests"] if q["id"] == "weekly_wallet_boost")
-        assert boost_q["can_claim"] is True
-        assert boost_q["title"] == "انتقال یا شارژ رمزارز"
-        claim_res = await client.post("/api/user/quests/claim", json={"quest_id": "weekly_wallet_boost"}, headers=headers_alice)
+        assert [q["id"] for q in me_data["quests"]["quests"]] == ["weekly_topup_300k", "weekly_spin_5"]
+        topup_q = next(q for q in me_data["quests"]["quests"] if q["id"] == "weekly_topup_300k")
+        assert topup_q["can_claim"] is True
+        assert topup_q["title"] == "شارژ 300 هزار تومانی کیف پول"
+        claim_res = await client.post("/api/user/quests/claim", json={"quest_id": "weekly_topup_300k"}, headers=headers_alice)
         assert claim_res.status == 200
         claim_data = await claim_res.json()
         assert claim_data["ok"] is True

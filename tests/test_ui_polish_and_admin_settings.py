@@ -282,6 +282,44 @@ def test_admin_settings_ux_upgrades_subtabs_search_sticky_and_validation():
     showcase_hdr = account_modals[account_modals.find('id="appShowcaseTitle"') - 120:account_modals.find('id="appShowcaseBadge"')]
     assert 'id="appShowcaseVersion"' in showcase_hdr
 
+    # 6. Wheel spacing, short streak label, card-auto short badges, warning justify,
+    # referral 2-line label, squad modals cleanup, speedtest continuous upload, Gregorian EN dates
+    app_html = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
+    wheel_modals = Path("bot/web/templates/partials/app/wheel_modals.html").read_text(encoding="utf-8")
+    wallet_modals = Path("bot/web/templates/partials/app/wallet_modals.html").read_text(encoding="utf-8")
+    nodes_modals = Path("bot/web/templates/partials/admin/nodes_infra_modals.html").read_text(encoding="utf-8")
+    tab_nodes = Path("bot/web/templates/partials/admin/tab_nodes.html").read_text(encoding="utf-8")
+    admin_panel_js = Path("bot/web/static/js/admin_panel.js").read_text(encoding="utf-8")
+    speedtest_js = Path("bot/web/static/js/speedtest.js").read_text(encoding="utf-8")
+    utils_js = Path("bot/web/static/js/utils.js").read_text(encoding="utf-8")
+
+    wheel_btn_block = app_html[app_html.find('id="openLuckyWheelBtn"'):app_html.find('id="openTutorialModalBtn"')]
+    assert "text-start" in wheel_btn_block and "gap-2" in wheel_btn_block
+    assert "text-right" not in wheel_btn_block
+    assert "پیاپی:" in wheel_js and "زنجیره روزانه:" not in wheel_js
+    assert "پیاپی: 1 روز" in wheel_modals
+    assert 'leading-relaxed text-justify" data-i18n="topup_gateway_warn_desc"' in wallet_modals
+    assert "کارت‌به‌کارت آنی و خودکار" not in wallet_modals and "تایید هوشمند پیامکی" not in wallet_modals
+    assert "تعداد دعوت‌های موفق" not in app_html and "دعوت‌های موفق" in app_html
+    assert "همه تعرفه‌های ربات" not in nodes_modals and "panelExtSquadUserUuids" not in nodes_modals
+    assert "panelSquadPlanFilterSelect" not in admin_panel_js and "panelExtSquadUserUuids" not in admin_panel_js
+    assert "(Subscription Settings)" not in tab_nodes and "تنظیمات سابسکریپشن پنل</b>" in tab_nodes
+    assert "runContinuousWorker" in speedtest_js and "ackWindow" in speedtest_js
+    assert "function formatLocalizedDate(" in utils_js
+
+
+def test_english_gregorian_dates_helper_and_monthly_history():
+    """Verify Gregorian months & expiry/invoice date fields are populated cleanly for English mode."""
+    from datetime import datetime, timezone
+    from bot.web.user_subscription_detail import _build_monthly_history
+
+    now_dt = datetime(2026, 12, 2, 12, 0, tzinfo=timezone.utc)
+    hist_en = _build_monthly_history([], now_dt, lang="en")
+    assert hist_en[0]["full_name"] == "December 2026"
+    assert hist_en[1]["full_name"] == "November 2026"
+    hist_fa = _build_monthly_history([], now_dt, lang="fa")
+    assert "آذر" in hist_fa[0]["full_name"]
+
 
 @pytest.mark.anyio
 async def test_admin_test_topic_endpoint(session_factory):

@@ -542,9 +542,11 @@ async def _get_user_me_uncached(
         now_dt = now_tz(tz_name)
         now_j = jdatetime.datetime.fromgregorian(datetime=now_dt)
         today_jalali_str = f"{now_j.year}/{now_j.month:02d}/{now_j.day:02d}"
+        today_gregorian_str = now_dt.strftime("%Y-%m-%d")
         yesterday_dt = now_dt - timedelta(days=1)
         yesterday_j = jdatetime.datetime.fromgregorian(datetime=yesterday_dt)
         yesterday_jalali_str = f"{yesterday_j.year}/{yesterday_j.month:02d}/{yesterday_j.day:02d}"
+        yesterday_gregorian_str = yesterday_dt.strftime("%Y-%m-%d")
 
         panel_users = []
         is_partial = False
@@ -1045,7 +1047,9 @@ async def _get_user_me_uncached(
             "active_sub": active_sub,
             "has_active_sub": has_active_sub,
             "today_jalali": today_jalali_str,
+            "today_gregorian": today_gregorian_str,
             "yesterday_jalali": yesterday_jalali_str,
+            "yesterday_gregorian": yesterday_gregorian_str,
             "plans": plans_data,
             "cluster_flags": default_cluster_flags,
             "transactions": transactions[:50],

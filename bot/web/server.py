@@ -921,6 +921,7 @@ def create_web_app(
     app.router.add_post("/api/admin/settings/upload-logo", routes_admin.post_admin_upload_store_logo)
     app.router.add_post("/api/admin/media/upload", routes_admin.post_admin_upload_media)
     app.router.add_post("/api/admin/media/delete", routes_admin.post_admin_delete_media)
+    app.router.add_post("/api/admin/client-error", routes_admin.post_admin_report_client_error)
     app.router.add_get("/api/admin/campaigns", routes_admin.get_admin_campaigns)
     app.router.add_post("/api/admin/campaigns", routes_admin.post_admin_campaign_create)
     app.router.add_post("/api/admin/campaign/create", routes_admin.post_admin_campaign_create)

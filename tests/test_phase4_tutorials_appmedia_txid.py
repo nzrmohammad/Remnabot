@@ -119,6 +119,25 @@ async def test_admin_media_upload_webp_and_delete_safety(session_factory, tmp_pa
         assert del_data["removed"] is True
         assert not saved_file.exists()
 
+        # Multipart binary upload (primary browser upload path) also stores lightweight WebP
+        from aiohttp import FormData
+
+        png_raw = base64.b64decode(png_uri.split("base64,", 1)[1])
+        form = FormData()
+        form.add_field("scope", "apps")
+        form.add_field("file", png_raw, filename="shot.png", content_type="image/png")
+        r_mp = await client.post("/api/admin/media/upload", headers=admin_headers, data=form)
+        assert r_mp.status == 200
+        mp_data = await r_mp.json()
+        assert mp_data["ok"] is True
+        assert re.fullmatch(r"/media/uploads/app_[0-9a-f]+\.webp", mp_data["url"])
+
+        # Client error logging endpoint works for admins and denies non-admins
+        r_err_denied = await client.post("/api/admin/client-error", headers=user_headers, json={"scope": "media", "detail": "test"})
+        assert r_err_denied.status == 403
+        r_err_ok = await client.post("/api/admin/client-error", headers=admin_headers, json={"scope": "media", "detail": "sample read failure"})
+        assert r_err_ok.status == 200 and (await r_err_ok.json())["ok"] is True
+
 
 @pytest.mark.anyio
 async def test_visual_tutorials_and_app_media_roundtrip_to_user_me(session_factory) -> None:

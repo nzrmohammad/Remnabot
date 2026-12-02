@@ -898,10 +898,9 @@
     const listEl = $('panelSquadUserPickerList');
     if (!listEl) return;
     const q = $('panelSquadUserSearchInput')?.value?.trim() || '';
-    const plan_id = $('panelSquadPlanFilterSelect')?.value?.trim() || '';
     listEl.innerHTML = '<div class="p-3 text-center text-[11px] t-muted">در حال جستجو...</div>';
     try {
-      const res = await window.api?.searchPanelUsers?.({ q, plan_id });
+      const res = await window.api?.searchPanelUsers?.({ q });
       const users = (res && res.ok && Array.isArray(res.users)) ? res.users : [];
       if (!users.length) {
         listEl.innerHTML = '<div class="p-3 text-center text-[11px] t-muted">کاربری با این مشخصات یافت نشد.</div>';
@@ -967,21 +966,9 @@
       const kindLabel = activeSquadType === 'internal' ? 'اسکواد داخلی' : 'اسکواد خارجی';
       $('panelExtSquadTitle').innerText = `اعضای ${kindLabel}: ${squadName || squadUuid}`;
     }
-    if ($('panelExtSquadUserUuids')) $('panelExtSquadUserUuids').value = '';
     if ($('panelSquadUserSearchInput')) $('panelSquadUserSearchInput').value = '';
     if ($('panelSquadSelectedCount')) {
       $('panelSquadSelectedCount').innerHTML = '<span class="num-bidi font-bold">0</span> <span>انتخاب</span>';
-    }
-
-    const planSel = $('panelSquadPlanFilterSelect');
-    if (planSel && planSel.options.length <= 1) {
-      try {
-        const res = await window.api?.getPlans?.();
-        const plans = (res && res.ok && Array.isArray(res.plans)) ? res.plans : [];
-        planSel.innerHTML = '<option value="">همه تعرفه‌های ربات</option>' + plans.map(p => `<option value="${p.id}">${escapeHtml(p.name || p.title || '')}</option>`).join('');
-      } catch (_e) {}
-    } else if (planSel) {
-      planSel.value = '';
     }
 
     modal.classList.remove('hidden');
@@ -1000,15 +987,12 @@
 
   async function submitExtSquadUsers(action = 'add') {
     const squadUuid = $('panelExtSquadUuid')?.value?.trim();
-    const raw = $('panelExtSquadUserUuids')?.value || '';
-    const manualRefs = raw.split(/[\s,]+/).map(s => s.trim()).filter(Boolean).map(u => ({ uuid: u }));
-    const merged = [...Array.from(selectedSquadUserMap.values()), ...manualRefs];
     const dedup = new Map();
-    merged.forEach(item => { if (item?.uuid) dedup.set(item.uuid, item); });
+    selectedSquadUserMap.forEach(item => { if (item?.uuid) dedup.set(item.uuid, item); });
     const userRefs = Array.from(dedup.values());
     const userUuids = userRefs.map(x => x.uuid);
     if (!squadUuid || !userRefs.length) {
-      toast('حداقل یک کاربر انتخاب یا UUID وارد کنید.');
+      toast('حداقل یک کاربر انتخاب کنید.');
       return;
     }
     const apiCall = activeSquadType === 'internal'

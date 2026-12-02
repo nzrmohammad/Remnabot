@@ -299,6 +299,11 @@ async def stars_successful_payment_handler(
             decided_at=datetime.now(timezone.utc),
         )
         session.add(topup)
+        from bot.services.engagement_service import safe_record_weekly_quest_event
+
+        await safe_record_weekly_quest_event(
+            session, user_tid, "wallet_topup", increment=int(credit_toman or 0)
+        )
         await session.commit()
         if cache and hasattr(cache, "delete"):
             if hasattr(cache, "invalidate_user"):

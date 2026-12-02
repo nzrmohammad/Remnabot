@@ -134,26 +134,28 @@ _CARD_THEMES_MAP: dict[str, dict[str, Any]] = {t["id"]: t for t in CARD_THEMES}
 # Weekly interactive quests (STRICT POLICY: spin_tickets & badge only, server-verified ONLY)
 WEEKLY_QUESTS: tuple[dict[str, Any], ...] = (
     {
-        "id": "weekly_wallet_boost",
-        "event": "wallet_boost",
-        "target": 1,
+        "id": "weekly_topup_300k",
+        "event": "wallet_topup",
+        "target": 300_000,
+        "unit": "toman",
         "reward_tickets": 1,
         "icon": "coins",
-        "title_fa": "انتقال یا شارژ رمزارز",
-        "title_en": "Transfer or Crypto Top-Up",
-        "desc_fa": "یک انتقال مستقیم پول انجام دهید یا کیف پول را با TON/TRX/POL شارژ کنید",
-        "desc_en": "Make a direct transfer or top up with TON/TRX/POL",
+        "title_fa": "شارژ 300 هزار تومانی کیف پول",
+        "title_en": "Top Up 300,000 Toman",
+        "desc_fa": "مجموعاً 300,000 تومان در این هفته کیف پول خود را شارژ کنید",
+        "desc_en": "Top up a total of 300,000 Toman into your wallet this week",
     },
     {
-        "id": "weekly_spin_3",
+        "id": "weekly_spin_5",
         "event": "spin",
-        "target": 3,
+        "target": 5,
+        "unit": "spins",
         "reward_tickets": 1,
         "icon": "wheel",
-        "title_fa": "چرخش سه‌گانه هفتگی",
-        "title_en": "Weekly Spin Trio",
-        "desc_fa": "3 بار در این هفته گردونه شانس را بچرخانید",
-        "desc_en": "Spin the Lucky Wheel 3 times this week",
+        "title_fa": "5 بار چرخش هفتگی گردونه",
+        "title_en": "Spin the Wheel 5 Times",
+        "desc_fa": "5 بار در این هفته گردونه شانس را بچرخانید",
+        "desc_en": "Spin the Lucky Wheel 5 times this week",
     },
 )
 _QUESTS_BY_ID: dict[str, dict[str, Any]] = {q["id"]: q for q in WEEKLY_QUESTS}
@@ -492,6 +494,7 @@ async def get_weekly_quests_state(
             "description": q["desc_en"] if is_en else q["desc_fa"],
             "progress": prog,
             "target": target,
+            "unit": q.get("unit", ""),
             "reward_type": "spin_ticket",
             "reward_tickets": int(q["reward_tickets"]),
             "is_completed": prog >= target,
@@ -1285,7 +1288,6 @@ async def transfer_wallet_balance(
         note=clean_note,
     )
     session.add(transfer_rec)
-    await safe_record_weekly_quest_event(session, sender_telegram_id, "wallet_boost")
     await session.commit()
 
     await invalidate_user_cache(cache, sender_telegram_id)

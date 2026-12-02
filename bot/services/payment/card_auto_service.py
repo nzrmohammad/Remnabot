@@ -500,6 +500,15 @@ async def _process_incoming_sms_inner(
     # Credit user wallet atomically
     credited_amount = invoice.exact_amount
     new_bal = await wallet_repo.add_balance_atomic(invoice.telegram_id, credited_amount)
+    from bot.services.engagement_service import safe_record_weekly_quest_event
+
+    await safe_record_weekly_quest_event(
+        session,
+        invoice.telegram_id,
+        "wallet_topup",
+        tz_name=getattr(settings, "TIMEZONE", "Asia/Tehran"),
+        increment=int(credited_amount or 0),
+    )
     await mark_idemp_done()
     logger.info(
         "Card-auto deposit credited successfully: invoice_uuid=%s sms_log_id=%s telegram_id=%s amount=%s new_balance=%s bank=%s",

@@ -375,30 +375,34 @@ async def _extract_uploaded_image_bytes(
     """Read raw image bytes from JSON base64 payload or multipart upload field."""
     img_bytes: bytes | None = None
     meta: dict[str, Any] = {}
+    max_mb = max(1, max_bytes // (1024 * 1024))
+    ctype = (request.content_type or "").lower()
 
-    if request.content_type.startswith("application/json"):
+    if ctype.startswith("application/json"):
         try:
             body = await request.json()
             if not isinstance(body, dict):
                 body = {}
             meta = body
             raw_data = next((str(body.get(k) or "") for k in json_fields if body.get(k)), "")
-            if "base64," in raw_data:
-                _, b64_data = raw_data.split("base64,", 1)
+            b64_data = raw_data.split("base64,", 1)[1] if "base64," in raw_data else raw_data
+            if b64_data:
                 if len(b64_data) > (max_bytes * 4 // 3) + 128:
-                    return None, meta, "حجم تصویر نباید بیشتر از 5 مگابایت باشد."
+                    logger.warning("Uploaded JSON image exceeds limit (%s chars > %sMB)", len(b64_data), max_mb)
+                    return None, meta, f"حجم تصویر نباید بیشتر از {max_mb} مگابایت باشد."
                 import base64
                 img_bytes = base64.b64decode(b64_data)
         except Exception as e:
-            return None, meta, f"Invalid image payload: {e}"
-    elif request.content_type.startswith("multipart/form-data"):
+            logger.warning("Invalid JSON image upload payload: %s", e)
+            return None, meta, f"فرمت داده تصویر نامعتبر است: {e}"
+    elif ctype.startswith("multipart/form-data"):
         try:
             reader = await request.multipart()
             while True:
                 part = await reader.next()
                 if part is None:
                     break
-                if part.name == "file":
+                if part.name in ("file", "image"):
                     buf = bytearray()
                     while True:
                         chunk = await part.read_chunk(65536)
@@ -406,17 +410,24 @@ async def _extract_uploaded_image_bytes(
                             break
                         buf.extend(chunk)
                         if len(buf) > max_bytes:
-                            return None, meta, "حجم تصویر نباید بیشتر از 5 مگابایت باشد."
+                            logger.warning("Uploaded multipart image exceeds %sMB", max_mb)
+                            return None, meta, f"حجم تصویر نباید بیشتر از {max_mb} مگابایت باشد."
                     img_bytes = bytes(buf)
                 elif part.name in ("scope", "prefix"):
                     meta[part.name] = (await part.text()).strip()
         except Exception as e:
-            return None, meta, f"Upload error: {e}"
+            logger.warning("Multipart upload read failed: %s", e, exc_info=True)
+            return None, meta, f"خطا در دریافت فایل از فرم: {e}"
+    else:
+        logger.warning("Unsupported media upload content_type=%s", request.content_type)
+        return None, meta, f"نوع محتوای درخواست پشتیبانی نمی‌شود ({request.content_type or 'unknown'})."
 
     if not img_bytes:
+        logger.warning("Media upload received empty image payload (content_type=%s)", request.content_type)
         return None, meta, "هیچ تصویری دریافت نشد."
     if len(img_bytes) > max_bytes:
-        return None, meta, "حجم تصویر نباید بیشتر از 5 مگابایت باشد."
+        logger.warning("Uploaded image exceeds %sMB (%s bytes)", max_mb, len(img_bytes))
+        return None, meta, f"حجم تصویر نباید بیشتر از {max_mb} مگابایت باشد."
     return img_bytes, meta, None
 
 
@@ -509,6 +520,7 @@ async def post_admin_upload_media(request: web.Request) -> web.Response:
         max_bytes=10 * 1024 * 1024,
     )
     if err_msg or not img_bytes:
+        logger.warning("Admin media upload rejected before decode (admin_id=%s): %s", admin.get("id"), err_msg)
         return web.json_response({"ok": False, "error": err_msg or "هیچ تصویری دریافت نشد."}, status=400)
 
     raw_scope = str(meta.get("scope") or request.query.get("scope") or "general").strip().lower()
@@ -523,35 +535,81 @@ async def post_admin_upload_media(request: web.Request) -> web.Response:
 
     uploads_base = Path(request.app.get("uploads_dir") or "data/uploads")
 
-    def _convert_and_save() -> str | None:
+    def _convert_and_save() -> tuple[str | None, str | None, int]:
         try:
             with Image.open(BytesIO(img_bytes)) as chk:
                 chk.verify()
             with Image.open(BytesIO(img_bytes)) as img:
-                if (img.format or "").upper() not in ("PNG", "JPEG", "WEBP"):
-                    return None
+                fmt = (img.format or "").upper()
+                if fmt not in ("PNG", "JPEG", "WEBP"):
+                    logger.warning("Admin media upload unsupported format=%r (admin_id=%s)", fmt, admin.get("id"))
+                    return None, f"فرمت تصویر پشتیبانی نمی‌شود ({fmt or 'ناشناس'}). فرمت‌های مجاز: PNG، JPEG، WEBP", 400
                 img = ImageOps.exif_transpose(img)
                 if img.mode not in ("RGB", "RGBA"):
                     img = img.convert("RGBA" if "A" in img.getbands() else "RGB")
                 if img.width > 1280 or img.height > 2200:
                     img.thumbnail((1280, 2200), Image.Resampling.LANCZOS)
-                uploads_base.mkdir(parents=True, exist_ok=True)
-                fname = f"{prefix}_{secrets.token_hex(6)}.webp"
-                dest = uploads_base / fname
-                img.save(dest, format="WEBP", quality=84, method=4)
-                return fname
-        except (UnidentifiedImageError, OSError, ValueError):
-            return None
+        except (UnidentifiedImageError, ValueError) as exc:
+            logger.warning("Admin media upload invalid image bytes=%s (admin_id=%s): %s", len(img_bytes), admin.get("id"), exc)
+            return None, "فایل انتخاب‌شده یک تصویر معتبر نیست. فرمت‌های مجاز: PNG، JPEG، WEBP", 400
+        except OSError as exc:
+            logger.warning("Admin media image decode OSError bytes=%s (admin_id=%s): %s", len(img_bytes), admin.get("id"), exc)
+            return None, f"خطا در خواندن ساختار تصویر: {exc}", 400
 
-    filename = await asyncio.to_thread(_convert_and_save)
+        try:
+            uploads_base.mkdir(parents=True, exist_ok=True)
+            fname = f"{prefix}_{secrets.token_hex(6)}.webp"
+            dest = uploads_base / fname
+            img.save(dest, format="WEBP", quality=84, method=4)
+            return fname, None, 200
+        except OSError as exc:
+            logger.exception("Failed saving admin media upload to %s: %s", uploads_base, exc)
+            return None, f"خطا در ذخیره فایل تصویر روی سرور ({type(exc).__name__}): {exc}", 500
+
+    filename, save_err, err_status = await asyncio.to_thread(_convert_and_save)
     if not filename:
         return web.json_response(
-            {"ok": False, "error": "تصویر نامعتبر است. فرمت‌های مجاز: PNG، JPEG، WEBP"},
-            status=400,
+            {"ok": False, "error": save_err or "تصویر نامعتبر است. فرمت‌های مجاز: PNG، JPEG، WEBP"},
+            status=err_status,
         )
 
     url = f"/media/uploads/{filename}"
+    logger.info(
+        "Admin media uploaded: admin_id=%s scope=%s file=%s raw_bytes=%s",
+        admin.get("id"), raw_scope, filename, len(img_bytes),
+    )
     return web.json_response({"ok": True, "url": url, "filename": filename})
+
+
+async def post_admin_report_client_error(request: web.Request) -> web.Response:
+    """Log & forward client-side admin Mini App runtime errors (e.g. upload failures) so no error is silent."""
+    admin = _check_admin(request)
+    if not admin:
+        return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
+
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    scope = str((body or {}).get("scope") or "admin_ui")[:80]
+    detail = str((body or {}).get("detail") or "Unknown client error")[:1200]
+    logger.error("Admin TMA client error (admin_id=%s scope=%s): %s", admin.get("id"), scope, detail)
+    try:
+        bot = request.app.get("bot")
+        session_factory = request.app.get("session_factory")
+        if bot and session_factory:
+            from bot.services.error_reporter import report_error
+
+            await report_error(
+                bot,
+                session_factory=session_factory,
+                exc=detail,
+                context=f"Admin TMA [{scope}]",
+                user_id=admin.get("id"),
+            )
+    except Exception as rep_err:
+        logger.warning("Failed dispatching admin client error to topic: %s", rep_err)
+    return web.json_response({"ok": True})
 
 
 async def post_admin_delete_media(request: web.Request) -> web.Response:

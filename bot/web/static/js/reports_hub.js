@@ -574,13 +574,20 @@ function renderReportsHubData(data) {
   if (!data || typeof data !== 'object') return;
   const sub = data.active_sub || window.currentSub;
     // Reports Hub
-    if (data.today_jalali) {
+    const isEn = _appIsEn();
+    const todayDisplay = isEn
+      ? (data.today_gregorian || new Date().toISOString().slice(0, 10))
+      : toEnglishDigits(data.today_jalali || '');
+    if (todayDisplay) {
       const repDailyDateEl = $('repDailyDate');
-      if (repDailyDateEl) repDailyDateEl.innerText = `${toEnglishDigits(data.today_jalali)} - 23:59`;
+      if (repDailyDateEl) repDailyDateEl.innerText = `${todayDisplay} - 23:59`;
     }
-    if (data.yesterday_jalali) {
+    const yesterdayDisplay = isEn
+      ? (data.yesterday_gregorian || new Date(Date.now() - 86400000).toISOString().slice(0, 10))
+      : toEnglishDigits(data.yesterday_jalali || '');
+    if (yesterdayDisplay) {
       const repDateEl = $('repNightlyDate');
-      if (repDateEl) repDateEl.innerText = `${toEnglishDigits(data.yesterday_jalali)} - 23:59`;
+      if (repDateEl) repDateEl.innerText = `${yesterdayDisplay} - 23:59`;
     }
 
     if (sub && data.has_active_sub) {
@@ -603,9 +610,12 @@ function renderReportsHubData(data) {
       if (repDailyRemain) repDailyRemain.innerText = fmtTraffic(sub.traffic_remaining_gb, { html: false });
       const repDailyToday = $('repDailyToday');
       if (repDailyToday) repDailyToday.innerText = fmtTraffic(sub.today_used_gb ?? '0.00', { html: false });
-      const expFormatted = _appIsEn()
-        ? `${toEnglishDigits(sub.days_left ?? 0)} ${Number(sub.days_left ?? 0) === 1 ? 'day' : 'days'} (${toEnglishDigits(sub.expire_jalali || 'Unlimited')})`
-        : `${toEnglishDigits(sub.days_left ?? 0)} روز (${toEnglishDigits(sub.expire_jalali || 'نامحدود')})`;
+      const expDateText = isEn
+        ? (sub.expire_gregorian || (sub.expire_at ? window.formatLocalizedDate?.(sub.expire_at) : '') || 'Unlimited')
+        : (toEnglishDigits(sub.expire_jalali || '') || 'نامحدود');
+      const expFormatted = isEn
+        ? `${toEnglishDigits(sub.days_left ?? 0)} ${Number(sub.days_left ?? 0) === 1 ? 'day' : 'days'} (${toEnglishDigits(expDateText)})`
+        : `${toEnglishDigits(sub.days_left ?? 0)} روز (${expDateText})`;
       const repDailyExpire = $('repDailyExpire');
       if (repDailyExpire) repDailyExpire.innerText = expFormatted;
 

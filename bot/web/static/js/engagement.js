@@ -279,20 +279,20 @@
   // 3. Weekly Interactive Quests (Strictly Spin Tickets + Badges ONLY)
   // ------------------------------------------------------------------
   const QUEST_I18N_MAP = {
-    weekly_wallet_boost: {
-      fa: { title: 'انتقال یا شارژ رمزارز', desc: 'یک انتقال مستقیم پول انجام دهید یا کیف پول را با TON/TRX/POL شارژ کنید' },
-      en: { title: 'Transfer or Crypto Top-Up', desc: 'Make a direct transfer or top up with TON/TRX/POL' },
+    weekly_topup_300k: {
+      fa: { title: 'شارژ 300 هزار تومانی کیف پول', desc: 'مجموعاً 300,000 تومان در این هفته کیف پول خود را شارژ کنید' },
+      en: { title: 'Top Up 300,000 Toman', desc: 'Top up a total of 300,000 Toman into your wallet this week' },
     },
-    weekly_spin_3: {
-      fa: { title: 'چرخش سه‌گانه هفتگی', desc: '3 بار در این هفته گردونه شانس را بچرخانید' },
-      en: { title: 'Weekly Spin Trio', desc: 'Spin the Lucky Wheel 3 times this week' },
+    weekly_spin_5: {
+      fa: { title: '5 بار چرخش هفتگی گردونه', desc: '5 بار در این هفته گردونه شانس را بچرخانید' },
+      en: { title: 'Spin the Wheel 5 Times', desc: 'Spin the Lucky Wheel 5 times this week' },
     },
   };
 
   function navigateToQuest(eventType) {
     if (typeof window.closeModal === 'function') window.closeModal('weeklyQuestsModal');
     _haptic('selection');
-    if (eventType === 'wallet_boost') {
+    if (eventType === 'wallet_topup' || eventType === 'wallet_boost') {
       if (typeof window.switchTab === 'function') window.switchTab('tab-wallet');
       if (typeof window.scrollTo === 'function') window.scrollTo({ top: 0, behavior: 'smooth' });
     } else if (eventType === 'spin') {
@@ -330,7 +330,9 @@
       } else if (q.can_claim) {
         actionHtml = `<button type="button" data-act="claimWeeklyQuest" data-arg="${_esc(q.id)}" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-[11px] shadow-sm active:scale-95 transition shrink-0 inline-flex items-center gap-1"><span dir="ltr" class="inline-block font-sans num-bidi font-black">+${_esc(q.reward_tickets)}</span><span>🎟</span></button>`;
       } else {
-        actionHtml = `<span class="px-2 py-1 rounded-lg card-inset border border-card-border text-[10px] font-sans font-bold t-muted shrink-0 num-bidi" dir="ltr">${prog}/${target}</span>`;
+        const progText = target >= 1000 ? _fmtNum(prog) : String(prog);
+        const targetText = target >= 1000 ? _fmtNum(target) : String(target);
+        actionHtml = `<span class="px-2 py-1 rounded-lg card-inset border border-card-border text-[10px] font-sans font-bold t-muted shrink-0 whitespace-nowrap num-bidi" dir="ltr">${progText}/${targetText}</span>`;
       }
 
       return `
@@ -341,8 +343,8 @@
                 ${typeof uiIcon === 'function' ? uiIcon(q.icon || 'sparkles', 'w-3.5 h-3.5') : ''}
               </span>
               <div class="min-w-0">
-                <b class="text-xs t-main block truncate">${_esc(titleText)}</b>
-                <span class="text-[11px] t-muted block truncate">${_esc(descText)}</span>
+                <b class="text-xs t-main block leading-snug">${_esc(titleText)}</b>
+                <span class="text-[11px] t-muted block leading-snug">${_esc(descText)}</span>
               </div>
             </div>
             ${actionHtml}
@@ -626,15 +628,17 @@
 
   function _formatClaimTime(isoStr) {
     if (!isoStr) return '';
-    if (typeof window.formatDateToJalali === 'function') {
+    if (typeof window.formatLocalizedDate === 'function') {
       try {
-        return _esc(window.formatDateToJalali(isoStr));
+        return _esc(window.formatLocalizedDate(isoStr, { withTime: true }));
       } catch (e) {}
     }
     try {
       const d = new Date(isoStr);
       if (!Number.isNaN(d.getTime())) {
-        return d.toLocaleTimeString(_isEn() ? 'en-US' : 'fa-IR', { hour: '2-digit', minute: '2-digit' });
+        return _isEn()
+          ? d.toISOString().slice(0, 16).replace('T', ' ')
+          : d.toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' });
       }
     } catch (e) {}
     return '';

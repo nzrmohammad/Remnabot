@@ -291,7 +291,7 @@ def test_custom_plan_disabled_card_stripe_and_reports_polish():
     assert "customPlanBuilderContent" in shop_js
 
     app_js = Path("bot/web/static/js/app.js").read_text(encoding="utf-8") + "\n" + Path("bot/web/static/js/reports_hub.js").read_text(encoding="utf-8")
-    assert "toEnglishDigits(data.today_jalali)} - 23:59" in app_js
+    assert "data.today_jalali" in app_js and "data.today_gregorian" in app_js and "todayDisplay} - 23:59" in app_js
     assert "repDailyChartCanvas" in app_js
     assert "repNightlyChartCanvas" in app_js
 

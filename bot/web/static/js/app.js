@@ -95,10 +95,10 @@ function updateDashboardWheelBadge(canSpin, nextSeconds, tickets, hasActiveSub) 
   }
   const rem = typeof nextSeconds === 'number' ? nextSeconds : 0;
   if (tickets > 0 && rem > 0) {
-    badge.className = 'text-[10px] font-sans font-bold px-1.5 py-0.5 rounded-lg border border-cyan-500/30 bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 leading-tight whitespace-nowrap inline-flex items-center justify-center';
-    badge.innerText = _appTr(`${tickets} تیکت`, `${tickets} tickets`);
+    badge.className = 'text-[9.5px] sm:text-[10px] font-sans font-bold px-1.5 py-0.5 rounded-lg border border-cyan-500/30 bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 leading-tight whitespace-nowrap shrink-0 inline-flex items-center justify-center';
+    badge.innerText = _appTr(`${tickets} تیکت`, `${tickets} ${tickets === 1 ? 'ticket' : 'tickets'}`);
   } else if (rem > 0) {
-    badge.className = 'text-[10px] font-sans font-bold px-1.5 py-0.5 rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400 leading-tight whitespace-nowrap inline-flex items-center justify-center';
+    badge.className = 'text-[9.5px] sm:text-[10px] font-sans font-bold px-1.5 py-0.5 rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400 leading-tight whitespace-nowrap shrink-0 inline-flex items-center justify-center';
     badge.innerText = typeof formatCountdown === 'function' ? formatCountdown(rem) : `${Math.ceil(rem / 60)}m`;
   } else {
     badge.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 relative inline-flex items-center justify-center';
@@ -4504,8 +4504,11 @@ function hydrateUserInterface(data) {
 
       const expireEl = $('dashboardExpireDate');
       if (expireEl) {
-        expireEl.innerText = sub.expire_jalali
-          ? (_appIsEn() ? `Until ${toEnglishDigits(sub.expire_jalali)}` : `تا ${sub.expire_jalali}`)
+        const expDisplay = _appIsEn()
+          ? (sub.expire_gregorian || (sub.expire_at ? window.formatLocalizedDate?.(sub.expire_at) : '') || '')
+          : toEnglishDigits(sub.expire_jalali || '');
+        expireEl.innerText = expDisplay
+          ? (_appIsEn() ? `Until ${toEnglishDigits(expDisplay)}` : `تا ${expDisplay}`)
           : _appTr('نامحدود', 'Unlimited');
       }
 

@@ -804,47 +804,122 @@
     return { screenshots, guide_steps };
   }
 
-  function _prepareUploadDataUrl(file) {
+  function _readFileAsDataUrlSafe(file) {
     return new Promise((resolve, reject) => {
+      if (typeof FileReader === 'undefined') {
+        reject(new Error('FileReader unavailable'));
+        return;
+      }
       const reader = new FileReader();
-      reader.onload = (e) => {
-        const rawUrl = e.target?.result || '';
-        const needsCompress = file.size > 2.2 * 1024 * 1024 || !/^image\/(png|jpeg|webp)$/i.test(file.type || '');
-        if (!needsCompress || typeof Image === 'undefined' || typeof document === 'undefined') {
-          resolve(rawUrl);
-          return;
-        }
-        const img = new Image();
-        img.onload = () => {
-          try {
-            const maxDim = 1600;
-            let { width, height } = img;
-            if (width > maxDim || height > maxDim) {
-              const scale = Math.min(maxDim / width, maxDim / height);
-              width = Math.max(1, Math.round(width * scale));
-              height = Math.max(1, Math.round(height * scale));
-            }
-            const canvas = document.createElement('canvas');
-            canvas.width = width;
-            canvas.height = height;
-            const ctx = canvas.getContext('2d');
-            if (!ctx) {
-              resolve(rawUrl);
-              return;
-            }
-            ctx.drawImage(img, 0, 0, width, height);
-            const outUrl = canvas.toDataURL('image/jpeg', 0.88);
-            resolve(outUrl || rawUrl);
-          } catch (err) {
-            resolve(rawUrl);
-          }
-        };
-        img.onerror = () => resolve(rawUrl);
-        img.src = rawUrl;
-      };
-      reader.onerror = () => reject(new Error('read_failed'));
+      reader.onload = (e) => resolve(e.target?.result || '');
+      reader.onerror = () => reject(new Error(reader.error?.message || 'read_failed'));
       reader.readAsDataURL(file);
     });
+  }
+
+  function _canvasToBlobPromise(canvas, mime, quality) {
+    return new Promise((resolve) => {
+      if (!canvas || typeof canvas.toBlob !== 'function') {
+        resolve(null);
+        return;
+      }
+      try {
+        canvas.toBlob((blob) => resolve(blob || null), mime, quality);
+      } catch (_) {
+        resolve(null);
+      }
+    });
+  }
+
+  async function _prepareUploadPayload(file) {
+    const isStdType = /^image\/(png|jpeg|webp)$/i.test(file.type || '');
+    const needsResize = file.size > 350 * 1024 || !isStdType;
+    const canCanvas = typeof Image !== 'undefined' && typeof document !== 'undefined';
+
+    let objectUrl = '';
+    if (canCanvas && needsResize && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+      try {
+        objectUrl = URL.createObjectURL(file);
+      } catch (_) {
+        objectUrl = '';
+      }
+    }
+
+    let srcUrl = objectUrl;
+    if (!srcUrl) {
+      try {
+        srcUrl = await _readFileAsDataUrlSafe(file);
+      } catch (readErr) {
+        if (typeof Blob !== 'undefined' && file instanceof Blob && isStdType) {
+          return { blob: file, dataUrl: '' };
+        }
+        throw readErr;
+      }
+    }
+
+    if (!canCanvas || !needsResize) {
+      if (typeof Blob !== 'undefined' && file instanceof Blob && isStdType) {
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+        return { blob: file, dataUrl: '' };
+      }
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      const dataUrl = await _readFileAsDataUrlSafe(file);
+      return { blob: null, dataUrl };
+    }
+
+    try {
+      const img = await new Promise((resolve, reject) => {
+        const imageEl = new Image();
+        imageEl.onload = () => resolve(imageEl);
+        imageEl.onerror = (ev) => reject(new Error(ev?.message || 'image_decode_failed'));
+        imageEl.src = srcUrl;
+      });
+      const maxDim = 1400;
+      let width = img.naturalWidth || img.width || 1;
+      let height = img.naturalHeight || img.height || 1;
+      if (width > maxDim || height > maxDim) {
+        const scale = Math.min(maxDim / width, maxDim / height);
+        width = Math.max(1, Math.round(width * scale));
+        height = Math.max(1, Math.round(height * scale));
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.drawImage(img, 0, 0, width, height);
+        let outBlob = await _canvasToBlobPromise(canvas, 'image/webp', 0.86);
+        if (!outBlob || (outBlob.type !== 'image/webp' && outBlob.type !== 'image/jpeg')) {
+          outBlob = await _canvasToBlobPromise(canvas, 'image/jpeg', 0.88);
+        }
+        if (outBlob && outBlob.size > 0) {
+          return { blob: outBlob, dataUrl: '' };
+        }
+        const outUrl = canvas.toDataURL('image/jpeg', 0.88);
+        if (outUrl) return { blob: null, dataUrl: outUrl };
+      }
+    } catch (canvasErr) {
+      console.warn('[admin-media-upload] canvas optimize skipped, using original file:', canvasErr);
+    } finally {
+      if (objectUrl) {
+        try { URL.revokeObjectURL(objectUrl); } catch (_) {}
+      }
+    }
+
+    if (typeof Blob !== 'undefined' && file instanceof Blob) {
+      return { blob: file, dataUrl: '' };
+    }
+    const dataUrl = await _readFileAsDataUrlSafe(file);
+    return { blob: null, dataUrl };
+  }
+
+  function _reportMediaUploadClientIssue(scope, detail) {
+    console.error(`[admin-media-upload:${scope}]`, detail);
+    try {
+      if (typeof window.api?.reportAdminClientError === 'function') {
+        window.api.reportAdminClientError(`media_upload:${scope}`, String(detail || 'unknown')).catch(() => {});
+      }
+    } catch (_) {}
   }
 
   async function _readAndUploadAdminWebp(file, scope) {
@@ -853,10 +928,32 @@
       if (window.showToast) window.showToast('⚠️ حداکثر حجم فایل تصویر 10 مگابایت است.');
       return null;
     }
-    const base64Data = await _prepareUploadDataUrl(file);
-    const res = await window.api.uploadAdminMedia(base64Data, scope);
+    const payload = await _prepareUploadPayload(file);
+    let res = null;
+    if (typeof window.api?.uploadAdminMedia === 'function') {
+      res = await window.api.uploadAdminMedia(payload.blob || payload.dataUrl, scope);
+    } else if (typeof fetch === 'function') {
+      const headers = { 'X-Telegram-Init-Data': window.Telegram?.WebApp?.initData || '' };
+      let body;
+      if (payload.blob && typeof FormData !== 'undefined') {
+        body = new FormData();
+        body.append('scope', scope);
+        body.append('file', payload.blob, file.name || 'image.webp');
+      } else {
+        headers['Content-Type'] = 'application/json';
+        body = JSON.stringify({ image: payload.dataUrl, scope });
+      }
+      const resp = await fetch('/api/admin/media/upload', { method: 'POST', headers, body });
+      res = await resp.json().catch(() => ({ ok: false, error: `HTTP ${resp.status}`, _status: resp.status }));
+      if (res && !res._status) res._status = resp.status;
+    } else {
+      throw new Error('upload_api_unavailable');
+    }
     if (!res || !res.ok || !res.url) {
-      if (window.showToast) window.showToast(`❌ ${res?.error || 'خطا در تبدیل و آپلود تصویر'}`);
+      const statusSuffix = res?._status ? ` (کد ${res._status})` : '';
+      const errDetail = res?.error || `خطا در آپلود تصویر${statusSuffix}`;
+      _reportMediaUploadClientIssue(scope, `status=${res?._status || '?'} file=${file.name || '?'} size=${file.size} type=${file.type || '?'} err=${errDetail}`);
+      if (window.showToast) window.showToast(`❌ ${errDetail}`);
       return null;
     }
     return res.url;
@@ -1108,7 +1205,9 @@
           if (uploaded > 0 && window.hapticFeedback) window.hapticFeedback('success');
         }
       } catch (e) {
-        if (window.showToast) window.showToast('❌ خطا در آپلود تصویر.');
+        const msg = e?.message ? ` (${e.message})` : '';
+        _reportMediaUploadClientIssue('tutorials', e?.stack || e?.message || String(e));
+        if (window.showToast) window.showToast(`❌ خطا در آپلود تصویر${msg}`);
       } finally {
         if (ev?.target) ev.target.value = '';
       }
@@ -1178,7 +1277,9 @@
           if (window.hapticFeedback) window.hapticFeedback('success');
         }
       } catch (e) {
-        if (window.showToast) window.showToast('❌ خطا در آپلود اسکرین‌شات.');
+        const msg = e?.message ? ` (${e.message})` : '';
+        _reportMediaUploadClientIssue('apps', e?.stack || e?.message || String(e));
+        if (window.showToast) window.showToast(`❌ خطا در آپلود اسکرین‌شات${msg}`);
       } finally {
         if (ev?.target) ev.target.value = '';
       }

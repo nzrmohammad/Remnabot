@@ -1586,6 +1586,38 @@ function formatDateToJalali(dateStr) {
   return dateStr;
 }
 
+function formatLocalizedDate(dateInput, opts = {}) {
+  if (!dateInput) return '';
+  const { withTime = false } = opts;
+  const raw = String(dateInput).trim();
+  if (!raw) return '';
+  if (_utilsIsEn()) {
+    const d = new Date(dateInput);
+    if (!Number.isNaN(d.getTime())) {
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      if (withTime) {
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mi = String(d.getMinutes()).padStart(2, '0');
+        return `${yyyy}-${mm}-${dd} ${hh}:${mi}`;
+      }
+      return `${yyyy}-${mm}-${dd}`;
+    }
+    return /^\d{4}-\d{2}-\d{2}/.test(raw) ? raw.slice(0, 10) : raw;
+  }
+  const jalali = formatDateToJalali(raw);
+  if (withTime && raw.includes('T')) {
+    const d = new Date(raw);
+    if (!Number.isNaN(d.getTime())) {
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mi = String(d.getMinutes()).padStart(2, '0');
+      return `${jalali} - ${hh}:${mi}`;
+    }
+  }
+  return jalali;
+}
+
 // Convert Persian and Arabic digits and separators to standard English digits
 function toEnglishDigits(str) {
   if (str === null || str === undefined) return '';
@@ -2299,6 +2331,7 @@ if (typeof window !== 'undefined') {
   window.formatChatTimestamp = formatChatTimestamp;
   window.dismissSplash = dismissSplash;
   window.formatDateToJalali = formatDateToJalali;
+  window.formatLocalizedDate = formatLocalizedDate;
   window.formatPlanTitle = formatPlanTitle;
   window.buildRefLink = buildRefLink;
   window.bindModal = bindModal;
@@ -2961,6 +2994,7 @@ if (typeof module !== 'undefined' && module.exports) {
     formatSpeed,
     formatChatTimestamp,
     formatDateToJalali,
+    formatLocalizedDate,
     formatPlanTitle,
     fmtTrafficValue,
     fmtTraffic,

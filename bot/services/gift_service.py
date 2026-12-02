@@ -460,7 +460,9 @@ async def get_user_gifts(
     def _fmt(g: GiftCard) -> dict[str, Any]:
         share_url = f"https://t.me/{bot_username}?start=gift_{g.code}" if bot_username else g.code
         created_at_jalali = ""
+        created_at_gregorian = ""
         if g.created_at:
+            created_at_gregorian = g.created_at.strftime("%Y-%m-%d")
             try:
                 from bot.services.formatting import format_datetime
                 created_at_jalali = format_datetime(g.created_at, "fa")
@@ -495,6 +497,7 @@ async def get_user_gifts(
             "is_claimed": g.is_claimed,
             "created_at": g.created_at.isoformat() if g.created_at else None,
             "created_at_jalali": created_at_jalali,
+            "created_at_gregorian": created_at_gregorian,
             "claimed_at": g.claimed_at.isoformat() if g.claimed_at else None,
         }
 

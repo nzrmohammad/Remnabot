@@ -547,7 +547,9 @@ async function loadGiftsHistory() {
       const rec = g.receiver_username
         ? `<span dir="ltr">@${escapeHtml(g.receiver_username)}</span>`
         : (g.receiver_telegram_id ? `<span dir="ltr">${escapeHtml(String(g.receiver_telegram_id))}</span>` : _appTr('از طریق لینک هدیه', 'Via gift link'));
-      const dateStr = g.created_at_jalali || (g.created_at && window.formatDateToJalali ? window.formatDateToJalali(g.created_at) : '');
+      const dateStr = isEn
+        ? (g.created_at_gregorian || (g.created_at ? window.formatLocalizedDate?.(g.created_at) : '') || '')
+        : (g.created_at_jalali || (g.created_at && window.formatDateToJalali ? window.formatDateToJalali(g.created_at) : ''));
       const shareUrl = g.share_url || `https://t.me?start=gift_${g.code}`;
       return `
         <div class="card-inset p-2.5 rounded-xl space-y-1.5 text-xs">
@@ -649,10 +651,19 @@ function _loadCanvasLogoImage(url) {
   });
 }
 
+function _pickInvoiceDateText(inv) {
+  if (!inv) return '—';
+  const datePart = _appIsEn()
+    ? (inv.date_gregorian || (inv.created_at_iso ? window.formatLocalizedDate?.(inv.created_at_iso) : '') || inv.date_jalali || '—')
+    : (inv.date_jalali || inv.date_gregorian || '—');
+  const timePart = inv.time_jalali || '';
+  return timePart && timePart !== '—' ? `${datePart} - ${timePart}` : String(datePart || '—');
+}
+
 function renderInvoiceModalFields(inv, orderId) {
   currentInvoiceData = inv;
   $('invNumberDisplay').innerText = inv.invoice_number || `INV-${orderId}`;
-  $('invDateDisplay').innerText = `${inv.date_jalali} - ${inv.time_jalali}`;
+  $('invDateDisplay').innerText = _pickInvoiceDateText(inv);
   $('invSellerName').innerText = inv.seller?.name || window.lastUserData?.store_name || _appTr('سرویس ابری رمنا', 'Remna Cloud Service');
   const logoUrl = _resolveInvoiceLogoUrl(inv);
   const wmLogo = $('invWatermarkLogo');
@@ -796,11 +807,15 @@ async function openInvoiceModal(orderId, itemType = '') {
   const tx = (window.lastUserData?.transactions || []).find(t => String(t.id) === String(orderId));
   if (tx) {
     if (!effectiveType && tx.type) effectiveType = tx.type;
+    const rawTxDate = _appIsEn() ? (tx.date_formatted || tx.date_jalali || '') : (tx.date_jalali || '');
+    const splitParts = String(rawTxDate).includes(' - ') ? String(rawTxDate).split(' - ') : [String(rawTxDate || '—'), ''];
     const fallbackInv = {
       order_id: tx.id,
       invoice_number: `INV-${String(tx.id).padStart(5, '0')}`,
       date_jalali: tx.date_jalali ? String(tx.date_jalali).split(' ')[0] : '—',
-      time_jalali: tx.date_jalali && String(tx.date_jalali).includes('-') ? String(tx.date_jalali).split('-')[1]?.trim() : '—',
+      date_gregorian: _appIsEn() ? (splitParts[0] || '—') : undefined,
+      time_jalali: splitParts[1] ? splitParts[1].trim() : '—',
+      created_at_iso: tx.created_at || '',
       seller: {
         name: window.lastUserData?.store_name || _appTr('سرویس ابری رمنا', 'Remna Cloud Service'),
         logo_url: _resolveInvoiceLogoUrl(null),
@@ -1012,7 +1027,7 @@ async function generateInvoiceShareCard(invData) {
 
   ctx.fillStyle = '#94a3b8';
   ctx.font = '13px sans-serif';
-  ctx.fillText(`${inv.date_jalali || '—'} ${inv.time_jalali || ''}`, oppOuterX, 96);
+  ctx.fillText(_pickInvoiceDateText(inv), oppOuterX, 96);
 
   // Divider Line
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
@@ -1185,11 +1200,14 @@ window.downloadPurchaseSuccessCard = async function() {
     const user = document.getElementById('psvcUser')?.innerText || '';
 
     const realOrderId = window.lastPurchaseOrderId || window.lastUserData?.transactions?.[0]?.id || null;
+    const nowDate = new Date();
     const invMock = {
       order_id: realOrderId || Date.now().toString().slice(-6),
       invoice_number: `REC-${realOrderId || Date.now().toString().slice(-6)}`,
-      date_jalali: new Date().toLocaleDateString(_appIsEn() ? 'en-US' : 'fa-IR'),
+      date_jalali: nowDate.toLocaleDateString('fa-IR'),
+      date_gregorian: nowDate.toISOString().slice(0, 10),
       time_jalali: '',
+      created_at_iso: nowDate.toISOString(),
       item: { title: name, traffic_text: traffic, duration_text: days },
       seller: {
         name: window.lastUserData?.store_name || _appTr('سرویس ابری رمنا', 'Remna Cloud Service'),

@@ -663,26 +663,14 @@
         </div>
         <input type="hidden" id="panelExtSquadUuid" value="" />
         <div class="space-y-2.5 text-xs flex flex-col flex-1 min-h-0 overflow-hidden">
-          <div class="grid grid-cols-3 gap-2 shrink-0">
-            <div class="col-span-2 admin-search-box h-9 px-2.5">
-              <input type="text" id="panelSquadUserSearchInput" data-input="panelCtrl.searchSquadUsers" placeholder="جستجوی نام کاربری، نام یا آیدی..." class="bg-transparent text-[11px] t-main outline-none flex-1 min-w-0" />
-            </div>
-            <select id="panelSquadPlanFilterSelect" data-change="panelCtrl.searchSquadUsers" class="input-base h-9 px-2 rounded-xl text-[11px] font-sans w-full">
-              <option value="">همه تعرفه‌های ربات</option>
-            </select>
+          <div class="admin-search-box h-9 px-2.5 shrink-0">
+            <input type="text" id="panelSquadUserSearchInput" data-input="panelCtrl.searchSquadUsers" placeholder="جستجوی نام کاربری، نام یا آیدی..." class="bg-transparent text-[11px] t-main outline-none flex-1 min-w-0" />
           </div>
           <div class="flex items-center justify-between text-[10.5px] t-muted px-0.5 shrink-0">
             <span>انتخاب از کاربران پنل:</span>
             <span id="panelSquadSelectedCount" class="badge badge-info text-[10px] font-sans" dir="rtl"><span class="num-bidi font-bold">0</span> <span>انتخاب</span></span>
           </div>
           <div id="panelSquadUserPickerList" class="flex-1 min-h-[240px] overflow-y-auto custom-scroll scroll-right space-y-1.5 pr-0.5"></div>
-          <details class="card-inset rounded-xl p-2 border border-card-border shrink-0">
-            <summary class="flex items-center justify-between gap-2 text-[10.5px] t-muted cursor-pointer select-none list-none">
-              <span>افزودن / حذف دستی با UUID یا ID</span>
-              <span class="badge-optional">اختیاری</span>
-            </summary>
-            <textarea id="panelExtSquadUserUuids" rows="3" dir="ltr" placeholder="uuid-1, uuid-2" class="textarea-base text-[11px] font-sans font-en rounded-xl w-full text-left mt-2"></textarea>
-          </details>
           <div class="grid grid-cols-2 gap-2 pt-1 shrink-0">
             <button type="button" data-act="panelCtrl.submitExtSquadUsers" data-arg="add" class="btn btn-primary text-xs py-2 rounded-xl font-bold">افزودن به اسکواد</button>
             <button type="button" data-act="panelCtrl.submitExtSquadUsers" data-arg="remove" class="btn btn-secondary text-xs py-2 rounded-xl font-bold t-danger border-rose-500/35">حذف از اسکواد</button>

@@ -325,7 +325,9 @@ async def verify_and_credit_chain_invoice(
     new_bal = await wallet_repo.add_balance_atomic(invoice.telegram_id, invoice.amount_toman)
     from bot.services.engagement_service import safe_record_weekly_quest_event
 
-    await safe_record_weekly_quest_event(session, invoice.telegram_id, "wallet_boost")
+    await safe_record_weekly_quest_event(
+        session, invoice.telegram_id, "wallet_topup", increment=int(invoice.amount_toman or 0)
+    )
 
     if notify:
         await session.commit()

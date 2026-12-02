@@ -139,7 +139,7 @@ const api = {
       if (response.status === 401 && String(url || '').startsWith('/api/')) {
         this.notifySessionExpired();
       }
-      if (!response.ok && response.status >= 500) {
+      if (!response.ok && response.status >= 400) {
         console.error('[api error]', options.method || 'GET', url, response.status, data);
       }
       return { ok: response.ok, status: response.status, data };
@@ -553,8 +553,22 @@ const api = {
     return this.post('/api/admin/settings/upload-logo', { logo_image });
   },
 
-  async uploadAdminMedia(image, scope = 'general') {
-    return this.post('/api/admin/media/upload', { image, scope });
+  async uploadAdminMedia(imageOrBlob, scope = 'general') {
+    if (typeof FormData !== 'undefined' && typeof Blob !== 'undefined' && imageOrBlob instanceof Blob) {
+      const fd = new FormData();
+      fd.append('scope', scope);
+      fd.append('file', imageOrBlob, imageOrBlob.name || 'image.webp');
+      return this.post('/api/admin/media/upload', fd, { timeout: 35000 });
+    }
+    return this.post('/api/admin/media/upload', { image: imageOrBlob, scope }, { timeout: 35000 });
+  },
+
+  async reportAdminClientError(scope, detail) {
+    try {
+      return await this.post('/api/admin/client-error', { scope, detail }, { timeout: 8000 });
+    } catch (_) {
+      return { ok: false };
+    }
   },
 
   async deleteAdminMedia(url) {

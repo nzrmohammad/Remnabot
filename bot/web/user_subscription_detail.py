@@ -46,19 +46,30 @@ def _dominant_country_from_counts(counts: dict[str, int]) -> str | None:
 def _build_monthly_history(
     series: list[dict[str, Any]] | None, now_dt: datetime, *, lang: str = "fa"
 ) -> list[dict[str, Any]]:
-    """Build multi-month traffic history and server breakdown for monthly navigation."""
-    now_j = jdatetime.datetime.fromgregorian(datetime=now_dt)
-    month_names = _JALALI_MONTHS_EN if lang == "en" else _JALALI_MONTHS_FA
+    """Build multi-month traffic history and server breakdown (Gregorian in EN, Jalali in FA)."""
+    import calendar
 
+    is_en = lang == "en"
     target_months: list[tuple[int, int]] = []
-    cur_y, cur_m = now_j.year, now_j.month
-    for _ in range(3):
-        target_months.append((cur_y, cur_m))
-        if cur_m > 1:
-            cur_m -= 1
-        else:
-            cur_m = 12
-            cur_y -= 1
+    if is_en:
+        cur_y, cur_m = now_dt.year, now_dt.month
+        for _ in range(3):
+            target_months.append((cur_y, cur_m))
+            if cur_m > 1:
+                cur_m -= 1
+            else:
+                cur_m = 12
+                cur_y -= 1
+    else:
+        now_j = jdatetime.datetime.fromgregorian(datetime=now_dt)
+        cur_y, cur_m = now_j.year, now_j.month
+        for _ in range(3):
+            target_months.append((cur_y, cur_m))
+            if cur_m > 1:
+                cur_m -= 1
+            else:
+                cur_m = 12
+                cur_y -= 1
 
     monthly_history: list[dict[str, Any]] = []
 
@@ -66,7 +77,7 @@ def _build_monthly_history(
         weeks_bytes = [0, 0, 0, 0]
         weeks_cc_bytes: list[dict[str, int]] = [{} for _ in range(4)]
         node_totals: dict[str, dict[str, Any]] = {}
-        m_name = month_names[tm - 1]
+        m_name = calendar.month_name[tm] if is_en else _JALALI_MONTHS_FA[tm - 1]
         full_name = f"{m_name} {ty}"
 
         if series and isinstance(series, list) and isinstance(series[0], dict):
@@ -87,11 +98,17 @@ def _build_monthly_history(
 
                 for offset in range(len(data)):
                     d = now_dt.date() - timedelta(days=offset)
-                    d_j = jdatetime.date.fromgregorian(date=d)
-                    if d_j.year == ty and d_j.month == tm:
+                    if is_en:
+                        matches_month = d.year == ty and d.month == tm
+                        day_of_m = d.day
+                    else:
+                        d_j = jdatetime.date.fromgregorian(date=d)
+                        matches_month = d_j.year == ty and d_j.month == tm
+                        day_of_m = d_j.day
+                    if matches_month:
                         val = int(data[-(offset + 1)] or 0)
                         if val > 0:
-                            w_idx = min(3, (d_j.day - 1) // 7)
+                            w_idx = min(3, (day_of_m - 1) // 7)
                             weeks_bytes[w_idx] += val
                             weeks_cc_bytes[w_idx][c_code] = weeks_cc_bytes[w_idx].get(c_code, 0) + val
                             node_totals[n_name]["total_bytes"] += val
@@ -647,16 +664,19 @@ async def build_active_subscription(
         calc_bandwidth_stats(remnawave, primary, panel_user_id, now_dt, tz_name, lang=lang),
         _fetch_hwid_devices(),
     )
-    now_j = jdatetime.datetime.fromgregorian(datetime=now_dt)
-    month_names = _JALALI_MONTHS_EN if lang == "en" else _JALALI_MONTHS_FA
-    current_month_name = (
-        month_names[now_j.month - 1]
-        if 1 <= now_j.month <= 12
-        else ("Current Month" if lang == "en" else "ماه جاری")
-    )
+    if lang == "en":
+        current_month_name = now_dt.strftime("%B") or "Current Month"
+    else:
+        now_j = jdatetime.datetime.fromgregorian(datetime=now_dt)
+        current_month_name = (
+            _JALALI_MONTHS_FA[now_j.month - 1]
+            if 1 <= now_j.month <= 12
+            else "ماه جاری"
+        )
 
     days_left = 0
     expire_jalali_str = ""
+    expire_gregorian_str = ""
     expire_iso_str = None
     expire_at_raw = primary.get("expireAt")
     expire_timestamp = primary.get("expire")
@@ -666,8 +686,10 @@ async def build_active_subscription(
             expire_dt = datetime.fromtimestamp(expire_timestamp, tz=timezone.utc)
         if expire_dt:
             days_left = max(0, (expire_dt - datetime.now(timezone.utc)).days)
-            exp_j = jdatetime.datetime.fromgregorian(datetime=expire_dt.astimezone(ZoneInfo(tz_name)))
+            exp_local = expire_dt.astimezone(ZoneInfo(tz_name))
+            exp_j = jdatetime.datetime.fromgregorian(datetime=exp_local)
             expire_jalali_str = f"{exp_j.year}/{exp_j.month:02d}/{exp_j.day:02d}"
+            expire_gregorian_str = exp_local.strftime("%Y-%m-%d")
             expire_iso_str = expire_dt.isoformat()
             if not expire_timestamp:
                 expire_timestamp = int(expire_dt.timestamp())
@@ -802,6 +824,7 @@ async def build_active_subscription(
         "expire_timestamp": expire_timestamp,
         "expire_at": expire_iso_str,
         "expire_jalali": expire_jalali_str,
+        "expire_gregorian": expire_gregorian_str,
         "devices_count": len(devices),
         "devices": devices,
         "subscription_url": sub_url,

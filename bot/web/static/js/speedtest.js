@@ -403,12 +403,13 @@
   }
 
   /**
-   * Measure Upload Throughput using parallel non-compressible buffers.
+   * Measure Upload Throughput using continuous concurrent workers and rolling ACK sampling.
    */
   async function measureUploadThroughput(initialReceivedBytes, signal) {
     const statusText = getEl('speedStatusBadge');
     const phaseLabel = getEl('speedPhaseLabel');
     const uploadVal = getEl('speedUploadVal');
+    const dataUsedEl = getEl('speedDataUsed');
 
     if (phaseLabel) phaseLabel.innerText = _stTr('سرعت آپلود (Upload)', 'Upload Speed');
     if (statusText) {
@@ -421,43 +422,108 @@
     updateGaugeVisual(0);
 
     const testStartTime = performance.now();
-    let totalUploadedBytes = 0;
-    let totalInFlightUploadedBytes = 0;
+    let totalConfirmedBytes = 0;
+    let lastAckTime = testStartTime;
     let steadyUlStartTime = 0;
     let steadyUlStartBytes = 0;
+    let currentChunkBytes = 524288; // 512KB base buffer (keeps HTTP overhead low without socket bursts)
     const uploadSamples = [];
+    const ackWindow = []; // [{ t, bytes }]
     let smoothedUploadMbps = 0;
 
-    const randomBuffer = createRandomBuffer(524288); // 512KB chunk reduces HTTP overhead & socket-buffer skew
-    const activeXhrs = new Set();
+    const baseBuffer512k = createRandomBuffer(524288);
+    const chunkCache = new Map([[524288, baseBuffer512k]]);
+    const getChunkBuffer = (bytes) => {
+      if (!chunkCache.has(bytes)) {
+        chunkCache.set(bytes, createRandomBuffer(bytes));
+      }
+      return chunkCache.get(bytes);
+    };
 
-    const uploadHardTimeout = setTimeout(() => {
+    const activeXhrs = new Set();
+    const inFlightMap = new Map(); // xhr -> loadedBytes
+
+    const abortAllXhrs = () => {
       activeXhrs.forEach(xhr => {
         try { xhr.abort(); } catch (e) {}
       });
       activeXhrs.clear();
-    }, UPLOAD_DURATION_MS + 200);
+      inFlightMap.clear();
+    };
 
+    const uploadHardTimeout = setTimeout(abortAllXhrs, UPLOAD_DURATION_MS + 250);
     if (signal) {
       signal.addEventListener('abort', () => {
         clearTimeout(uploadHardTimeout);
-        activeXhrs.forEach(xhr => {
-          try { xhr.abort(); } catch (e) {}
-        });
-        activeXhrs.clear();
+        abortAllXhrs();
       });
     }
 
-    function runUploadWorker(buffer) {
+    const updateUploadTelemetry = () => {
+      const now = performance.now();
+      const elapsedMs = now - testStartTime;
+
+      // Capture steady-state start after initial 700ms TCP ramp-up
+      if (elapsedMs >= 700 && steadyUlStartTime === 0) {
+        steadyUlStartTime = now;
+        steadyUlStartBytes = totalConfirmedBytes;
+      }
+
+      // Compute rolling 1.6s confirmed throughput (prevents socket-buffer spikes AND avoids dead 0ms pauses)
+      const cutoff = now - 1600;
+      while (ackWindow.length > 0 && ackWindow[0].t < cutoff) {
+        ackWindow.shift();
+      }
+
+      let windowMbps = 0;
+      if (ackWindow.length >= 2) {
+        const spanSec = Math.max(0.25, (now - ackWindow[0].t) / 1000);
+        const sumBytes = ackWindow.reduce((acc, item) => acc + item.bytes, 0);
+        windowMbps = (sumBytes * 8) / (spanSec * 1000000);
+      } else if (totalConfirmedBytes > 0 && elapsedMs >= 400) {
+        windowMbps = (totalConfirmedBytes * 8) / ((elapsedMs / 1000) * 1000000);
+      } else {
+        let inFlightSum = 0;
+        inFlightMap.forEach((loaded) => { inFlightSum += loaded; });
+        if (inFlightSum > 0 && elapsedMs >= 300) {
+          // Conservative 65% discount on un-ACKed socket buffer bytes for first 0.5s smoothness
+          windowMbps = ((inFlightSum * 0.65) * 8) / ((elapsedMs / 1000) * 1000000);
+        }
+      }
+
+      if (windowMbps > 0 && elapsedMs >= 300) {
+        smoothedUploadMbps = smoothedUploadMbps <= 0 ? windowMbps : (smoothedUploadMbps * 0.65 + windowMbps * 0.35);
+        if (elapsedMs >= 700 && ackWindow.length > 0) {
+          uploadSamples.push(smoothedUploadMbps);
+        }
+        targetSpeedMbps = smoothedUploadMbps;
+        if (uploadVal) {
+          uploadVal.innerText = smoothedUploadMbps < 10 ? smoothedUploadMbps.toFixed(1) : Math.round(smoothedUploadMbps).toString();
+        }
+      }
+
+      if (dataUsedEl) {
+        let pendingBytes = 0;
+        inFlightMap.forEach((b) => { pendingBytes += b; });
+        const shownBytes = (initialReceivedBytes || 0) + totalConfirmedBytes + Math.round(pendingBytes * 0.5);
+        dataUsedEl.innerText = (shownBytes / (1024 * 1024)).toFixed(1);
+      }
+    };
+
+    const sampleTimer = setInterval(updateUploadTelemetry, 200);
+
+    function sendSingleUploadChunk(buffer) {
       return new Promise((resolve) => {
-        if (signal && signal.aborted) return resolve(0);
+        if (signal && signal.aborted) return resolve({ ok: false, bytes: 0, elapsedMs: 0 });
+        if (performance.now() - testStartTime >= UPLOAD_DURATION_MS) return resolve({ ok: false, bytes: 0, elapsedMs: 0 });
 
         const xhr = new XMLHttpRequest();
         activeXhrs.add(xhr);
+        inFlightMap.set(xhr, 0);
+        const startedAt = performance.now();
 
-        const endpoint = `/api/user/speedtest/upload?_t=${Date.now()}`;
-        xhr.open('POST', endpoint, true);
-        xhr.timeout = 3500;
+        xhr.open('POST', `/api/user/speedtest/upload?_t=${Date.now()}`, true);
+        xhr.timeout = 4500;
 
         const authHeaders = getAuthHeaders();
         for (const [k, v] of Object.entries(authHeaders)) {
@@ -465,84 +531,69 @@
         }
         xhr.setRequestHeader('Content-Type', 'application/octet-stream');
 
-        let lastLoaded = 0;
-        let lastTime = performance.now();
-
         xhr.upload.onprogress = function (e) {
-          if (e.loaded > lastLoaded) {
-            const now = performance.now();
-            const deltaBytes = e.loaded - lastLoaded;
-            totalInFlightUploadedBytes += deltaBytes;
-            if (now - testStartTime > 800 && steadyUlStartTime === 0) {
-              steadyUlStartTime = now;
-              steadyUlStartBytes = totalInFlightUploadedBytes;
-            }
-            const deltaSec = (now - lastTime) / 1000;
-            if (deltaSec >= 0.25 && now - testStartTime > 600) {
-              const instantMbps = (deltaBytes * 8) / (deltaSec * 1000000);
-              uploadSamples.push(instantMbps);
-
-              smoothedUploadMbps = smoothedUploadMbps <= 0 ? instantMbps : (smoothedUploadMbps * 0.70 + instantMbps * 0.30);
-              targetSpeedMbps = smoothedUploadMbps;
-
-              lastLoaded = e.loaded;
-              lastTime = now;
-            }
+          if (e.loaded > 0) {
+            inFlightMap.set(xhr, Math.min(buffer.byteLength, e.loaded));
           }
         };
 
-        xhr.onload = function () {
+        const finish = (ok) => {
           activeXhrs.delete(xhr);
-          if (xhr.status >= 200 && xhr.status < 300) {
-            resolve(buffer.byteLength);
+          inFlightMap.delete(xhr);
+          const now = performance.now();
+          if (ok) {
+            totalConfirmedBytes += buffer.byteLength;
+            lastAckTime = now;
+            ackWindow.push({ t: now, bytes: buffer.byteLength });
+            updateUploadTelemetry();
+            resolve({ ok: true, bytes: buffer.byteLength, elapsedMs: now - startedAt });
           } else {
-            resolve(0);
+            resolve({ ok: false, bytes: 0, elapsedMs: now - startedAt });
           }
         };
 
-        xhr.onerror = function () {
-          activeXhrs.delete(xhr);
-          resolve(0);
-        };
-
-        xhr.ontimeout = function () {
-          activeXhrs.delete(xhr);
-          resolve(0);
-        };
-
-        xhr.onabort = function () {
-          activeXhrs.delete(xhr);
-          resolve(0);
-        };
+        xhr.onload = () => finish(xhr.status >= 200 && xhr.status < 300);
+        xhr.onerror = () => finish(false);
+        xhr.ontimeout = () => finish(false);
+        xhr.onabort = () => finish(false);
 
         try {
           xhr.send(buffer);
         } catch (e) {
-          activeXhrs.delete(xhr);
-          resolve(0);
+          finish(false);
         }
       });
     }
 
-    // Parallel upload loop with strict duration limit
-    while (performance.now() - testStartTime < UPLOAD_DURATION_MS) {
-      if (signal && signal.aborted) break;
-
-      const workers = [runUploadWorker(randomBuffer), runUploadWorker(randomBuffer)];
-      const results = await Promise.all(workers);
-      totalUploadedBytes += (results[0] || 0) + (results[1] || 0);
-
-      if ((results[0] === 0 && results[1] === 0) || (signal && signal.aborted)) break;
-      if (performance.now() - testStartTime >= UPLOAD_DURATION_MS) break;
+    async function runContinuousWorker() {
+      let consecutiveFailures = 0;
+      while (performance.now() - testStartTime < UPLOAD_DURATION_MS) {
+        if (signal && signal.aborted) break;
+        const buf = getChunkBuffer(currentChunkBytes);
+        const res = await sendSingleUploadChunk(buf);
+        if (!res.ok) {
+          consecutiveFailures++;
+          if (consecutiveFailures >= 2 || (signal && signal.aborted)) break;
+          continue;
+        }
+        consecutiveFailures = 0;
+        // Dynamically scale up chunk size on high-bandwidth links (keeps requests << 60/min quota)
+        if (res.elapsedMs < 220 && currentChunkBytes < 2097152) {
+          currentChunkBytes = currentChunkBytes === 524288 ? 1048576 : 2097152;
+        }
+      }
     }
+
+    // 2 continuous independent workers stream without lockstep Promise.all stalls
+    await Promise.all([runContinuousWorker(), runContinuousWorker()]);
+    clearInterval(sampleTimer);
     clearTimeout(uploadHardTimeout);
 
     let finalUploadMbps = 0;
-    if (steadyUlStartTime > 0 && totalUploadedBytes > steadyUlStartBytes) {
-      const steadyUlSec = (performance.now() - steadyUlStartTime) / 1000;
-      if (steadyUlSec >= 0.6) {
-        finalUploadMbps = ((totalUploadedBytes - steadyUlStartBytes) * 8) / (steadyUlSec * 1000000);
-      }
+    const steadySpanSec = steadyUlStartTime > 0 ? Math.max(0, (lastAckTime - steadyUlStartTime) / 1000) : 0;
+    const steadyUploaded = totalConfirmedBytes - steadyUlStartBytes;
+    if (steadySpanSec >= 0.75 && steadyUploaded > 0) {
+      finalUploadMbps = (steadyUploaded * 8) / (steadySpanSec * 1000000);
     }
     if ((!finalUploadMbps || finalUploadMbps <= 0) && uploadSamples.length >= 3) {
       const sorted = [...uploadSamples].sort((a, b) => a - b);
@@ -550,14 +601,17 @@
       const trimmed = sorted.slice(trimCount, sorted.length - trimCount);
       finalUploadMbps = trimmed.reduce((a, b) => a + b, 0) / trimmed.length;
     }
-    if ((!finalUploadMbps || finalUploadMbps <= 0) && totalUploadedBytes > 0) {
-      const totalSec = (performance.now() - testStartTime) / 1000;
-      finalUploadMbps = totalSec > 0 ? (totalUploadedBytes * 8) / (totalSec * 1000000) : 0;
+    if ((!finalUploadMbps || finalUploadMbps <= 0) && totalConfirmedBytes > 0) {
+      const activeSec = Math.max(0.25, (lastAckTime - testStartTime) / 1000);
+      finalUploadMbps = (totalConfirmedBytes * 8) / (activeSec * 1000000);
     }
 
     targetSpeedMbps = finalUploadMbps;
     if (uploadVal) {
       uploadVal.innerText = finalUploadMbps < 10 ? finalUploadMbps.toFixed(1) : Math.round(finalUploadMbps).toString();
+    }
+    if (dataUsedEl) {
+      dataUsedEl.innerText = (((initialReceivedBytes || 0) + totalConfirmedBytes) / (1024 * 1024)).toFixed(1);
     }
     return finalUploadMbps;
   }
