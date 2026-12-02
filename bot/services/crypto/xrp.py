@@ -221,3 +221,61 @@ async def verify_and_credit_xrp_invoice(session, invoice, tx_hash: str, bot=None
         bot=bot,
         notify=notify,
     )
+
+
+_XRP_MIN_RESERVE_DROPS = 1_000_000  # XRPL mainnet base reserve (1 XRP since Dec 2024)
+
+
+async def check_xrp_account_reserve(address: str) -> dict[str, Any]:
+    """Check whether an XRPL destination wallet meets the 1 XRP account activation reserve."""
+    clean_addr = (address or "").strip()
+    if not clean_addr or not clean_addr.startswith("r"):
+        return {
+            "ok": False,
+            "activated": False,
+            "balance_xrp": 0.0,
+            "warning": "آدرس کیف پول ریپل (XRP) نامعتبر است (باید با r شروع شود).",
+        }
+
+    payload = {"method": "account_info", "params": [{"account": clean_addr, "ledger_index": "validated"}]}
+    timeout = aiohttp.ClientTimeout(total=6)
+    try:
+        async with shared_http_session(timeout=timeout) as session:
+            for rpc_url in XRPL_RPCS:
+                try:
+                    async with session.post(
+                        rpc_url,
+                        json=payload,
+                        headers={"User-Agent": "Remnabot/1.0", "Content-Type": "application/json"},
+                    ) as resp:
+                        if resp.status != 200:
+                            continue
+                        data = await resp.json()
+                        result = data.get("result") if isinstance(data, dict) else None
+                        if not isinstance(result, dict):
+                            continue
+                        err = str(result.get("error") or "")
+                        if err == "actNotFound":
+                            return {
+                                "ok": False,
+                                "activated": False,
+                                "balance_xrp": 0.0,
+                                "warning": "⚠️ کیف پول ریپل (XRP) هنوز در شبکه فعال نشده است (کمتر از 1 XRP موجودی پایه دارد). اولین واریز زیر 1 XRP شکست خواهد خورد!",
+                            }
+                        acct_data = result.get("account_data") or {}
+                        drops = int(str(acct_data.get("Balance") or "0"))
+                        bal_xrp = round(drops / 1_000_000, 6)
+                        if drops < _XRP_MIN_RESERVE_DROPS:
+                            return {
+                                "ok": False,
+                                "activated": False,
+                                "balance_xrp": bal_xrp,
+                                "warning": f"⚠️ موجودی کیف پول ریپل ({bal_xrp} XRP) کمتر از 1 XRP است و هنوز به حداقل رزرو پایه نرسیده.",
+                            }
+                        return {"ok": True, "activated": True, "balance_xrp": bal_xrp, "warning": None}
+                except Exception as exc:
+                    logger.debug("XRPL reserve check error (%s): %s", rpc_url, exc)
+    except Exception as exc:
+        logger.debug("XRPL reserve check outer error: %s", exc)
+
+    return {"ok": True, "activated": None, "balance_xrp": None, "warning": None}

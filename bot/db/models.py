@@ -15,8 +15,10 @@ from sqlalchemy import (
     Text,
     TypeDecorator,
     UniqueConstraint,
+    false,
     func,
     text,
+    true,
 )
 from sqlalchemy import (
     Enum as SA_Enum,
@@ -99,6 +101,11 @@ class User(Base):
     )
     spin_tickets: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     card_theme: Mapped[str | None] = mapped_column(String(32), nullable=True)
+
+    # Integrated Reseller (sub-seller) role & custom branding
+    is_reseller: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    reseller_discount_pct: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    reseller_brand_name: Mapped[str | None] = mapped_column(String(64), nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
@@ -454,13 +461,34 @@ class ReferralReward(Base):
 
 
 class RetentionState(Base):
-    """Tracks automated 7-day retention notices sent to users."""
+    """Tracks automated multi-stage retention notices sent to expired users."""
 
     __tablename__ = "retention_state"
 
     telegram_id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    stage: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    last_coupon_code: Mapped[str | None] = mapped_column(String(32), nullable=True)
     notified_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class AccountAutoRenew(Base):
+    """Per-panel-account auto-renewal override preference."""
+
+    __tablename__ = "account_auto_renews"
+    __table_args__ = (
+        UniqueConstraint("telegram_id", "panel_account_id", name="uq_account_auto_renew_user_acc"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    telegram_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("users.telegram_id", ondelete="CASCADE"), index=True
+    )
+    panel_account_id: Mapped[str] = mapped_column(String(64), index=True)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
 
 

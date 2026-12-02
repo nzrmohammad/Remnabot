@@ -94,10 +94,64 @@ def create_encrypted_backup_archive(json_path: Path, password: str | None = None
     return zip_path
 
 
-async def auto_backup_loop(bot, session_factory) -> None:
-    """Daily automated backup loop sending encrypted database export to admin chat/topic at 01:30 AM."""
+async def _send_and_rotate_backup(
+    bot,
+    app_repo,
+    backup_path: Path,
+    chat_id: int | str,
+    caption: str,
+    *,
+    history_key: str,
+    keep_count: int = 5,
+    extra_kwargs: dict | None = None,
+) -> None:
+    """Send encrypted backup to Telegram chat and retain a rolling window of recent messages."""
     from aiogram.types import FSInputFile
 
+    kwargs = dict(extra_kwargs or {})
+    records: list[dict] = []
+    raw_hist = await app_repo.get(history_key)
+    if raw_hist:
+        try:
+            parsed = json.loads(raw_hist)
+            if isinstance(parsed, list):
+                records = [r for r in parsed if isinstance(r, dict)]
+        except Exception:
+            records = []
+    if not records and history_key == "admin_backup_msg_history":
+        legacy_raw = await app_repo.get("last_admin_backup_msg_record")
+        if legacy_raw:
+            try:
+                legacy = json.loads(legacy_raw)
+                if isinstance(legacy, dict) and legacy.get("message_id"):
+                    records.append(legacy)
+            except Exception:
+                pass
+
+    sent_msg = await bot.send_document(
+        chat_id=chat_id,
+        document=FSInputFile(backup_path, filename=backup_path.name),
+        caption=caption,
+        **kwargs,
+    )
+    if sent_msg and getattr(sent_msg, "message_id", None):
+        records.append({"chat_id": chat_id, "message_id": sent_msg.message_id})
+        max_keep = max(1, min(20, int(keep_count or 5)))
+        while len(records) > max_keep:
+            oldest = records.pop(0)
+            old_cid, old_mid = oldest.get("chat_id"), oldest.get("message_id")
+            if old_cid and old_mid:
+                try:
+                    await bot.delete_message(chat_id=old_cid, message_id=old_mid)
+                except Exception:
+                    pass
+        await app_repo.set(history_key, json.dumps(records))
+        if history_key == "admin_backup_msg_history":
+            await app_repo.set("last_admin_backup_msg_record", json.dumps(records[-1]))
+
+
+async def auto_backup_loop(bot, session_factory) -> None:
+    """Daily automated backup loop sending encrypted database export to admin chat/topic at 01:30 AM."""
     from bot.config import get_settings
     from bot.db.repositories.app_setting_repo import AppSettingRepository
     from bot.services.app_settings import get_store_settings
@@ -148,16 +202,7 @@ async def auto_backup_loop(bot, session_factory) -> None:
                     store, settings, kind="alerts"
                 )
                 app_repo = AppSettingRepository(session)
-                prev_backup_record = await app_repo.get("last_admin_backup_msg_record")
-                if prev_backup_record:
-                    try:
-                        prev_data = json.loads(prev_backup_record)
-                        prev_cid, prev_mid = prev_data.get("chat_id"), prev_data.get("message_id")
-                        if prev_cid and prev_mid:
-                            await bot.delete_message(chat_id=prev_cid, message_id=prev_mid)
-                            logger.info("Deleted previous backup message %s in chat %s", prev_mid, prev_cid)
-                    except Exception as del_err:
-                        logger.debug("Could not delete previous backup message: %s", del_err)
+                keep_cnt = int(getattr(store, "backup_telegram_keep_count", 5) or 5)
 
                 backup_time_str = now_tz(getattr(settings, "TIMEZONE", "Asia/Tehran")).strftime("%Y-%m-%d %H:%M:%S")
                 caption = (
@@ -166,18 +211,38 @@ async def auto_backup_loop(bot, session_factory) -> None:
                     f"🔐 وضعیت رمزگذاری: <b>{'رمزدار (AES-256)' if backup_pwd else 'فشرده‌سازی استاندارد'}</b>\n"
                     "📦 فایل شامل نسخه پشتیبان جداول ضروری (کاربران، کیف پول، سفارشات، سرویس‌ها، کدهای تخفیف، تنظیمات) می‌باشد."
                 )
-                sent_msg = await bot.send_document(
-                    chat_id=admin_chat_id,
-                    document=FSInputFile(backup_path, filename=backup_path.name),
-                    caption=caption,
-                    **thread_kwargs,
+                await _send_and_rotate_backup(
+                    bot,
+                    app_repo,
+                    backup_path,
+                    admin_chat_id,
+                    caption,
+                    history_key="admin_backup_msg_history",
+                    keep_count=keep_cnt,
+                    extra_kwargs=thread_kwargs,
                 )
-                if sent_msg and getattr(sent_msg, "message_id", None):
-                    await app_repo.set(
-                        "last_admin_backup_msg_record",
-                        json.dumps({"chat_id": admin_chat_id, "message_id": sent_msg.message_id}),
+
+                sec_channel = str(getattr(store, "secondary_backup_channel", "") or "").strip()
+                if sec_channel:
+                    sec_target: int | str = (
+                        int(sec_channel)
+                        if sec_channel.lstrip("-").isdigit()
+                        else (sec_channel if sec_channel.startswith("@") else f"@{sec_channel}")
                     )
-                    await session.commit()
+                    try:
+                        await _send_and_rotate_backup(
+                            bot,
+                            app_repo,
+                            backup_path,
+                            sec_target,
+                            caption,
+                            history_key="secondary_backup_msg_history",
+                            keep_count=keep_cnt,
+                        )
+                    except Exception as sec_err:
+                        logger.warning("Failed sending backup to secondary channel %s: %s", sec_target, sec_err)
+
+                await session.commit()
 
                 logger.info("Auto database backup delivered to %s (topic: %s)", admin_chat_id, thread_kwargs.get("message_thread_id"))
                 try:

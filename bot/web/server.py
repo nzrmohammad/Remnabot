@@ -811,6 +811,8 @@ def create_web_app(
 
     # User APIs
     app.router.add_get("/api/user/me", routes_user.get_user_me)
+    app.router.add_get("/api/user/transactions", routes_user.get_user_transactions)
+    app.router.add_get("/api/user/leaderboard", routes_user.get_user_leaderboard)
     app.router.add_get("/api/user/avatar", routes_user.get_user_avatar)
     app.router.add_get("/api/user/qr", routes_user.get_qr_code)
     app.router.add_get("/api/qr", routes_user.get_qr_code)

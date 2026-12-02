@@ -413,16 +413,18 @@ async def test_ensure_schema_migrated_fresh_and_legacy_db(tmp_path):
     finally:
         con.close()
     assert "support_chat_messages" in tables_legacy
-    assert {"red_packets", "red_packet_claims", "wallet_transfers", "weekly_quest_progress"} <= tables_legacy
-    assert rev == ("0006_hourly_snapshot_country",)
+    assert {"red_packets", "red_packet_claims", "wallet_transfers", "weekly_quest_progress", "account_auto_renews"} <= tables_legacy
+    assert rev == ("0007_feature_suite",)
     con_cols = sqlite3.connect(legacy_db)
     try:
         ref_cols_legacy = {r[1] for r in con_cols.execute("PRAGMA table_info(referral_rewards)").fetchall()}
         hts_cols_legacy = {r[1] for r in con_cols.execute("PRAGMA table_info(hourly_traffic_snapshots)").fetchall()}
+        usr_cols_legacy = {r[1] for r in con_cols.execute("PRAGMA table_info(users)").fetchall()}
     finally:
         con_cols.close()
     assert "commission_toman" in ref_cols_legacy
     assert "top_country_code" in hts_cols_legacy
+    assert {"is_reseller", "reseller_discount_pct", "reseller_brand_name"} <= usr_cols_legacy
 
     # 3. Existing DB created via create_all (has all current tables, no alembic_version) must NOT crash
     pre_existing_db = tmp_path / "pre_existing_all.db"
@@ -442,7 +444,7 @@ async def test_ensure_schema_migrated_fresh_and_legacy_db(tmp_path):
         rev_existing = con.execute("SELECT version_num FROM alembic_version").fetchone()
     finally:
         con.close()
-    assert rev_existing == ("0006_hourly_snapshot_country",)
+    assert rev_existing == ("0007_feature_suite",)
 
 
 @pytest.mark.anyio

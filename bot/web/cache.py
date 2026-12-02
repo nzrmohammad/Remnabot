@@ -186,8 +186,12 @@ async def invalidate_user_cache(cache: Any, telegram_id: int | str) -> None:
             f"tma:user:{telegram_id}",
             f"tma:user:{telegram_id}:dashboard",
             f"tma:user:{telegram_id}:dashboard:default",
+            f"tma:user:{telegram_id}:dashboard:default:fast",
             f"tma:user:{telegram_id}:profile",
             f"tma:user:{telegram_id}:topup_info",
+            f"tma:user:{telegram_id}:transactions:fa",
+            f"tma:user:{telegram_id}:transactions:en",
+            f"loyalty:user:v2:{telegram_id}",
         ):
             res = del_fn(k)
             if inspect.isawaitable(res):

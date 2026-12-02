@@ -106,6 +106,11 @@ class StoreSettings:
     visual_tutorials_json: str = ""
     history_page_size: int = 15
     timezone: str = "Asia/Tehran"
+    crypto_auto_rate_sync_enabled: bool = False
+    crypto_auto_rate_max_delta_pct: int = 15
+    public_status_channel: str = ""
+    secondary_backup_channel: str = ""
+    backup_telegram_keep_count: int = 5
 
 
 
@@ -228,6 +233,11 @@ async def get_store_settings(session: AsyncSession) -> StoreSettings:
         visual_tutorials_json=str(values.get("visual_tutorials_json") or "").strip(),
         history_page_size=min(max(_int(values.get("history_page_size"), 15), 5), 100),
         timezone=str(values.get("timezone") or getattr(env, "TIMEZONE", "Asia/Tehran") or "Asia/Tehran").strip(),
+        crypto_auto_rate_sync_enabled=_bool(values.get("crypto_auto_rate_sync_enabled"), False),
+        crypto_auto_rate_max_delta_pct=min(max(_int(values.get("crypto_auto_rate_max_delta_pct"), 15), 3), 50),
+        public_status_channel=str(values.get("public_status_channel") or "").strip(),
+        secondary_backup_channel=str(values.get("secondary_backup_channel") or "").strip(),
+        backup_telegram_keep_count=min(max(_int(values.get("backup_telegram_keep_count"), 5), 1), 20),
     )
 
 

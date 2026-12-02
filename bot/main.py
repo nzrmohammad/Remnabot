@@ -26,6 +26,7 @@ from bot.services.backup import auto_backup_loop
 from bot.services.birthday import birthday_sweep_loop
 from bot.services.crypto.nobitex import nobitex_rate_loop
 from bot.services.crypto.ton import ton_watcher_loop
+from bot.services.crypto.watcher import multi_chain_watcher_loop
 from bot.services.devices import devices_loop
 from bot.services.expiry import expiry_loop
 from bot.services.node_monitor import nodes_monitor_loop
@@ -330,7 +331,11 @@ async def main() -> None:
             ton_watcher_loop(bot, session_factory), name="ton-watcher-loop"
         ),
         asyncio.create_task(
-            nodes_monitor_loop(bot, remnawave, session_factory=session_factory), name="nodes-monitor-loop"
+            multi_chain_watcher_loop(bot, session_factory), name="multi-chain-watcher-loop"
+        ),
+        asyncio.create_task(
+            nodes_monitor_loop(bot, remnawave, session_factory=session_factory, cache=fast_cache),
+            name="nodes-monitor-loop",
         ),
         asyncio.create_task(
             traffic_monitor_loop(remnawave, session_factory), name="traffic-monitor-loop"

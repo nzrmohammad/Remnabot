@@ -14,6 +14,7 @@ from bot.db.models import CryptoInvoice, User
 from bot.db.repositories.user_repo import UserRepository
 from bot.db.repositories.wallet_repo import WalletRepository
 from bot.services.app_settings import get_store_settings
+from bot.services.system_health import collect_financial_diagnostics
 from bot.services.topups import decide_topup
 from bot.web.admin_common import _check_admin, db_session
 
@@ -93,7 +94,19 @@ async def get_admin_topups(request: web.Request) -> web.Response:
                     "has_photo": has_photo,
                     "photo_url": f"/api/admin/topup/photo?id={t.id}" if has_photo else None,
                 })
-            return web.json_response({"ok": True, "topups": items, "total": total, "page": page, "limit": limit})
+            diagnostics = await collect_financial_diagnostics(
+                session,
+                request.app.get("settings"),
+                check_xrp_network=False,
+            )
+            return web.json_response({
+                "ok": True,
+                "topups": items,
+                "total": total,
+                "page": page,
+                "limit": limit,
+                "diagnostics": diagnostics,
+            })
     except Exception as exc:
         logger.exception("Error in get_admin_topups: %s", exc)
         return web.json_response({"ok": False, "error": "خطا در پردازش لیست فیش‌ها"}, status=500)

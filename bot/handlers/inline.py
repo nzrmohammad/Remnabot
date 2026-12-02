@@ -12,16 +12,19 @@ from html import escape
 
 from aiogram import Bot, Router
 from aiogram.types import (
+    CopyTextButton,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
     InlineQuery,
     InlineQueryResultArticle,
     InputTextMessageContent,
 )
+from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from bot.common.links import ref_link
 from bot.config import get_settings
+from bot.db.models import GiftCard, RedPacket, Service
 from bot.db.repositories.user_repo import UserRepository
 from bot.services.app_settings import get_store_settings
 from bot.services.formatting import (
@@ -145,9 +148,16 @@ async def inline_query_handler(
                 f"🚀 ارائه شده توسط @{bot_username}",
             ]
 
+            chat_type = str(getattr(query, "chat_type", "") or "").lower()
+            is_public_chat = chat_type in ("group", "supergroup", "channel")
             buttons = []
-            if sub_url:
-                buttons.append([InlineKeyboardButton(text="🔗 کپی لینک اتصال", url=sub_url)])
+            if sub_url and not is_public_chat:
+                buttons.append([
+                    InlineKeyboardButton(
+                        text="📋 کپی فوری لینک اتصال",
+                        copy_text=CopyTextButton(text=sub_url),
+                    )
+                ])
             buttons.append([InlineKeyboardButton(text="📱 ورود به مینی‌اپ", url=f"https://t.me/{bot_username}?start=app")])
 
             results.append(
@@ -305,6 +315,132 @@ async def inline_query_handler(
                 ),
             )
         )
+
+    # 5. User's Shareable Gift Cards, Red Packets & Active Plans
+    try:
+        from datetime import datetime, timezone
+
+        now_utc = datetime.now(timezone.utc)
+        gift_rows = (
+            await session.execute(
+                select(GiftCard)
+                .where(
+                    and_(
+                        GiftCard.sender_telegram_id == user_id,
+                        GiftCard.is_claimed.is_(False),
+                        GiftCard.delivery_type == "LINK",
+                    )
+                )
+                .order_by(GiftCard.id.desc())
+                .limit(3)
+            )
+        ).scalars().all()
+        for gc in gift_rows:
+            amt_label = (
+                f"{int(gc.amount or 0):,} تومان"
+                if str(gc.gift_type).upper() == "BALANCE"
+                else str(gc.service_name or "سرویس هدیه")
+            )
+            gift_url = f"https://t.me/{bot_username}?start=gift_{gc.code}"
+            msg_note = f"\n💬 <i>{escape(gc.message)}</i>\n" if gc.message else "\n"
+            results.append(
+                InlineQueryResultArticle(
+                    id=f"gift_{gc.id}",
+                    title=f"🎁 ارسال کارت هدیه ({amt_label})",
+                    description=f"کد هدیه: {gc.code} — ارسال مستقیم در چت",
+                    input_message_content=InputTextMessageContent(
+                        message_text=(
+                            f"🎁 <b>کارت هدیه اختصاصی برای شما!</b>\n"
+                            f"──────────────────\n"
+                            f"🎀 هدیه: <b>{escape(amt_label)}</b>{msg_note}"
+                            f"🏷 کد: <code>{escape(gc.code)}</code>\n\n"
+                            f"👇 برای دریافت آنی روی دکمه زیر کلیک کنید:"
+                        ),
+                        parse_mode="HTML",
+                    ),
+                    reply_markup=InlineKeyboardMarkup(
+                        inline_keyboard=[[InlineKeyboardButton(text="🎁 دریافت هدیه", url=gift_url)]]
+                    ),
+                )
+            )
+
+        pkt_rows = (
+            await session.execute(
+                select(RedPacket)
+                .where(
+                    and_(
+                        RedPacket.sender_telegram_id == user_id,
+                        RedPacket.is_refunded.is_(False),
+                        RedPacket.claimed_count < RedPacket.max_claims,
+                        RedPacket.expires_at > now_utc,
+                    )
+                )
+                .order_by(RedPacket.id.desc())
+                .limit(3)
+            )
+        ).scalars().all()
+        for pkt in pkt_rows:
+            pkt_url = f"https://t.me/{bot_username}?start=pkt_{pkt.code}"
+            rem_cnt = max(0, int(pkt.max_claims) - int(pkt.claimed_count))
+            results.append(
+                InlineQueryResultArticle(
+                    id=f"pkt_{pkt.id}",
+                    title=f"🧧 پاکت شانس گروهی ({int(pkt.total_amount):,} تومان)",
+                    description=f"{rem_cnt} سهم باقی‌مانده — ارسال فوری در گروه یا چت",
+                    input_message_content=InputTextMessageContent(
+                        message_text=(
+                            f"🧧 <b>پاکت شانس ({int(pkt.total_amount):,} تومان)!</b>\n"
+                            f"──────────────────\n"
+                            f"👥 ظرفیت باقی‌مانده: <b>{rem_cnt} نفر</b>\n"
+                            + (f"💬 <i>{escape(pkt.message)}</i>\n" if pkt.message else "")
+                            + "\n👇 سریع‌تر سهم خودت رو بردار:"
+                        ),
+                        parse_mode="HTML",
+                    ),
+                    reply_markup=InlineKeyboardMarkup(
+                        inline_keyboard=[[InlineKeyboardButton(text="🧧 باز کردن پاکت شانس", url=pkt_url)]]
+                    ),
+                )
+            )
+
+        plan_rows = (
+            await session.execute(
+                select(Service)
+                .where(Service.is_active.is_(True))
+                .order_by(Service.sort_order.asc(), Service.price.asc())
+                .limit(4)
+            )
+        ).scalars().all()
+        from bot.services.formatting import ltr_frag
+
+        for srv in plan_rows:
+            vol_str = "نامحدود" if int(srv.traffic_gb or 0) <= 0 else ltr_frag(f"{srv.traffic_gb} GB")
+            dur_str = "نامحدود" if int(srv.duration_days or 0) <= 0 else f"{srv.duration_days} روز"
+            results.append(
+                InlineQueryResultArticle(
+                    id=f"plan_{srv.id}",
+                    title=f"📦 پلن {srv.name} — {int(srv.price):,} تومان",
+                    description=f"حجم: {vol_str} | اعتبار: {dur_str}",
+                    input_message_content=InputTextMessageContent(
+                        message_text=(
+                            f"📦 <b>معرفی پلن {escape(str(srv.name))}</b>\n"
+                            f"──────────────────\n"
+                            f"📊 حجم: <b>{vol_str}</b>\n"
+                            f"🗓 اعتبار: <b>{dur_str}</b>\n"
+                            f"💳 تعرفه: <b>{int(srv.price):,} تومان</b>\n\n"
+                            f"🚀 خرید و تحویل آنی در ربات:"
+                        ),
+                        parse_mode="HTML",
+                    ),
+                    reply_markup=InlineKeyboardMarkup(
+                        inline_keyboard=[
+                            [InlineKeyboardButton(text="🛍 مشاهده و خرید پلن", url=f"https://t.me/{bot_username}?start=shop")]
+                        ]
+                    ),
+                )
+            )
+    except Exception as exc:
+        logger.debug("Inline: optional gifts/plans fetch skipped: %s", exc)
 
     # Keyword search filtering if user typed words after @bot
     if search_text:

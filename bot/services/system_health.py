@@ -1,6 +1,7 @@
 """System Health Telemetry, Reconciliation Audit, and 5xx Spike Alerting."""
 from __future__ import annotations
 
+import asyncio
 import logging
 import time
 from datetime import datetime, timedelta, timezone
@@ -14,6 +15,7 @@ from bot.config import get_settings
 from bot.db.models import CardAutoInvoice, CryptoInvoice, Order, Service
 from bot.db.repositories.app_setting_repo import AppSettingRepository
 from bot.services.app_settings import get_store_settings
+from bot.services.crypto.xrp import check_xrp_account_reserve
 from bot.services.panel_snapshot import get_cached_panel_snapshot
 from bot.services.task_queue import get_queue_metrics
 
@@ -74,7 +76,7 @@ async def record_api_error_spike(
         msg = (
             "🚨 <b>هشدار افزایش ناگهانی خطاهای سرور (5xx Spike)</b>\n"
             "──────────────────\n"
-            f"⚠️ تعداد <b>{count}</b> خطای <code>HTTP {status_code}+</code> در ۵ دقیقه اخیر ثبت شده است.\n"
+            f"⚠️ تعداد <b>{count}</b> خطای <code>HTTP {status_code}+</code> در 5 دقیقه اخیر ثبت شده است.\n"
             f"📍 آخرین مسیر خطا: <code>{escape(str(path)[:120])}</code>\n"
             "لطفاً وضعیت پنل Remnawave، دیتابیس و لاگ‌های سرور را بررسی نمایید."
         )
@@ -180,6 +182,169 @@ async def collect_reconciliation_audit(
     }
 
 
+async def _collect_invoice_funnel(session: Any) -> dict[str, Any]:
+    """Compute creation-to-settlement conversion funnel for Card-Auto and Crypto invoices."""
+    async def _summarize(model: Any, amount_col: Any) -> dict[str, Any]:
+        counts = {"paid": 0, "pending": 0, "expired": 0, "cancelled": 0, "total": 0, "paid_amount_toman": 0}
+        try:
+            stmt = select(model.status, func.count(model.id), func.coalesce(func.sum(amount_col), 0)).group_by(model.status)
+            rows = (await session.execute(stmt)).all()
+            for raw_st, cnt_val, sum_val in rows:
+                st = str(raw_st or "").strip().lower()
+                cnt = int(cnt_val or 0)
+                counts["total"] += cnt
+                if st in ("paid", "confirmed"):
+                    counts["paid"] += cnt
+                    counts["paid_amount_toman"] += int(sum_val or 0)
+                elif st == "pending":
+                    counts["pending"] += cnt
+                elif st == "expired":
+                    counts["expired"] += cnt
+                elif st in ("cancelled", "failed"):
+                    counts["cancelled"] += cnt
+        except Exception as exc:
+            logger.debug("Invoice funnel query skipped (%s): %s", getattr(model, "__tablename__", "model"), exc)
+        total = counts["total"]
+        counts["conversion_rate"] = round((counts["paid"] / total) * 100.0, 1) if total > 0 else 0.0
+        return counts
+
+    card_auto = await _summarize(CardAutoInvoice, CardAutoInvoice.base_amount)
+    crypto = await _summarize(CryptoInvoice, CryptoInvoice.amount_toman)
+    total_all = card_auto["total"] + crypto["total"]
+    paid_all = card_auto["paid"] + crypto["paid"]
+    return {
+        "card_auto": card_auto,
+        "crypto": crypto,
+        "overall": {
+            "total": total_all,
+            "paid": paid_all,
+            "pending": card_auto["pending"] + crypto["pending"],
+            "expired": card_auto["expired"] + crypto["expired"],
+            "cancelled": card_auto["cancelled"] + crypto["cancelled"],
+            "conversion_rate": round((paid_all / total_all) * 100.0, 1) if total_all > 0 else 0.0,
+        },
+    }
+
+
+async def collect_financial_diagnostics(
+    session: Any,
+    settings: Any = None,
+    *,
+    check_xrp_network: bool = True,
+) -> dict[str, Any]:
+    """Run financial pre-flight gateway checks alongside invoice conversion funnel telemetry."""
+    cfg = settings or get_settings()
+    store = await get_store_settings(session)
+    funnel = await _collect_invoice_funnel(session)
+
+    checks: list[dict[str, Any]] = []
+
+    if store.card_enabled:
+        card_ok = bool(str(store.card_number or "").strip())
+        checks.append({
+            "key": "card_number",
+            "label": "شماره کارت مقصد",
+            "ok": card_ok,
+            "severity": "info" if card_ok else "error",
+            "detail": "تنظیم شده" if card_ok else "درگاه کارت‌به‌کارت فعال است اما شماره کارت ثبت نشده",
+        })
+
+    if store.card_auto_enabled:
+        secret = str(getattr(cfg, "SMS_WEBHOOK_SECRET", "") or getattr(store, "sms_webhook_secret", "") or "").strip()
+        checks.append({
+            "key": "sms_webhook",
+            "label": "کلید وب‌هوک پیامک",
+            "ok": bool(secret),
+            "severity": "info" if secret else "error",
+            "detail": "پیکربندی شده" if secret else "کارت‌به‌کارت آنی فعال است اما SMS Webhook Secret تنظیم نشده",
+        })
+
+    chain_specs = (
+        ("ton", "TON", store.crypto_enabled, store.ton_wallet_address, store.ton_rate_toman),
+        ("trx", "TRX", store.trx_enabled, store.trx_wallet_address, store.trx_rate_toman),
+        ("pol", "POL", store.pol_enabled, store.pol_wallet_address, store.pol_rate_toman),
+        ("bnb", "BNB", store.bnb_enabled, store.bnb_wallet_address, store.bnb_rate_toman),
+        ("doge", "DOGE", store.doge_enabled, store.doge_wallet_address, store.doge_rate_toman),
+        ("sol", "SOL", store.sol_enabled, store.sol_wallet_address, store.sol_rate_toman),
+        ("xrp", "XRP", store.xrp_enabled, store.xrp_wallet_address, store.xrp_rate_toman),
+        ("xlm", "XLM", store.xlm_enabled, store.xlm_wallet_address, store.xlm_rate_toman),
+    )
+    active_chains = [row for row in chain_specs if row[2] or str(row[3] or "").strip()]
+    missing_wallets = [code for _, code, enabled, addr, _ in active_chains if enabled and not str(addr or "").strip()]
+    missing_rates = [
+        code
+        for _, code, enabled, addr, rate in active_chains
+        if (enabled or str(addr or "").strip()) and int(rate or 0) <= 0
+    ]
+
+    if missing_wallets:
+        checks.append({
+            "key": "crypto_wallets",
+            "label": "آدرس کیف‌پول رمزارز",
+            "ok": False,
+            "severity": "error",
+            "detail": f"آدرس ولت برای {', '.join(missing_wallets)} وارد نشده است",
+        })
+    elif active_chains:
+        checks.append({
+            "key": "crypto_wallets",
+            "label": "آدرس کیف‌پول رمزارز",
+            "ok": True,
+            "severity": "info",
+            "detail": f"{len(active_chains)} شبکه پیکربندی شده",
+        })
+
+    usdt_ok = int(store.usdt_rate_toman or 0) > 0
+    if not usdt_ok or missing_rates:
+        detail_parts = []
+        if not usdt_ok:
+            detail_parts.append("نرخ تتر (USDT) صفر است")
+        if missing_rates:
+            detail_parts.append(f"نرخ {', '.join(missing_rates)} صفر است (وابسته به نرخ آنلاین/سنتی)")
+        checks.append({
+            "key": "exchange_rates",
+            "label": "نرخ تبدیل ارزها",
+            "ok": False,
+            "severity": "warning",
+            "detail": " • ".join(detail_parts),
+        })
+    else:
+        checks.append({
+            "key": "exchange_rates",
+            "label": "نرخ تبدیل ارزها",
+            "ok": True,
+            "severity": "info",
+            "detail": "نرخ پایه USDT و شبکه‌ها تنظیم است",
+        })
+
+    xrp_addr = str(store.xrp_wallet_address or "").strip()
+    if (store.xrp_enabled or xrp_addr) and xrp_addr and check_xrp_network:
+        try:
+            reserve_res = await asyncio.wait_for(check_xrp_account_reserve(xrp_addr), timeout=3.0)
+            if isinstance(reserve_res, dict) and reserve_res.get("ok") is False:
+                checks.append({
+                    "key": "xrp_reserve",
+                    "label": "رزرو پایه شبکه ریپل (XRP)",
+                    "ok": False,
+                    "severity": "warning",
+                    "detail": str(reserve_res.get("warning") or "موجودی کمتر از 1 XRP پایه است"),
+                })
+        except Exception:
+            pass
+
+    blocking_count = sum(1 for c in checks if not c["ok"] and c["severity"] == "error")
+    warning_count = sum(1 for c in checks if not c["ok"] and c["severity"] == "warning")
+    return {
+        "funnel": funnel,
+        "preflight": {
+            "ready": blocking_count == 0,
+            "blocking_count": blocking_count,
+            "warning_count": warning_count,
+            "checks": checks,
+        },
+    }
+
+
 async def collect_system_health(
     session: Any,
     remnawave: Any,
@@ -189,7 +354,7 @@ async def collect_system_health(
     backup_dir: Path = Path("backups"),
     force_refresh: bool = False,
 ) -> dict[str, Any]:
-    """Gather holistic system diagnostics (DB, Redis, Remnawave, Backup, Watchers, Reconcile, Queue)."""
+    """Gather holistic system diagnostics (DB, Redis, Remnawave, Backup, Watchers, Reconcile, Queue, Finance)."""
     cfg = settings or get_settings()
 
     # 1. DB latency probe
@@ -247,9 +412,10 @@ async def collect_system_health(
             except Exception:
                 watchers[name] = None
 
-    # 6. Reconciliation cross-check & Queue metrics
+    # 6. Reconciliation cross-check, Queue metrics & Financial Diagnostics
     reconcile_summary = await collect_reconciliation_audit(session, snap.get("panel_users") or [])
     queue_summary = await get_queue_metrics(cache)
+    financial_diag = await collect_financial_diagnostics(session, cfg, check_xrp_network=bool(force_refresh))
 
     return {
         "db": {"ok": db_ok, "latency_ms": db_latency_ms},
@@ -259,5 +425,7 @@ async def collect_system_health(
         "watchers": watchers,
         "reconciliation": reconcile_summary,
         "queue": queue_summary,
+        "funnel": financial_diag["funnel"],
+        "preflight": financial_diag["preflight"],
         "checked_at": datetime.now(timezone.utc).isoformat(),
     }

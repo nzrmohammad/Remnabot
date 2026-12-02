@@ -12,6 +12,7 @@ from sqlalchemy import delete, func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from bot.db.models import (
+    AccountAutoRenew,
     AdminLog,
     AlertSettings,
     AlertState,
@@ -50,7 +51,7 @@ _SERIAL_ID_MODELS = (
     User, Service, Order, Topup, CryptoInvoice, Coupon, CouponUsage,
     ReferralReward, AdminLog, KnownDevice, CardAutoInvoice, BankSmsLog,
     NodeCost, HourlyTrafficSnapshot, Campaign, GiftCard,
-    RedPacket, RedPacketClaim, WalletTransfer, WeeklyQuestProgress,
+    RedPacket, RedPacketClaim, WalletTransfer, WeeklyQuestProgress, AccountAutoRenew,
 )
 
 _BACKUP_SECTIONS: tuple[tuple[str, type], ...] = (
@@ -73,6 +74,7 @@ _BACKUP_SECTIONS: tuple[tuple[str, type], ...] = (
     ("expiry_states", ExpiryState),
     ("known_devices", KnownDevice),
     ("retention_states", RetentionState),
+    ("account_auto_renews", AccountAutoRenew),
     ("node_costs", NodeCost),
     ("traffic_snapshots", HourlyTrafficSnapshot),
     ("campaigns", Campaign),
@@ -214,6 +216,12 @@ async def _restore_core_entities(session: AsyncSession, data: dict[str, Any], st
                 existing_u.spin_tickets = int(u_data.get("spin_tickets") or 0)
             if "card_theme" in u_data:
                 existing_u.card_theme = u_data.get("card_theme")
+            if "is_reseller" in u_data:
+                existing_u.is_reseller = bool(u_data.get("is_reseller", False))
+            if "reseller_discount_pct" in u_data:
+                existing_u.reseller_discount_pct = int(u_data.get("reseller_discount_pct") or 0)
+            if "reseller_brand_name" in u_data:
+                existing_u.reseller_brand_name = u_data.get("reseller_brand_name")
             existing_u.wheel_last_spin_at = _parse_dt(u_data.get("wheel_last_spin_at")) or existing_u.wheel_last_spin_at
             existing_u.last_active_at = _parse_dt(u_data.get("last_active_at")) or existing_u.last_active_at
         else:
@@ -225,7 +233,11 @@ async def _restore_core_entities(session: AsyncSession, data: dict[str, Any], st
                 phone_number=u_data.get("phone_number"), birth_date=u_data.get("birth_date"),
                 auto_renew=u_data.get("auto_renew", False), menu_message_id=u_data.get("menu_message_id"),
                 wheel_streak=u_data.get("wheel_streak", 0), spin_tickets=int(u_data.get("spin_tickets") or 0),
-                card_theme=u_data.get("card_theme"), wheel_last_spin_at=_parse_dt(u_data.get("wheel_last_spin_at")),
+                card_theme=u_data.get("card_theme"),
+                is_reseller=bool(u_data.get("is_reseller", False)),
+                reseller_discount_pct=int(u_data.get("reseller_discount_pct") or 0),
+                reseller_brand_name=u_data.get("reseller_brand_name"),
+                wheel_last_spin_at=_parse_dt(u_data.get("wheel_last_spin_at")),
                 last_active_at=_parse_dt(u_data.get("last_active_at")), created_at=_parse_dt(u_data.get("created_at")),
             ))
         stats["users"] += 1
@@ -471,9 +483,33 @@ async def _restore_telemetry_and_settings(session: AsyncSession, data: dict[str,
     )
     await _restore_insert_by_pk(
         session, RetentionState, data.get("retention_states", []), "telegram_id",
-        lambda ret: RetentionState(telegram_id=ret.get("telegram_id"), notified_at=_parse_dt(ret.get("notified_at"))),
+        lambda ret: RetentionState(
+            telegram_id=ret.get("telegram_id"),
+            stage=int(ret.get("stage") or 1),
+            last_coupon_code=ret.get("last_coupon_code"),
+            notified_at=_parse_dt(ret.get("notified_at")),
+        ),
         stats, "retention_states",
     )
+    for aar_data in data.get("account_auto_renews", []):
+        tid, acc_id = aar_data.get("telegram_id"), str(aar_data.get("panel_account_id") or "")
+        if not tid or not acc_id:
+            continue
+        existing_aar = (await session.execute(
+            select(AccountAutoRenew).where(
+                AccountAutoRenew.telegram_id == tid,
+                AccountAutoRenew.panel_account_id == acc_id,
+            )
+        )).scalar_one_or_none()
+        if not existing_aar:
+            session.add(AccountAutoRenew(
+                id=aar_data.get("id"),
+                telegram_id=tid,
+                panel_account_id=acc_id,
+                enabled=bool(aar_data.get("enabled", True)),
+                updated_at=_parse_dt(aar_data.get("updated_at")),
+            ))
+            stats["account_auto_renews"] += 1
     await _restore_insert_by_pk(
         session, NodeCost, data.get("node_costs", []), "id",
         lambda nc: NodeCost(
@@ -639,12 +675,36 @@ async def _restore_engagement_and_cards(session: AsyncSession, data: dict[str, A
             stats["weekly_quest_progress"] += 1
 
 
+async def _create_pre_restore_snapshot(
+    session: AsyncSession,
+    *,
+    password: str | None = None,
+    out_dir: str | Path | None = None,
+) -> Path | None:
+    """Safely capture a local pre-restore safety snapshot before overwriting database records."""
+    try:
+        user_count = (await session.execute(select(func.count()).select_from(User))).scalar() or 0
+        if user_count == 0:
+            return None
+        from bot.services.backup_export import create_database_backup
+
+        target_dir = Path(out_dir) if out_dir else (Path.cwd() / "backups" / "pre_restore")
+        snap_path = await create_database_backup(session, out_dir=target_dir, password=password, require_password=False)
+        logger.info("Pre-restore safety snapshot created at %s", snap_path)
+        return snap_path
+    except Exception as exc:
+        logger.warning("Pre-restore safety snapshot skipped/failed cleanly: %s", exc)
+        return None
+
+
 async def restore_database_backup(
     session: AsyncSession,
     file_path: str | Path,
     password: str | None = None,
     *,
     replace_existing: bool = False,
+    create_pre_restore_snapshot: bool = True,
+    pre_restore_dir: str | Path | None = None,
 ) -> dict[str, int]:
     """Restore database records from a JSON or password-protected ZIP backup file."""
     path = Path(file_path).resolve()
@@ -652,6 +712,9 @@ async def restore_database_backup(
         raise ValueError(f"Invalid backup file format or file not found: {path}")
 
     data = _validate_backup_payload(await asyncio.to_thread(_read_backup_file, path, password))
+
+    if create_pre_restore_snapshot and replace_existing:
+        await _create_pre_restore_snapshot(session, password=password, out_dir=pre_restore_dir)
 
     if replace_existing:
         for _, model_cls in reversed(_BACKUP_SECTIONS):

@@ -1,7 +1,10 @@
-"""Smart retention loop: 7 days after service expiry, send a 20% discount offer."""
+"""Smart multi-stage win-back retention loop with unique single-use bound coupons."""
+from __future__ import annotations
+
 import asyncio
 import logging
-from datetime import datetime, timezone
+import secrets
+from datetime import datetime, timedelta, timezone
 
 from aiogram import Bot
 from aiogram.utils.keyboard import InlineKeyboardBuilder
@@ -17,93 +20,165 @@ from bot.services.remnawave import RemnawaveClient
 logger = logging.getLogger(__name__)
 
 CHECK_INTERVAL_SECONDS = 6 * 3600  # Check every 6 hours
-RETENTION_COUPON_CODE = "COMEBACK20"
+RETENTION_COUPON_CODE = "COMEBACK20"  # Legacy symbol preserved for backwards test/import compatibility
+
+# Multi-stage win-back schedule: (stage_num, min_days_expired, max_days_expired, discount_percent)
+_RETENTION_STAGES: tuple[tuple[int, float, float, int], ...] = (
+    (1, 2.0, 4.5, 10),
+    (2, 6.5, 9.0, 20),
+)
+
+
+def _extract_panel_tid(p_user: dict) -> int | None:
+    """Resolve Telegram ID from Remnawave user payload (telegramId or tg_<id> username)."""
+    raw_tid = p_user.get("telegramId") or p_user.get("telegram_id")
+    if raw_tid is not None:
+        try:
+            return int(str(raw_tid).strip())
+        except (ValueError, TypeError):
+            pass
+    uname = str(p_user.get("username") or "").strip().lower()
+    if uname.startswith("tg_") and uname[3:].isdigit():
+        return int(uname[3:])
+    return None
+
+
+def _generate_bound_retention_code(stage: int) -> str:
+    alphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
+    suffix = "".join(secrets.choice(alphabet) for _ in range(6))
+    return f"RET{stage}-{suffix}"
 
 
 async def ensure_retention_coupon(session) -> None:
-    repo = CouponRepository(session)
-    existing = await repo.get_by_code(RETENTION_COUPON_CODE)
-    if existing is None:
-        await repo.create(
-            code=RETENTION_COUPON_CODE,
-            discount_percent=20,
-            discount_amount=0,
-            max_uses=0,
-            expires_at=None,
-        )
-        logger.info("Created default retention coupon %s (20%% off)", RETENTION_COUPON_CODE)
+    """Legacy helper preserved cleanly as no-op to stop minting exploitable global unlimited codes."""
+    _ = session
 
 
 async def check_retention_for_session(
     bot: Bot, session, remnawave: RemnawaveClient
 ) -> None:
-    await ensure_retention_coupon(session)
-
     panel_users = await remnawave.get_all_panel_users()
     if not panel_users:
         return
 
     now = datetime.now(timezone.utc)
+    coupon_repo = CouponRepository(session)
 
+    # Group non-deleted accounts per Telegram ID so we never bug users who already have another active account
+    accounts_by_tid: dict[int, list[dict]] = {}
     for p_user in panel_users:
-        raw_tid = p_user.get("telegramId")
-        if not raw_tid:
+        if not isinstance(p_user, dict):
             continue
-        telegram_id = None
-        try:
-            telegram_id = int(str(raw_tid))
-        except (ValueError, TypeError):
+        if str(p_user.get("status") or "").upper() == "DELETED":
+            continue
+        tid = _extract_panel_tid(p_user)
+        if tid:
+            accounts_by_tid.setdefault(tid, []).append(p_user)
+
+    for telegram_id, accs in accounts_by_tid.items():
+        has_active_account = False
+        min_days_expired: float | None = None
+
+        for acc in accs:
+            expire_iso = acc.get("expireAt")
+            if not expire_iso:
+                if str(acc.get("status") or "").upper() == "ACTIVE":
+                    has_active_account = True
+                    break
+                continue
+            expire_dt = parse_iso(str(expire_iso))
+            if not expire_dt:
+                continue
+            days_exp = (now - expire_dt).total_seconds() / 86400.0
+            if days_exp < 0 and str(acc.get("status") or "").upper() in ("ACTIVE", "LIMITED"):
+                has_active_account = True
+                break
+            if days_exp > 0 and (min_days_expired is None or days_exp < min_days_expired):
+                min_days_expired = days_exp
+
+        if has_active_account or min_days_expired is None:
             continue
 
-        expire_iso = p_user.get("expireAt")
-        if not expire_iso:
+        matched_stage: tuple[int, float, float, int] | None = None
+        for st_num, lo_days, hi_days, pct in _RETENTION_STAGES:
+            if lo_days <= min_days_expired <= hi_days:
+                matched_stage = (st_num, lo_days, hi_days, pct)
+                break
+        if matched_stage is None:
             continue
 
-        expire_dt = parse_iso(str(expire_iso))
-        if not expire_dt:
-            continue
+        stage_num, _, _, discount_pct = matched_stage
+        existing_state = await session.get(RetentionState, telegram_id)
+        if existing_state is not None:
+            prev_stage = int(getattr(existing_state, "stage", 1) or 1)
+            prev_dt = existing_state.notified_at
+            if prev_dt and prev_dt.tzinfo is None:
+                prev_dt = prev_dt.replace(tzinfo=timezone.utc)
+            # Re-arm if user went through a new cycle > 30 days later; otherwise advance stage monotonically
+            if prev_dt and (now - prev_dt).total_seconds() > 30 * 86400:
+                prev_stage = 0
+            if stage_num <= prev_stage:
+                continue
 
-        # Calculate days since expiry
-        days_expired = (now - expire_dt).total_seconds() / 86400.0
-        # Target window: around 7 days (6.5 to 8.0 days)
-        if not (6.5 <= days_expired <= 8.0):
-            continue
-
-        # Check if user already notified
-        existing_note = await session.get(RetentionState, telegram_id)
-        if existing_note is not None:
-            continue
-
-        # Check user record in bot db
-        user_res = await session.execute(
-            select(User).where(User.telegram_id == telegram_id)
-        )
+        user_res = await session.execute(select(User).where(User.telegram_id == telegram_id))
         user = user_res.scalar_one_or_none()
         if user and user.is_banned:
             continue
 
         lang = (user.language if user else None) or "fa"
-
-        kb = InlineKeyboardBuilder()
-        kb.button(text=t(lang, "btn_services"), callback_data="menu:services")
-        kb.button(text=t(lang, "btn_back_to_menu"), callback_data="nav:main_menu")
-        kb.adjust(2)
-
-        msg = (
-            f"🎉 <b>{t(lang, 'retention_title')}</b>\n\n"
-            f"{t(lang, 'retention_body', days=7)}\n\n"
-            f"🏷 <b>{t(lang, 'retention_code_label')} :</b> <code>{RETENTION_COUPON_CODE}</code>\n\n"
-            f"{t(lang, 'retention_cta')}"
+        code = _generate_bound_retention_code(stage_num)
+        expires_at = now + timedelta(hours=48)
+        await coupon_repo.create(
+            code=code,
+            discount_percent=discount_pct,
+            discount_amount=0,
+            max_uses=1,
+            expires_at=expires_at,
+            kind="discount",
+            bound_telegram_id=telegram_id,
         )
 
-        try:
-            await bot.send_message(
-                telegram_id, msg, reply_markup=kb.as_markup()
+        days_display = max(1, int(round(min_days_expired)))
+        kb = InlineKeyboardBuilder()
+        quick_btn_text = (
+            f"⚡ تمدید با تخفیف {discount_pct}٪"
+            if lang == "fa"
+            else f"⚡ Renew with {discount_pct}% Off"
+        )
+        kb.button(text=quick_btn_text, callback_data=f"svc:ret:{code}")
+        kb.button(text=t(lang, "btn_services"), callback_data="menu:services")
+        kb.button(text=t(lang, "btn_back_to_menu"), callback_data="nav:main_menu")
+        kb.adjust(1, 2)
+
+        if lang == "fa":
+            msg = (
+                f"🎉 <b>{t(lang, 'retention_title')}</b>\n\n"
+                f"⏳ {days_display} روز از پایان اعتبار سرویس شما گذشته است.\n"
+                f"برای همراهی مجدد، یک <b>کد تخفیف اختصاصی یک‌بارمصرف ({discount_pct}٪)</b> با اعتبار <b>۴۸ ساعته</b> فقط برای حساب شما صادر شد:\n\n"
+                f"🏷 <b>{t(lang, 'retention_code_label')}:</b> <code>{code}</code>\n\n"
+                f"👇 روی دکمه زیر بزنید تا کد به‌صورت خودکار روی سبد خریدتان اعمال شود:"
             )
-            session.add(RetentionState(telegram_id=telegram_id))
+        else:
+            msg = (
+                f"🎉 <b>{t(lang, 'retention_title')}</b>\n\n"
+                f"⏳ Your subscription expired {days_display} days ago.\n"
+                f"We issued a personal <b>single-use {discount_pct}% discount code</b> valid for <b>48 hours</b>:\n\n"
+                f"🏷 <b>{t(lang, 'retention_code_label')}:</b> <code>{code}</code>\n\n"
+                f"👇 Tap below to open plans with this discount automatically pre-applied:"
+            )
+
+        try:
+            await bot.send_message(telegram_id, msg, reply_markup=kb.as_markup())
+            if existing_state is None:
+                session.add(RetentionState(telegram_id=telegram_id, stage=stage_num, last_coupon_code=code))
+            else:
+                existing_state.stage = stage_num
+                existing_state.last_coupon_code = code
+                existing_state.notified_at = now
             await session.commit()
-            logger.info("Sent 7-day retention offer to user %s", telegram_id)
+            logger.info("Sent stage-%s retention offer (%s%% code=%s) to user %s", stage_num, discount_pct, code, telegram_id)
         except Exception as exc:
+            await session.rollback()
             logger.debug("Could not send retention alert to %s: %s", telegram_id, exc)
 
 
@@ -120,8 +195,7 @@ async def check_and_send_retention_alerts(
 async def retention_loop(
     bot: Bot, session_factory: async_sessionmaker, remnawave: RemnawaveClient
 ) -> None:
-    logger.info("Starting smart retention loop (interval: %s s)", CHECK_INTERVAL_SECONDS)
-    # Wait 60s before initial check on startup
+    logger.info("Starting smart multi-stage retention loop (interval: %s s)", CHECK_INTERVAL_SECONDS)
     await asyncio.sleep(60)
     while True:
         try:

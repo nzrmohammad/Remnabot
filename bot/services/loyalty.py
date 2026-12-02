@@ -87,6 +87,72 @@ DEFAULT_LOYALTY_TIERS = [
 
 LOYALTY_TIERS = DEFAULT_LOYALTY_TIERS
 
+VIP_TIER_PERKS: dict[str, dict[str, Any]] = {
+    "bronze": {"extra_grace_days": 0, "monthly_wheel_tickets": 0, "vip_support": False},
+    "silver": {"extra_grace_days": 0, "monthly_wheel_tickets": 0, "vip_support": False},
+    "gold": {"extra_grace_days": 1, "monthly_wheel_tickets": 1, "vip_support": True},
+    "platinum": {"extra_grace_days": 1, "monthly_wheel_tickets": 1, "vip_support": True},
+    "ruby": {"extra_grace_days": 2, "monthly_wheel_tickets": 1, "vip_support": True},
+    "emerald": {"extra_grace_days": 2, "monthly_wheel_tickets": 2, "vip_support": True},
+    "diamond": {"extra_grace_days": 3, "monthly_wheel_tickets": 2, "vip_support": True},
+}
+
+
+def get_vip_perks_for_tier(tier_id: str | None) -> dict[str, Any]:
+    """Return concrete VIP benefits (extra grace days, monthly free wheel tickets, VIP support)."""
+    return dict(VIP_TIER_PERKS.get(str(tier_id or "bronze").lower(), VIP_TIER_PERKS["bronze"]))
+
+
+async def ensure_monthly_vip_wheel_tickets(
+    session: AsyncSession,
+    telegram_id: int,
+    perks: dict[str, Any],
+    cache: Any = None,
+) -> int:
+    """Idempotently grant monthly free Lucky Wheel tickets for VIP tiers (Gold+)."""
+    grant_count = int(perks.get("monthly_wheel_tickets") or 0)
+    if grant_count <= 0:
+        return 0
+
+    from datetime import datetime, timezone
+
+    from bot.db.models import User
+    from bot.db.repositories.app_setting_repo import AppSettingRepository
+
+    month_key = datetime.now(timezone.utc).strftime("%Y-%m")
+    cache_key = f"vip:wheel_grant:{telegram_id}:{month_key}"
+    if cache and hasattr(cache, "get"):
+        try:
+            if await cache.get(cache_key):
+                return 0
+        except Exception:
+            pass
+
+    app_repo = AppSettingRepository(session)
+    setting_key = f"vip_wt:{telegram_id}"
+    last_month = await app_repo.get(setting_key)
+    if last_month == month_key:
+        if cache and hasattr(cache, "set"):
+            try:
+                await cache.set(cache_key, "1", ttl_seconds=86400 * 32)
+            except Exception:
+                pass
+        return 0
+
+    user = (await session.execute(select(User).where(User.telegram_id == telegram_id))).scalar_one_or_none()
+    if not user:
+        return 0
+
+    user.spin_tickets = int(getattr(user, "spin_tickets", 0) or 0) + grant_count
+    await app_repo.set(setting_key, month_key)
+    await session.flush()
+    if cache and hasattr(cache, "set"):
+        try:
+            await cache.set(cache_key, "1", ttl_seconds=86400 * 32)
+        except Exception:
+            pass
+    return grant_count
+
 _LOYALTY_EN_NAMES: dict[str, str] = {
     "bronze": "Bronze",
     "silver": "Silver",
@@ -267,16 +333,45 @@ async def get_user_loyalty(
             "remaining_amount": amount_to_next,
         }
 
+    current_tier_id = str(current_tier["id"]).lower()
+    perks = get_vip_perks_for_tier(current_tier_id)
+
+    from bot.db.models import User
+
+    u_row = (await session.execute(select(User).where(User.telegram_id == telegram_id))).scalar_one_or_none()
+    raw_reseller = getattr(u_row, "is_reseller", False) if u_row else False
+    is_reseller = raw_reseller if isinstance(raw_reseller, bool) else False
+    raw_r_disc = getattr(u_row, "reseller_discount_pct", 0) if is_reseller else 0
+    reseller_disc = (
+        max(0, min(50, int(raw_r_disc)))
+        if isinstance(raw_r_disc, (int, float)) and not isinstance(raw_r_disc, bool)
+        else 0
+    )
+    raw_r_brand = getattr(u_row, "reseller_brand_name", None) if is_reseller else None
+    reseller_brand = raw_r_brand.strip() if isinstance(raw_r_brand, str) else ""
+
+    tier_disc = int(current_tier["discount_percent"] or 0)
+    eff_disc = max(tier_disc, reseller_disc)
+    disc_source = "reseller" if reseller_disc > tier_disc else "loyalty"
+
     data = {
         "enabled": True,
         "tier": current_tier["id"].upper(),
         "tier_id": current_tier["id"],
         "name": current_tier["name"],
         "icon": current_tier["icon"],
-        "discount_percent": current_tier["discount_percent"],
+        "discount_percent": eff_disc,
+        "loyalty_discount_percent": tier_disc,
+        "effective_discount_source": disc_source,
         "color": current_tier["color"],
         "badge_class": current_tier["badge_class"],
         "description": current_tier["description"],
+        "perks": perks,
+        "reseller": {
+            "is_reseller": is_reseller,
+            "discount_percent": reseller_disc,
+            "brand_name": reseller_brand,
+        },
         "total_spent": total_spent,
         "amount_to_next": amount_to_next,
         "progress_percent": progress_percent,
@@ -293,6 +388,7 @@ async def get_user_loyalty(
                 "icon": t["icon"],
                 "min_spent": t["min_spent"],
                 "discount_percent": t["discount_percent"],
+                "perks": get_vip_perks_for_tier(t["id"]),
                 "description": t["description"],
             }
             for t in active_tiers

@@ -20,10 +20,34 @@ from bot.handlers.shop_renew import buy_for_account
 from bot.locales.texts import t
 from bot.services.menu import delete_message_silently, render_menu
 from bot.services.remnawave import RemnawaveClient
+from bot.services.render import render_services
 from bot.states.service_request import ServiceRequestStates
 
 logger = logging.getLogger(__name__)
 router = Router(name="shop_coupons")
+
+
+@router.callback_query(F.data.startswith("svc:ret:"))
+async def apply_retention_coupon_shortcut(
+    call: CallbackQuery,
+    bot: Bot,
+    user_repo: UserRepository,
+    session: AsyncSession,
+    remnawave: RemnawaveClient,
+    state: FSMContext,
+):
+    """Pre-apply personal retention coupon in FSM and open services catalog."""
+    code = call.data.split(":", 2)[2].strip().upper()
+    user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
+    lang = user.language or "fa"
+    coupon = await CouponRepository(session).get_by_code(code)
+    if not coupon or not coupon.is_active:
+        await call.answer(t(lang, "coupon_not_found"), show_alert=True)
+        return
+    await state.update_data(coupon_code=code, discount_amount=0)
+    await render_services(bot, user, user_repo, session, remnawave=remnawave)
+    toast = f"🎁 کد تخفیف {code} روی سبد شما فعال شد!" if lang == "fa" else f"🎁 Coupon {code} pre-applied!"
+    await call.answer(toast, show_alert=False)
 
 
 @router.callback_query(F.data.startswith("svc:cpn:"))

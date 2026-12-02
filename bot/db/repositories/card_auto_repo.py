@@ -293,6 +293,17 @@ class CardAutoRepository:
         res = await self.session.execute(stmt)
         return (res.rowcount or 0) > 0
 
+    async def expire_pending_for_other_card(self, active_card: str) -> int:
+        """Expire open pending card-auto invoices bound to a different card number."""
+        clean_card = str(active_card or "").strip()
+        conds = [CardAutoInvoice.status == "pending"]
+        if clean_card:
+            conds.append(CardAutoInvoice.card_number != clean_card)
+        stmt = update(CardAutoInvoice).where(and_(*conds)).values(status="expired")
+        res = await self.session.execute(stmt)
+        await self.session.flush()
+        return getattr(res, "rowcount", 0) or 0
+
     @staticmethod
     def compute_sms_hash(
         sender: str,

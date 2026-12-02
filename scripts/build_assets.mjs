@@ -21,7 +21,8 @@ const USER_JS_ORDER = [
   'icons.js', 'i18n.js', 'utils.js', 'api.js', 'engagement.js', 'app.js',
 ];
 const ADMIN_JS_ORDER = [
-  'icons.js', 'utils.js', 'api.js', 'charts.js', 'admin_charts.js', 'admin_nodes.js', 'admin_settings.js', 'admin.js',
+  'icons.js', 'utils.js', 'api.js', 'charts.js', 'admin_charts.js', 'admin_nodes.js',
+  'admin_settings.js', 'admin_tickets.js', 'admin_github_sync.js', 'admin.js',
 ];
 const CSS_CASCADE_ORDER = ['tokens.css', 'base.css', 'tailwind.min.css', 'components.css', 'app.css'];
 

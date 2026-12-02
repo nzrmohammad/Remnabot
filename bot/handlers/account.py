@@ -489,6 +489,71 @@ async def device_delete(
     await _render_devices(bot, user, user_repo, remnawave, account, lang)
 
 
+@router.callback_query(F.data.startswith("acc:devkill:"))
+async def device_panic_revoke(
+    call: CallbackQuery,
+    bot: Bot,
+    user_repo: UserRepository,
+    remnawave: RemnawaveClient,
+    session: AsyncSession,
+    cache=None,
+):
+    """1-tap security panic action from new-device alert: remove HWID and rotate subscription link."""
+    from bot.db.models import KnownDevice
+
+    dev_id = _safe_int(call.data.rsplit(":", 1)[1])
+    user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
+    lang = user.language or "fa"
+    if dev_id is None:
+        await call.answer(t(lang, "expired_or_invalid_action"), show_alert=True)
+        return
+
+    known_dev = await session.get(KnownDevice, dev_id)
+    if not known_dev or int(known_dev.telegram_id) != int(call.from_user.id):
+        await call.answer(t(lang, "not_authorized"), show_alert=True)
+        return
+
+    panel_id = _safe_int(known_dev.account_id)
+    accounts = await _get_accounts(remnawave, call.from_user.id)
+    account = _find_account(accounts or [], known_dev.account_id)
+    uid_arg = panel_id if panel_id is not None else known_dev.account_id
+    user_uuid = account.get("uuid") if account else None
+
+    await remnawave.delete_hwid_device(uid_arg, known_dev.hwid, user_uuid=user_uuid)
+    from bot.db.repositories.device_repo import DeviceRepository
+    await DeviceRepository(session).remove_device(known_dev.account_id, known_dev.hwid)
+
+    revoked = await remnawave.revoke_user_subscription(uid_arg, user_uuid=user_uuid)
+    await session.commit()
+
+    eff_cache = cache if cache is not None else getattr(bot, "cache", None)
+    if eff_cache and hasattr(eff_cache, "invalidate_user"):
+        await eff_cache.invalidate_user(call.from_user.id)
+
+    new_url = (revoked or {}).get("subscriptionUrl") or ""
+    if lang == "fa":
+        notice = (
+            "🛡️ <b>دستگاه مسدود و لینک اشتراک تعویض شد!</b>\n\n"
+            "• دستگاه ناشناس بلافاصله از اکانت حذف گردید.\n"
+            "• لینک اتصال قبلی ابطال شد.\n"
+            + (f"\n🔗 <b>لینک جدید شما:</b>\n<code>{escape(new_url)}</code>" if new_url else "")
+        )
+    else:
+        notice = (
+            "🛡️ <b>Device Removed & Subscription Link Rotated!</b>\n\n"
+            "• The unknown device has been revoked.\n"
+            "• Your previous subscription URL is now invalid.\n"
+            + (f"\n🔗 <b>New Link:</b>\n<code>{escape(new_url)}</code>" if new_url else "")
+        )
+
+    kb = InlineKeyboardBuilder()
+    kb.button(text=t(lang, "btn_devices"), callback_data=f"acc:devices:{known_dev.account_id}")
+    kb.button(text=t(lang, "btn_back_to_menu"), callback_data="nav:main_menu")
+    kb.adjust(1)
+    await call.message.answer(notice, reply_markup=kb.as_markup())
+    await call.answer("✅" if lang == "en" else "✅ دستگاه حذف و لینک عوض شد")
+
+
 @router.callback_query(F.data.startswith("acc:qr:"))
 async def show_qr(
     call: CallbackQuery, bot: Bot, user_repo: UserRepository, remnawave: RemnawaveClient

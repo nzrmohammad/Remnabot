@@ -347,10 +347,11 @@ async def test_retention_check(async_session: AsyncSession):
 
     await _check_retention(bot, async_session, remnawave)
 
-    # Should have sent message with COMEBACK20 coupon
+    # Should have sent message with personalized user-bound RET2- coupon + shortcut button
     assert bot.send_message.call_count == 1
     sent_text = bot.send_message.call_args[0][1]
-    assert "COMEBACK20" in sent_text
+    assert "RET2-" in sent_text
+    assert "COMEBACK20" not in sent_text
     assert bot.send_message.call_args[0][0] == 3333
 
     # Retention state recorded in DB, second call won't notify again

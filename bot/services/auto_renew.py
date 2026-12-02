@@ -9,13 +9,16 @@ from datetime import datetime, timezone
 from html import escape
 from types import SimpleNamespace
 
+from aiogram.utils.keyboard import InlineKeyboardBuilder
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from bot.common.helpers import get_used_bytes
-from bot.db.models import Order, User
+from bot.db.models import AccountAutoRenew, Order, User
 from bot.db.repositories.service_repo import ServiceRepository
+from bot.db.repositories.user_repo import UserRepository
 from bot.db.repositories.wallet_repo import WalletRepository
+from bot.locales.texts import t
 from bot.services.purchases import execute_purchase
 from bot.services.remnawave import RemnawaveClient
 from bot.web.cache import FastCache
@@ -31,11 +34,21 @@ async def process_auto_renewals(
 ) -> int:
     """Process all eligible auto-renewals in a single pass. Returns count of renewed users."""
     renewed_count = 0
-    # 1. Fetch eligible user IDs only to prevent ORM instance expiration on rollback
+    # 1. Fetch eligible user IDs (either global auto_renew=True or explicit per-account override enabled)
     async with session_factory() as session:
-        user_stmt = select(User.telegram_id).where(User.auto_renew.is_(True), User.is_banned.is_(False))
+        user_stmt = select(User.telegram_id, User.auto_renew).where(User.is_banned.is_(False))
         res = await session.execute(user_stmt)
-        user_ids = list(res.scalars().all())
+        user_global_map = {int(tid): bool(ar) for tid, ar in res.all()}
+        explicit_tids = await UserRepository(session).get_explicit_auto_renew_user_ids()
+        acc_override_res = await session.execute(select(AccountAutoRenew))
+        overrides_by_tid: dict[int, dict[str, bool]] = {}
+        for ov in acc_override_res.scalars().all():
+            overrides_by_tid.setdefault(int(ov.telegram_id), {})[str(ov.panel_account_id)] = bool(ov.enabled)
+
+    user_ids = [
+        tid for tid, global_on in user_global_map.items()
+        if global_on or tid in explicit_tids
+    ]
 
     bulk_by_tid: dict[int, list[dict]] = {}
     if len(user_ids) > 1:
@@ -79,10 +92,15 @@ async def process_auto_renewals(
             if not panel_users:
                 continue
 
-            # Multi-account support: check non-disabled/non-deleted accounts expiring soon
+            # Multi-account support: respect per-account override falling back to global auto_renew
+            tid_overrides = overrides_by_tid.get(int(tid), {})
+            user_default_on = user_global_map.get(int(tid), False)
             for acc in panel_users:
                 acc_status = str(acc.get("status") or "").upper()
                 if acc_status in {"DELETED", "DISABLED"}:
+                    continue
+                acc_id_key = str(acc.get("id") or "")
+                if not tid_overrides.get(acc_id_key, user_default_on):
                     continue
 
                 expire_str = acc.get("expireAt")
@@ -275,14 +293,30 @@ async def process_auto_renewals(
                                 await cache.set(low_bal_key, "1", ttl_seconds=86400)
                             try:
                                 shortage = final_price - balance
+                                db_user = (
+                                    await session.execute(select(User).where(User.telegram_id == tid))
+                                ).scalar_one_or_none()
+                                lang = (db_user.language if db_user else None) or "fa"
+                                kb_short = InlineKeyboardBuilder()
+                                topup_label = (
+                                    f"💳 شارژ فوری کسری ({shortage:,} تومان)"
+                                    if lang == "fa"
+                                    else f"💳 Quick Top-Up ({shortage:,} Toman)"
+                                )
+                                kb_short.button(text=topup_label, callback_data=f"wallet:short:{shortage}")
+                                kb_short.button(text=t(lang, "btn_wallet"), callback_data="alert:goto:wallet")
+                                kb_short.adjust(1)
                                 await bot.send_message(
                                     tid,
-                                    f"⚠️ <b>هشدار تمدید خودکار اشتراک</b>\n\n"
-                                    f"اعتبار سرویس شما رو به اتمام است اما موجودی کیف پول شما جهت تمدید خودکار کافی نمی‌باشد.\n\n"
-                                    f"📦 پلن مورد نیاز: <b>{escape(str(service.name))}</b> ({service.price:,} تومان)\n"
-                                    f"👛 موجودی فعلی شما: <b>{balance:,} تومان</b>\n"
-                                    f"کسری موجودی: <b>{shortage:,} تومان</b>\n\n"
-                                    f"لطفاً جهت جلوگیری از قطع شدن اتصال، نسبت به شارژ کیف پول خود اقدام فرمایید.",
+                                    (
+                                        f"⚠️ <b>هشدار تمدید خودکار اشتراک</b>\n\n"
+                                        f"اعتبار سرویس شما رو به اتمام است اما موجودی کیف پول شما جهت تمدید خودکار کافی نمی‌باشد.\n\n"
+                                        f"📦 پلن مورد نیاز: <b>{escape(str(service.name))}</b> ({final_price:,} تومان)\n"
+                                        f"👛 موجودی فعلی شما: <b>{balance:,} تومان</b>\n"
+                                        f"کسری موجودی: <b>{shortage:,} تومان</b>\n\n"
+                                        f"👇 برای جلوگیری از قطعی، همین حالا فقط مبلغ کسری را شارژ کنید:"
+                                    ),
+                                    reply_markup=kb_short.as_markup(),
                                 )
                             except Exception:
                                 pass

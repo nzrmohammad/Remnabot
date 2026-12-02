@@ -675,6 +675,18 @@ async applyUserModification() {
       const createdElem = $('userProfModalCreatedAt');
       if (createdElem) createdElem.innerText = user.created_at_jalali ? user.created_at_jalali : (user.created_at ? user.created_at.slice(0, 10) : 'نامشخص');
 
+      // Reseller badge
+      const resBadge = $('userProfModalResellerBadge');
+      if (resBadge) {
+        if (user.is_reseller) {
+          const pct = Number(user.reseller_discount_pct || 0);
+          resBadge.textContent = pct > 0 ? `🤝 همکار (${pct}٪)` : '🤝 همکار فروش';
+          resBadge.classList.remove('hidden');
+        } else {
+          resBadge.classList.add('hidden');
+        }
+      }
+
       // Quick Chat Button
       const chatBtn = $('userProfModalQuickChatBtn');
       if (chatBtn) {
@@ -706,13 +718,19 @@ async applyUserModification() {
       if (shouldEdit && currentProfileTarget) {
         const bdayInput = $('userProfEditBirthday');
         if (bdayInput) bdayInput.value = currentProfileTarget.birth_date ? toEnglishDigits(currentProfileTarget.birth_date) : '';
+        const resSwitch = $('userProfEditIsReseller');
+        if (resSwitch) resSwitch.checked = Boolean(currentProfileTarget.is_reseller);
+        const resDisc = $('userProfEditResellerDiscount');
+        if (resDisc) resDisc.value = String(currentProfileTarget.reseller_discount_pct ?? 0);
+        const resBrand = $('userProfEditResellerBrand');
+        if (resBrand) resBrand.value = currentProfileTarget.reseller_brand_name || '';
       }
 
       viewBody.classList.toggle('hidden', shouldEdit);
       editBody.classList.toggle('hidden', !shouldEdit);
       if (toggleBtn) {
         toggleBtn.innerHTML = shouldEdit ? '<span>👁️</span>' : '<span>✏️</span>';
-        toggleBtn.title = shouldEdit ? 'بازگشت به حالت مشاهده' : 'ویرایش تاریخ تولد';
+        toggleBtn.title = shouldEdit ? 'بازگشت به حالت مشاهده' : 'ویرایش مشخصات و همکار';
       }
       if (window.hapticFeedback) window.hapticFeedback('selection');
     },
@@ -721,6 +739,9 @@ async applyUserModification() {
       if (!currentProfileTarget) return;
       const saveBtn = $('userProfEditSaveBtn');
       const birth_date = ($('userProfEditBirthday')?.value || '').trim();
+      const is_reseller = Boolean($('userProfEditIsReseller')?.checked);
+      const reseller_discount_pct = Math.max(0, Math.min(50, parseInt($('userProfEditResellerDiscount')?.value || '0', 10) || 0));
+      const reseller_brand_name = ($('userProfEditResellerBrand')?.value || '').trim();
 
       if (saveBtn) {
         saveBtn.disabled = true;
@@ -731,10 +752,16 @@ async applyUserModification() {
         const res = await window.api.updateAdminUserProfile({
           telegram_id: currentProfileTarget.telegram_id,
           birth_date,
+          is_reseller,
+          reseller_discount_pct,
+          reseller_brand_name,
         });
         if (res && res.ok) {
           const updated = res.user || {};
           currentProfileTarget.birth_date = updated.birth_date || '';
+          currentProfileTarget.is_reseller = Boolean(updated.is_reseller);
+          currentProfileTarget.reseller_discount_pct = Number(updated.reseller_discount_pct || 0);
+          currentProfileTarget.reseller_brand_name = updated.reseller_brand_name || '';
           if (Array.isArray(window.currentAdminUsersList)) {
             renderUsersList(window.currentAdminUsersList);
           }

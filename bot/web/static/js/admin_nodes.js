@@ -2177,6 +2177,10 @@ async openEditSslDomainModal(domain) {
         </div>`
       : '';
 
+    const diagHtml = (h.funnel || h.preflight) && typeof window.renderFinancialDiagnosticsHtml === 'function'
+      ? window.renderFinancialDiagnosticsHtml({ funnel: h.funnel, preflight: h.preflight }, { compact: true })
+      : '';
+
     box.innerHTML = `
       <div class="grid grid-cols-2 gap-2 text-[11px]">
         <div class="card-inset p-2.5 rounded-xl flex items-center justify-between">
@@ -2196,6 +2200,7 @@ async openEditSslDomainModal(domain) {
           <span class="t-main font-semibold">${bkpText}</span>
         </div>
       </div>
+      ${diagHtml}
       ${mismatchHtml}
     `;
   }

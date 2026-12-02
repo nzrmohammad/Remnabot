@@ -139,7 +139,83 @@ function _syncShopTabIfDirty(force = false) {
   }
 }
 
-function _syncWalletTabIfDirty(force = false) {
+const _lazyHydrated = { transactions: false, leaderboard: false };
+const _lazyHydratePromises = { transactions: null, leaderboard: null };
+
+async function hydrateLazyUserSection(section, { force = false } = {}) {
+  if (typeof window === 'undefined' || !window.api) return null;
+  if (section === 'transactions') {
+    if (!force && _lazyHydrated.transactions && Array.isArray(window.lastUserData?.transactions)) {
+      return window.lastUserData.transactions;
+    }
+    if (!force && _lazyHydratePromises.transactions) return _lazyHydratePromises.transactions;
+    const run = (async () => {
+      try {
+        const res = await window.api.getUserTransactions?.(force);
+        if (res && res.ok && Array.isArray(res.transactions)) {
+          _lazyHydrated.transactions = true;
+          if (window.lastUserData) {
+            window.lastUserData.transactions = res.transactions;
+            window.lastUserData.transactions_loaded = true;
+          }
+          if (typeof window.renderWalletTransactions === 'function') {
+            window.renderWalletTransactions(res.transactions);
+          }
+          return res.transactions;
+        }
+      } catch (e) {
+        console.debug('[lazy] transactions hydrate error:', e);
+      } finally {
+        _lazyHydratePromises.transactions = null;
+      }
+      return window.lastUserData?.transactions || [];
+    })();
+    _lazyHydratePromises.transactions = run;
+    return run;
+  }
+  if (section === 'leaderboard') {
+    if (!force && _lazyHydrated.leaderboard && window._cachedUserLeaderboardData) {
+      return window._cachedUserLeaderboardData;
+    }
+    if (!force && _lazyHydratePromises.leaderboard) return _lazyHydratePromises.leaderboard;
+    const run = (async () => {
+      try {
+        const res = await window.api.getUserLeaderboard?.(window.currentAccountId || null, force);
+        if (res && res.ok && res.leaderboard) {
+          _lazyHydrated.leaderboard = true;
+          window._cachedUserLeaderboardData = res.leaderboard;
+          if (window.lastUserData) {
+            window.lastUserData.leaderboard = res.leaderboard;
+            window.lastUserData.leaderboard_loaded = true;
+            if (res.leaderboard_badge !== undefined) {
+              window.lastUserData.leaderboard_badge = res.leaderboard_badge;
+            }
+          }
+          if (typeof window.renderLeaderboardChampionBadge === 'function' && window.lastUserData) {
+            window.renderLeaderboardChampionBadge(window.lastUserData);
+          }
+          if (isTabVisible('tab-reports') && typeof window.renderUserLeaderboard === 'function') {
+            await window.renderUserLeaderboard(res.leaderboard, window.currentUserLbPeriod || 'weekly');
+          }
+          return res.leaderboard;
+        }
+      } catch (e) {
+        console.debug('[lazy] leaderboard hydrate error:', e);
+      } finally {
+        _lazyHydratePromises.leaderboard = null;
+      }
+      return window._cachedUserLeaderboardData || {};
+    })();
+    _lazyHydratePromises.leaderboard = run;
+    return run;
+  }
+  return null;
+}
+
+async function _syncWalletTabIfDirty(force = false) {
+  if (!_lazyHydrated.transactions) {
+    await hydrateLazyUserSection('transactions');
+  }
   if (!force && !_dirtyTabs.wallet) return;
   const d = window.lastUserData;
   if (!d || typeof window.renderWalletTransactions !== 'function') return;
@@ -152,13 +228,14 @@ let _syncReportsInFlight = null;
 async function _syncReportsTabIfDirty(force = false, { skipEngagement = false } = {}) {
   if (_syncReportsInFlight) {
     try { await _syncReportsInFlight; } catch (e) {}
-    if (!force && !_dirtyTabs.reports) return;
+    if (!force && !_dirtyTabs.reports && _lazyHydrated.leaderboard) return;
   }
   const run = (async () => {
     await Promise.all([
       typeof window.ensureFeatureScript === 'function' ? window.ensureFeatureScript('charts') : Promise.resolve(),
       typeof window.ensureFeatureScript === 'function' ? window.ensureFeatureScript('reports_hub') : Promise.resolve(),
       typeof window.ensureHtmlPartial === 'function' ? window.ensureHtmlPartial('app', 'tab_reports', 'tab-reports') : Promise.resolve(),
+      !_lazyHydrated.leaderboard ? hydrateLazyUserSection('leaderboard') : Promise.resolve(),
     ]);
     if (typeof Chart === 'undefined' && typeof window.ensureChart === 'function') {
       try { await window.ensureChart(); } catch (e) {}
@@ -321,7 +398,13 @@ async function switchTab(targetId) {
       await window.ensureFeatureScript('wallet');
     }
     _initWalletModuleOnce();
-    _syncWalletTabIfDirty();
+    await _syncWalletTabIfDirty();
+  } else if (targetId === 'tab-profile') {
+    if (typeof window.ensureFeatureScript === 'function') {
+      window.ensureFeatureScript('app_account_tools')
+        .then(() => { if (window.lastUserData) window.renderProfileBadges?.(window.lastUserData); })
+        .catch(() => {});
+    }
   }
 }
 window.switchTab = switchTab;
@@ -499,268 +582,25 @@ function setupQrToggle() {
   _bindQrModalInner();
 }
 
-// 5.1 Subscription Configs Modal
-let _currentConfigsList = [];
-let _loadAndRenderConfigsFn = null;
-
-function _bindConfigsModalInner() {
-  const configsModal = $('configsModal');
-  if (!configsModal || configsModal.dataset.cfgBound === '1') return;
-  configsModal.dataset.cfgBound = '1';
-
-  $('closeConfigsModalBtn')?.addEventListener('click', () => {
-    closeModal('configsModal');
-    syncTelegramBackButton();
-  });
-
-  configsModal.addEventListener('click', (e) => {
-    if (e.target === configsModal) {
-      closeModal('configsModal');
-      syncTelegramBackButton();
-    }
-  });
-
-  $('copyAllConfigsBtn')?.addEventListener('click', () => {
-    if (!_currentConfigsList || _currentConfigsList.length === 0) {
-      showToast(_appTr('⚠️ کانفیگی برای کپی یافت نشد.', '⚠️ No configs available to copy.'));
-      return;
-    }
-    const allUris = _currentConfigsList.map(c => c.uri).filter(Boolean).join('\n');
-    if (allUris) {
-      copyToClipboard(
-        allUris,
-        _appTr(
-          `📋 مجموع ${_currentConfigsList.length} کانفیگ با موفقیت در کلیپ‌بورد کپی شد.`,
-          `📋 All ${_currentConfigsList.length} configs copied to clipboard.`
-        )
-      );
-      hapticFeedback('success');
-    }
-  });
-}
-
+// 5.1 Subscription Configs & 6. Revoke Modals (Lazy via app_account_tools.js)
 function setupConfigsModal() {
-  const openConfigsModalBtn = $('openConfigsModalBtn');
-
-  const renderConfigsCards = (configs) => {
-    const configsModalList = $('configsModalList');
-    const configsModalCount = $('configsModalCount');
-    _currentConfigsList = configs;
-    const isEn = _appIsEn();
-    if (configsModalCount) {
-      configsModalCount.innerText = isEn ? `${_currentConfigsList.length} configs` : `${_currentConfigsList.length} کانفیگ`;
+  $('openConfigsModalBtn')?.addEventListener('click', async () => {
+    if (typeof window.ensureFeatureScript === 'function') {
+      await window.ensureFeatureScript('app_account_tools');
     }
-    if (!configsModalList) return;
-
-    configsModalList.innerHTML = _currentConfigsList.map(c => {
-      const safeName = escapeHtml(c.name || _appTr('کانفیگ سرور', 'Server Config'));
-      const protoBadge = escapeHtml((c.protocol || 'vpn').toUpperCase());
-      const flag = c.flag || '🌐';
-
-      return `
-        <div class="config-row-item card-inset p-2.5 rounded-2xl flex items-center justify-between gap-2.5 transition hover:border-slate-500 border border-card-border">
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button type="button" class="copy-single-cfg-btn w-8 h-8 rounded-xl card-inset border border-card-border flex items-center justify-center transition active:scale-90 hover:border-cyan-500/40 t-muted hover:t-accent" data-uri="${encodeURIComponent(c.uri)}" title="${_appTr('کپی کانفیگ', 'Copy config')}">
-              <img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="${_appTr('کپی', 'Copy')}" />
-            </button>
-            <button type="button" class="qr-single-cfg-btn w-8 h-8 rounded-xl card-inset border border-card-border flex items-center justify-center transition active:scale-90 hover:border-cyan-500/40 t-muted hover:t-accent" data-uri="${encodeURIComponent(c.uri)}" data-name="${encodeURIComponent(c.name)}" title="${_appTr('نمایش کیوآرکد', 'Show QR Code')}">
-              <img src="/static/img/icons/qr.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="QR" />
-            </button>
-          </div>
-          <div class="flex items-center gap-2 overflow-hidden flex-1 min-w-0" dir="ltr">
-            <span class="w-7 h-7 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center shrink-0">
-              <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5" width="14" height="14" alt="" />
-            </span>
-            <div class="min-w-0 flex-1 text-left">
-              <span class="text-xs font-bold t-main truncate block config-name-label" title="${safeName}">${safeName}</span>
-              <span class="text-[10px] t-muted font-sans font-semibold">${protoBadge}</span>
-            </div>
-          </div>
-        </div>
-      `;
-    }).join('');
-
-    // Wire single copy buttons
-    configsModalList.querySelectorAll('.copy-single-cfg-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const uri = decodeURIComponent(btn.getAttribute('data-uri') || '');
-        if (uri) {
-          copyToClipboard(uri, _appTr('کانفیگ اختصاصی با موفقیت در کلیپ‌بورد کپی شد.', 'Config copied to clipboard.'));
-          hapticFeedback('success');
-          btn.innerHTML = `<img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="${_appTr('کپی شد', 'Copied')}" />`;
-          setTimeout(() => {
-            btn.innerHTML = `<img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="${_appTr('کپی', 'Copy')}" />`;
-          }, 1800);
-        }
-      });
-    });
-
-    // Wire single QR buttons
-    configsModalList.querySelectorAll('.qr-single-cfg-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const uri = decodeURIComponent(btn.getAttribute('data-uri') || '');
-        if (uri) {
-          window.currentModalQrUri = uri;
-          const modalQrImg = $('modalQrImage');
-          if (modalQrImg) {
-            if (typeof window.setAuthQrImage === 'function') {
-              window.setAuthQrImage(modalQrImg, uri);
-            } else {
-              modalQrImg.src = `/api/user/qr?text=${encodeURIComponent(uri)}`;
-            }
-          }
-          openModal('qrModal');
-          syncTelegramBackButton();
-        }
-      });
-    });
-  };
-
-  const loadAndRenderConfigs = async () => {
-    const configsModalList = $('configsModalList');
-    const configsModalCount = $('configsModalCount');
-    if (!configsModalList) return;
-    if (!window.lastUserData?.active_sub) {
-      configsModalList.innerHTML = `
-        <div class="text-center py-6 text-slate-400 text-xs space-y-2">
-          <img src="/static/img/icons/phone.svg?v=fl2" class="ui-icon-img w-8 h-8 mx-auto" width="32" height="32" alt="" />
-          <div class="leading-relaxed">${_appTr('اشتراک فعالی برای نمایش کانفیگ‌ها وجود ندارد.', 'No active subscription to show configs.')}</div>
-        </div>
-      `;
-      if (configsModalCount) configsModalCount.innerText = _appTr('0 کانفیگ', '0 configs');
-      return;
-    }
-    configsModalList.innerHTML = `
-      <div class="text-center py-6 text-slate-400 text-xs space-y-2">
-        <img src="/static/img/icons/sync.svg?v=fl2" class="ui-icon-img w-8 h-8 mx-auto animate-spin" width="32" height="32" alt="" />
-        <div>${_appTr('در حال دریافت کانفیگ‌ها از پنل...', 'Fetching configs from panel...')}</div>
-      </div>
-    `;
-
-    try {
-      const targetAccId = window.currentAccountId || window.lastUserData?.active_sub?.account_id || window.lastUserData?.active_sub?.id;
-      const res = await window.api.getSubscriptionConfigs(targetAccId);
-      const resData = res?.data || res;
-      let configs = resData?.configs || res?.configs || [];
-
-      if (configs && configs.length > 0) {
-        renderConfigsCards(configs);
-      } else {
-        _currentConfigsList = [];
-        if (configsModalCount) configsModalCount.innerText = _appTr('0 کانفیگ', '0 configs');
-        const msg = resData?.message || res?.message || resData?.error || res?.error || _appTr('کانفیگی در پنل رمنانو یافت نشد.', 'No configs found in panel.');
-        configsModalList.innerHTML = `
-          <div class="text-center py-6 t-muted text-xs space-y-2">
-            <img src="/static/img/icons/warning.svg?v=fl2" class="ui-icon-img w-8 h-8 mx-auto" width="32" height="32" alt="" />
-            <div class="leading-relaxed font-medium">${escapeHtml(msg)}</div>
-            <div class="pt-2 flex items-center justify-center gap-2">
-              <button type="button" id="retryConfigsBtn" class="px-3 py-1.5 rounded-xl s-accent-soft border text-[11px] font-bold transition active:scale-95 inline-flex items-center gap-1.5">
-                <img src="/static/img/icons/sync.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5" width="14" height="14" alt="" />
-                <span>${_appTr('تلاش مجدد', 'Retry')}</span>
-              </button>
-            </div>
-          </div>
-        `;
-        $('retryConfigsBtn')?.addEventListener('click', loadAndRenderConfigs);
-      }
-    } catch (e) {
-      configsModalList.innerHTML = `
-        <div class="text-center py-6 t-danger text-xs space-y-2">
-          <img src="/static/img/icons/cross.svg?v=fl2" class="ui-icon-img w-8 h-8 mx-auto" width="32" height="32" alt="" />
-          <div class="leading-relaxed">${_appTr('خطا در دریافت کانفیگ‌ها:', 'Error loading configs:')} ${escapeHtml(e?.message || _appTr('ارتباط با سرور برقرار نشد', 'Could not reach server'))}</div>
-          <div class="pt-2 flex items-center justify-center gap-2">
-            <button type="button" id="retryConfigsBtnErr" class="px-3 py-1.5 rounded-xl s-accent-soft border text-[11px] font-bold transition active:scale-95 inline-flex items-center gap-1.5">
-              <img src="/static/img/icons/sync.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5" width="14" height="14" alt="" />
-              <span>${_appTr('تلاش مجدد', 'Retry')}</span>
-            </button>
-          </div>
-        </div>
-      `;
-      $('retryConfigsBtnErr')?.addEventListener('click', loadAndRenderConfigs);
-    }
-  };
-  _loadAndRenderConfigsFn = loadAndRenderConfigs;
-
-  openConfigsModalBtn?.addEventListener('click', async () => {
-    if (typeof window.ensureHtmlPartial === 'function') {
-      await window.ensureHtmlPartial('app', 'account_modals');
-    }
-    _bindConfigsModalInner();
-    openModal('configsModal');
-    syncTelegramBackButton();
-    loadAndRenderConfigs();
-  });
-
-  _bindConfigsModalInner();
-}
-
-// 6. Revoke Modal & Kill All Logic
-function _bindRevokeModalInner() {
-  const revokeModal = $('revokeModal');
-  if (!revokeModal || revokeModal.dataset.revokeBound === '1') return;
-  revokeModal.dataset.revokeBound = '1';
-
-  const cancelRevokeBtn = $('cancelRevokeBtn');
-  const confirmRevokeBtn = $('confirmRevokeBtn');
-
-  cancelRevokeBtn?.addEventListener('click', () => closeModal('revokeModal'));
-
-  confirmRevokeBtn?.addEventListener('click', async () => {
-    const subInput = $('subInput');
-    confirmRevokeBtn.disabled = true;
-    confirmRevokeBtn.innerText = _appTr('در حال صدور لینک جدید...', 'Issuing new link...');
-    try {
-      const res = await window.api.revokeSub(window.currentAccountId);
-      if (res.ok && res.subscription_url) {
-        if (subInput) subInput.value = res.subscription_url;
-        closeModal('revokeModal');
-        showToast(_appTr('🎉 لینک اشتراک قبلی ابطال و لینک جدید با موفقیت صادر شد.', '🎉 Previous link revoked and a new link has been issued.'));
-        syncUserDataWithApi();
-      } else {
-        showToast(res.error || _appTr('خطا در تغییر لینک اشتراک.', 'Error changing subscription link.'), 'error');
-      }
-    } catch (err) {
-      showToast(_appTr('خطا در برقراری ارتباط با سرور.', 'Server connection error.'), 'error');
-    } finally {
-      confirmRevokeBtn.disabled = false;
-      confirmRevokeBtn.innerText = _appTr('✅ بله، لینک جدید صادر کن', '✅ Yes, Issue New Link');
-      closeModal('revokeModal');
-    }
+    window.openConfigsModalTool?.();
   });
 }
 
 function setupRevokeAndKill() {
-  const openRevokeModalBtn = $('openRevokeModalBtn');
-  const revokeSubBtnTop = $('revokeSubBtnTop');
-
-  async function prepareAndOpenRevokeModal() {
-    if (typeof window.ensureHtmlPartial === 'function') {
-      await window.ensureHtmlPartial('app', 'account_modals');
+  const launchRevoke = async () => {
+    if (typeof window.ensureFeatureScript === 'function') {
+      await window.ensureFeatureScript('app_account_tools');
     }
-    _bindRevokeModalInner();
-    const targetEl = $('revokeTargetAccountName');
-    const curAcc = window.currentAccountId;
-    const accounts = window.lastUserData?.accounts || [];
-    let accObj = accounts.find(a => String(a.id) === String(curAcc) || String(a.uuid) === String(curAcc));
-    if (!accObj && accounts.length > 0) accObj = accounts[0];
-    if (targetEl) {
-      if (accObj) {
-        if (_appIsEn()) {
-          targetEl.innerText = `Target Account: ${accObj.username || accObj.id}`;
-        } else {
-          targetEl.innerText = `اکانت هدف: ${accObj.username || accObj.id}`;
-        }
-        targetEl.classList.remove('hidden');
-      } else {
-        targetEl.classList.add('hidden');
-      }
-    }
-    openModal('revokeModal');
-  }
-
-  openRevokeModalBtn?.addEventListener('click', prepareAndOpenRevokeModal);
-  revokeSubBtnTop?.addEventListener('click', prepareAndOpenRevokeModal);
-  _bindRevokeModalInner();
+    window.openRevokeModalTool?.();
+  };
+  $('openRevokeModalBtn')?.addEventListener('click', launchRevoke);
+  $('revokeSubBtnTop')?.addEventListener('click', launchRevoke);
 }
 
 // 7. 1-Click Client Importers & Tutorial Guide System
@@ -2783,162 +2623,6 @@ function renderDashboardBirthdayCountdown(user) {
 }
 window.renderDashboardBirthdayCountdown = renderDashboardBirthdayCountdown;
 
-let _renderedBadgesList = [];
-let _selectedBadgeId = null;
-
-function renderProfileBadges(data) {
-  const grid = $('profileBadgesGrid');
-  const countEl = $('profileBadgesCount');
-  if (!grid || !data) return;
-
-  const user = data.user || {};
-  const ach = data.achievements || {};
-  const loyalty = data.loyalty || {};
-  const wheelStatus = data.wheel_status || {};
-
-  let membershipDays = Number(ach.membership_days || 0);
-  if (!membershipDays && user.created_at) {
-    const parsed = new Date(user.created_at).getTime();
-    if (!isNaN(parsed)) {
-      membershipDays = Math.max(0, Math.floor((Date.now() - parsed) / 86400000));
-    }
-  }
-  const wheelStreak = Number(ach.wheel_streak ?? wheelStatus.streak ?? 0);
-  const refCount = Number(user.referrals_count || 0);
-  const totalSpent = Number(loyalty.total_spent || 0);
-  const easterClaimed = Boolean(ach.easter_egg_claimed);
-  if (easterClaimed) {
-    localStorage.setItem('remna_vip_easter_claimed', '1');
-  } else if (ach.easter_egg_claimed === false) {
-    localStorage.removeItem('remna_vip_easter_claimed');
-  }
-
-  _renderedBadgesList = [
-    {
-      id: 'veteran',
-      title: _appTr('عضو قدیمی', 'Veteran Member'),
-      icon: 'clock',
-      unlocked: membershipDays >= 30,
-      desc: '',
-      activeClass: 'border-cyan-500/50 bg-cyan-500/15 text-cyan-500 dark:text-cyan-300 shadow-[0_0_12px_rgba(6,182,212,0.18)]',
-    },
-    {
-      id: 'vip_easter',
-      title: _appTr('کاشف VIP', 'VIP Explorer'),
-      icon: 'sparkles',
-      unlocked: easterClaimed,
-      desc: '',
-      activeClass: 'border-amber-500/50 bg-amber-500/15 text-amber-500 dark:text-amber-300 shadow-[0_0_12px_rgba(245,158,11,0.22)]',
-    },
-    {
-      id: 'wheel_streak',
-      title: _appTr('استریک 7 روز گردونه', '7-Day Wheel Streak'),
-      icon: 'wheel',
-      unlocked: wheelStreak >= 7,
-      desc: '',
-      activeClass: 'border-purple-500/50 bg-purple-500/15 text-purple-500 dark:text-purple-300 shadow-[0_0_12px_rgba(168,85,247,0.2)]',
-    },
-    {
-      id: 'ambassador',
-      title: _appTr('سفیر معرفی دوستان', 'Referral Ambassador'),
-      icon: 'users',
-      unlocked: refCount >= 3,
-      desc: '',
-      activeClass: 'border-emerald-500/50 bg-emerald-500/15 text-emerald-500 dark:text-emerald-300 shadow-[0_0_12px_rgba(16,185,129,0.2)]',
-    },
-    {
-      id: 'verified_phone',
-      title: _appTr('امنیت و شماره تاییدشده', 'Verified Phone Security'),
-      icon: 'shield',
-      unlocked: Boolean(user.is_phone_verified || user.phone_number),
-      desc: '',
-      activeClass: 'border-blue-500/50 bg-blue-500/15 text-blue-500 dark:text-blue-300 shadow-[0_0_12px_rgba(59,130,246,0.2)]',
-    },
-    {
-      id: 'first_purchase',
-      title: _appTr('خریدار ویژه', 'Premium Buyer'),
-      icon: 'trophy',
-      unlocked: totalSpent > 0,
-      desc: '',
-      activeClass: 'border-rose-500/50 bg-rose-500/15 text-rose-500 dark:text-rose-300 shadow-[0_0_12px_rgba(244,63,94,0.2)]',
-    },
-  ];
-
-  const unlockedCount = _renderedBadgesList.filter(b => b.unlocked).length;
-  if (countEl) {
-    countEl.innerText = `${toEnglishDigits(unlockedCount)} / ${toEnglishDigits(_renderedBadgesList.length)}`;
-  }
-
-  grid.innerHTML = _renderedBadgesList.map(b => {
-    const stateCls = b.unlocked
-      ? `${b.activeClass} opacity-100 scale-100`
-      : 'border-card-border card-inset t-muted opacity-40 grayscale';
-    const selectedRing = _selectedBadgeId === b.id ? 'ring-2 ring-cyan-400/70' : '';
-    return `
-      <button type="button" data-act="showProfileBadgeDetail" data-arg="${escapeHtml(b.id)}" class="aspect-square rounded-2xl border flex flex-col items-center justify-center p-1 transition-all duration-200 cursor-pointer active:scale-90 ${stateCls} ${selectedRing}" title="${escapeHtml(b.title)}" aria-label="${escapeHtml(b.title)}">
-        ${uiIcon(b.icon, 'w-5 h-5 shrink-0')}
-      </button>
-    `;
-  }).join('');
-
-  if (_selectedBadgeId) {
-    window.showProfileBadgeDetail(_selectedBadgeId, true);
-  }
-}
-
-window.showProfileBadgeDetail = function(badgeId, silent = false) {
-  const badge = _renderedBadgesList.find(b => b.id === badgeId);
-  const box = $('profileBadgeDetailBox');
-  if (!badge || !box) return;
-
-  if (!silent && _selectedBadgeId === badgeId && !box.classList.contains('hidden')) {
-    _selectedBadgeId = null;
-    box.classList.add('hidden');
-    renderProfileBadges(window.lastUserData);
-    return;
-  }
-
-  _selectedBadgeId = badgeId;
-  if (!silent) {
-    if (window.hapticFeedback) window.hapticFeedback('selection');
-    if (typeof window.playSubtleSound === 'function') window.playSubtleSound(badge.unlocked ? 'success' : 'tap');
-  }
-
-  const iconEl = $('profileBadgeDetailIcon');
-  const titleEl = $('profileBadgeDetailTitle');
-  const statusEl = $('profileBadgeDetailStatus');
-  const descEl = $('profileBadgeDetailDesc');
-
-  if (iconEl) iconEl.innerHTML = uiIcon(badge.icon, 'w-4 h-4 shrink-0');
-  if (titleEl) titleEl.innerText = badge.title;
-  if (descEl) {
-    descEl.innerText = badge.desc || '';
-    descEl.classList.toggle('hidden', !badge.desc);
-  }
-  if (statusEl) {
-    if (badge.unlocked) {
-      statusEl.innerText = _appTr('کسب‌شده', 'Unlocked');
-      statusEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30';
-    } else {
-      statusEl.innerText = _appTr('قفل', 'Locked');
-      statusEl.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 card-inset t-muted border border-card-border';
-    }
-  }
-  box.classList.remove('hidden');
-
-  if (!silent && window.lastUserData) {
-    const grid = $('profileBadgesGrid');
-    if (grid) {
-      grid.querySelectorAll('button').forEach((btn, idx) => {
-        const b = _renderedBadgesList[idx];
-        btn.classList.toggle('ring-2', b && b.id === _selectedBadgeId);
-        btn.classList.toggle('ring-cyan-400/70', b && b.id === _selectedBadgeId);
-      });
-    }
-  }
-}
-window.renderDashboardBirthdayCountdown = renderDashboardBirthdayCountdown;;
-
 
 function _bindTutorialModalInner() {
   const modal = $('tutorialModal');
@@ -3111,165 +2795,14 @@ function setupThemeToggle() {
   });
 }
 
-// 10. Support Chat Center
-let _bindSupportModalInnerFn = null;
-
+// 10. Support Chat Center (Lazy via app_account_tools.js)
 function setupSupportChat() {
-  const openSupportBtn = $('openSupportBtn');
-
-  let pollInterval = null;
-  let lastMessageCount = 0;
-
-  function renderMessageItem(msg) {
-    const isUser = msg.sender === 'user';
-    const timeStr = msg.created_at ? toEnglishDigits(msg.created_at) : '';
-    const safeText = escapeHtml(msg.text || '').replace(/\n/g, '<br/>');
-
-    const bubble = document.createElement('div');
-    if (isUser) {
-      bubble.className = 'self-start ml-auto mr-0 max-w-[85%] animate-fadeIn';
-      bubble.innerHTML = `
-        <div class="chat-user-bubble chat-bubble-user rounded-2xl rounded-tr-none p-2.5 leading-relaxed shadow-sm text-right">
-          ${safeText}
-          <span class="text-[11px] text-blue-500 dark:text-blue-300 block text-left mt-1 font-sans" dir="ltr">${timeStr}</span>
-        </div>
-      `;
-    } else {
-      bubble.className = 'self-end mr-auto ml-0 max-w-[85%] flex items-start gap-2 animate-fadeIn';
-      bubble.innerHTML = `
-        <div class="w-6 h-6 rounded-full bg-emerald-600 flex items-center justify-center shrink-0 text-white mt-0.5 shadow-sm">${uiIcon('support', 'w-3.5 h-3.5 icon-white')}</div>
-        <div class="chat-admin-bubble chat-bubble-admin rounded-2xl rounded-tl-none p-2.5 leading-relaxed shadow-md text-right">
-          ${safeText}
-          <span class="text-[11px] t-muted block text-left mt-1 font-sans" dir="ltr">${timeStr}</span>
-        </div>
-      `;
+  $('openSupportBtn')?.addEventListener('click', async () => {
+    if (typeof window.ensureFeatureScript === 'function') {
+      await window.ensureFeatureScript('app_account_tools');
     }
-    return bubble;
-  }
-
-  async function loadChatMessages(isSilent = false) {
-    const chatLoadingState = $('chatLoadingState');
-    const chatEmptyState = $('chatEmptyState');
-    const dynamicChatContainer = $('dynamicChatContainer');
-    const chatMessages = $('chatMessages');
-    try {
-      if (!isSilent && chatLoadingState) {
-        chatLoadingState.classList.remove('hidden');
-      }
-      const res = await window.api.getSupportMessages();
-      if (chatLoadingState) chatLoadingState.classList.add('hidden');
-
-      if (res.ok) {
-        const messages = res.messages || [];
-        if (messages.length === 0) {
-          if (chatEmptyState) chatEmptyState.classList.remove('hidden');
-          if (dynamicChatContainer) dynamicChatContainer.innerHTML = '';
-          lastMessageCount = 0;
-        } else {
-          if (chatEmptyState) chatEmptyState.classList.add('hidden');
-          if (messages.length !== lastMessageCount || !isSilent) {
-            if (dynamicChatContainer) {
-              dynamicChatContainer.innerHTML = '';
-              messages.forEach(m => dynamicChatContainer.appendChild(renderMessageItem(m)));
-            }
-            lastMessageCount = messages.length;
-            if (chatMessages) chatMessages.scrollTop = chatMessages.scrollHeight;
-          }
-        }
-      }
-    } catch (err) {
-      if (chatLoadingState) chatLoadingState.classList.add('hidden');
-    }
-  }
-
-  function startPolling() {
-    loadChatMessages(false);
-    if (pollInterval) clearInterval(pollInterval);
-    pollInterval = setInterval(() => {
-      const modal = $('supportChatModal');
-      if (modal && !modal.classList.contains('hidden')) {
-        loadChatMessages(true);
-      } else {
-        clearInterval(pollInterval);
-        pollInterval = null;
-      }
-    }, 4000);
-  }
-
-  function stopPolling() {
-    if (pollInterval) {
-      clearInterval(pollInterval);
-      pollInterval = null;
-    }
-  }
-
-  async function handleSendMessage(text) {
-    if (!text || !text.trim()) return;
-    const chatInput = $('chatInput');
-    const chatEmptyState = $('chatEmptyState');
-    const dynamicChatContainer = $('dynamicChatContainer');
-    const chatMessages = $('chatMessages');
-    const cleanText = text.trim();
-    if (chatInput) chatInput.value = '';
-
-    if (chatEmptyState) chatEmptyState.classList.add('hidden');
-    const tempMsg = {
-      sender: 'user',
-      text: cleanText,
-      created_at: new Date().toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' }),
-    };
-    dynamicChatContainer?.appendChild(renderMessageItem(tempMsg));
-    lastMessageCount += 1;
-    if (chatMessages) chatMessages.scrollTop = chatMessages.scrollHeight;
-
-    try {
-      const res = await window.api.sendSupportMessage(cleanText);
-      if (!res.ok) {
-        showToast(`❌ ${res.error || _appTr('خطا در ارسال پیام', 'Failed to send message')}`);
-      } else {
-        hapticFeedback('success');
-      }
-    } catch (e) {
-      showToast(_appTr('خطا در ارسال پیام به سرور.', 'Failed to send message to server.'));
-    }
-  }
-
-  const bindSupportInner = () => {
-    const modal = $('supportChatModal');
-    if (!modal || modal.dataset.supportBound === '1') return;
-    modal.dataset.supportBound = '1';
-    const closeSupportChatBtn = $('closeSupportChatBtn');
-    const chatInput = $('chatInput');
-    const sendMessageBtn = $('sendMessageBtn');
-
-    closeSupportChatBtn?.addEventListener('click', () => {
-      stopPolling();
-      closeModal('supportChatModal');
-    });
-
-    sendMessageBtn?.addEventListener('click', () => handleSendMessage($('chatInput')?.value));
-    chatInput?.addEventListener('keypress', (e) => {
-      if (e.key === 'Enter') handleSendMessage($('chatInput')?.value);
-    });
-
-    document.querySelectorAll('.quick-chip').forEach(chip => {
-      chip.addEventListener('click', () => {
-        handleSendMessage(chip.innerText.replace(/^[^\w\s\u0600-\u06FF]+/, '').trim());
-      });
-    });
-  };
-  _bindSupportModalInnerFn = bindSupportInner;
-
-  openSupportBtn?.addEventListener('click', async () => {
-    if (typeof window.ensureHtmlPartial === 'function') {
-      await window.ensureHtmlPartial('app', 'account_modals');
-    }
-    bindSupportInner();
-    openModal('supportChatModal');
-    startPolling();
+    window.openSupportChatTool?.();
   });
-
-  bindSupportInner();
 }
 
 // 11. Telegram WebApp SDK Lifecycle & BackButton
@@ -4072,8 +3605,8 @@ function hydrateUserInterface(data) {
 
     loadAvatarWithFallback(profImg, profAvatarInitial, directPhoto, profUid);
     loadAvatarWithFallback(headImg, headAvatarInitial, directPhoto, profUid);
-    if (typeof renderProfileBadges === 'function') {
-      renderProfileBadges(data);
+    if (typeof window.renderProfileBadges === 'function') {
+      window.renderProfileBadges(data);
     }
 
     // Account Switcher Button Visibility
@@ -4326,16 +3859,23 @@ function hydrateUserInterface(data) {
     const autoRenewVal = Boolean(user.auto_renew);
     if (autoRenewToggle) autoRenewToggle.checked = autoRenewVal;
 
-    const handleAutoRenewChange = async (newVal, sourceEl) => {
+    const handleAutoRenewChange = async (newVal, sourceEl, accountId = null) => {
       try {
-        const res = await window.api.setAutoRenew(newVal);
+        const res = await window.api.setAutoRenew(newVal, accountId);
         if (res && res.ok) {
           showToast(res.message || (newVal ? _appTr('تمدید خودکار فعال شد.', 'Auto-renew enabled.') : _appTr('تمدید خودکار غیرفعال شد.', 'Auto-renew disabled.')), 'success');
           hapticFeedback('success');
           const mToggle = $('modalExpiryAutoRenewSwitch');
-          if (autoRenewToggle) autoRenewToggle.checked = newVal;
-          if (mToggle) mToggle.checked = newVal;
-          user.auto_renew = newVal;
+          if (accountId) {
+            const actSub = window.lastUserData?.active_sub;
+            if (actSub && String(actSub.id) === String(accountId)) actSub.auto_renew = newVal;
+            const listItem = (window.lastUserData?.accounts || []).find(a => String(a.id) === String(accountId));
+            if (listItem) listItem.auto_renew = newVal;
+            if (mToggle) mToggle.checked = newVal;
+          } else {
+            if (autoRenewToggle) autoRenewToggle.checked = newVal;
+            user.auto_renew = newVal;
+          }
         } else {
           sourceEl.checked = !newVal;
           showToast(_appTr('❌ خطا در تغییر وضعیت تمدید خودکار', '❌ Failed to update auto-renew setting'), 'error');
@@ -4349,16 +3889,24 @@ function hydrateUserInterface(data) {
     window.syncModalExpiryAutoRenewState = function () {
       const mToggle = $('modalExpiryAutoRenewSwitch');
       const curUser = window.lastUserData?.user;
+      const actSub = window.lastUserData?.active_sub;
       if (!mToggle) return;
-      if (curUser) mToggle.checked = Boolean(curUser.auto_renew);
+      if (actSub && typeof actSub.auto_renew === 'boolean') {
+        mToggle.checked = actSub.auto_renew;
+      } else if (curUser) {
+        mToggle.checked = Boolean(curUser.auto_renew);
+      }
       if (!mToggle.dataset.autoRenewBound) {
         mToggle.dataset.autoRenewBound = '1';
-        mToggle.onchange = () => window._handleAutoRenewChange?.(mToggle.checked, mToggle);
+        mToggle.onchange = () => {
+          const targetAccId = window.lastUserData?.active_sub?.id || window.currentAccountId || null;
+          window._handleAutoRenewChange?.(mToggle.checked, mToggle, targetAccId);
+        };
       }
     };
 
     if (autoRenewToggle) {
-      autoRenewToggle.onchange = () => handleAutoRenewChange(autoRenewToggle.checked, autoRenewToggle);
+      autoRenewToggle.onchange = () => handleAutoRenewChange(autoRenewToggle.checked, autoRenewToggle, null);
     }
     window.syncModalExpiryAutoRenewState();
 
@@ -4464,9 +4012,14 @@ function hydrateUserInterface(data) {
 
   // --- PHASE 4: Wallet Transactions History (DB Data) ---
   safeStep('transactions', () => {
+    if (data.transactions_loaded !== false && Array.isArray(data.transactions)) {
+      _lazyHydrated.transactions = true;
+    } else if ((!Array.isArray(data.transactions) || data.transactions.length === 0) && Array.isArray(window.lastUserData?.transactions) && _lazyHydrated.transactions) {
+      data.transactions = window.lastUserData.transactions;
+    }
     if (isTabVisible('tab-wallet')) {
       _dirtyTabs.wallet = false;
-      if (typeof window.renderWalletTransactions === 'function') {
+      if (typeof window.renderWalletTransactions === 'function' && (data.transactions_loaded !== false || _lazyHydrated.transactions)) {
         window.renderWalletTransactions(data.transactions || []);
       }
     } else {
@@ -4514,6 +4067,41 @@ function hydrateUserInterface(data) {
 
       const todayEl = $('dashboardTodayUsed');
       if (todayEl) todayEl.innerText = fmtTraffic(sub.today_used_gb ?? '0.00', { html: false });
+
+      const quickRenewBar = $('dashboardQuickRenewBar');
+      if (quickRenewBar) {
+        const remPct = Number(sub.percent_remaining ?? 100);
+        const remDays = sub.days_left !== null && sub.days_left !== undefined ? Number(sub.days_left) : 999;
+        const needsQuickRenew = remPct < 15 || remDays < 3;
+        if (needsQuickRenew) {
+          const isUrgent = remPct < 5 || remDays <= 0;
+          const accLabel = escapeHtml(sub.username || '');
+          const reasonTxt = remDays < 3
+            ? _appTr(`فقط ${Math.max(0, remDays)} روز از اشتراک باقی مانده`, `Only ${Math.max(0, remDays)} days left`)
+            : _appTr('کمتر از 15% از حجم سرویس باقی مانده', 'Under 15% data quota left');
+          quickRenewBar.innerHTML = `
+            <button type="button" id="dashboardQuickRenewBtn" class="w-full rounded-xl px-3 py-2 text-[11px] font-bold flex items-center justify-between gap-2 border transition active:scale-[0.99] ${isUrgent ? 's-danger-soft border-rose-500/40' : 's-warn-soft border-amber-500/40'}">
+              <span class="flex items-center gap-1.5 truncate">
+                <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+                <span class="truncate">${_appTr('تمدید سریع همین سرویس', 'Quick Renew')} ${accLabel ? `(${accLabel})` : ''} · ${escapeHtml(reasonTxt)}</span>
+              </span>
+              <span class="underline shrink-0">${_appTr('تمدید ←', 'Renew →')}</span>
+            </button>
+          `;
+          quickRenewBar.classList.remove('hidden');
+          const qrBtn = $('dashboardQuickRenewBtn');
+          if (qrBtn) {
+            qrBtn.onclick = () => {
+              window.currentAccountId = sub.id || window.currentAccountId;
+              const shopNav = document.querySelector('.nav-btn[data-target="tab-shop"]');
+              shopNav?.click();
+              if (typeof hapticFeedback === 'function') hapticFeedback('impact');
+            };
+          }
+        } else {
+          quickRenewBar.classList.add('hidden');
+        }
+      }
 
       if (gaugeProgress) {
         const circumference = 314.15;
@@ -4859,10 +4447,18 @@ function hydrateUserInterface(data) {
     }
 
     // User Leaderboard (Top 20 Consumers - defer Chart canvas render until Reports tab is visible)
-    if (data?.leaderboard) window._cachedUserLeaderboardData = data.leaderboard;
-    if (isTabVisible('tab-reports') && typeof window.renderUserLeaderboard === 'function') {
-      window.renderUserLeaderboard(data?.leaderboard, window.currentUserLbPeriod || 'weekly');
-    } else if (data?.leaderboard) {
+    if (data?.leaderboard_loaded !== false && data?.leaderboard && Object.keys(data.leaderboard).length > 0) {
+      _lazyHydrated.leaderboard = true;
+      window._cachedUserLeaderboardData = data.leaderboard;
+    } else if (data?.leaderboard && Object.keys(data.leaderboard).length > 0) {
+      window._cachedUserLeaderboardData = data.leaderboard;
+    } else if (window._cachedUserLeaderboardData && _lazyHydrated.leaderboard) {
+      data.leaderboard = window._cachedUserLeaderboardData;
+    }
+    const activeLb = data?.leaderboard || window._cachedUserLeaderboardData;
+    if (isTabVisible('tab-reports') && typeof window.renderUserLeaderboard === 'function' && activeLb && Object.keys(activeLb).length > 0) {
+      window.renderUserLeaderboard(activeLb, window.currentUserLbPeriod || 'weekly');
+    } else if (activeLb) {
       _dirtyTabs.reports = true;
     }
 
@@ -5052,6 +4648,9 @@ function _scheduleSecondaryTabWarmup() {
     try {
       window.ensureFeatureScript?.('shop')?.catch?.(() => {});
       window.ensureFeatureScript?.('wallet')?.catch?.(() => {});
+      window.ensureFeatureScript?.('app_account_tools')?.catch?.(() => {});
+      hydrateLazyUserSection('transactions')?.catch?.(() => {});
+      hydrateLazyUserSection('leaderboard')?.catch?.(() => {});
     } catch (_) {}
   };
   if (typeof window.requestIdleCallback === 'function') {
@@ -5066,9 +4665,17 @@ let _syncUserSeq = 0;
 async function syncUserDataWithApi(accountId, options = {}) {
   const currentSeq = ++_syncUserSeq;
   try {
-    const res = await window.api.getMe(accountId, { refresh: Boolean(options?.refresh) });
+    const isRefresh = Boolean(options?.refresh);
+    const res = await window.api.getMe(accountId, {
+      refresh: isRefresh,
+      fast: options?.fast !== undefined ? Boolean(options.fast) : !options?.full,
+    });
     if (currentSeq !== _syncUserSeq) return;
     if (res && res.ok && res.data) {
+      if (isRefresh) {
+        _lazyHydrated.transactions = false;
+        _lazyHydrated.leaderboard = false;
+      }
       if (typeof hideBanner === 'function') {
         hideBanner('authErrorBanner');
         hideBanner('apiErrorBanner');
@@ -5087,6 +4694,11 @@ async function syncUserDataWithApi(accountId, options = {}) {
       applySyncedUserData(res.data);
       dismissSplash();
       _scheduleSecondaryTabWarmup();
+      if (isRefresh && res.data.transactions_loaded === false) {
+        if (isTabVisible('tab-wallet') || _dirtyTabs.wallet === false) {
+          hydrateLazyUserSection('transactions', { force: true })?.catch?.(() => {});
+        }
+      }
 
       if (res.data.partial) {
         if (typeof showBanner === 'function') {
@@ -5314,10 +4926,8 @@ function initApp() {
     });
     window.registerPartialOnLoad('app/account_modals', () => {
       _bindQrModalInner();
-      _bindConfigsModalInner();
-      _bindRevokeModalInner();
+      window.bindAccountToolsModalInner?.();
       _bindTutorialModalInner();
-      _bindSupportModalInnerFn?.();
       _bindSwitchAccountModalInner();
       window.syncModalExpiryAutoRenewState?.();
       if (window.lastUserData) {
@@ -5350,6 +4960,12 @@ function initApp() {
       if (typeof window.setupStoryCard === 'function' && !window._storyCardBound) {
         window._storyCardBound = true;
         window.setupStoryCard();
+      }
+    });
+    window.registerFeatureOnLoad('app_account_tools', () => {
+      window.bindAccountToolsModalInner?.();
+      if (window.lastUserData) {
+        window.renderProfileBadges?.(window.lastUserData);
       }
     });
   }
@@ -5514,10 +5130,10 @@ window.triggerLogoEasterEgg = async function() {
       const res = window.api?.claimEasterEgg ? await window.api.claimEasterEgg() : null;
       if (res && res.ok) {
         localStorage.setItem('remna_vip_easter_claimed', '1');
-        if (typeof renderProfileBadges === 'function' && window.lastUserData) {
+        if (typeof window.renderProfileBadges === 'function' && window.lastUserData) {
           window.lastUserData.achievements = window.lastUserData.achievements || {};
           window.lastUserData.achievements.easter_egg_claimed = true;
-          renderProfileBadges(window.lastUserData);
+          window.renderProfileBadges(window.lastUserData);
         }
         if (typeof res.spin_tickets === 'number' && window.lastUserData?.wheel_status) {
           window.lastUserData.wheel_status.spin_tickets = res.spin_tickets;

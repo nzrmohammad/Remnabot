@@ -116,6 +116,7 @@ const _ACTION_LAZY_MODULES = {
   openKillSingleDeviceModal: 'profile_modals',
   closeKillSingleDeviceModal: 'profile_modals',
   confirmKillSingleDevice: 'profile_modals',
+  showProfileBadgeDetail: 'app_account_tools',
   switchServicesSubtab: 'admin_plans',
   switchFinanceSubtab: 'admin_finance',
 };
@@ -2938,7 +2939,60 @@ if (typeof window !== 'undefined') {
   if (typeof document !== 'undefined') initDeclarativeActions();
 }
 
+function renderFinancialDiagnosticsHtml(diag, { compact = false } = {}) {
+  if (!diag || typeof diag !== 'object') return '';
+  const esc = escapeHtml;
+  const funnel = diag.funnel || {};
+  const overall = funnel.overall || {};
+  const cardAuto = funnel.card_auto || {};
+  const crypto = funnel.crypto || {};
+  const preflight = diag.preflight || {};
+  const checks = Array.isArray(preflight.checks) ? preflight.checks : [];
+
+  const funnelHtml = `
+    <div class="grid grid-cols-3 gap-1.5 text-[11px]">
+      <div class="card-inset p-2 rounded-xl text-center space-y-0.5">
+        <span class="t-muted text-[10px] block">نرخ تبدیل کل</span>
+        <b class="t-accent font-sans font-black num-bidi text-xs block" dir="ltr">${Number(overall.conversion_rate || 0)}%</b>
+        <span class="t-subtle text-[9.5px] font-sans num-bidi" dir="ltr">${Number(overall.paid || 0)}/${Number(overall.total || 0)}</span>
+      </div>
+      <div class="card-inset p-2 rounded-xl text-center space-y-0.5">
+        <span class="t-muted text-[10px] block">کارت خودکار</span>
+        <b class="t-success font-sans font-bold num-bidi text-xs block" dir="ltr">${Number(cardAuto.conversion_rate || 0)}%</b>
+        <span class="t-subtle text-[9.5px] font-sans num-bidi" dir="ltr">${Number(cardAuto.paid || 0)}✓ · ${Number(cardAuto.expired || 0)}⌛</span>
+      </div>
+      <div class="card-inset p-2 rounded-xl text-center space-y-0.5">
+        <span class="t-muted text-[10px] block">رمزارزها</span>
+        <b class="t-info font-sans font-bold num-bidi text-xs block" dir="ltr">${Number(crypto.conversion_rate || 0)}%</b>
+        <span class="t-subtle text-[9.5px] font-sans num-bidi" dir="ltr">${Number(crypto.paid || 0)}✓ · ${Number(crypto.expired || 0)}⌛</span>
+      </div>
+    </div>
+  `;
+
+  const visibleChecks = compact ? checks.filter(c => !c.ok) : checks;
+  const checksHtml = visibleChecks.length > 0
+    ? `<div class="space-y-1 pt-1">
+        ${visibleChecks.map(c => {
+          const badgeCls = c.ok
+            ? 's-success-soft border'
+            : (c.severity === 'error' ? 's-danger-soft border' : 's-warn-soft border');
+          const iconChar = c.ok ? '✅' : (c.severity === 'error' ? '⛔' : '⚠️');
+          return `
+            <div class="px-2.5 py-1.5 rounded-xl flex items-center justify-between gap-2 text-[10.5px] ${badgeCls}">
+              <span class="font-bold flex items-center gap-1.5 shrink-0">${iconChar} ${esc(c.label)}</span>
+              <span class="truncate text-left opacity-90">${esc(c.detail)}</span>
+            </div>
+          `;
+        }).join('')}
+      </div>`
+    : '';
+
+  if (compact && Number(overall.total || 0) === 0 && !checksHtml) return '';
+  return `<div class="space-y-2">${funnelHtml}${checksHtml}</div>`;
+}
+
 if (typeof window !== 'undefined') {
+  window.renderFinancialDiagnosticsHtml = renderFinancialDiagnosticsHtml;
   window.COUNTRY_CATALOG = COUNTRY_CATALOG;
   window.getCountryInfo = getCountryInfo;
   window.updateTopPadding = updateTopPadding;
@@ -3017,6 +3071,7 @@ if (typeof module !== 'undefined' && module.exports) {
     ensureModalReady,
     registerModalPartials,
     registerPartialOnLoad,
+    renderFinancialDiagnosticsHtml,
   };
 }
 

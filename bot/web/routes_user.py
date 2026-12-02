@@ -28,7 +28,12 @@ from bot.web.user_nodes import (
     get_user_nodes,
     post_user_settings,
 )
-from bot.web.user_profile import get_user_me, post_user_set_birthday
+from bot.web.user_profile import (
+    get_user_leaderboard,
+    get_user_me,
+    get_user_transactions,
+    post_user_set_birthday,
+)
 from bot.web.user_shop import (
     get_user_gifts_history,
     get_user_invoice,
@@ -93,6 +98,8 @@ from bot.web.user_topup import (
 
 __all__ = [
     "get_user_me",
+    "get_user_transactions",
+    "get_user_leaderboard",
     "post_user_set_birthday",
     "post_user_spin",
     "post_user_easter_egg",

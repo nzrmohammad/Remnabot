@@ -251,3 +251,20 @@ class CryptoRepository:
         res = await self.session.execute(stmt)
         await self.session.flush()
         return (res.rowcount or 0) > 0
+
+    async def expire_pending_for_destination(self, currency: str, active_address: str) -> int:
+        """Expire open pending crypto invoices pointing to a different wallet address after admin update."""
+        clean_curr = str(currency or "").strip().upper()
+        clean_addr = str(active_address or "").strip()
+        if not clean_curr:
+            return 0
+        conds = [
+            CryptoInvoice.currency == clean_curr,
+            CryptoInvoice.status == "pending",
+        ]
+        if clean_addr:
+            conds.append(CryptoInvoice.pay_address != clean_addr)
+        stmt = update(CryptoInvoice).where(and_(*conds)).values(status="expired")
+        res = await self.session.execute(stmt)
+        await self.session.flush()
+        return getattr(res, "rowcount", 0) or 0

@@ -297,6 +297,9 @@ def _serialize_user_item(
         "avatar_url": f"/api/user/avatar?user_id={u.telegram_id}",
         "phone_number": u.phone_number if getattr(u, "phone_number", None) else "",
         "birth_date": u.birth_date if getattr(u, "birth_date", None) else "",
+        "is_reseller": bool(getattr(u, "is_reseller", False)),
+        "reseller_discount_pct": int(getattr(u, "reseller_discount_pct", 0) or 0),
+        "reseller_brand_name": getattr(u, "reseller_brand_name", None) or "",
         "created_at": u.created_at.isoformat() if getattr(u, "created_at", None) else None,
         "created_at_jalali": user_reg_jalali,
         "panel_account": {

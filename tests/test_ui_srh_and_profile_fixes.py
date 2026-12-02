@@ -276,7 +276,10 @@ def test_ui_fixes_markup_and_js_contracts():
     # 9. Admin node billing strip & Iran flag badge & Admin apps tutorial cleanup
     admin_nodes_js = Path("bot/web/static/js/admin_nodes.js").read_text(encoding="utf-8")
     admin_plans_js = Path("bot/web/static/js/admin_plans.js").read_text(encoding="utf-8")
-    admin_settings_js = Path("bot/web/static/js/admin_settings.js").read_text(encoding="utf-8")
+    admin_settings_js = "\n".join(
+        Path(f"bot/web/static/js/{n}.js").read_text(encoding="utf-8")
+        for n in ("admin_settings", "admin_github_sync")
+    )
     shop_js = Path("bot/web/static/js/shop.js").read_text(encoding="utf-8")
     components_css = Path("bot/web/static/css/components.css").read_text(encoding="utf-8")
 

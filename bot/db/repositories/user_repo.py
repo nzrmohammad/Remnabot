@@ -5,7 +5,7 @@ from sqlalchemy import func, or_, select, text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from bot.db.models import User
+from bot.db.models import AccountAutoRenew, User, Wallet
 
 # Users active within this window are considered "online".
 ONLINE_WINDOW = timedelta(minutes=30)
@@ -136,7 +136,6 @@ class UserRepository:
         """Balances for exactly the given users (avoids loading all wallets)."""
         if not telegram_ids:
             return {}
-        from bot.db.models import Wallet
 
         result = await self.session.execute(
             select(Wallet).where(Wallet.telegram_id.in_(telegram_ids))
@@ -202,3 +201,45 @@ class UserRepository:
             user.auto_renew = auto_renew
             return user.auto_renew
         return False
+
+    async def get_account_auto_renew_map(self, telegram_id: int) -> dict[str, bool]:
+        """Return per-panel-account auto-renew override mapping {panel_account_id: enabled}."""
+        res = await self.session.execute(
+            select(AccountAutoRenew).where(AccountAutoRenew.telegram_id == telegram_id)
+        )
+        return {str(row.panel_account_id): bool(row.enabled) for row in res.scalars().all()}
+
+    async def set_account_auto_renew(
+        self, telegram_id: int, panel_account_id: str | int, enabled: bool = True
+    ) -> bool:
+        """Persist per-panel-account auto-renew preference for a user."""
+        acc_key = str(panel_account_id or "").strip()
+        if not acc_key:
+            return await self.set_auto_renew(telegram_id, enabled)
+        existing = (
+            await self.session.execute(
+                select(AccountAutoRenew).where(
+                    AccountAutoRenew.telegram_id == telegram_id,
+                    AccountAutoRenew.panel_account_id == acc_key,
+                )
+            )
+        ).scalar_one_or_none()
+        if existing:
+            existing.enabled = bool(enabled)
+        else:
+            self.session.add(
+                AccountAutoRenew(
+                    telegram_id=telegram_id,
+                    panel_account_id=acc_key,
+                    enabled=bool(enabled),
+                )
+            )
+        await self.session.flush()
+        return bool(enabled)
+
+    async def get_explicit_auto_renew_user_ids(self) -> set[int]:
+        """Return telegram_ids that have at least one account explicitly opted into auto-renew."""
+        res = await self.session.execute(
+            select(AccountAutoRenew.telegram_id).where(AccountAutoRenew.enabled.is_(True)).distinct()
+        )
+        return set(res.scalars().all())

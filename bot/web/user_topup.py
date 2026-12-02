@@ -513,17 +513,24 @@ async def post_user_auto_renew(request: web.Request) -> web.Response:
         return web.json_response({"ok": False, "message": "Invalid data format." if is_en else "فرمت داده نامعتبر است."}, status=400)
 
     auto_renew_val = bool(body.get("auto_renew", False))
+    raw_account_id = body.get("account_id")
+    account_id = str(raw_account_id).strip() if raw_account_id is not None and str(raw_account_id).strip() else None
     telegram_id = int(user_auth["id"])
     from bot.db.repositories.user_repo import UserRepository
 
     async with db_session(request) as session:
-        res = await UserRepository(session).set_auto_renew(telegram_id, auto_renew_val)
+        repo = UserRepository(session)
+        if account_id:
+            res = await repo.set_account_auto_renew(telegram_id, account_id, auto_renew_val)
+        else:
+            res = await repo.set_auto_renew(telegram_id, auto_renew_val)
         await session.commit()
         await _invalidate_user_caches(request.app.get("cache"), telegram_id)
 
         return web.json_response({
             "ok": True,
             "auto_renew": res,
+            "account_id": account_id,
             "message": (
                 ("Auto-renewal enabled." if res else "Auto-renewal disabled.")
                 if is_en

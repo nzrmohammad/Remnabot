@@ -108,9 +108,20 @@ async def support_forward(
         tg_username = f"@{message.from_user.username}" if message.from_user.username else "—"
         target = await UserRepository(user_repo.session).get_by_telegram_id(user.telegram_id)
         header_lang = (target.language if target else None) or lang or "fa"
+        vip_prefix = ""
+        try:
+            from bot.services.loyalty import get_user_loyalty
+            loy = await get_user_loyalty(user_repo.session, user.telegram_id, cache=getattr(bot, "cache", None))
+            if (loy.get("perks") or {}).get("vip_support") or (loy.get("reseller") or {}).get("is_reseller"):
+                icon = "🤝" if (loy.get("reseller") or {}).get("is_reseller") else (loy.get("icon") or "💎")
+                badge_lbl = "همکار فروش" if (loy.get("reseller") or {}).get("is_reseller") else f"اولویت VIP ({loy.get('name', 'VIP')})"
+                vip_prefix = f"{icon} <b>[{escape(badge_lbl)}]</b>\n"
+        except Exception:
+            vip_prefix = ""
         header = await bot.send_message(
             settings.ADMIN_CHAT_ID,
-            t(
+            vip_prefix
+            + t(
                 header_lang, "support_admin_header",
                 name=escape(message.from_user.full_name),
                 tid=user.telegram_id,

@@ -639,6 +639,8 @@
             </button>
           </div>
 
+          <div id="adminFinanceDiagnosticsCard" class="hidden card rounded-2xl p-3 space-y-2.5 border border-[var(--card-border)]"></div>
+
           <div id="adminPendingTopupsList" class="space-y-2.5">
             <div class="p-4 text-center text-xs t-muted">در حال بررسی فیش‌ها...</div>
           </div>
@@ -1425,6 +1427,26 @@
               </label>
             </div>
 
+            <!-- Auto-Sync Crypto Rates + Anti-Spike Guard -->
+            <div class="card-inset rounded-2xl p-3 border border-[var(--card-border)] space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <span class="t-main font-semibold block text-xs">همگام‌سازی خودکار نرخ ارزها با نوبیتکس</span>
+                  <span class="text-[11px] t-muted">بروزرسانی خودکار نرخ‌های کریپتو/تتر هر 30 دقیقه با محافظ ضدجهش</span>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                  <input type="checkbox" class="sr-only switch-checkbox" id="settingCryptoAutoRateSyncSwitch">
+                  <div class="switch-label w-11 h-6 bg-slate-700 rounded-full transition-colors duration-200 flex items-center px-0.5">
+                    <div class="switch-ball w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200"></div>
+                  </div>
+                </label>
+              </div>
+              <div>
+                <label class="text-[11px] t-muted block mb-1">سقف تغییر مجاز در هر چرخه (Anti-Spike Guard %)</label>
+                <input type="number" min="3" max="50" id="settingCryptoAutoRateMaxDeltaPct" dir="ltr" placeholder="15" class="input-base font-sans num-bidi text-xs t-accent" />
+              </div>
+            </div>
+
             <!-- Live Rates Online Modal Trigger Button -->
             <button id="openCryptoRatesModalBtn" type="button" class="w-full bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-2.5 px-3 rounded-xl transition flex items-center justify-center gap-2 active:scale-95 text-xs shadow-sm">
               <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
@@ -1625,6 +1647,21 @@
                   <div class="switch-ball w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200"></div>
                 </div>
               </label>
+            </div>
+            <!-- Public Live Node Status Channel + Backup Resilience Controls -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-[var(--card-border)]">
+              <div>
+                <label class="text-[11px] t-muted block mb-1 font-medium">کانال تابلوی وضعیت زنده سرورها (اختیاری)</label>
+                <input type="text" id="settingPublicStatusChannel" dir="ltr" placeholder="@StatusChannel یا -100..." class="input-base font-sans num-bidi text-[11px]" />
+              </div>
+              <div>
+                <label class="text-[11px] t-muted block mb-1 font-medium">کانال/چت بکاپ دوم تلگرام (آف‌سایت)</label>
+                <input type="text" id="settingSecondaryBackupChannel" dir="ltr" placeholder="-100... یا @BackupChannel" class="input-base font-sans num-bidi text-[11px]" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="text-[11px] t-muted block mb-1 font-medium">تعداد نگهداری بکاپ چرخشی در تلگرام (1 تا 20)</label>
+                <input type="number" min="1" max="20" id="settingBackupKeepCount" dir="ltr" placeholder="5" class="input-base font-sans num-bidi text-[11px]" />
+              </div>
             </div>
           </div>
         </div>
@@ -2994,6 +3031,8 @@
   <script src="/static/js/admin_charts.js" defer></script>
   <script src="/static/js/admin_nodes.js" defer></script>
   <script src="/static/js/admin_settings.js" defer></script>
+  <script src="/static/js/admin_tickets.js" defer></script>
+  <script src="/static/js/admin_github_sync.js" defer></script>
   <script src="/static/js/admin.js" defer></script>
 </body>
 </html>

@@ -7,6 +7,8 @@ from aiohttp import web
 
 from bot.db.models import AdminLog
 from bot.db.repositories.app_setting_repo import AppSettingRepository
+from bot.db.repositories.card_auto_repo import CardAutoRepository
+from bot.db.repositories.crypto_repo import CryptoRepository
 from bot.services.app_settings import get_store_settings, parse_allowed_squad_uuids
 from bot.web.admin_common import _check_admin as _default_check_admin
 from bot.web.admin_common import db_session
@@ -126,6 +128,11 @@ async def get_admin_settings(request: web.Request) -> web.Response:
             "visual_tutorials_json": store_settings.visual_tutorials_json,
             "history_page_size": 15 if type(getattr(store_settings, "history_page_size", 15)).__name__ == "MagicMock" else int(getattr(store_settings, "history_page_size", 15) or 15),
             "timezone": store_settings.timezone,
+            "crypto_auto_rate_sync_enabled": bool(getattr(store_settings, "crypto_auto_rate_sync_enabled", False)),
+            "crypto_auto_rate_max_delta_pct": int(getattr(store_settings, "crypto_auto_rate_max_delta_pct", 15) or 15),
+            "public_status_channel": str(getattr(store_settings, "public_status_channel", "") or ""),
+            "secondary_backup_channel": str(getattr(store_settings, "secondary_backup_channel", "") or ""),
+            "backup_telegram_keep_count": int(getattr(store_settings, "backup_telegram_keep_count", 5) or 5),
         }
         bot = request.app.get("bot")
         settings_cfg = request.app.get("settings")
@@ -159,6 +166,7 @@ async def post_admin_settings(request: web.Request) -> web.Response:
 
     async with db_session(request) as session:
         app_repo = AppSettingRepository(session)
+        prev_store = await get_store_settings(session)
 
         # Boolean flags
         bool_keys = (
@@ -169,6 +177,7 @@ async def post_admin_settings(request: web.Request) -> web.Response:
             "card_require_phone_verification", "card_phone_iran_only", "birthday_reward_enabled",
             "card_graphical_view_enabled",
             "join_gate_enabled", "auto_clean_reports", "custom_plan_enabled", "loyalty_enabled",
+            "crypto_auto_rate_sync_enabled",
         )
         for bk in bool_keys:
             if bk in body:
@@ -199,6 +208,10 @@ async def post_admin_settings(request: web.Request) -> web.Response:
             "visual_tutorials_json",
             "history_page_size",
             "timezone",
+            "crypto_auto_rate_max_delta_pct",
+            "public_status_channel",
+            "secondary_backup_channel",
+            "backup_telegram_keep_count",
         )
         for rk in raw_keys:
             if rk in body:
@@ -238,6 +251,42 @@ async def post_admin_settings(request: web.Request) -> web.Response:
             except Exception:
                 pass
 
+        # Expire stale open pending invoices when payment destination card or wallet address changes
+        expired_stale = 0
+        if "card_number" in body:
+            new_card = str(body.get("card_number") or "").strip()
+            if new_card != str(getattr(prev_store, "card_number", "") or "").strip():
+                expired_stale += await CardAutoRepository(session).expire_pending_for_other_card(new_card)
+
+        crypto_repo = CryptoRepository(session)
+        wallet_dest_fields = (
+            ("TON", "ton_wallet_address"),
+            ("TRX", "trx_wallet_address"),
+            ("POL", "pol_wallet_address"),
+            ("BNB", "bnb_wallet_address"),
+            ("DOGE", "doge_wallet_address"),
+            ("SOL", "sol_wallet_address"),
+            ("XRP", "xrp_wallet_address"),
+            ("XLM", "xlm_wallet_address"),
+        )
+        for curr_code, w_field in wallet_dest_fields:
+            if w_field in body:
+                new_addr = str(body.get(w_field) or "").strip()
+                if new_addr != str(getattr(prev_store, w_field, "") or "").strip():
+                    expired_stale += await crypto_repo.expire_pending_for_destination(curr_code, new_addr)
+
+        warnings: list[str] = []
+        eff_xrp_enabled = bool(body.get("xrp_enabled", getattr(prev_store, "xrp_enabled", False)))
+        eff_xrp_addr = str(body.get("xrp_wallet_address", getattr(prev_store, "xrp_wallet_address", "")) or "").strip()
+        if eff_xrp_enabled and eff_xrp_addr:
+            try:
+                from bot.services.crypto.xrp import check_xrp_account_reserve
+                res_info = await check_xrp_account_reserve(eff_xrp_addr)
+                if res_info.get("warning"):
+                    warnings.append(str(res_info["warning"]))
+            except Exception as xrp_err:
+                logger.debug("XRPL reserve check skipped on save: %s", xrp_err)
+
         # Invalidate cached settings
         cache = request.app.get("cache")
         if cache:
@@ -259,20 +308,25 @@ async def post_admin_settings(request: web.Request) -> web.Response:
         safe_keys = [k for k in body.keys() if k not in sensitive_keys]
         has_secret_change = any(k in body for k in sensitive_keys)
         logger.info(
-            "Admin settings updated: admin_id=%s keys=%s sensitive_changed=%s",
-            admin.get("id"), safe_keys, has_secret_change,
+            "Admin settings updated: admin_id=%s keys=%s sensitive_changed=%s expired_stale=%s",
+            admin.get("id"), safe_keys, has_secret_change, expired_stale,
         )
 
         session.add(
             AdminLog(
                 admin_id=admin["id"],
                 action="update_settings",
-                detail=f"بروزرسانی تنظیمات سیستم: {list(body.keys())}",
+                detail=f"بروزرسانی تنظیمات سیستم: {list(body.keys())} | منقضی‌سازی فاکتورهای معلق قدیمی: {expired_stale}",
             )
         )
         await session.commit()
 
-    return web.json_response({"ok": True, "message": "تنظیمات با موفقیت ذخیره شدند."})
+    return web.json_response({
+        "ok": True,
+        "message": "تنظیمات با موفقیت ذخیره شدند.",
+        "warnings": warnings,
+        "expired_stale_invoices": expired_stale,
+    })
 
 
 _TOPIC_TEST_LABELS: dict[str, str] = {

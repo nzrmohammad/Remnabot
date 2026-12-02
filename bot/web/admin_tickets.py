@@ -7,14 +7,17 @@ from typing import Any
 
 # Bot instance resolved dynamically from request.app["bot"]
 from aiohttp import web
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from bot.db.models import (
+    Order,
+    OrderStatus,
     Topup,
     User,
 )
 from bot.db.repositories.user_repo import UserRepository
 from bot.db.repositories.wallet_repo import WalletRepository
+from bot.services.loyalty import DEFAULT_LOYALTY_TIERS, get_vip_perks_for_tier
 from bot.services.support_chat import (
     append_support_message,
     get_active_thread_ids,
@@ -52,10 +55,35 @@ async def get_admin_ticket_threads(request: web.Request) -> web.Response:
 
         all_target_tids = list({t.telegram_id for t in pending_topups} | set(parsed_active_ids))
         user_map = {}
+        spent_map: dict[int, int] = {}
         if all_target_tids:
             u_stmt = select(User).where(User.telegram_id.in_(all_target_tids))
             u_res = await session.execute(u_stmt)
             user_map = {u.telegram_id: u for u in u_res.scalars().all()}
+
+            spent_res = await session.execute(
+                select(Order.telegram_id, func.coalesce(func.sum(Order.amount), 0))
+                .where(Order.telegram_id.in_(all_target_tids), Order.status == OrderStatus.PAID.value)
+                .group_by(Order.telegram_id)
+            )
+            spent_map = {int(tid): int(amt or 0) for tid, amt in spent_res.all()}
+
+        def _vip_meta(tid_val: int, u_obj: User | None) -> dict[str, Any]:
+            spent = spent_map.get(int(tid_val), 0)
+            tier = DEFAULT_LOYALTY_TIERS[0]
+            for tr in DEFAULT_LOYALTY_TIERS:
+                if spent >= int(tr["min_spent"]):
+                    tier = tr
+                else:
+                    break
+            perks = get_vip_perks_for_tier(tier["id"])
+            is_res = bool(getattr(u_obj, "is_reseller", False)) if u_obj else False
+            return {
+                "vip_tier": tier["name"],
+                "vip_icon": tier["icon"],
+                "is_vip_priority": bool(perks.get("vip_support")) or is_res,
+                "is_reseller": is_res,
+            }
 
         for t in pending_topups:
             if t.telegram_id in seen_ids:
@@ -78,6 +106,7 @@ async def get_admin_ticket_threads(request: web.Request) -> web.Response:
                 "last_message": last_msg,
                 "last_time": last_time,
                 "timestamp": int(t.created_at.timestamp()) if t.created_at else 0,
+                **_vip_meta(t.telegram_id, user),
             })
 
         # 2. Add other active threads from cache / PostgreSQL
@@ -102,9 +131,10 @@ async def get_admin_ticket_threads(request: web.Request) -> web.Response:
                 "last_message": last_msg,
                 "last_time": last_time,
                 "timestamp": chat_msgs[-1].get("timestamp", 0),
+                **_vip_meta(tid_int, user),
             })
 
-    threads.sort(key=lambda x: (x["has_pending_topup"], x.get("timestamp", 0)), reverse=True)
+    threads.sort(key=lambda x: (x["has_pending_topup"], x.get("is_vip_priority", False), x.get("timestamp", 0)), reverse=True)
     return web.json_response({"ok": True, "threads": threads})
 
 
@@ -142,6 +172,26 @@ async def get_admin_ticket_messages(request: web.Request) -> web.Response:
             )
             pending_topup = topup_res.scalar_one_or_none()
 
+            spent_val = int(
+                (
+                    await session.execute(
+                        select(func.coalesce(func.sum(Order.amount), 0)).where(
+                            Order.telegram_id == target_id,
+                            Order.status == OrderStatus.PAID.value,
+                        )
+                    )
+                ).scalar()
+                or 0
+            )
+            vip_tier_obj = DEFAULT_LOYALTY_TIERS[0]
+            for tr in DEFAULT_LOYALTY_TIERS:
+                if spent_val >= int(tr["min_spent"]):
+                    vip_tier_obj = tr
+                else:
+                    break
+            vip_perks = get_vip_perks_for_tier(vip_tier_obj["id"])
+            is_res = bool(getattr(user, "is_reseller", False)) if user else False
+
             chat_msgs = await get_support_messages(target_id, cache=cache, session=session)
     except Exception as exc:
         logger.error("Error in get_admin_ticket_messages for user %s: %s", target_id, exc, exc_info=True)
@@ -172,6 +222,10 @@ async def get_admin_ticket_messages(request: web.Request) -> web.Response:
             "wallet_balance": balance,
             "pending_topup_id": pending_topup.id if pending_topup else None,
             "pending_amount": pending_topup.amount if pending_topup else None,
+            "vip_tier": vip_tier_obj["name"],
+            "vip_icon": vip_tier_obj["icon"],
+            "is_vip_priority": bool(vip_perks.get("vip_support")) or is_res,
+            "is_reseller": is_res,
         },
         "messages": chat_msgs,
     })

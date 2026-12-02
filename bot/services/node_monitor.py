@@ -20,9 +20,30 @@ from bot.services.remnawave import RemnawaveClient
 
 logger = logging.getLogger(__name__)
 
-# In-memory alert state: {node_id_or_name: {"is_offline": bool, "last_alert_ts": float}}
+# In-memory fallback state (synchronized with Redis cache when available)
 _NODE_STATES: dict[str, dict[str, Any]] = {}
+_NODE_UPTIME_SAMPLES: dict[str, list[int]] = {}
 COOLDOWN_SECONDS = 3600  # 1 hour cooldown for repeated high-resource or offline alerts
+
+
+async def _load_cached_json(cache: Any, key: str, fallback: dict[str, Any]) -> dict[str, Any]:
+    if cache and hasattr(cache, "get"):
+        try:
+            raw = await cache.get(key)
+            if isinstance(raw, dict):
+                fallback.update(raw)
+                return fallback
+        except Exception:
+            pass
+    return fallback
+
+
+async def _save_cached_json(cache: Any, key: str, value: dict[str, Any], ttl_seconds: int = 86400 * 7) -> None:
+    if cache and hasattr(cache, "set"):
+        try:
+            await cache.set(key, value, ttl_seconds=ttl_seconds)
+        except Exception:
+            pass
 
 
 async def _notify_admins(bot: Bot, text: str, session_factory: Any = None) -> bool:
@@ -40,9 +61,13 @@ async def _notify_admins(bot: Bot, text: str, session_factory: Any = None) -> bo
 
 
 async def check_nodes_health_once(
-    bot: Bot, remnawave: RemnawaveClient, session_factory: Any = None
+    bot: Bot, remnawave: RemnawaveClient, session_factory: Any = None, cache: Any = None
 ) -> None:
     """Run one health check iteration across all cluster nodes."""
+    eff_cache = cache or getattr(bot, "cache", None)
+    await _load_cached_json(eff_cache, "node_monitor:states", _NODE_STATES)
+    await _load_cached_json(eff_cache, "node_monitor:uptime_24h", _NODE_UPTIME_SAMPLES)
+
     try:
         nodes = await remnawave.get_nodes()
         if not nodes:
@@ -69,6 +94,11 @@ async def check_nodes_health_once(
         is_connected = n.get("isConnected")
         if is_connected is None:
             is_connected = str(n.get("status", "")).upper() in ("CONNECTED", "ONLINE")
+
+        samples = _NODE_UPTIME_SAMPLES.setdefault(node_id, [])
+        samples.append(1 if is_connected else 0)
+        if len(samples) > 720:
+            _NODE_UPTIME_SAMPLES[node_id] = samples[-720:]
 
         state = _NODE_STATES.setdefault(node_id, {"is_offline": False, "last_alert_ts": 0.0})
 
@@ -150,6 +180,11 @@ async def check_nodes_health_once(
                         f"توصیه: برای جلوگیری از محدودیت ترافیک سرور، وضعیت مصرف یا پلن هاست را بررسی کنید."
                     )
                     await _notify_admins(bot, msg, session_factory=session_factory)
+
+    await _save_cached_json(eff_cache, "node_monitor:states", _NODE_STATES)
+    await _save_cached_json(eff_cache, "node_monitor:uptime_24h", _NODE_UPTIME_SAMPLES)
+    if session_factory:
+        await update_public_status_channel(bot, nodes, session_factory, cache=eff_cache)
 
 
 # Track panel-only infra-billing alerts to avoid duplicate notifications per due day
@@ -285,11 +320,13 @@ _SSL_ALERTED: dict[str, float] = {}
 
 
 async def check_ssl_certificates_due_dates(
-    bot: Bot, session_factory: Any = None, remnawave: Any = None
+    bot: Bot, session_factory: Any = None, remnawave: Any = None, cache: Any = None
 ) -> None:
     """Check SSL certificate expirations for custom and system domains and alert admins if expiring <= 7 days."""
     if not session_factory:
         return
+    eff_cache = cache or getattr(bot, "cache", None)
+    await _load_cached_json(eff_cache, "node_monitor:ssl_alerted", _SSL_ALERTED)
     try:
         from bot.services.ssl_checker import check_domains_ssl, get_system_ssl_domains
         async with session_factory() as session:
@@ -317,7 +354,13 @@ async def check_ssl_certificates_due_dates(
                     continue
 
                 issuer = res.get("issuer") or "نامشخص"
-                shamsi_exp = res.get("not_after_shamsi") or res.get("not_after") or "—"
+                shamsi_exp = (
+                    res.get("expires_at_jalali")
+                    or res.get("expires_at")
+                    or res.get("not_after_shamsi")
+                    or res.get("not_after")
+                    or "—"
+                )
                 if days_left < 0:
                     status_text = f"🚨 <b>گواهی امنیتی منقضی شده است! ({abs(days_left)} روز گذشته)</b>"
                 elif days_left == 0:
@@ -335,8 +378,145 @@ async def check_ssl_certificates_due_dates(
                 )
                 await _notify_admins(bot, msg, session_factory=session_factory)
                 _SSL_ALERTED[domain] = now_ts
+        await _save_cached_json(eff_cache, "node_monitor:ssl_alerted", _SSL_ALERTED)
     except Exception as exc:
         logger.warning("Error checking SSL certificates due dates: %s", exc)
+
+
+async def update_public_status_channel(
+    bot: Bot,
+    nodes: list[dict[str, Any]],
+    session_factory: Any,
+    cache: Any = None,
+) -> bool:
+    """Maintain a clean, IP-free live server health message pinned in the configured public Telegram channel."""
+    import hashlib
+    import json
+
+    from bot.db.repositories.app_setting_repo import AppSettingRepository
+    from bot.services.app_settings import get_store_settings
+    from bot.services.formatting import country_name
+
+    if not bot or not session_factory or not nodes:
+        return False
+
+    try:
+        async with session_factory() as session:
+            store = await get_store_settings(session)
+            channel_ref = str(getattr(store, "public_status_channel", "") or "").strip()
+            if not channel_ref:
+                return False
+
+            target_chat: int | str = int(channel_ref) if channel_ref.lstrip("-").isdigit() else (
+                channel_ref if channel_ref.startswith("@") else f"@{channel_ref}"
+            )
+            by_country: dict[str, dict[str, int]] = {}
+            total_online = 0
+            for n in nodes:
+                if not isinstance(n, dict) or n.get("isDisabled"):
+                    continue
+                cc = str(n.get("countryCode") or n.get("country_code") or "XX").strip().upper()
+                stat = by_country.setdefault(cc, {"total": 0, "online": 0, "users": 0})
+                stat["total"] += 1
+                is_conn = n.get("isConnected")
+                if is_conn is None:
+                    is_conn = str(n.get("status", "")).upper() in ("CONNECTED", "ONLINE")
+                if is_conn:
+                    stat["online"] += 1
+                    total_online += 1
+                stat["users"] += int(n.get("usersOnline") or n.get("connectionCount") or 0)
+
+            if not by_country:
+                return False
+
+            lines = []
+            for cc, info in sorted(by_country.items(), key=lambda kv: (-kv[1]["total"], kv[0])):
+                flag = country_flag(cc) if cc != "XX" else "🌐"
+                cname = country_name(cc) or cc
+                if info["online"] == info["total"]:
+                    dot = "🟢"
+                    status_label = "پایدار و آنلاین"
+                elif info["online"] > 0:
+                    dot = "🟡"
+                    status_label = f"{info['online']} از {info['total']} آنلاین"
+                else:
+                    dot = "🔴"
+                    status_label = "در حال بررسی"
+                lines.append(f"{dot} {flag} <b>{html.escape(cname)}</b> — {status_label}")
+
+            total_nodes = sum(v["total"] for v in by_country.values())
+            settings = get_settings()
+            now_dt = now_tz(getattr(settings, "TIMEZONE", "Asia/Tehran"))
+            time_str = format_datetime(now_dt, "fa")
+            sig = hashlib.sha1(json.dumps(by_country, sort_keys=True).encode()).hexdigest()[:12]
+
+            if cache and hasattr(cache, "get"):
+                prev_sig = await cache.get("node_monitor:public_status_sig")
+                if prev_sig == sig:
+                    return True
+
+            board_text = (
+                "📡 <b>تابلوی وضعیت زنده سرورها (Live Network Status)</b>\n"
+                "──────────────────\n"
+                + "\n".join(lines)
+                + "\n──────────────────\n"
+                f"✅ کل نودهای آنلاین: <b>{total_online} / {total_nodes}</b>\n"
+                f"🕒 آخرین پایش خودکار: <code>{time_str}</code>"
+            )
+
+            app_repo = AppSettingRepository(session)
+            saved_raw = await app_repo.get("public_status_message_record")
+            saved_cid, saved_mid = None, None
+            if saved_raw:
+                try:
+                    rec = json.loads(saved_raw)
+                    saved_cid, saved_mid = rec.get("chat_id"), rec.get("message_id")
+                except Exception:
+                    pass
+
+            if saved_cid == target_chat and saved_mid:
+                try:
+                    await bot.edit_message_text(
+                        chat_id=target_chat,
+                        message_id=int(saved_mid),
+                        text=board_text,
+                        parse_mode="HTML",
+                    )
+                    if cache and hasattr(cache, "set"):
+                        await cache.set("node_monitor:public_status_sig", sig, ttl_seconds=600)
+                    return True
+                except Exception as edit_err:
+                    if "message is not modified" in str(edit_err).lower():
+                        if cache and hasattr(cache, "set"):
+                            await cache.set("node_monitor:public_status_sig", sig, ttl_seconds=600)
+                        return True
+
+            sent = await bot.send_message(
+                chat_id=target_chat,
+                text=board_text,
+                parse_mode="HTML",
+                disable_notification=True,
+            )
+            if sent and getattr(sent, "message_id", None):
+                await app_repo.set(
+                    "public_status_message_record",
+                    json.dumps({"chat_id": target_chat, "message_id": sent.message_id}),
+                )
+                await session.commit()
+                try:
+                    await bot.pin_chat_message(
+                        chat_id=target_chat,
+                        message_id=sent.message_id,
+                        disable_notification=True,
+                    )
+                except Exception:
+                    pass
+                if cache and hasattr(cache, "set"):
+                    await cache.set("node_monitor:public_status_sig", sig, ttl_seconds=600)
+                return True
+    except Exception as exc:
+        logger.debug("Public status channel update skipped/failed: %s", exc)
+    return False
 
 
 async def nodes_monitor_loop(
@@ -344,22 +524,24 @@ async def nodes_monitor_loop(
     remnawave: RemnawaveClient,
     session_factory: Any = None,
     interval_seconds: int = 120,
+    cache: Any = None,
 ) -> None:
     """Loop that continuously monitors node health, resource limits, and billing renewal dates."""
     logger.info("📡 Nodes health monitor loop started (every %ds)", interval_seconds)
     # Initial sleep to allow system boot & network stabilization
     await asyncio.sleep(20)
     last_billing_check_ts = 0.0
+    eff_cache = cache or getattr(bot, "cache", None)
     while True:
         try:
-            await check_nodes_health_once(bot, remnawave, session_factory=session_factory)
+            await check_nodes_health_once(bot, remnawave, session_factory=session_factory, cache=eff_cache)
 
             # Check billing and SSL due dates once every hour
             now_ts = datetime.now(timezone.utc).timestamp()
             if session_factory and (now_ts - last_billing_check_ts >= 3600):
                 last_billing_check_ts = now_ts
                 await check_nodes_billing_due_dates(bot, session_factory, remnawave=remnawave)
-                await check_ssl_certificates_due_dates(bot, session_factory, remnawave)
+                await check_ssl_certificates_due_dates(bot, session_factory, remnawave, cache=eff_cache)
         except asyncio.CancelledError:
             logger.info("Nodes monitor loop canceled.")
             break

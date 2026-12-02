@@ -191,6 +191,15 @@ async def run_expiry_check(
                         continue  # unlimited — nothing to do
                     diff_sec = (expire_at - now).total_seconds()
                     days_left = int(diff_sec // 86400)
+                    effective_grace = grace
+                    if days_left < -grace and store.loyalty_enabled:
+                        try:
+                            from bot.services.loyalty import get_user_loyalty
+                            loy = await get_user_loyalty(session, user.telegram_id, cache=effective_cache)
+                            extra_days = int((loy.get("perks") or {}).get("extra_grace_days") or 0)
+                            effective_grace = grace + max(0, extra_days)
+                        except Exception:
+                            effective_grace = grace
                     username = escape(str(account.get("username", "—")))
                     date_str = format_date(expire_at.astimezone(now.tzinfo), lang)
                     state = await _get_state(session, str(account_id), user.telegram_id)
@@ -201,7 +210,7 @@ async def run_expiry_check(
                             state.disabled_notified = False
 
                     # --- auto-disable after grace ---------------------- #
-                    if days_left < -grace:
+                    if days_left < -effective_grace:
                         status = str(account.get("status", "")).upper()
                         if status not in ("DISABLED", "EXPIRED"):
                             async with user_action_lock(
@@ -214,7 +223,7 @@ async def run_expiry_check(
                                     logger.info("expiry: recent renewal order found for account %s; skipping disable", account_id)
                                     continue
                                 should_disable, already_off = await _confirm_still_expired_before_disable(
-                                    remnawave, user.telegram_id, int(account_id), grace, tz
+                                    remnawave, user.telegram_id, int(account_id), effective_grace, tz
                                 )
                                 if not should_disable:
                                     if not already_off:
@@ -243,6 +252,7 @@ async def run_expiry_check(
 
                     # --- grace period notice --------------------------- #
                     if days_left < 0:
+                        eff_grace_notice = effective_grace if "effective_grace" in locals() else grace
                         if state.last_days_left != days_left:
                             try:
                                 await bot.send_message(
@@ -250,7 +260,7 @@ async def run_expiry_check(
                                     t(
                                         lang, "expiry_expired_grace",
                                         username=username, date=date_str,
-                                        grace=(days_left + grace + 1),
+                                        grace=(days_left + eff_grace_notice + 1),
                                     ),
                                     reply_markup=_renew_keyboard(lang, account_id),
                                 )

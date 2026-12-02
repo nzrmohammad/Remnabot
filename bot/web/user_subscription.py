@@ -12,6 +12,45 @@ from bot.web.user_common import require_user, resolve_tma_lang
 
 logger = logging.getLogger(__name__)
 
+def _classify_config_entry(proto: str, uri: str, name: str, *, is_en: bool = False) -> tuple[str, str, str]:
+    """Return (category, badge_label, operator_hint) for smart config filtering."""
+    p = (proto or "").lower()
+    raw_lower = f"{uri} {name}".lower()
+    if p == "vless" and "security=reality" in raw_lower:
+        return (
+            "reality",
+            "VLESS Reality",
+            "Best for MCI & Irancell mobile" if is_en else "مناسب همراه اول و ایرانسل",
+        )
+    if p in ("hysteria2", "hy2"):
+        return (
+            "hysteria2",
+            "Hysteria2",
+            "Low ping (ADSL / Fiber / Gaming)" if is_en else "پینگ پایین / اینترنت ثابت",
+        )
+    if p == "vless":
+        if "type=ws" in raw_lower or "cdn" in raw_lower:
+            return (
+                "vless",
+                "VLESS WS/CDN",
+                "Stable fallback under heavy filtering" if is_en else "عبور پایدار در محدودیت شدید",
+            )
+        return ("vless", "VLESS", "Fast general connection" if is_en else "اتصال سریع و استاندارد")
+    if p == "vmess":
+        return (
+            "vmess",
+            "VMess",
+            "High compatibility across carriers" if is_en else "سازگار با همه اپراتورها",
+        )
+    if p == "tuic":
+        return ("tuic", "TUIC v5", "Fast UDP / low latency" if is_en else "پینگ پایین / UDP سریع")
+    if p == "trojan":
+        return ("trojan", "Trojan", "TLS encrypted tunnel" if is_en else "تونل رمزنگاری TLS")
+    if p in ("wg", "wireguard"):
+        return ("wg", "WireGuard", "High throughput kernel tunnel" if is_en else "سرعت بالا / دانلود حجیم")
+    return ("other", (p or "VPN").upper(), "")
+
+
 COUNTRY_MAP = [
     ("🇩🇪", "آلمان", "Germany", ["de", "germany", "frankfurt", "berlin"]),
     ("🇳🇱", "هلند", "Netherlands", ["nl", "netherlands", "amsterdam"]),
@@ -185,10 +224,14 @@ async def get_user_subscription_configs(request: web.Request) -> web.Response:
         if flag != "🌐" and c_label in ("Server", "سرور"):
             c_label = fmt_country_name(name, default=c_label, lang=req_lang)
 
+        cat, badge, op_hint = _classify_config_entry(proto, uri, name, is_en=is_en)
         configs.append({
             "id": idx,
             "name": name or f"Config #{idx}",
             "protocol": proto,
+            "category": cat,
+            "badge": badge,
+            "operator_hint": op_hint,
             "flag": flag,
             "country_name": c_label,
             "uri": uri,

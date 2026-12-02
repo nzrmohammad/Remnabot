@@ -145,6 +145,148 @@ async def _fetch_transaction_history(
     return await fetch_user_transactions(session, telegram_id, tz_name, include_failed_orders=True, limit=50, lang=lang)
 
 
+async def _fetch_periodic_bw(remnawave: Any, cache: FastCache, now_utc: datetime) -> dict[str, Any] | None:
+    """Resolve daily/nightly/weekly/monthly user traffic aggregates from cache or panel."""
+    try:
+        bw_cache_key = get_periodic_bandwidth_cache_key(now_utc)
+        cached_bw = await cache.get(bw_cache_key)
+        tehran_tz = ZoneInfo("Asia/Tehran")
+        now_tehran = now_utc.astimezone(tehran_tz) if now_utc.tzinfo else now_utc.replace(tzinfo=timezone.utc).astimezone(tehran_tz)
+        today_tehran_str = now_tehran.strftime("%Y-%m-%d")
+        if (
+            cached_bw
+            and isinstance(cached_bw, dict)
+            and cached_bw.get("tehran_date") == today_tehran_str
+            and "weekly" in cached_bw
+            and "daily" in cached_bw
+            and "nightly" in cached_bw
+        ):
+            return cached_bw
+        all_panel = None
+        for key_cand, extract in (
+            ("tma:all_panel_users", lambda v: v if isinstance(v, list) else None),
+            ("snapshot:remnawave:cluster", lambda v: v.get("panel_users") if isinstance(v, dict) else None),
+        ):
+            raw_cached = await cache.get(key_cand)
+            extracted = extract(raw_cached)
+            if extracted:
+                all_panel = extracted
+                break
+        if all_panel is None:
+            all_panel = await asyncio.wait_for(remnawave.get_all_panel_users(size=1000), timeout=2.5) or []
+            if all_panel:
+                await cache.set("tma:all_panel_users", all_panel, ttl_seconds=120)
+        return await asyncio.wait_for(
+            get_periodic_users_bandwidth(remnawave, cache, all_panel, now_utc),
+            timeout=2.5,
+        )
+    except Exception as exc:
+        logger.debug("Failed resolving periodic bandwidth aggregates: %s", exc)
+        return None
+
+
+def _build_user_leaderboard_payload(
+    periodic_bw: dict[str, Any] | None,
+    panel_users: list[dict[str, Any]],
+    telegram_id: int,
+    req_account_id: str | None,
+    active_primary: dict[str, Any] | None,
+    user_lang: str,
+) -> dict[str, Any]:
+    """Build anonymized Top-20 user leaderboard payload across periods without exposing raw usernames."""
+    if not isinstance(periodic_bw, dict):
+        return {}
+    my_user_ids = {str(p["id"]) for p in panel_users if isinstance(p, dict) and p.get("id")}
+
+    def _build_user_lb(lb_item: Any, gb_key_override: str | None = None) -> dict[str, Any]:
+        if not lb_item or not isinstance(lb_item, dict):
+            return {
+                "top_20": [],
+                "labels": [],
+                "data": [],
+                "my_rank": None,
+                "my_used_gb": 0.0,
+                "in_top_20": False,
+                "diff_gb": 0.0,
+                "month_name": None,
+                "period_label": "",
+            }
+        all_u = lb_item.get("all_users", [])
+        gb_key = gb_key_override or lb_item.get("gb_key", "used_gb")
+        top_20 = []
+        my_rank = None
+        my_used_gb = 0.0
+
+        for idx, u in enumerate(all_u):
+            uid_str = str(u.get("id", ""))
+            u_tg_id = str(u.get("telegram_id", ""))
+            is_me = bool(
+                (u_tg_id and u_tg_id == str(telegram_id))
+                or (uid_str and uid_str in my_user_ids)
+                or (req_account_id and uid_str == str(req_account_id))
+                or (active_primary and uid_str == str(active_primary.get("id", "")))
+            )
+            used_val = u.get(gb_key, 0.0)
+
+            if is_me and my_rank is None:
+                my_used_gb = used_val
+                if used_val > 0:
+                    my_rank = idx + 1
+
+            if idx < 20 and used_val > 0:
+                raw_uname = u.get("username") or f"user_{u.get('id')}"
+                if is_me:
+                    display_name = f"{raw_uname} ({'You' if user_lang == 'en' else 'شما'})"
+                elif len(raw_uname) > 4:
+                    display_name = f"{raw_uname[:2]}***{raw_uname[-1]}"
+                else:
+                    display_name = f"{raw_uname[:1]}***"
+
+                top_20.append({
+                    "rank": idx + 1,
+                    "username": display_name,
+                    "used_gb": used_val,
+                    "is_me": is_me,
+                })
+
+        cutoff_gb = top_20[-1]["used_gb"] if top_20 else 0.0
+        diff_gb = round(max(0.0, cutoff_gb - my_used_gb), 2) if (my_rank and my_rank > 20 and my_used_gb > 0) else 0.0
+
+        return {
+            "top_20": top_20,
+            "labels": [u["username"] for u in top_20],
+            "data": [u["used_gb"] for u in top_20],
+            "my_rank": my_rank if (my_used_gb > 0) else None,
+            "my_used_gb": my_used_gb,
+            "in_top_20": bool(my_rank and my_rank <= 20 and my_used_gb > 0),
+            "diff_gb": diff_gb,
+            "month_name": lb_item.get("month_name"),
+            "period_label": lb_item.get("label", ""),
+        }
+
+    out: dict[str, Any] = {
+        "daily": _build_user_lb(periodic_bw.get("daily", {}), "daily_gb"),
+        "nightly": _build_user_lb(periodic_bw.get("nightly", {}), "yesterday_gb"),
+        "weekly": _build_user_lb(periodic_bw.get("weekly", {}), "week_gb"),
+        "monthly_30d": _build_user_lb(periodic_bw.get("monthly_30d", {}), "month_30d_gb"),
+        "calendar_months": {},
+    }
+    cal_months = periodic_bw.get("calendar_months", {})
+    for m_name, m_lb in cal_months.items():
+        built_m = _build_user_lb(m_lb)
+        if isinstance(m_lb, dict) and "weeks" in m_lb:
+            built_m["weeks"] = {w_k: _build_user_lb(w_v) for w_k, w_v in m_lb["weeks"].items()}
+        out["calendar_months"][m_name] = built_m
+
+    avail_months = periodic_bw.get("available_months", [])
+    out["available_months"] = avail_months
+    if avail_months and avail_months[0] in out["calendar_months"]:
+        out["monthly"] = out["calendar_months"][avail_months[0]]
+    else:
+        out["monthly"] = _build_user_lb(periodic_bw.get("monthly", {}))
+    return out
+
+
 async def _fetch_user_perks_and_settings(
     session: Any, cache: FastCache, telegram_id: int, has_active_sub: bool, db_user: Any = None
 ) -> tuple[dict[str, Any], list[dict[str, Any]], dict[str, Any], float, bool]:
@@ -270,13 +412,22 @@ async def get_user_me(request: web.Request) -> web.Response:
     telegram_id = int(user_auth["id"])
     req_account_id = request.query.get("account_id")
     cache: FastCache = request.app["cache"]
-    cache_key = f"tma:user:{telegram_id}:dashboard:{req_account_id or 'default'}"
+    cache_base_key = f"tma:user:{telegram_id}:dashboard:{req_account_id or 'default'}"
 
     req_explicit_query_lang = request.query.get("lang")
     force_refresh = request.query.get("refresh") in ("1", "true")
-    include_tx = request.query.get("include_tx") not in ("0", "false")
+    req_mode = str(request.query.get("mode") or "").strip().lower()
+    is_fast_mode = req_mode == "fast" or request.query.get("include_heavy") in ("0", "false")
+    include_tx = False if is_fast_mode else (request.query.get("include_tx") not in ("0", "false"))
+    include_leaderboard = (
+        False
+        if is_fast_mode
+        else (request.query.get("include_leaderboard") not in ("0", "false"))
+    )
+    cache_key = f"{cache_base_key}:fast" if is_fast_mode else cache_base_key
     if force_refresh:
-        await cache.delete(cache_key)
+        await cache.delete(cache_base_key)
+        await cache.delete(f"{cache_base_key}:fast")
 
     cached_data = await cache.get(cache_key)
     if cached_data:
@@ -287,7 +438,7 @@ async def get_user_me(request: web.Request) -> web.Response:
             return web.json_response({"ok": True, "data": cached_data, "cached": True})
 
     # Coalesce concurrent cold-cache misses for the same user/account/locale (singleflight)
-    inflight_key = f"{cache_key}:{req_lang}:{int(include_tx)}"
+    inflight_key = f"{cache_key}:{req_lang}:{int(include_tx)}:{int(include_leaderboard)}"
     loop = asyncio.get_running_loop()
     if not force_refresh and inflight_key in _USER_ME_INFLIGHT:
         try:
@@ -312,6 +463,7 @@ async def get_user_me(request: web.Request) -> web.Response:
             cache=cache,
             cache_key=cache_key,
             include_tx=include_tx,
+            include_leaderboard=include_leaderboard,
             leader_fut=leader_fut,
         )
     except Exception as exc:
@@ -334,6 +486,7 @@ async def _get_user_me_uncached(
     cache: FastCache,
     cache_key: str,
     include_tx: bool,
+    include_leaderboard: bool = True,
     leader_fut: asyncio.Future[dict[str, Any]] | None,
 ) -> web.Response:
 
@@ -368,43 +521,13 @@ async def _get_user_me_uncached(
             logger.debug("Failed fetching internal squads for plan flags: %s", sq_err)
             return []
 
-    async def _fetch_periodic_bw_bg() -> dict[str, Any] | None:
-        bw_cache_key = get_periodic_bandwidth_cache_key(now_utc)
-        cached_bw = await cache.get(bw_cache_key)
-        tehran_tz = ZoneInfo("Asia/Tehran")
-        now_tehran = now_utc.astimezone(tehran_tz) if now_utc.tzinfo else now_utc.replace(tzinfo=timezone.utc).astimezone(tehran_tz)
-        today_tehran_str = now_tehran.strftime("%Y-%m-%d")
-        if (
-            cached_bw
-            and isinstance(cached_bw, dict)
-            and cached_bw.get("tehran_date") == today_tehran_str
-            and "weekly" in cached_bw
-            and "daily" in cached_bw
-            and "nightly" in cached_bw
-        ):
-            return cached_bw
-        all_panel = None
-        for key_cand, extract in (
-            ("tma:all_panel_users", lambda v: v if isinstance(v, list) else None),
-            ("snapshot:remnawave:cluster", lambda v: v.get("panel_users") if isinstance(v, dict) else None),
-        ):
-            raw_cached = await cache.get(key_cand)
-            extracted = extract(raw_cached)
-            if extracted:
-                all_panel = extracted
-                break
-        if all_panel is None:
-            all_panel = await asyncio.wait_for(remnawave.get_all_panel_users(size=1000), timeout=2.5) or []
-            if all_panel:
-                await cache.set("tma:all_panel_users", all_panel, ttl_seconds=120)
-        return await asyncio.wait_for(
-            get_periodic_users_bandwidth(remnawave, cache, all_panel, now_utc),
-            timeout=2.5,
-        )
-
     cluster_nodes_task = asyncio.create_task(_fetch_cluster_nodes_bg())
     internal_squads_task = asyncio.create_task(_fetch_internal_squads_bg())
-    periodic_bw_task = asyncio.create_task(_fetch_periodic_bw_bg())
+    periodic_bw_task = (
+        asyncio.create_task(_fetch_periodic_bw(remnawave, cache, now_utc))
+        if include_leaderboard
+        else None
+    )
 
     async with db_session(request) as session:
         import bot.web.routes_user as _user_routes
@@ -598,6 +721,18 @@ async def _get_user_me_uncached(
         active_sub, has_active_sub, accounts_list = await _build_active_subscription(
             remnawave, panel_users, req_account_id, telegram_id, user_auth, session, tz_name, now_dt, lang=user_lang
         )
+        try:
+            account_auto_map = await user_repo.get_account_auto_renew_map(telegram_id)
+        except Exception:
+            account_auto_map = {}
+        default_auto_renew = bool(getattr(db_user, "auto_renew", False))
+        for acc_item in accounts_list or []:
+            if isinstance(acc_item, dict):
+                acc_key = str(acc_item.get("id") or "")
+                acc_item["auto_renew"] = account_auto_map.get(acc_key, default_auto_renew)
+        if isinstance(active_sub, dict):
+            act_key = str(active_sub.get("id") or "")
+            active_sub["auto_renew"] = account_auto_map.get(act_key, default_auto_renew)
 
         active_primary = None
         if panel_users:
@@ -855,101 +990,23 @@ async def _get_user_me_uncached(
         }
 
         user_leaderboard = {}
-        try:
-            periodic_bw = await periodic_bw_task or {}
-
-            my_user_ids = {str(p["id"]) for p in panel_users if isinstance(p, dict) and p.get("id")}
-
-            def _build_user_lb(lb_item, gb_key_override=None):
-                if not lb_item or not isinstance(lb_item, dict):
-                    return {
-                        "top_20": [],
-                        "labels": [],
-                        "data": [],
-                        "my_rank": None,
-                        "my_used_gb": 0.0,
-                        "in_top_20": False,
-                        "diff_gb": 0.0,
-                        "month_name": None,
-                        "period_label": "",
-                    }
-                all_u = lb_item.get("all_users", [])
-                gb_key = gb_key_override or lb_item.get("gb_key", "used_gb")
-                top_20 = []
-                my_rank = None
-                my_used_gb = 0.0
-
-                for idx, u in enumerate(all_u):
-                    uid_str = str(u.get("id", ""))
-                    u_tg_id = str(u.get("telegram_id", ""))
-                    is_me = bool(
-                        (u_tg_id and u_tg_id == str(telegram_id))
-                        or (uid_str and uid_str in my_user_ids)
-                        or (req_account_id and uid_str == str(req_account_id))
-                        or (active_primary and uid_str == str(active_primary.get("id", "")))
-                    )
-                    used_val = u.get(gb_key, 0.0)
-
-                    if is_me and my_rank is None:
-                        my_used_gb = used_val
-                        if used_val > 0:
-                            my_rank = idx + 1
-
-                    if idx < 20 and used_val > 0:
-                        raw_uname = u.get("username") or f"user_{u.get('id')}"
-                        if is_me:
-                            display_name = f"{raw_uname} ({'You' if user_lang == 'en' else 'شما'})"
-                        else:
-                            if len(raw_uname) > 4:
-                                display_name = f"{raw_uname[:2]}***{raw_uname[-1]}"
-                            else:
-                                display_name = f"{raw_uname[:1]}***"
-
-                        top_20.append({
-                            "rank": idx + 1,
-                            "username": display_name,
-                            "used_gb": used_val,
-                            "is_me": is_me,
-                        })
-
-                cutoff_gb = top_20[-1]["used_gb"] if len(top_20) == 20 else (top_20[-1]["used_gb"] if top_20 else 0.0)
-                diff_gb = round(max(0.0, cutoff_gb - my_used_gb), 2) if (my_rank and my_rank > 20 and my_used_gb > 0) else 0.0
-
-                return {
-                    "top_20": top_20,
-                    "labels": [u["username"] for u in top_20],
-                    "data": [u["used_gb"] for u in top_20],
-                    "my_rank": my_rank if (my_used_gb > 0) else None,
-                    "my_used_gb": my_used_gb,
-                    "in_top_20": bool(my_rank and my_rank <= 20 and my_used_gb > 0),
-                    "diff_gb": diff_gb,
-                    "month_name": lb_item.get("month_name"),
-                    "period_label": lb_item.get("label", ""),
-                }
-
-            user_leaderboard["daily"] = _build_user_lb(periodic_bw.get("daily", {}), "daily_gb")
-            user_leaderboard["nightly"] = _build_user_lb(periodic_bw.get("nightly", {}), "yesterday_gb")
-            user_leaderboard["weekly"] = _build_user_lb(periodic_bw.get("weekly", {}), "week_gb")
-            user_leaderboard["monthly_30d"] = _build_user_lb(periodic_bw.get("monthly_30d", {}), "month_30d_gb")
-
-            cal_months = periodic_bw.get("calendar_months", {})
-            user_leaderboard["calendar_months"] = {}
-            for m_name, m_lb in cal_months.items():
-                built_m = _build_user_lb(m_lb)
-                if isinstance(m_lb, dict) and "weeks" in m_lb:
-                    built_m["weeks"] = {
-                        w_k: _build_user_lb(w_v) for w_k, w_v in m_lb["weeks"].items()
-                    }
-                user_leaderboard["calendar_months"][m_name] = built_m
-
-            avail_months = periodic_bw.get("available_months", [])
-            user_leaderboard["available_months"] = avail_months
-            if avail_months and avail_months[0] in user_leaderboard["calendar_months"]:
-                user_leaderboard["monthly"] = user_leaderboard["calendar_months"][avail_months[0]]
-            else:
-                user_leaderboard["monthly"] = _build_user_lb(periodic_bw.get("monthly", {}))
-        except Exception as lb_err:
-            logger.debug("Failed calculating user leaderboard: %s", lb_err)
+        cached_lb_badge = None
+        if include_leaderboard and periodic_bw_task is not None:
+            try:
+                periodic_bw = await periodic_bw_task or {}
+                user_leaderboard = _build_user_leaderboard_payload(
+                    periodic_bw, panel_users, telegram_id, req_account_id, active_primary, user_lang
+                )
+            except Exception as lb_err:
+                logger.debug("Failed calculating user leaderboard: %s", lb_err)
+        else:
+            cached_lb_payload = await cache.get(
+                f"tma:user:{telegram_id}:leaderboard:{req_account_id or 'default'}:{user_lang}"
+            )
+            if isinstance(cached_lb_payload, dict):
+                if isinstance(cached_lb_payload.get("leaderboard"), dict):
+                    user_leaderboard = cached_lb_payload["leaderboard"]
+                cached_lb_badge = cached_lb_payload.get("leaderboard_badge")
 
         from bot.services.engagement_service import (
             compute_leaderboard_champion_badge,
@@ -967,7 +1024,11 @@ async def _get_user_me_uncached(
                 lang=user_lang,
             )
 
-        leaderboard_badge = compute_leaderboard_champion_badge(user_leaderboard, lang=user_lang)
+        leaderboard_badge = (
+            compute_leaderboard_champion_badge(user_leaderboard, lang=user_lang)
+            if user_leaderboard
+            else cached_lb_badge
+        )
         quests_data = await get_weekly_quests_state(session, telegram_id, tz_name=tz_name, lang=user_lang)
         card_themes_data = resolve_card_themes(
             ((loyalty_data or {}).get("tier_id") or (loyalty_data or {}).get("id") or "bronze")
@@ -976,6 +1037,23 @@ async def _get_user_me_uncached(
             getattr(db_user, "card_theme", None),
             lang=user_lang,
         )
+
+        from bot.services.loyalty import ensure_monthly_vip_wheel_tickets
+        from bot.services.wheel_service import get_localized_prizes
+
+        if store_settings.loyalty_enabled and isinstance(locals().get("loyalty_data"), dict):
+            try:
+                granted_vip = await ensure_monthly_vip_wheel_tickets(
+                    session, telegram_id, loyalty_data.get("perks") or {}, cache=cache
+                )
+                if granted_vip > 0 and isinstance(wheel_status, dict):
+                    wheel_status["spin_tickets"] = int(wheel_status.get("spin_tickets") or 0) + granted_vip
+                    wheel_status["can_spin"] = True
+            except Exception as vip_wt_err:
+                logger.debug("Monthly VIP wheel grant skipped: %s", vip_wt_err)
+
+        if isinstance(wheel_status, dict):
+            wheel_status["prizes"] = get_localized_prizes(user_lang)
 
         bot_token = str(request.app.get("bot_token", "") or "")
         referral_qr_url = build_signed_qr_url(ref_link, bot_token) if (ref_link and bot_token) else ""
@@ -993,6 +1071,11 @@ async def _get_user_me_uncached(
             visual_tutorials = parsed_vt if isinstance(parsed_vt, list) else []
         except Exception:
             visual_tutorials = []
+
+        raw_auto_renew = getattr(db_user, "auto_renew", False)
+        raw_is_reseller = getattr(db_user, "is_reseller", False)
+        raw_reseller_disc = getattr(db_user, "reseller_discount_pct", 0)
+        raw_reseller_brand = getattr(db_user, "reseller_brand_name", None)
 
         data = {
             "partial": is_partial,
@@ -1023,7 +1106,7 @@ async def _get_user_me_uncached(
                 "referral_earned_gb": referral_earned_gb,
                 "referral_earned_commission": referral_earned_commission,
                 "phone_number": db_user.phone_number if isinstance(getattr(db_user, "phone_number", None), str) else "",
-                "is_phone_verified": bool(db_user.phone_number and db_user.phone_number.strip()),
+                "is_phone_verified": bool(isinstance(getattr(db_user, "phone_number", None), str) and db_user.phone_number.strip()),
                 "birth_date": db_user.birth_date if isinstance(getattr(db_user, "birth_date", None), str) else "",
                 "days_until_birthday": days_until_birthday,
                 "is_birthday_today": is_birthday_today,
@@ -1032,7 +1115,14 @@ async def _get_user_me_uncached(
                 "language": user_lang,
                 "photo_url": user_auth.get("photo_url", ""),
                 "is_admin": user_auth.get("is_admin", False),
-                "auto_renew": bool(getattr(db_user, "auto_renew", False)),
+                "auto_renew": raw_auto_renew if isinstance(raw_auto_renew, bool) else False,
+                "is_reseller": raw_is_reseller if isinstance(raw_is_reseller, bool) else False,
+                "reseller_discount_pct": (
+                    int(raw_reseller_disc)
+                    if isinstance(raw_reseller_disc, (int, float)) and not isinstance(raw_reseller_disc, bool)
+                    else 0
+                ),
+                "reseller_brand_name": raw_reseller_brand.strip() if isinstance(raw_reseller_brand, str) else "",
                 "card_theme": card_themes_data["selected"],
                 "leaderboard_badge": leaderboard_badge,
             },
@@ -1049,10 +1139,12 @@ async def _get_user_me_uncached(
             "plans": plans_data,
             "cluster_flags": default_cluster_flags,
             "transactions": transactions[:50],
+            "transactions_loaded": include_tx,
             "won_coupons": active_won_coupons,
             "wheel_status": wheel_status,
             "achievements": achievements_data,
             "leaderboard": user_leaderboard,
+            "leaderboard_loaded": bool(include_leaderboard or user_leaderboard),
             "leaderboard_badge": leaderboard_badge,
             "quests": quests_data,
             "card_themes": card_themes_data,
@@ -1164,3 +1256,106 @@ async def post_user_set_birthday(request: web.Request) -> web.Response:
         await invalidate_user_cache(cache, telegram_id)
 
         return web.json_response({"ok": True, "birth_date": formatted_date})
+
+
+async def get_user_transactions(request: web.Request) -> web.Response:
+    """Lazy endpoint returning the authenticated user's unified financial transaction ledger."""
+    user_auth, err = require_user(request)
+    if err:
+        return err
+
+    telegram_id = int(user_auth["id"])
+    req_lang = resolve_tma_lang(request)
+    force_refresh = request.query.get("refresh") in ("1", "true")
+    cache: FastCache = request.app["cache"]
+    cache_key = f"tma:user:{telegram_id}:transactions:{req_lang}"
+
+    if not force_refresh:
+        cached = await cache.get(cache_key)
+        if isinstance(cached, list):
+            return web.json_response({"ok": True, "transactions": cached, "cached": True})
+
+    async with db_session(request) as session:
+        from bot.web.user_common import enforce_invite_only
+
+        inv_err = await enforce_invite_only(session, telegram_id, user_auth, remnawave=request.app.get("remnawave"))
+        if inv_err:
+            return inv_err
+
+        store_settings = await get_store_settings(session)
+        tz_name = store_settings.timezone or "Asia/Tehran"
+        db_user = await UserRepository(session).get_by_telegram_id(telegram_id)
+        user_lang = resolve_tma_lang(request, db_user)
+        txs = await _fetch_transaction_history(session, telegram_id, tz_name, lang=user_lang)
+        sliced = txs[:50]
+        await cache.set(f"tma:user:{telegram_id}:transactions:{user_lang}", sliced, ttl_seconds=15)
+        return web.json_response({"ok": True, "transactions": sliced, "cached": False})
+
+
+async def get_user_leaderboard(request: web.Request) -> web.Response:
+    """Lazy endpoint returning anonymized Top-20 consumption leaderboard and champion badge."""
+    user_auth, err = require_user(request)
+    if err:
+        return err
+
+    telegram_id = int(user_auth["id"])
+    req_lang = resolve_tma_lang(request)
+    req_account_id = request.query.get("account_id")
+    force_refresh = request.query.get("refresh") in ("1", "true")
+    cache: FastCache = request.app["cache"]
+    cache_key = f"tma:user:{telegram_id}:leaderboard:{req_account_id or 'default'}:{req_lang}"
+
+    if not force_refresh:
+        cached = await cache.get(cache_key)
+        if isinstance(cached, dict) and "leaderboard" in cached:
+            return web.json_response({
+                "ok": True,
+                "leaderboard": cached.get("leaderboard") or {},
+                "leaderboard_badge": cached.get("leaderboard_badge"),
+                "cached": True,
+            })
+
+    remnawave = request.app["remnawave"]
+    now_utc = datetime.now(timezone.utc)
+    async with db_session(request) as session:
+        from bot.services.engagement_service import compute_leaderboard_champion_badge
+        from bot.web.user_common import enforce_invite_only
+
+        inv_err = await enforce_invite_only(session, telegram_id, user_auth, remnawave=remnawave)
+        if inv_err:
+            return inv_err
+
+        db_user = await UserRepository(session).get_by_telegram_id(telegram_id)
+        user_lang = resolve_tma_lang(request, db_user)
+        panel_users, periodic_bw = await asyncio.gather(
+            remnawave.get_users_by_telegram_id(telegram_id),
+            _fetch_periodic_bw(remnawave, cache, now_utc),
+            return_exceptions=True,
+        )
+        if isinstance(panel_users, Exception) or not isinstance(panel_users, list):
+            panel_users = []
+        if isinstance(periodic_bw, Exception):
+            periodic_bw = None
+
+        active_primary = None
+        if req_account_id:
+            active_primary = next(
+                (p for p in panel_users if isinstance(p, dict) and str(p.get("id")) == str(req_account_id)),
+                None,
+            )
+        if not active_primary and panel_users:
+            active_primary = next(
+                (p for p in panel_users if isinstance(p, dict) and p.get("status") == "ACTIVE"),
+                panel_users[0] if isinstance(panel_users[0], dict) else None,
+            )
+
+        leaderboard_data = _build_user_leaderboard_payload(
+            periodic_bw, panel_users, telegram_id, req_account_id, active_primary, user_lang
+        )
+        badge = compute_leaderboard_champion_badge(leaderboard_data, lang=user_lang)
+        await cache.set(
+            f"tma:user:{telegram_id}:leaderboard:{req_account_id or 'default'}:{user_lang}",
+            {"leaderboard": leaderboard_data, "leaderboard_badge": badge},
+            ttl_seconds=45,
+        )
+        return web.json_response({"ok": True, "leaderboard": leaderboard_data, "leaderboard_badge": badge, "cached": False})

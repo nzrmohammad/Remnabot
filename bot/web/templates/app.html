@@ -399,6 +399,7 @@
             </div>
           </div>
           <div id="dashboardRenewalAdvisorChip" class="hidden mt-2.5"></div>
+          <div id="dashboardQuickRenewBar" class="hidden mt-2.5"></div>
         </div>
 
         <!-- Today's Per-Country Breakdown Card (Accordion Collapsible) -->
@@ -720,11 +721,14 @@
                 </div>
 
                 <!-- Top / Balance section (Left-aligned) -->
-                <div class="relative z-10 flex items-center gap-2 max-w-[210px] sm:max-w-[230px]">
-                  <img src="/static/img/icons/diamond.svg?v=fl2" data-stop="1" data-act="triggerLogoEasterEgg" class="w-8 h-8 sm:w-9 sm:h-9 shrink-0 drop-shadow-md select-none cursor-pointer active:scale-90 transition" alt="Diamond" title="الماس رمنا" />
-                  <span id="userWalletCardBalance" class="text-xl sm:text-2xl font-black text-white tracking-tight font-sans drop-shadow select-none whitespace-nowrap">
-                    0 تومان
-                  </span>
+                <div class="relative z-10 flex flex-col items-start max-w-[210px] sm:max-w-[230px]">
+                  <div class="flex items-center gap-2">
+                    <img src="/static/img/icons/diamond.svg?v=fl2" data-stop="1" data-act="triggerLogoEasterEgg" class="w-8 h-8 sm:w-9 sm:h-9 shrink-0 drop-shadow-md select-none cursor-pointer active:scale-90 transition" alt="Diamond" title="الماس رمنا" />
+                    <span id="userWalletCardBalance" class="text-xl sm:text-2xl font-black text-white tracking-tight font-sans drop-shadow select-none whitespace-nowrap">
+                      0 تومان
+                    </span>
+                  </div>
+                  <span id="userWalletCardTomanEquiv" class="hidden text-[10.5px] font-bold text-white/80 font-sans mt-0.5 ps-10" dir="ltr"></span>
                 </div>
 
                 <!-- Bottom Row: Cardholder Name & Virtual Card Number (Telegram ID) -->
@@ -801,6 +805,7 @@
             <div id="classicWalletBalance" class="text-3xl font-black t-success font-sans">
               0 تومان
             </div>
+            <div id="classicWalletTomanEquiv" class="hidden text-[11px] t-muted font-sans font-semibold mt-0.5"></div>
             <span class="text-[11px] t-muted block mt-1" data-i18n="wallet_classic_desc">قابل استفاده برای خرید، تمدید اشتراک و بسته‌های حجمی و زمانی</span>
           </div>
 

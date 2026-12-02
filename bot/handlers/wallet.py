@@ -201,19 +201,14 @@ async def wallet_entry(
     await call.answer()
 
 
-@router.callback_query(F.data == "wallet:topup")
-async def topup_start(
-    call: CallbackQuery, bot: Bot, user_repo: UserRepository, session: AsyncSession,
-    state: FSMContext,
-):
-    user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
-    lang = user.language or "fa"
-    store = await get_store_settings(session)
-
-    if await is_maintenance(session):
-        await call.answer(t(lang, "maintenance_user"), show_alert=True)
-        return
-
+def _build_topup_methods_kb(
+    store: Any,
+    lang: str,
+    *,
+    cb_prefix: str = "wallet:method:",
+    include_voucher: bool = True,
+) -> InlineKeyboardBuilder | None:
+    """Build inline payment-method keyboard cleanly for standard or shortage topups."""
     has_card = bool(
         store.card_enabled
         and store.card_number
@@ -228,27 +223,45 @@ async def topup_start(
         if getattr(store, CHAIN_GATEWAY_SPECS[code].enabled_field, False)
         and str(getattr(store, CHAIN_GATEWAY_SPECS[code].wallet_field, "") or "").strip()
     ]
-
     if not has_card and not has_stars and not has_ton and not enabled_chains:
-        await call.answer(t(lang, "topup_no_card"), show_alert=True)
-        return
+        return None
 
     kb = InlineKeyboardBuilder()
     if has_card:
-        kb.button(text="💳 کارت به کارت", callback_data="wallet:method:card")
+        kb.button(text="💳 کارت به کارت", callback_data=f"{cb_prefix}card")
     if has_stars:
-        kb.button(text="⭐️ تلگرام استارز (Stars)", callback_data="wallet:method:stars")
+        kb.button(text="⭐️ تلگرام استارز (Stars)", callback_data=f"{cb_prefix}stars")
     if has_ton:
-        kb.button(text="💎 شبکه تون (TON)", callback_data="wallet:method:ton")
+        kb.button(text="💎 شبکه تون (TON)", callback_data=f"{cb_prefix}ton")
     for spec in enabled_chains:
         kb.button(
             text=f"{spec.emoji} {spec.name_fa} ({spec.code})",
-            callback_data=f"wallet:method:{spec.slug}",
+            callback_data=f"{cb_prefix}{spec.slug}",
         )
-
-    kb.button(text="🎟 کارت شارژ / گیفت‌کارت", callback_data="wallet:voucher")
+    if include_voucher:
+        kb.button(text="🎟 کارت شارژ / گیفت‌کارت", callback_data="wallet:voucher")
     kb.button(text=t(lang, "btn_cancel"), callback_data="menu:wallet")
     kb.adjust(2)
+    return kb
+
+
+@router.callback_query(F.data == "wallet:topup")
+async def topup_start(
+    call: CallbackQuery, bot: Bot, user_repo: UserRepository, session: AsyncSession,
+    state: FSMContext,
+):
+    user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
+    lang = user.language or "fa"
+    store = await get_store_settings(session)
+
+    if await is_maintenance(session):
+        await call.answer(t(lang, "maintenance_user"), show_alert=True)
+        return
+
+    kb = _build_topup_methods_kb(store, lang, cb_prefix="wallet:method:", include_voucher=True)
+    if kb is None:
+        await call.answer(t(lang, "topup_no_card"), show_alert=True)
+        return
 
     gateway_warn = (
         "\n\n⚠️ <b>توجه مهم پیش از پرداخت:</b> همیشه پیش از واریز، همین بخش را بررسی کنید و از فعال بودن درگاه و اطلاعات مقصد فعلی مطمئن شوید تا در صورت غیرفعال بودن درگاه متضرر نشوید."
@@ -258,6 +271,59 @@ async def topup_start(
     await render_menu(bot, user, user_repo, t(lang, "topup_select_method") + gateway_warn, kb.as_markup())
     await call.answer()
     return
+
+
+@router.callback_query(F.data.startswith("wallet:short:"))
+async def topup_shortage_start(
+    call: CallbackQuery, bot: Bot, user_repo: UserRepository, session: AsyncSession,
+):
+    """Jump straight from auto-renew shortfall notice into payment method selection with pre-filled amount."""
+    user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
+    lang = user.language or "fa"
+    store = await get_store_settings(session)
+    if await is_maintenance(session):
+        await call.answer(t(lang, "maintenance_user"), show_alert=True)
+        return
+
+    try:
+        shortage = int(call.data.rsplit(":", 1)[1])
+    except (ValueError, IndexError):
+        shortage = store.topup_min_amount
+    eff_amount = max(shortage, int(store.topup_min_amount or 0))
+    max_amt = getattr(store, "topup_max_amount", 0) or MAX_TOPUP
+    if eff_amount > max_amt:
+        eff_amount = max_amt
+
+    kb = _build_topup_methods_kb(store, lang, cb_prefix=f"wallet:short_m:{eff_amount}:", include_voucher=False)
+    if kb is None:
+        await call.answer(t(lang, "topup_no_card"), show_alert=True)
+        return
+
+    text = (
+        f"💳 <b>شارژ فوری کسری تمدید خودکار</b>\n{SEPARATOR}\n"
+        f"💰 مبلغ انتخاب‌شده: <b>{_fmt(eff_amount)} {t(lang, 'svc_currency')}</b>\n\n"
+        f"روش پرداخت را انتخاب کنید تا فاکتور بلافاصله صادر شود:"
+        if lang == "fa"
+        else f"💳 <b>Quick Auto-Renew Shortfall Top-Up</b>\n{SEPARATOR}\n"
+        f"💰 Selected amount: <b>{_fmt(eff_amount)} {t(lang, 'svc_currency')}</b>\n\n"
+        f"Choose a payment method to create your invoice immediately:"
+    )
+    await render_menu(bot, user, user_repo, text, kb.as_markup())
+    await call.answer()
+
+
+@router.callback_query(F.data.startswith("wallet:short_m:"))
+async def topup_shortage_method_execute(
+    call: CallbackQuery, bot: Bot, user_repo: UserRepository, session: AsyncSession,
+    state: FSMContext, cache: FastCache | None = None,
+):
+    parts = call.data.split(":", 3)
+    if len(parts) < 4 or not parts[2].isdigit():
+        await call.answer()
+        return
+    amount = int(parts[2])
+    method = parts[3]
+    await _dispatch_topup_method_amount(call, bot, user_repo, session, state, method, amount, cache=cache)
 
 
 @router.callback_query(F.data == "wallet:voucher")
@@ -609,17 +675,16 @@ async def _create_and_render_card_auto_invoice(
     await render_menu(bot, user, user_repo, c2c_text, kb.as_markup())
 
 
-@router.callback_query(F.data.startswith("wallet:amt:"))
-async def topup_preset_amount(
-    call: CallbackQuery, bot: Bot, user_repo: UserRepository, session: AsyncSession,
-    state: FSMContext, cache: FastCache | None = None,
-):
-    try:
-        amount = int(call.data.split(":", 2)[2])
-    except (ValueError, IndexError):
-        await call.answer()
-        return
-
+async def _dispatch_topup_method_amount(
+    call: CallbackQuery,
+    bot: Bot,
+    user_repo: UserRepository,
+    session: AsyncSession,
+    state: FSMContext,
+    method: str,
+    amount: int,
+    cache: FastCache | None = None,
+) -> None:
     user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
     lang = user.language
     store = await get_store_settings(session)
@@ -631,9 +696,6 @@ async def topup_preset_amount(
             show_alert=True,
         )
         return
-
-    data = await state.get_data()
-    method = data.get("topup_method", "card")
 
     if method == "card" and store.card_require_phone_verification and not getattr(user, "phone_number", None):
         kb_phone = InlineKeyboardBuilder()
@@ -732,6 +794,22 @@ async def topup_preset_amount(
         kb.as_markup(),
     )
     await call.answer()
+
+
+@router.callback_query(F.data.startswith("wallet:amt:"))
+async def topup_preset_amount(
+    call: CallbackQuery, bot: Bot, user_repo: UserRepository, session: AsyncSession,
+    state: FSMContext, cache: FastCache | None = None,
+):
+    try:
+        amount = int(call.data.split(":", 2)[2])
+    except (ValueError, IndexError):
+        await call.answer()
+        return
+
+    data = await state.get_data()
+    method = data.get("topup_method", "card")
+    await _dispatch_topup_method_amount(call, bot, user_repo, session, state, method, amount, cache=cache)
 
 
 @router.message(TopupStates.waiting_amount, F.text)

@@ -2485,7 +2485,7 @@ def test_ui_improvements_verification():
     from pathlib import Path
     html_text = _read_app_composite_html()
     css_text = Path("bot/web/static/css/app.css").read_text(encoding="utf-8") + Path("bot/web/static/css/components.css").read_text(encoding="utf-8")
-    js_text = _read_js_group("app", "profile_modals")
+    js_text = _read_js_group("app", "profile_modals", "app_account_tools")
 
     # 1. Birthday picker is 4-column compact grid with smooth scrollable panes
     assert 'grid grid-cols-4 gap-1.5" id="bdayDaysGrid"' in html_text

@@ -24,7 +24,7 @@ from bot.services.formatting import ltr_frag
 logger = logging.getLogger(__name__)
 
 # Configured prizes
-WHEEL_PRIZES = [
+WHEEL_PRIZES_FA = [
     {"id": "1gb", "name": f"{ltr_frag('1 GB')} ترافیک هدیه", "icon": "🎁", "type": "traffic", "value": 1},
     {"id": "blank_1", "name": "پوچ (شانس بعدی فردا)", "icon": "❌", "type": "blank", "value": 0},
     {"id": "discount10", "name": f"{ltr_frag('10%')} کد تخفیف ویژه", "icon": "🎟", "type": "coupon", "code": "OFF10"},
@@ -32,6 +32,22 @@ WHEEL_PRIZES = [
     {"id": "2gb", "name": f"{ltr_frag('2 GB')} ترافیک هدیه (سوپر شانس)", "icon": "👑", "type": "traffic", "value": 2},
     {"id": "again", "name": "دوباره (شانس مجدد!)", "icon": "🔄", "type": "again", "value": 0},
 ]
+
+WHEEL_PRIZES_EN = [
+    {"id": "1gb", "name": "1 GB Bonus Traffic", "icon": "🎁", "type": "traffic", "value": 1},
+    {"id": "blank_1", "name": "Empty Slot (Try Tomorrow)", "icon": "❌", "type": "blank", "value": 0},
+    {"id": "discount10", "name": "10% Special Discount Code", "icon": "🎟", "type": "coupon", "code": "OFF10"},
+    {"id": "500mb", "name": "500 MB Bonus Traffic", "icon": "⚡️", "type": "traffic", "value": 0.5},
+    {"id": "2gb", "name": "2 GB Bonus Traffic (Super Luck)", "icon": "👑", "type": "traffic", "value": 2},
+    {"id": "again", "name": "Spin Again (Free Retry!)", "icon": "🔄", "type": "again", "value": 0},
+]
+
+WHEEL_PRIZES = WHEEL_PRIZES_FA
+
+
+def get_localized_prizes(lang: str = "fa") -> list[dict[str, Any]]:
+    is_en = str(lang or "").strip().lower().split("-")[0].split("_")[0] == "en"
+    return [dict(item) for item in (WHEEL_PRIZES_EN if is_en else WHEEL_PRIZES_FA)]
 
 
 async def invalidate_user_wheel_caches(cache: Any, telegram_id: int) -> None:
@@ -125,8 +141,10 @@ async def execute_lucky_wheel_spin(
     telegram_id: int,
     use_ticket: bool = False,
     tz_name: str = "Asia/Tehran",
+    lang: str = "fa",
 ) -> dict[str, Any]:
     """Atomically execute lucky wheel spin, calculate anti-cheat prize, and apply rewards."""
+    is_en = str(lang or "").strip().lower().split("-")[0].split("_")[0] == "en"
     # 1. Require active panel subscription
     panel_users = await remnawave.get_users_by_telegram_id(telegram_id) or []
     has_active_sub = any(
@@ -136,7 +154,11 @@ async def execute_lucky_wheel_spin(
     if not has_active_sub:
         return {
             "ok": False,
-            "error": "برای استفاده از گردونه شانس، داشتن یک اشتراک فعال در پنل الزامی است.",
+            "error": (
+                "An active subscription is required to spin the Lucky Wheel."
+                if is_en
+                else "برای استفاده از گردونه شانس، داشتن یک اشتراک فعال در پنل الزامی است."
+            ),
             "code": "sub_required",
         }
 
@@ -149,7 +171,11 @@ async def execute_lucky_wheel_spin(
             if not is_member:
                 return {
                     "ok": False,
-                    "error": "برای چرخاندن گردونه شانس، ابتدا باید در کانال ما عضو شوید.",
+                    "error": (
+                        "Please join our Telegram channel first to spin the Lucky Wheel."
+                        if is_en
+                        else "برای چرخاندن گردونه شانس، ابتدا باید در کانال ما عضو شوید."
+                    ),
                     "code": "channel_required",
                     "channel_url": format_channel_link(store.join_gate_channel),
                 }
@@ -205,7 +231,7 @@ async def execute_lucky_wheel_spin(
         else:
             return {
                 "ok": False,
-                "error": "شما تیکت شانس کافی ندارید.",
+                "error": "Insufficient spin tickets." if is_en else "شما تیکت شانس کافی ندارید.",
                 "code": "no_tickets",
             }
     else:
@@ -214,7 +240,11 @@ async def execute_lucky_wheel_spin(
             mins = (rem_secs % 3600) // 60
             return {
                 "ok": False,
-                "error": f"گردونه شانس هر 24 ساعت یک‌بار قابل استفاده است. زمان باقیمانده: {hours} ساعت و {mins} دقیقه.",
+                "error": (
+                    f"Lucky Wheel is available once every 24h. Time left: {hours}h {mins}m."
+                    if is_en
+                    else f"گردونه شانس هر 24 ساعت یک‌بار قابل استفاده است. زمان باقیمانده: {hours} ساعت و {mins} دقیقه."
+                ),
                 "next_spin_seconds": rem_secs,
                 "code": "cooldown",
             }
@@ -253,14 +283,12 @@ async def execute_lucky_wheel_spin(
     streak_multiplier = 1.5 if new_streak >= 3 else (1.2 if new_streak == 2 else 1.0)
 
     # 6. Anti-cheat dynamic weighted random prize
-    prizes = [
-        {"id": "1gb", "name": f"{ltr_frag('1 GB')} ترافیک هدیه", "icon": "🎁", "type": "traffic", "value": 1},
-        {"id": "blank_1", "name": "پوچ (شانس بعدی فردا)", "icon": "❌", "type": "blank", "value": 0},
-        {"id": "discount10", "name": "10% کد تخفیف ویژه (کد: OFF10)", "icon": "🎟", "type": "coupon", "code": "OFF10"},
-        {"id": "500mb", "name": f"{ltr_frag('500 MB')} ترافیک هدیه", "icon": "⚡️", "type": "traffic", "value": 0.5},
-        {"id": "2gb", "name": f"{ltr_frag('2 GB')} ترافیک هدیه (سوپر شانس)", "icon": "👑", "type": "traffic", "value": 2},
-        {"id": "again", "name": "دوباره (شانس مجدد!)", "icon": "🔄", "type": "again", "value": 0},
-    ]
+    prizes = get_localized_prizes(lang)
+    for item in prizes:
+        if item["id"] == "discount10" and not is_en:
+            item["name"] = "10% کد تخفیف ویژه (کد: OFF10)"
+        elif item["id"] == "discount10" and is_en:
+            item["name"] = "10% Special Promo Code (OFF10)"
 
     w_1gb = max(8.0, 10.0 * streak_multiplier)
     w_500mb = max(12.0, 15.0 * streak_multiplier)
@@ -311,7 +339,11 @@ async def execute_lucky_wheel_spin(
                     )
                     if up_res is not None:
                         applied = True
-                        chosen["name"] = f"{chosen['name']} ← معادل 1 روز تمدید (حجم نامحدود)"
+                        chosen["name"] = (
+                            f"{chosen['name']} -> +1 day bonus (Unlimited traffic)"
+                            if is_en
+                            else f"{chosen['name']} ← معادل 1 روز تمدید (حجم نامحدود)"
+                        )
             elif chosen["type"] == "days":
                 from bot.services.formatting import parse_iso
                 cur_dt = parse_iso(current_expire)
@@ -342,7 +374,11 @@ async def execute_lucky_wheel_spin(
                     bound_telegram_id=telegram_id,
                 )
                 chosen["code"] = unique_code
-                chosen["name"] = f"کد تخفیف 10% (مهلت 7 روز): {unique_code}"
+                chosen["name"] = (
+                    f"10% Promo Code (7d valid): {unique_code}"
+                    if is_en
+                    else f"کد تخفیف 10% (مهلت 7 روز): {unique_code}"
+                )
 
                 if cache and hasattr(cache, "get"):
                     user_coupons = await cache.get(f"wheel:user_coupons:{telegram_id}") or []

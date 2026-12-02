@@ -439,7 +439,7 @@ def test_revoke_sub_account_selection_and_modal():
     )
     app_js = "\n".join(
         Path(f"bot/web/static/js/{n}.js").read_text(encoding="utf-8")
-        for n in ("app", "gift_invoice", "reports_hub", "profile_modals")
+        for n in ("app", "app_account_tools", "gift_invoice", "reports_hub", "profile_modals")
     )
     api_js = Path("bot/web/static/js/api.js").read_text(encoding="utf-8")
     user_shop_py = "\n".join(
@@ -449,8 +449,8 @@ def test_revoke_sub_account_selection_and_modal():
 
     # Target account label in modal
     assert 'id="revokeTargetAccountName"' in app_html
-    assert "prepareAndOpenRevokeModal" in app_js
-    assert "targetEl.innerText = `اکانت هدف: ${accObj.username || accObj.id}`;" in app_js
+    assert "openRevokeModalTool" in app_js
+    assert "اکانت هدف: ${accObj.username || accObj.id}" in app_js
 
     # api.js passes account_id
     assert "async revokeSub(accountId = null)" in api_js
@@ -642,12 +642,15 @@ def test_latest_requested_ui_features_and_english_digits():
     )
     app_js = "\n".join(
         Path(f"bot/web/static/js/{n}.js").read_text(encoding="utf-8")
-        for n in ("app", "gift_invoice", "reports_hub", "profile_modals")
+        for n in ("app", "app_account_tools", "gift_invoice", "reports_hub", "profile_modals")
     )
     charts_js = Path("bot/web/static/js/charts.js").read_text(encoding="utf-8")
     wallet_js = Path("bot/web/static/js/wallet.js").read_text(encoding="utf-8")
     utils_js = Path("bot/web/static/js/utils.js").read_text(encoding="utf-8")
-    admin_settings_js = Path("bot/web/static/js/admin_settings.js").read_text(encoding="utf-8")
+    admin_settings_js = "\n".join(
+        Path(f"bot/web/static/js/{n}.js").read_text(encoding="utf-8")
+        for n in ("admin_settings", "admin_tickets", "admin_github_sync")
+    )
     fa_py = Path("bot/locales/fa.py").read_text(encoding="utf-8")
 
     # 1. Gifts & Achievements: no countdown in card, no 'بدون کد فعال', English 0

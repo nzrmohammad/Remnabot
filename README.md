@@ -51,10 +51,10 @@
 
 Remnabot provides a production-grade Telegram client portal and administrative operations suite:
 
-- **👤 Unified Client Hub**: Multi-subscription management under a single Telegram ID, one-step free trial provisioning, HWID device control, custom username creation, and persistent bilingual localization (Persian & English).
-- **📱 Next-Gen Telegram Mini App (TMA)**: High-performance, mobile-native client web application with FastCache (in-memory + Redis cache-aside), native haptics, tokenized dark/light themes (`tokens.css`), and adaptive bilingual dates (**Jalali** in FA / **Gregorian** in EN).
+- **👤 Unified Client Hub & Reseller Mode**: Multi-subscription management under a single Telegram ID with per-account auto-renew overrides, one-step free trial provisioning, HWID device monitoring with 1-tap panic revoke, smart protocol config filtering, custom username creation, persistent bilingual localization (Persian & English), and integrated **Reseller Mode** (wholesale discounts & custom white-label receipt branding).
+- **📱 Next-Gen Telegram Mini App (TMA)**: High-performance, mobile-native client web application with lazy endpoint hydration (`/api/user/me?mode=fast` + `/api/user/transactions` + `/api/user/leaderboard`), FastCache (in-memory + Redis cache-aside), native haptics, tokenized dark/light themes (`tokens.css`), Toman equivalent sub-labels, and adaptive bilingual dates (**Jalali** in FA / **Gregorian** in EN).
 - **🚀 Real-Time Speedtest Engine**: Zero-bloat client-server benchmark streaming non-compressible binary chunks with adaptive chunk sizing for slow & fast links, RFC 3550 Jitter, and median Ping.
-- **🎡 Gamified Lucky Wheel, Weekly Missions & Retention**: Daily spin rewards, streak bonuses, spin tickets, and **Weekly Missions** (weekly top-up target `300,000` Toman & `5x` weekly spins).
+- **🎡 Gamified Lucky Wheel, VIP Perks & Retention**: Daily bilingual localized wheel spins, streak bonuses, VIP tier perks (extra grace days, monthly free wheel tickets, VIP priority support), and **Weekly Missions** (`300,000` Toman top-up & `5x` weekly spins).
 - **🎁 Group Red Packets, P2P Wallet Transfers & Gifts**: Share group Red Packets (پاکت شانس گروهی) with claimer breakdown, transfer wallet credits, or gift prepaid plans with personalized cards.
 - **📚 Visual Connection Guides CMS & App Showcase**: Admin media uploader (`/app/data/media/uploads/`), step-by-step OS visual guides (`Android`, `iOS`, `Windows`, `macOS`, `Linux`) with interactive zoom lightbox, app download versions, and `/open-client` smart OS launcher (`Streisand`, `v2rayNG`, `Hiddify`, `Happ`, etc.).
 - **🎂 Birthday Rewards & Smart Renewal Advisor**: Jalali birthday picker, automated VIP discount codes, and AI-free data-driven burn-rate custom plan recommendations.
@@ -63,12 +63,12 @@ Remnabot provides a production-grade Telegram client portal and administrative o
 - **💬 Persistent Support Desk**: Bidirectional user-to-admin support chat backed by **PostgreSQL** (`support_chat_messages`) with Redis fast-cache warm-up and backup/restore inclusion.
 - **💳 Automated Card-to-Card SMS & Wallet Integrity**: Dedicated **ForApp** & **SMS Forwarder** webhook matching (`SMS_WEBHOOK_SECRET`), unique micro-deposit verification, Blubank & Minimalist templates, SHA-256 duplicate slip prevention, and Telegram Supergroup Forum Topic routing.
 - **💎 Multi-Chain On-Chain Crypto, Stars & TxID Inspector**:
-  - **8 Supported Chains**: **TON**, **TRX (Tron)**, **POL (Polygon)**, **BNB (BSC BEP-20)**, **DOGE (Dogecoin)**, **SOL (Solana)**, **XRP (Ripple XRPL)**, and **XLM (Stellar Lumens)** with live on-chain verification and dedicated Admin **TxID Inspector**.
+  - **8 Supported Chains**: **TON**, **TRX (Tron)**, **POL (Polygon)**, **BNB (BSC BEP-20)**, **DOGE (Dogecoin)**, **SOL (Solana)**, **XRP (Ripple XRPL)**, and **XLM (Stellar Lumens)** with autonomous background chain watching (`multi_chain_watcher_loop`), destination-change stale invoice auto-expiry, XRPL 1 XRP reserve pre-checks, invoice conversion funnel diagnostics, and dedicated Admin **TxID Inspector**.
   - **Telegram Stars (XTR)**: Native Telegram Stars invoices directly in the Mini App and bot.
-  - **Multi-Source Rate Engine**: Real-time rates from domestic exchanges (Nobitex, Bitpin, Wallex, Tetherland, Ramzinex) and Binance benchmarks.
-- **👑 Squad Operations, Executive Reports & Broadcast Queue**: Internal & External Squad management with interactive user assignment, daily/weekly/monthly executive reports, and checkpointed Redis broadcast queues (`task_queue.py`).
-- **🤖 Intelligent Lifecycle Engine**: Autonomous workers handling pre-expiry warnings (`3,1,0` days), auto-renewals, grace periods, quota threshold alerts, and 7-day win-back retention campaigns.
-- **🐳 Zero-Conflict Production Architecture**: Outbound-only long-polling, isolated PostgreSQL 16 and Redis 7 containers, multi-stage Node 20 ➔ Python 3.12-slim container builds, and automated Alembic startup migrations (`0001`–`0006` via `bot/db/migrate.py`).
+  - **Multi-Source Rate Engine**: Real-time rates from domestic exchanges (Nobitex, Bitpin, Wallex, Tetherland, Ramzinex) and Binance benchmarks, with optional anti-spike auto-rate synchronization.
+- **👑 Squad Operations, Executive Reports & Broadcast Queue**: Internal & External Squad management with interactive user assignment, daily/weekly/monthly executive reports, optional IP-free public status channel (`public_status_channel`), and checkpointed Redis broadcast queues (`task_queue.py`).
+- **🤖 Intelligent Lifecycle Engine**: Autonomous workers handling pre-expiry warnings (`3,1,0` days), per-account auto-renewals with discounted shortfall top-up shortcuts, VIP grace periods, quota threshold alerts, and 2-stage user-bound win-back retention offers.
+- **🐳 Zero-Conflict Production Architecture**: Outbound-only long-polling, isolated PostgreSQL 16 and Redis 7 containers, multi-stage Node 20 ➔ Python 3.12-slim container builds, rolling 5-backup Telegram rotation + pre-restore safety snapshots (`secondary_backup_channel`), and automated Alembic startup migrations (`0001`–`0007` via `bot/db/migrate.py`).
 
 ---
 
@@ -872,10 +872,10 @@ Remnabot executes asynchronous automation routines using internal non-blocking s
 | `devices_loop` | Inspects active HWID sessions and alerts users when newly connected devices appear. |
 | `expiry_loop` & `auto_renew_sweep_loop` | Sends pre-expiry reminders, runs auto-renewals, enforces grace periods, and disables expired accounts. |
 | `alerts_loop` | Evaluates bandwidth thresholds (`80%`, `90%`, `100%`) and sends renewal nudges. |
-| `nobitex_rate_loop` & `ton_watcher_loop` | Polls crypto exchange rates (`TON/USDT/TRX/POL/BNB/DOGE/SOL/XRP/XLM`) and watches incoming TON chain deposits. |
+| `nobitex_rate_loop`, `ton_watcher_loop` & `multi_chain_watcher_loop` | Polls crypto exchange rates (`TON/USDT/TRX/POL/BNB/DOGE/SOL/XRP/XLM`), optionally auto-syncs rates with anti-spike guards, and watches incoming transfers across all chains. |
 | `birthday_sweep_loop` & `wheel_reminder_loop` | Dispatches birthday perks and lucky-wheel streak/spin reminders. |
-| `retention_loop` | Identifies expired accounts after win-back cooldown and sends re-engagement offers. |
-| `auto_backup_loop` | Creates daily encrypted JSON backups (`BACKUP_PASSWORD`) and uploads them to Telegram. |
+| `retention_loop` | Runs 2-stage win-back retention campaigns minting personalized single-use user-bound coupons. |
+| `auto_backup_loop` | Creates daily encrypted JSON backups (`BACKUP_PASSWORD`), rotates rolling Telegram history, and supports secondary off-site channels. |
 | `nightly_report_loop` / `weekly_report_loop` / `monthly_report_loop` | Compiles executive bandwidth, fiscal, and country breakdown reports. |
 | `heartbeat_loop` | Touches temporary heartbeat file every 60s for Docker `HEALTHCHECK` liveness. |
 
@@ -883,7 +883,7 @@ Remnabot executes asynchronous automation routines using internal non-blocking s
 
 ## 🧪 Testing & Quality Assurance
 
-Remnabot includes **780 automated Python tests + 30 JavaScript tests (810 total)** covering database migrations, security guards, CSS specificity & `!important` budget (`tests/test_css_guard.py`), asset build integrity, REST APIs, and aiogram handlers:
+Remnabot includes **792 automated Python tests + 30 JavaScript tests (822 total)** covering database migrations, security guards, CSS specificity & `!important` budget (`tests/test_css_guard.py`), asset build integrity, REST APIs, and aiogram handlers:
 
 ```bash
 # Build production CSS & minified JS bundles (tailwind.min.css + dist/*.min.js)

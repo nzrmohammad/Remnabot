@@ -647,6 +647,16 @@ async def post_admin_update_user_profile(request: web.Request) -> web.Response:
             user.phone_number = new_phone
         if has_birth_date:
             user.birth_date = new_birth_date
+        if "is_reseller" in body:
+            user.is_reseller = _parse_bool_flag(body.get("is_reseller"))
+        if "reseller_discount_pct" in body and body.get("reseller_discount_pct") is not None:
+            try:
+                user.reseller_discount_pct = max(0, min(50, int(body.get("reseller_discount_pct") or 0)))
+            except (TypeError, ValueError):
+                user.reseller_discount_pct = 0
+        if "reseller_brand_name" in body:
+            raw_brand = str(body.get("reseller_brand_name") or "").strip()
+            user.reseller_brand_name = raw_brand[:64] if raw_brand else None
 
         session.add(
             AdminLog(
@@ -664,6 +674,9 @@ async def post_admin_update_user_profile(request: web.Request) -> web.Response:
             "raw_full_name": user.full_name or "",
             "phone_number": user.phone_number or "",
             "birth_date": user.birth_date or "",
+            "is_reseller": bool(getattr(user, "is_reseller", False)),
+            "reseller_discount_pct": int(getattr(user, "reseller_discount_pct", 0) or 0),
+            "reseller_brand_name": getattr(user, "reseller_brand_name", None) or "",
         }
 
     cache: FastCache | None = request.app.get("cache")

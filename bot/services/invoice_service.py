@@ -149,6 +149,10 @@ async def get_order_invoice_data(
 
     order: Order = row[0]
     user: User | None = row[1]
+    raw_reseller = getattr(user, "is_reseller", False) if user else False
+    raw_brand = getattr(user, "reseller_brand_name", None) if user else None
+    if isinstance(raw_reseller, bool) and raw_reseller and isinstance(raw_brand, str) and raw_brand.strip():
+        store_name = raw_brand.strip()
 
     # Jalali conversion
     tz = ZoneInfo(tz_name)

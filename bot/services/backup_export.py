@@ -13,6 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from bot.db.models import (
+    AccountAutoRenew,
     AdminLog,
     AlertSettings,
     AlertState,
@@ -124,6 +125,7 @@ _DECLARATIVE_EXPORT_SPECS: tuple[tuple[str, Any, tuple[str | tuple[str, Any, boo
         ("campaign_code", None, False), "phone_number", "birth_date", "auto_renew",
         ("menu_message_id", None, False), "wheel_last_spin_at", "wheel_streak",
         ("spin_tickets", 0, False), ("card_theme", None, False),
+        ("is_reseller", False, False), ("reseller_discount_pct", 0, False), ("reseller_brand_name", None, False),
         "last_active_at", "created_at",
     ), True),
     ("wallets", Wallet, ("telegram_id", "balance"), False),
@@ -156,7 +158,8 @@ _DECLARATIVE_EXPORT_SPECS: tuple[tuple[str, Any, tuple[str | tuple[str, Any, boo
     ("alert_states", AlertState, ("account_id", "telegram_id", "traffic_alerted", "expire_alerted", "updated_at"), False),
     ("expiry_states", ExpiryState, ("account_id", "telegram_id", "last_days_left", "disabled_notified", "updated_at"), False),
     ("known_devices", KnownDevice, ("id", "telegram_id", "account_id", "hwid", "platform", "device_model", "created_at"), True),
-    ("retention_states", RetentionState, ("telegram_id", "notified_at"), False),
+    ("retention_states", RetentionState, ("telegram_id", ("stage", 1, False), ("last_coupon_code", None, False), "notified_at"), False),
+    ("account_auto_renews", AccountAutoRenew, ("id", "telegram_id", "panel_account_id", "enabled", "updated_at"), False),
     ("node_costs", NodeCost, (
         "id", "node_uuid", "node_id", "node_name", "provider", "monthly_cost_toman",
         "monthly_cost_eur", "currency", "due_date", "notes", "alert_notified",

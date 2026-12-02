@@ -31,9 +31,10 @@
                 <span class="relative inline-flex rounded-full w-2 h-2 bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]"></span>
               </span>
             </div>
-            <div class="flex items-center gap-2 mt-1.5">
+            <div class="flex items-center gap-2 mt-1.5 flex-wrap">
               <span id="userProfModalStatusBadge"></span>
               <span id="userProfModalExpiringBadge"></span>
+              <span id="userProfModalResellerBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold s-purple-soft border">🤝 همکار فروش</span>
             </div>
           </div>
         </div>
@@ -138,6 +139,31 @@
               <span>تاریخ تولد (شمسی):</span>
             </label>
             <input type="text" id="userProfEditBirthday" dir="ltr" maxlength="16" placeholder="1375/07/22" class="input-base text-xs font-sans num-bidi" />
+          </div>
+
+          <div class="card-inset p-3 rounded-2xl border border-[var(--card-border)] space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <span class="t-main font-bold text-xs block">🤝 وضعیت همکار فروش (Reseller)</span>
+                <span class="text-[11px] t-muted block mt-0.5">تخفیف عمده دائمی و نام برند اختصاصی در رسیدها</span>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                <input type="checkbox" class="sr-only switch-checkbox" id="userProfEditIsReseller">
+                <div class="switch-label w-10 h-5 bg-slate-700 rounded-full transition-colors duration-200 flex items-center px-0.5">
+                  <div class="switch-ball w-4 h-4 bg-white rounded-full shadow-md transition-transform duration-200"></div>
+                </div>
+              </label>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label for="userProfEditResellerDiscount" class="text-[11px] t-muted font-medium block mb-1">تخفیف عمده (٪)</label>
+                <input type="number" id="userProfEditResellerDiscount" min="0" max="50" dir="ltr" placeholder="20" class="input-base text-xs font-sans num-bidi" />
+              </div>
+              <div>
+                <label for="userProfEditResellerBrand" class="text-[11px] t-muted font-medium block mb-1">نام برند رسید (اختیاری)</label>
+                <input type="text" id="userProfEditResellerBrand" maxlength="64" placeholder="مثلاً: NetPlus" class="input-base text-xs" />
+              </div>
+            </div>
           </div>
 
           <p class="text-[11px] t-muted card-inset p-2.5 rounded-xl border border-card-border leading-relaxed">

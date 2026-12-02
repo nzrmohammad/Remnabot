@@ -62,7 +62,7 @@ async def post_user_spin(request: web.Request) -> web.Response:
                 {"ok": False, "error": t(req_lang, "spin_rate_limited")},
                 status=429,
             )
-        return await _do_user_spin(request, telegram_id, cache, user_auth=user_auth)
+        return await _do_user_spin(request, telegram_id, cache, user_auth=user_auth, req_lang=req_lang)
 
 
 async def _do_user_spin(
@@ -70,9 +70,11 @@ async def _do_user_spin(
     telegram_id: int,
     cache: FastCache,
     user_auth: dict | None = None,
+    req_lang: str | None = None,
 ) -> web.Response:
     from bot.services.wheel_service import execute_lucky_wheel_spin
 
+    resolved_lang = req_lang or resolve_tma_lang(request)
     body = {}
     try:
         body = await request.json()
@@ -100,6 +102,7 @@ async def _do_user_spin(
             telegram_id=telegram_id,
             use_ticket=use_ticket_req,
             tz_name=tz_name,
+            lang=resolved_lang,
         )
 
     if not result.get("ok"):

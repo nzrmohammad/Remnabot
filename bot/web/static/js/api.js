@@ -235,11 +235,25 @@ const api = {
     if (options.refresh) {
       url += (url.includes('?') ? '&' : '?') + 'refresh=1';
     }
+    if (options.fast) {
+      url += (url.includes('?') ? '&' : '?') + 'mode=fast';
+    }
     const res = await this.request(url, { method: 'GET', ...options });
     const data = res.data || {};
     data._status = res.status;
     data._httpOk = res.ok;
     return data;
+  },
+
+  async getUserTransactions(forceRefresh = false) {
+    return this.get('/api/user/transactions', forceRefresh ? { refresh: '1' } : {});
+  },
+
+  async getUserLeaderboard(accountId = null, forceRefresh = false) {
+    const q = {};
+    if (accountId) q.account_id = accountId;
+    if (forceRefresh) q.refresh = '1';
+    return this.get('/api/user/leaderboard', q);
   },
 
   async revokeSub(accountId = null) {
@@ -262,8 +276,12 @@ const api = {
     return this.post('/api/user/wallet/redeem-voucher', { code });
   },
 
-  async setAutoRenew(auto_renew) {
-    return this.post('/api/user/auto-renew', { auto_renew });
+  async setAutoRenew(auto_renew, account_id = null) {
+    const payload = { auto_renew: Boolean(auto_renew) };
+    if (account_id !== null && account_id !== undefined && String(account_id).trim() !== '') {
+      payload.account_id = String(account_id).trim();
+    }
+    return this.post('/api/user/auto-renew', payload);
   },
 
   async purchase(service_id, coupon_code = null, account_id = null, create_new = false, custom_username = null) {

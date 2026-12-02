@@ -583,6 +583,21 @@ window.renderUserWalletCard = function(userData) {
   }
   if (classicCurrDisp) classicCurrDisp.innerText = currencyShortName;
 
+  const tomanEquivStr = currentCurrency !== 'toman'
+    ? `≈ ${Math.round(rawBal).toLocaleString('en-US')} ${moneyUnit}`
+    : '';
+  ['userWalletCardTomanEquiv', 'classicWalletTomanEquiv'].forEach(elId => {
+    const eqEl = document.getElementById(elId);
+    if (!eqEl) return;
+    if (tomanEquivStr) {
+      eqEl.innerText = tomanEquivStr;
+      eqEl.classList.remove('hidden');
+    } else {
+      eqEl.innerText = '';
+      eqEl.classList.add('hidden');
+    }
+  });
+
   const cardNameEl = document.getElementById('userWalletCardName');
   const cardNumEl = document.getElementById('userWalletCardNumber');
   const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
@@ -1579,8 +1594,8 @@ let cryptoCountdownTimerInterval = null;
 function getActiveInvoiceType() {
   if (activeCardAutoUuid) return 'CARD';
   if (currentTopupInvoice && currentTopupInvoice.id) return 'TON';
-  if (currentTrxInvoice && currentTrxInvoice.id) return 'TRX';
-  if (currentPolInvoice && currentPolInvoice.id) return 'POL';
+  if (_standardChainState.TRX.invoice?.id) return 'TRX';
+  if (_standardChainState.POL.invoice?.id) return 'POL';
   for (const code of Object.keys(_EXTRA_CHAIN_CONFIGS)) {
     if (_extraChainState[code]?.invoice?.id) return code;
   }
@@ -2268,8 +2283,75 @@ function restoreActiveCryptoInvoice() {
   }
 }
 
-let currentTrxInvoice = null;
-let trxCountdownTimerInterval = null;
+const _STANDARD_CHAIN_GATEWAYS = {
+  TRX: {
+    code: 'TRX',
+    slug: 'trx',
+    amountField: 'amount_trx',
+    emoji: '🔴',
+    nameFa: 'ترون',
+    nameEn: 'TRON',
+    createLabelFa: 'ایجاد فاکتور ترون (TRX)',
+    createLabelEn: 'Create TRON Invoice (TRX)',
+    creatingFa: 'در حال ایجاد فاکتور ترون...',
+    creatingEn: 'Creating TRON invoice...',
+    copyAddrFa: '📋 آدرس ولت ترون کپی شد.',
+    copyAddrEn: '📋 TRON wallet address copied.',
+    cancelledFa: 'فاکتور ترون لغو شد.',
+    cancelledEn: 'TRON invoice cancelled.',
+    needInvoiceFa: '⚠️ ابتدا فاکتور ترون را ایجاد فرمایید.',
+    needInvoiceEn: '⚠️ Please create a TRON invoice first.',
+    needTxFa: '⚠️ لطفاً شناسه تراکنش (TxID) را وارد فرمایید.',
+    needTxEn: '⚠️ Please enter the Transaction ID (TxID).',
+    verifyOkFa: '🎉 واریز TRX در شبکه تأیید شد و کیف پول شارژ گردید!',
+    verifyOkEn: '🎉 TRX deposit verified and wallet credited!',
+    verifyErrFa: 'تراکنش در شبکه ترون تأیید نشد',
+    verifyErrEn: 'Transaction not confirmed on TRON network',
+    generateBtnId: 'generateTrxInvoiceBtn',
+    copyAddrBtnId: 'copyTrxAddressBtn',
+    copyAmtBtnId: 'copyTrxAmountBtn',
+    cancelBtnId: 'cancelTrxInvoiceBtn',
+    submitBtnId: 'submitTrxTxIdBtn',
+    createApi: (amt) => window.api.createTrxInvoice(amt),
+    verifyApi: (id, tx) => window.api.verifyTrxInvoice(id, tx),
+    onInvoiceApplied: (inv) => updateTronLinkButton(inv),
+  },
+  POL: {
+    code: 'POL',
+    slug: 'pol',
+    amountField: 'amount_pol',
+    emoji: '🟣',
+    nameFa: 'پلیگان',
+    nameEn: 'Polygon',
+    createLabelFa: 'ایجاد فاکتور پلیگان (POL)',
+    createLabelEn: 'Create Polygon Invoice (POL)',
+    creatingFa: 'در حال ایجاد فاکتور پلیگان...',
+    creatingEn: 'Creating Polygon invoice...',
+    copyAddrFa: '📋 آدرس ولت پلیگان کپی شد.',
+    copyAddrEn: '📋 Polygon wallet address copied.',
+    cancelledFa: 'فاکتور پلیگان لغو شد.',
+    cancelledEn: 'Polygon invoice cancelled.',
+    needInvoiceFa: '⚠️ ابتدا فاکتور پلیگان را ایجاد فرمایید.',
+    needInvoiceEn: '⚠️ Please create a Polygon invoice first.',
+    needTxFa: '⚠️ لطفاً هش تراکنش (TxHash) را وارد فرمایید.',
+    needTxEn: '⚠️ Please enter the transaction hash (TxHash).',
+    verifyOkFa: '🎉 واریز POL در شبکه پلیگان تأیید شد و کیف پول شارژ گردید!',
+    verifyOkEn: '🎉 POL deposit verified and wallet credited!',
+    verifyErrFa: 'تراکنش در شبکه پلیگان تأیید نشد',
+    verifyErrEn: 'Transaction not confirmed on Polygon',
+    generateBtnId: 'generatePolInvoiceBtn',
+    copyAddrBtnId: 'copyPolAddressBtn',
+    copyAmtBtnId: 'copyPolAmountBtn',
+    cancelBtnId: 'cancelPolInvoiceBtn',
+    submitBtnId: 'submitPolTxIdBtn',
+    createApi: (amt) => window.api.createPolInvoice(amt),
+    verifyApi: (id, tx) => window.api.verifyPolInvoice(id, tx),
+  },
+};
+const _standardChainState = {
+  TRX: { invoice: null, interval: null },
+  POL: { invoice: null, interval: null },
+};
 
 function _openWalletUniversalUrl(url) {
   if (!url) return;
@@ -2527,14 +2609,27 @@ async function payTonWithTonConnect(btn) {
   }
 }
 
-function startTrxCountdownTimer(seconds = 3600) {
-  if (trxCountdownTimerInterval) {
-    clearInterval(trxCountdownTimerInterval);
-    trxCountdownTimerInterval = null;
+function _getStandardChainStorageKey(code) {
+  const tgId = window.lastUserData?.user?.telegram_id || window.Telegram?.WebApp?.initDataUnsafe?.user?.id || 'default';
+  return `remna_active_${String(code || '').toLowerCase()}_invoice_${tgId}`;
+}
+
+function _stopStandardChainTimer(code) {
+  const st = _standardChainState[code];
+  if (st?.interval) {
+    clearInterval(st.interval);
+    st.interval = null;
   }
+}
+
+function _startStandardChainTimer(code, seconds = 3600) {
+  const cfg = _STANDARD_CHAIN_GATEWAYS[code];
+  const st = _standardChainState[code];
+  if (!cfg || !st) return;
+  _stopStandardChainTimer(code);
   let targetEnd = Date.now() + (seconds * 1000);
   try {
-    const raw = localStorage.getItem(getActiveTrxStorageKey());
+    const raw = localStorage.getItem(_getStandardChainStorageKey(code));
     if (raw) {
       const data = JSON.parse(raw);
       if (data && data.expires_at) targetEnd = data.expires_at;
@@ -2542,211 +2637,96 @@ function startTrxCountdownTimer(seconds = 3600) {
   } catch (e) {}
 
   const updateDisplay = () => {
-    const now = Date.now();
-    const remaining = Math.max(0, Math.floor((targetEnd - now) / 1000));
-    const timer = document.getElementById('trxCountdownTimer');
+    const remaining = Math.max(0, Math.floor((targetEnd - Date.now()) / 1000));
+    const timer = document.getElementById(`${cfg.slug}CountdownTimer`);
     const pendingTimer = document.getElementById('activeCryptoPendingTimer');
-
     if (remaining <= 0) {
-      if (timer) timer.innerText = _wTr('00:00 (منقضی شد)', '00:00 (Expired)');
-      if (pendingTimer && window.activePendingInvoiceType === 'TRX') pendingTimer.innerText = _wTr('00:00 (منقضی شد)', '00:00 (Expired)');
-      if (trxCountdownTimerInterval) {
-        clearInterval(trxCountdownTimerInterval);
-        trxCountdownTimerInterval = null;
-      }
+      const expText = _wTr('00:00 (منقضی شد)', '00:00 (Expired)');
+      if (timer) timer.innerText = expText;
+      if (pendingTimer && window.activePendingInvoiceType === cfg.code) pendingTimer.innerText = expText;
+      _stopStandardChainTimer(code);
       return;
     }
     const mins = Math.floor(remaining / 60);
     const secs = remaining % 60;
     const timeStr = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
     if (timer) timer.innerText = timeStr;
-    if (pendingTimer && window.activePendingInvoiceType === 'TRX') pendingTimer.innerText = timeStr;
+    if (pendingTimer && window.activePendingInvoiceType === cfg.code) pendingTimer.innerText = timeStr;
   };
-
   updateDisplay();
-  trxCountdownTimerInterval = setInterval(updateDisplay, 1000);
+  st.interval = setInterval(updateDisplay, 1000);
 }
 
-function stopTrxCountdownTimer() {
-  if (trxCountdownTimerInterval) {
-    clearInterval(trxCountdownTimerInterval);
-    trxCountdownTimerInterval = null;
-  }
-}
-
-function getActiveTrxStorageKey() {
-  const tgId = window.lastUserData?.user?.telegram_id || window.Telegram?.WebApp?.initDataUnsafe?.user?.id || 'default';
-  return `remna_active_trx_invoice_${tgId}`;
-}
-
-function saveActiveTrxInvoice(inv, durationSec = 3600) {
+function _saveStandardChainInvoice(code, inv, durationSec = 3600) {
   try {
-    const expiresAt = Date.now() + (durationSec * 1000);
-    localStorage.setItem(getActiveTrxStorageKey(), JSON.stringify({
+    localStorage.setItem(_getStandardChainStorageKey(code), JSON.stringify({
       invoice: inv,
-      expires_at: expiresAt
+      expires_at: Date.now() + (durationSec * 1000),
     }));
   } catch (e) {}
 }
 
-function clearActiveTrxInvoice() {
-  try {
-    localStorage.removeItem(getActiveTrxStorageKey());
-  } catch (e) {}
-  stopTrxCountdownTimer();
-  currentTrxInvoice = null;
-  const detailsEl = document.getElementById('trxInvoiceDetails');
-  const initialEl = document.getElementById('trxInvoiceInitial');
-  if (detailsEl) detailsEl.classList.add('hidden');
-  if (initialEl) initialEl.classList.remove('hidden');
-  const input = document.getElementById('trxTxIdInput');
+function _clearStandardChainInvoice(code) {
+  const cfg = _STANDARD_CHAIN_GATEWAYS[code];
+  const st = _standardChainState[code];
+  if (!cfg || !st) return;
+  try { localStorage.removeItem(_getStandardChainStorageKey(code)); } catch (e) {}
+  _stopStandardChainTimer(code);
+  st.invoice = null;
+  document.getElementById(`${cfg.slug}InvoiceDetails`)?.classList.add('hidden');
+  document.getElementById(`${cfg.slug}InvoiceInitial`)?.classList.remove('hidden');
+  const input = document.getElementById(`${cfg.slug}TxIdInput`);
   if (input) input.value = '';
-  if (window.activePendingInvoiceType === 'TRX') {
+  if (window.activePendingInvoiceType === cfg.code) {
     updatePendingCardUI(null);
   }
   updateTopupMutexUI();
 }
 
-function restoreActiveTrxInvoice() {
-  try {
-    const raw = localStorage.getItem(getActiveTrxStorageKey());
-    if (!raw) return false;
-    const data = JSON.parse(raw);
-    const now = Date.now();
-    const remainingSec = Math.floor((data.expires_at - now) / 1000);
-    if (remainingSec <= 0 || !data.invoice) {
-      clearActiveTrxInvoice();
-      return false;
-    }
-    currentTrxInvoice = data.invoice;
-    document.getElementById('trxInvoiceInitial')?.classList.add('hidden');
-    document.getElementById('trxInvoiceDetails')?.classList.remove('hidden');
-    const amtEl = document.getElementById('trxAmountDisplay');
-    if (amtEl) amtEl.innerText = `${data.invoice.amount_trx} TRX`;
-    const addrEl = document.getElementById('trxPayAddress');
-    if (addrEl) addrEl.innerText = data.invoice.pay_address;
-    updateTronLinkButton(data.invoice);
-    startTrxCountdownTimer(remainingSec);
-    updatePendingCardUI(data.invoice, remainingSec, 'TRX');
-    updateTopupMutexUI();
-    return true;
-  } catch (e) {
-    return false;
-  }
-}
-
-let currentPolInvoice = null;
-let polCountdownTimerInterval = null;
-
-function startPolCountdownTimer(seconds = 3600) {
-  if (polCountdownTimerInterval) {
-    clearInterval(polCountdownTimerInterval);
-    polCountdownTimerInterval = null;
-  }
-  let targetEnd = Date.now() + (seconds * 1000);
-  try {
-    const raw = localStorage.getItem(getActivePolStorageKey());
-    if (raw) {
-      const data = JSON.parse(raw);
-      if (data && data.expires_at) targetEnd = data.expires_at;
-    }
-  } catch (e) {}
-
-  const updateDisplay = () => {
-    const now = Date.now();
-    const remaining = Math.max(0, Math.floor((targetEnd - now) / 1000));
-    const timer = document.getElementById('polCountdownTimer');
-    const pendingTimer = document.getElementById('activeCryptoPendingTimer');
-
-    if (remaining <= 0) {
-      if (timer) timer.innerText = _wTr('00:00 (منقضی شد)', '00:00 (Expired)');
-      if (pendingTimer && window.activePendingInvoiceType === 'POL') pendingTimer.innerText = _wTr('00:00 (منقضی شد)', '00:00 (Expired)');
-      if (polCountdownTimerInterval) {
-        clearInterval(polCountdownTimerInterval);
-        polCountdownTimerInterval = null;
-      }
-      return;
-    }
-    const mins = Math.floor(remaining / 60);
-    const secs = remaining % 60;
-    const timeStr = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-    if (timer) timer.innerText = timeStr;
-    if (pendingTimer && window.activePendingInvoiceType === 'POL') pendingTimer.innerText = timeStr;
-  };
-
-  updateDisplay();
-  polCountdownTimerInterval = setInterval(updateDisplay, 1000);
-}
-
-function stopPolCountdownTimer() {
-  if (polCountdownTimerInterval) {
-    clearInterval(polCountdownTimerInterval);
-    polCountdownTimerInterval = null;
-  }
-}
-
-function getActivePolStorageKey() {
-  const tgId = window.lastUserData?.user?.telegram_id || window.Telegram?.WebApp?.initDataUnsafe?.user?.id || 'default';
-  return `remna_active_pol_invoice_${tgId}`;
-}
-
-function saveActivePolInvoice(inv, durationSec = 3600) {
-  try {
-    const expiresAt = Date.now() + (durationSec * 1000);
-    localStorage.setItem(getActivePolStorageKey(), JSON.stringify({
-      invoice: inv,
-      expires_at: expiresAt
-    }));
-  } catch (e) {}
-}
-
-function clearActivePolInvoice() {
-  try {
-    localStorage.removeItem(getActivePolStorageKey());
-  } catch (e) {}
-  stopPolCountdownTimer();
-  currentPolInvoice = null;
-  const detailsEl = document.getElementById('polInvoiceDetails');
-  const initialEl = document.getElementById('polInvoiceInitial');
-  if (detailsEl) detailsEl.classList.add('hidden');
-  if (initialEl) initialEl.classList.remove('hidden');
-  const input = document.getElementById('polTxIdInput');
-  if (input) input.value = '';
-  if (window.activePendingInvoiceType === 'POL') {
-    updatePendingCardUI(null);
-  }
+function _applyStandardChainInvoiceToUi(cfg, inv, remainingSec) {
+  document.getElementById(`${cfg.slug}InvoiceInitial`)?.classList.add('hidden');
+  document.getElementById(`${cfg.slug}InvoiceDetails`)?.classList.remove('hidden');
+  const amtEl = document.getElementById(`${cfg.slug}AmountDisplay`);
+  if (amtEl) amtEl.innerText = `${inv[cfg.amountField]} ${cfg.code}`;
+  const addrEl = document.getElementById(`${cfg.slug}PayAddress`);
+  if (addrEl) addrEl.innerText = inv.pay_address;
+  _renderChainQrPreview(cfg.slug, inv.pay_address);
+  if (typeof cfg.onInvoiceApplied === 'function') cfg.onInvoiceApplied(inv);
+  _startStandardChainTimer(cfg.code, remainingSec);
+  updatePendingCardUI(inv, remainingSec, cfg.code);
   updateTopupMutexUI();
 }
 
-function restoreActivePolInvoice() {
+function _restoreStandardChainInvoice(code) {
+  const cfg = _STANDARD_CHAIN_GATEWAYS[code];
+  const st = _standardChainState[code];
+  if (!cfg || !st) return false;
   try {
-    const raw = localStorage.getItem(getActivePolStorageKey());
+    const raw = localStorage.getItem(_getStandardChainStorageKey(code));
     if (!raw) {
-      if (window.activePendingInvoiceType === 'POL') updatePendingCardUI(null);
+      if (window.activePendingInvoiceType === cfg.code) updatePendingCardUI(null);
       return false;
     }
     const data = JSON.parse(raw);
-    const now = Date.now();
-    const remainingSec = Math.floor((data.expires_at - now) / 1000);
+    const remainingSec = Math.floor((data.expires_at - Date.now()) / 1000);
     if (remainingSec <= 0 || !data.invoice) {
-      clearActivePolInvoice();
+      _clearStandardChainInvoice(code);
       return false;
     }
-    currentPolInvoice = data.invoice;
-    document.getElementById('polInvoiceInitial')?.classList.add('hidden');
-    document.getElementById('polInvoiceDetails')?.classList.remove('hidden');
-    const amtEl = document.getElementById('polAmountDisplay');
-    if (amtEl) amtEl.innerText = `${data.invoice.amount_pol} POL`;
-    const addrEl = document.getElementById('polPayAddress');
-    if (addrEl) addrEl.innerText = data.invoice.pay_address;
-    startPolCountdownTimer(remainingSec);
-    updatePendingCardUI(data.invoice, remainingSec, 'POL');
-    updateTopupMutexUI();
+    st.invoice = data.invoice;
+    _applyStandardChainInvoiceToUi(cfg, data.invoice, remainingSec);
     return true;
   } catch (e) {
     return false;
   }
 }
+
+function saveActiveTrxInvoice(inv, sec = 3600) { _saveStandardChainInvoice('TRX', inv, sec); }
+function clearActiveTrxInvoice() { _clearStandardChainInvoice('TRX'); }
+function restoreActiveTrxInvoice() { return _restoreStandardChainInvoice('TRX'); }
+function saveActivePolInvoice(inv, sec = 3600) { _saveStandardChainInvoice('POL', inv, sec); }
+function clearActivePolInvoice() { _clearStandardChainInvoice('POL'); }
+function restoreActivePolInvoice() { return _restoreStandardChainInvoice('POL'); }
 
 function _getExtraChainStorageKey(code) {
   const tgId = window.lastUserData?.user?.telegram_id || window.Telegram?.WebApp?.initDataUnsafe?.user?.id || 'default';
@@ -2820,6 +2800,22 @@ function clearActiveExtraChainInvoice(code) {
   updateTopupMutexUI();
 }
 
+function _renderChainQrPreview(slug, address) {
+  const wrap = document.getElementById(`${slug}QrWrap`);
+  const img = document.getElementById(`${slug}QrImg`);
+  const cleanAddr = String(address || '').trim();
+  if (!wrap || !img || !cleanAddr || cleanAddr === '--') {
+    wrap?.classList.add('hidden');
+    return;
+  }
+  if (typeof window.setAuthQrImage === 'function') {
+    window.setAuthQrImage(img, cleanAddr);
+  } else {
+    img.src = `/api/user/qr?text=${encodeURIComponent(cleanAddr)}`;
+  }
+  wrap.classList.remove('hidden');
+}
+
 function _applyExtraChainInvoiceToUi(cfg, inv, remainingSec) {
   _ensureExtraChainViewsRendered();
   document.getElementById(`${cfg.slug}InvoiceInitial`)?.classList.add('hidden');
@@ -2828,6 +2824,7 @@ function _applyExtraChainInvoiceToUi(cfg, inv, remainingSec) {
   if (amtEl) amtEl.innerText = `${inv[cfg.amountField] || inv.amount_ton || ''} ${cfg.code}`;
   const addrEl = document.getElementById(`${cfg.slug}PayAddress`);
   if (addrEl) addrEl.innerText = inv.pay_address || '--';
+  _renderChainQrPreview(cfg.slug, inv.pay_address);
   _startExtraChainCountdown(cfg.code, remainingSec);
   updatePendingCardUI(inv, remainingSec, cfg.code);
   updateTopupMutexUI();
@@ -2911,6 +2908,9 @@ function _renderExtraChainShell(cfg) {
             <span id="${s}PayAddress" class="break-all leading-relaxed flex-1 min-w-0 font-bold ${cfg.addrTextCls}">--</span>
             <img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 ${cfg.accentTextCls}" width="14" height="14" alt="" />
           </button>
+          <div id="${s}QrWrap" class="hidden flex flex-col items-center gap-1 pt-2 pb-1">
+            <img id="${s}QrImg" class="w-32 h-32 rounded-xl bg-white p-1.5 border border-card-border shadow-sm" alt="${cfg.code} QR" width="128" height="128" />
+          </div>
         </div>
         <div class="space-y-1 pt-1.5 border-t border-card-border">
           <label class="text-[11px] t-muted font-bold block">${escapeHtml(_wTr(cfg.hashLabelFa, cfg.hashLabelEn))}</label>
@@ -3774,157 +3774,90 @@ function setupWalletTopupModalListeners() {
     payTonWithTonConnect(document.getElementById('tonConnectPayBtn'));
   });
 
-  // TRX Gateway Listeners
-  document.getElementById('generateTrxInvoiceBtn')?.addEventListener('click', async () => {
-    const amt = getTopupAmountToman();
-    if (!validateTopupAmount(amt)) return;
-    const btn = document.getElementById('generateTrxInvoiceBtn');
-    btn.disabled = true;
-    btn.innerText = _wTr('در حال ایجاد فاکتور ترون...', 'Creating TRON invoice...');
-    try {
-      const res = await window.api.createTrxInvoice(amt);
-      if (res.ok && res.invoice) {
-        currentTrxInvoice = res.invoice;
-        saveActiveTrxInvoice(res.invoice);
-        document.getElementById('trxInvoiceInitial')?.classList.add('hidden');
-        document.getElementById('trxInvoiceDetails')?.classList.remove('hidden');
-        const amtEl = document.getElementById('trxAmountDisplay');
-        if (amtEl) amtEl.innerText = `${res.invoice.amount_trx} TRX`;
-        const addrEl = document.getElementById('trxPayAddress');
-        if (addrEl) addrEl.innerText = res.invoice.pay_address;
-        updateTronLinkButton(res.invoice);
-        const trxDurationSec = res.invoice.remaining_seconds || (res.invoice.expires_minutes ? res.invoice.expires_minutes * 60 : 3600);
-        startTrxCountdownTimer(trxDurationSec);
-        updatePendingCardUI(res.invoice, trxDurationSec, 'TRX');
-        updateTopupMutexUI();
-      } else {
-        showToast(`❌ ${res.message || _wTr('خطا در ایجاد فاکتور ترون', 'Error creating TRON invoice')}`);
+  Object.values(_STANDARD_CHAIN_GATEWAYS).forEach((cfg) => {
+    const st = _standardChainState[cfg.code];
+    document.getElementById(cfg.generateBtnId)?.addEventListener('click', async () => {
+      const amt = getTopupAmountToman();
+      if (!validateTopupAmount(amt)) return;
+      const btn = document.getElementById(cfg.generateBtnId);
+      btn.disabled = true;
+      btn.innerText = _wTr(cfg.creatingFa, cfg.creatingEn);
+      try {
+        const res = await cfg.createApi(amt);
+        if (res.ok && res.invoice) {
+          st.invoice = res.invoice;
+          const durSec = res.invoice.remaining_seconds || (res.invoice.expires_minutes ? res.invoice.expires_minutes * 60 : 3600);
+          _saveStandardChainInvoice(cfg.code, res.invoice, durSec);
+          _applyStandardChainInvoiceToUi(cfg, res.invoice, durSec);
+        } else {
+          showToast(`❌ ${res.message || _wTr('خطا در ایجاد فاکتور', 'Error creating invoice')}`);
+        }
+      } catch (e) {
+        showToast(_wTr('❌ خطا در برقراری ارتباط با سرور.', '❌ Server connection error.'));
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<span>${cfg.emoji}</span> ${_wTr(cfg.createLabelFa, cfg.createLabelEn)}`;
       }
-    } catch (e) {
-      showToast(_wTr('❌ خطا در برقراری ارتباط با سرور.', '❌ Server connection error.'));
-    } finally {
-      btn.disabled = false;
-      btn.innerHTML = `<span>🔴</span> ${_wTr('ایجاد فاکتور ترون (TRX)', 'Create TRON Invoice (TRX)')}`;
-    }
-  });
+    });
 
-  const handleCopyTrxAddress = () => {
-    const addr = document.getElementById('trxPayAddress')?.innerText?.trim();
-    if (addr && addr !== '--') {
-      copyToClipboard(addr, _wTr('📋 آدرس ولت ترون کپی شد.', '📋 TRON wallet address copied.'));
-      hapticFeedback('success');
-    }
-  };
-  document.getElementById('copyTrxAddressBtn')?.addEventListener('click', handleCopyTrxAddress);
-  document.getElementById('trxPayAddress')?.addEventListener('click', handleCopyTrxAddress);
-
-  document.getElementById('copyTrxAmountBtn')?.addEventListener('click', () => {
-    const amt = currentTrxInvoice?.amount_trx;
-    if (amt) {
-      copyToClipboard(String(amt), _wTr('📋 مقدار TRX کپی شد.', '📋 TRX amount copied.'));
-      hapticFeedback('success');
-    }
-  });
-
-  document.getElementById('cancelTrxInvoiceBtn')?.addEventListener('click', async () => {
-    if (currentTrxInvoice?.id && window.api?.cancelCryptoInvoice) {
-      try { await window.api.cancelCryptoInvoice(currentTrxInvoice.id); } catch (e) {}
-    }
-    clearActiveTrxInvoice();
-    updateTopupMutexUI();
-    showToast(_wTr('فاکتور ترون لغو شد.', 'TRON invoice cancelled.'));
-  });
-
-  document.getElementById('submitTrxTxIdBtn')?.addEventListener('click', async () => {
-    if (!currentTrxInvoice?.id) {
-      showToast(_wTr('⚠️ ابتدا فاکتور ترون را ایجاد فرمایید.', '⚠️ Please create a TRON invoice first.'));
-      return;
-    }
-    const txId = document.getElementById('trxTxIdInput')?.value?.trim();
-    if (!txId) {
-      showToast(_wTr('⚠️ لطفاً شناسه تراکنش (TxID) را وارد فرمایید.', '⚠️ Please enter the Transaction ID (TxID).'));
-      return;
-    }
-    const btn = document.getElementById('submitTrxTxIdBtn');
-    btn.disabled = true;
-    btn.innerHTML = `<svg class="w-4 h-4 shrink-0 animate-spin" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg><span>${_wTr('در حال بررسی...', 'Checking...')}</span>`;
-    try {
-      const res = await window.api.verifyTrxInvoice(currentTrxInvoice.id, txId);
-      if (res.ok) {
-        showToast(_wTr('🎉 واریز TRX در شبکه تأیید شد و کیف پول شارژ گردید!', '🎉 TRX deposit verified and wallet credited!'));
-        clearActiveTrxInvoice();
-        closeModal('topupModal');
+    const handleCopyAddr = () => {
+      const addr = document.getElementById(`${cfg.slug}PayAddress`)?.innerText?.trim();
+      if (addr && addr !== '--') {
+        copyToClipboard(addr, _wTr(cfg.copyAddrFa, cfg.copyAddrEn));
         hapticFeedback('success');
-        if (typeof syncUserDataWithApi === 'function') syncUserDataWithApi(window.currentAccountId);
-      } else {
-        showToast(`❌ ${res.message || _wTr('تراکنش در شبکه ترون تأیید نشد', 'Transaction not confirmed on TRON network')}`);
       }
-    } catch (e) {
-      showToast(_wTr('❌ خطا در بررسی تراکنش.', '❌ Failed to verify transaction.'));
-    } finally {
-      btn.disabled = false;
-      btn.innerHTML = `<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg><span>${_wTr('بررسی وضعیت', 'Check Status')}</span>`;
-    }
-  });
+    };
+    document.getElementById(cfg.copyAddrBtnId)?.addEventListener('click', handleCopyAddr);
+    document.getElementById(`${cfg.slug}PayAddress`)?.addEventListener('click', handleCopyAddr);
 
-  // POL Gateway Listeners
-  document.getElementById('generatePolInvoiceBtn')?.addEventListener('click', async () => {
-    const amt = getTopupAmountToman();
-    if (!validateTopupAmount(amt)) return;
-    const btn = document.getElementById('generatePolInvoiceBtn');
-    btn.disabled = true;
-    btn.innerText = _wTr('در حال ایجاد فاکتور پلیگان...', 'Creating Polygon invoice...');
-    try {
-      const res = await window.api.createPolInvoice(amt);
-      if (res.ok && res.invoice) {
-        currentPolInvoice = res.invoice;
-        saveActivePolInvoice(res.invoice);
-        document.getElementById('polInvoiceInitial')?.classList.add('hidden');
-        document.getElementById('polInvoiceDetails')?.classList.remove('hidden');
-        const amtEl = document.getElementById('polAmountDisplay');
-        if (amtEl) amtEl.innerText = `${res.invoice.amount_pol} POL`;
-        const addrEl = document.getElementById('polPayAddress');
-        if (addrEl) addrEl.innerText = res.invoice.pay_address;
-        const polDurationSec = res.invoice.remaining_seconds || (res.invoice.expires_minutes ? res.invoice.expires_minutes * 60 : 3600);
-        startPolCountdownTimer(polDurationSec);
-        updatePendingCardUI(res.invoice, polDurationSec, 'POL');
-        updateTopupMutexUI();
-      } else {
-        showToast(`❌ ${res.message || _wTr('خطا در ایجاد فاکتور پلیگان', 'Error creating Polygon invoice')}`);
+    document.getElementById(cfg.copyAmtBtnId)?.addEventListener('click', () => {
+      const amt = st.invoice?.[cfg.amountField];
+      if (amt) {
+        copyToClipboard(String(amt), _wTr(`📋 مقدار ${cfg.code} کپی شد.`, `📋 ${cfg.code} amount copied.`));
+        hapticFeedback('success');
       }
-    } catch (e) {
-      showToast(_wTr('❌ خطا در برقراری ارتباط با سرور.', '❌ Server connection error.'));
-    } finally {
-      btn.disabled = false;
-      btn.innerHTML = `<span>🟣</span> ${_wTr('ایجاد فاکتور پلیگان (POL)', 'Create Polygon Invoice (POL)')}`;
-    }
-  });
+    });
 
-  const handleCopyPolAddress = () => {
-    const addr = document.getElementById('polPayAddress')?.innerText?.trim();
-    if (addr && addr !== '--') {
-      copyToClipboard(addr, _wTr('📋 آدرس ولت پلیگان کپی شد.', '📋 Polygon wallet address copied.'));
-      hapticFeedback('success');
-    }
-  };
-  document.getElementById('copyPolAddressBtn')?.addEventListener('click', handleCopyPolAddress);
-  document.getElementById('polPayAddress')?.addEventListener('click', handleCopyPolAddress);
+    document.getElementById(cfg.cancelBtnId)?.addEventListener('click', async () => {
+      if (st.invoice?.id && window.api?.cancelCryptoInvoice) {
+        try { await window.api.cancelCryptoInvoice(st.invoice.id); } catch (e) {}
+      }
+      _clearStandardChainInvoice(cfg.code);
+      updateTopupMutexUI();
+      showToast(_wTr(cfg.cancelledFa, cfg.cancelledEn));
+    });
 
-  document.getElementById('copyPolAmountBtn')?.addEventListener('click', () => {
-    const amt = currentPolInvoice?.amount_pol;
-    if (amt) {
-      copyToClipboard(String(amt), _wTr('📋 مقدار POL کپی شد.', '📋 POL amount copied.'));
-      hapticFeedback('success');
-    }
-  });
-
-  document.getElementById('cancelPolInvoiceBtn')?.addEventListener('click', async () => {
-    if (currentPolInvoice?.id && window.api?.cancelCryptoInvoice) {
-      try { await window.api.cancelCryptoInvoice(currentPolInvoice.id); } catch (e) {}
-    }
-    clearActivePolInvoice();
-    updateTopupMutexUI();
-    showToast(_wTr('فاکتور پلیگان لغو شد.', 'Polygon invoice cancelled.'));
+    document.getElementById(cfg.submitBtnId)?.addEventListener('click', async () => {
+      if (!st.invoice?.id) {
+        showToast(_wTr(cfg.needInvoiceFa, cfg.needInvoiceEn));
+        return;
+      }
+      const txId = document.getElementById(`${cfg.slug}TxIdInput`)?.value?.trim();
+      if (!txId) {
+        showToast(_wTr(cfg.needTxFa, cfg.needTxEn));
+        return;
+      }
+      const btn = document.getElementById(cfg.submitBtnId);
+      btn.disabled = true;
+      btn.innerHTML = `<svg class="w-4 h-4 shrink-0 animate-spin" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg><span>${_wTr('در حال بررسی...', 'Checking...')}</span>`;
+      try {
+        const res = await cfg.verifyApi(st.invoice.id, txId);
+        if (res.ok && res.paid !== false) {
+          showToast(_wTr(cfg.verifyOkFa, cfg.verifyOkEn));
+          _clearStandardChainInvoice(cfg.code);
+          closeModal('topupModal');
+          hapticFeedback('success');
+          if (typeof syncUserDataWithApi === 'function') syncUserDataWithApi(window.currentAccountId);
+        } else {
+          showToast(`❌ ${res.message || _wTr(cfg.verifyErrFa, cfg.verifyErrEn)}`);
+        }
+      } catch (e) {
+        showToast(_wTr('❌ خطا در بررسی تراکنش.', '❌ Failed to verify transaction.'));
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg><span>${_wTr('بررسی وضعیت', 'Check Status')}</span>`;
+      }
+    });
   });
 
   document.getElementById('openMetaMaskBtn')?.addEventListener('click', () => {
@@ -3935,43 +3868,11 @@ function setupWalletTopupModalListeners() {
       currencySymbol: 'POL',
       rpcUrl: 'https://polygon-rpc.com/',
       explorerUrl: 'https://polygonscan.com/',
-      invoice: currentPolInvoice,
+      invoice: _standardChainState.POL.invoice,
       amountField: 'amount_pol',
       inputEl: document.getElementById('polTxIdInput'),
       submitBtnEl: document.getElementById('submitPolTxIdBtn'),
     });
-  });
-
-  document.getElementById('submitPolTxIdBtn')?.addEventListener('click', async () => {
-    if (!currentPolInvoice?.id) {
-      showToast(_wTr('⚠️ ابتدا فاکتور پلیگان را ایجاد فرمایید.', '⚠️ Please create a Polygon invoice first.'));
-      return;
-    }
-    const txId = document.getElementById('polTxIdInput')?.value?.trim();
-    if (!txId) {
-      showToast(_wTr('⚠️ لطفاً هش تراکنش (TxHash) را وارد فرمایید.', '⚠️ Please enter the transaction hash (TxHash).'));
-      return;
-    }
-    const btn = document.getElementById('submitPolTxIdBtn');
-    btn.disabled = true;
-    btn.innerHTML = `<svg class="w-4 h-4 shrink-0 animate-spin" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg><span>${_wTr('در حال بررسی...', 'Checking...')}</span>`;
-    try {
-      const res = await window.api.verifyPolInvoice(currentPolInvoice.id, txId);
-      if (res.ok) {
-        showToast(_wTr('🎉 واریز POL در شبکه پلیگان تأیید شد و کیف پول شارژ گردید!', '🎉 POL deposit verified on Polygon and wallet credited!'));
-        clearActivePolInvoice();
-        closeModal('topupModal');
-        hapticFeedback('success');
-        if (typeof syncUserDataWithApi === 'function') syncUserDataWithApi(window.currentAccountId);
-      } else {
-        showToast(`❌ ${res.message || _wTr('تراکنش در شبکه پلیگان تأیید نشد', 'Transaction not confirmed on Polygon')}`);
-      }
-    } catch (e) {
-      showToast(_wTr('❌ خطا در بررسی تراکنش.', '❌ Failed to verify transaction.'));
-    } finally {
-      btn.disabled = false;
-      btn.innerHTML = `<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg><span>${_wTr('بررسی وضعیت', 'Check Status')}</span>`;
-    }
   });
 
   restoreActiveCryptoInvoice();
