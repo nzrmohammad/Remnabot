@@ -402,6 +402,14 @@
     return { finalDownloadMbps, totalReceivedBytes };
   }
 
+  function formatSpeedMbps(val) {
+    const num = Number(val) || 0;
+    if (num <= 0) return '0';
+    if (num < 0.1) return num.toFixed(2);
+    if (num < 10) return num.toFixed(1);
+    return Math.round(num).toString();
+  }
+
   /**
    * Measure Upload Throughput using continuous concurrent workers and rolling ACK sampling.
    */
@@ -423,10 +431,12 @@
 
     const testStartTime = performance.now();
     let totalConfirmedBytes = 0;
+    let unconfirmedProgressBytes = 0;
     let lastAckTime = testStartTime;
+    let lastProgressTime = testStartTime;
     let steadyUlStartTime = 0;
     let steadyUlStartBytes = 0;
-    let currentChunkBytes = 524288; // 512KB base buffer (keeps HTTP overhead low without socket bursts)
+    let currentChunkBytes = 131072; // 128KB starting payload ensures slow links ACK cleanly, scales up rapidly on fast links
     const uploadSamples = [];
     const ackWindow = []; // [{ t, bytes }]
     let smoothedUploadMbps = 0;
@@ -435,7 +445,7 @@
     const chunkCache = new Map([[524288, baseBuffer512k]]);
     const getChunkBuffer = (bytes) => {
       if (!chunkCache.has(bytes)) {
-        chunkCache.set(bytes, createRandomBuffer(bytes));
+        chunkCache.set(bytes, bytes < 524288 ? baseBuffer512k.subarray(0, bytes) : createRandomBuffer(bytes));
       }
       return chunkCache.get(bytes);
     };
@@ -485,9 +495,10 @@
       } else {
         let inFlightSum = 0;
         inFlightMap.forEach((loaded) => { inFlightSum += loaded; });
-        if (inFlightSum > 0 && elapsedMs >= 300) {
-          // Conservative 65% discount on un-ACKed socket buffer bytes for first 0.5s smoothness
-          windowMbps = ((inFlightSum * 0.65) * 8) / ((elapsedMs / 1000) * 1000000);
+        const observedBytes = unconfirmedProgressBytes + inFlightSum;
+        if (observedBytes > 0 && elapsedMs >= 300) {
+          // Conservative 60% discount on un-ACKed socket buffer bytes until HTTP 200 ACK arrives
+          windowMbps = ((observedBytes * 0.60) * 8) / ((elapsedMs / 1000) * 1000000);
         }
       }
 
@@ -498,14 +509,14 @@
         }
         targetSpeedMbps = smoothedUploadMbps;
         if (uploadVal) {
-          uploadVal.innerText = smoothedUploadMbps < 10 ? smoothedUploadMbps.toFixed(1) : Math.round(smoothedUploadMbps).toString();
+          uploadVal.innerText = formatSpeedMbps(smoothedUploadMbps);
         }
       }
 
       if (dataUsedEl) {
         let pendingBytes = 0;
         inFlightMap.forEach((b) => { pendingBytes += b; });
-        const shownBytes = (initialReceivedBytes || 0) + totalConfirmedBytes + Math.round(pendingBytes * 0.5);
+        const shownBytes = (initialReceivedBytes || 0) + totalConfirmedBytes + unconfirmedProgressBytes + Math.round(pendingBytes * 0.5);
         dataUsedEl.innerText = (shownBytes / (1024 * 1024)).toFixed(1);
       }
     };
@@ -521,9 +532,14 @@
         activeXhrs.add(xhr);
         inFlightMap.set(xhr, 0);
         const startedAt = performance.now();
+        let maxLoaded = 0;
+        let firstProgressBytes = 0;
+        let firstProgressAt = 0;
+        let lastEventAt = 0;
+        let settled = false;
 
         xhr.open('POST', `/api/user/speedtest/upload?_t=${Date.now()}`, true);
-        xhr.timeout = 4500;
+        xhr.timeout = Math.max(4500, UPLOAD_DURATION_MS - 200);
 
         const authHeaders = getAuthHeaders();
         for (const [k, v] of Object.entries(authHeaders)) {
@@ -533,34 +549,57 @@
 
         xhr.upload.onprogress = function (e) {
           if (e.loaded > 0) {
-            inFlightMap.set(xhr, Math.min(buffer.byteLength, e.loaded));
+            const clamped = Math.min(buffer.byteLength, e.loaded);
+            inFlightMap.set(xhr, clamped);
+            const pNow = performance.now();
+            if (!firstProgressAt) {
+              firstProgressAt = pNow;
+              firstProgressBytes = clamped;
+            }
+            if (clamped > maxLoaded) {
+              maxLoaded = clamped;
+              lastEventAt = pNow;
+            }
           }
         };
 
-        const finish = (ok) => {
+        const finish = (ok, allowPartial) => {
+          if (settled) return;
+          settled = true;
           activeXhrs.delete(xhr);
           inFlightMap.delete(xhr);
           const now = performance.now();
+          const elapsedMs = now - startedAt;
           if (ok) {
             totalConfirmedBytes += buffer.byteLength;
             lastAckTime = now;
             ackWindow.push({ t: now, bytes: buffer.byteLength });
             updateUploadTelemetry();
-            resolve({ ok: true, bytes: buffer.byteLength, elapsedMs: now - startedAt });
+            resolve({ ok: true, bytes: buffer.byteLength, elapsedMs });
           } else {
-            resolve({ ok: false, bytes: 0, elapsedMs: now - startedAt });
+            if (allowPartial && maxLoaded > 0 && !(signal && signal.aborted)) {
+              const delta = maxLoaded > firstProgressBytes ? (maxLoaded - firstProgressBytes) : 0;
+              const credited = delta > 0
+                ? (delta + Math.round(firstProgressBytes * 0.5))
+                : (elapsedMs >= 1200 ? Math.round(maxLoaded * 0.5) : 0);
+              if (credited > 0) {
+                unconfirmedProgressBytes += credited;
+                lastProgressTime = Math.max(lastProgressTime, lastEventAt || now);
+              }
+            }
+            resolve({ ok: false, bytes: 0, elapsedMs });
           }
         };
 
-        xhr.onload = () => finish(xhr.status >= 200 && xhr.status < 300);
-        xhr.onerror = () => finish(false);
-        xhr.ontimeout = () => finish(false);
-        xhr.onabort = () => finish(false);
+        xhr.onload = () => finish(xhr.status >= 200 && xhr.status < 300, false);
+        xhr.onerror = () => finish(false, false);
+        xhr.ontimeout = () => finish(false, true);
+        xhr.onabort = () => finish(false, true);
 
         try {
           xhr.send(buffer);
         } catch (e) {
-          finish(false);
+          finish(false, false);
         }
       });
     }
@@ -573,13 +612,16 @@
         const res = await sendSingleUploadChunk(buf);
         if (!res.ok) {
           consecutiveFailures++;
-          if (consecutiveFailures >= 2 || (signal && signal.aborted)) break;
+          if (res.elapsedMs >= 1500 && currentChunkBytes > 65536) {
+            currentChunkBytes = Math.max(65536, Math.floor(currentChunkBytes / 2));
+          }
+          if (consecutiveFailures >= 3 || (signal && signal.aborted)) break;
           continue;
         }
         consecutiveFailures = 0;
         // Dynamically scale up chunk size on high-bandwidth links (keeps requests << 60/min quota)
-        if (res.elapsedMs < 220 && currentChunkBytes < 2097152) {
-          currentChunkBytes = currentChunkBytes === 524288 ? 1048576 : 2097152;
+        if (res.elapsedMs < 320 && currentChunkBytes < 2097152) {
+          currentChunkBytes = Math.min(2097152, currentChunkBytes * 2);
         }
       }
     }
@@ -605,13 +647,18 @@
       const activeSec = Math.max(0.25, (lastAckTime - testStartTime) / 1000);
       finalUploadMbps = (totalConfirmedBytes * 8) / (activeSec * 1000000);
     }
+    if ((!finalUploadMbps || finalUploadMbps <= 0) && unconfirmedProgressBytes > 0) {
+      const activeSec = Math.max(1.0, (Math.max(lastProgressTime, performance.now()) - testStartTime) / 1000);
+      finalUploadMbps = (unconfirmedProgressBytes * 8) / (activeSec * 1000000);
+    }
 
     targetSpeedMbps = finalUploadMbps;
     if (uploadVal) {
-      uploadVal.innerText = finalUploadMbps < 10 ? finalUploadMbps.toFixed(1) : Math.round(finalUploadMbps).toString();
+      uploadVal.innerText = formatSpeedMbps(finalUploadMbps);
     }
     if (dataUsedEl) {
-      dataUsedEl.innerText = (((initialReceivedBytes || 0) + totalConfirmedBytes) / (1024 * 1024)).toFixed(1);
+      const totalTransferred = (initialReceivedBytes || 0) + totalConfirmedBytes + (totalConfirmedBytes > 0 ? 0 : unconfirmedProgressBytes);
+      dataUsedEl.innerText = (totalTransferred / (1024 * 1024)).toFixed(1);
     }
     return finalUploadMbps;
   }
@@ -663,10 +710,10 @@
     const dataEl = getEl('finalDataUsedVal');
     const badgeEl = getEl('speedResultRatingBadge');
 
-    if (dlEl) dlEl.innerText = download < 10 ? download.toFixed(1) : Math.round(download).toString();
-    if (ulEl) ulEl.innerText = upload < 10 ? upload.toFixed(1) : Math.round(upload).toString();
+    if (dlEl) dlEl.innerText = formatSpeedMbps(download);
+    if (ulEl) ulEl.innerText = formatSpeedMbps(upload);
     if (pingEl) pingEl.innerText = ping ? Math.round(ping).toString() : '--';
-    if (jitterEl) jitterEl.innerText = jitter ? Math.round(jitter).toString() : '--';
+    if (jitterEl) jitterEl.innerText = (typeof jitter === 'number' && ping > 0) ? Math.round(jitter).toString() : '--';
     if (dataEl) dataEl.innerText = dataUsed || '0.0';
     if (badgeEl && rating) badgeEl.innerText = rating;
 
@@ -747,6 +794,7 @@
 
       // Step 6: Open summary results modal if test finished without abort
       if (!ctrl.signal.aborted && runId === currentSpeedRunId) {
+        const finalDataStr = getEl('speedDataUsed')?.innerText || (totalReceivedBytes / (1024 * 1024)).toFixed(1);
         setTimeout(() => {
           if (runId !== currentSpeedRunId) return;
           openSpeedResultsModal({
@@ -754,7 +802,7 @@
             upload: finalUploadMbps,
             ping: medianPing,
             jitter: jitter,
-            dataUsed: (totalReceivedBytes / (1024 * 1024)).toFixed(1),
+            dataUsed: finalDataStr,
             rating: verdict.rating,
           });
         }, 350);

@@ -662,23 +662,24 @@
         const claims = Array.isArray(rp.claims) ? rp.claims : [];
         const claimedRowsHtml = claims.length
           ? claims.map((cl, idx) => {
-            const cName = _esc(cl.claimer_name || (cl.username ? `@${cl.username}` : `User ${cl.telegram_id || idx + 1}`));
-            const cIdentity = cl.username
-              ? `@${_esc(cl.username)}${cl.telegram_id ? ` • ${cl.telegram_id}` : ''}`
-              : (cl.telegram_id ? `ID: ${cl.telegram_id}` : '');
+            const hasDisplayName = Boolean(cl.claimer_name && String(cl.claimer_name).trim());
+            const cName = _esc(hasDisplayName ? cl.claimer_name : (cl.username ? `@${cl.username}` : (_isEn() ? `User #${idx + 1}` : `کاربر #${idx + 1}`)));
+            const cUsername = (hasDisplayName && cl.username) ? `@${_esc(cl.username)}` : '';
             const cTime = _formatClaimTime(cl.claimed_at);
             return `
-              <div class="rp-claimer-row py-1.5 border-b border-card-border last:border-b-0 text-[11px] space-y-1">
-                <div class="flex items-center justify-between gap-2 min-w-0">
-                  <div class="min-w-0 flex items-center gap-1.5">
+              <div class="rp-claimer-row py-1.5 border-b border-card-border last:border-b-0 text-[11px]">
+                <div dir="ltr" class="flex items-center justify-between gap-2 min-w-0">
+                  <div class="min-w-0 flex items-center gap-1.5 text-left">
                     <span class="w-4 h-4 rounded-full bg-amber-500/15 t-warn text-[10px] font-bold inline-flex items-center justify-center shrink-0 leading-none">${idx + 1}</span>
-                    <span class="t-main font-medium truncate">${cName}</span>
+                    <div class="min-w-0 flex flex-col">
+                      <span class="t-main font-medium truncate leading-tight">${cName}</span>
+                      ${cUsername ? `<span class="text-[10px] t-accent font-sans truncate leading-tight">${cUsername}</span>` : ''}
+                    </div>
                   </div>
-                  ${cIdentity ? `<span class="text-[10px] t-accent font-sans num-bidi shrink-0 max-w-[46%] truncate" dir="ltr">${cIdentity}</span>` : ''}
-                </div>
-                <div class="flex items-center justify-between gap-2 ps-5 text-[10px]">
-                  <span class="font-bold text-emerald-500 inline-flex items-center gap-1">${_renderMoneyInlineParts(cl.amount)}</span>
-                  ${cTime ? `<span class="t-muted shrink-0 num-bidi" dir="ltr">${cTime}</span>` : '<span></span>'}
+                  <div class="shrink-0 flex flex-col items-end text-right">
+                    <span class="font-bold text-emerald-500 inline-flex items-center gap-1 leading-tight" dir="${_isEn() ? 'ltr' : 'rtl'}">${_renderMoneyInlineParts(cl.amount)}</span>
+                    ${cTime ? `<span class="text-[9.5px] t-muted num-bidi leading-tight mt-0.5" dir="ltr">${cTime}</span>` : ''}
+                  </div>
                 </div>
               </div>
             `;
@@ -706,7 +707,7 @@
                 <span>${_isEn() ? 'Claimers & Rewards:' : 'دریافت‌کنندگان لینک و مبالغ:'}</span>
                 <span class="inline-flex items-center gap-1">${drawerSummary}</span>
               </div>
-              <div class="max-h-36 overflow-y-auto">${claimedRowsHtml}</div>
+              <div class="max-h-36 overflow-y-auto custom-scroll scroll-right pr-1.5 pl-0.5">${claimedRowsHtml}</div>
             </div>
             <div class="flex items-center justify-between text-[11px] pt-1 border-t border-card-border" dir="ltr">
               <code class="font-sans t-muted text-[10px] select-all">${_esc(rp.code)}</code>

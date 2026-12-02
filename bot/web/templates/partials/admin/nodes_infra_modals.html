@@ -656,21 +656,23 @@
 
     <!-- MODAL: Squad Users Assign / Remove (Internal + External) -->
     <div id="panelExtSquadUsersModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4 hidden">
-      <div class="modal-card border border-card-border rounded-3xl p-5 w-full max-w-[440px] h-[88vh] max-h-[720px] flex flex-col space-y-3 shadow-2xl relative overflow-hidden">
+      <div class="modal-card border border-card-border rounded-3xl p-5 w-full max-w-[440px] max-h-[88vh] sm:max-h-[720px] flex flex-col space-y-3 shadow-2xl relative overflow-hidden">
         <div class="flex justify-between items-center border-b border-card-border pb-2.5 shrink-0">
           <h4 id="panelExtSquadTitle" class="text-xs font-bold t-main truncate">مدیریت اعضای اسکواد</h4>
           <button type="button" data-act="panelCtrl.closeExtSquadUsersModal" class="modal-close-btn" aria-label="بستن"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
         </div>
         <input type="hidden" id="panelExtSquadUuid" value="" />
         <div class="space-y-2.5 text-xs flex flex-col flex-1 min-h-0 overflow-hidden">
-          <div class="admin-search-box h-9 px-2.5 shrink-0">
-            <input type="text" id="panelSquadUserSearchInput" data-input="panelCtrl.searchSquadUsers" placeholder="جستجوی نام کاربری، نام یا آیدی..." class="bg-transparent text-[11px] t-main outline-none flex-1 min-w-0" />
+          <div class="shrink-0 w-full">
+            <div class="admin-search-box h-9 px-2.5 w-full">
+              <input type="text" id="panelSquadUserSearchInput" data-input="panelCtrl.searchSquadUsers" placeholder="جستجوی نام کاربری، نام یا آیدی..." class="bg-transparent text-[11px] t-main outline-none flex-1 min-w-0" />
+            </div>
           </div>
           <div class="flex items-center justify-between text-[10.5px] t-muted px-0.5 shrink-0">
             <span>انتخاب از کاربران پنل:</span>
             <span id="panelSquadSelectedCount" class="badge badge-info text-[10px] font-sans" dir="rtl"><span class="num-bidi font-bold">0</span> <span>انتخاب</span></span>
           </div>
-          <div id="panelSquadUserPickerList" class="flex-1 min-h-[240px] overflow-y-auto custom-scroll scroll-right space-y-1.5 pr-0.5"></div>
+          <div id="panelSquadUserPickerList" class="flex-1 min-h-[120px] overflow-y-auto custom-scroll scroll-right space-y-1.5 pr-0.5"></div>
           <div class="grid grid-cols-2 gap-2 pt-1 shrink-0">
             <button type="button" data-act="panelCtrl.submitExtSquadUsers" data-arg="add" class="btn btn-primary text-xs py-2 rounded-xl font-bold">افزودن به اسکواد</button>
             <button type="button" data-act="panelCtrl.submitExtSquadUsers" data-arg="remove" class="btn btn-secondary text-xs py-2 rounded-xl font-bold t-danger border-rose-500/35">حذف از اسکواد</button>

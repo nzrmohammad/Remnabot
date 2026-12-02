@@ -50,27 +50,24 @@
 
 Remnabot provides a production-grade Telegram client portal and administrative operations suite:
 
-- **👤 Unified Client Hub**: Multi-subscription management under a single Telegram ID, one-step free trial provisioning, HWID device control, and persistent bilingual localization (English & Persian).
-- **📱 Next-Gen Telegram Mini App (TMA)**: High-performance, mobile-native client web application with FastCache (in-memory + Redis cache-aside), native haptics, theme parameters (dark & light tokens), and safe areas.
-- **🚀 Real-Time Speedtest Engine**: Zero-bloat client-server throughput benchmark streaming non-compressible binary chunks to accurately measure download, upload, ping, and jitter.
-- **🎡 Gamified Lucky Wheel & Retention**: Daily spin rewards, streak bonus multipliers, spin tickets, traffic bonuses, and promotional coupon prizes.
-- **🎂 Jalali Birthday Rewards & Live Countdown**: Persian birthday picker, live countdown ticker, month traits, and autonomous dispatch of VIP discount codes and extra traffic.
+- **👤 Unified Client Hub**: Multi-subscription management under a single Telegram ID, one-step free trial provisioning, HWID device control, custom username creation, and persistent bilingual localization (Persian & English).
+- **📱 Next-Gen Telegram Mini App (TMA)**: High-performance, mobile-native client web application with FastCache (in-memory + Redis cache-aside), native haptics, tokenized dark/light themes (`tokens.css`), and adaptive bilingual dates (**Jalali** in FA / **Gregorian** in EN).
+- **🚀 Real-Time Speedtest Engine**: Zero-bloat client-server benchmark streaming non-compressible binary chunks with adaptive chunk sizing for slow & fast links, RFC 3550 Jitter, and median Ping.
+- **🎡 Gamified Lucky Wheel, Weekly Missions & Retention**: Daily spin rewards, streak bonuses, spin tickets, and **Weekly Missions** (weekly top-up target `300,000` Toman & `5x` weekly spins).
+- **🎁 Group Red Packets, P2P Wallet Transfers & Gifts**: Share group Red Packets (پاکت شانس گروهی) with claimer breakdown, transfer wallet credits, or gift prepaid plans with personalized cards.
+- **📚 Visual Connection Guides CMS & App Showcase**: Admin media uploader (`/app/data/media/uploads/`), step-by-step OS visual guides (`Android`, `iOS`, `Windows`, `macOS`, `Linux`) with interactive zoom lightbox, app download versions, and `/open-client` smart OS launcher (`Streisand`, `v2rayNG`, `Hiddify`, `Happ`, etc.).
+- **🎂 Birthday Rewards & Smart Renewal Advisor**: Jalali birthday picker, automated VIP discount codes, and AI-free data-driven burn-rate custom plan recommendations.
 - **📊 Deep Analytics & Interactive Visualizations**: Country/node donut charts, download vs. upload splits, 24-hour diurnal peak usage curves, and OS/device platform breakdowns.
-- **🎛️ Dynamic Custom Plan Builder**: Interactive two-way slider allowing customers to design custom volume (GB) and duration (Days) plans with real-time loyalty discounts.
-- **🎁 Gift System for Friends**: Send prepaid subscriptions or wallet credits to friends with personalized greetings.
-- **⚡ Live 1-Tap Single Configs & Smart OS Installer**: Instant extraction of raw subscription payloads (`VLESS`, `Trojan`, `Shadowsocks`) plus a smart OS-detecting `/open-client` launcher (iOS/macOS ➔ Streisand, Android ➔ v2rayNG, Desktop ➔ Hiddify).
-- **🤝 Tiered Affiliate Cashback & 1-Click Expiry Renewal**: Configurable wallet commission percentage for referrers (with optional renewal commissions) and 1-click renewal buttons directly inside expiry notifications.
+- **🎛️ Dynamic Custom Plan Builder**: Two-way slider allowing customers to design custom volume (GB) and duration (Days) plans with real-time tiered volume & loyalty discounts.
 - **💬 Persistent Support Desk**: Bidirectional user-to-admin support chat backed by **PostgreSQL** (`support_chat_messages`) with Redis fast-cache warm-up and backup/restore inclusion.
-- **💳 Financial & Wallet Integrity**: Card-to-card deposit processing with automated unique micro-deposit verification, dual templates (Blubank & Minimalist), SHA-256 duplicate slip prevention, interactive review queues, and Telegram Supergroup Forum Topic routing.
-- **💎 Multi-Currency On-Chain Crypto & Stars**:
-  - **TON**: Deep-links for Tonkeeper and Telegram Wallet with automated memo collision prevention.
-  - **TRX (Tron) & POL (Polygon)**: Live on-chain verification via TronGrid / Polygon RPC explorers.
+- **💳 Automated Card-to-Card SMS & Wallet Integrity**: Dedicated **ForApp** & **SMS Forwarder** webhook matching (`SMS_WEBHOOK_SECRET`), unique micro-deposit verification, Blubank & Minimalist templates, SHA-256 duplicate slip prevention, and Telegram Supergroup Forum Topic routing.
+- **💎 Multi-Chain On-Chain Crypto, Stars & TxID Inspector**:
+  - **6 Supported Chains**: **TON**, **TRX (Tron)**, **POL (Polygon)**, **BNB (BSC BEP-20)**, **DOGE (Dogecoin)**, and **SOL (Solana)** with live on-chain verification and dedicated Admin **TxID Inspector**.
   - **Telegram Stars (XTR)**: Native Telegram Stars invoices directly in the Mini App and bot.
   - **Multi-Source Rate Engine**: Real-time rates from domestic exchanges (Nobitex, Bitpin, Wallex, Tetherland, Ramzinex) and Binance benchmarks.
-- **👑 Autonomous Executive Reports & Persistent Broadcast Queue**: Automated daily/weekly/monthly reports plus checkpointed Redis-backed bulk broadcast jobs (`task_queue.py`) with restart recovery.
-- **🤖 Intelligent Lifecycle & Retention Engine**: Autonomous asynchronous workers handling proactive expiration warnings (3-Day, 1-Day, Day-0), grace period policy enforcement, auto-disabling expired panel subscriptions, and automated 7-day win-back retention campaigns.
-- **📊 Real-Time Cluster Telemetry & System Health**: Proactive monitoring of all Remnawave v3 nodes (`panel_snapshot.py`), country flags, core versions (`Xray-core` / `Node`), hardware load metrics, and live PostgreSQL/Redis/Panel health telemetry (`/api/admin/health`).
-- **🐳 Zero-Conflict Production Architecture**: Outbound-only long-polling, isolated PostgreSQL 16 and Redis 7 containers, multi-stage Node 20 ➔ Python 3.12-slim container builds, and automated Alembic startup migrations (`bot/db/migrate.py`).
+- **👑 Squad Operations, Executive Reports & Broadcast Queue**: Internal & External Squad management with interactive user assignment, daily/weekly/monthly executive reports, and checkpointed Redis broadcast queues (`task_queue.py`).
+- **🤖 Intelligent Lifecycle Engine**: Autonomous workers handling pre-expiry warnings (`3,1,0` days), auto-renewals, grace periods, quota threshold alerts, and 7-day win-back retention campaigns.
+- **🐳 Zero-Conflict Production Architecture**: Outbound-only long-polling, isolated PostgreSQL 16 and Redis 7 containers, multi-stage Node 20 ➔ Python 3.12-slim container builds, and automated Alembic startup migrations (`0001`–`0006` via `bot/db/migrate.py`).
 
 ---
 
@@ -172,24 +169,15 @@ Remnabot is engineered with a clean, decoupled layer architecture ensuring high 
 
 ```text
 remnawave-bot/
-├── alembic/                        # Incremental database migrations (0001_baseline, 0002_support_chat_history)
+├── alembic/                        # Incremental DB migrations (0001_baseline .. 0006_hourly_snapshot_country)
 ├── alembic.ini                     # Alembic CLI configuration
 ├── deploy/
-│   └── nginx.conf.example          # Production Nginx TLS reverse proxy template with gzip & font caching
+│   └── nginx.conf.example          # Production Nginx TLS proxy (gzip, fonts/media caching & 16m upload limit)
 ├── scripts/
 │   └── build_assets.mjs            # Zero-dependency JS minifier producing bot/web/static/js/dist/*.min.js
 ├── bot/
 │   ├── db/                         # Data Layer: Async SQLAlchemy engine, migrations & repositories
 │   │   ├── repositories/           # Isolated domain data access objects
-│   │   │   ├── admin_log_repo.py   # Administrative audit trails
-│   │   │   ├── alert_repo.py       # Expiration & quota warning deduplication
-│   │   │   ├── app_setting_repo.py # Dynamic in-bot runtime configurations
-│   │   │   ├── coupon_repo.py      # Discount & promotional code management
-│   │   │   ├── order_repo.py       # Purchase tracking & refund processing
-│   │   │   ├── referral_repo.py    # Affiliate tracking & reward distribution
-│   │   │   ├── support_repo.py     # Support tickets & PostgreSQL chat history persistence
-│   │   │   ├── user_repo.py        # User profile, balances, & blacklist state
-│   │   │   └── wallet_repo.py      # Atomic wallet balances & card-to-card top-up requests
 │   │   ├── base.py                 # Async sessionmaker & non-destructive schema helpers
 │   │   ├── migrate.py              # Container-startup Alembic auto-stamp & upgrade runner
 │   │   └── models.py               # Relational database schema models
@@ -200,41 +188,37 @@ remnawave-bot/
 │   │   ├── admin_users.py          # User management, balance adjustments, & search
 │   │   ├── configs.py              # 1-tap clipboard single-config extraction
 │   │   ├── service_request.py      # Plan purchase workflows
-│   │   ├── shop_renew.py           # Account renewal & 1-click expiry quick-renew (renquick:)
+│   │   ├── shop_purchase.py        # Direct/account plan purchase flow & squad selection
+│   │   ├── shop_renew.py           # Account renewal & 1-click expiry quick-renew
 │   │   ├── start.py                # Deep-link referral capture & onboarding
-│   │   └── wallet.py               # Card-to-card top-up & receipt upload flows
+│   │   └── wallet.py               # Card-to-card, Crypto & Stars top-up workflows
 │   ├── keyboards/                  # UI Components: Inline keyboard builders (RTL-aware)
 │   ├── locales/                    # Bilingual localization dictionaries (Persian & English)
-│   ├── middlewares/                # Processing Pipeline: Execution filters & hooks
-│   │   ├── ban_check.py            # Global blacklist enforcement & drop filter
-│   │   ├── db.py                   # Async database session lifecycle injection
-│   │   └── rate_limit.py           # Anti-flood leaky bucket rate limiter
+│   ├── middlewares/                # Processing Pipeline: Ban check, DB session injection, rate limit
 │   ├── services/                   # Domain Logic & Asynchronous Automation Workers
-│   │   ├── crypto/                 # Multi-exchange rate fetcher, TRX/TON/POL engines
-│   │   ├── payment/                # Card-to-card auto verification & micro-deposit router
+│   │   ├── crypto/                 # Multi-exchange rates, TON/TRX/POL/BNB/DOGE/SOL engines & tx_inspector
+│   │   ├── payment/                # Card-to-card auto SMS verification & micro-deposit router
 │   │   ├── reports/                # Nightly, weekly, & monthly executive summary generators
 │   │   ├── remnawave.py            # Remnawave v3+ REST API client & cluster adapter
 │   │   ├── backup.py               # Encrypted snapshot creation, Telegram dispatch, & JSON restore
 │   │   ├── configs.py              # Subscription URI decoder & node parser
-│   │   ├── expiry.py               # Expiration warnings, 1-click renew prompt, & deactivation
-│   │   ├── loyalty.py              # Customer tier discounts & spending progress
+│   │   ├── engagement_service.py   # Lucky wheel, weekly missions, group red packets & P2P transfers
+│   │   ├── expiry.py               # Expiration warnings, auto-renew & deactivation
 │   │   ├── panel_snapshot.py       # Bulk panel user snapshot caching (avoids N+1 panel scans)
 │   │   ├── support_chat.py         # Dual PostgreSQL + Redis support transcript store
-│   │   ├── system_health.py        # PostgreSQL, Redis, panel & queue telemetry aggregator
-│   │   ├── task_queue.py           # Checkpointed Redis broadcast queue with restart recovery
-│   │   └── topups.py               # Top-up decision workflows & smart routing
+│   │   └── task_queue.py           # Checkpointed Redis broadcast queue with restart recovery
 │   ├── web/                        # Web Presentation Layer: Aiohttp TMA Server & REST APIs
-│   │   ├── static/                 # Design tokens, compiled Tailwind, & domain JS (+ js/dist/)
-│   │   ├── templates/              # Semantic RTL HTML templates (User TMA & Admin Web Suite)
-│   │   ├── server.py               # Aiohttp entrypoint, asset versioning & /open-client router
-│   │   ├── routes_user.py          # User REST route bindings (user_shop, user_topup, user_profile, ...)
-│   │   ├── routes_admin.py         # Admin REST route bindings (admin_health_api, admin_infra_api, ...)
+│   │   ├── static/css/             # Layered design tokens (tokens, base, components, app, tailwind.min.css)
+│   │   ├── static/js/              # Modular domain JS & minified dist/*.min.js bundles
+│   │   ├── templates/              # Semantic HTML templates & lazy partials (User TMA & Admin Suite)
+│   │   ├── server.py               # Aiohttp entrypoint, /media/uploads serving & /open-client router
+│   │   ├── routes_user.py          # User REST bindings (user_shop*, user_topup*, user_engagement, ...)
+│   │   ├── routes_admin.py         # Admin REST bindings (admin_infra*, admin_panel_api, admin_finance, ...)
 │   │   └── cache.py                # FastCache with SWR, Redis locks & cache invalidation
-│   ├── states/                     # Finite State Machine (FSM) conversation groups
 │   ├── config.py                   # Strongly-typed Pydantic v2 application settings
 │   └── main.py                     # Bot entrypoint, router binding, & scheduler launcher
-├── tests/                          # Automated Python & Node.js test suites (655+ tests)
-├── docker-compose.yml              # Production multi-container orchestration (Bot, DB, Redis)
+├── tests/                          # Automated Python & Node.js test suites (777 Python + 29 JS tests)
+├── docker-compose.yml              # Production orchestration (Bot, Postgres 16, Redis 7 + persistent media/backups)
 ├── Dockerfile                      # Multi-stage Node 20 -> Python 3.12-slim image w/ auto-migrate
 ├── requirements.txt                # Pinned production dependencies
 └── .env.example                    # Environment variable template
@@ -342,7 +326,7 @@ Create the following 11 topics inside your supergroup. Use the suggested short t
 | **5** | **Fiscal & Bandwidth Reports** | `Reports` | 📊 | `ADMIN_TOPIC_REPORTS` | `adm:set:topic_reports` | Daily (23:59), weekly, and monthly fiscal summaries, node traffic breakdown by country flags, and top users. |
 | **6** | **System & Expiry Alerts** | `Alerts` | 🚨 | `ADMIN_TOPIC_ALERTS` | `adm:set:topic_alerts` | Bandwidth consumption warnings (80%, 90%, 100%), pre-expiry countdowns, and grace-period enforcements. |
 | **7** | **Automated Database Backups** | `Backups` | 💾 | `ADMIN_TOPIC_BACKUPS` | `adm:set:topic_backups` | Encrypted daily PostgreSQL snapshot dispatch with auto-pruning of older dumps. |
-| **8** | **Crypto & Live Market Rates** | `Crypto` | 💎 | `ADMIN_TOPIC_CRYPTO` | `adm:set:topic_crypto` | 4x daily market rate updates (TON/USDT/TRX/POL) with interactive 1-click price sync buttons. |
+| **8** | **Crypto & Live Market Rates** | `Crypto` | 💎 | `ADMIN_TOPIC_CRYPTO` | `adm:set:topic_crypto` | 4x daily market rate updates (TON/USDT/TRX/POL/BNB/DOGE/SOL) & payment alerts. |
 | **9** | **System Error Logs** | `Errors` | ⚠️ | `ADMIN_TOPIC_ERRORS` | `adm:set:topic_errors` | Real-time traceback dumps and runtime alerts for rapid diagnostics. |
 | **10** | **Manual Bank SMS Parsing** | `SmsManual` | 📥 | `ADMIN_TOPIC_SMS_MANUAL` | `topic_sms_manual` | Paste bank SMS texts manually inside this topic for instant parsing and matching against pending invoices. |
 | **11** | **SMS Webhook Logs & Decisions** | `SmsLogs` | 📡 | `ADMIN_TOPIC_SMS_LOGS` | `topic_sms_logs` | Real-time audit feed of incoming SMS forwarder webhooks, extracted amounts, and automated approval decisions. |
@@ -384,7 +368,10 @@ Create the following 11 topics inside your supergroup. Use the suggested short t
 git clone https://github.com/nzrmohammad/Remnabot.git remnawave-bot
 cd remnawave-bot
 
-# 2. Create your environment configuration file
+# 2. Generate strong secrets for DB, Redis, and Backups
+openssl rand -hex 16  # run 3x for POSTGRES_PASSWORD, REDIS_PASSWORD, BACKUP_PASSWORD
+
+# 3. Create your environment configuration file
 cp .env.example .env
 nano .env
 ```
@@ -402,29 +389,36 @@ REMNAWAVE_TOKEN=your_remnawave_api_token_here
 
 # --- 3. Database, Redis & Backup Security ---
 POSTGRES_USER=remnabot
-POSTGRES_PASSWORD=change_me_strong_postgres_password
+POSTGRES_PASSWORD=your_strong_postgres_password
 POSTGRES_DB=remnabot
-DATABASE_URL=postgresql+asyncpg://remnabot:change_me_strong_postgres_password@db:5432/remnabot
-REDIS_PASSWORD=change_me_strong_redis_password
-REDIS_URL=redis://:change_me_strong_redis_password@redis:6379/0
-BACKUP_PASSWORD=generate_a_strong_backup_password_here
+DATABASE_URL=postgresql+asyncpg://remnabot:your_strong_postgres_password@db:5432/remnabot
+REDIS_PASSWORD=your_strong_redis_password
+REDIS_URL=redis://:your_strong_redis_password@redis:6379/0
+BACKUP_PASSWORD=your_strong_backup_password
 
 # --- 4. Mini App & Web Configuration ---
 WEB_ENABLED=true
 WEB_PORT=8080
 WEB_APP_URL=https://app.yourdomain.com
 
-# Required if Nginx connects via host.docker.internal:8080
-WEB_BIND_IP=0.0.0.0
+# Bind 127.0.0.1 for local host Nginx, or 0.0.0.0 if proxied via host.docker.internal:8080
+WEB_BIND_IP=127.0.0.1
+
+# --- 5. Optional Domestic Rate Proxy & External Docker Network ---
+# IRAN_PROXY=http://user:pass@proxy-host:port
+# REMNAWAVE_DOCKER_NETWORK=remnawave-network
 ```
+
+> [!TIP]
+> **Persistent Clean-Install Volumes**: `docker-compose.yml` creates four persistent named volumes automatically (`pgdata`, `redisdata`, `botbackups`, and `botdata`). Uploaded visual guide screenshots reside in `/app/data/media/uploads` inside `botdata`, keeping all media safe across rebuilds.
 
 ---
 
 ### Stage 5: Telegram Mini App (TMA) & Nginx Reverse Proxy
 
-Remnabot features a built-in, asynchronous, high-performance web service delivering **two dedicated Telegram Mini Apps**:
-1. **👤 Client Portal WebApp (`/app`)**: Visual bandwidth circular gauge, collapsible per-country daily traffic accordion, interactive Lucky Wheel (6-tier prizes with automatic Remnawave quota allocation), story card generator, 1-tap app importers (`Incy`, `Happ`, `v2rayNG`, `Hiddify`, `Streisand`), live node ping latency tester, and client public IP detector.
-2. **👑 Cluster Admin Suite (`/admin`)**: Real-time KPIs (total users, active subscriptions, today's revenue, cluster-wide bandwidth, online sessions), cluster node telemetry (CPU/RAM/Xray restart), instant user modifier (`+GB`, `+Days`, Kill HWID sessions, Ban toggle), support ticket desk, and instant broadcast messaging.
+Remnabot features a built-in, asynchronous, high-performance web service delivering **two dedicated Telegram Mini Apps** (a ready-to-use TLS reverse-proxy template is also available in [`deploy/nginx.conf.example`](deploy/nginx.conf.example)):
+1. **👤 Client Portal WebApp (`/app`)**: Circular traffic dashboard, multi-account switcher, collapsible per-country reports, interactive Lucky Wheel & Weekly Missions, Visual Connection Guides with clickable image zoom, Red Packets & P2P transfers, speed/latency benchmark, and 1-tap client deep-links (`/open-client`).
+2. **👑 Cluster Admin Suite (`/admin`)**: Real-time KPIs, node telemetry, Internal & External Squad user management, visual tutorial CMS uploader (`/media/uploads/`), on-chain TxID inspector (`TON/TRX/POL/BNB/DOGE/SOL`), instant user modifier (`+GB`, `+Days`, Kill HWID sessions), support desk, and live broadcasts.
 
 #### 1. WebSocket Upgrade Mapping (`nginx.conf`):
 Ensure your Nginx configuration contains the `$connection_upgrade` map inside the top-level `http {}` block:
@@ -469,10 +463,26 @@ server {
     ssl_certificate_key "/etc/nginx/ssl/app.yourdomain.com_privkey.key";
     ssl_trusted_certificate "/etc/nginx/ssl/app.yourdomain.com_fullchain.pem";
 
+    # Allow receipt & visual tutorial screenshot uploads up to 16 MB
+    client_max_body_size 16m;
+
     # Essential: Grants permission for Telegram WebApp iframe rendering
     add_header Content-Security-Policy "frame-ancestors 'self' https://web.telegram.org https://*.telegram.org telegram:;" always;
     add_header X-Content-Type-Options "nosniff" always;
     add_header Referrer-Policy "no-referrer-when-downgrade" always;
+
+    location /static/fonts/ {
+        proxy_pass http://remnabot;
+        proxy_set_header Host $host;
+        expires 30d;
+        add_header Cache-Control "public, max-age=2592000, immutable";
+    }
+
+    location /media/uploads/ {
+        proxy_pass http://remnabot;
+        proxy_set_header Host $host;
+        expires 7d;
+    }
 
     location / {
         proxy_pass http://remnabot;
@@ -534,25 +544,25 @@ server {
 
 ### Stage 6: Orchestration Launch & Verification
 
-Launch the stack using Docker Compose:
+Launch the stack using Docker Compose (the multi-stage `Dockerfile` builds CSS & JS bundles automatically before launching Python):
 
 ```bash
-# 1. Ensure external Remnawave docker network exists (if connecting to an existing cluster)
+# 1. Ensure external Remnawave docker network exists before first start
 docker network create remnawave-network 2>/dev/null || true
 
-# 2. Build and start containers in the background
+# 2. Build frontend assets & start containers in the background
 docker compose up -d --build
 
-# 2. Check container health status
+# 3. Check container health status
 docker compose ps
-# Both 'remnawave-bot', 'remnawave-bot-db', and 'remnawave-bot-redis' should show 'Up' / 'healthy'.
+# 'remnawave-bot', 'remnawave-bot-db', and 'remnawave-bot-redis' should show 'Up' / 'healthy'.
 
-# 3. Follow live startup logs
+# 4. Follow live startup logs
 docker compose logs -f bot
 ```
 
 > [!NOTE]
-> **Automated Alembic Startup Migrations**: On every container boot, `python -m bot.db.migrate` runs automatically before `bot.main`, stamping legacy pre-Alembic databases cleanly at `0001_baseline` if needed and applying pending revisions (such as `0002_support_chat_history`) with zero downtime or manual SQL steps. A ready-to-use TLS reverse-proxy template is also provided in [`deploy/nginx.conf.example`](deploy/nginx.conf.example).
+> **Automated Alembic Startup Migrations**: On every container boot, `python -m bot.db.migrate` runs automatically before `bot.main`, provisioning fresh schemas cleanly from scratch or advancing existing databases through all revisions (`0001_baseline` ➔ `0006_hourly_snapshot_country`) with zero manual SQL steps.
 
 #### Verify Healthcheck Endpoint:
 Run on your server:
@@ -782,87 +792,84 @@ docker compose restart bot
 
 ## ⚙️ Configuration Guide (`.env`)
 
-All primary credentials are configuration-driven via `.env`. In-bot operational parameters (cards, quotas, support handles) are configurable interactively via Telegram.
+All primary credentials are configuration-driven via `.env` (see `.env.example`). Wallet gateways, card numbers, crypto wallets, rates, visual guides, and quotas can also be configured interactively from Telegram or the Admin Mini App.
 
 | Variable | Required | Default | Description |
 | :--- | :---: | :---: | :--- |
 | `BOT_TOKEN` | **Yes** | — | Telegram Bot API token obtained from [@BotFather](https://t.me/BotFather). |
-| `ADMIN_IDS` | **Yes** | — | Numeric Telegram IDs of super-administrators (e.g. `[123456789]`). |
+| `ADMIN_IDS` | **Yes** | — | Numeric Telegram IDs of super-administrators (e.g. `123456789` or `[111,222]`). |
 | `ADMIN_CHAT_ID` | **Yes** | — | Target Admin Supergroup or Channel ID for receipts, logs, and backups (e.g. `-1001234567890`). |
-| `REMNAWAVE_BASE_URL` | **Yes** | — | Base URL of your Remnawave v3+ Panel (e.g. `https://panel.example.com` or `http://host.docker.internal:3000`). |
+| `REMNAWAVE_BASE_URL` | **Yes** | — | Base URL of your Remnawave v3+ Panel (e.g. `http://host.docker.internal:3000`). |
 | `REMNAWAVE_TOKEN` | **Yes** | — | API Token generated in Remnawave Panel (`Admin ➔ API Tokens`). |
 | `POSTGRES_USER` | **Yes** (Docker) | `remnabot` | PostgreSQL database role used by `docker-compose.yml`. |
 | `POSTGRES_PASSWORD` | **Yes** | — | Required strong password for the isolated PostgreSQL 16 container. |
 | `POSTGRES_DB` | **Yes** (Docker) | `remnabot` | PostgreSQL database name created on initial startup. |
 | `DATABASE_URL` | **Yes** | — | PostgreSQL async connection string (`postgresql+asyncpg://user:pass@host:5432/dbname`). |
 | `REDIS_PASSWORD` | **Yes** | — | Required strong authentication password for the Redis 7 container (`--requirepass`). |
-| `REDIS_URL` | No | *(empty)* | Redis connection URL (`redis://:pass@redis:6379/0`) for FSM persistence, FastCache & distributed locks. |
-| `BACKUP_PASSWORD` | **Yes** | — | Strong encryption key for daily automated database backups (AES-encrypted ZIP). The bot strictly refuses to generate backups without this key to protect user and financial data. |
-| `WEB_ENABLED` | No | `true` | Enables the built-in aiohttp Mini App & REST server. |
-| `WEB_PORT` | No | `8080` | Host/container HTTP listen port for the TMA server behind your reverse proxy. |
-| `WEB_BIND_IP` | No | `127.0.0.1` | Host interface binding (`127.0.0.1` for local reverse proxy or `0.0.0.0` via `host.docker.internal`). |
+| `REDIS_URL` | No | *(empty)* | Redis connection URL (`redis://:pass@redis:6379/0`) for FSM persistence, FastCache & locks. |
+| `BACKUP_PASSWORD` | **Yes** | — | Strong encryption key for daily automated database backups (AES-encrypted ZIP). |
+| `WEB_ENABLED` | No | `true` | Enables the built-in aiohttp TMA & REST server. |
+| `WEB_HOST` | No | `127.0.0.1` | Server bind host (`Dockerfile` automatically sets `WEB_HOST=0.0.0.0` inside Docker). |
+| `WEB_PORT` | No | `8080` | Internal container/host HTTP port for the TMA server behind your reverse proxy. |
+| `WEB_BIND_IP` | No | `127.0.0.1` | Host interface binding in `docker-compose.yml` (`127.0.0.1` recommended, or `0.0.0.0`). |
 | `WEB_APP_URL` | No | *(empty)* | Public HTTPS URL of your Mini App (enables WebApp buttons & `/open-client` smart links). |
 | `REMNAWAVE_DOCKER_NETWORK` | No | `remnawave-network` | Name of the external Docker bridge network shared with Remnawave / Nginx. |
-| `ADMIN_TOPIC_TOPUPS` | No | *(empty)* | Optional topic ID for card-to-card deposit review queues. |
-| `ADMIN_TOPIC_ORDERS` | No | *(empty)* | Optional topic ID for new service purchases and renewal logs. |
-| `ADMIN_TOPIC_SUPPORT` | No | *(empty)* | Optional topic ID for user support inquiries and forward messages. |
-| `ADMIN_TOPIC_ALERTS` | No | *(empty)* | Optional topic ID for system alerts and reconcile warnings. |
-| `ADMIN_TOPIC_BACKUPS` | No | *(empty)* | Optional dedicated topic ID for automated database backup files. |
-| `ADMIN_TOPIC_REPORTS` | No | *(empty)* | Optional topic ID for daily/weekly executive fiscal and bandwidth reports. |
-| `ADMIN_TOPIC_NODES` | No | *(empty)* | Optional topic ID for server node status, health, and offline alerts. |
-| `ADMIN_TOPIC_CRYPTO` | No | *(empty)* | Optional topic ID for automated crypto pricing alerts and TON/TRX/POL payment logs. |
-| `ADMIN_TOPIC_ERRORS` | No | *(empty)* | Optional topic ID for system traceback logs and error reports. |
-| `ADMIN_TOPIC_SMS_MANUAL` | No | *(empty)* | Optional topic ID for manual bank SMS pasting and matching. |
-| `ADMIN_TOPIC_SMS_LOGS` | No | *(empty)* | Optional topic ID for incoming SMS forwarder webhook logs and automated match decisions. |
-| `CRYPTO_ENABLED` | No | `false` | Enable or disable direct crypto (TON) top-up option for users (`true` / `false`). |
-| `TON_WALLET_ADDRESS` | No | *(empty)* | Public TON wallet address (UQ... or EQ...) for receiving on-chain payments. |
-| `TON_RATE_TOMAN` | No | `0` | Manual fallback TON exchange rate in Toman (editable in-bot anytime). |
-| `USDT_RATE_TOMAN` | No | `0` | Benchmark Tether (USDT) price in Toman used for global Binance/TonAPI price calculation. |
-| `IRAN_PROXY` | No | *(empty)* | Optional HTTP/SOCKS5 proxy for domestic Iranian exchanges when hosted on a foreign VPS. |
-| `CARD_NUMBER` | No | *(empty)* | Bank card number for manual card-to-card deposits (empty disables card deposits). |
-| `CARD_HOLDER` | No | *(empty)* | Cardholder full name displayed to users during card-to-card deposits. |
-| `TOPUP_MIN_AMOUNT` | No | `10000` | Minimum wallet deposit threshold in Toman. |
-| `TIMEZONE` | No | `Asia/Tehran` | Timezone identifier for Jalali conversions and scheduled fiscal reporting. |
-| `REDIS_URL` | No | *(empty)* | Configured above (`redis://:pass@redis:6379/0`); falls back to in-memory storage when unset. |
+| `ADMIN_TOPIC_TOPUPS`..`SMS_LOGS` | No | *(empty)* | 11 optional Forum Topic IDs (`TOPUPS`, `ORDERS`, `SUPPORT`, `ALERTS`, `REPORTS`, `NODES`, `CRYPTO`, `ERRORS`, `BACKUPS`, `SMS_MANUAL`, `SMS_LOGS`). |
+| `CRYPTO_ENABLED` / `TON_*` | No | `false` | Enable TON payments (`TON_WALLET_ADDRESS`, `TON_RATE_TOMAN`). |
+| `TRX_ENABLED` / `TRX_*` | No | `false` | Enable Tron (TRX) payments (`TRX_WALLET_ADDRESS`, `TRX_RATE_TOMAN`). |
+| `POL_ENABLED` / `POL_*` | No | `false` | Enable Polygon (POL) payments (`POL_WALLET_ADDRESS`, `POL_RATE_TOMAN`). |
+| `BNB_ENABLED` / `BNB_*` | No | `false` | Enable BNB Smart Chain BEP-20 (`BNB_WALLET_ADDRESS`, `BNB_RATE_TOMAN`). |
+| `DOGE_ENABLED` / `DOGE_*` | No | `false` | Enable Dogecoin (`DOGE_WALLET_ADDRESS`, `DOGE_RATE_TOMAN`). |
+| `SOL_ENABLED` / `SOL_*` | No | `false` | Enable Solana (`SOL_WALLET_ADDRESS`, `SOL_RATE_TOMAN`). |
+| `USDT_RATE_TOMAN` / `EUR_RATE_TOMAN` | No | `0` | Reference USDT & EUR prices in Toman used for rate conversions & fallback pricing. |
+| `IRAN_PROXY` | No | *(empty)* | Optional HTTP/SOCKS5 proxy for querying Iranian crypto exchanges from a foreign VPS. |
+| `CARD_NUMBER` / `CARD_HOLDER` | No | *(empty)* | Bank card number and holder name for card-to-card top-ups. |
+| `CARD_AUTO_ENABLED` | No | `false` | Enables automated SMS forwarder card-to-card approval (`SMS_WEBHOOK_SECRET`, `SMS_FORWARDER_APP=auto\|forapp\|sms_forwarder`). |
+| `TOPUP_MIN_AMOUNT` / `TOPUP_MAX_AMOUNT` | No | `10000` / `50000000` | Minimum & maximum wallet top-up bounds in Toman. |
+| `EXPIRY_GRACE_DAYS` / `EXPIRY_REMIND_DAYS` | No | `3` / `"3,1,0"` | Grace days after expiry & reminder milestones (`EXPIRY_CHECK_INTERVAL_MINUTES=60`, `ALERT_CHECK_INTERVAL_MINUTES=180`). |
+| `TIMEZONE` | No | `Asia/Tehran` | IANA timezone for scheduled reports, billing cycles, and Jalali dates. |
+| `LOG_LEVEL` / `LOG_FILE` / `SENTRY_DSN` | No | `INFO` / *(empty)* | Logging verbosity, persistent rotating log path (e.g. `data/bot.log`), and optional Sentry DSN. |
 
 ---
 
 ## ⏰ Background Schedulers & Lifecycle Engine
 
-Remnabot executes asynchronous automation routines using an internal non-blocking scheduler:
+Remnabot executes asynchronous automation routines using internal non-blocking schedulers (`bot/main.py`):
 
-| Task Name | Interval | Responsibility |
-| :--- | :---: | :--- |
-| `reconcile_loop` | **30 min** | Synchronizes panel subscribers with local database, links Telegram IDs, and reconciles state. |
-| `devices_loop` | **5 min** | Inspects active connections and alerts users on newly detected devices. |
-| `expiry_loop` | **60 min** | Dispatches pre-expiry countdown warnings (3 days, 1 day, Day 0), enforces grace periods, and auto-disables expired panel subscriptions. |
-| `alerts_loop` | **180 min** | Evaluates bandwidth consumption thresholds (80%, 90%, 100%) and delivers proactive renewal alerts. |
-| `crypto_rates_loop` | **4x Daily (10:00, 14:00, 18:00, 22:00)** | Queries live TON market rates (Nobitex/Bitpin or Binance/TonAPI global fallback) and dispatches interactive price alerts to the crypto topic. |
-| `retention_loop` | **6 hours** | Identifies users whose services expired 7 days ago and sends personalized win-back discount promotions. |
-| `auto_backup_loop` | **Daily @ 01:30** | Generates an AES-encrypted database snapshot and dispatches the document to the Telegram admin chat. |
-| `nightly_report_loop`| **Daily @ 23:59** | Compiles panel status, node bandwidths by country flag, active users, and 3-day expirations. |
-| `weekly_report_loop` | **Fri @ 23:59** | Calculates top 20 weekly consumers and daily champions from Saturday to Friday. |
-| `monthly_report_loop`| **Last Day @ 23:59**| Produces comprehensive monthly fiscal and bandwidth rollups for the Jalali month. |
-| `heartbeat_loop` | **60 sec** | Touches `/tmp/bot_heartbeat` to satisfy Docker container healthcheck probes. |
+| Task Name | Responsibility |
+| :--- | :--- |
+| `reconcile_loop` | Synchronizes Remnawave subscribers with PostgreSQL, links Telegram IDs, and recovers stale orders. |
+| `remnawave_snapshot_loop` | Caches bulk panel user telemetry in FastCache to avoid N+1 panel scans. |
+| `nodes_monitor_loop` | Monitors cluster node connect/disconnect states, CPU/RAM load, and dispatches alerts. |
+| `traffic_monitor_loop` | Tracks periodic traffic deltas for analytics charts and top consumer stats. |
+| `devices_loop` | Inspects active HWID sessions and alerts users when newly connected devices appear. |
+| `expiry_loop` & `auto_renew_sweep_loop` | Sends pre-expiry reminders, runs auto-renewals, enforces grace periods, and disables expired accounts. |
+| `alerts_loop` | Evaluates bandwidth thresholds (`80%`, `90%`, `100%`) and sends renewal nudges. |
+| `nobitex_rate_loop` & `ton_watcher_loop` | Polls crypto exchange rates (`TON/USDT/TRX/POL/BNB/DOGE/SOL`) and watches incoming TON chain deposits. |
+| `birthday_sweep_loop` & `wheel_reminder_loop` | Dispatches birthday perks and lucky-wheel streak/spin reminders. |
+| `retention_loop` | Identifies expired accounts after win-back cooldown and sends re-engagement offers. |
+| `auto_backup_loop` | Creates daily encrypted JSON backups (`BACKUP_PASSWORD`) and uploads them to Telegram. |
+| `nightly_report_loop` / `weekly_report_loop` / `monthly_report_loop` | Compiles executive bandwidth, fiscal, and country breakdown reports. |
+| `heartbeat_loop` | Touches temporary heartbeat file every 60s for Docker `HEALTHCHECK` liveness. |
 
 ---
 
 ## 🧪 Testing & Quality Assurance
 
-Remnabot maintains a strict test-driven development workflow with **655+ automated Python & JavaScript tests** covering database migrations, security guards, CSS/JS build contracts, REST APIs, and aiogram handlers:
+Remnabot includes **777 automated Python tests + 29 JavaScript tests (806 total)** covering database migrations, security guards, CSS specificity & `!important` budget (`tests/test_css_guard.py`), asset build integrity, REST APIs, and aiogram handlers:
 
 ```bash
-# Build production CSS & minified JS assets
-npm run build:css && npm run build:js
+# Build production CSS & minified JS bundles (tailwind.min.css + dist/*.min.js)
+npm run build:assets
 
-# Verify JavaScript helpers & syntax
+# Run Node.js frontend helper & regression tests
 npm run test:js
 
-# Perform Python code quality, import & security linting
-ruff check bot/ alembic/
+# Perform Python lint & import checks
+ruff check bot/ alembic/ tests/
 
 # Execute full pytest suite
-pytest -v
+pytest tests/ -q
 ```
 
 ---
