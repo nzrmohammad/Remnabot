@@ -919,81 +919,293 @@ async function sendCurrentInvoiceTelegram() {
   }
 }
 
+function _canvasRoundRectPath(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  if (typeof ctx.roundRect === 'function') {
+    ctx.roundRect(x, y, w, h, r);
+  } else {
+    const rad = Math.min(r, w / 2, h / 2);
+    ctx.moveTo(x + rad, y);
+    ctx.lineTo(x + w - rad, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+    ctx.lineTo(x + w, y + h - rad);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+    ctx.lineTo(x + rad, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+    ctx.lineTo(x, y + rad);
+    ctx.quadraticCurveTo(x, y, x + rad, y);
+    ctx.closePath();
+  }
+}
+
+function _drawReceiptCardBox(ctx, x, y, w, h, r, { fill, stroke, lineWidth = 1.25 } = {}) {
+  ctx.save();
+  _canvasRoundRectPath(ctx, x, y, w, h, r);
+  if (fill) {
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+  if (stroke) {
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = lineWidth;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function _drawReceiptIcon(ctx, kind, cx, cy, size, color) {
+  const s = size / 24;
+  ctx.save();
+  ctx.translate(cx - 12 * s, cy - 12 * s);
+  ctx.scale(s, s);
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  if (kind === 'bolt') {
+    ctx.beginPath();
+    ctx.moveTo(13, 2);
+    ctx.lineTo(4, 14);
+    ctx.lineTo(12, 14);
+    ctx.lineTo(11, 22);
+    ctx.lineTo(20, 10);
+    ctx.lineTo(12, 10);
+    ctx.closePath();
+    ctx.fill();
+  } else if (kind === 'user') {
+    ctx.beginPath();
+    ctx.arc(12, 7.5, 4, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(4.5, 20);
+    ctx.arc(12, 20, 7.5, Math.PI, 0, false);
+    ctx.stroke();
+  } else if (kind === 'id-badge') {
+    _canvasRoundRectPath(ctx, 2.5, 4.5, 19, 15, 3);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(15.5, 10.5, 2.1, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(12.2, 16);
+    ctx.quadraticCurveTo(15.5, 13.5, 18.8, 16);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(6, 9.5);
+    ctx.lineTo(10, 9.5);
+    ctx.moveTo(6, 13.5);
+    ctx.lineTo(10, 13.5);
+    ctx.stroke();
+  } else if (kind === 'package') {
+    ctx.beginPath();
+    ctx.moveTo(12, 2.5);
+    ctx.lineTo(20.5, 7);
+    ctx.lineTo(20.5, 17);
+    ctx.lineTo(12, 21.5);
+    ctx.lineTo(3.5, 17);
+    ctx.lineTo(3.5, 7);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(3.5, 7);
+    ctx.lineTo(12, 11.5);
+    ctx.lineTo(20.5, 7);
+    ctx.moveTo(12, 11.5);
+    ctx.lineTo(12, 21.5);
+    ctx.stroke();
+  } else if (kind === 'clock') {
+    ctx.beginPath();
+    ctx.arc(12, 12, 9, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(12, 7);
+    ctx.lineTo(12, 12.2);
+    ctx.lineTo(15.5, 14.5);
+    ctx.stroke();
+  } else if (kind === 'wallet') {
+    _canvasRoundRectPath(ctx, 2.5, 5.5, 19, 13.5, 3);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(2.5, 9.5);
+    ctx.lineTo(21.5, 9.5);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(16.5, 14.2, 1.3, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (kind === 'check') {
+    ctx.beginPath();
+    ctx.arc(12, 12, 9.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(7.8, 12.3);
+    ctx.lineTo(10.8, 15.2);
+    ctx.lineTo(16.4, 9.2);
+    ctx.stroke();
+  } else if (kind === 'close') {
+    ctx.beginPath();
+    ctx.arc(12, 12, 9.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2.3;
+    ctx.beginPath();
+    ctx.moveTo(8.5, 8.5);
+    ctx.lineTo(15.5, 15.5);
+    ctx.moveTo(15.5, 8.5);
+    ctx.lineTo(8.5, 15.5);
+    ctx.stroke();
+  } else if (kind === 'sync') {
+    ctx.beginPath();
+    ctx.arc(12, 12, 8.5, 0.3, Math.PI * 1.85);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function _drawDirectionalLabelWithIcon(ctx, { label, icon, iconColor, textColor, font, edgeX, y, isEn, iconSize = 16, gap = 8 }) {
+  ctx.save();
+  ctx.font = font;
+  const iconRadius = iconSize / 2;
+  const iconCx = isEn ? (edgeX + iconRadius) : (edgeX - iconRadius);
+  const textX = isEn ? (edgeX + iconSize + gap) : (edgeX - iconSize - gap);
+  _drawReceiptIcon(ctx, icon, iconCx, y - 4, iconSize, iconColor);
+  ctx.direction = isEn ? 'ltr' : 'rtl';
+  ctx.textAlign = isEn ? 'left' : 'right';
+  ctx.fillStyle = textColor;
+  ctx.fillText(label, textX, y);
+  ctx.restore();
+}
+
+function _drawSpecChip(ctx, text, { leftX, rightX, cy, canvasFont, isEn }) {
+  const clean = String(text || '').trim();
+  if (!clean || clean === '—') return 0;
+  const fontSpec = `bold 12.5px ${canvasFont}`;
+  ctx.save();
+  const partsMatch = !isEn && clean.match(/^([\d,.]+)\s+([^\d].*)$/);
+  let innerW;
+  let unitW = 0;
+  if (partsMatch) {
+    ctx.font = fontSpec;
+    unitW = ctx.measureText(partsMatch[2]).width;
+    ctx.font = 'bold 13px sans-serif';
+    const numW = ctx.measureText(partsMatch[1]).width;
+    innerW = unitW + 5 + numW;
+  } else {
+    ctx.font = fontSpec;
+    innerW = ctx.measureText(clean).width;
+  }
+  const chipW = Math.ceil(innerW + 20);
+  const chipH = 26;
+  const chipX = leftX !== undefined ? leftX : (rightX - chipW);
+  const chipY = cy - chipH / 2;
+
+  _drawReceiptCardBox(ctx, chipX, chipY, chipW, chipH, 8, {
+    fill: '#ffffff',
+    stroke: '#bae6fd',
+    lineWidth: 1,
+  });
+
+  const baselineY = cy + 4.5;
+  ctx.fillStyle = '#0369a1';
+  if (partsMatch) {
+    const textStart = chipX + 10;
+    ctx.font = fontSpec;
+    ctx.direction = 'rtl';
+    ctx.textAlign = 'left';
+    ctx.fillText(partsMatch[2], textStart, baselineY);
+    ctx.direction = 'ltr';
+    ctx.font = 'bold 13px sans-serif';
+    ctx.fillText(partsMatch[1], textStart + unitW + 5, baselineY);
+  } else {
+    ctx.font = fontSpec;
+    ctx.direction = isEn ? 'ltr' : 'rtl';
+    ctx.textAlign = 'center';
+    ctx.fillText(clean, chipX + chipW / 2, baselineY);
+  }
+  ctx.restore();
+  return chipW;
+}
+
 async function generateInvoiceShareCard(invData) {
   const inv = invData || currentInvoiceData;
   if (!inv) return null;
 
   const canvas = document.createElement('canvas');
   canvas.width = 640;
-  canvas.height = 840;
+  canvas.height = 700;
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
 
-  // 1. Dark Luxury Obsidian Gradient Background
-  const bgGrad = ctx.createLinearGradient(0, 0, 640, 840);
-  bgGrad.addColorStop(0, '#0a0f1d');
-  bgGrad.addColorStop(0.5, '#0f172a');
-  bgGrad.addColorStop(1, '#1e1b4b');
+  // 1. Clean Light Pearl Backdrop
+  const bgGrad = ctx.createLinearGradient(0, 0, 640, 700);
+  bgGrad.addColorStop(0, '#f1f5f9');
+  bgGrad.addColorStop(0.5, '#f8fafc');
+  bgGrad.addColorStop(1, '#eef2ff');
   ctx.fillStyle = bgGrad;
-  ctx.fillRect(0, 0, 640, 840);
+  ctx.fillRect(0, 0, 640, 700);
 
-  // 2. Ambient Glowing Orbs
-  const glow1 = ctx.createRadialGradient(80, 80, 10, 80, 80, 240);
-  glow1.addColorStop(0, 'rgba(6, 182, 212, 0.22)');
+  // Subtle pastel ambient highlights
+  const glow1 = ctx.createRadialGradient(540, 90, 10, 540, 90, 260);
+  glow1.addColorStop(0, 'rgba(14, 165, 233, 0.10)');
   glow1.addColorStop(1, 'transparent');
   ctx.fillStyle = glow1;
-  ctx.fillRect(0, 0, 640, 840);
+  ctx.fillRect(0, 0, 640, 700);
 
-  const glow2 = ctx.createRadialGradient(560, 760, 10, 560, 760, 260);
-  glow2.addColorStop(0, 'rgba(139, 92, 246, 0.22)');
+  const glow2 = ctx.createRadialGradient(90, 610, 10, 90, 610, 260);
+  glow2.addColorStop(0, 'rgba(16, 185, 129, 0.08)');
   glow2.addColorStop(1, 'transparent');
   ctx.fillStyle = glow2;
-  ctx.fillRect(0, 0, 640, 840);
+  ctx.fillRect(0, 0, 640, 700);
 
-  // 3. Inner Card Border & Glass Container
+  // 2. Elevated Pure White Receipt Card
   ctx.save();
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(24, 24, 592, 792);
+  ctx.shadowColor = 'rgba(15, 23, 42, 0.07)';
+  ctx.shadowBlur = 22;
+  ctx.shadowOffsetY = 8;
+  _drawReceiptCardBox(ctx, 24, 24, 592, 652, 24, { fill: '#ffffff' });
+  ctx.restore();
+  _drawReceiptCardBox(ctx, 24, 24, 592, 652, 24, { stroke: '#e2e8f0', lineWidth: 1.5 });
 
-  // 3.5 Store Logo Watermark (centered subtle background imprint)
+  // 2.5 Store Logo Watermark (centered subtle background imprint)
   const logoImg = await _loadCanvasLogoImage(_resolveInvoiceLogoUrl(inv));
   if (logoImg && logoImg.naturalWidth > 0 && logoImg.naturalHeight > 0) {
-    const maxWm = 280;
+    const maxWm = 240;
     const wmScale = Math.min(maxWm / logoImg.naturalWidth, maxWm / logoImg.naturalHeight);
     const wmW = logoImg.naturalWidth * wmScale;
     const wmH = logoImg.naturalHeight * wmScale;
     ctx.save();
-    ctx.beginPath();
-    ctx.rect(26, 26, 588, 788);
+    _canvasRoundRectPath(ctx, 26, 26, 588, 648, 22);
     ctx.clip();
     ctx.globalAlpha = 0.085;
-    ctx.drawImage(logoImg, (640 - wmW) / 2, (840 - wmH) / 2, wmW, wmH);
+    ctx.drawImage(logoImg, (640 - wmW) / 2, (700 - wmH) / 2, wmW, wmH);
     ctx.restore();
   }
 
-  // 4. Header Badge: Official Digital Receipt
+  // 3. Header Section
   const isEn = _appIsEn();
   const canvasFont = isEn ? 'Inter, sans-serif' : 'Vazirmatn, sans-serif';
   const primaryAlign = isEn ? 'left' : 'right';
   const oppAlign = isEn ? 'right' : 'left';
-  const logoBoxSize = 46;
-  let primaryOuterX = isEn ? 48 : 592;
+  const cardRightEdge = 588;
+  const cardLeftEdge = 52;
+  const innerRightEdge = 568;
+  const innerLeftEdge = 72;
+
+  let headerEdgeX = isEn ? cardLeftEdge : cardRightEdge;
   if (logoImg && logoImg.naturalWidth > 0 && logoImg.naturalHeight > 0) {
-    const logoX = isEn ? 48 : 592 - logoBoxSize;
-    const logoY = 50;
+    const logoBoxSize = 42;
+    const logoX = isEn ? cardLeftEdge : (cardRightEdge - logoBoxSize);
+    const logoY = 48;
+    _drawReceiptCardBox(ctx, logoX, logoY, logoBoxSize, logoBoxSize, 11, {
+      fill: '#f8fafc',
+      stroke: '#e2e8f0',
+      lineWidth: 1.2,
+    });
     ctx.save();
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    if (typeof ctx.roundRect === 'function') {
-      ctx.roundRect(logoX, logoY, logoBoxSize, logoBoxSize, 12);
-    } else {
-      ctx.rect(logoX, logoY, logoBoxSize, logoBoxSize);
-    }
-    ctx.fill();
-    ctx.stroke();
+    _canvasRoundRectPath(ctx, logoX, logoY, logoBoxSize, logoBoxSize, 11);
     ctx.clip();
     const hPad = 4;
     const hMax = logoBoxSize - hPad * 2;
@@ -1002,127 +1214,317 @@ async function generateInvoiceShareCard(invData) {
     const hH = logoImg.naturalHeight * hScale;
     ctx.drawImage(logoImg, logoX + (logoBoxSize - hW) / 2, logoY + (logoBoxSize - hH) / 2, hW, hH);
     ctx.restore();
-    primaryOuterX = isEn ? (48 + logoBoxSize + 12) : (592 - logoBoxSize - 12);
+    headerEdgeX = isEn ? (cardLeftEdge + logoBoxSize + 12) : (cardRightEdge - logoBoxSize - 12);
   }
-  const oppOuterX = isEn ? 592 : 48;
-  const boxPrimaryX = isEn ? 68 : 572;
-  const boxOppX = isEn ? 572 : 68;
-  const ticketPrimaryX = isEn ? 70 : 570;
 
-  ctx.fillStyle = '#06b6d4';
-  ctx.font = `bold 20px ${canvasFont}`;
+  // Official Receipt Title + Lightning Icon strictly on the RIGHT of title in FA
+  const iconBoxSize = 28;
+  const badgeX = isEn ? headerEdgeX : (headerEdgeX - iconBoxSize);
+  _drawReceiptCardBox(ctx, badgeX, 50, iconBoxSize, iconBoxSize, 9, {
+    fill: '#fef3c7',
+    stroke: '#fde68a',
+    lineWidth: 1,
+  });
+  _drawReceiptIcon(ctx, 'bolt', badgeX + iconBoxSize / 2, 64, 17, '#d97706');
+
+  const titleX = isEn ? (badgeX + iconBoxSize + 10) : (badgeX - 10);
+  ctx.save();
+  ctx.direction = isEn ? 'ltr' : 'rtl';
   ctx.textAlign = primaryAlign;
-  ctx.fillText(_appTr('⚡ رسید رسمی پرداخت و اشتراک رمنا', '⚡ Remna Official Payment Receipt'), primaryOuterX, 72);
+  ctx.fillStyle = '#0284c7';
+  ctx.font = `bold 20px ${canvasFont}`;
+  ctx.fillText(_appTr('رسید رسمی پرداخت', 'Official Payment Receipt'), titleX, 71);
 
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = `13px ${canvasFont}`;
-  ctx.fillText(_appTr('تاییدیه رسمی تراکنش معتبر سرویس ابری', 'Official Verified Cloud Transaction'), primaryOuterX, 98);
+  ctx.fillStyle = '#64748b';
+  ctx.font = `12.5px ${canvasFont}`;
+  ctx.fillText(_appTr('تاییدیه الکترونیک تراکنش معتبر', 'Verified Digital Transaction Receipt'), headerEdgeX, 97);
+  ctx.restore();
 
   // Invoice Number & Date (Opposite corner)
+  const oppHeaderX = isEn ? cardRightEdge : cardLeftEdge;
+  ctx.save();
+  ctx.direction = 'ltr';
   ctx.textAlign = oppAlign;
-  ctx.fillStyle = '#38bdf8';
+  ctx.fillStyle = '#0284c7';
   ctx.font = 'bold 15px sans-serif';
   const invNumber = inv.invoice_number || `INV-${inv.order_id || '00000'}`;
-  ctx.fillText(invNumber, oppOuterX, 72);
+  ctx.fillText(invNumber, oppHeaderX, 68);
 
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = '13px sans-serif';
-  ctx.fillText(_pickInvoiceDateText(inv), oppOuterX, 96);
+  ctx.fillStyle = '#64748b';
+  ctx.font = '12.5px sans-serif';
+  ctx.fillText(_pickInvoiceDateText(inv), oppHeaderX, 94);
+  ctx.restore();
 
-  // Divider Line
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+  // Header Divider
+  ctx.save();
+  ctx.strokeStyle = '#e2e8f0';
+  ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.moveTo(48, 120);
-  ctx.lineTo(592, 120);
+  ctx.moveTo(52, 120);
+  ctx.lineTo(588, 120);
   ctx.stroke();
+  ctx.restore();
 
-  // 5. Buyer Box
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
-  ctx.fillRect(48, 140, 544, 88);
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
-  ctx.strokeRect(48, 140, 544, 88);
+  // 4. Buyer Box: Stacked 2 rows (Subscriber + Icon, then next line User ID + Icon; values on opposite side)
+  _drawReceiptCardBox(ctx, 52, 140, 536, 104, 16, {
+    fill: '#f8fafc',
+    stroke: '#e2e8f0',
+    lineWidth: 1.25,
+  });
 
-  ctx.textAlign = primaryAlign;
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = `13px ${canvasFont}`;
-  ctx.fillText(_appTr('👤 مشترک سرویس:', '👤 Subscriber:'), boxPrimaryX, 172);
-
-  ctx.fillStyle = '#ffffff';
-  ctx.font = `bold 16px ${canvasFont}`;
-  const buyerName = inv.buyer?.name || window.lastUserData?.user?.first_name || _appTr('کاربر گرامی', 'Valued User');
-  ctx.fillText(buyerName, boxPrimaryX, 204);
-
-  ctx.textAlign = oppAlign;
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = `12px ${canvasFont}`;
-  ctx.fillText(_appTr('شناسه کاربری:', 'User ID:'), boxOppX, 172);
-  ctx.fillStyle = '#38bdf8';
-  ctx.font = 'bold 14px sans-serif';
+  const buyerLabelEdge = isEn ? innerLeftEdge : innerRightEdge;
+  const buyerValEdge = isEn ? innerRightEdge : innerLeftEdge;
+  const buyerName = String(inv.buyer?.name || window.lastUserData?.user?.first_name || _appTr('کاربر گرامی', 'Valued User')).trim();
   const buyerId = String(inv.buyer?.telegram_id || window.lastUserData?.user?.id || '—');
-  ctx.fillText(buyerId, boxOppX, 204);
 
-  // 6. Plan Details Section (The Cyber Ticket)
-  ctx.fillStyle = 'rgba(6, 182, 212, 0.06)';
-  ctx.fillRect(48, 252, 544, 215);
-  ctx.strokeStyle = 'rgba(6, 182, 212, 0.28)';
-  ctx.strokeRect(48, 252, 544, 215);
+  // Row 1: Subscriber
+  _drawDirectionalLabelWithIcon(ctx, {
+    label: _appTr('مشترک سرویس', 'Subscriber'),
+    icon: 'user',
+    iconColor: '#0284c7',
+    textColor: '#475569',
+    font: `bold 13.5px ${canvasFont}`,
+    edgeX: buyerLabelEdge,
+    y: 171,
+    isEn,
+    iconSize: 16,
+  });
+  ctx.save();
+  ctx.direction = /[\u0600-\u06FF]/.test(buyerName) ? 'rtl' : 'ltr';
+  ctx.textAlign = oppAlign;
+  ctx.fillStyle = '#0f172a';
+  ctx.font = `bold 15px ${canvasFont}`;
+  ctx.fillText(buyerName, buyerValEdge, 171, 290);
+  ctx.restore();
 
-  // Plan Title
-  ctx.textAlign = primaryAlign;
-  ctx.fillStyle = '#38bdf8';
-  ctx.font = `bold 20px ${canvasFont}`;
-  const rawItemTitle = (inv.item?.title || _appTr('اشتراک ویژه اینترنت آزاد', 'Premium Cloud Subscription')).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/gu, '').trim();
-  ctx.fillText(`🚀 ${rawItemTitle}`, ticketPrimaryX, 298);
-
-  // Specs
-  ctx.fillStyle = '#cbd5e1';
-  ctx.font = `15px ${canvasFont}`;
-  const specs = `${inv.item?.traffic_text || ''} | ${inv.item?.duration_text || ''}`;
-  ctx.fillText(specs, ticketPrimaryX, 338);
-
-  // Perforated line (Ticket Notch effect)
-  ctx.setLineDash([8, 6]);
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+  // Divider between Subscriber & User ID rows
+  ctx.save();
+  ctx.strokeStyle = '#e2e8f0';
+  ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.moveTo(48, 375);
-  ctx.lineTo(592, 375);
+  ctx.moveTo(72, 192);
+  ctx.lineTo(568, 192);
+  ctx.stroke();
+  ctx.restore();
+
+  // Row 2: User ID
+  _drawDirectionalLabelWithIcon(ctx, {
+    label: _appTr('شناسه کاربری', 'User ID'),
+    icon: 'id-badge',
+    iconColor: '#0284c7',
+    textColor: '#475569',
+    font: `bold 13.5px ${canvasFont}`,
+    edgeX: buyerLabelEdge,
+    y: 223,
+    isEn,
+    iconSize: 16,
+  });
+  ctx.save();
+  ctx.direction = 'ltr';
+  ctx.textAlign = oppAlign;
+  ctx.fillStyle = '#0284c7';
+  ctx.font = 'bold 15px sans-serif';
+  ctx.fillText(buyerId, buyerValEdge, 223);
+  ctx.restore();
+
+  // 5. Plan Details Ticket Box (Light Sky Tint)
+  _drawReceiptCardBox(ctx, 52, 262, 536, 238, 18, {
+    fill: '#f0f9ff',
+    stroke: '#bae6fd',
+    lineWidth: 1.5,
+  });
+
+  // Row 1: Plan Name (نام بسته on right, Silver cleanly on left)
+  const rawItemTitle = (inv.item?.title || _appTr('اشتراک ویژه', 'Premium Subscription'))
+    .replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]|[\u2600-\u27BF]|\uFE0F/gu, '')
+    .trim() || _appTr('اشتراک ویژه', 'Premium Subscription');
+
+  _drawDirectionalLabelWithIcon(ctx, {
+    label: _appTr('نام بسته', 'Plan Name'),
+    icon: 'package',
+    iconColor: '#0284c7',
+    textColor: '#475569',
+    font: `bold 13.5px ${canvasFont}`,
+    edgeX: buyerLabelEdge,
+    y: 298,
+    isEn,
+    iconSize: 16,
+  });
+  ctx.save();
+  ctx.direction = /[\u0600-\u06FF]/.test(rawItemTitle) ? 'rtl' : 'ltr';
+  ctx.textAlign = oppAlign;
+  ctx.fillStyle = '#0369a1';
+  ctx.font = `bold 17px ${canvasFont}`;
+  ctx.fillText(rawItemTitle, buyerValEdge, 298, 290);
+  ctx.restore();
+
+  // Row 2: Separate Volume & Duration Chips (No BiDi scrambling)
+  _drawDirectionalLabelWithIcon(ctx, {
+    label: _appTr('حجم و اعتبار', 'Data & Duration'),
+    icon: 'clock',
+    iconColor: '#64748b',
+    textColor: '#475569',
+    font: `bold 13.5px ${canvasFont}`,
+    edgeX: buyerLabelEdge,
+    y: 344,
+    isEn,
+    iconSize: 15,
+  });
+
+  const durTxt = String(inv.item?.duration_text || '').trim();
+  const trafTxt = String(inv.item?.traffic_text || '').trim();
+  if (isEn) {
+    let cursorX = innerRightEdge;
+    if (durTxt && durTxt !== '—') {
+      const w = _drawSpecChip(ctx, durTxt, { rightX: cursorX, cy: 340, canvasFont, isEn: true });
+      if (w > 0) cursorX -= (w + 8);
+    }
+    if (trafTxt && trafTxt !== '—') {
+      _drawSpecChip(ctx, trafTxt, { rightX: cursorX, cy: 340, canvasFont, isEn: true });
+    }
+  } else {
+    let cursorX = innerLeftEdge;
+    if (durTxt && durTxt !== '—') {
+      const w = _drawSpecChip(ctx, durTxt, { leftX: cursorX, cy: 340, canvasFont, isEn: false });
+      if (w > 0) cursorX += (w + 8);
+    }
+    if (trafTxt && trafTxt !== '—') {
+      _drawSpecChip(ctx, trafTxt, { leftX: cursorX, cy: 340, canvasFont, isEn: false });
+    }
+  }
+
+  // Perforated Ticket Line + Side Notches
+  ctx.save();
+  ctx.setLineDash([7, 5]);
+  ctx.strokeStyle = '#bae6fd';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(64, 384);
+  ctx.lineTo(576, 384);
   ctx.stroke();
   ctx.setLineDash([]);
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = '#bae6fd';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(52, 384, 9, -Math.PI / 2, Math.PI / 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(588, 384, 9, Math.PI / 2, -Math.PI / 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
 
-  // Amount
-  ctx.textAlign = primaryAlign;
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = `14px ${canvasFont}`;
-  ctx.fillText(_appTr('مبلغ پرداخت شده:', 'Amount Paid:'), ticketPrimaryX, 422);
+  // Row 3: Amount Paid (تومان strictly on the LEFT of number in Persian!)
+  _drawDirectionalLabelWithIcon(ctx, {
+    label: _appTr('مبلغ پرداخت شده', 'Amount Paid'),
+    icon: 'wallet',
+    iconColor: '#059669',
+    textColor: '#475569',
+    font: `bold 14px ${canvasFont}`,
+    edgeX: buyerLabelEdge,
+    y: 446,
+    isEn,
+    iconSize: 16,
+  });
 
-  ctx.textAlign = oppAlign;
-  ctx.fillStyle = '#10b981';
-  ctx.font = 'bold 24px sans-serif';
   const canvasDisp = _appFmtMoney(inv.payment?.amount_toman || 0);
-  ctx.fillText(canvasDisp.fullText, boxOppX, 426);
+  const unitIsRtl = /[\u0600-\u06FF]/.test(canvasDisp.unit || '');
+  ctx.save();
+  if (unitIsRtl) {
+    ctx.font = `bold 15px ${canvasFont}`;
+    const unitWidth = ctx.measureText(canvasDisp.unit).width;
+    ctx.direction = 'rtl';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#047857';
+    ctx.fillText(canvasDisp.unit, innerLeftEdge, 446);
 
-  // 7. Status & Tracking
-  ctx.fillStyle = 'rgba(16, 185, 129, 0.12)';
-  ctx.fillRect(48, 495, 544, 70);
-  ctx.strokeStyle = 'rgba(16, 185, 129, 0.35)';
-  ctx.strokeRect(48, 495, 544, 70);
+    ctx.direction = 'ltr';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#059669';
+    ctx.font = 'bold 26px sans-serif';
+    ctx.fillText(canvasDisp.valueText, innerLeftEdge + unitWidth + 8, 448);
+  } else {
+    ctx.direction = 'ltr';
+    ctx.textAlign = oppAlign;
+    ctx.fillStyle = '#059669';
+    ctx.font = 'bold 24px sans-serif';
+    ctx.fillText(canvasDisp.fullText, buyerValEdge, 448);
+  }
+  ctx.restore();
 
-  ctx.textAlign = primaryAlign;
-  ctx.fillStyle = '#10b981';
-  ctx.font = `bold 15px ${canvasFont}`;
-  ctx.fillText(_appTr('وضعیت: پرداخت موفقیت‌آمیز و فعال ✅', 'Status: Paid & Active ✅'), ticketPrimaryX, 538);
+  // 6. Status & Tracking Box (Paid -> "وضعیت: پرداخت موفقیت‌آمیز" without "و فعال")
+  const rawPaySt = String(inv.payment?.status || '').toLowerCase();
+  const isRefunded = rawPaySt.includes('مسترد') || rawPaySt.includes('refund');
+  const isPending = rawPaySt.includes('انتظار') || rawPaySt.includes('pending');
+  const isFailed = rawPaySt.includes('ناموفق') || rawPaySt.includes('لغو') || rawPaySt.includes('fail') || rawPaySt.includes('cancel') || rawPaySt.includes('reject');
 
+  let stFill = '#ecfdf5';
+  let stStroke = '#a7f3d0';
+  let stColor = '#059669';
+  let stIcon = 'check';
+  let stText = _appTr('وضعیت: پرداخت موفقیت‌آمیز', 'Status: Payment Successful');
+  if (isFailed) {
+    stFill = '#fff1f2';
+    stStroke = '#fecdd3';
+    stColor = '#e11d48';
+    stIcon = 'close';
+    stText = _appTr('وضعیت: پرداخت ناموفق', 'Status: Payment Failed');
+  } else if (isPending) {
+    stFill = '#fffbeb';
+    stStroke = '#fde68a';
+    stColor = '#d97706';
+    stIcon = 'clock';
+    stText = _appTr('وضعیت: در انتظار تایید', 'Status: Pending Payment');
+  } else if (isRefunded) {
+    stFill = '#faf5ff';
+    stStroke = '#e9d5ff';
+    stColor = '#9333ea';
+    stIcon = 'sync';
+    stText = _appTr('وضعیت: مسترد شده', 'Status: Refunded');
+  }
+
+  _drawReceiptCardBox(ctx, 52, 520, 536, 74, 16, {
+    fill: stFill,
+    stroke: stStroke,
+    lineWidth: 1.5,
+  });
+  _drawDirectionalLabelWithIcon(ctx, {
+    label: stText,
+    icon: stIcon,
+    iconColor: stColor,
+    textColor: stColor,
+    font: `bold 15px ${canvasFont}`,
+    edgeX: buyerLabelEdge,
+    y: 562,
+    isEn,
+    iconSize: 18,
+  });
+
+  ctx.save();
+  ctx.direction = 'ltr';
   ctx.textAlign = oppAlign;
   ctx.fillStyle = '#64748b';
-  ctx.font = '12px sans-serif';
+  ctx.font = 'bold 12.5px sans-serif';
   const trxCode = inv.payment?.tracking_code || `TRX-${inv.order_id || 'SUCCESS'}`;
-  ctx.fillText(trxCode, boxOppX, 538);
+  ctx.fillText(trxCode, buyerValEdge, 562);
+  ctx.restore();
 
-  // 8. Footer Remna Seal
+  // 7. Clean Footer Divider & Seal
+  ctx.save();
+  ctx.strokeStyle = '#e2e8f0';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(52, 622);
+  ctx.lineTo(588, 622);
+  ctx.stroke();
+
+  ctx.direction = 'ltr';
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#64748b';
-  ctx.font = 'bold 13px sans-serif';
-  ctx.fillText('REMNAWAVE SECURE CLOUD NETWORK • 2026', 320, 770);
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = 'bold 12px sans-serif';
+  ctx.fillText('REMNAWAVE SECURE CLOUD NETWORK • 2026', 320, 650);
   ctx.restore();
 
   return canvas;
@@ -1213,7 +1615,7 @@ window.downloadPurchaseSuccessCard = async function() {
         name: window.lastUserData?.store_name || _appTr('سرویس ابری رمنا', 'Remna Cloud Service'),
         logo_url: _resolveInvoiceLogoUrl(null),
       },
-      payment: { amount_toman: Number(String(price).replace(/[^0-9]/g, '')), status: _appTr('پرداخت شده و فعال', 'Paid & Active') },
+      payment: { amount_toman: Number(String(price).replace(/[^0-9]/g, '')), status: _appTr('پرداخت موفقیت‌آمیز', 'Payment Successful'), is_paid: true },
       buyer: { name: user, telegram_id: window.lastUserData?.user?.id }
     };
 
