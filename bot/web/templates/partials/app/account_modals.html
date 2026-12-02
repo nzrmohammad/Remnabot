@@ -189,17 +189,17 @@
     <!-- ======================================================== -->
     <div id="tutorialModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-3 sm:p-4 hidden animate-fadeIn overflow-y-auto">
       <div class="modal-card border border-cyan-500/40 rounded-3xl p-4 sm:p-5 w-full max-w-[420px] sm:max-w-[450px] shadow-2xl relative my-auto text-xs h-[86vh] max-h-[92vh] flex flex-col space-y-3">
-        <!-- Close Button -->
-        <button id="closeTutorialModalBtn" type="button" class="modal-close-btn absolute top-3.5 end-3.5" title="بستن" aria-label="بستن راهنمای اتصال"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
-
         <!-- Modal Header -->
-        <div class="flex items-center gap-2.5 pb-2 border-b border-card-border pe-10 flex-shrink-0">
-          <div class="w-8 h-8 rounded-xl bg-cyan-500/20 t-accent border border-cyan-500/30 flex items-center justify-center text-sm flex-shrink-0">
-            <img src="/static/img/icons/phone.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+        <div class="flex items-center justify-between gap-2.5 pb-2.5 border-b border-card-border flex-shrink-0">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-8 h-8 rounded-xl bg-cyan-500/20 t-accent border border-cyan-500/30 flex items-center justify-center text-sm flex-shrink-0">
+              <img src="/static/img/icons/phone.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+            </div>
+            <div class="min-w-0">
+              <h4 class="font-bold t-main text-xs truncate" data-i18n="tutorial_title">راهنمای اتصال و دانلود برنامه‌ها</h4>
+            </div>
           </div>
-          <div>
-            <h4 class="font-bold t-main text-xs" data-i18n="tutorial_title">راهنمای اتصال و دانلود برنامه‌ها</h4>
-          </div>
+          <button id="closeTutorialModalBtn" type="button" class="modal-close-btn shrink-0" title="بستن" aria-label="بستن راهنمای اتصال"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
         </div>
 
         <!-- OS Selection Tabs: Horizontal Scrollable Bar (iOS/iPad, Android, Windows, Mac, Linux, TV, DNS) -->

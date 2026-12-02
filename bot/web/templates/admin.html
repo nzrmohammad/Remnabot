@@ -612,11 +612,11 @@
             </span>
           </button>
           <button id="subtabBtnCampaigns" type="button" data-act="switchFinanceSubtab" data-arg="campaigns" class="admin-subtab-btn group" aria-selected="false">
-            <svg class="w-4 h-4 t-pink group-hover:scale-110 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/></svg>
-            <span>کمپین‌های تبلیغاتی</span>
+            <svg class="w-4 h-4 t-pink group-hover:scale-110 transition shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/></svg>
+            <span>کمپین‌ها</span>
           </button>
           <button id="subtabBtnTxidVerifier" type="button" data-act="switchFinanceSubtab" data-arg="txid" class="admin-subtab-btn group" aria-selected="false">
-            <img src="/static/img/icons/search.svg?v=fl2" class="ui-icon-img w-4 h-4 t-accent group-hover:scale-110 transition shrink-0" width="16" height="16" alt="" />
+            <svg class="w-4 h-4 t-accent group-hover:scale-110 transition shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
             <span>استعلام TxID</span>
           </button>
         </div>
@@ -691,16 +691,17 @@
         <!-- Subtab 2: Campaigns & Ad Tracking -->
         <div id="subtabContentCampaigns" class="space-y-3.5 hidden">
           <!-- Top Action Card -->
-          <div class="bg-slate-800/80 p-3.5 rounded-2xl border border-[var(--card-border)] shadow flex items-center justify-between">
-            <div>
+          <div class="card p-3.5 rounded-2xl border border-[var(--card-border)] shadow flex items-center justify-between gap-2">
+            <div class="min-w-0">
               <div class="flex items-center gap-1.5">
-                <svg class="w-4 h-4 t-warn" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/></svg>
-                <b class="text-xs text-white">کمپین‌ها و لینک‌های تبلیغاتی</b>
+                <svg class="w-4 h-4 t-warn shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/></svg>
+                <b class="text-xs t-main truncate">کمپین‌ها و لینک‌های تبلیغاتی</b>
               </div>
               <span class="text-[11px] t-muted block mt-0.5">ردیابی قیمت تبدیل و درآمد هر منبع تبلیغات</span>
             </div>
-            <button type="button" data-act="adminActions.openCreateCampaignModal" class="px-3 py-1.5 bg-transparent hover:bg-blue-600/10 text-blue-400 hover:text-blue-300 border border-blue-500/40 rounded-xl text-xs font-bold transition flex items-center gap-1 active:scale-95">
-              <span class="inline-flex items-center gap-1"><img src="/static/img/icons/plus.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" />ساخت لینک</span>
+            <button type="button" data-act="adminActions.openCreateCampaignModal" class="btn btn-secondary px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 active:scale-95 transition">
+              <img src="/static/img/icons/plus.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+              <span>ساخت لینک</span>
             </button>
           </div>
 
@@ -717,7 +718,7 @@
           <div class="card p-4 rounded-2xl border border-card-border space-y-3 shadow">
             <div class="flex items-center gap-2.5">
               <div class="w-8 h-8 rounded-xl bg-cyan-500/15 t-accent border border-cyan-500/30 flex items-center justify-center shrink-0">
-                <img src="/static/img/icons/search.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
               </div>
               <div>
                 <h4 class="text-xs font-bold t-main">استعلام و راستی‌آزمایی تراکنش بلاک‌چین (TxID Verifier)</h4>
@@ -741,13 +742,15 @@
                 <label for="txidVerifyInput" class="text-[11px] t-muted font-bold block">شناسه تراکنش / هش (TxID / Hash):</label>
                 <div class="flex items-center gap-1.5">
                   <input id="txidVerifyInput" type="text" placeholder="کد یا هش تراکنش ارسالی کاربر را وارد کنید" class="input-base num-bidi flex-1 text-xs outline-none" />
-                  <button type="button" data-act="adminActions.pasteTxidVerifyInput" class="btn btn-secondary px-2.5 py-2 rounded-xl text-xs font-bold shrink-0 active:scale-95 transition" title="جایگذاری از کلیپ‌بورد">📋</button>
+                  <button type="button" data-act="adminActions.pasteTxidVerifyInput" class="hit-area-expand w-10 h-10 rounded-xl card-inset border border-card-border hover:border-cyan-500/50 t-muted hover:t-accent flex items-center justify-center shrink-0 active:scale-95 transition" title="جایگذاری از کلیپ‌بورد" aria-label="جایگذاری از کلیپ‌بورد">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                  </button>
                 </div>
               </div>
             </div>
 
-            <button id="txidVerifyBtn" type="button" data-act="adminActions.verifyCryptoTx" class="btn btn-primary w-full px-4 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-md shadow-cyan-500/20 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white border border-cyan-400/25 active:scale-[0.98] transition">
-              <img src="/static/img/icons/search.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 brightness-0 invert" width="16" height="16" alt="" />
+            <button id="txidVerifyBtn" type="button" data-act="adminActions.verifyCryptoTx" class="btn btn-primary w-full px-4 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 active:scale-[0.98] transition">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
               <span>استعلام آنی از بلاک‌چین و دیتابیس</span>
             </button>
           </div>
@@ -760,24 +763,60 @@
       <!-- TAB 5: BOT & SYSTEM SETTINGS (تنظیمات ربات)              -->
       <!-- ===================================================== -->
       <div id="tab-admin-settings" class="admin-tab-pane space-y-3 pb-2 hidden">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-2">
           <h3 class="text-sm font-bold t-main flex items-center gap-1.5">
             <svg class="w-4 h-4 t-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
             <span>تنظیمات سامانه</span>
           </h3>
+          <span id="settingsHeaderDirtyPill" class="hidden inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-amber-500/15 border border-amber-500/35 t-warn text-[10px] font-bold shrink-0">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+            <span>تغییرات ذخیره‌نشده</span>
+          </span>
+        </div>
 
+        <!-- Settings Category Subtabs -->
+        <div class="admin-subtab-bar">
+          <button id="subtabBtnSettingsGeneral" type="button" data-act="adminActions.switchSettingsSubtab" data-arg="general" class="admin-subtab-btn is-active group" aria-selected="true">
+            <svg class="w-3.5 h-3.5 t-info group-hover:scale-110 transition shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+            <span>عمومی</span>
+          </button>
+          <button id="subtabBtnSettingsFinance" type="button" data-act="adminActions.switchSettingsSubtab" data-arg="finance" class="admin-subtab-btn group" aria-selected="false">
+            <svg class="w-3.5 h-3.5 t-success group-hover:scale-110 transition shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+            <span>مالی</span>
+          </button>
+          <button id="subtabBtnSettingsGrowth" type="button" data-act="adminActions.switchSettingsSubtab" data-arg="growth" class="admin-subtab-btn group" aria-selected="false">
+            <svg class="w-3.5 h-3.5 t-warn group-hover:scale-110 transition shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 01-2-2V7a2 2 0 012-2h14a2 2 0 012 2v3a2 2 0 01-2 2M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/></svg>
+            <span>فروش</span>
+          </button>
+          <button id="subtabBtnSettingsApps" type="button" data-act="adminActions.switchSettingsSubtab" data-arg="apps" class="admin-subtab-btn group" aria-selected="false">
+            <svg class="w-3.5 h-3.5 t-accent group-hover:scale-110 transition shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+            <span>اپ و آموزش</span>
+          </button>
+        </div>
+
+        <!-- Settings Quick Search Bar -->
+        <div class="relative flex items-center">
+          <svg class="w-4 h-4 t-muted absolute right-3 pointer-events-none shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+          <input id="adminSettingsSearchInput" type="text" data-input="adminActions.filterAdminSettings" data-arg="$value" placeholder="جستجو در تنظیمات (مثلاً: تست، بلوبانک، SOL، تاپیک...)" class="input-base pr-9 pl-9 text-xs outline-none" />
+          <button id="adminSettingsSearchClearBtn" type="button" data-act="adminActions.clearAdminSettingsSearch" class="hidden absolute left-2 w-6 h-6 rounded-lg card-inset border border-card-border t-muted hover:t-main flex items-center justify-center transition" title="پاک کردن جستجو" aria-label="پاک کردن جستجو">
+            <img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3 h-3 shrink-0" width="12" height="12" alt="" />
+          </button>
+        </div>
+
+        <div id="adminSettingsSearchEmpty" class="hidden p-5 rounded-2xl card border border-[var(--card-border)] text-center text-xs t-muted">
+          تنظیمی مطابق با عبارت جستجو یافت نشد.
         </div>
 
         <!-- 1. Live System Switches Box -->
-        <div class="settings-box shadow transition-all">
+        <div class="settings-box shadow transition-all" data-settings-group="general" data-settings-keywords="عمومی دسترسی تعمیرات زمان timezone تاریخچه اسکواد squad پشتیبانی support عضویت اجباری کانال channel join gate">
           <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none hover:bg-slate-750/40 transition" data-act="adminActions.toggleSettingsBox" data-arg="settingsBoxSwitches" data-target="settingsBoxSwitches">
             <div class="flex items-center gap-2.5">
               <div class="w-8 h-8 rounded-xl bg-blue-500/15 text-blue-400 border border-blue-500/30 flex items-center justify-center flex-shrink-0">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
               </div>
               <div>
-                <b class="text-xs text-white block">تنظیمات عمومی و کنترل دسترسی</b>
-                <span class="text-[11px] t-muted block mt-0.5">تعیین سطح دسترسی و ثبت‌نام کاربران</span>
+                <b class="text-xs t-main block">تنظیمات عمومی و کنترل دسترسی</b>
+                <span class="text-[11px] t-muted block mt-0.5">دسترسی ربات، عضویت اجباری، پشتیبانی و منطقه زمانی</span>
               </div>
             </div>
             <svg class="settings-box-chevron w-4 h-4 t-muted transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
@@ -860,11 +899,53 @@
                 تنها کاربرانی که اشتراک آن‌ها در این اسکواد انتخاب‌شده باشد، مجاز به مشاهده و طراحی بسته اختصاصی هستند (در صورت انتخاب‌نکردن اسکواد، بخش برای همه کاربران آزاد است).
               </span>
             </div>
+
+            <!-- Support & Channel Join Gate (Moved from Trial section for logical grouping) -->
+            <div class="pt-2.5 mt-1 border-t border-[var(--card-border)] space-y-2.5">
+              <!-- Direct Support in Bot Switch -->
+              <div class="flex items-center justify-between">
+                <div>
+                  <span class="t-main font-semibold block text-xs">چت پشتیبانی درون ربات</span>
+                  <span class="text-[11px] t-muted">ارسال مستقیم پیام تیکت به تاپیک پشتیبانی ادمین</span>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer">
+                  <input type="checkbox" class="sr-only switch-checkbox" id="settingSupportDirectSwitch">
+                  <div class="switch-label w-11 h-6 bg-slate-700 rounded-full transition-colors duration-200 flex items-center px-0.5">
+                    <div class="switch-ball w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200"></div>
+                  </div>
+                </label>
+              </div>
+
+              <div>
+                <label class="text-[11px] t-muted block mb-1">آیدی پشتیبان تلگرام</label>
+                <input type="text" id="settingSupportContact" dir="ltr" placeholder="@Support_Admin" class="input-base t-main" />
+              </div>
+
+              <!-- Join Gate Settings -->
+              <div class="space-y-2 pt-1">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <span class="t-main font-medium block text-xs">عضویت اجباری در کانال</span>
+                    <span class="text-[11px] t-muted">اجبار عضویت در کانال تلگرام جهت دریافت تست رایگان، گردونه شانس و مینی‌اپ (ربات حتماً باید ادمین کانال باشد)</span>
+                  </div>
+                  <label class="relative inline-flex items-center cursor-pointer shrink-0 mr-2">
+                    <input type="checkbox" class="sr-only switch-checkbox" id="settingJoinGateSwitch">
+                    <div class="switch-label w-11 h-6 bg-slate-700 rounded-full transition-colors duration-200 flex items-center px-0.5">
+                      <div class="switch-ball w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200"></div>
+                    </div>
+                  </label>
+                </div>
+                <div>
+                  <label class="text-[11px] t-muted block mb-1">آیدی یا لینک کانال تلگرام</label>
+                  <input type="text" id="settingJoinGateChannel" dir="ltr" placeholder="@MyChannel" class="w-full card-inset border border-[var(--card-border)] rounded-xl px-3 py-2 text-xs font-sans num-bidi text-cyan-600 dark:text-cyan-300 text-left outline-none focus:border-cyan-500 transition" />
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
         <!-- 2. Bank Card & Topup Settings Box -->
-        <div class="settings-box shadow transition-all">
+        <div class="settings-box shadow transition-all hidden" data-settings-group="finance" data-settings-keywords="کارت بانکی شبا بلوبانک blubank پیامک sms forapp forwarder وب هوک شارژ شماره تماس فیش دستی">
           <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none hover:bg-slate-750/40 transition" data-act="adminActions.toggleSettingsBox" data-arg="settingsBoxCard" data-target="settingsBoxCard">
             <div class="flex items-center gap-2.5">
               <div class="w-8 h-8 rounded-xl bg-emerald-500/15 t-success border border-emerald-500/30 flex items-center justify-center flex-shrink-0">
@@ -1096,7 +1177,7 @@
           </div>
         </div>
         <!-- 3. Crypto & Rates Settings Box -->
-        <div class="settings-box shadow transition-all">
+        <div class="settings-box shadow transition-all hidden" data-settings-group="finance" data-settings-keywords="ارز دیجیتال کریپتو crypto تتر usdt تون ton ترون trx پلیگان pol bnb بایننس doge دوج کوین sol سولانا استارز stars یورو eur کیف پول wallet نرخ نوبیتکس">
           <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none hover:bg-slate-750/40 transition" data-act="adminActions.toggleSettingsBox" data-arg="settingsBoxCrypto" data-target="settingsBoxCrypto">
             <div class="flex items-center gap-2.5">
               <div class="w-8 h-8 rounded-xl bg-cyan-500/15 t-accent border border-cyan-500/30 flex items-center justify-center flex-shrink-0">
@@ -1154,36 +1235,42 @@
             <div>
               <label class="text-[11px] t-muted block mb-1">آدرس کیف پول TON</label>
               <input type="text" id="settingTonWallet" dir="ltr" placeholder="UQ... یا EQ..." class="input-base font-sans num-bidi t-muted text-[11px]" />
+              <span id="walletStatus_settingTonWallet" class="text-[10px] mt-1 block hidden"></span>
             </div>
 
             <!-- TRX Wallet Address -->
             <div>
               <label class="text-[11px] t-muted block mb-1">آدرس کیف پول ترون (TRX - شبکه Tron)</label>
               <input type="text" id="settingTrxWallet" dir="ltr" placeholder="T..." class="input-base font-sans num-bidi t-muted text-[11px]" />
+              <span id="walletStatus_settingTrxWallet" class="text-[10px] mt-1 block hidden"></span>
             </div>
 
             <!-- POL Wallet Address -->
             <div>
               <label class="text-[11px] t-muted block mb-1">آدرس کیف پول پلیگان (POL - شبکه Polygon)</label>
               <input type="text" id="settingPolWallet" dir="ltr" placeholder="0x..." class="input-base font-sans num-bidi t-muted text-[11px]" />
+              <span id="walletStatus_settingPolWallet" class="text-[10px] mt-1 block hidden"></span>
             </div>
 
             <!-- BNB Wallet Address -->
             <div>
               <label class="text-[11px] t-muted block mb-1">آدرس کیف پول بایننس کوین (BNB - شبکه BSC BEP-20)</label>
               <input type="text" id="settingBnbWallet" dir="ltr" placeholder="0x..." class="input-base font-sans num-bidi t-muted text-[11px]" />
+              <span id="walletStatus_settingBnbWallet" class="text-[10px] mt-1 block hidden"></span>
             </div>
 
             <!-- DOGE Wallet Address -->
             <div>
               <label class="text-[11px] t-muted block mb-1">آدرس کیف پول دوج‌کوین (DOGE - شبکه Dogecoin)</label>
               <input type="text" id="settingDogeWallet" dir="ltr" placeholder="D..." class="input-base font-sans num-bidi t-muted text-[11px]" />
+              <span id="walletStatus_settingDogeWallet" class="text-[10px] mt-1 block hidden"></span>
             </div>
 
             <!-- SOL Wallet Address -->
             <div>
               <label class="text-[11px] t-muted block mb-1">آدرس کیف پول سولانا (SOL - شبکه Solana)</label>
               <input type="text" id="settingSolWallet" dir="ltr" placeholder="Base58 Solana Address..." class="input-base font-sans num-bidi t-muted text-[11px]" />
+              <span id="walletStatus_settingSolWallet" class="text-[10px] mt-1 block hidden"></span>
             </div>
 
             <!-- Crypto Payment Switch -->
@@ -1294,7 +1381,7 @@
         </div>
 
         <!-- 4. Trial & Referral Config Box -->
-        <div class="settings-box shadow transition-all">
+        <div class="settings-box shadow transition-all hidden" data-settings-group="growth" data-settings-keywords="تست رایگان trial معرف زیرمجموعه referral پورسانت کمیسیون تمدید">
           <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none hover:bg-slate-750/40 transition" data-act="adminActions.toggleSettingsBox" data-arg="settingsBoxTrial" data-target="settingsBoxTrial">
             <div class="flex items-center gap-2.5">
               <div class="w-8 h-8 rounded-xl bg-purple-500/15 t-purple border border-purple-500/30 flex items-center justify-center flex-shrink-0">
@@ -1372,110 +1459,104 @@
                 </div>
               </label>
             </div>
-
-            <!-- Direct Support in Bot Switch -->
-            <div class="flex items-center justify-between">
-              <div>
-                <span class="t-main font-semibold block text-xs">چت پشتیبانی درون ربات</span>
-                <span class="text-[11px] t-muted">ارسال مستقیم پیام تیکت به تاپیک پشتیبانی ادمین</span>
-              </div>
-              <label class="relative inline-flex items-center cursor-pointer">
-                <input type="checkbox" class="sr-only switch-checkbox" id="settingSupportDirectSwitch">
-                <div class="switch-label w-11 h-6 bg-slate-700 rounded-full transition-colors duration-200 flex items-center px-0.5">
-                  <div class="switch-ball w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200"></div>
-                </div>
-              </label>
-            </div>
-
-            <div>
-              <label class="text-[11px] t-muted block mb-1">آیدی پشتیبان تلگرام</label>
-              <input type="text" id="settingSupportContact" dir="ltr" placeholder="@Support_Admin" class="input-base t-main" />
-            </div>
-
-            <!-- Join Gate Settings (Inside Trial Section) -->
-            <div class="space-y-2.5">
-              <div class="flex items-center justify-between">
-                <div>
-                  <span class="t-main font-medium block text-xs">عضویت اجباری در کانال</span>
-                  <span class="text-[11px] t-muted">اجبار عضویت در کانال تلگرام جهت دریافت تست رایگان، گردونه شانس و مینی‌اپ (ربات حتماً باید ادمین کانال باشد)</span>
-                </div>
-                <label class="relative inline-flex items-center cursor-pointer">
-                  <input type="checkbox" class="sr-only switch-checkbox" id="settingJoinGateSwitch">
-                  <div class="switch-label w-11 h-6 bg-slate-700 rounded-full transition-colors duration-200 flex items-center px-0.5">
-                    <div class="switch-ball w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200"></div>
-                  </div>
-                </label>
-              </div>
-              <div class="pt-1">
-                <label class="text-[11px] t-muted block mb-1">آیدی یا لینک کانال تلگرام</label>
-                <input type="text" id="settingJoinGateChannel" dir="ltr" placeholder="@MyChannel" class="w-full card-inset border border-[var(--card-border)] rounded-xl px-3 py-2 text-xs font-sans num-bidi text-cyan-600 dark:text-cyan-300 text-left outline-none focus:border-cyan-500 transition" />
-              </div>
-            </div>
           </div>
         </div>
 
         <!-- 5. Forum Topics Configuration Box -->
-        <div class="settings-box shadow transition-all">
+        <div class="settings-box shadow transition-all" data-settings-group="general" data-settings-keywords="تاپیک topic thread سوپرگروه فیش سفارش پشتیبانی هشدار بکاپ سرور گزارش کریپتو خطا پیامک">
           <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none hover:bg-slate-750/40 transition" data-act="adminActions.toggleSettingsBox" data-arg="settingsBoxTopics" data-target="settingsBoxTopics">
             <div class="flex items-center gap-2.5">
               <div class="w-8 h-8 rounded-xl bg-amber-500/15 t-warn border border-amber-500/30 flex items-center justify-center flex-shrink-0">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
               </div>
               <div>
-                <b class="text-xs text-white block">شناسه تاپیک‌های تلگرام</b>
-                <span class="text-[11px] t-muted block mt-0.5">تفکیک فیش، سفارشات، تیکت، هشدار و خطا</span>
+                <b class="text-xs t-main block">شناسه تاپیک‌های تلگرام</b>
+                <span class="text-[11px] t-muted block mt-0.5">تفکیک فیش، سفارشات، تیکت، هشدار و خطا (همراه تست آنی)</span>
               </div>
             </div>
             <svg class="settings-box-chevron w-4 h-4 t-muted transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
           </div>
           <div id="settingsBoxTopics" class="settings-box-body p-3.5 pt-3 border-t border-[var(--card-border)] space-y-2.5 text-xs hidden">
             <p class="text-[11px] t-muted leading-relaxed">
-              شناسه (Message Thread ID) هر تاپیک در سوپرگروه ادمین را وارد کنید تا پیام‌ها و اعلان‌ها تفکیک شوند
+              شناسه (Message Thread ID) هر تاپیک را وارد کنید و با دکمه ارسال کنار هر ردیف، رسیدن پیام را همان لحظه تست نمایید
             </p>
             <div class="grid grid-cols-2 gap-2">
               <div>
                 <label class="text-[11px] t-muted block mb-0.5 font-medium truncate flex items-center gap-1"><img src="/static/img/icons/credit-card.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" />تاپیک فیش‌های واریزی</label>
-                <input type="text" id="settingTopicTopups" data-topic-label="Topups" dir="ltr" placeholder="مثلاً: 2" class="w-full card-inset rounded-lg px-2 py-1 text-[10px] font-sans num-bidi font-medium text-cyan-700 dark:text-cyan-300 outline-none focus:border-cyan-500 transition placeholder:text-[10px]" />
+                <div class="flex items-center gap-1">
+                  <input type="text" id="settingTopicTopups" data-topic-label="Topups" dir="ltr" placeholder="مثلاً: 2" class="flex-1 min-w-0 card-inset rounded-lg px-2 py-1 text-[10px] font-sans num-bidi font-medium text-cyan-700 dark:text-cyan-300 outline-none focus:border-cyan-500 transition placeholder:text-[10px]" />
+                  <button type="button" data-act="adminActions.testAdminTopic" data-args="[&quot;topups&quot;, &quot;settingTopicTopups&quot;]" class="w-7 h-7 rounded-lg card-inset border border-card-border hover:border-cyan-500/50 t-accent flex items-center justify-center shrink-0 active:scale-95 transition" title="ارسال پیام تست" aria-label="ارسال پیام تست"><svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg></button>
+                </div>
               </div>
               <div>
                 <label class="text-[11px] t-muted block mb-0.5 font-medium truncate flex items-center gap-1"><img src="/static/img/icons/cart.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" />تاپیک سفارشات و خرید</label>
-                <input type="text" id="settingTopicOrders" data-topic-label="Orders" dir="ltr" placeholder="مثلاً: 3" class="w-full card-inset rounded-lg px-2 py-1 text-[11px] font-sans num-bidi font-medium t-success outline-none focus:border-emerald-500 transition placeholder:text-[11px]" />
+                <div class="flex items-center gap-1">
+                  <input type="text" id="settingTopicOrders" data-topic-label="Orders" dir="ltr" placeholder="مثلاً: 3" class="flex-1 min-w-0 card-inset rounded-lg px-2 py-1 text-[11px] font-sans num-bidi font-medium t-success outline-none focus:border-emerald-500 transition placeholder:text-[11px]" />
+                  <button type="button" data-act="adminActions.testAdminTopic" data-args="[&quot;orders&quot;, &quot;settingTopicOrders&quot;]" class="w-7 h-7 rounded-lg card-inset border border-card-border hover:border-cyan-500/50 t-accent flex items-center justify-center shrink-0 active:scale-95 transition" title="ارسال پیام تست" aria-label="ارسال پیام تست"><svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg></button>
+                </div>
               </div>
               <div>
                 <label class="text-[11px] t-muted block mb-0.5 font-medium truncate flex items-center gap-1"><img src="/static/img/icons/chat.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" />تاپیک پشتیبانی و تیکت</label>
-                <input type="text" id="settingTopicSupport" data-topic-label="Support" dir="ltr" placeholder="مثلاً: 4" class="w-full card-inset rounded-lg px-2 py-1 text-[11px] font-sans num-bidi font-medium text-blue-700 dark:text-blue-300 outline-none focus:border-blue-500 transition placeholder:text-[11px]" />
+                <div class="flex items-center gap-1">
+                  <input type="text" id="settingTopicSupport" data-topic-label="Support" dir="ltr" placeholder="مثلاً: 4" class="flex-1 min-w-0 card-inset rounded-lg px-2 py-1 text-[11px] font-sans num-bidi font-medium text-blue-700 dark:text-blue-300 outline-none focus:border-blue-500 transition placeholder:text-[11px]" />
+                  <button type="button" data-act="adminActions.testAdminTopic" data-args="[&quot;support&quot;, &quot;settingTopicSupport&quot;]" class="w-7 h-7 rounded-lg card-inset border border-card-border hover:border-cyan-500/50 t-accent flex items-center justify-center shrink-0 active:scale-95 transition" title="ارسال پیام تست" aria-label="ارسال پیام تست"><svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg></button>
+                </div>
               </div>
               <div>
                 <label class="text-[11px] t-muted block mb-0.5 font-medium truncate flex items-center gap-1"><img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" />تاپیک هشدارهای سیستم</label>
-                <input type="text" id="settingTopicAlerts" data-topic-label="Alerts" dir="ltr" placeholder="مثلاً: 5" class="w-full card-inset rounded-lg px-2 py-1 text-[11px] font-sans num-bidi font-medium text-amber-700 dark:text-amber-300 outline-none focus:border-amber-500 transition placeholder:text-[11px]" />
+                <div class="flex items-center gap-1">
+                  <input type="text" id="settingTopicAlerts" data-topic-label="Alerts" dir="ltr" placeholder="مثلاً: 5" class="flex-1 min-w-0 card-inset rounded-lg px-2 py-1 text-[11px] font-sans num-bidi font-medium text-amber-700 dark:text-amber-300 outline-none focus:border-amber-500 transition placeholder:text-[11px]" />
+                  <button type="button" data-act="adminActions.testAdminTopic" data-args="[&quot;alerts&quot;, &quot;settingTopicAlerts&quot;]" class="w-7 h-7 rounded-lg card-inset border border-card-border hover:border-cyan-500/50 t-accent flex items-center justify-center shrink-0 active:scale-95 transition" title="ارسال پیام تست" aria-label="ارسال پیام تست"><svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg></button>
+                </div>
               </div>
               <div>
                 <label class="text-[11px] t-muted block mb-0.5 font-medium truncate flex items-center gap-1"><img src="/static/img/icons/database.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" />تاپیک بکاپ دیتابیس</label>
-                <input type="text" id="settingTopicBackups" data-topic-label="Backups" dir="ltr" placeholder="مثلاً: 6" class="w-full card-inset rounded-lg px-2 py-1 text-[11px] font-sans num-bidi font-medium t-success outline-none focus:border-emerald-500 transition placeholder:text-[11px]" />
+                <div class="flex items-center gap-1">
+                  <input type="text" id="settingTopicBackups" data-topic-label="Backups" dir="ltr" placeholder="مثلاً: 6" class="flex-1 min-w-0 card-inset rounded-lg px-2 py-1 text-[11px] font-sans num-bidi font-medium t-success outline-none focus:border-emerald-500 transition placeholder:text-[11px]" />
+                  <button type="button" data-act="adminActions.testAdminTopic" data-args="[&quot;backups&quot;, &quot;settingTopicBackups&quot;]" class="w-7 h-7 rounded-lg card-inset border border-card-border hover:border-cyan-500/50 t-accent flex items-center justify-center shrink-0 active:scale-95 transition" title="ارسال پیام تست" aria-label="ارسال پیام تست"><svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg></button>
+                </div>
               </div>
               <div>
                 <label class="text-[11px] t-muted block mb-0.5 font-medium truncate flex items-center gap-1"><img src="/static/img/icons/desktop.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" />تاپیک وضعیت سرورها</label>
-                <input type="text" id="settingTopicNodes" data-topic-label="Nodes" dir="ltr" placeholder="مثلاً: 7" class="w-full card-inset rounded-lg px-2 py-1 text-[11px] font-sans num-bidi font-medium t-success outline-none focus:border-emerald-500 transition placeholder:text-[11px]" />
+                <div class="flex items-center gap-1">
+                  <input type="text" id="settingTopicNodes" data-topic-label="Nodes" dir="ltr" placeholder="مثلاً: 7" class="flex-1 min-w-0 card-inset rounded-lg px-2 py-1 text-[11px] font-sans num-bidi font-medium t-success outline-none focus:border-emerald-500 transition placeholder:text-[11px]" />
+                  <button type="button" data-act="adminActions.testAdminTopic" data-args="[&quot;nodes&quot;, &quot;settingTopicNodes&quot;]" class="w-7 h-7 rounded-lg card-inset border border-card-border hover:border-cyan-500/50 t-accent flex items-center justify-center shrink-0 active:scale-95 transition" title="ارسال پیام تست" aria-label="ارسال پیام تست"><svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg></button>
+                </div>
               </div>
               <div>
                 <label class="text-[11px] t-muted block mb-0.5 font-medium truncate flex items-center gap-1"><img src="/static/img/icons/reports.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" />تاپیک گزارش‌های مدیریتی</label>
-                <input type="text" id="settingTopicReports" data-topic-label="Reports" dir="ltr" placeholder="مثلاً: 8" class="w-full card-inset rounded-lg px-2 py-1 text-[11px] font-sans num-bidi font-medium text-cyan-700 dark:text-cyan-300 outline-none focus:border-cyan-500 transition placeholder:text-[11px]" />
+                <div class="flex items-center gap-1">
+                  <input type="text" id="settingTopicReports" data-topic-label="Reports" dir="ltr" placeholder="مثلاً: 8" class="flex-1 min-w-0 card-inset rounded-lg px-2 py-1 text-[11px] font-sans num-bidi font-medium text-cyan-700 dark:text-cyan-300 outline-none focus:border-cyan-500 transition placeholder:text-[11px]" />
+                  <button type="button" data-act="adminActions.testAdminTopic" data-args="[&quot;reports&quot;, &quot;settingTopicReports&quot;]" class="w-7 h-7 rounded-lg card-inset border border-card-border hover:border-cyan-500/50 t-accent flex items-center justify-center shrink-0 active:scale-95 transition" title="ارسال پیام تست" aria-label="ارسال پیام تست"><svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg></button>
+                </div>
               </div>
               <div>
                 <label class="text-[11px] t-muted block mb-0.5 font-medium truncate flex items-center gap-1"><img src="/static/img/icons/coins.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" />تاپیک پرداخت کریپتو</label>
-                <input type="text" id="settingTopicCrypto" data-topic-label="Crypto" dir="ltr" placeholder="مثلاً: 9" class="w-full card-inset rounded-lg px-2 py-1 text-[11px] font-sans num-bidi font-medium text-purple-700 dark:text-purple-300 outline-none focus:border-purple-500 transition placeholder:text-[11px]" />
+                <div class="flex items-center gap-1">
+                  <input type="text" id="settingTopicCrypto" data-topic-label="Crypto" dir="ltr" placeholder="مثلاً: 9" class="flex-1 min-w-0 card-inset rounded-lg px-2 py-1 text-[11px] font-sans num-bidi font-medium text-purple-700 dark:text-purple-300 outline-none focus:border-purple-500 transition placeholder:text-[11px]" />
+                  <button type="button" data-act="adminActions.testAdminTopic" data-args="[&quot;crypto&quot;, &quot;settingTopicCrypto&quot;]" class="w-7 h-7 rounded-lg card-inset border border-card-border hover:border-cyan-500/50 t-accent flex items-center justify-center shrink-0 active:scale-95 transition" title="ارسال پیام تست" aria-label="ارسال پیام تست"><svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg></button>
+                </div>
               </div>
               <div>
                 <label class="text-[11px] t-muted block mb-0.5 font-medium truncate flex items-center gap-1"><img src="/static/img/icons/warning.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" />تاپیک لاگ و خطای سیستم</label>
-                <input type="text" id="settingTopicErrors" data-topic-label="Errors" dir="ltr" placeholder="مثلاً: 10" class="w-full card-inset rounded-lg px-2 py-1 text-[11px] font-sans num-bidi font-medium t-danger outline-none focus:border-rose-500 transition placeholder:text-[11px]" />
+                <div class="flex items-center gap-1">
+                  <input type="text" id="settingTopicErrors" data-topic-label="Errors" dir="ltr" placeholder="مثلاً: 10" class="flex-1 min-w-0 card-inset rounded-lg px-2 py-1 text-[11px] font-sans num-bidi font-medium t-danger outline-none focus:border-rose-500 transition placeholder:text-[11px]" />
+                  <button type="button" data-act="adminActions.testAdminTopic" data-args="[&quot;errors&quot;, &quot;settingTopicErrors&quot;]" class="w-7 h-7 rounded-lg card-inset border border-card-border hover:border-cyan-500/50 t-accent flex items-center justify-center shrink-0 active:scale-95 transition" title="ارسال پیام تست" aria-label="ارسال پیام تست"><svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg></button>
+                </div>
               </div>
               <div>
                 <label class="text-[11px] t-muted block mb-0.5 font-medium truncate flex items-center gap-1"><img src="/static/img/icons/inbox.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" />تاپیک ثبت دستی پیامک بانک</label>
-                <input type="text" id="settingTopicSmsManual" data-topic-label="SmsManual" dir="ltr" placeholder="مثلاً: 11" class="w-full card-inset rounded-lg px-2 py-1 text-[11px] font-sans num-bidi font-medium t-warn outline-none focus:border-amber-500 transition placeholder:text-[11px]" />
+                <div class="flex items-center gap-1">
+                  <input type="text" id="settingTopicSmsManual" data-topic-label="SmsManual" dir="ltr" placeholder="مثلاً: 11" class="flex-1 min-w-0 card-inset rounded-lg px-2 py-1 text-[11px] font-sans num-bidi font-medium t-warn outline-none focus:border-amber-500 transition placeholder:text-[11px]" />
+                  <button type="button" data-act="adminActions.testAdminTopic" data-args="[&quot;sms_manual&quot;, &quot;settingTopicSmsManual&quot;]" class="w-7 h-7 rounded-lg card-inset border border-card-border hover:border-cyan-500/50 t-accent flex items-center justify-center shrink-0 active:scale-95 transition" title="ارسال پیام تست" aria-label="ارسال پیام تست"><svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg></button>
+                </div>
               </div>
               <div class="col-span-2">
                 <label class="text-[11px] t-muted block mb-0.5 font-medium truncate flex items-center gap-1"><img src="/static/img/icons/antenna.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" />تاپیک لاگ وب‌هوک پیامک</label>
-                <input type="text" id="settingTopicSmsLogs" data-topic-label="SmsLogs" dir="ltr" placeholder="مثلاً: 12" class="w-full card-inset rounded-lg px-2 py-1 text-[11px] font-sans num-bidi font-medium t-accent outline-none focus:border-cyan-500 transition placeholder:text-[11px]" />
+                <div class="flex items-center gap-1">
+                  <input type="text" id="settingTopicSmsLogs" data-topic-label="SmsLogs" dir="ltr" placeholder="مثلاً: 12" class="flex-1 min-w-0 card-inset rounded-lg px-2 py-1 text-[11px] font-sans num-bidi font-medium t-accent outline-none focus:border-cyan-500 transition placeholder:text-[11px]" />
+                  <button type="button" data-act="adminActions.testAdminTopic" data-args="[&quot;sms_logs&quot;, &quot;settingTopicSmsLogs&quot;]" class="w-7 h-7 rounded-lg card-inset border border-card-border hover:border-cyan-500/50 t-accent flex items-center justify-center shrink-0 active:scale-95 transition" title="ارسال پیام تست" aria-label="ارسال پیام تست"><svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg></button>
+                </div>
               </div>
             </div>
             <!-- Auto Clean Previous Reports Switch -->
@@ -1495,7 +1576,7 @@
         </div>
 
         <!-- 6. Tutorial & Client Apps Configuration Box (راهنمای اتصال و دانلود برنامه‌ها) -->
-        <div class="settings-box shadow transition-all">
+        <div class="settings-box shadow transition-all hidden" data-settings-group="apps" data-settings-keywords="راهنمای اتصال برنامه اپلیکیشن کلاینت github ios android windows macos linux tv dns v2ray hiddify happ v2box streisand karing">
           <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none hover:bg-slate-750/40 transition" data-act="adminActions.toggleSettingsBox" data-arg="settingsBoxApps" data-target="settingsBoxApps">
             <div class="flex items-center gap-2.5">
               <div class="w-8 h-8 rounded-xl bg-cyan-500/15 t-accent border border-cyan-500/30 flex items-center justify-center flex-shrink-0">
@@ -2367,7 +2448,7 @@
         </div>
 
         <!-- 6.5 Visual Tutorials & Step-by-Step Guides Box (e.g. IPv6 Android/iOS) -->
-        <div class="settings-box shadow transition-all">
+        <div class="settings-box shadow transition-all hidden" data-settings-group="apps" data-settings-keywords="آموزش تصویری گام به گام ipv6 عکس اسکرین شات تصویر">
           <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none hover:bg-slate-750/40 transition" data-act="adminActions.toggleSettingsBox" data-arg="settingsBoxVisualTutorials" data-target="settingsBoxVisualTutorials">
             <div class="flex items-center gap-2.5">
               <div class="w-8 h-8 rounded-xl bg-amber-500/15 t-warn border border-amber-500/30 flex items-center justify-center flex-shrink-0">
@@ -2396,7 +2477,7 @@
         </div>
 
         <!-- 7. Birthday Rewards Box -->
-        <div class="settings-box shadow transition-all">
+        <div class="settings-box shadow transition-all hidden" data-settings-group="growth" data-settings-keywords="تولد زادروز birthday هدیه تبریک کد تخفیف">
           <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none hover:bg-slate-750/40 transition" data-act="adminActions.toggleSettingsBox" data-arg="settingsBoxBirthday" data-target="settingsBoxBirthday">
             <div class="flex items-center gap-2.5">
               <div class="w-8 h-8 rounded-xl bg-pink-500/15 t-pink border border-pink-500/30 flex items-center justify-center flex-shrink-0">
@@ -2451,7 +2532,7 @@
         </div>
 
         <!-- 8. Custom Plan Builder Settings Box -->
-        <div class="settings-box shadow transition-all">
+        <div class="settings-box shadow transition-all hidden" data-settings-group="growth" data-settings-keywords="بسته دلخواه سفارشی custom plan حجم روز قیمت اسلایدر دستگاه کاربر پلکانی">
           <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none hover:bg-slate-750/40 transition" data-act="adminActions.toggleSettingsBox" data-arg="settingsBoxCustomPlan" data-target="settingsBoxCustomPlan">
             <div class="flex items-center gap-2.5">
               <div class="w-8 h-8 rounded-xl bg-cyan-500/15 t-accent border border-cyan-500/30 flex items-center justify-center flex-shrink-0">
@@ -2567,7 +2648,7 @@
         </div>
 
         <!-- 9. VIP Loyalty Tiers Configuration (باشگاه مشتریان و سطوح وفاداری) -->
-        <div class="settings-box shadow transition-all">
+        <div class="settings-box shadow transition-all hidden" data-settings-group="growth" data-settings-keywords="باشگاه مشتریان وفاداری loyalty vip سطح تخفیف آستانه">
           <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none hover:bg-slate-750/40 transition" data-act="adminActions.toggleSettingsBox" data-arg="settingsBoxLoyalty" data-target="settingsBoxLoyalty">
             <div class="flex items-center gap-2.5">
               <div class="w-8 h-8 rounded-xl bg-amber-500/15 t-warn border border-amber-500/30 flex items-center justify-center flex-shrink-0">
@@ -2732,7 +2813,7 @@
         </div>
 
         <!-- 10. Store Branding & Logo Box -->
-        <div class="settings-box shadow transition-all">
+        <div class="settings-box shadow transition-all" data-settings-group="general" data-settings-keywords="لوگو logo برند فروشگاه فاکتور شرکت نام">
           <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none hover:bg-slate-750/40 transition" data-act="adminActions.toggleSettingsBox" data-arg="settingsBoxBranding" data-target="settingsBoxBranding">
             <div class="flex items-center gap-2.5">
               <div class="w-8 h-8 rounded-xl bg-purple-500/15 t-purple border border-purple-500/30 flex items-center justify-center flex-shrink-0">
@@ -2784,12 +2865,26 @@
         </div>
 
         <!-- 10. Big Save Button -->
-        <button id="saveAllSettingsBtn" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 rounded-2xl shadow-md shadow-blue-500/30 active:scale-[0.99] transition flex items-center justify-center gap-2 text-xs">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
+        <button id="saveAllSettingsBtn" class="btn btn-primary w-full font-bold py-3 rounded-2xl active:scale-[0.99] transition flex items-center justify-center gap-2 text-xs">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
           <span>ذخیره تنظیمات</span>
         </button>
       </div>
 
+    </div>
+
+    <!-- Floating Sticky Save Bar for System Settings -->
+    <div id="settingsStickySaveBar" class="hidden absolute bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] inset-x-3 z-20 pointer-events-none">
+      <div class="modal-card pointer-events-auto rounded-2xl px-3.5 py-2.5 border border-amber-500/45 shadow-2xl backdrop-blur-md flex items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
+          <span class="text-[11px] font-bold t-main truncate">تغییرات ذخیره‌نشده دارید</span>
+        </div>
+        <button id="saveAllSettingsTopBtn" type="button" class="btn btn-primary px-3.5 py-1.5 rounded-xl text-[11px] font-bold shrink-0 active:scale-95 transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+          <span>ذخیره فوری</span>
+        </button>
+      </div>
     </div>
 
     <!-- Admin Bottom Navigation Bar -->

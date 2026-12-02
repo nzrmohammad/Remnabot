@@ -569,11 +569,13 @@
           title: 'تنظیم APN در اندروید',
           desc: 'در گوشی اندروید وارد Settings > Mobile Networks > Access Point Names شوید، روی سیم‌کارت فعال بزنید و گزینه APN Protocol را روی IPv4/IPv6 قرار دهید و ذخیره کنید.',
           image: '',
+          _collapsed: true,
         },
         {
           title: 'بررسی فعال بودن IPv6 در آیفون (iOS)',
           desc: 'در آیفون اپراتورهایی مانند همراه‌اول و ایرانسل روی اینترنت 4G/5G معمولاً IPv6 را فعال دارند. در صورت نیاز VPN را خاموش کرده و در بخش Wi-Fi یا Cellular اتصال را بررسی کنید.',
           image: '',
+          _collapsed: true,
         },
       ],
     };
@@ -595,12 +597,13 @@
       os: VISUAL_TUTORIAL_OS_OPTIONS.some(o => o.id === t?.os) ? t.os : 'all',
       category: String(t?.category || 'عمومی').trim(),
       active: t?.active !== false,
-      collapsed: Boolean(t?.collapsed ?? true),
+      collapsed: true,
       steps: Array.isArray(t?.steps)
         ? t.steps.map(st => ({
             title: String(st?.title || '').trim(),
             desc: String(st?.desc || '').trim(),
             image: String(st?.image || '').trim(),
+            _collapsed: true,
           }))
         : [],
     }));
@@ -621,6 +624,7 @@
           title: row.querySelector('.tut-step-title')?.value?.trim() || '',
           desc: row.querySelector('.tut-step-desc')?.value?.trim() || '',
           image: row.querySelector('.tut-step-img')?.value?.trim() || '',
+          _collapsed: row.querySelector('.visual-tut-step-body')?.classList.contains('hidden') ?? true,
         });
       });
       nextList.push({
@@ -634,6 +638,21 @@
       });
     });
     adminVisualTutorials = nextList;
+  }
+
+  function _serializeVisualTutorials() {
+    return adminVisualTutorials.map(t => ({
+      id: t.id,
+      title: t.title,
+      os: t.os,
+      category: t.category,
+      active: t.active !== false,
+      steps: (t.steps || []).map(st => ({
+        title: st.title || '',
+        desc: st.desc || '',
+        image: st.image || '',
+      })),
+    }));
   }
 
   function renderAdminVisualTutorials() {
@@ -651,11 +670,13 @@
       const curTag = String(tut.category || 'عمومی').trim();
       const presetTagsHtml = VISUAL_TUTORIAL_TAG_PRESETS.map(tag => {
         const isTagActive = curTag === tag;
-        return `<button type="button" data-act="adminActions.selectVisualTutorialCategory" data-args="${escapeHtml(JSON.stringify([tIdx, tag]))}" class="px-2 py-0.5 rounded-lg text-[10px] font-bold border transition cursor-pointer whitespace-nowrap ${isTagActive ? 'bg-amber-500/20 border-amber-500/60 t-warn shadow-xs' : 'card-inset border-[var(--card-border)] t-muted hover:t-main'}">${escapeHtml(tag)}</button>`;
+        return `<button type="button" data-act="adminActions.selectVisualTutorialCategory" data-args="${escapeHtml(JSON.stringify([tIdx, tag]))}" class="px-2 py-0.5 rounded-lg text-[10px] font-bold border transition cursor-pointer whitespace-nowrap ${isTagActive ? 'bg-amber-500/20 border-amber-500/60 t-warn shadow-xs' : 'card border-[var(--card-border)] t-muted hover:t-main'}">${escapeHtml(tag)}</button>`;
       }).join('');
 
       const stepsHtml = (tut.steps || []).map((st, sIdx) => {
         const hasImg = Boolean(st.image);
+        const isStepCollapsed = st._collapsed !== false;
+        const stepSummary = st.title ? escapeHtml(st.title) : `مرحله ${sIdx + 1}`;
         const stepImgBlock = hasImg
           ? `<div class="flex items-center gap-2.5 p-2 rounded-xl card-inset border border-card-border overflow-hidden max-w-full">
                <img src="${escapeHtml(st.image)}" alt="step" class="w-16 h-16 rounded-xl object-cover shrink-0 border border-card-border" />
@@ -677,36 +698,49 @@
              </label>`;
 
         return `
-          <div class="visual-tut-step-row p-2.5 rounded-xl card-inset border border-card-border space-y-2 overflow-hidden">
+          <div class="visual-tut-step-row p-2.5 rounded-xl card border border-card-border space-y-2 overflow-hidden">
             <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-1.5">
-                <span class="step-num-badge bg-cyan-500/20 border border-cyan-500/40 t-accent text-[10px] font-bold">${sIdx + 1}</span>
-                <span class="text-[11px] t-accent font-bold">مرحله ${sIdx + 1}</span>
-              </div>
-              <button type="button" data-act="adminActions.removeVisualTutorialStep" data-args="${escapeHtml(JSON.stringify([tIdx, sIdx]))}" class="btn-icon w-7 h-7 rounded-lg t-danger hover:bg-rose-500/10 border border-rose-500/25 shrink-0" title="حذف مرحله" aria-label="حذف مرحله">
+              <button type="button" data-act="adminActions.toggleVisualTutorialStep" data-arg="$this" class="flex-1 flex items-center gap-1.5 text-right min-w-0 p-0 bg-transparent border-0 cursor-pointer">
+                <span class="step-num-badge bg-cyan-500/20 border border-cyan-500/40 t-accent text-[10px] font-bold shrink-0">${sIdx + 1}</span>
+                <span class="text-[11px] t-main font-bold truncate">${stepSummary}</span>
+                ${hasImg ? '<span class="w-4 h-4 rounded-md bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0" title="دارای تصویر"><img src="/static/img/icons/photo.svg?v=fl2" class="ui-icon-img w-2.5 h-2.5" width="10" height="10" alt="" /></span>' : ''}
+                <svg class="visual-tut-step-chevron w-3.5 h-3.5 t-muted shrink-0 mr-auto transition-transform duration-200${isStepCollapsed ? '' : ' rotate-180'}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+              </button>
+              <button type="button" data-act="adminActions.removeVisualTutorialStep" data-args="${escapeHtml(JSON.stringify([tIdx, sIdx]))}" class="hit-area-expand w-7 h-7 rounded-lg card-inset border border-rose-500/35 hover:border-rose-500/60 hover:bg-rose-500/10 t-danger transition flex items-center justify-center active:scale-95 shrink-0" title="حذف مرحله" aria-label="حذف مرحله">
                 <img src="/static/img/icons/trash.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
               </button>
             </div>
-            <input type="text" value="${escapeHtml(st.title || '')}" placeholder="عنوان مرحله (مثال: باز کردن تنظیمات شبکه)" class="tut-step-title input-base input-compact text-xs font-bold" />
-            <textarea rows="2" placeholder="توضیحات گام‌به‌گام برای کاربر..." class="tut-step-desc input-base text-xs leading-relaxed">${escapeHtml(st.desc || '')}</textarea>
-            <input type="hidden" value="${escapeHtml(st.image || '')}" class="tut-step-img" />
-            ${stepImgBlock}
+            <div class="visual-tut-step-body space-y-2 pt-2 border-t border-[var(--card-border)]${isStepCollapsed ? ' hidden' : ''}">
+              <input type="text" value="${escapeHtml(st.title || '')}" placeholder="عنوان مرحله (مثال: باز کردن تنظیمات شبکه)" class="tut-step-title input-base input-compact text-xs font-bold" />
+              <textarea rows="2" placeholder="توضیحات گام‌به‌گام برای کاربر..." class="tut-step-desc input-base text-xs leading-relaxed">${escapeHtml(st.desc || '')}</textarea>
+              <input type="hidden" value="${escapeHtml(st.image || '')}" class="tut-step-img" />
+              ${stepImgBlock}
+            </div>
           </div>`;
       }).join('');
 
       const isCollapsed = tut.collapsed !== false;
+      const isFirst = tIdx === 0;
+      const isLast = tIdx === adminVisualTutorials.length - 1;
       return `
-        <div class="visual-tut-card rounded-2xl border border-[var(--card-border)] card-inset p-3 space-y-2.5 overflow-hidden" data-tut-id="${escapeHtml(tut.id)}">
+        <div class="visual-tut-card rounded-2xl border border-[var(--card-border)] card-inset p-3 space-y-2.5 overflow-hidden shadow-xs" data-tut-id="${escapeHtml(tut.id)}">
           <div class="flex items-center justify-between gap-2">
             <button type="button" data-act="adminActions.toggleVisualTutorialCard" data-arg="$this" class="flex-1 flex items-center gap-2 text-right min-w-0 p-0 bg-transparent border-0 cursor-pointer">
               <span class="tut-card-cat-badge px-2 py-0.5 rounded-lg bg-amber-500/15 t-warn border border-amber-500/30 text-[10px] font-bold shrink-0">${escapeHtml(curTag)}</span>
               <b class="text-xs t-main font-bold truncate">${escapeHtml(tut.title || 'آموزش بدون عنوان')}</b>
               <span class="text-[10px] t-muted shrink-0">(${(tut.steps || []).length} مرحله)</span>
+              <svg class="visual-tut-chevron w-3.5 h-3.5 t-muted shrink-0 mr-auto transition-transform duration-200${isCollapsed ? '' : ' rotate-180'}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
             </button>
             <div class="flex items-center gap-1 shrink-0">
-              <button type="button" data-act="adminActions.moveVisualTutorial" data-args="${escapeHtml(JSON.stringify([tIdx, -1]))}" class="btn-icon w-7 h-7 rounded-lg" title="انتقال به بالا" aria-label="بالا">↑</button>
-              <button type="button" data-act="adminActions.moveVisualTutorial" data-args="${escapeHtml(JSON.stringify([tIdx, 1]))}" class="btn-icon w-7 h-7 rounded-lg" title="انتقال به پایین" aria-label="پایین">↓</button>
-              <button type="button" data-act="adminActions.removeVisualTutorial" data-args="${escapeHtml(JSON.stringify([tIdx]))}" class="btn-icon w-7 h-7 rounded-lg t-danger" title="حذف آموزش" aria-label="حذف">✕</button>
+              <button type="button" data-act="adminActions.moveVisualTutorial" data-args="${escapeHtml(JSON.stringify([tIdx, -1]))}" class="hit-area-expand w-7 h-7 rounded-lg card border border-card-border hover:border-cyan-500/50 t-main hover:t-accent transition flex items-center justify-center active:scale-95 shrink-0${isFirst ? ' opacity-40 pointer-events-none' : ''}" title="انتقال به بالا" aria-label="انتقال به بالا"${isFirst ? ' disabled' : ''}>
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 15l7-7 7 7"/></svg>
+              </button>
+              <button type="button" data-act="adminActions.moveVisualTutorial" data-args="${escapeHtml(JSON.stringify([tIdx, 1]))}" class="hit-area-expand w-7 h-7 rounded-lg card border border-card-border hover:border-cyan-500/50 t-main hover:t-accent transition flex items-center justify-center active:scale-95 shrink-0${isLast ? ' opacity-40 pointer-events-none' : ''}" title="انتقال به پایین" aria-label="انتقال به پایین"${isLast ? ' disabled' : ''}>
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
+              </button>
+              <button type="button" data-act="adminActions.removeVisualTutorial" data-args="${escapeHtml(JSON.stringify([tIdx]))}" class="hit-area-expand w-7 h-7 rounded-lg card border border-rose-500/35 hover:border-rose-500/60 hover:bg-rose-500/10 t-danger transition flex items-center justify-center active:scale-95 shrink-0" title="حذف آموزش" aria-label="حذف آموزش">
+                <img src="/static/img/icons/trash.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+              </button>
             </div>
           </div>
 
@@ -791,6 +825,10 @@
     return res.url;
   }
 
+  function _emptyAppMediaBadgeHtml() {
+    return '<span class="w-5 h-5 rounded-md card border border-card-border inline-flex items-center justify-center opacity-80" title="افزودن تصویر یا آموزش"><img src="/static/img/icons/plus.svg?v=fl2" class="ui-icon-img w-3 h-3 shrink-0" width="12" height="12" alt="افزودن" /></span>';
+  }
+
   function _syncAppMediaCountBadges() {
     document.querySelectorAll('.app-media-admin-badge[data-app-media-badge]').forEach(badge => {
       const appId = badge.getAttribute('data-app-media-badge');
@@ -798,11 +836,18 @@
       const shots = entry?.screenshots?.length || 0;
       const steps = entry?.guide_steps?.length || 0;
       if (shots > 0 || steps > 0) {
-        badge.textContent = `${shots} تصویر • ${steps} مرحله`;
+        const parts = [];
+        if (shots > 0) {
+          parts.push(`<span class="inline-flex items-center gap-0.5"><span class="num-bidi font-bold" dir="ltr">${shots}</span><span>تصویر</span></span>`);
+        }
+        if (steps > 0) {
+          parts.push(`<span class="inline-flex items-center gap-0.5"><span class="num-bidi font-bold" dir="ltr">${steps}</span><span>مرحله</span></span>`);
+        }
+        badge.innerHTML = parts.join('<span class="opacity-60 mx-0.5">•</span>');
         badge.classList.remove('t-muted');
         badge.classList.add('t-success', 'font-bold');
       } else {
-        badge.textContent = 'بدون اسکرین‌شات';
+        badge.innerHTML = _emptyAppMediaBadgeHtml();
         badge.classList.remove('t-success', 'font-bold');
         badge.classList.add('t-muted');
       }
@@ -827,7 +872,7 @@
             <img src="/static/img/icons/photo.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
             <span>تصاویر و آموزش برنامه</span>
           </span>
-          <span class="text-[10px] t-muted num-bidi app-media-admin-badge" data-app-media-badge="${escapeHtml(appId)}">بدون اسکرین‌شات</span>
+          <span dir="rtl" class="text-[10px] t-muted inline-flex items-center gap-1 app-media-admin-badge" data-app-media-badge="${escapeHtml(appId)}">${_emptyAppMediaBadgeHtml()}</span>
         </button>`;
       body.appendChild(row);
     });
@@ -908,6 +953,7 @@
       adminVisualTutorials[tIdx].os = VISUAL_TUTORIAL_OS_OPTIONS.some(o => o.id === osId) ? osId : 'all';
       adminVisualTutorials[tIdx].collapsed = false;
       renderAdminVisualTutorials();
+      _markSettingsDirty();
       if (window.hapticFeedback) window.hapticFeedback('selection');
     },
     selectVisualTutorialCategory(tIdx, tag) {
@@ -917,12 +963,27 @@
       tut.category = String(tag || 'عمومی').trim() || 'عمومی';
       tut.collapsed = false;
       renderAdminVisualTutorials();
+      _markSettingsDirty();
       if (window.hapticFeedback) window.hapticFeedback('selection');
     },
     toggleVisualTutorialCard(btn) {
       const card = btn?.closest?.('.visual-tut-card');
       const body = card?.querySelector?.('.visual-tut-body');
-      if (body) body.classList.toggle('hidden');
+      const chev = card?.querySelector?.('.visual-tut-chevron');
+      if (body) {
+        const nowHidden = body.classList.toggle('hidden');
+        chev?.classList.toggle('rotate-180', !nowHidden);
+      }
+      if (window.hapticFeedback) window.hapticFeedback('selection');
+    },
+    toggleVisualTutorialStep(btn) {
+      const row = btn?.closest?.('.visual-tut-step-row');
+      const body = row?.querySelector?.('.visual-tut-step-body');
+      const chev = row?.querySelector?.('.visual-tut-step-chevron');
+      if (body) {
+        const nowHidden = body.classList.toggle('hidden');
+        chev?.classList.toggle('rotate-180', !nowHidden);
+      }
       if (window.hapticFeedback) window.hapticFeedback('selection');
     },
     addVisualTutorial(preset) {
@@ -941,10 +1002,11 @@
           category: 'عمومی',
           active: true,
           collapsed: false,
-          steps: [{ title: '', desc: '', image: '' }],
+          steps: [{ title: '', desc: '', image: '', _collapsed: false }],
         });
       }
       renderAdminVisualTutorials();
+      _markSettingsDirty();
       if (window.hapticFeedback) window.hapticFeedback('selection');
     },
     removeVisualTutorial(idx) {
@@ -952,6 +1014,7 @@
       if (idx >= 0 && idx < adminVisualTutorials.length) {
         adminVisualTutorials.splice(idx, 1);
         renderAdminVisualTutorials();
+        _markSettingsDirty();
         if (window.hapticFeedback) window.hapticFeedback('selection');
       }
     },
@@ -962,6 +1025,7 @@
       const [item] = adminVisualTutorials.splice(idx, 1);
       adminVisualTutorials.splice(targetIdx, 0, item);
       renderAdminVisualTutorials();
+      _markSettingsDirty();
       if (window.hapticFeedback) window.hapticFeedback('selection');
     },
     addVisualTutorialStep(tIdx) {
@@ -970,8 +1034,9 @@
       if (!tut) return;
       tut.collapsed = false;
       tut.steps = tut.steps || [];
-      tut.steps.push({ title: '', desc: '', image: '' });
+      tut.steps.push({ title: '', desc: '', image: '', _collapsed: false });
       renderAdminVisualTutorials();
+      _markSettingsDirty();
       if (window.hapticFeedback) window.hapticFeedback('selection');
     },
     removeVisualTutorialStep(tIdx, sIdx) {
@@ -981,6 +1046,7 @@
       tut.collapsed = false;
       tut.steps.splice(sIdx, 1);
       renderAdminVisualTutorials();
+      _markSettingsDirty();
     },
     async uploadVisualTutorialStepImage(ev, tIdx, sIdx) {
       const file = ev?.target?.files?.[0];
@@ -991,8 +1057,10 @@
         const url = await _readAndUploadAdminWebp(file, 'tutorials');
         if (url && adminVisualTutorials[tIdx]?.steps?.[sIdx]) {
           adminVisualTutorials[tIdx].collapsed = false;
+          adminVisualTutorials[tIdx].steps[sIdx]._collapsed = false;
           adminVisualTutorials[tIdx].steps[sIdx].image = url;
           renderAdminVisualTutorials();
+          _markSettingsDirty();
           if (window.showToast) window.showToast('✅ تصویر مرحله با فرمت WebP ذخیره شد.');
           if (window.hapticFeedback) window.hapticFeedback('success');
         }
@@ -1008,8 +1076,10 @@
       if (!step) return;
       const oldUrl = step.image;
       step.image = '';
+      step._collapsed = false;
       adminVisualTutorials[tIdx].collapsed = false;
       renderAdminVisualTutorials();
+      _markSettingsDirty();
       if (oldUrl && window.api?.deleteAdminMedia) {
         window.api.deleteAdminMedia(oldUrl).catch(() => {});
       }
@@ -1086,6 +1156,7 @@
         adminAppMediaMap[currentMediaAppId] = { screenshots, guide_steps };
       }
       _syncAppMediaCountBadges();
+      _markSettingsDirty();
       this.closeAppMediaModal();
       if (window.showToast) window.showToast('✅ ثبت شد؛ برای اعمال نهایی «ذخیره تنظیمات» را بزنید.');
       if (window.hapticFeedback) window.hapticFeedback('success');
@@ -1094,6 +1165,7 @@
       syncAdminTvDnsFromDom();
       currentAdminTvDnsList.push({ name: '', primary: '', secondary: '', doh: '', dot: '' });
       renderAdminTvDnsList();
+      _markSettingsDirty();
       if (window.hapticFeedback) window.hapticFeedback('selection');
     },
     async resetAdminTvDnsToDefaults() {
@@ -1108,6 +1180,7 @@
       if (ok) {
         currentAdminTvDnsList = DEFAULT_TV_DNS_LIST.map(x => ({ ...x }));
         renderAdminTvDnsList();
+        _markSettingsDirty();
         if (typeof showToast === 'function') {
           showToast('✅ لیست کامل سرورهای DNS پیش‌فرض (شامل Quad9 و DoH/DoT) بارگذاری شد.', 'success');
         }
@@ -1119,6 +1192,7 @@
       if (idx >= 0 && idx < currentAdminTvDnsList.length) {
         currentAdminTvDnsList.splice(idx, 1);
         renderAdminTvDnsList();
+        _markSettingsDirty();
         if (window.hapticFeedback) window.hapticFeedback('selection');
       }
     },
@@ -1176,6 +1250,7 @@
           : '<img src="/static/img/icons/credit-card.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle" width="16" height="16" alt="" />';
       }
       this.closeCardTemplateModal();
+      _markSettingsDirty();
       if (window.hapticFeedback) window.hapticFeedback('selection');
     },
 
@@ -1212,6 +1287,7 @@
       if ($('settingBluBankColorLabel')) $('settingBluBankColorLabel').innerText = name;
       if ($('settingBluBankColorIcon')) $('settingBluBankColorIcon').innerText = icon;
       this.closeCardColorModal();
+      _markSettingsDirty();
       if (window.hapticFeedback) window.hapticFeedback('selection');
     },
 
@@ -1261,6 +1337,7 @@
       const display = $('settingAppTimezoneDisplay');
       if (display) display.innerText = val;
       this.closeTimezoneModal();
+      _markSettingsDirty();
       if (window.hapticFeedback) window.hapticFeedback('selection');
     },
 
@@ -1409,6 +1486,7 @@
       const lbl = $('settingCustomPlanAllowedSquadsLabel');
       if (lbl) lbl.innerText = uuid ? (name || uuid) : 'همه کاربران (بدون محدودیت اسکواد)';
       this.closeDefaultSquadPickerModal();
+      _markSettingsDirty();
       if (window.hapticFeedback) window.hapticFeedback('selection');
     },
     async updateCustomPlanSquadsDisplay(rawVal) {
@@ -1434,6 +1512,7 @@
       if (input) input.value = uuid;
       if ($('settingDefaultSquadLabel')) $('settingDefaultSquadLabel').innerText = uuid ? name : 'انتخاب کنید';
       this.closeDefaultSquadPickerModal();
+      _markSettingsDirty();
       if (window.hapticFeedback) window.hapticFeedback('selection');
     },
     async updateDefaultSquadDisplay(uuid) {
@@ -1544,6 +1623,53 @@ openUserChat(telegram_id, name, tag, topup_id) {
 
     toggleNodeBox(targetId) {
       this.toggleSettingsBox(targetId);
+    },
+
+    switchSettingsSubtab(group) {
+      _activeSettingsSubtab = group || 'general';
+      const searchEl = $('adminSettingsSearchInput');
+      if (searchEl && searchEl.value) {
+        searchEl.value = '';
+      }
+      _syncSettingsSubtabButtons();
+      _applyAdminSettingsVisibility();
+      if (window.hapticFeedback) window.hapticFeedback('selection');
+    },
+
+    filterAdminSettings() {
+      _applyAdminSettingsVisibility();
+    },
+
+    clearAdminSettingsSearch() {
+      const searchEl = $('adminSettingsSearchInput');
+      if (searchEl) {
+        searchEl.value = '';
+        searchEl.focus();
+      }
+      _applyAdminSettingsVisibility();
+      if (window.hapticFeedback) window.hapticFeedback('light');
+    },
+
+    async testAdminTopic(kind, inputId) {
+      const rawVal = $(inputId)?.value || '';
+      const numMatch = String(rawVal).match(/\d+/);
+      const parsedId = numMatch ? numMatch[0] : null;
+      const btn = $(inputId)?.parentElement?.querySelector?.('[data-act="adminActions.testAdminTopic"]');
+      if (btn) btn.disabled = true;
+      try {
+        const res = await window.api.testAdminTopic(kind, parsedId);
+        if (res && res.ok) {
+          if (window.showToast) window.showToast(`✅ ${res.message || 'پیام تست ارسال شد.'}`, 'success');
+          if (window.hapticFeedback) window.hapticFeedback('success');
+        } else {
+          if (window.showToast) window.showToast(`⚠️ ${res?.error || 'خطا در ارسال پیام تست'}`, 'warning');
+          if (window.hapticFeedback) window.hapticFeedback('error');
+        }
+      } catch (e) {
+        if (window.showToast) window.showToast('❌ خطای شبکه در تست ارسال به تاپیک');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
     },
 
     updateLogoPreview(url) {
@@ -2418,6 +2544,7 @@ openUserChat(telegram_id, name, tag, topup_id) {
     const el = $('settingSmsWebhookSecret');
     if (el) {
       el.value = res;
+      _markSettingsDirty();
       if (typeof showToast === 'function') showToast('🎲 کلید امنیتی تصادفی جدید تولید شد.');
       if (window.hapticFeedback) window.hapticFeedback('selection');
     }
@@ -2858,6 +2985,8 @@ openUserChat(telegram_id, name, tag, topup_id) {
           }
         }
       });
+      _validateAllWalletInputs();
+      _setSettingsDirty(false);
     } catch (e) {}
   }
 
@@ -3173,7 +3302,7 @@ openUserChat(telegram_id, name, tag, topup_id) {
     };
 
     _syncAdminVisualTutorialsFromDom();
-    payload.visual_tutorials_json = JSON.stringify(adminVisualTutorials);
+    payload.visual_tutorials_json = JSON.stringify(_serializeVisualTutorials());
 
     if ($('settingTutorialChannelUrl')) {
       payload.tutorial_channel_url = $('settingTutorialChannelUrl').value.trim();
@@ -3192,6 +3321,7 @@ openUserChat(telegram_id, name, tag, topup_id) {
           const inp = $(id);
           if (inp) formatTopicVal(inp, inp.value);
         });
+        _setSettingsDirty(false);
         if (window.showToast) window.showToast('✅ تمامی تنظیمات با موفقیت ذخیره شدند.');
         if (window.hapticFeedback) window.hapticFeedback('success');
       } else {
@@ -3201,9 +3331,16 @@ openUserChat(telegram_id, name, tag, topup_id) {
     } catch (e) {
       if (window.showToast) window.showToast('خطای شبکه در ذخیره تنظیمات');
     } finally {
-      saveBtns.forEach(b => { if (b) { b.disabled = false; b.innerText = '💾 ذخیره تنظیمات'; } });
       const mainBtn = $('saveAllSettingsBtn');
-      if (mainBtn) mainBtn.innerHTML = '<span>💾</span> ذخیره تنظیمات';
+      const topBtn = $('saveAllSettingsTopBtn');
+      if (mainBtn) {
+        mainBtn.disabled = false;
+        mainBtn.innerHTML = '<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg><span>ذخیره تنظیمات</span>';
+      }
+      if (topBtn) {
+        topBtn.disabled = false;
+        topBtn.innerHTML = '<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg><span>ذخیره فوری</span>';
+      }
     }
   }
 
@@ -3630,6 +3767,7 @@ openUserChat(telegram_id, name, tag, topup_id) {
       }
     }
 
+    _markSettingsDirty();
     if (window.showToast) window.showToast(`✅ اطلاعات ${appName} با موفقیت به فرم تنظیمات اعمال شد.`);
     if (window.hapticFeedback) window.hapticFeedback('success');
   }
@@ -3801,6 +3939,193 @@ openUserChat(telegram_id, name, tag, topup_id) {
       if (os) window.switchAdminAppsTab(os);
     });
   });
+
+  // --- System Settings Enhancements: Subtabs, Live Search, Sticky Save & Wallet Validation ---
+  let _activeSettingsSubtab = 'general';
+  let _settingsDirty = false;
+
+  const _SETTINGS_SUBTAB_BTNS = {
+    general: 'subtabBtnSettingsGeneral',
+    finance: 'subtabBtnSettingsFinance',
+    growth: 'subtabBtnSettingsGrowth',
+    apps: 'subtabBtnSettingsApps',
+  };
+
+  const _AUTO_SAVED_SETTING_IDS = new Set([
+    'settingMaintSwitch', 'settingCardSwitch', 'settingCryptoSwitch', 'settingTrialSwitch',
+    'settingRefSwitch', 'settingRefRenewCommission', 'settingSupportDirectSwitch',
+    'settingStarsSwitch', 'settingCardAutoSwitch', 'settingCardManualReceiptSwitch',
+    'settingCardRequirePhoneSwitch', 'settingCardPhoneIranSwitch', 'settingBirthdayRewardSwitch',
+    'settingJoinGateSwitch', 'settingCustomPlanSwitch', 'settingLoyaltyEnabled',
+    'settingAccessMode', 'settingAutoCleanReportsSwitch', 'adminSettingsSearchInput',
+  ]);
+
+  const _WALLET_RULES = {
+    settingTonWallet: {
+      re: /^(?:[EUk0]Q[A-Za-z0-9_-]{46}|-?\d+:[a-fA-F0-9]{64})$/,
+      ok: '✓ فرمت آدرس TON معتبر است',
+      bad: 'فرمت معتبر TON باید UQ.../EQ... (48 کاراکتر) یا 0:... باشد.',
+    },
+    settingTrxWallet: {
+      re: /^T[1-9A-HJ-NP-Za-km-z]{33}$/,
+      ok: '✓ فرمت آدرس ترون (TRC20) معتبر است',
+      bad: 'آدرس ترون باید با T شروع شود و 34 کاراکتر Base58 باشد.',
+    },
+    settingPolWallet: {
+      re: /^0x[a-fA-F0-9]{40}$/,
+      ok: '✓ فرمت آدرس پالیگان (EVM) معتبر است',
+      bad: 'آدرس پالیگان باید با 0x و 42 کاراکتر هگز باشد.',
+    },
+    settingBnbWallet: {
+      re: /^0x[a-fA-F0-9]{40}$/,
+      ok: '✓ فرمت آدرس BSC (BEP-20) معتبر است',
+      hint: val => (/^bnb1/i.test(val)
+        ? 'آدرس bnb1 متعلق به Beacon Chain قدیمی است؛ آدرس 0x شبکه BEP-20 را وارد کنید.'
+        : 'آدرس BNB (BEP-20) باید با 0x و 42 کاراکتر هگز باشد.'),
+    },
+    settingDogeWallet: {
+      re: /^[D9A][1-9A-HJ-NP-Za-km-z]{33}$/,
+      ok: '✓ فرمت آدرس شبکه اصلی دوج‌کوین معتبر است',
+      hint: val => (/^0x/i.test(val)
+        ? 'آدرس 0x متعلق به توکن BEP-20 است؛ حتماً آدرس اصلی Dogecoin (شروع با D) را وارد کنید.'
+        : 'آدرس دوج‌کوین باید 34 کاراکتر Base58 (معمولاً با D) باشد.'),
+    },
+    settingSolWallet: {
+      re: /^[1-9A-HJ-NP-Za-km-z]{32,44}$/,
+      ok: '✓ فرمت آدرس سولانا معتبر است',
+      hint: val => (/^0x/i.test(val)
+        ? 'آدرس 0x مربوط به شبکه‌های EVM است؛ آدرس Base58 سولانا را وارد کنید.'
+        : 'آدرس سولانا باید 32 تا 44 کاراکتر Base58 باشد.'),
+    },
+  };
+
+  function _validateWalletInput(inp) {
+    if (!inp?.id) return;
+    const rule = _WALLET_RULES[inp.id];
+    const badge = $(`walletStatus_${inp.id}`);
+    if (!rule || !badge) return;
+    const val = (inp.value || '').trim();
+    if (!val) {
+      badge.className = 'text-[10px] mt-1 block hidden';
+      badge.textContent = '';
+      return;
+    }
+    const isValid = rule.re.test(val);
+    if (isValid) {
+      badge.className = 'text-[10px] mt-1 block t-success font-medium';
+      badge.textContent = rule.ok;
+    } else {
+      badge.className = 'text-[10px] mt-1 block t-danger font-medium';
+      badge.textContent = `⚠️ ${typeof rule.hint === 'function' ? rule.hint(val) : rule.bad}`;
+    }
+  }
+
+  function _validateAllWalletInputs() {
+    Object.keys(_WALLET_RULES).forEach(id => _validateWalletInput($(id)));
+  }
+
+  function _normFaSearch(s) {
+    return String(s || '')
+      .toLowerCase()
+      .replace(/ي/g, 'ی')
+      .replace(/ك/g, 'ک')
+      .replace(/‌/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function _syncSettingsSubtabButtons() {
+    Object.entries(_SETTINGS_SUBTAB_BTNS).forEach(([key, btnId]) => {
+      const btn = $(btnId);
+      if (!btn) return;
+      const isAct = key === _activeSettingsSubtab;
+      btn.classList.toggle('is-active', isAct);
+      btn.setAttribute('aria-selected', isAct ? 'true' : 'false');
+    });
+  }
+
+  function _applyAdminSettingsVisibility() {
+    const tabPane = $('tab-admin-settings');
+    if (!tabPane) return;
+    const rawQuery = $('adminSettingsSearchInput')?.value || '';
+    const query = _normFaSearch(rawQuery);
+    const clearBtn = $('adminSettingsSearchClearBtn');
+    const emptyEl = $('adminSettingsSearchEmpty');
+    if (clearBtn) clearBtn.classList.toggle('hidden', !query);
+
+    const boxes = tabPane.querySelectorAll('.settings-box[data-settings-group]');
+    let matchCount = 0;
+    boxes.forEach(box => {
+      const body = box.querySelector('.settings-box-body');
+      const chevron = box.querySelector('.settings-box-chevron');
+      if (query) {
+        const haystack = _normFaSearch(`${box.dataset.settingsKeywords || ''} ${box.textContent || ''}`);
+        const hit = query.split(' ').every(tok => haystack.includes(tok));
+        box.classList.toggle('hidden', !hit);
+        if (hit) {
+          matchCount += 1;
+          if (body && body.classList.contains('hidden')) {
+            body.classList.remove('hidden');
+            chevron?.classList.add('rotate-180');
+            box.dataset.searchOpened = '1';
+          }
+        } else if (box.dataset.searchOpened === '1') {
+          body?.classList.add('hidden');
+          chevron?.classList.remove('rotate-180');
+          delete box.dataset.searchOpened;
+        }
+      } else {
+        if (box.dataset.searchOpened === '1') {
+          body?.classList.add('hidden');
+          chevron?.classList.remove('rotate-180');
+          delete box.dataset.searchOpened;
+        }
+        const inGroup = box.dataset.settingsGroup === _activeSettingsSubtab;
+        box.classList.toggle('hidden', !inGroup);
+      }
+    });
+    if (emptyEl) emptyEl.classList.toggle('hidden', !query || matchCount > 0);
+  }
+
+  function _syncSettingsStickySaveBar() {
+    const tabPane = $('tab-admin-settings');
+    const stickyBar = $('settingsStickySaveBar');
+    const headerPill = $('settingsHeaderDirtyPill');
+    const isTabOpen = Boolean(tabPane && !tabPane.classList.contains('hidden'));
+    if (headerPill) headerPill.classList.toggle('hidden', !_settingsDirty);
+    if (stickyBar) stickyBar.classList.toggle('hidden', !(_settingsDirty && isTabOpen));
+  }
+
+  function _setSettingsDirty(dirty) {
+    _settingsDirty = Boolean(dirty);
+    _syncSettingsStickySaveBar();
+  }
+
+  function _markSettingsDirty() {
+    if (!window._adminSettingsLoaded) return;
+    _setSettingsDirty(true);
+  }
+
+  const _settingsPaneEl = $('tab-admin-settings');
+  if (_settingsPaneEl) {
+    const _onSettingsFieldMutated = (e) => {
+      const target = e.target;
+      if (!target) return;
+      if (target.id && _WALLET_RULES[target.id]) {
+        _validateWalletInput(target);
+      }
+      if (target.id && _AUTO_SAVED_SETTING_IDS.has(target.id)) return;
+      _markSettingsDirty();
+    };
+    _settingsPaneEl.addEventListener('input', _onSettingsFieldMutated);
+    _settingsPaneEl.addEventListener('change', _onSettingsFieldMutated);
+    new MutationObserver(_syncSettingsStickySaveBar).observe(_settingsPaneEl, {
+      attributes: true,
+      attributeFilter: ['class'],
+    });
+  }
+  _syncSettingsSubtabButtons();
+  _applyAdminSettingsVisibility();
 
 
   // Global exports

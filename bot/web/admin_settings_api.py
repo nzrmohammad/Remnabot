@@ -266,6 +266,94 @@ async def post_admin_settings(request: web.Request) -> web.Response:
     return web.json_response({"ok": True, "message": "تنظیمات با موفقیت ذخیره شدند."})
 
 
+_TOPIC_TEST_LABELS: dict[str, str] = {
+    "topups": "فیش‌های واریزی",
+    "orders": "سفارشات و خرید",
+    "support": "پشتیبانی و تیکت",
+    "alerts": "هشدارهای سیستم",
+    "backups": "بکاپ دیتابیس",
+    "nodes": "وضعیت سرورها",
+    "reports": "گزارش‌های مدیریتی",
+    "crypto": "پرداخت کریپتو",
+    "errors": "لاگ و خطای سیستم",
+    "sms_manual": "ثبت دستی پیامک بانک",
+    "sms_logs": "لاگ وب‌هوک پیامک",
+}
+
+
+async def post_admin_test_topic(request: web.Request) -> web.Response:
+    """Send a test message directly to the configured Telegram forum topic."""
+    admin = _check_admin(request)
+    if not admin:
+        return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
+
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    if not isinstance(body, dict):
+        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
+
+    kind = str(body.get("kind") or "").strip().lower()
+    label = _TOPIC_TEST_LABELS.get(kind)
+    if not label:
+        return web.json_response({"ok": False, "error": "نوع تاپیک نامعتبر است."}, status=400)
+
+    bot = request.app.get("bot")
+    from bot.config import get_settings
+
+    settings_cfg = request.app.get("settings") or get_settings()
+    admin_chat_id = getattr(settings_cfg, "ADMIN_CHAT_ID", None)
+    if not bot or not admin_chat_id:
+        return web.json_response(
+            {"ok": False, "error": "گروه مدیریت (ADMIN_CHAT_ID) یا ربات متصل نیست."},
+            status=400,
+        )
+
+    raw_explicit = body.get("topic_id")
+    topic_id: int | None = None
+    if raw_explicit is not None and str(raw_explicit).strip() != "":
+        digits = "".join(ch for ch in str(raw_explicit) if ch.isdigit())
+        if digits and int(digits) > 0:
+            topic_id = int(digits)
+    if topic_id is None:
+        from bot.services.admin_notifier import resolve_admin_topic_id
+
+        async with db_session(request) as session:
+            topic_id = await resolve_admin_topic_id(session=session, kind=kind, settings=settings_cfg)
+
+    if not topic_id:
+        return web.json_response(
+            {"ok": False, "error": f"شناسه عددی معتبری برای «{label}» تنظیم نشده است."},
+            status=400,
+        )
+
+    from bot.common import admin_thread_kwargs
+
+    msg_text = (
+        f"🔔 <b>تست اتصال تاپیک</b>\n"
+        f"بخش: <b>{label}</b>\n"
+        f"شناسه تاپیک: <code>{topic_id}</code>"
+    )
+    try:
+        await bot.send_message(
+            admin_chat_id,
+            msg_text,
+            parse_mode="HTML",
+            **admin_thread_kwargs(topic_id=topic_id),
+        )
+    except Exception as exc:
+        logger.warning("Topic test send failed (kind=%s topic=%s): %s", kind, topic_id, exc)
+        return web.json_response(
+            {"ok": False, "error": f"خطا در ارسال به تاپیک {topic_id}: {exc}"},
+            status=400,
+        )
+
+    return web.json_response(
+        {"ok": True, "topic_id": topic_id, "message": f"پیام تست با موفقیت به «{label}» ({topic_id}) ارسال شد."}
+    )
+
+
 async def get_admin_crypto_rates(request: web.Request) -> web.Response:
     """Return realtime crypto rates from external source or fallback."""
     admin = _check_admin(request)

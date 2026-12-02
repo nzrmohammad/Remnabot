@@ -214,3 +214,116 @@ def test_custom_plan_extra_device_settings_and_layout():
 
     # High-Risk users modal padding
     assert 'id="highRiskUsersModalList" class="space-y-2.5 flex-1 overflow-y-auto custom-scroll max-h-[55vh] text-xs p-1.5"' in admin_html
+
+
+def test_admin_settings_ux_upgrades_subtabs_search_sticky_and_validation():
+    """Verify System Settings subtabs, search, sticky save bar, logical grouping, wallet checks & topic test."""
+    from pathlib import Path
+
+    admin_html = Path("bot/web/templates/admin.html").read_text(encoding="utf-8")
+    admin_settings_js = Path("bot/web/static/js/admin_settings.js").read_text(encoding="utf-8")
+    api_js = Path("bot/web/static/js/api.js").read_text(encoding="utf-8")
+
+    # 1. Subtabs & search bar
+    for btn_id in (
+        "subtabBtnSettingsGeneral",
+        "subtabBtnSettingsFinance",
+        "subtabBtnSettingsGrowth",
+        "subtabBtnSettingsApps",
+        "adminSettingsSearchInput",
+        "adminSettingsSearchClearBtn",
+        "adminSettingsSearchEmpty",
+        "settingsStickySaveBar",
+        "saveAllSettingsTopBtn",
+        "settingsHeaderDirtyPill",
+    ):
+        assert f'id="{btn_id}"' in admin_html
+
+    # 2. Logical separation: Support & Join Gate moved from Trial box to General switches box
+    switches_box = admin_html[admin_html.find('id="settingsBoxSwitches"'):admin_html.find('id="settingsBoxCard"')]
+    trial_box = admin_html[admin_html.find('id="settingsBoxTrial"'):admin_html.find('id="settingsBoxTopics"')]
+    assert 'id="settingSupportDirectSwitch"' in switches_box
+    assert 'id="settingJoinGateSwitch"' in switches_box
+    assert 'id="settingSupportDirectSwitch"' not in trial_box
+    assert 'id="settingJoinGateSwitch"' not in trial_box
+
+    # 3. Live wallet validation slots & topic test buttons
+    for w_id in ("Ton", "Trx", "Pol", "Bnb", "Doge", "Sol"):
+        assert f'id="walletStatus_setting{w_id}Wallet"' in admin_html
+    assert 'data-act="adminActions.testAdminTopic"' in admin_html
+
+    # 4. JS wiring & API method
+    for needle in ("switchSettingsSubtab", "filterAdminSettings", "testAdminTopic", "_WALLET_RULES", "_setSettingsDirty"):
+        assert needle in admin_settings_js
+    assert "testAdminTopic(" in api_js
+
+
+@pytest.mark.anyio
+async def test_admin_test_topic_endpoint(session_factory):
+    """Verify /api/admin/settings/test-topic enforces admin auth and dispatches with explicit thread ID."""
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock, MagicMock
+
+    from aiohttp.test_utils import TestClient, TestServer
+
+    from bot.web.cache import FastCache
+    from bot.web.server import create_web_app
+    from tests.test_tma_web import generate_valid_init_data
+
+    bot_token = "123456789:ABCdefGhIJKlmNoPQRsTUVwxyZ"
+    admin_id, user_id = 920001, 920002
+
+    bot_mock = MagicMock()
+    bot_mock._me = SimpleNamespace(username="remnabot")
+    bot_mock.send_message = AsyncMock(return_value=MagicMock(message_id=777))
+
+    rm = MagicMock()
+    rm.get_users_by_telegram_id = AsyncMock(return_value=[])
+    rm.get_all_panel_users = AsyncMock(return_value=[])
+    rm.get_nodes = AsyncMock(return_value=[])
+
+    app = create_web_app(
+        bot=bot_mock,
+        session_factory=session_factory,
+        remnawave=rm,
+        settings=SimpleNamespace(
+            TIMEZONE="Asia/Tehran",
+            WEB_TRUSTED_ORIGINS=[],
+            ADMIN_IDS=[admin_id],
+            ADMIN_CHAT_ID=-1001234567890,
+            BOT_TOKEN=bot_token,
+        ),
+        cache=FastCache(),
+    )
+
+    async with TestClient(TestServer(app)) as client:
+        # Non-admin denied
+        r_forbid = await client.post(
+            "/api/admin/settings/test-topic",
+            json={"kind": "topups", "topic_id": 42},
+            headers={"X-Telegram-Init-Data": generate_valid_init_data(bot_token, {"id": user_id, "first_name": "User"})},
+        )
+        assert r_forbid.status == 403
+
+        # Invalid kind rejected
+        admin_hdr = {"X-Telegram-Init-Data": generate_valid_init_data(bot_token, {"id": admin_id, "first_name": "Admin"})}
+        r_bad = await client.post(
+            "/api/admin/settings/test-topic",
+            json={"kind": "invalid_topic", "topic_id": 42},
+            headers=admin_hdr,
+        )
+        assert r_bad.status == 400
+
+        # Valid topic dispatches Telegram message to ADMIN_CHAT_ID with message_thread_id=42
+        r_ok = await client.post(
+            "/api/admin/settings/test-topic",
+            json={"kind": "topups", "topic_id": "#42"},
+            headers=admin_hdr,
+        )
+        assert r_ok.status == 200
+        body = await r_ok.json()
+        assert body["ok"] is True
+        assert body["topic_id"] == 42
+        bot_mock.send_message.assert_awaited_once()
+        _, kwargs = bot_mock.send_message.await_args
+        assert kwargs.get("message_thread_id") == 42

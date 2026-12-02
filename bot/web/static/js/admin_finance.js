@@ -832,7 +832,7 @@ async openCryptoRatesModal() {
                   <span class="t-muted text-[11px] block">کیف پول مقصد (دریافت‌کننده):</span>
                   <div class="flex items-center justify-between gap-2 card-inset p-2 rounded-lg" dir="ltr">
                     <span class="t-main font-sans text-[11px] break-all">${escapeHtml(res.to_address || '—')}</span>
-                    ${res.to_address ? `<button type="button" data-act="adminActions.quickCopy" data-args="${escapeHtml(JSON.stringify([res.to_address, 'آدرس مقصد']))}" class="shrink-0 p-1 rounded hover:t-accent"><img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5" alt="" /></button>` : ''}
+                    ${res.to_address ? `<button type="button" data-act="adminActions.quickCopy" data-args="${escapeHtml(JSON.stringify([res.to_address, 'آدرس مقصد']))}" class="hit-area-expand w-7 h-7 rounded-lg card border border-card-border hover:border-cyan-500/50 t-muted hover:t-accent flex items-center justify-center shrink-0 transition active:scale-95" title="کپی آدرس مقصد" aria-label="کپی آدرس مقصد"><img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5" alt="" /></button>` : ''}
                   </div>
                 </div>
                 ${res.from_address ? `
@@ -840,7 +840,7 @@ async openCryptoRatesModal() {
                     <span class="t-muted text-[11px] block">کیف پول مبدأ (فرستنده):</span>
                     <div class="flex items-center justify-between gap-2 card-inset p-2 rounded-lg" dir="ltr">
                       <span class="t-muted font-sans text-[11px] break-all">${escapeHtml(res.from_address)}</span>
-                      <button type="button" data-act="adminActions.quickCopy" data-args="${escapeHtml(JSON.stringify([res.from_address, 'آدرس مبدأ']))}" class="shrink-0 p-1 rounded hover:t-accent"><img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5" alt="" /></button>
+                      <button type="button" data-act="adminActions.quickCopy" data-args="${escapeHtml(JSON.stringify([res.from_address, 'آدرس مبدأ']))}" class="hit-area-expand w-7 h-7 rounded-lg card border border-card-border hover:border-cyan-500/50 t-muted hover:t-accent flex items-center justify-center shrink-0 transition active:scale-95" title="کپی آدرس مبدأ" aria-label="کپی آدرس مبدأ"><img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5" alt="" /></button>
                     </div>
                   </div>
                 ` : ''}

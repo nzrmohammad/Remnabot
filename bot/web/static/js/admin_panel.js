@@ -267,9 +267,6 @@
         <div class="card p-3 rounded-2xl border border-card-border space-y-2">
           <div class="flex items-start justify-between gap-2">
             <div class="flex items-center gap-1 shrink-0 pt-0.5">
-              <button type="button" data-action="host-diag" data-host="${escapeHtml(h.address || '')}" data-port="${Number(h.port || 443)}" data-remark="${escapeHtml(h.remark || 'Host')}" class="btn-panel-host-act p-1.5 rounded-xl border border-emerald-500/35 t-success hover:bg-emerald-500/10 transition active:scale-95" title="تست پورت / دسترسی">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.14 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"/></svg>
-              </button>
               <button type="button" data-action="host-clone" data-uuid="${escapeHtml(uuid)}" class="btn-panel-host-act p-1.5 rounded-xl border border-indigo-500/35 t-info hover:bg-indigo-500/10 transition active:scale-95" title="کپی / ساخت مشابه">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
               </button>
@@ -305,8 +302,7 @@
     if (typeof window.delegateClick === 'function') {
       window.delegateClick(listEl, '.btn-panel-host-act', el => {
         const act = el.dataset.action;
-        if (act === 'host-diag') window.openQuickDiagnosticModal?.(el.dataset.host || '', Number(el.dataset.port || 443), el.dataset.remark || 'Host');
-        else if (act === 'host-clone') openHostModal(el.dataset.uuid || '', true);
+        if (act === 'host-clone') openHostModal(el.dataset.uuid || '', true);
         else if (act === 'host-edit') openHostModal(el.dataset.uuid || '');
         else if (act === 'host-toggle') toggleSingleHost(el.dataset.uuid || '', el.dataset.disabled === '1');
       });

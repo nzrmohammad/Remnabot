@@ -917,6 +917,7 @@ def create_web_app(
     app.router.add_get("/api/admin/crypto/rates", routes_admin.get_admin_crypto_rates)
     app.router.add_get("/api/admin/settings", routes_admin.get_admin_settings)
     app.router.add_post("/api/admin/settings", routes_admin.post_admin_settings)
+    app.router.add_post("/api/admin/settings/test-topic", routes_admin.post_admin_test_topic)
     app.router.add_post("/api/admin/settings/upload-logo", routes_admin.post_admin_upload_store_logo)
     app.router.add_post("/api/admin/media/upload", routes_admin.post_admin_upload_media)
     app.router.add_post("/api/admin/media/delete", routes_admin.post_admin_delete_media)

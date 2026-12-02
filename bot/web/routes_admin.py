@@ -86,6 +86,7 @@ from bot.web.admin_settings_api import (
     get_admin_settings,
     post_admin_delete_media,
     post_admin_settings,
+    post_admin_test_topic,
     post_admin_upload_media,
     post_admin_upload_store_logo,
 )
@@ -166,6 +167,7 @@ __all__ = [
     "post_admin_campaign_delete",
     "get_admin_settings",
     "post_admin_settings",
+    "post_admin_test_topic",
     "get_admin_crypto_rates",
     "post_admin_upload_store_logo",
     "post_admin_upload_media",

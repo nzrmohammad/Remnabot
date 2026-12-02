@@ -1,5 +1,5 @@
       <div id="tab-admin-nodes" class="admin-tab-pane space-y-3.5 pb-8 hidden">
-        <!-- Subtab Switcher: Panel Control, Servers, SSL, Tools -->
+        <!-- Subtab Switcher: Panel Control, Servers, SSL -->
         <div class="admin-subtab-bar">
           <button id="subtabBtnNodesPanel" type="button" data-act="switchNodesSubtab" data-arg="panel" class="admin-subtab-btn is-active group" aria-selected="true">
             <svg class="w-3.5 h-3.5 t-purple group-hover:scale-110 transition shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
@@ -12,10 +12,6 @@
           <button id="subtabBtnNodesSsl" type="button" data-act="switchNodesSubtab" data-arg="ssl" class="admin-subtab-btn group" aria-selected="false">
             <svg class="w-3.5 h-3.5 t-success group-hover:scale-110 transition shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
             <span class="whitespace-nowrap">گواهی SSL</span>
-          </button>
-          <button id="subtabBtnNodesTools" type="button" data-act="switchNodesSubtab" data-arg="tools" class="admin-subtab-btn group" aria-selected="false">
-            <svg class="w-3.5 h-3.5 t-warn group-hover:scale-110 transition shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-            <span class="whitespace-nowrap">ابزار شبکه</span>
           </button>
         </div>
 
@@ -117,138 +113,6 @@
             <!-- SSL Status Items Container -->
             <div id="adminSslHealthList" class="space-y-2">
               <div class="p-4 text-center text-xs t-muted">در حال ارزیابی گواهی‌های SSL...</div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Subtab 3: Network & Diagnostics Tools Content -->
-        <div id="subtabContentNodesTools" class="space-y-3.5 hidden">
-          <!-- Accordion 1: Check-Host Connectivity & Latency Diagnostics -->
-          <div class="card p-3.5 rounded-2xl border border-[var(--card-border)] shadow space-y-3">
-            <div role="button" tabindex="0" class="flex items-center justify-between cursor-pointer select-none" data-act="toggleToolsAccordion" data-arg="toolBoxCheckHost">
-              <div class="flex items-center gap-2.5">
-                <div class="w-8 h-8 rounded-xl bg-blue-500/15 text-blue-400 border border-blue-500/30 flex items-center justify-center flex-shrink-0">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-                </div>
-                <div>
-                  <b class="text-xs t-main block">تست وضعیت و پینگ سرور (Check-Host)</b>
-                  <span class="text-[11px] t-muted block mt-0.5">بررسی پینگ، وضعیت پورت TCP/UDP و DNS از نقاط مختلف جهان</span>
-                </div>
-              </div>
-              <svg id="toolBoxCheckHostChevron" class="w-4 h-4 t-muted transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-            </div>
-
-            <div id="toolBoxCheckHost" class="space-y-3 pt-2 border-t border-[var(--card-border)] hidden">
-              <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
-                <div class="sm:col-span-2 space-y-1">
-                  <label class="text-[11px] t-muted block">آدرس سرور یا دامنه مقصد:</label>
-                  <input id="checkHostTargetInput" type="text" dir="ltr" placeholder="example.com یا 1.2.3.4" class="input-base w-full p-2.5 rounded-xl font-sans text-xs outline-none" />
-                </div>
-                <div class="space-y-1">
-                  <label class="text-[11px] t-muted block">نوع تست:</label>
-                  <input type="hidden" id="checkHostTypeSelect" value="ping" />
-                  <button type="button" id="checkHostTypeBtn" data-act="openCheckHostTypeModal" class="input-base w-full p-2.5 rounded-xl text-xs font-bold flex items-center justify-between transition hover:border-blue-500/50">
-                    <span id="checkHostTypeDisplay" class="flex items-center gap-1.5 truncate">
-                      <img src="/static/img/icons/antenna.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
-                      <span>پینگ (Ping)</span>
-                    </span>
-                    <svg class="w-3.5 h-3.5 t-muted shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                  </button>
-                </div>
-                <div class="space-y-1">
-                  <label class="text-[11px] t-muted block">تعداد نودها:</label>
-                  <input type="hidden" id="checkHostMaxNodesSelect" value="10" />
-                  <button type="button" id="checkHostNodesBtn" data-act="openCheckHostNodesModal" class="input-base w-full p-2.5 rounded-xl text-xs font-bold flex items-center justify-between transition hover:border-blue-500/50">
-                    <span id="checkHostNodesDisplay" class="flex items-center gap-1.5 truncate">
-                      <img src="/static/img/icons/globe.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
-                      <span>10 نود (پیش‌فرض)</span>
-                    </span>
-                    <svg class="w-3.5 h-3.5 t-muted shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                  </button>
-                </div>
-              </div>
-
-              <!-- TCP Port Row (hidden unless tcp selected) -->
-              <div id="checkHostPortRow" class="hidden space-y-1">
-                <label class="text-[11px] t-muted block">شماره پورت TCP مقصد:</label>
-                <input id="checkHostPortInput" type="number" dir="ltr" placeholder="443" value="443" class="input-base w-full sm:w-48 p-2 rounded-xl font-sans text-xs outline-none" />
-              </div>
-
-              <div class="flex items-center gap-2">
-                <button id="runCheckHostBtn" type="button" data-act="runCheckHostTest" class="px-4 py-2.5 bg-sky-600 hover:bg-sky-500 active:scale-95 text-white text-xs font-bold rounded-xl transition flex items-center justify-center gap-1.5 shadow flex-1 sm:flex-initial">
-                  <svg id="runCheckHostIcon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/></svg>
-                  <span id="runCheckHostBtnText">شروع بررسی آنلاین</span>
-                </button>
-              </div>
-
-              <!-- Check-Host Results Container -->
-              <div id="checkHostResultsBox" class="hidden space-y-2 pt-2">
-                <div class="flex items-center justify-between text-xs t-muted pb-1 border-b border-[var(--card-border)]">
-                  <span class="font-bold t-main">نتایج تست نودها:</span>
-                  <span id="checkHostStatusBadge" class="badge badge-info">در حال سنجش...</span>
-                </div>
-                <div id="checkHostResultsList" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-sans max-h-72 overflow-y-auto no-scrollbar">
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Accordion 2: RIPE Stat ASN Prefix Lookup Tool -->
-          <div class="card p-3.5 rounded-2xl border border-[var(--card-border)] shadow space-y-3">
-            <div role="button" tabindex="0" class="flex items-center justify-between cursor-pointer select-none" data-act="toggleToolsAccordion" data-arg="toolBoxAsnLookup">
-              <div class="flex items-center gap-2.5">
-                <div class="w-8 h-8 rounded-xl bg-purple-500/15 t-purple border border-purple-500/30 flex items-center justify-center flex-shrink-0">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/></svg>
-                </div>
-                <div>
-                  <b class="text-xs t-main block">استعلام رنج آی‌پی و CIDR اپراتورها (RIPE Stat)</b>
-                  <span class="text-[11px] t-muted block mt-0.5">دریافت خودکار کلیه پیشوندهای IP اعلام‌شده یک شماره خودگردان (ASN)</span>
-                </div>
-              </div>
-              <svg id="toolBoxAsnLookupChevron" class="w-4 h-4 t-muted transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-            </div>
-
-            <div id="toolBoxAsnLookup" class="space-y-3 pt-2 border-t border-[var(--card-border)] hidden">
-              <!-- Quick Preset ASN Chips -->
-              <div class="space-y-1.5">
-                <label class="text-[11px] t-muted block">پیش‌تنظیم‌های سریع اپراتورها:</label>
-                <div class="flex flex-wrap gap-1.5 text-xs">
-                  <button type="button" data-act="selectAsnPreset" data-arg="AS44244" class="px-2.5 py-1 rounded-lg card-inset hover:border-yellow-500 t-warn font-bold transition active:scale-95 text-[11px]">ایرانسل (AS44244)</button>
-                  <button type="button" data-act="selectAsnPreset" data-arg="AS197207" class="px-2.5 py-1 rounded-lg card-inset hover:border-cyan-500 t-accent font-bold transition active:scale-95 text-[11px]">همراه اول (AS197207)</button>
-                  <button type="button" data-act="selectAsnPreset" data-arg="AS58224" class="px-2.5 py-1 rounded-lg card-inset hover:border-blue-500 t-accent font-bold transition active:scale-95 text-[11px]">مخابرات ایران (AS58224)</button>
-                  <button type="button" data-act="selectAsnPreset" data-arg="AS56402" class="px-2.5 py-1 rounded-lg card-inset hover:border-emerald-500 t-success font-bold transition active:scale-95 text-[11px]">رایتل (AS56402)</button>
-                  <button type="button" data-act="selectAsnPreset" data-arg="AS13335" class="px-2.5 py-1 rounded-lg card-inset hover:border-amber-500 t-warn font-bold transition active:scale-95 text-[11px]">کلودفلر (AS13335)</button>
-                </div>
-              </div>
-
-              <div class="flex items-center gap-2">
-                <button id="runAsnLookupBtn" type="button" data-act="runAsnLookup" class="px-4 py-2.5 bg-sky-600 hover:bg-sky-500 active:scale-95 text-white text-xs font-bold rounded-xl transition flex items-center justify-center gap-1.5 shadow flex-shrink-0">
-                  <svg id="runAsnLookupIcon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
-                  <span id="runAsnLookupBtnText">دریافت رنج‌ها</span>
-                </button>
-                <input id="asnNumberInput" type="text" dir="ltr" placeholder="مثال: AS44244 یا 44244" class="input-base flex-1 p-2.5 rounded-xl font-sans text-xs outline-none uppercase" />
-              </div>
-
-              <!-- ASN Results Box -->
-              <div id="asnResultsBox" class="hidden space-y-2 pt-2 w-full">
-                <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-[var(--card-border)]">
-                  <div class="flex items-center gap-2">
-                    <div class="w-7 h-7 rounded-xl bg-purple-500/15 text-purple-400 border border-purple-500/30 flex items-center justify-center shrink-0">
-                      <img src="/static/img/icons/route.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
-                    </div>
-                    <span class="text-xs font-bold t-main">پیشوندهای اعلام‌شده:</span>
-                    <span id="asnCountBadge" class="badge badge-info font-sans">0 رنج</span>
-                    <button type="button" data-act="copyAllAsnPrefixes" class="btn btn-secondary w-7 h-7 p-0 rounded-xl flex items-center justify-center transition active:scale-95 shadow-xs" title="کپی همه پیشوندها" aria-label="کپی همه">
-                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
-                    </button>
-                  </div>
-                  <div class="flex-1 min-w-[140px] flex items-center">
-                    <input id="asnFilterInput" type="text" data-input="filterAsnPrefixes" data-arg="$value" placeholder="فیلتر رنج..." dir="ltr" class="input-base px-2.5 py-1 text-xs font-sans rounded-xl w-full flex-1 outline-none" />
-                  </div>
-                </div>
-                <div id="asnPrefixesList" class="w-full grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-1.5 text-xs font-sans max-h-60 overflow-y-auto no-scrollbar p-1.5 card-inset rounded-xl border border-[var(--card-border)]">
-                </div>
-              </div>
             </div>
           </div>
         </div>

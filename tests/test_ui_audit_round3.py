@@ -306,55 +306,29 @@ def test_user_profile_modal_high_contrast_in_dark_theme():
     assert 'text-slate-800 dark:text-slate-100' not in admin_html
 
 
-def test_check_host_custom_modals_and_ltr_result_cards():
-    """Check-Host must have custom modals and dir=ltr cards placing flag/country on the left."""
+def test_check_host_and_network_tools_removed_from_admin_ui():
+    """Network Tools subtab and Check-Host picker modals were removed while backend HTTPS support remains."""
     admin_html = "\n".join(
         [Path("bot/web/templates/admin.html").read_text(encoding="utf-8")]
         + [p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/admin").glob("*.html"))]
     )
     admin_nodes_js = Path("bot/web/static/js/admin_nodes.js").read_text(encoding="utf-8")
+    admin_panel_js = Path("bot/web/static/js/admin_panel.js").read_text(encoding="utf-8")
     admin_infra = "\n".join(
         Path(f"bot/web/{n}.py").read_text(encoding="utf-8")
         for n in ("admin_infra_api", "admin_infra_ssl_releases", "admin_infra_tools")
     )
 
-    # Modals in admin.html
-    assert 'id="checkHostTypeModal"' in admin_html
-    assert 'id="checkHostNodesModal"' in admin_html
-    assert 'id="checkHostTypeBtn"' in admin_html
-    assert 'id="checkHostNodesBtn"' in admin_html
+    assert 'id="subtabBtnNodesTools"' not in admin_html
+    assert 'id="subtabContentNodesTools"' not in admin_html
+    assert 'id="checkHostTypeModal"' not in admin_html
+    assert 'id="checkHostNodesModal"' not in admin_html
+    assert "window.openCheckHostTypeModal" not in admin_nodes_js
+    assert 'data-action="host-diag"' not in admin_panel_js
 
-    # Modal methods in admin_nodes.js
-    assert "window.openCheckHostTypeModal" in admin_nodes_js
-    assert "window.openCheckHostNodesModal" in admin_nodes_js
-    assert "window.selectCheckHostType" in admin_nodes_js
-    assert "window.selectCheckHostNodes" in admin_nodes_js
-
-    # Result card orientation in admin_nodes.js (dir="ltr")
-    assert 'class="card-inset p-2 rounded-xl border flex items-center justify-between ${statusClass}" dir="ltr"' in admin_nodes_js
-
-    # admin_infra_api handles HTTPS and port properly
+    # admin_infra_tools still handles HTTPS and port properly for server node quick diagnostics
     assert 'is_https = original_host.startswith("https://")' in admin_infra
     assert 'query_host = f"https://{clean_host}"' in admin_infra
-
-
-def test_asn_lookup_ui_layout_and_copy_button():
-    """ASN lookup copy button must be grouped on the left with the filter and list stretched full width."""
-    admin_html = "\n".join(
-        [Path("bot/web/templates/admin.html").read_text(encoding="utf-8")]
-        + [p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/admin").glob("*.html"))]
-    )
-    admin_nodes_js = Path("bot/web/static/js/admin_nodes.js").read_text(encoding="utf-8")
-
-    # ASN results box has full width
-    assert 'id="asnResultsBox" class="hidden space-y-2 pt-2 w-full"' in admin_html
-    # Copy button is after filter input (on the left side of the flex row)
-    assert 'id="asnFilterInput"' in admin_html
-    assert 'button type="button" data-act="copyAllAsnPrefixes"' in admin_html
-    # Prefixes list has w-full
-    assert 'id="asnPrefixesList" class="w-full' in admin_html
-    # Prefix chips use tokenized t-purple
-    assert "t-purple font-bold text-[11px]" in admin_nodes_js
 
 
 def test_ui_polish_round4():
@@ -404,11 +378,9 @@ def test_ui_polish_round4():
     assert "تخصیص سرورهای این بسته به کاربر و تفکیک خودکار قیمت حجم/زمان" not in admin_html
     assert 'class="sr-only switch-checkbox" id="planModalActive" checked' in admin_html
 
-    # 6. Announced prefixes copy button is icon-only and in title group on the right; badge uses font-sans
-    assert 'button type="button" data-act="copyAllAsnPrefixes" class="btn btn-secondary w-7 h-7 p-0 rounded-xl flex items-center justify-center transition active:scale-95 shadow-xs"' in admin_html
-    assert "<span>کپی همه</span>" not in admin_html
-    assert 'id="asnCountBadge" class="badge badge-info font-sans">0 رنج</span>' in admin_html
-    assert 'id="asnFilterInput" type="text" data-input="filterAsnPrefixes" data-arg="$value" placeholder="فیلتر رنج..." dir="ltr" class="input-base px-2.5 py-1 text-xs font-sans rounded-xl w-full flex-1 outline-none"' in admin_html
+    # 6. Network Tools ASN lookup UI removed cleanly from admin panel
+    assert 'id="asnResultsBox"' not in admin_html
+    assert 'data-act="copyAllAsnPrefixes"' not in admin_html
 
 
 def test_vazirmatn_typography_guard():
@@ -775,3 +747,46 @@ def test_latest_requested_ui_features_and_english_digits():
     assert "Polygon PoS" not in app_html
     assert 'id="settingTopicTopups"' in admin_html and 'text-[10px]' in admin_html
     assert "space-y-2.5 flex-1 min-h-0 max-h-[60vh] overflow-y-auto" in admin_html
+
+
+def test_ui_polish_round6_layout_and_rtl_fixes():
+    """Verify right scrollbars, App Media RTL badge & modal, tutorial cards, finance bar, and user tutorial header alignment."""
+    admin_html = "\n".join(
+        [Path("bot/web/templates/admin.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/admin").glob("*.html"))]
+    )
+    app_html = "\n".join(
+        [Path("bot/web/templates/app.html").read_text(encoding="utf-8")]
+        + [p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/app").glob("*.html"))]
+    )
+    admin_settings_js = Path("bot/web/static/js/admin_settings.js").read_text(encoding="utf-8")
+    comp_css = Path("bot/web/static/css/components.css").read_text(encoding="utf-8")
+
+    # 1. Right scrollbars on Host Editor form and Crypto Rates modal
+    assert 'data-submit="panelCtrl.saveHost" class="space-y-2.5 text-xs overflow-y-auto custom-scroll scroll-right' in admin_html
+    assert 'id="cryptoRatesContent" class="max-h-[62vh] overflow-y-auto custom-scroll scroll-right' in admin_html
+
+    # 2. App Media badge places numbers on the right (RTL) and avoids 'بدون اسکرین‌شات'; modal drops label & Cancel btn
+    assert "بدون اسکرین‌شات" not in admin_settings_js
+    assert '<span dir="rtl" class="text-[10px] t-muted inline-flex items-center gap-1 app-media-admin-badge"' in admin_settings_js
+    assert 'اسکرین‌شات‌های محیط برنامه:' not in admin_html
+    assert 'data-act="adminActions.closeAppMediaModal" class="btn btn-secondary' not in admin_html
+
+    # 3. Visual tutorials default collapsed on normalize, collapse per step, and use bordered SVG action buttons
+    assert "collapsed: true," in admin_settings_js
+    assert "toggleVisualTutorialStep(btn)" in admin_settings_js
+    assert "_serializeVisualTutorials()" in admin_settings_js
+    assert 'class="btn-icon' not in admin_settings_js[admin_settings_js.find("renderAdminVisualTutorials"):admin_settings_js.find("_readAndUploadAdminWebp")]
+
+    # 4. Finance subtabs never wrap to uneven rows, TxID buttons avoid broken search.svg / emoji
+    subtab_css = comp_css[comp_css.find(".admin-subtab-bar {"):comp_css.find(".admin-subtab-btn {")]
+    assert "flex-wrap: nowrap;" in subtab_css
+    assert "flex-wrap: wrap;" not in subtab_css
+    txid_section = admin_html[admin_html.find('id="subtabContentTxidVerifier"'):admin_html.find('id="txidVerifyResultBox"')]
+    assert "search.svg" not in txid_section
+    assert "📋" not in txid_section
+
+    # 5. User tutorial modal close button shares flex header row instead of top-3.5 absolute misalignment
+    tut_modal = app_html[app_html.find('id="tutorialModal"'):app_html.find('id="tutorialOsTabsBar"')]
+    assert 'id="closeTutorialModalBtn" type="button" class="modal-close-btn shrink-0"' in tut_modal
+    assert "absolute top-3.5 end-3.5" not in tut_modal

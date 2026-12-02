@@ -455,7 +455,7 @@
           'panelBillProviderPickerModal', 'panelIntSquadEditorModal', 'panelTokenCreateModal',
           'panelExtSquadUsersModal', 'nodeCreateModal', 'nodeCountryPickerModal',
           'panelConfigProfileEditorModal', 'panelExtSquadEditorModal', 'quickDiagnosticModal',
-          'panelActionConfirmModal', 'checkHostTypeModal', 'checkHostNodesModal',
+          'panelActionConfirmModal',
         ],
         settings_ops_modals: [
           'broadcastModal', 'broadcastReportModal', 'confirmActionModal',
@@ -513,8 +513,6 @@
         'panelCtrl.openTokenModal': 'nodes_infra_modals',
         'panelCtrl.openConfigProfileModal': 'nodes_infra_modals',
         openQuickDiagnosticModal: 'nodes_infra_modals',
-        openCheckHostTypeModal: 'nodes_infra_modals',
-        openCheckHostNodesModal: 'nodes_infra_modals',
         'adminActions.openAccessModeModal': 'settings_ops_modals',
         'adminActions.openRecommendedAppModal': 'settings_ops_modals',
         'adminActions.openDefaultSquadPickerModal': 'settings_ops_modals',

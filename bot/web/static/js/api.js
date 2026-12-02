@@ -545,6 +545,10 @@ const api = {
     return this.post('/api/admin/settings', data);
   },
 
+  async testAdminTopic(kind, topic_id = null) {
+    return this.post('/api/admin/settings/test-topic', { kind, topic_id });
+  },
+
   async uploadStoreLogo(logo_image) {
     return this.post('/api/admin/settings/upload-logo', { logo_image });
   },
