@@ -991,18 +991,84 @@ function getTopupLimits() {
 }
 window.getTopupLimits = getTopupLimits;
 
+const _TOPUP_TAB_TO_CURRENCY = {
+  card: 'toman',
+  crypto: 'ton',
+  trx: 'trx',
+  pol: 'pol',
+  bnb: 'bnb',
+  doge: 'doge',
+  sol: 'sol',
+  xrp: 'xrp',
+  xlm: 'xlm',
+  stars: 'stars',
+};
+
+function getActiveTopupTabCurrency() {
+  const tab = window.currentTopupTab || 'card';
+  return _TOPUP_TAB_TO_CURRENCY[tab] || 'toman';
+}
+window.getActiveTopupTabCurrency = getActiveTopupTabCurrency;
+
+function isCardCurrencyLocked() {
+  const curr = typeof window.getEffectiveWalletCurrency === 'function'
+    ? window.getEffectiveWalletCurrency()
+    : 'toman';
+  return curr !== 'toman';
+}
+
+function _syncCardCurrencyLock() {
+  const activeCardPending = typeof activeCardAutoUuid !== 'undefined' && Boolean(activeCardAutoUuid);
+  const locked = isCardCurrencyLocked() && !activeCardPending;
+  const lockNotice = document.getElementById('topupCardCurrencyLockNotice');
+  const cardPhoneWarning = document.getElementById('cardPhoneVerificationWarning');
+  const cardDetailsBox = document.getElementById('topupCardDetailsBox');
+  const cardBtn = document.getElementById('topupMethodCardBtn');
+
+  if (lockNotice) lockNotice.classList.toggle('hidden', !locked);
+  if (cardBtn) cardBtn.classList.toggle('opacity-60', locked);
+
+  if (locked) {
+    cardPhoneWarning?.classList.add('hidden');
+    cardDetailsBox?.classList.add('hidden');
+  } else {
+    if (cardPhoneWarning) cardPhoneWarning.classList.toggle('hidden', !_cardTopupGuardState.phoneLocked);
+    if (cardDetailsBox) cardDetailsBox.classList.toggle('hidden', Boolean(_cardTopupGuardState.phoneLocked));
+  }
+  return locked;
+}
+
+window.switchTopupCardCurrencyToToman = function() {
+  localStorage.setItem('user_wallet_currency_manual', '1');
+  if (typeof window.setWalletCurrency === 'function') {
+    window.setWalletCurrency('toman');
+  }
+  _syncCardCurrencyLock();
+  updateTopupMutexUI();
+  window.syncTopupModalCurrencyUI();
+  if (window.hapticFeedback) window.hapticFeedback('success');
+  if (typeof window.showToast === 'function') {
+    window.showToast(
+      _wTr('✅ واحد پول به تومان تغییر یافت و درگاه کارت‌به‌کارت فعال شد.', '✅ Currency set to Toman; Card-to-Card unlocked.'),
+      'success'
+    );
+  }
+};
+
 function getTopupAmountToman() {
   const inputEl = document.getElementById('topupAmountInput');
   if (!inputEl || !inputEl.value) return 0;
+  const tabCurr = getActiveTopupTabCurrency();
   return typeof window.convertDisplayNumberToToman === 'function'
-    ? window.convertDisplayNumberToToman(inputEl.value)
+    ? window.convertDisplayNumberToToman(inputEl.value, { currency: tabCurr })
     : (parseInt(inputEl.value || '0', 10) || 0);
 }
 
 window.syncTopupModalCurrencyUI = function() {
   const { minAmt } = getTopupLimits();
+  const tabCurr = getActiveTopupTabCurrency();
   const cfg = typeof window.buildCurrencyInputConfig === 'function'
-    ? window.buildCurrencyInputConfig([100000, 200000, 500000, 1000000], minAmt, { tomanStep: 10000 })
+    ? window.buildCurrencyInputConfig([100000, 200000, 500000, 1000000], minAmt, { currency: tabCurr, tomanStep: 10000 })
     : { currency: 'toman', isToman: true, unit: _wTr('تومان', 'Toman'), minDisp: minAmt, stepAttr: '10000', presets: [] };
   const amtLbl = document.querySelector('#topupAmountSection [data-i18n="topup_amt_label"]');
   if (amtLbl) {
@@ -1021,9 +1087,10 @@ window.syncTopupModalCurrencyUI = function() {
     inputEl.dataset.curCurrency = cfg.currency;
     inputEl.min = String(cfg.minDisp);
     inputEl.step = cfg.stepAttr;
+    inputEl.inputMode = (cfg.isToman || cfg.currency === 'stars') ? 'numeric' : 'decimal';
     inputEl.placeholder = cfg.isToman
       ? _wTr('مبلغ دلخواه را وارد کنید (تومان)', 'Enter custom amount (Toman)')
-      : _wTr(`مبلغ دلخواه (${cfg.unit})`, `Enter custom amount (${cfg.unit})`);
+      : _wTr(`مبلغ دلخواه را به ${cfg.unit} وارد کنید`, `Enter custom amount (${cfg.unit})`);
   }
   document.querySelectorAll('.topup-preset-btn').forEach((btn) => {
     const tomanVal = parseInt(btn.getAttribute('data-amt') || '0', 10);
@@ -1035,17 +1102,19 @@ window.syncTopupModalCurrencyUI = function() {
       btn.innerHTML = `<span class="font-sans">${parts.valueText}</span> <span class="t-muted">${parts.unit}</span>`;
     }
   });
+  _syncCardCurrencyLock();
   syncManualReceiptVisibility();
   updateTopupDisplays(getTopupAmountToman());
 };
 
 function validateTopupAmount(amt) {
   const { minAmt, maxAmt } = getTopupLimits();
+  const tabCurr = getActiveTopupTabCurrency();
   const minDispStr = typeof window.formatDisplayMoney === 'function'
-    ? window.formatDisplayMoney(minAmt)
+    ? window.formatDisplayMoney(minAmt, { currency: tabCurr })
     : `${minAmt.toLocaleString('en-US')} ${_wTr('تومان', 'Toman')}`;
   const maxDispStr = typeof window.formatDisplayMoney === 'function'
-    ? window.formatDisplayMoney(maxAmt)
+    ? window.formatDisplayMoney(maxAmt, { currency: tabCurr })
     : `${maxAmt.toLocaleString('en-US')} ${_wTr('تومان', 'Toman')}`;
   if (!amt || isNaN(amt) || amt <= 0) {
     if (window.showToast) {
@@ -1076,6 +1145,21 @@ function validateTopupAmount(amt) {
 window.validateTopupAmount = validateTopupAmount;
 
 function updateTopupDisplays(amt) {
+  const tabCurr = getActiveTopupTabCurrency();
+  const equivEl = document.getElementById('topupAmountEquivHint');
+  if (equivEl) {
+    if (tabCurr !== 'toman' && amt > 0) {
+      const roundedToman = Math.round(amt).toLocaleString('en-US');
+      equivEl.innerHTML = _wTr(
+        `معادل تقریبی شارژ کیف پول: <b class="t-main font-sans num-bidi" dir="ltr">${roundedToman}</b> تومان`,
+        `Estimated wallet credit: <b class="t-main font-sans num-bidi" dir="ltr">${roundedToman}</b> Toman`
+      );
+      equivEl.classList.remove('hidden');
+    } else {
+      equivEl.textContent = '';
+      equivEl.classList.add('hidden');
+    }
+  }
   const cardUnit = _wTr('تومان', 'IRT');
   const cardAmountDisplay = document.getElementById('topupCardAmountDisplay');
   if (cardAmountDisplay) {
@@ -1458,21 +1542,18 @@ async function loadTopupInfo(options = {}) {
       const cardUploadBtn = document.getElementById('uploadCardReceiptImageBtn');
       if (res.card_require_phone_verification && !res.is_phone_verified) {
         _cardTopupGuardState.phoneLocked = true;
-        if (cardPhoneWarning) cardPhoneWarning.classList.remove('hidden');
-        if (cardDetailsBox) cardDetailsBox.classList.add('hidden');
         if (cardUploadBtn) {
           cardUploadBtn.disabled = true;
           cardUploadBtn.classList.add('opacity-40', 'cursor-not-allowed');
         }
       } else {
         _cardTopupGuardState.phoneLocked = false;
-        if (cardPhoneWarning) cardPhoneWarning.classList.add('hidden');
-        if (cardDetailsBox) cardDetailsBox.classList.remove('hidden');
         if (cardUploadBtn) {
           cardUploadBtn.disabled = false;
           cardUploadBtn.classList.remove('opacity-40', 'cursor-not-allowed');
         }
       }
+      _syncCardCurrencyLock();
       window.updateCardTopupSubmitState();
 
       const cardAutoContainer = document.getElementById('cardAutoTopupContainer');
@@ -1517,18 +1598,27 @@ function updateTopupMutexUI() {
     { el: document.getElementById('topupMethodBnbBtn'), type: 'BNB' },
     { el: document.getElementById('topupMethodDogeBtn'), type: 'DOGE' },
     { el: document.getElementById('topupMethodSolBtn'), type: 'SOL' },
+    { el: document.getElementById('topupMethodXrpBtn'), type: 'XRP' },
+    { el: document.getElementById('topupMethodXlmBtn'), type: 'XLM' },
     { el: document.getElementById('topupMethodStarsBtn'), type: null },
   ];
 
-  if (activeType) {
+  const cardCurrencyLocked = _syncCardCurrencyLock();
+  const hideAmountForCardLock = (window.currentTopupTab || 'card') === 'card' && cardCurrencyLocked;
+  const anyMethodContainerHidden = document.getElementById('topupMethodTabs')?.classList.contains('hidden');
+
+  if (activeType || hideAmountForCardLock || anyMethodContainerHidden) {
     if (amountSection) amountSection.classList.add('hidden');
+  } else {
+    if (amountSection) amountSection.classList.remove('hidden');
+  }
+  if (activeType) {
     tabs.forEach(({ el, type }) => {
       if (!el) return;
       if (type === activeType) el.classList.remove('opacity-40');
       else el.classList.add('opacity-40');
     });
   } else {
-    if (amountSection) amountSection.classList.remove('hidden');
     tabs.forEach(({ el }) => {
       if (el) el.classList.remove('opacity-40');
     });
@@ -1600,6 +1690,8 @@ function switchTopupTab(tab) {
     target.btn?.classList.remove('text-slate-400');
     target.view?.classList.remove('hidden');
   }
+  window.syncTopupModalCurrencyUI();
+  updateTopupMutexUI();
 }
 
 function switchToCryptoTab() { switchTopupTab('crypto'); }
@@ -1760,6 +1852,13 @@ function resetCardAutoUI() {
 }
 
 window.createCardAutoInvoice = async function () {
+  if (isCardCurrencyLocked()) {
+    _syncCardCurrencyLock();
+    if (window.showToast) {
+      window.showToast(_wTr('درگاه کارت‌به‌کارت فقط با واحد تومان فعال است.', 'Card-to-Card is only active in Toman currency.'), 'warning');
+    }
+    return;
+  }
   const amount = getTopupAmountToman();
   if (!validateTopupAmount(amount)) return;
   const btn = document.getElementById('createCardAutoInvoiceBtn');
@@ -3030,13 +3129,9 @@ async function openTopupModal(defaultAmt, forceCrypto = false) {
   const amt = defaultAmt ? Math.max(Number(defaultAmt), minAmt) : null;
   const inputEl = document.getElementById('topupAmountInput');
   if (inputEl) {
-    const dispAmt = amt !== null && typeof window.convertTomanToDisplayNumber === 'function'
-      ? window.convertTomanToDisplayNumber(amt)
-      : amt;
-    inputEl.value = dispAmt !== null ? dispAmt : '';
+    inputEl.dataset.curCurrency = 'toman';
+    inputEl.value = amt !== null ? String(Math.round(amt)) : '';
   }
-  window.syncTopupModalCurrencyUI();
-  syncManualReceiptVisibility({ collapse: true });
 
   // Initialize selected tab for new modal session
   window.currentTopupTab = forceCrypto ? 'crypto' : null;
@@ -3119,7 +3214,7 @@ async function openTopupModal(defaultAmt, forceCrypto = false) {
           } else if (window.currentTopupTab === 'card' && s.card_enabled !== false) {
             switchToCardTab();
           } else {
-            if (s.card_enabled !== false) switchToCardTab();
+            if (s.card_enabled !== false && !isCardCurrencyLocked()) switchToCardTab();
             else if (s.crypto_enabled !== false) switchToCryptoTab();
             else if (s.trx_enabled !== false) switchTopupTab('trx');
             else if (s.pol_enabled !== false) switchTopupTab('pol');
@@ -3129,29 +3224,50 @@ async function openTopupModal(defaultAmt, forceCrypto = false) {
             else if (s.xrp_enabled === true) switchTopupTab('xrp');
             else if (s.xlm_enabled === true) switchTopupTab('xlm');
             else if (s.stars_enabled !== false) switchTopupTab('stars');
+            else if (s.card_enabled !== false) switchToCardTab();
           }
-        } else if (s.card_enabled !== false) {
-          switchToCardTab();
-        } else if (s.crypto_enabled !== false) {
-          switchToCryptoTab();
-        } else if (s.trx_enabled !== false) {
-          switchTopupTab('trx');
-        } else if (s.pol_enabled !== false) {
-          switchTopupTab('pol');
-        } else if (s.bnb_enabled === true) {
-          switchTopupTab('bnb');
-        } else if (s.doge_enabled === true) {
-          switchTopupTab('doge');
-        } else if (s.sol_enabled === true) {
-          switchTopupTab('sol');
-        } else if (s.xrp_enabled === true) {
-          switchTopupTab('xrp');
-        } else if (s.xlm_enabled === true) {
-          switchTopupTab('xlm');
-        } else if (s.stars_enabled !== false) {
-          switchTopupTab('stars');
+        } else {
+          const effCurr = typeof window.getEffectiveWalletCurrency === 'function' ? window.getEffectiveWalletCurrency() : 'toman';
+          const currTabCandidate = effCurr === 'ton' ? 'crypto' : effCurr;
+          const isCandidateEnabled = (tab) => (
+            (tab === 'crypto' && s.crypto_enabled !== false) ||
+            (tab === 'trx' && s.trx_enabled !== false) ||
+            (tab === 'pol' && s.pol_enabled !== false) ||
+            (tab === 'bnb' && s.bnb_enabled === true) ||
+            (tab === 'doge' && s.doge_enabled === true) ||
+            (tab === 'sol' && s.sol_enabled === true) ||
+            (tab === 'xrp' && s.xrp_enabled === true) ||
+            (tab === 'xlm' && s.xlm_enabled === true) ||
+            (tab === 'stars' && s.stars_enabled !== false)
+          );
+          if (effCurr !== 'toman' && isCandidateEnabled(currTabCandidate)) {
+            switchTopupTab(currTabCandidate);
+          } else if (s.card_enabled !== false && !isCardCurrencyLocked()) {
+            switchToCardTab();
+          } else if (s.crypto_enabled !== false) {
+            switchToCryptoTab();
+          } else if (s.trx_enabled !== false) {
+            switchTopupTab('trx');
+          } else if (s.pol_enabled !== false) {
+            switchTopupTab('pol');
+          } else if (s.bnb_enabled === true) {
+            switchTopupTab('bnb');
+          } else if (s.doge_enabled === true) {
+            switchTopupTab('doge');
+          } else if (s.sol_enabled === true) {
+            switchTopupTab('sol');
+          } else if (s.xrp_enabled === true) {
+            switchTopupTab('xrp');
+          } else if (s.xlm_enabled === true) {
+            switchTopupTab('xlm');
+          } else if (s.stars_enabled !== false) {
+            switchTopupTab('stars');
+          } else if (s.card_enabled !== false) {
+            switchToCardTab();
+          }
         }
       }
+      window.syncTopupModalCurrencyUI();
       updateTopupMutexUI();
       if (s) {
         applyManualCardLockState(
@@ -3269,10 +3385,14 @@ function setupWalletTopupModalListeners() {
   document.querySelectorAll('.topup-preset-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       const tomanAmt = parseInt(btn.getAttribute('data-amt') || '50000', 10);
+      const tabCurr = getActiveTopupTabCurrency();
       const dispAmt = typeof window.convertTomanToDisplayNumber === 'function'
-        ? window.convertTomanToDisplayNumber(tomanAmt)
+        ? window.convertTomanToDisplayNumber(tomanAmt, { currency: tabCurr, roundUp: true })
         : tomanAmt;
-      if (topupAmountInput) topupAmountInput.value = dispAmt;
+      if (topupAmountInput) {
+        topupAmountInput.dataset.curCurrency = tabCurr;
+        topupAmountInput.value = dispAmt;
+      }
       updateTopupDisplays(getTopupAmountToman());
     });
   });
@@ -3446,6 +3566,11 @@ function setupWalletTopupModalListeners() {
   removeImgBtn?.addEventListener('click', resetSelectedReceiptImage);
 
   document.getElementById('submitCardTopupBtn')?.addEventListener('click', async () => {
+    if (isCardCurrencyLocked()) {
+      _syncCardCurrencyLock();
+      showToast(_wTr('درگاه کارت‌به‌کارت فقط با واحد تومان فعال است.', 'Card-to-Card is only active in Toman currency.'), 'warning');
+      return;
+    }
     const amt = getTopupAmountToman();
     const receipt = document.getElementById('topupCardReceiptInput')?.value?.trim();
     if (!validateTopupAmount(amt)) return;

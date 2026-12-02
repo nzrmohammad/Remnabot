@@ -1145,6 +1145,103 @@ test('admin.js hides tab-admin-nodes after partial replacement when switching to
   assert.strictEqual(byId.get('tab-admin-settings').classList.contains('hidden'), false);
 });
 
+test('wallet.js locks Card-to-Card when display currency != toman and binds topup presets/input per active tab currency', () => {
+  const mkClassList = (init = []) => {
+    const s = new Set(init);
+    return {
+      add: (...c) => c.forEach(x => s.add(x)),
+      remove: (...c) => c.forEach(x => s.delete(x)),
+      toggle: (x, force) => (force === undefined ? (s.has(x) ? (s.delete(x), false) : (s.add(x), true)) : (force ? (s.add(x), true) : (s.delete(x), false))),
+      contains: x => s.has(x),
+    };
+  };
+  const byId = new Map();
+  const makeNode = (id, initCls = []) => ({
+    id,
+    value: '',
+    innerText: '',
+    innerHTML: '',
+    textContent: '',
+    placeholder: '',
+    min: '',
+    step: '',
+    inputMode: '',
+    disabled: false,
+    dataset: {},
+    style: {},
+    classList: mkClassList(initCls),
+    attributes: {},
+    getAttribute(k) { return this.attributes[k] ?? null; },
+    setAttribute(k, v) { this.attributes[k] = String(v); },
+    appendChild() {},
+    addEventListener() {},
+    querySelector() { return null; },
+  });
+  const presetBtns = [100000, 200000].map((amt, idx) => {
+    const btn = makeNode(`preset_${idx}`);
+    btn.attributes['data-amt'] = String(amt);
+    return btn;
+  });
+  const amtLblNode = makeNode('amtLblNode');
+  const lsStore = new Map([['user_wallet_currency', 'ton'], ['user_wallet_currency_manual', '1']]);
+  const noop = () => {};
+  const ctx = vm.createContext({
+    location: { origin: 'https://tma.test', href: 'https://tma.test/app', search: '', pathname: '/app' },
+    localStorage: {
+      getItem: (k) => (lsStore.has(k) ? lsStore.get(k) : null),
+      setItem: (k, v) => lsStore.set(k, String(v)),
+      removeItem: (k) => lsStore.delete(k),
+    },
+    storeSettings: {
+      ton_rate_toman: 500000,
+      trx_rate_toman: 20000,
+      pol_rate_toman: 40000,
+      topup_min_amount: 10000,
+      topup_max_amount: 50000000,
+    },
+    document: {
+      readyState: 'complete',
+      documentElement: { dir: 'rtl', lang: 'fa', dataset: {}, classList: mkClassList(), getAttribute: () => 'fa', setAttribute: noop },
+      body: makeNode('body'),
+      head: makeNode('head'),
+      getElementById: (id) => (byId.has(id) || byId.set(id, makeNode(id)), byId.get(id)),
+      querySelector: (sel) => (sel.includes('topup_amt_label') ? amtLblNode : null),
+      querySelectorAll: (sel) => (sel === '.topup-preset-btn' ? presetBtns : []),
+      addEventListener: noop,
+    },
+    Intl, Math, Number, String, Boolean, Array, Object, Date, JSON, RegExp, Error,
+    setTimeout: () => 0, clearTimeout: noop, setInterval: () => 0, clearInterval: noop,
+    addEventListener: noop, removeEventListener: noop,
+    console: { log: noop, warn: noop, error: noop, debug: noop },
+  });
+  ctx.window = ctx; ctx.globalThis = ctx; ctx.self = ctx;
+  ctx.syncAllCurrencyViews = () => ctx.syncTopupModalCurrencyUI?.();
+  vm.runInContext(fs.readFileSync(path.resolve(__dirname, '../..', 'bot/web/static/js/utils.js'), 'utf8'), ctx);
+  vm.runInContext(fs.readFileSync(path.resolve(__dirname, '../..', 'bot/web/static/js/wallet.js'), 'utf8'), ctx);
+
+  // Even if display currency is TON, switching to TRX uses TRX units/presets
+  ctx.currentTopupTab = 'trx';
+  ctx.syncTopupModalCurrencyUI();
+  assert.strictEqual(ctx.getActiveTopupTabCurrency(), 'trx');
+  assert.ok(presetBtns[0].innerHTML.includes('TRX'), 'TRX tab preset should show TRX unit instead of global TON currency');
+  const topupInp = byId.get('topupAmountInput');
+  topupInp.value = '10';
+  assert.strictEqual(ctx.convertDisplayNumberToToman(topupInp.value, { currency: ctx.getActiveTopupTabCurrency() }), 200000);
+
+  // Switching to Card while display currency is TON must lock Card-to-Card & hide amount box
+  ctx.switchTopupTab('card');
+  assert.strictEqual(byId.get('topupCardCurrencyLockNotice').classList.contains('hidden'), false);
+  assert.strictEqual(byId.get('topupCardDetailsBox').classList.contains('hidden'), true);
+  assert.strictEqual(byId.get('topupAmountSection').classList.contains('hidden'), true);
+
+  // Unlocking via switchTopupCardCurrencyToToman restores Toman currency & unlocks card view
+  ctx.switchTopupCardCurrencyToToman();
+  assert.strictEqual(lsStore.get('user_wallet_currency'), 'toman');
+  assert.strictEqual(byId.get('topupCardCurrencyLockNotice').classList.contains('hidden'), true);
+  assert.strictEqual(byId.get('topupCardDetailsBox').classList.contains('hidden'), false);
+  assert.strictEqual(byId.get('topupAmountSection').classList.contains('hidden'), false);
+});
+
 (async () => {
   for (const t of testsQueue) {
     try {

@@ -5044,6 +5044,23 @@ function applySyncedUserData(data) {
   saveUserCache(data);
 }
 
+let _secondaryWarmupScheduled = false;
+function _scheduleSecondaryTabWarmup() {
+  if (_secondaryWarmupScheduled || typeof window === 'undefined' || window.__REMNA_HEADLESS_TEST__) return;
+  _secondaryWarmupScheduled = true;
+  const runWarmup = () => {
+    try {
+      window.ensureFeatureScript?.('shop')?.catch?.(() => {});
+      window.ensureFeatureScript?.('wallet')?.catch?.(() => {});
+    } catch (_) {}
+  };
+  if (typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(runWarmup, { timeout: 2500 });
+  } else {
+    setTimeout(runWarmup, 1400);
+  }
+}
+
 // 17. Stale-While-Revalidate API Sync
 let _syncUserSeq = 0;
 async function syncUserDataWithApi(accountId, options = {}) {
@@ -5069,6 +5086,7 @@ async function syncUserDataWithApi(accountId, options = {}) {
       }
       applySyncedUserData(res.data);
       dismissSplash();
+      _scheduleSecondaryTabWarmup();
 
       if (res.data.partial) {
         if (typeof showBanner === 'function') {
@@ -5440,6 +5458,7 @@ async function checkJoinGateMembership() {
         if (window.showToast) window.showToast(_appTr('عضویت شما با موفقیت تأیید شد. خوش آمدید! 🎉', 'Membership verified! Welcome 🎉'));
         applySyncedUserData(res.data);
       dismissSplash();
+      _scheduleSecondaryTabWarmup();
       } else {
         if (window.showToast) window.showToast(_appTr('⚠️ هنوز در کانال عضو نشده‌اید. لطفاً ابتدا در کانال عضو شوید.', '⚠️ You have not joined the channel yet. Please join first.'));
       }

@@ -347,7 +347,7 @@ async openCryptoRatesModal() {
             <div class="flex items-center justify-between px-1">
               <span id="modalStarsBenchmarkTitle" class="text-[11px] font-bold t-warn flex items-center gap-1">
                 <img src="/static/img/icons/star.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
-                <span>نرخ پیشنهادی استارز تلگرام:</span>
+                <span>نرخ پیشنهادی استارز:</span>
               </span>
             </div>
             <div class="space-y-1.5">
@@ -394,13 +394,15 @@ async openCryptoRatesModal() {
 
     updateModalStarsRates(usdtPrice) {
       const p = parseInt(usdtPrice || '0', 10) || window.currentUsdRate || 95000;
-      const lossless = Math.round(p * 0.013);
-      const fragment = Math.round(p * 0.015);
+      const lossless = Math.max(100, Math.round(p * 0.013));
+      const fragment = Math.max(100, Math.round(p * 0.015));
+      if (!window.lastLiveCryptoRates) window.lastLiveCryptoRates = {};
+      window.lastLiveCryptoRates.stars = lossless;
 
       const titleEl = $('modalStarsBenchmarkTitle');
       if (titleEl) {
         const titleSpan = titleEl.querySelector('span');
-        const label = `نرخ پیشنهادی استارز تلگرام (بر اساس دلار ${formatNumber(p)} ت):`;
+        const label = `نرخ پیشنهادی استارز (بر اساس دلار ${formatNumber(p)} ت):`;
         if (titleSpan) {
           titleSpan.textContent = label;
         } else {
@@ -515,7 +517,11 @@ async openCryptoRatesModal() {
       });
       const starsInp = $('settingStarsRate');
       const usdtVal = payload.usdt_rate_toman || 95000;
-      const starsVal = window.lastLiveCryptoRates?.stars || parseInt(starsInp?.value || '0', 10) || Math.round(usdtVal * 0.013);
+      const hasLiveUsdt = Boolean(window.lastLiveCryptoRates?.usdt);
+      const starsVal = window.lastLiveCryptoRates?.stars
+        || (hasLiveUsdt ? Math.max(100, Math.round(usdtVal * 0.013)) : 0)
+        || parseInt(starsInp?.value || '0', 10)
+        || Math.max(100, Math.round(usdtVal * 0.013));
       if (starsInp && starsVal) starsInp.value = starsVal;
       payload.stars_rate_toman = starsVal;
 

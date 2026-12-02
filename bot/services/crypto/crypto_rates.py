@@ -461,7 +461,7 @@ def format_full_crypto_market_alert(
         )
 
     lines.append("")
-    lines.append("⭐️ <b>نرخ پیشنهادی استارز تلگرام:</b>")
+    lines.append("⭐️ <b>نرخ پیشنهادی استارز:</b>")
     if lossless_stars > 0:
         lines.append(f"   ▫️ بدون ضرر (0.013$): <b>{lossless_stars:,} تومان</b>")
         lines.append(f"   ▫️ خرید فرگمنت (0.015$): <b>{fragment_stars:,} تومان</b>")

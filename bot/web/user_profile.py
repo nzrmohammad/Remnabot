@@ -272,10 +272,6 @@ async def get_user_me(request: web.Request) -> web.Response:
     cache: FastCache = request.app["cache"]
     cache_key = f"tma:user:{telegram_id}:dashboard:{req_account_id or 'default'}"
 
-    if request.query.get("refresh") in ("1", "true"):
-        await cache.delete(cache_key)
-
-    cached_data = await cache.get(cache_key)
     req_explicit_query_lang = request.query.get("lang")
     force_refresh = request.query.get("refresh") in ("1", "true")
     include_tx = request.query.get("include_tx") not in ("0", "false")
@@ -491,12 +487,12 @@ async def _get_user_me_uncached(
         last_name = user_auth.get("last_name", "")
         auth_full_name = f"{first_name} {last_name}".strip() or None
         db_user = await user_repo.get_or_create(telegram_id, user_auth.get("username"))
-        if auth_full_name and hasattr(db_user, "full_name"):
+        if auth_full_name and hasattr(db_user, "full_name") and getattr(db_user, "full_name", None) != auth_full_name:
             db_user.full_name = auth_full_name
-        if hasattr(session, "commit"):
-            commit_res = session.commit()
-            if inspect.isawaitable(commit_res):
-                await commit_res
+            if hasattr(session, "commit"):
+                commit_res = session.commit()
+                if inspect.isawaitable(commit_res):
+                    await commit_res
 
         explicit_query_lang = request.query.get("lang")
         db_lang = getattr(db_user, "language", None) if db_user is not None else None

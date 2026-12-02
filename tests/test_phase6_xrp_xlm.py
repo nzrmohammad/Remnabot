@@ -347,11 +347,26 @@ async def test_xrp_xlm_tma_endpoints_and_ui_guards(session_factory) -> None:
     assert 'id="topupMethodXlmBtn"' in wallet_modals
     assert 'id="topupXrpView"' in wallet_modals
     assert 'id="topupXlmView"' in wallet_modals
+    assert 'id="topupCardCurrencyLockNotice"' in wallet_modals
+    assert 'id="topupAmountEquivHint"' in wallet_modals
     assert 'id="walletCurrencyOptionsList"' in wallet_modals and "scroll-right" in wallet_modals
 
     commerce_modals = (root / "bot/web/templates/partials/app/commerce_modals.html").read_text(encoding="utf-8")
-    assert 'id="giftNewView"' in commerce_modals and 'scroll-right' in commerce_modals
+    assert 'id="giftNewView"' in commerce_modals and 'scroll-right' in commerce_modals and 'pr-2.5' in commerce_modals
     assert 'data-i18n="select_btn"' not in commerce_modals
+
+    app_html = (root / "bot/web/templates/app.html").read_text(encoding="utf-8")
+    gauge_block = app_html[app_html.find('id="dashboardUsagePill"'):app_html.find('openExpiryCountdownModal')]
+    assert 'id="dashboardExpireDate"' in gauge_block
+    assert 'href="/static/fonts/vazirmatn-arabic.woff2"' in app_html
+    assert 'rel="preconnect" href="https://telegram.org"' in app_html
+
+    admin_finance_js = (root / "bot/web/static/js/admin_finance.js").read_text(encoding="utf-8")
+    assert "نرخ پیشنهادی استارز تلگرام" not in admin_finance_js
+    assert "نرخ پیشنهادی استارز:" in admin_finance_js
+
+    crypto_rates_py = (root / "bot/services/crypto/crypto_rates.py").read_text(encoding="utf-8")
+    assert "نرخ پیشنهادی استارز تلگرام" not in crypto_rates_py
 
     tab_reports = (root / "bot/web/templates/partials/app/tab_reports.html").read_text(encoding="utf-8")
     assert "توالی چرخش:" in tab_reports

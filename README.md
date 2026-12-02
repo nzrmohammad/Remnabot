@@ -883,7 +883,7 @@ Remnabot executes asynchronous automation routines using internal non-blocking s
 
 ## 🧪 Testing & Quality Assurance
 
-Remnabot includes **780 automated Python tests + 29 JavaScript tests (809 total)** covering database migrations, security guards, CSS specificity & `!important` budget (`tests/test_css_guard.py`), asset build integrity, REST APIs, and aiogram handlers:
+Remnabot includes **780 automated Python tests + 30 JavaScript tests (810 total)** covering database migrations, security guards, CSS specificity & `!important` budget (`tests/test_css_guard.py`), asset build integrity, REST APIs, and aiogram handlers:
 
 ```bash
 # Build production CSS & minified JS bundles (tailwind.min.css + dist/*.min.js)

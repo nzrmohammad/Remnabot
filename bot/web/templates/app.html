@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="referrer" content="no-referrer">
   <title>RemnaStore Pro</title>
+  <link rel="preconnect" href="https://telegram.org" crossorigin>
+  <link rel="dns-prefetch" href="https://telegram.org">
+  <link rel="preload" href="/static/fonts/vazirmatn-arabic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/static/fonts/vazirmatn-latin.woff2" as="font" type="font/woff2" crossorigin>
   <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
   <link rel="stylesheet" href="/static/css/tokens.css">
   <link rel="stylesheet" href="/static/css/base.css">
@@ -169,7 +173,7 @@
         <div class="system-status-card relative z-10 w-full max-w-sm mx-auto card rounded-3xl p-6 sm:p-7 shadow-2xl flex flex-col items-center text-center">
           <div class="relative mb-5">
             <div class="w-16 h-16 rounded-2xl s-info-soft border flex items-center justify-center shadow-lg">
-              <img src="/static/img/icons/bell.svg?v=fl2" class="ui-icon-img w-9 h-9 animate-pulse" alt="" aria-hidden="true" loading="eager" width="36" height="36">
+              <img src="/static/img/icons/bell.svg?v=fl2" class="ui-icon-img w-9 h-9 animate-pulse" alt="" aria-hidden="true" loading="lazy" width="36" height="36">
             </div>
             <span class="absolute -bottom-1 -right-1 flex h-3.5 w-3.5">
               <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
@@ -368,12 +372,13 @@
                 </linearGradient>
               </defs>
             </svg>
-            <div class="absolute inset-0 flex flex-col items-center justify-center text-center p-2 -translate-y-1">
+            <div class="absolute inset-0 flex flex-col items-center justify-center text-center p-2 -translate-y-0.5">
               <span id="dashboardPercentRemaining" class="text-xl font-black t-main tracking-tight leading-none font-sans" dir="ltr">--%</span>
               <span class="text-[11px] t-muted font-medium mt-0.5" data-i18n="remaining_full">باقی‌مانده</span>
               <div class="mt-1 text-[11px] t-muted card-inset border border-card-border px-2 py-0.5 rounded-full font-semibold shadow-sm flex items-center justify-center">
                 <span id="dashboardUsagePill" class="font-sans font-bold t-accent num-bidi" dir="ltr">-- / -- GB</span>
               </div>
+              <div id="dashboardExpireDate" class="text-[10.5px] t-muted font-sans font-medium mt-1 leading-tight">--</div>
             </div>
           </div>
 
@@ -384,7 +389,6 @@
                 <img src="/static/img/icons/clock.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" aria-hidden="true" /> <span data-i18n="service_expiry_label">انقضای سرویس</span>
               </div>
               <div id="dashboardDaysLeft" class="text-sm font-extrabold t-warn mt-0.5">-- روز</div>
-              <div id="dashboardExpireDate" class="text-[11px] t-muted font-sans">--</div>
             </div>
             <div class="bg-transparent rounded-2xl p-2.5 border border-card-border">
               <div class="text-[11px] t-muted flex items-center justify-center gap-1 font-medium">
