@@ -333,7 +333,7 @@ async def post_user_freeze_subscription(request: web.Request) -> web.Response:
                     "not_active": "Only ACTIVE subscriptions can be frozen.",
                     "unlimited_no_freeze": "Unlimited-duration plans cannot be frozen.",
                     "too_close_to_expiry": "Less than 1 hour left; freeze requires at least 1 hour remaining.",
-                    "monthly_limit_reached": "Monthly freeze limit reached for this account.",
+                    "monthly_limit_reached": "Total freeze limit reached for this subscription.",
                     "panel_error": "Failed to sync freeze state with the VPN panel.",
                 }
                 if is_en
@@ -344,7 +344,7 @@ async def post_user_freeze_subscription(request: web.Request) -> web.Response:
                     "not_active": "تنها اشتراک‌های فعال قابل توقف موقت هستند.",
                     "unlimited_no_freeze": "اشتراک‌های بدون محدودیت زمانی قابل توقف نیستند.",
                     "too_close_to_expiry": "کمتر از 1 ساعت از اشتراک باقی مانده و امکان فریز وجود ندارد.",
-                    "monthly_limit_reached": "سقف دفعات توقف ماهانه این اشتراک تکمیل شده است.",
+                    "monthly_limit_reached": "سقف مجاز دفعات فریز این اشتراک تکمیل شده است.",
                     "panel_error": "خطا در همگام‌سازی وضعیت توقف با سرور.",
                 }
             )

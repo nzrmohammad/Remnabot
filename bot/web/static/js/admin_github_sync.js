@@ -96,6 +96,7 @@
     onexray: { appStore: 'https://apps.apple.com/app/onexray/id6745748773' },
     incy: { playStore: 'https://play.google.com/store/apps/details?id=com.incy.app', appStore: 'https://apps.apple.com/us/app/incy/id6756943388' },
     dodo: { appStore: 'https://apps.apple.com/us/app/dodo-app/id6759006686' },
+    ghostlane: { playStore: 'https://play.google.com/store/apps/details?id=org.proofkit.app', appStore: 'https://apps.apple.com/app/id6795355210' },
   };
 
   const OS_ICON_MAP = {

@@ -27,34 +27,35 @@ def serialize_freeze_state(
     *,
     freeze_enabled: bool = True,
     monthly_limit: int = 2,
-    max_days: int = 14,
+    max_days: int = 7,
     now: datetime | None = None,
 ) -> dict[str, Any]:
     """Build normalized per-account freeze payload for Mini App and Telegram Bot."""
-    cur = _utc_now(now)
-    month_key = cur.strftime("%Y-%m")
     is_paused = bool(row and row.is_paused)
     rem_sec = int(row.remaining_seconds or 0) if (row and is_paused) else 0
-    used_month = int(row.freeze_count_month or 0) if (row and row.last_freeze_month == month_key) else 0
+    used_total = int(row.total_freezes or 0) if row else 0
     limit = max(0, int(monthly_limit or 0))
-    remaining_quota = max(0, limit - used_month) if limit > 0 else None
+    capped_days = min(7, max(1, int(max_days or 7)))
+    remaining_quota = max(0, limit - used_total) if limit > 0 else None
     auto_resume_at = None
     if is_paused and row and row.frozen_at:
         frozen_dt = _utc_now(row.frozen_at)
-        auto_resume_at = (frozen_dt + timedelta(days=max(1, int(max_days or 14)))).isoformat()
+        auto_resume_at = (frozen_dt + timedelta(days=capped_days)).isoformat()
     return {
         "enabled": bool(freeze_enabled),
         "is_paused": is_paused,
         "frozen_at": row.frozen_at.isoformat() if (row and row.frozen_at and is_paused) else None,
         "remaining_seconds": rem_sec,
         "remaining_days": round(rem_sec / 86400, 1) if rem_sec > 0 else 0,
-        "used_this_month": used_month,
+        "used_this_month": used_total,
+        "used_total": used_total,
         "monthly_limit": limit,
+        "total_limit": limit,
         "remaining_quota": remaining_quota,
-        "can_freeze_now": bool(freeze_enabled and not is_paused and (limit == 0 or used_month < limit)),
-        "max_days": max(1, int(max_days or 14)),
+        "can_freeze_now": bool(freeze_enabled and not is_paused and (limit == 0 or used_total < limit)),
+        "max_days": capped_days,
         "auto_resume_at": auto_resume_at,
-        "total_freezes": int(row.total_freezes or 0) if row else 0,
+        "total_freezes": used_total,
     }
 
 
@@ -144,8 +145,9 @@ async def pause_subscription(
     if rem_seconds < 3600:
         return False, "too_close_to_expiry", {}
 
+    used_total = int(row.total_freezes or 0) if row else 0
     used_month = int(row.freeze_count_month or 0) if (row and row.last_freeze_month == month_key) else 0
-    if store.freeze_monthly_limit > 0 and used_month >= store.freeze_monthly_limit:
+    if store.freeze_monthly_limit > 0 and used_total >= store.freeze_monthly_limit:
         return False, "monthly_limit_reached", serialize_freeze_state(
             row,
             freeze_enabled=store.freeze_enabled,
@@ -257,7 +259,8 @@ async def auto_resume_overdue_freezes(
     """Auto-resume frozen accounts exceeding freeze_max_days; return (resumed_count, still_paused_keys)."""
     store = await get_store_settings(session)
     cur = _utc_now(now)
-    cutoff = cur - timedelta(days=max(1, int(store.freeze_max_days or 14)))
+    max_days = min(7, max(1, int(store.freeze_max_days or 7)))
+    cutoff = cur - timedelta(days=max_days)
 
     rows = (
         await session.execute(

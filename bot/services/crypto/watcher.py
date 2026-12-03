@@ -347,7 +347,12 @@ async def verify_and_process_multi_chain_payments(bot: Any, session_factory: Any
     """Poll public chain RPCs/explorers for pending extra-chain invoices and auto-credit uniquely matched TXs."""
     async with session_factory() as session:
         repo = CryptoRepository(session)
-        await repo.expire_overdue_invoices()
+        expired_invoices = await repo.expire_and_collect_overdue()
+        if expired_invoices:
+            await session.commit()
+            from bot.services.crypto.notifications import notify_crypto_expired
+
+            await notify_crypto_expired(bot, session, expired_invoices)
         all_pending = await repo.get_all_pending()
 
     pending_by_chain_addr: dict[tuple[str, str], list[int]] = {}

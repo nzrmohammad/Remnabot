@@ -656,10 +656,19 @@
         return;
       }
       box.innerHTML = sent.map(rp => {
-        const refundBtn = rp.can_refund
-          ? `<button type="button" data-act="refundRedPacketItem" data-args="[${Number(rp.id)}]" class="px-2 py-0.5 rounded-lg s-warn-soft border border-amber-500/30 text-[10px] font-bold active:scale-95 transition">${_isEn() ? 'Refund' : 'استرداد'}</button>`
-          : '';
         const claims = Array.isArray(rp.claims) ? rp.claims : [];
+        const claimedSum = claims.reduce((sum, cl) => sum + (Number(cl.amount) || 0), 0);
+        const refundedVal = Number(rp.refunded_amount ?? Math.max(0, (Number(rp.total_amount) || 0) - claimedSum));
+        let statusBadge = '';
+        if (rp.can_refund) {
+          statusBadge = `<button type="button" data-act="refundRedPacketItem" data-args="[${Number(rp.id)}]" class="px-2 py-0.5 rounded-lg s-warn-soft border border-amber-500/30 text-[10px] font-bold active:scale-95 transition">${_isEn() ? 'Refund' : 'استرداد'}</button>`;
+        } else if (rp.is_refunded) {
+          statusBadge = `<span class="px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold inline-flex items-center gap-1">↩️ ${_isEn() ? 'Refunded' : 'مسترد شد'}</span>`;
+        } else if (rp.is_expired && Number(rp.remaining_amount || 0) <= 0) {
+          statusBadge = `<span class="px-2 py-0.5 rounded-lg card-inset border border-card-border text-[10px] t-muted font-medium">${_isEn() ? 'Completed' : 'تکمیل شده'}</span>`;
+        } else if (rp.is_expired) {
+          statusBadge = `<span class="px-2 py-0.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-500 text-[10px] font-bold">${_isEn() ? 'Expired' : 'منقضی'}</span>`;
+        }
         const claimedRowsHtml = claims.length
           ? claims.map((cl, idx) => {
             const rawDisplayName = String(cl.claimer_name || '').trim();
@@ -687,9 +696,11 @@
           }).join('')
           : `<div class="text-[11px] t-muted text-center py-1">${_isEn() ? 'No one has claimed from this link yet.' : 'هنوز کسی از این لینک سهم خود را دریافت نکرده است.'}</div>`;
         const remHtml = _renderMoneyInlineParts(rp.remaining_amount || 0);
-        const drawerSummary = _isEn()
-          ? `Remaining: <b>${remHtml}</b>`
-          : `مبلغ باقیمانده: <b>${remHtml}</b>`;
+        const drawerSummary = rp.is_refunded
+          ? (_isEn()
+              ? `Refunded to wallet: <b class="text-emerald-500 inline-flex items-center gap-1">${_renderMoneyInlineParts(refundedVal)}</b>`
+              : `مستردشده به کیف پول: <b class="text-emerald-500 inline-flex items-center gap-1">${_renderMoneyInlineParts(refundedVal)}</b>`)
+          : (_isEn() ? `Remaining: <b>${remHtml}</b>` : `مبلغ باقیمانده: <b>${remHtml}</b>`);
 
         return `
           <div class="card-inset p-2.5 rounded-xl border border-card-border space-y-1.5 text-xs">
@@ -700,7 +711,7 @@
                   <span class="num-bidi" dir="ltr">${rp.claimed_count}/${rp.max_claims}</span>
                   <img src="/static/img/icons/chevron-down.svg?v=fl2" class="ui-icon-img w-3 h-3 shrink-0 transition-transform duration-150" width="12" height="12" alt="" />
                 </button>
-                ${refundBtn}
+                ${statusBadge}
               </div>
             </div>
             <div id="rpClaimsDrawer_${Number(rp.id)}" class="hidden card-inset rounded-xl p-2 border border-amber-500/20 space-y-1">

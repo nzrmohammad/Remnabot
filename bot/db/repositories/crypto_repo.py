@@ -52,6 +52,30 @@ class CryptoRepository:
         result = await self.session.execute(stmt)
         return list(result.scalars().all())
 
+    async def expire_and_collect_overdue(self, currency: str | None = None) -> list[CryptoInvoice]:
+        """Atomically transition overdue pending invoices -> expired and return the transitioned rows."""
+        now = datetime.now(timezone.utc)
+        conds = [
+            CryptoInvoice.status == "pending",
+            CryptoInvoice.expires_at <= now,
+        ]
+        if currency:
+            conds.append(CryptoInvoice.currency == currency)
+        res = await self.session.execute(select(CryptoInvoice).where(and_(*conds)))
+        rows = list(res.scalars().all())
+        if not rows:
+            return []
+        ids = [int(r.id) for r in rows]
+        await self.session.execute(
+            update(CryptoInvoice)
+            .where(CryptoInvoice.id.in_(ids), CryptoInvoice.status == "pending")
+            .values(status="expired")
+        )
+        await self.session.flush()
+        for row in rows:
+            row.status = "expired"
+        return rows
+
     async def expire_overdue_invoices(self, currency: str | None = None) -> int:
         """Atomically mark overdue pending crypto invoices as expired to release unique slots."""
         now = datetime.now(timezone.utc)

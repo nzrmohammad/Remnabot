@@ -88,10 +88,11 @@ async def post_user_topup_crypto(request: web.Request) -> web.Response:
     if not isinstance(body, dict):
         body = {}
 
+    is_en = tp.resolve_tma_lang(request) == "en"
     try:
         amount = int(body.get("amount") or 0)
     except (ValueError, TypeError):
-        return web.json_response({"ok": False, "message": "مبلغ نامعتبر است."}, status=400)
+        return web.json_response({"ok": False, "message": "Invalid amount." if is_en else "مبلغ نامعتبر است."}, status=400)
 
     telegram_id = int(user_auth["id"])
     async with tp.db_session(request) as session:
@@ -101,9 +102,12 @@ async def post_user_topup_crypto(request: web.Request) -> web.Response:
 
         store = await tp.get_store_settings(session)
         if not (store.crypto_enabled and store.ton_wallet_address and store.ton_rate_toman > 0):
-            return web.json_response({"ok": False, "message": "پرداخت ارز دیجیتال در حال حاضر غیرفعال است."}, status=400)
+            return web.json_response(
+                {"ok": False, "message": "Crypto payment is currently disabled." if is_en else "پرداخت ارز دیجیتال در حال حاضر غیرفعال است."},
+                status=400,
+            )
 
-        pre_err = await tp._validate_amount_and_active_invoice_mutex(session, telegram_id, amount, store)
+        pre_err = await tp._validate_amount_and_active_invoice_mutex(session, telegram_id, amount, store, is_en=is_en)
         if pre_err:
             return pre_err
 
@@ -154,14 +158,48 @@ async def get_user_topup_crypto_active(request: web.Request) -> web.Response:
         crypto_repo = tp.CryptoRepository(session)
         invoice = await crypto_repo.get_pending_by_user(telegram_id)
         if not invoice:
-            return web.json_response({"ok": True, "has_active": False})
+            recent_closed_status = None
+            recent_closed_currency = None
+            try:
+                from sqlalchemy import select
+                from bot.db.models import CryptoInvoice
+
+                cutoff = datetime.now(timezone.utc) - timedelta(minutes=15)
+                res_last = await session.execute(
+                    select(CryptoInvoice)
+                    .where(
+                        CryptoInvoice.telegram_id == telegram_id,
+                        CryptoInvoice.status.in_(("paid", "expired")),
+                    )
+                    .order_by(CryptoInvoice.id.desc())
+                    .limit(1)
+                )
+                last_inv = res_last.scalars().first()
+                if last_inv is not None:
+                    ref_dt = getattr(last_inv, "paid_at", None) or getattr(last_inv, "expires_at", None)
+                    if ref_dt and tp._as_utc(ref_dt) >= cutoff:
+                        recent_closed_status = last_inv.status
+                        recent_closed_currency = getattr(last_inv, "currency", None)
+            except Exception:
+                pass
+            return web.json_response({
+                "ok": True,
+                "has_active": False,
+                "last_closed_status": recent_closed_status,
+                "last_closed_currency": recent_closed_currency,
+            })
 
         exp_utc = tp._as_utc(invoice.expires_at)
         now = datetime.now(timezone.utc)
         if exp_utc <= now:
             invoice.status = "expired"
             await session.commit()
-            return web.json_response({"ok": True, "has_active": False})
+            return web.json_response({
+                "ok": True,
+                "has_active": False,
+                "last_closed_status": "expired",
+                "last_closed_currency": getattr(invoice, "currency", None),
+            })
 
         remaining_secs = max(0, int((exp_utc - now).total_seconds()))
         currency = getattr(invoice, "currency", "TON") or "TON"
@@ -228,13 +266,14 @@ async def _verify_ton_submission(
     if not isinstance(body, dict):
         body = {}
 
+    is_en = tp.resolve_tma_lang(request) == "en"
     invoice_id = body.get("invoice_id")
     if not invoice_id:
-        return web.json_response({"ok": False, "message": "شناسه فاکتور الزامی است."}, status=400)
+        return web.json_response({"ok": False, "message": "Invoice ID is required." if is_en else "شناسه فاکتور الزامی است."}, status=400)
     try:
         inv_id_int = int(invoice_id)
     except (ValueError, TypeError):
-        return web.json_response({"ok": False, "message": "شناسه فاکتور نامعتبر است."}, status=400)
+        return web.json_response({"ok": False, "message": "Invalid invoice ID." if is_en else "شناسه فاکتور نامعتبر است."}, status=400)
 
     cache = request.app.get("cache")
     telegram_id = int(user_auth["id"])
@@ -242,10 +281,13 @@ async def _verify_ton_submission(
     async with tp.db_session(request) as session:
         inv = await tp.CryptoRepository(session).get_by_id(inv_id_int)
         if not inv or inv.telegram_id != telegram_id:
-            return web.json_response({"ok": False, "message": "فاکتور یافت نشد."}, status=404)
+            return web.json_response({"ok": False, "message": "Invoice not found." if is_en else "فاکتور یافت نشد."}, status=404)
 
         if getattr(inv, "currency", "TON") != "TON":
-            return web.json_response({"ok": False, "message": "این فاکتور مربوط به شبکه تون (TON) نمی‌باشد."}, status=400)
+            return web.json_response(
+                {"ok": False, "message": "This invoice does not belong to the TON network." if is_en else "این فاکتور مربوط به شبکه تون (TON) نمی‌باشد."},
+                status=400,
+            )
 
         if inv.status == "paid":
             w = await tp.WalletRepository(session).get_wallet(telegram_id)
@@ -259,7 +301,10 @@ async def _verify_ton_submission(
         exp_utc = (inv_exp if inv_exp.tzinfo else inv_exp.replace(tzinfo=timezone.utc)) if inv_exp else now
         is_recently_expired = inv.status == "expired" and (now - exp_utc) <= timedelta(hours=2)
         if inv.status in ("expired", "cancelled") and not is_recently_expired:
-            return web.json_response({"ok": False, "message": "فاکتور منقضی یا لغو شده است."}, status=400)
+            return web.json_response(
+                {"ok": False, "message": "This invoice has expired or been cancelled." if is_en else "فاکتور منقضی یا لغو شده است."},
+                status=400,
+            )
 
         store = await tp.get_store_settings(session)
         txs = await fetch_ton_transactions(store.ton_wallet_address)
@@ -278,23 +323,33 @@ async def _verify_ton_submission(
 
 async def post_user_topup_crypto_check(request: web.Request) -> web.Response:
     """Verify on-chain payment for a TON invoice."""
+    is_en = _topup().resolve_tma_lang(request) == "en"
     return await _verify_ton_submission(
         request,
         already_paid_key="balance",
         already_paid_msg=None,
-        success_msg="پرداخت با موفقیت تایید شد و کیف پول شارژ گردید!",
-        pending_msg="تراکنش هنوز در شبکه تون شناسایی نشده است. لطفاً چند لحظه بعد دوباره بررسی کنید.",
+        success_msg="Payment confirmed and wallet credited!" if is_en else "پرداخت با موفقیت تایید شد و کیف پول شارژ گردید!",
+        pending_msg=(
+            "Transaction not detected on the TON network yet. Please wait a moment and check again."
+            if is_en
+            else "تراکنش هنوز در شبکه تون شناسایی نشده است. لطفاً چند لحظه بعد دوباره بررسی کنید."
+        ),
     )
 
 
 async def post_user_topup_tonconnect_submit(request: web.Request) -> web.Response:
     """Submit transaction hash from TON Connect 2.0 wallet transaction."""
+    is_en = _topup().resolve_tma_lang(request) == "en"
     return await _verify_ton_submission(
         request,
         already_paid_key="new_balance",
-        already_paid_msg="پرداخت قبلاً انجام شده است.",
-        success_msg="پرداخت با والت رسمی تلگرام با موفقیت تأیید شد!",
-        pending_msg="تراکنش ثبت شد و در حال پردازش در شبکه تون است. تا لحظاتی دیگر حساب شما شارژ می‌شود.",
+        already_paid_msg="Payment has already been completed." if is_en else "پرداخت قبلاً انجام شده است.",
+        success_msg="Payment confirmed via Telegram Wallet!" if is_en else "پرداخت با والت رسمی تلگرام با موفقیت تأیید شد!",
+        pending_msg=(
+            "Transaction submitted and is being confirmed on the TON network. Your balance will update shortly."
+            if is_en
+            else "تراکنش ثبت شد و در حال پردازش در شبکه تون است. تا لحظاتی دیگر حساب شما شارژ می‌شود."
+        ),
     )
 
 
@@ -305,6 +360,7 @@ async def post_user_topup_crypto_cancel(request: web.Request) -> web.Response:
     if err:
         return err
 
+    is_en = tp.resolve_tma_lang(request) == "en"
     telegram_id = int(user_auth["id"])
     try:
         body = await request.json()
@@ -325,14 +381,19 @@ async def post_user_topup_crypto_cancel(request: web.Request) -> web.Response:
             inv = await crypto_repo.get_pending_by_user(telegram_id)
 
         if not inv or inv.telegram_id != telegram_id:
-            return web.json_response({"ok": False, "message": "فاکتور یافت نشد."}, status=404)
+            return web.json_response({"ok": False, "message": "Invoice not found." if is_en else "فاکتور یافت نشد."}, status=404)
         if inv.status != "pending":
-            return web.json_response({"ok": False, "message": "فقط فاکتورهای در انتظار پرداخت قابل لغو هستند."}, status=400)
+            return web.json_response(
+                {"ok": False, "message": "Only pending invoices can be cancelled." if is_en else "فقط فاکتورهای در انتظار پرداخت قابل لغو هستند."},
+                status=400,
+            )
 
         inv.status = "cancelled"
         logger.info("Cancelled crypto invoice: id=%s tg_id=%s currency=%s", inv.id, telegram_id, getattr(inv, "currency", "TON"))
         await session.commit()
-        return web.json_response({"ok": True, "status": "cancelled", "message": "فاکتور با موفقیت لغو شد."})
+        return web.json_response(
+            {"ok": True, "status": "cancelled", "message": "Invoice cancelled successfully." if is_en else "فاکتور با موفقیت لغو شد."}
+        )
 
 
 async def get_tonconnect_manifest(request: web.Request) -> web.Response:

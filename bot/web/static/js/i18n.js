@@ -445,7 +445,7 @@
     trx_guide_title: 'TRON Deposit Guide & Common Mistakes:',
     trx_guide_1: '<b>Asset & Network:</b> Send <b>TRX</b> on <b>TRC-20</b> only (do not send USDT or other tokens).',
     trx_guide_2: '<b>Exchange Fees:</b> Make sure net received amount covers the exact invoice.',
-    trx_guide_3: '<b>Verify:</b> Paste your TxID below and tap Check Status.',
+    trx_guide_3: '<b>Auto & Manual Check:</b> Exact-amount deposits are credited automatically within ~1 min, or paste your TxID above and tap Check Status.',
     trx_pay_tl_btn: 'Pay Directly with TronLink',
     pol_intro: 'Direct Polygon (POL) payment on Polygon network',
     pol_create_btn: 'Create POL Payment Invoice',

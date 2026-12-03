@@ -733,14 +733,14 @@ async def account_freeze_toggle(
             "not_active": "فقط اشتراک‌های فعال قابل توقف هستند.",
             "unlimited_no_freeze": "اشتراک‌های بدون محدودیت زمانی قابل توقف نیستند.",
             "too_close_to_expiry": "کمتر از 1 ساعت باقی مانده است و امکان توقف وجود ندارد.",
-            "monthly_limit_reached": "سقف توقف ماهانه شما تکمیل شده است.",
+            "monthly_limit_reached": "سقف مجاز دفعات فریز شما تکمیل شده است.",
         }
         err_en = {
             "freeze_disabled": "Subscription freeze is currently disabled.",
             "not_active": "Only ACTIVE subscriptions can be frozen.",
             "unlimited_no_freeze": "Unlimited-duration plans cannot be frozen.",
             "too_close_to_expiry": "At least 1 hour remaining is required to freeze.",
-            "monthly_limit_reached": "Monthly freeze limit reached.",
+            "monthly_limit_reached": "Total freeze limit reached.",
         }
         msg = (err_en if lang == "en" else err_fa).get(code, t(lang, "acc_error"))
         await call.answer(msg, show_alert=True)

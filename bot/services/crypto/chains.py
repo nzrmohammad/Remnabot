@@ -392,3 +392,70 @@ async def verify_and_credit_chain_invoice(
         )
 
     return True, new_bal, f"پرداخت {spec.name_fa} تأیید شد و کیف پول شما شارژ گردید."
+
+
+_CRYPTO_MSG_RULES_EN: tuple[tuple[str, str], ...] = (
+    ("مربوط به ارز", "This invoice does not match the selected cryptocurrency."),
+    ("مربوط به شبکه تون", "This invoice is not on the TON network."),
+    ("قبلاً پرداخت و تسویه شده", "This invoice has already been paid and settled."),
+    ("قبلاً تسویه شده", "This invoice has already been paid and settled."),
+    ("لغو شده و دیگر قابل پرداخت نیست", "This invoice was cancelled and can no longer be paid."),
+    ("قبلاً برای فاکتور دیگری ثبت", "This transaction ID has already been claimed by another invoice."),
+    ("تراکنش تکراری است", "This transaction hash has already been used for another invoice."),
+    ("مهلت این فاکتور به پایان رسیده", "This invoice has expired. Please create a new invoice."),
+    ("مقصد فروشگاه معتبر نیست", "Merchant destination wallet address is invalid."),
+    ("آدرس کیف پول", "Merchant destination wallet address is invalid."),
+    ("فرمت شناسه", "Invalid transaction ID / hash format."),
+    ("فرمت هش", "Invalid transaction hash format."),
+    ("هنوز در لجر ریپل تایید نهایی", "Transaction is not finalized/validated on the XRP Ledger yet. Please wait a moment and check again."),
+    ("تراکنش یافت نشد", "Transaction not found on the blockchain yet. Please wait a moment and try again."),
+    ("یافت نشد یا هنوز", "Transaction not found or not confirmed on the network yet. Please wait a moment and check again."),
+    ("تراکنش هنوز در شبکه", "Transaction not confirmed on the network yet. Please wait a moment and check again."),
+    ("یافت نشد یا ناموفق", "Transaction not found or failed on the network."),
+    ("ناموفق ثبت شده", "Transaction failed on-chain."),
+    ("ناموفق بوده است", "Transaction failed on-chain."),
+    ("تراکنش به آدرس مقصد", "Transaction does not transfer funds to the store's destination wallet."),
+    ("به آدرس کیف پول", "Transaction does not pay the store's destination wallet."),
+    ("انتقال ", "Direct transfer to the store's destination wallet was not found in this transaction."),
+    ("نوع تراکنش", "Invalid transaction type (only direct native-coin transfers are supported)."),
+    ("قبل از زمان ایجاد فاکتور", "This transaction occurred before this invoice was created and cannot be used."),
+    ("قبل از ایجاد این فاکتور", "This transaction occurred before this invoice was created and cannot be used."),
+    ("پس از پایان مهلت فاکتور", "This transaction occurred after the invoice expired."),
+    ("پس از انقضای فاکتور", "This transaction occurred after the invoice expired."),
+    ("با موفقیت تأیید شد", "Deposit verified and wallet credited!"),
+    ("تأیید شد و کیف پول", "Deposit verified and wallet credited!"),
+    ("تایید شد و کیف پول", "Deposit verified and wallet credited!"),
+    ("تایید شد.", "Transaction verified successfully."),
+)
+
+
+def translate_chain_message(
+    msg: str,
+    currency_code: str = "",
+    currency_en: str = "",
+    lang: str = "fa",
+) -> str:
+    """Translate crypto verification/error strings to English cleanly when TMA language is 'en'."""
+    text = str(msg or "").strip()
+    if not text or lang != "en" or not any("\u0600" <= ch <= "\u06FF" for ch in text):
+        return text
+
+    import re
+
+    curr = (currency_code or currency_en or "crypto").strip()
+    nums = re.findall(r"\d+(?:\.\d+)?", text)
+    if "کمتر از" in text:
+        if len(nums) >= 2:
+            return f"Deposited amount ({nums[0]} {curr}) is less than the required invoice amount ({nums[1]} {curr})."
+        return f"Deposited {curr} amount is less than the required invoice amount."
+    if "مطابقت ندارد" in text:
+        if len(nums) >= 2:
+            return f"Deposited amount ({nums[0]} {curr}) does not match the exact invoice amount ({nums[1]} {curr})."
+        return f"Deposited {curr} amount does not match the exact invoice amount."
+
+    for needle, en_text in _CRYPTO_MSG_RULES_EN:
+        if needle in text:
+            return en_text
+
+    net_label = currency_en or currency_code or "blockchain"
+    return f"Transaction could not be verified on {net_label} yet. Please check your TxID and try again."

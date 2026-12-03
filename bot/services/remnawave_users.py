@@ -460,7 +460,7 @@ class RemnawaveUsersMixin:
         """
         payload: dict[str, Any] = {"id": user_id}
         if status:
-            payload["status"] = status
+            payload["status"] = str(status).strip().upper()
         if traffic_limit_strategy:
             payload["trafficLimitStrategy"] = traffic_limit_strategy
 
@@ -501,28 +501,97 @@ class RemnawaveUsersMixin:
 
         try:
             resp = await self._client.patch("/api/users", json=payload)
+            if resp.status_code in (400, 404, 422):
+                user_uuid = await self._resolve_user_uuid(user_id)
+                if user_uuid:
+                    uuid_payload = {k: v for k, v in payload.items() if k != "id"}
+                    uuid_payload["uuid"] = user_uuid
+                    retry_resp = await self._client.patch("/api/users", json=uuid_payload)
+                    if retry_resp.is_success:
+                        return retry_resp.json().get("response")
             resp.raise_for_status()
             return resp.json().get("response")
         except httpx.HTTPError as exc:
             logger.error("Remnawave update_user_subscription error (user_id=%s): %s", user_id, exc)
             return None
 
-    async def set_user_status(self, user_id: int | str, status: str) -> dict[str, Any] | None:
-        """Update a user's status in the Remnawave panel.
+    async def _resolve_user_uuid(self, user_id: int | str) -> str | None:
+        """Resolve panel user UUID from user_id (supports direct UUID, get_by_id, and panel scan)."""
+        raw = str(user_id or "").strip()
+        if not raw:
+            return None
+        if "-" in raw and len(raw) >= 32:
+            return raw
+        user_obj = await self.get_panel_user_by_id(user_id)
+        if isinstance(user_obj, dict) and user_obj.get("uuid"):
+            return str(user_obj["uuid"])
+        if hasattr(self, "get_all_panel_users"):
+            try:
+                all_users = await self.get_all_panel_users() or []
+                for u in all_users:
+                    if str(u.get("id")) == raw and u.get("uuid"):
+                        return str(u["uuid"])
+            except Exception:
+                pass
+        return None
 
-        Allowed statuses: 'active', 'disabled', 'limited', 'expired'.
+    async def set_user_status(self, user_id: int | str, status: str) -> dict[str, Any] | None:
+        """Update a user's status in the Remnawave panel across v1/v2 API schemas.
+
+        Allowed statuses: 'ACTIVE', 'DISABLED', 'LIMITED', 'EXPIRED'.
         """
-        payload = {
-            "id": user_id,
-            "status": str(status).lower() if status else "disabled",
-        }
+        norm_status = str(status or "DISABLED").strip().upper()
+        id_key = "uuid" if isinstance(user_id, str) and "-" in user_id and len(user_id) >= 32 else "id"
+        payload = {id_key: user_id, "status": norm_status}
+
+        last_exc: Exception | None = None
+        last_body = ""
         try:
             resp = await self._client.patch("/api/users", json=payload)
-            resp.raise_for_status()
-            return resp.json().get("response")
+            if resp.is_success:
+                return resp.json().get("response")
+            last_body = getattr(resp, "text", "")[:240]
+            if resp.status_code not in (400, 404, 422):
+                resp.raise_for_status()
         except httpx.HTTPError as exc:
-            logger.error("Remnawave set_user_status error (user_id=%s, status=%s): %s", user_id, status, exc)
-            return None
+            last_exc = exc
+
+        # Remnawave v2 fallback: resolve UUID + try PATCH with uuid and /actions/{disable|enable}
+        resolved_uuid = await self._resolve_user_uuid(user_id)
+        targets: list[str] = []
+        if resolved_uuid:
+            targets.append(resolved_uuid)
+        if str(user_id) not in targets:
+            targets.append(str(user_id))
+
+        if resolved_uuid and id_key != "uuid":
+            try:
+                resp_u = await self._client.patch("/api/users", json={"uuid": resolved_uuid, "status": norm_status})
+                if resp_u.is_success:
+                    return resp_u.json().get("response")
+                last_body = getattr(resp_u, "text", "")[:240]
+            except httpx.HTTPError as exc:
+                last_exc = exc
+
+        action_name = {"DISABLED": "disable", "ACTIVE": "enable"}.get(norm_status)
+        if action_name:
+            for target in targets:
+                try:
+                    act_resp = await self._client.post(f"/api/users/{target}/actions/{action_name}", json={})
+                    if act_resp.is_success:
+                        return act_resp.json().get("response") or {"id": user_id, "status": norm_status}
+                    last_body = getattr(act_resp, "text", "")[:240]
+                except httpx.HTTPError as exc:
+                    last_exc = exc
+
+        logger.error(
+            "Remnawave set_user_status error (user_id=%s, status=%s): %s %s",
+            user_id,
+            norm_status,
+            last_exc or "Panel rejected update",
+            last_body,
+        )
+        return None
 
     async def update_user_fields(self, user_id: int, **fields: Any) -> dict[str, Any] | None:
         """Update arbitrary user fields in Remnawave panel."""

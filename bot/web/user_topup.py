@@ -68,8 +68,18 @@ def _resolve_topup_max(store: object) -> int:
     return DEFAULT_MAX_TOPUP_TOMAN
 
 
-def _format_crypto_curr_name(currency: str | None) -> str:
+def _format_crypto_curr_name(currency: str | None, is_en: bool = False) -> str:
     curr = (currency or "TON").strip().upper()
+    if is_en:
+        return {
+            "POL": "Polygon (POL)",
+            "TRX": "TRON (TRX)",
+            "BNB": "BNB",
+            "DOGE": "Dogecoin (DOGE)",
+            "SOL": "Solana (SOL)",
+            "XRP": "Ripple (XRP)",
+            "XLM": "Stellar (XLM)",
+        }.get(curr, "TON")
     return {
         "POL": "پلیگان (POL)",
         "TRX": "ترون (TRX)",
@@ -110,31 +120,46 @@ async def _validate_amount_and_active_invoice_mutex(
     telegram_id: int,
     amount: int,
     store: Any,
+    is_en: bool = False,
 ) -> web.Response | None:
     """Enforce min/max bounds and mutual exclusion across pending card-auto and crypto invoices."""
     if amount < store.topup_min_amount:
-        return web.json_response({"ok": False, "message": f"حداقل مبلغ شارژ {store.topup_min_amount:,} تومان است."}, status=400)
+        msg = (
+            f"Minimum top-up amount is {store.topup_min_amount:,} Toman."
+            if is_en
+            else f"حداقل مبلغ شارژ {store.topup_min_amount:,} تومان است."
+        )
+        return web.json_response({"ok": False, "message": msg}, status=400)
 
     max_amount = _resolve_topup_max(store)
     if amount > max_amount:
-        return web.json_response({"ok": False, "message": f"حداکثر مبلغ شارژ {int(max_amount):,} تومان است."}, status=400)
+        msg = (
+            f"Maximum top-up amount is {int(max_amount):,} Toman."
+            if is_en
+            else f"حداکثر مبلغ شارژ {int(max_amount):,} تومان است."
+        )
+        return web.json_response({"ok": False, "message": msg}, status=400)
 
     from bot.db.repositories.card_auto_repo import CardAutoRepository
 
     active_card = await CardAutoRepository(session).get_active_invoice_by_user(telegram_id)
     if active_card and active_card.status == "pending" and _as_utc(active_card.expires_at) > datetime.now(timezone.utc):
-        return web.json_response(
-            {"ok": False, "message": "شما یک فاکتور کارت‌به‌کارت فعال در جریان دارید. لطفاً ابتدا آن را پرداخت کرده یا لغو نمایید."},
-            status=400,
+        msg = (
+            "You already have an active card-to-card invoice. Please complete or cancel it first."
+            if is_en
+            else "شما یک فاکتور کارت‌به‌کارت فعال در جریان دارید. لطفاً ابتدا آن را پرداخت کرده یا لغو نمایید."
         )
+        return web.json_response({"ok": False, "message": msg}, status=400)
 
     active_crypto = await CryptoRepository(session).get_pending_by_user(telegram_id)
     if active_crypto and _as_utc(active_crypto.expires_at) > datetime.now(timezone.utc):
-        curr_name = _format_crypto_curr_name(getattr(active_crypto, "currency", "TON"))
-        return web.json_response(
-            {"ok": False, "message": f"شما یک فاکتور در جریان {curr_name} دارید. لطفاً ابتدا آن را پرداخت کرده یا لغو نمایید."},
-            status=400,
+        curr_name = _format_crypto_curr_name(getattr(active_crypto, "currency", "TON"), is_en=is_en)
+        msg = (
+            f"You already have an active {curr_name} invoice. Please pay or cancel it first."
+            if is_en
+            else f"شما یک فاکتور در جریان {curr_name} دارید. لطفاً ابتدا آن را پرداخت کرده یا لغو نمایید."
         )
+        return web.json_response({"ok": False, "message": msg}, status=400)
 
     return None
 

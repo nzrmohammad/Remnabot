@@ -42,6 +42,9 @@ APP_DISPLAY_NAMES: dict[str, str] = {
     "v2raytun": "v2RayTun",
     "byp": "Byp",
     "dodo": "DoDo APP",
+    "tunray": "TunRay",
+    "rawline": "Rawline",
+    "ghostlane": "Ghostlane",
 }
 
 
@@ -111,6 +114,8 @@ PLATFORMS: dict[str, tuple[str, list[tuple[str, str]]]] = {
             ("OneXray", "https://github.com/YuanDevTeam/OneXray/releases/latest"),
             ("v2RayTun", "https://play.google.com/store/apps/details?id=com.v2raytun.android"),
             ("DoDo APP", "https://github.com/Jaman003/dodo_program/releases/tag/android-v2.2.0-2107"),
+            ("Rawline", "https://github.com/ttrroyy/RawlineMobile/releases/latest"),
+            ("Ghostlane", "https://play.google.com/store/apps/details?id=org.proofkit.app"),
         ],
     ),
     "ios": (
@@ -124,6 +129,7 @@ PLATFORMS: dict[str, tuple[str, list[tuple[str, str]]]] = {
             ("OneXray", "https://apps.apple.com/us/app/onexray/id6745748773"),
             ("v2RayTun", "https://apps.apple.com/app/id6476628951"),
             ("DoDo APP", "https://apps.apple.com/us/app/dodo-app/id6759006686"),
+            ("Ghostlane", "https://apps.apple.com/app/id6795355210"),
         ],
     ),
     "windows": (
@@ -140,6 +146,8 @@ PLATFORMS: dict[str, tuple[str, list[tuple[str, str]]]] = {
             ("v2RayTun", "https://v2raytun.com/"),
             ("Byp", "https://github.com/devlsam/byp/releases/latest"),
             ("DoDo APP", "https://github.com/Jaman003/dodo_program/releases/download/windows-v1.0.2/dodo-setup-1.0.2.exe"),
+            ("TunRay", "https://github.com/Mahan-Imanian/tunray/releases/latest"),
+            ("Ghostlane", "https://github.com/ghostlane-project/ghostlane/releases/latest"),
         ],
     ),
     "macos": (
@@ -154,6 +162,7 @@ PLATFORMS: dict[str, tuple[str, list[tuple[str, str]]]] = {
             ("V2Box", "https://apps.apple.com/us/app/v2box-v2ray-client/id6446814690"),
             ("OneXray", "https://apps.apple.com/us/app/onexray/id6745748773"),
             ("v2RayTun", "https://apps.apple.com/app/id6476628951"),
+            ("Ghostlane", "https://apps.apple.com/app/id6795355210"),
         ],
     ),
     "linux": (
@@ -165,6 +174,7 @@ PLATFORMS: dict[str, tuple[str, list[tuple[str, str]]]] = {
             ("Zedsecure", "https://github.com/CluvexStudio/ZedSecure/releases/latest"),
             ("v2rayN", "https://github.com/2dust/v2rayN/releases/latest"),
             ("OneXray", "https://apps.apple.com/us/app/onexray/id6745748773"),
+            ("Ghostlane", "https://github.com/ghostlane-project/ghostlane/releases/latest"),
         ],
     ),
     "tv": (

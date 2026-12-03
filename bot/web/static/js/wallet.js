@@ -2176,6 +2176,8 @@ function saveActiveCryptoInvoice(inv, durationSec = 3600) {
 }
 
 function clearActiveCryptoInvoice() {
+  _cancelPendingTonConnectFlow();
+  _renderChainQrPreview('ton', '');
   try {
     localStorage.removeItem(getActiveCryptoStorageKey());
     try { localStorage.removeItem('remna_active_crypto_invoice'); } catch (e) {}
@@ -2197,6 +2199,7 @@ function clearActiveCryptoInvoice() {
     genBtn.disabled = false;
     genBtn.innerText = _wTr('💎 ایجاد فاکتور پرداخت TON', '💎 Create TON Payment Invoice');
   }
+  _resetTonConnectPayBtn();
 
   const timerEl = document.getElementById('cryptoCountdownTimer');
   if (timerEl) {
@@ -2224,9 +2227,34 @@ window.cancelCryptoInvoice = async function() {
 };
 
 
+let _cryptoAutoPollInterval = null;
+
+function _stopCryptoModalAutoSync() {
+  if (_cryptoAutoPollInterval) {
+    clearInterval(_cryptoAutoPollInterval);
+    _cryptoAutoPollInterval = null;
+  }
+}
+
+function _startCryptoModalAutoSync() {
+  _stopCryptoModalAutoSync();
+  const activeType = typeof getActiveInvoiceType === 'function' ? getActiveInvoiceType() : null;
+  if (!activeType || activeType === 'CARD') return;
+  _cryptoAutoPollInterval = setInterval(() => {
+    const modal = document.getElementById('topupModal');
+    const curType = typeof getActiveInvoiceType === 'function' ? getActiveInvoiceType() : null;
+    if (!modal || modal.classList.contains('hidden') || !curType || curType === 'CARD') {
+      _stopCryptoModalAutoSync();
+      return;
+    }
+    syncActiveInvoicesWithServer();
+  }, 20000);
+}
+
 async function syncActiveInvoicesWithServer() {
   try {
     if (!window.api || !window.api.getActiveCryptoInvoice) return;
+    const prevType = window.activePendingInvoiceType;
     const res = await window.api.getActiveCryptoInvoice();
     if (res && res.ok && res.has_active && res.invoice) {
       const inv = res.invoice;
@@ -2251,12 +2279,24 @@ async function syncActiveInvoicesWithServer() {
         saveActiveCryptoInvoice(inv, remSec);
         restoreActiveCryptoInvoice();
       }
+      _startCryptoModalAutoSync();
     } else if (res && res.ok && !res.has_active) {
-      const pType = window.activePendingInvoiceType;
+      const pType = prevType || window.activePendingInvoiceType;
+      const hadPending = Boolean(pType && pType !== 'CARD');
       if (pType === 'TON') clearActiveCryptoInvoice();
       else if (pType === 'TRX') clearActiveTrxInvoice();
       else if (pType === 'POL') clearActivePolInvoice();
       else if (_EXTRA_CHAIN_CONFIGS[pType]) clearActiveExtraChainInvoice(pType);
+      _stopCryptoModalAutoSync();
+
+      if (hadPending && res.last_closed_status === 'paid') {
+        showToast(_wTr('🎉 واریز شما به‌صورت خودکار تأیید شد و کیف پول شارژ گردید!', '🎉 Deposit automatically confirmed and wallet credited!'), 'success', 4500);
+        const modal = document.getElementById('topupModal');
+        if (modal && !modal.classList.contains('hidden')) closeModal('topupModal');
+        if (typeof syncUserDataWithApi === 'function') syncUserDataWithApi(window.currentAccountId);
+      } else if (hadPending && res.last_closed_status === 'expired') {
+        showToast(_wTr('⏰ مهلت فاکتور به پایان رسید و واریزی تأیید نشد. اگر ارسال کرده‌اید TxID را بررسی یا به پشتیبانی پیام دهید.', '⏰ Invoice expired unconfirmed. If you already sent funds, verify your TxID or contact support.'), 'warning', 5500);
+      }
     }
   } catch (e) {}
 }
@@ -2276,6 +2316,7 @@ function restoreActiveCryptoInvoice() {
       return false;
     }
     currentTopupInvoice = data.invoice;
+    _resetTonConnectPayBtn();
     document.getElementById('cryptoInvoiceInitial')?.classList.add('hidden');
     document.getElementById('cryptoInvoiceDetails')?.classList.remove('hidden');
     const amtEl = document.getElementById('cryptoAmountTon');
@@ -2284,6 +2325,7 @@ function restoreActiveCryptoInvoice() {
     if (addrEl) addrEl.innerText = data.invoice.pay_address;
     const commEl = document.getElementById('cryptoComment');
     if (commEl) commEl.innerText = data.invoice.comment;
+    _renderChainQrPreview('ton', data.invoice.deep_link || data.invoice.universal_link || data.invoice.pay_address);
     const targetLink = data.invoice.universal_link || data.invoice.deep_link || '#';
     const tonBtn = document.getElementById('cryptoTonkeeperLink');
     if (tonBtn) tonBtn.href = targetLink;
@@ -2421,6 +2463,25 @@ function updateTronLinkButton(inv) {
 
 let _tonConnectSdkPromise = null;
 let _tonConnectorInstance = null;
+let _tonConnectFlowId = 0;
+let _tonConnectAbortFn = null;
+
+function _resetTonConnectPayBtn(btnEl = null) {
+  const btn = btnEl || document.getElementById('tonConnectPayBtn');
+  if (!btn) return;
+  btn.disabled = false;
+  btn.innerHTML = `<img src="/static/img/icons/ton.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" /><span data-i18n="ton_pay_tg_btn">${escapeHtml(_wTr('پرداخت مستقیم با ولت تلگرام', 'Pay with Telegram Wallet'))}</span>`;
+}
+
+function _cancelPendingTonConnectFlow() {
+  _tonConnectFlowId += 1;
+  if (typeof _tonConnectAbortFn === 'function') {
+    const abortFn = _tonConnectAbortFn;
+    _tonConnectAbortFn = null;
+    try { abortFn(); } catch (_) {}
+  }
+  _resetTonConnectPayBtn();
+}
 
 function _resolveWalletAssetVer() {
   const refScript = document.querySelector('script[src*="/static/js/"][src*="?v="]');
@@ -2464,8 +2525,11 @@ async function _getTonConnector() {
   return { sdk, connector: _tonConnectorInstance };
 }
 
-async function _connectTelegramWallet(connector) {
+async function _connectTelegramWallet(connector, flowId) {
   await connector.restoreConnection().catch(() => {});
+  if (flowId !== _tonConnectFlowId) {
+    throw new Error('TonConnect flow superseded');
+  }
   if (connector.connected && connector.wallet) {
     return connector.wallet;
   }
@@ -2484,20 +2548,28 @@ async function _connectTelegramWallet(connector) {
 
   const universalUrl = await new Promise((resolve, reject) => {
     let unsub = null;
-    const timer = setTimeout(() => {
+    const cleanup = () => {
+      clearTimeout(timer);
+      if (_tonConnectAbortFn === abortHandler) _tonConnectAbortFn = null;
       try { if (unsub) unsub(); } catch (_) {}
+    };
+    const abortHandler = () => {
+      cleanup();
+      reject(new Error('TonConnect flow cancelled'));
+    };
+    const timer = setTimeout(() => {
+      cleanup();
       reject(new Error('TonConnect connection timeout'));
     }, 120000);
+    _tonConnectAbortFn = abortHandler;
 
     unsub = connector.onStatusChange((walletInfo) => {
       if (walletInfo) {
-        clearTimeout(timer);
-        try { if (unsub) unsub(); } catch (_) {}
+        cleanup();
         resolve(walletInfo);
       }
     }, (err) => {
-      clearTimeout(timer);
-      try { if (unsub) unsub(); } catch (_) {}
+      cleanup();
       reject(err || new Error('TonConnect connection rejected'));
     });
 
@@ -2548,15 +2620,18 @@ async function payTonWithTonConnect(btn) {
     return;
   }
 
-  const originalHtml = btn ? btn.innerHTML : '';
+  _cancelPendingTonConnectFlow();
+  const flowId = _tonConnectFlowId;
   if (btn) {
     btn.disabled = true;
     btn.innerHTML = `<svg class="w-4 h-4 shrink-0 animate-spin" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg><span>${_wTr('در حال اتصال به کیف پول تلگرام...', 'Connecting Telegram Wallet...')}</span>`;
   }
 
   try {
-    const { sdk, connector } = await _getTonConnector();
-    const walletInfo = await _connectTelegramWallet(connector);
+    const { connector } = await _getTonConnector();
+    if (flowId !== _tonConnectFlowId || currentTopupInvoice?.id !== inv.id) return;
+    const walletInfo = await _connectTelegramWallet(connector, flowId);
+    if (flowId !== _tonConnectFlowId || currentTopupInvoice?.id !== inv.id) return;
 
     if (btn) {
       btn.innerHTML = `<svg class="w-4 h-4 shrink-0 animate-spin" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg><span>${_wTr('تایید تراکنش در ولت تلگرام...', 'Confirm transaction in Wallet...')}</span>`;
@@ -2576,7 +2651,7 @@ async function payTonWithTonConnect(btn) {
     const walletUniversal = walletInfo?.universalLink || connector.wallet?.universalLink;
     if (walletUniversal && !walletInfo?.embedded && !walletInfo?.injected) {
       setTimeout(() => {
-        if (!settled) _openWalletUniversalUrl(walletUniversal);
+        if (!settled && flowId === _tonConnectFlowId) _openWalletUniversalUrl(walletUniversal);
       }, 250);
     }
 
@@ -2586,6 +2661,7 @@ async function payTonWithTonConnect(btn) {
     } finally {
       settled = true;
     }
+    if (flowId !== _tonConnectFlowId || currentTopupInvoice?.id !== inv.id) return;
 
     if (txResult?.boc && window.api?.submitTonConnectInvoice) {
       showToast(_wTr('⏳ تراکنش امضا شد! در حال بررسی و ثبت آنی در شبکه تون...', '⏳ Transaction signed! Verifying on TON network...'));
@@ -2603,6 +2679,7 @@ async function payTonWithTonConnect(btn) {
     }
     throw new Error('Missing signed BOC from TonConnect');
   } catch (err) {
+    if (flowId !== _tonConnectFlowId || currentTopupInvoice?.id !== inv.id) return;
     const errMsg = String(err?.message || '');
     if ((window.TonConnectSDK?.UserRejectsError && err instanceof window.TonConnectSDK.UserRejectsError) || /reject|cancel|declin/i.test(errMsg)) {
       showToast(_wTr('تراکنش در کیف پول تلگرام لغو شد.', 'Telegram Wallet transaction cancelled.'));
@@ -2615,9 +2692,8 @@ async function payTonWithTonConnect(btn) {
     showToast(_wTr('در حال هدایت مستقیم به کیف پول...', 'Opening wallet directly...'));
     _openTonDeepLinkFallback(inv);
   } finally {
-    if (btn && originalHtml) {
-      btn.disabled = false;
-      btn.innerHTML = originalHtml;
+    if (flowId === _tonConnectFlowId) {
+      _resetTonConnectPayBtn(btn);
     }
   }
 }
@@ -2908,7 +2984,7 @@ function _renderExtraChainShell(cfg) {
         </div>
         <div class="flex justify-between items-center text-[11px] pb-1.5 border-b border-card-border">
           <span class="t-muted">${escapeHtml(_wTr('مقدار قابل واریز:', 'Exact Amount Due:'))}</span>
-          <div class="flex items-center gap-1">
+          <div class="flex items-center gap-1 ltr:flex-row-reverse">
             <button id="copy${cfg.code}AmountBtn" type="button" class="min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-1 rounded-lg bg-transparent border-0 shadow-none ${cfg.accentTextCls} transition active:scale-95" title="${escapeHtml(_wTr('کپی مقدار', 'Copy Amount'))}">
               <img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
             </button>
@@ -2934,7 +3010,7 @@ function _renderExtraChainShell(cfg) {
             <img src="/static/img/icons/lightbulb.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" />
             <span>${escapeHtml(_wTr(`راهنمای واریز امن ${cfg.nameFa}:`, `${cfg.nameEn} Deposit Guide:`))}</span>
           </div>
-          <ul class="space-y-1 t-muted pr-3 list-disc ${cfg.markerCls} text-justify">${guides}</ul>
+          <ul class="space-y-2 t-muted ps-5 list-disc ${cfg.markerCls} text-start leading-relaxed">${guides}</ul>
         </div>
       </div>
 
@@ -3301,6 +3377,7 @@ async function openTopupModal(defaultAmt, forceCrypto = false) {
 
   // Open modal immediately with 0ms delay
   openModal('topupModal');
+  _startCryptoModalAutoSync();
 
   // Load/refresh settings in background (SWR pattern)
   try {
@@ -3699,6 +3776,7 @@ function setupWalletTopupModalListeners() {
     try {
       const res = await window.api.createCryptoInvoice(amt);
       if (res.ok && res.invoice) {
+        _cancelPendingTonConnectFlow();
         currentTopupInvoice = res.invoice;
         const durationSec = res.invoice.remaining_seconds || (res.invoice.expires_minutes ? res.invoice.expires_minutes * 60 : 3600);
         saveActiveCryptoInvoice(res.invoice, durationSec);
@@ -3707,11 +3785,13 @@ function setupWalletTopupModalListeners() {
         document.getElementById('cryptoAmountTon').innerText = `${res.invoice.amount_ton} TON`;
         document.getElementById('cryptoPayAddress').innerText = res.invoice.pay_address;
         document.getElementById('cryptoComment').innerText = res.invoice.comment;
+        _renderChainQrPreview('ton', res.invoice.deep_link || res.invoice.universal_link || res.invoice.pay_address);
         const targetLink = res.invoice.universal_link || res.invoice.deep_link || '#';
         const tonBtn = document.getElementById('cryptoTonkeeperLink');
         if (tonBtn) tonBtn.href = targetLink;
         startCryptoCountdownTimer(durationSec);
         updateTopupMutexUI();
+        _startCryptoModalAutoSync();
       } else {
         showToast(`❌ ${res.message || _wTr('خطا در ایجاد فاکتور کریپتو', 'Error creating TON invoice')}`);
       }
@@ -3779,7 +3859,7 @@ function setupWalletTopupModalListeners() {
       showToast(_wTr('❌ خطا در استعلام پرداخت.', '❌ Failed to check payment status.'));
     } finally {
       chkBtn.disabled = false;
-      chkBtn.innerHTML = '<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg><span>بررسی وضعیت</span>';
+      chkBtn.innerHTML = `<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg><span data-i18n="check_status_btn">${escapeHtml(_wTr('بررسی وضعیت', 'Check Status'))}</span>`;
     }
   });
 
@@ -3802,6 +3882,7 @@ function setupWalletTopupModalListeners() {
           const durSec = res.invoice.remaining_seconds || (res.invoice.expires_minutes ? res.invoice.expires_minutes * 60 : 3600);
           _saveStandardChainInvoice(cfg.code, res.invoice, durSec);
           _applyStandardChainInvoiceToUi(cfg, res.invoice, durSec);
+          _startCryptoModalAutoSync();
         } else {
           showToast(`❌ ${res.message || _wTr('خطا در ایجاد فاکتور', 'Error creating invoice')}`);
         }

@@ -135,7 +135,7 @@ async def get_admin_settings(request: web.Request) -> web.Response:
             "backup_telegram_keep_count": int(getattr(store_settings, "backup_telegram_keep_count", 5) or 5),
             "freeze_enabled": bool(getattr(store_settings, "freeze_enabled", True)),
             "freeze_monthly_limit": int(getattr(store_settings, "freeze_monthly_limit", 2) or 2),
-            "freeze_max_days": int(getattr(store_settings, "freeze_max_days", 14) or 14),
+            "freeze_max_days": min(7, int(getattr(store_settings, "freeze_max_days", 7) or 7)),
             "flash_sale_enabled": bool(getattr(store_settings, "flash_sale_enabled", False)),
             "flash_sale_discount_pct": int(getattr(store_settings, "flash_sale_discount_pct", 0) or 0),
             "flash_sale_title": str(getattr(store_settings, "flash_sale_title", "") or ""),

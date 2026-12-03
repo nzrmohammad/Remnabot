@@ -2992,12 +2992,12 @@
             </div>
             <div class="grid grid-cols-2 gap-2.5">
               <div>
-                <label class="text-[11px] t-muted block mb-1">سقف فریز در ماه (0=نامحدود)</label>
+                <label class="text-[11px] t-muted block mb-1">حداکثر دفعات فریز (کل، 0=نامحدود)</label>
                 <input type="number" min="0" max="30" id="settingFreezeMonthlyLimit" dir="ltr" value="2" class="input-base font-sans num-bidi" />
               </div>
               <div>
-                <label class="text-[11px] t-muted block mb-1">حداکثر مدت فریز (روز)</label>
-                <input type="number" min="1" max="90" id="settingFreezeMaxDays" dir="ltr" value="14" class="input-base font-sans num-bidi" />
+                <label class="text-[11px] t-muted block mb-1">حداکثر مدت هر فریز (حداکثر 7 روز)</label>
+                <input type="number" min="1" max="7" id="settingFreezeMaxDays" dir="ltr" value="7" class="input-base font-sans num-bidi" />
               </div>
             </div>
             <div class="border-t border-[var(--card-border)] pt-3 space-y-2.5">

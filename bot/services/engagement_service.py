@@ -1150,12 +1150,16 @@ async def get_user_red_packets(
     for rp in sent_rows:
         exp_utc = rp.expires_at if rp.expires_at.tzinfo else rp.expires_at.replace(tzinfo=timezone.utc)
         is_expired = exp_utc <= now_utc
+        rp_claims = claims_by_packet.get(int(rp.id), [])
+        claimed_sum = sum(int(cl.get("amount") or 0) for cl in rp_claims)
+        refunded_amt = max(0, int(rp.total_amount) - claimed_sum) if rp.is_refunded else 0
         sent_out.append({
             "id": rp.id,
             "code": rp.code,
             "split_mode": rp.split_mode,
             "total_amount": int(rp.total_amount),
             "remaining_amount": int(rp.remaining_amount),
+            "refunded_amount": refunded_amt,
             "max_claims": int(rp.max_claims),
             "claimed_count": int(rp.claimed_count),
             "is_refunded": bool(rp.is_refunded),
@@ -1163,7 +1167,7 @@ async def get_user_red_packets(
             "can_refund": bool(is_expired and not rp.is_refunded and int(rp.remaining_amount or 0) > 0),
             "share_url": f"https://t.me/{bot_username}?start=drop_{rp.code}" if bot_username else rp.code,
             "created_at": rp.created_at.isoformat() if rp.created_at else None,
-            "claims": claims_by_packet.get(int(rp.id), []),
+            "claims": rp_claims,
         })
 
     claims_rows = (

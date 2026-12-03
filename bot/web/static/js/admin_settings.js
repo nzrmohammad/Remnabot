@@ -28,11 +28,11 @@
   ];
 
   const OS_APPS_MAP = {
-    ios: ['shadowrocket', 'streisand', 'v2box', 'incy', 'happ', 'onexray', 'hiddify', 'karing', 'v2raytun', 'dodo'],
-    android: ['v2rayng', 'pattng', 'happ', 'hiddify', 'karing', 'zedsecure', 'incy', 'v2raytun', 'blackwall', 'flclash', 'dodo'],
-    windows: ['v2rayn', 'pattn', 'hiddify', 'happ', 'karing', 'zedsecure', 'incy', 'v2raytun', 'blackwall', 'byp', 'flclash', 'dodo'],
-    macos: ['hiddify', 'karing', 'pattn', 'zedsecure', 'happ', 'incy', 'v2box', 'v2raytun', 'blackwall', 'flclash'],
-    linux: ['hiddify', 'karing', 'pattn', 'zedsecure', 'incy', 'nekoray', 'v2raya', 'blackwall', 'flclash'],
+    ios: ['shadowrocket', 'streisand', 'v2box', 'incy', 'happ', 'onexray', 'hiddify', 'karing', 'v2raytun', 'dodo', 'ghostlane'],
+    android: ['v2rayng', 'pattng', 'happ', 'hiddify', 'karing', 'zedsecure', 'incy', 'v2raytun', 'blackwall', 'flclash', 'dodo', 'rawline', 'ghostlane'],
+    windows: ['v2rayn', 'pattn', 'hiddify', 'happ', 'karing', 'zedsecure', 'incy', 'v2raytun', 'blackwall', 'byp', 'flclash', 'dodo', 'tunray', 'ghostlane'],
+    macos: ['hiddify', 'karing', 'pattn', 'zedsecure', 'happ', 'incy', 'v2box', 'v2raytun', 'blackwall', 'flclash', 'ghostlane'],
+    linux: ['hiddify', 'karing', 'pattn', 'zedsecure', 'incy', 'nekoray', 'v2raya', 'blackwall', 'flclash', 'ghostlane'],
   };
 
   const CLIENT_APP_META = {
@@ -56,15 +56,18 @@
     v2raytun: { name: 'v2RayTun', icon: '🛡️', version: '2.4.0', hasPortable: true, hasStoreOnMac: true },
     blackwall: { name: 'Blackwall', icon: '🛡️', version: '0.2.5', hasGithub: true, hasPortable: true },
     dodo: { name: 'DoDo APP', icon: '🐦', version: '2.2.0-2107', hasGithub: true },
+    tunray: { name: 'TunRay', icon: '🛡️', version: '0.2.6', hasGithub: true, hasPortable: true },
+    rawline: { name: 'Rawline', icon: '⚡️', version: '1.1.8', hasGithub: true },
+    ghostlane: { name: 'Ghostlane', icon: '👻', version: '1.0.514', hasGithub: true, hasPortable: true, hasStoreOnMac: true },
   };
 
   function renderAdminExtraAppCards() {
     const extraByOs = {
-      ios: ['karing', 'v2raytun', 'dodo'],
-      android: ['pattng', 'karing', 'zedsecure', 'v2raytun', 'blackwall', 'flclash', 'dodo'],
-      windows: ['pattn', 'karing', 'zedsecure', 'v2raytun', 'blackwall', 'byp', 'flclash', 'dodo'],
-      macos: ['karing', 'pattn', 'zedsecure', 'v2raytun', 'blackwall', 'flclash'],
-      linux: ['karing', 'pattn', 'zedsecure', 'blackwall', 'flclash'],
+      ios: ['karing', 'v2raytun', 'dodo', 'ghostlane'],
+      android: ['pattng', 'karing', 'zedsecure', 'v2raytun', 'blackwall', 'flclash', 'dodo', 'rawline', 'ghostlane'],
+      windows: ['pattn', 'karing', 'zedsecure', 'v2raytun', 'blackwall', 'byp', 'flclash', 'dodo', 'tunray', 'ghostlane'],
+      macos: ['karing', 'pattn', 'zedsecure', 'v2raytun', 'blackwall', 'flclash', 'ghostlane'],
+      linux: ['karing', 'pattn', 'zedsecure', 'blackwall', 'flclash', 'ghostlane'],
     };
     for (const [os, appIds] of Object.entries(extraByOs)) {
       const container = $(`adminExtraAppsContainer_${os}`);
@@ -2577,7 +2580,7 @@
       const freezeLim = $('settingFreezeMonthlyLimit');
       if (freezeLim) freezeLim.value = s.freeze_monthly_limit ?? 2;
       const freezeMax = $('settingFreezeMaxDays');
-      if (freezeMax) freezeMax.value = s.freeze_max_days ?? 14;
+      if (freezeMax) freezeMax.value = Math.min(7, Math.max(1, Number(s.freeze_max_days ?? 7) || 7));
 
       const flashSw = $('settingFlashSaleEnabled');
       if (flashSw) flashSw.checked = !!s.flash_sale_enabled;
@@ -3185,7 +3188,7 @@
       backup_telegram_keep_count: Math.min(20, Math.max(1, parseInt($('settingBackupKeepCount')?.value || '5', 10) || 5)),
       freeze_enabled: $('settingFreezeEnabled')?.checked ?? true,
       freeze_monthly_limit: Math.min(30, Math.max(0, parseInt($('settingFreezeMonthlyLimit')?.value || '2', 10) || 0)),
-      freeze_max_days: Math.min(90, Math.max(1, parseInt($('settingFreezeMaxDays')?.value || '14', 10) || 14)),
+      freeze_max_days: Math.min(7, Math.max(1, parseInt($('settingFreezeMaxDays')?.value || '7', 10) || 7)),
       flash_sale_enabled: $('settingFlashSaleEnabled')?.checked ?? false,
       flash_sale_discount_pct: Math.min(80, Math.max(0, parseInt($('settingFlashSaleDiscountPct')?.value || '0', 10) || 0)),
       flash_sale_min_gb: Math.min(5000, Math.max(0, parseInt($('settingFlashSaleMinGb')?.value || '0', 10) || 0)),

@@ -753,6 +753,15 @@ const CLIENT_APPS_DATA = {
       desc: 'کلاینت مدرن و سبک در اپ‌استور با پشتیبانی از لینک رمزنگاری‌شده و اتصال سریع',
       icon: '🐦',
       scheme: (url) => `dodoapp://import?url=${encodeURIComponent(url)}`
+    },
+    {
+      id: 'ghostlane',
+      name: 'Ghostlane',
+      version: '1.0.514',
+      desc: 'تانل امن و منبع‌باز چندپروتکله مبتنی بر عبور از ترافیک تماس ویدیویی، سبک و بدون نیاز به اکانت',
+      icon: '👻',
+      scheme: null,
+      defaultDownloadUrl: 'https://apps.apple.com/app/id6795355210'
     }
   ],
   android: [
@@ -847,6 +856,25 @@ const CLIENT_APPS_DATA = {
       desc: 'کلاینت سریع و روان اندروید مبتنی بر Xray با پشتیبانی کامل از اشتراک‌های رمناویو',
       icon: '🐦',
       scheme: (url) => `dodoapp://import?url=${encodeURIComponent(url)}`
+    },
+    {
+      id: 'rawline',
+      name: 'Rawline',
+      version: '1.1.8',
+      desc: 'کلاینت مدرن اندروید بر پایه هسته‌های قدرتمند sing-box و Xray با پشتیبانی از تانل‌های پیشرفته',
+      icon: '⚡️',
+      scheme: null,
+      defaultExtraUrl: 'https://github.com/ttrroyy/RawlineMobile/releases/download/rawline-1.1.8/RawlineMobile-1.1.8-arm64-v8a.apk'
+    },
+    {
+      id: 'ghostlane',
+      name: 'Ghostlane',
+      version: '1.0.514',
+      desc: 'کلاینت منبع‌باز چندپلتفرمه با تانل رمزنگاری‌شده داخل تماس ویدیویی و پایداری فوق‌العاده در محدودیت‌ها',
+      icon: '👻',
+      scheme: null,
+      defaultDownloadUrl: 'https://play.google.com/store/apps/details?id=org.proofkit.app',
+      defaultExtraUrl: 'https://github.com/ghostlane-project/ghostlane/releases/download/v1.0.514/Ghostlane-universal.apk'
     }
   ],
   windows: [
@@ -945,6 +973,26 @@ const CLIENT_APPS_DATA = {
       desc: 'نسخه ویندوز کلاینت DoDo APP با رابط کاربری ساده و مدیریت یکپارچه اشتراک',
       icon: '🐦',
       scheme: (url) => `dodoapp://import?url=${encodeURIComponent(url)}`
+    },
+    {
+      id: 'tunray',
+      name: 'TunRay',
+      version: '0.2.6',
+      desc: 'کلاینت سریع و سبک ویندوز با هسته‌های Xray و OpenVPN، تست پینگ واقعی سرورها و تفکیک سایت‌ها',
+      icon: '🛡️',
+      scheme: null,
+      defaultDownloadUrl: 'https://github.com/Mahan-Imanian/tunray/releases/download/v0.2.6/TunRay_0.2.6_x64-setup.exe',
+      defaultPortableUrl: 'https://github.com/Mahan-Imanian/tunray/releases/download/v0.2.6/TunRay_0.2.6_x64-portable.zip'
+    },
+    {
+      id: 'ghostlane',
+      name: 'Ghostlane',
+      version: '1.0.514',
+      desc: 'نسخه ویندوز کلاینت منبع‌باز Ghostlane با تانل مخفی، رابط ساده و نسخه پرتابل',
+      icon: '👻',
+      scheme: null,
+      defaultDownloadUrl: 'https://github.com/ghostlane-project/ghostlane/releases/download/v1.0.514/Ghostlane-1.0.514-windows-amd64.exe',
+      defaultPortableUrl: 'https://github.com/ghostlane-project/ghostlane/releases/download/v1.0.514/Ghostlane-1.0.514-windows-amd64-portable.zip'
     }
   ],
   macos: [
@@ -1027,6 +1075,16 @@ const CLIENT_APPS_DATA = {
       desc: 'نسخه مک کلاینت مدرن FlClash برای پردازنده‌های Apple Silicon و اینتل',
       icon: '⚡',
       scheme: (url) => `clash://install-config?url=${encodeURIComponent(url)}&name=${encodeURIComponent(window.lastUserData?.bot_username || 'Subscription')}`
+    },
+    {
+      id: 'ghostlane',
+      name: 'Ghostlane',
+      version: '1.0.514',
+      desc: 'نسخه macOS کلاینت منبع‌باز Ghostlane ویژه مک بوک‌های Apple Silicon و اینتل',
+      icon: '👻',
+      scheme: null,
+      defaultDownloadUrl: 'https://apps.apple.com/app/id6795355210',
+      defaultExtraUrl: 'https://github.com/ghostlane-project/ghostlane/releases/download/v1.0.514/Ghostlane-1.0.514-macos-arm64.dmg'
     }
   ],
   linux: [
@@ -1101,6 +1159,15 @@ const CLIENT_APPS_DATA = {
       desc: 'کلاینت چندسکویی FlClash در قالب بسته‌های AppImage و deb برای انواع توزیع‌های لینوکس',
       icon: '⚡',
       scheme: (url) => `clash://install-config?url=${encodeURIComponent(url)}&name=${encodeURIComponent(window.lastUserData?.bot_username || 'Subscription')}`
+    },
+    {
+      id: 'ghostlane',
+      name: 'Ghostlane',
+      version: '1.0.514',
+      desc: 'نسخه لینوکس کلاینت منبع‌باز Ghostlane در قالب AppImage با پایداری بالا',
+      icon: '👻',
+      scheme: null,
+      defaultDownloadUrl: 'https://github.com/ghostlane-project/ghostlane/releases/download/v1.0.514/Ghostlane-1.0.514-linux-amd64.AppImage'
     }
   ],
   tv: [
@@ -1455,6 +1522,7 @@ function _syncTutorialTabHighlight(targetOs) {
 
 function _renderVisualTutorialAccordionsHtml(tutorials, compact) {
   if (!tutorials.length) return '';
+  const dirAttr = _appIsEn() ? 'ltr' : 'rtl';
   const cards = tutorials.map((tut, tIdx) => {
     const osBadgeMap = {
       all: _appTr('همه پلتفرم‌ها', 'All Platforms'),
@@ -1493,7 +1561,7 @@ function _renderVisualTutorialAccordionsHtml(tutorials, compact) {
 
     return `
       <div class="tut-acc-card rounded-2xl card-inset border border-card-border overflow-hidden">
-        <button type="button" class="btn-tut-accordion w-full p-3 flex items-center justify-between gap-2 text-right bg-transparent border-0 cursor-pointer" aria-expanded="false">
+        <button type="button" class="btn-tut-accordion w-full p-3 flex items-center justify-between gap-2 text-start bg-transparent border-0 cursor-pointer" aria-expanded="false">
           <div class="flex items-center gap-2 min-w-0">
             <span class="px-2 py-0.5 rounded-lg bg-amber-500/15 t-warn border border-amber-500/30 text-[10px] font-bold shrink-0">${escapeHtml(tut.category || _appTr('آموزش', 'Guide'))}</span>
             <b class="text-xs t-main font-bold truncate">${escapeHtml(tut.title || _appTr('راهنمای اتصال', 'Connection Guide'))}</b>
@@ -1511,7 +1579,7 @@ function _renderVisualTutorialAccordionsHtml(tutorials, compact) {
 
   if (compact) {
     return `
-      <div class="pt-3 mt-2 border-t border-card-border space-y-2" dir="rtl">
+      <div class="pt-3 mt-2 border-t border-card-border space-y-2" dir="${dirAttr}">
         <div class="flex items-center justify-between px-1">
           <b class="text-xs t-main flex items-center gap-1.5">
             <img src="/static/img/icons/tutorial.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
@@ -1522,7 +1590,7 @@ function _renderVisualTutorialAccordionsHtml(tutorials, compact) {
         ${cards}
       </div>`;
   }
-  return `<div class="space-y-2.5" dir="rtl">${cards}</div>`;
+  return `<div class="space-y-2.5" dir="${dirAttr}">${cards}</div>`;
 }
 
 function _bindVisualTutorialAccordions(rootEl) {
@@ -1554,7 +1622,8 @@ function renderVisualGuidesTab() {
   if (!listContainer) return;
   const tutorials = _getVisualTutorialsList();
   if (!tutorials.length) {
-    listContainer.innerHTML = `<div class="p-6 text-center space-y-2 card-inset rounded-2xl border border-card-border" dir="rtl"><div class="text-2xl">📚</div><b class="text-xs t-main block">${_appTr('هنوز آموزش تصویری ثبت نشده است', 'No visual guides yet')}</b><span class="text-[11px] t-muted block">${_appTr('آموزش‌های فعال مثل تنظیم IPv6 به محض ثبت در این بخش نمایش داده می‌شوند.', 'Step-by-step guides published by admin will appear here.')}</span></div>`;
+    const dirAttr = _appIsEn() ? 'ltr' : 'rtl';
+    listContainer.innerHTML = `<div class="p-6 text-center space-y-2 card-inset rounded-2xl border border-card-border" dir="${dirAttr}"><div class="text-2xl">📚</div><b class="text-xs t-main block">${_appTr('هنوز آموزش تصویری ثبت نشده است', 'No visual guides yet')}</b><span class="text-[11px] t-muted block">${_appTr('آموزش‌های فعال مثل تنظیم IPv6 به محض ثبت در این بخش نمایش داده می‌شوند.', 'Step-by-step guides published by admin will appear here.')}</span></div>`;
     return;
   }
   listContainer.innerHTML = _renderVisualTutorialAccordionsHtml(tutorials, false);
@@ -1640,6 +1709,14 @@ function _renderAppShowcaseBody() {
   const bodyEl = $('appShowcaseContent');
   const ctx = _activeShowcaseCtx;
   if (!bodyEl || !ctx) return;
+  const dirAttr = _appIsEn() ? 'ltr' : 'rtl';
+  bodyEl.setAttribute('dir', dirAttr);
+  const tabsBar = $('appShowcaseTabsBar');
+  if (tabsBar) tabsBar.setAttribute('dir', dirAttr);
+  const badgeEl = $('appShowcaseBadge');
+  if (badgeEl) badgeEl.setAttribute('dir', dirAttr);
+  const footerEl = $('appShowcaseFooter');
+  if (footerEl) footerEl.setAttribute('dir', dirAttr);
 
   const baseTabCls = 'flex-1 min-w-0 py-1.5 px-1 rounded-xl transition text-center flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap text-[10px] sm:text-xs';
   ['screenshots', 'guide', 'download'].forEach(tab => {
@@ -1660,7 +1737,7 @@ function _renderAppShowcaseBody() {
     bodyEl.innerHTML = `
       <div class="grid grid-cols-2 gap-2.5">
         ${shots.map(s => `
-          <button type="button" class="btn-open-lightbox card-inset border border-card-border rounded-2xl overflow-hidden flex flex-col text-right p-0 cursor-pointer active:scale-95 transition" data-src="${escapeHtml(s.url)}" data-caption="${escapeHtml(s.caption || ctx.name)}">
+          <button type="button" class="btn-open-lightbox card-inset border border-card-border rounded-2xl overflow-hidden flex flex-col text-start p-0 cursor-pointer active:scale-95 transition" data-src="${escapeHtml(s.url)}" data-caption="${escapeHtml(s.caption || ctx.name)}">
             <img src="${escapeHtml(s.url)}" alt="${escapeHtml(s.caption || ctx.name)}" class="app-showcase-thumb" loading="lazy" />
             ${s.caption ? `<span class="p-2 text-[10px] t-main leading-snug block w-full">${escapeHtml(s.caption)}</span>` : `<span class="p-1.5 text-[10px] t-accent font-bold text-center block w-full">${_appTr('🔍 بزرگ‌نمایی', '🔍 Zoom')}</span>`}
           </button>`).join('')}
@@ -1680,11 +1757,11 @@ function _renderAppShowcaseBody() {
     ];
     const items = steps.length ? steps : defaultSteps;
     bodyEl.innerHTML = `
-      <div class="space-y-2">
+      <div class="space-y-2 text-start" dir="${dirAttr}">
         ${items.map((txt, idx) => `
           <div class="p-2.5 rounded-xl card-inset border border-card-border flex items-start gap-2.5">
             <span class="step-num-badge bg-cyan-500/20 border border-cyan-500/40 t-accent mt-0.5">${idx + 1}</span>
-            <p class="text-xs t-main leading-relaxed flex-1">${escapeHtml(txt)}</p>
+            <p class="text-xs t-main leading-relaxed flex-1 text-start">${escapeHtml(txt)}</p>
           </div>`).join('')}
         ${ctx.tutorialUrl ? `<button type="button" class="btn-showcase-ext w-full btn btn-secondary text-xs py-2 rounded-xl font-bold t-accent border border-cyan-500/30" data-url="${escapeHtml(ctx.tutorialUrl)}">${_appTr('📖 مشاهده آموزش تکمیلی', '📖 Open External Guide')}</button>` : ''}
       </div>`;
@@ -1740,9 +1817,9 @@ async function openAppShowcaseModal(os, appId) {
     name,
     scheme: appDef?.scheme || '',
     version,
-    downloadUrl: osOv.download_url || appDef?.downloadUrl || '',
-    portableUrl: osOv.download_portable_url || appDef?.downloadPortableUrl || '',
-    extraUrl: osOv.download_extra_url || appDef?.downloadExtraUrl || '',
+    downloadUrl: osOv.download_url || appDef?.defaultDownloadUrl || appDef?.downloadUrl || '',
+    portableUrl: osOv.download_portable_url || appDef?.defaultPortableUrl || appDef?.downloadPortableUrl || '',
+    extraUrl: osOv.download_extra_url || appDef?.defaultExtraUrl || appDef?.downloadExtraUrl || '',
     tutorialUrl: osOv.tutorial_url || overrides?.tutorial_channel_url || appDef?.tutorialUrl || '',
     mediaEntry,
     activeTab: initialTab,
@@ -2200,6 +2277,17 @@ function renderTutorialApps(osKey) {
     let osOverrides = (overrides && overrides[currentTutorialOS]) || (currentTutorialOS === 'windows' ? overrides?.desktop : null);
     let appCfg = (osOverrides && osOverrides[app.id])
       || (overrides && typeof overrides[app.id] === 'string' ? { enabled: true, download_url: overrides[app.id], tutorial_url: '' } : null);
+
+    if (!appCfg && (app.defaultDownloadUrl || app.defaultPortableUrl || app.defaultExtraUrl)) {
+      appCfg = {
+        enabled: true,
+        download_url: app.defaultDownloadUrl || '',
+        download_portable_url: app.defaultPortableUrl || '',
+        download_extra_url: app.defaultExtraUrl || '',
+        tutorial_url: '',
+        version: app.version,
+      };
+    }
 
     if (currentTutorialOS === 'tv') {
       if (!appCfg || (!appCfg.download_url && !appCfg.download_portable_url && !appCfg.download_extra_url)) {
@@ -3541,7 +3629,10 @@ function hydrateUserInterface(data) {
     }
     const hasBirthDate = Boolean(user.birth_date && String(user.birth_date).trim());
     if (profBirth) {
-      profBirth.innerText = hasBirthDate ? toEnglishDigits(user.birth_date) : _appTr('ثبت‌نشده', 'Not set');
+      const formattedBday = hasBirthDate
+        ? (typeof window.formatBirthDateForDisplay === 'function' ? window.formatBirthDateForDisplay(user.birth_date, isEn) : toEnglishDigits(user.birth_date))
+        : _appTr('ثبت‌نشده', 'Not set');
+      profBirth.innerText = formattedBday;
       profBirth.onclick = () => {
         if (hasBirthDate) {
           if (typeof window.openBirthdayCountdownModal === 'function') window.openBirthdayCountdownModal();
@@ -3806,18 +3897,19 @@ function hydrateUserInterface(data) {
     if (refNoteEl) {
       const safeScope = escapeHtml(commissionScopeText);
       const pctHtml = `<span dir="ltr" class="inline-block font-sans num-bidi font-bold">${toEnglishDigits(refCommissionPct)}%</span>`;
+      const notePrefix = isEn ? '<b>Note:</b> ' : '<b>نکته مهم:</b> ';
       if (refCommissionPct > 0 && refRewardGb > 0) {
         refNoteEl.innerHTML = isEn
-          ? `Invite friends! Once they purchase a plan, you receive ${rewardTrafficText} bonus traffic plus ${pctHtml} cash commission from ${safeScope}.`
-          : `با دعوت هر دوست، پس از خرید موفق اشتراک، ${toEnglishDigits(refRewardGb)} گیگابایت ترافیک هدیه و ${pctHtml} پورسانت نقدی از ${safeScope} به حساب شما واریز می‌شود.`;
+          ? `${notePrefix}Invite friends! Once they purchase a plan, you receive ${rewardTrafficText} bonus traffic plus ${pctHtml} cash commission from ${safeScope}.`
+          : `${notePrefix}با دعوت هر دوست، پس از خرید موفق اشتراک، ${toEnglishDigits(refRewardGb)} گیگابایت ترافیک هدیه و ${pctHtml} پورسانت نقدی از ${safeScope} به حساب شما واریز می‌شود.`;
       } else if (refCommissionPct > 0) {
         refNoteEl.innerHTML = isEn
-          ? `Invite a friend and earn ${pctHtml} cash commission directly in your wallet from ${safeScope}.`
-          : `با دعوت هر دوست، ${pctHtml} پورسانت نقدی از ${safeScope} مستقیم به کیف پول شما واریز می‌شود.`;
+          ? `${notePrefix}Invite a friend and earn ${pctHtml} cash commission directly in your wallet from ${safeScope}.`
+          : `${notePrefix}با دعوت هر دوست، ${pctHtml} پورسانت نقدی از ${safeScope} مستقیم به کیف پول شما واریز می‌شود.`;
       } else {
-        refNoteEl.innerText = isEn
-          ? `For every friend you invite who purchases a plan, you receive ${rewardTrafficText} free bonus traffic.`
-          : `با دعوت هر دوست، پس از اولین خرید اشتراک، ${toEnglishDigits(refRewardGb)} گیگابایت ترافیک هدیه به اکانت شما اضافه می‌شود.`;
+        refNoteEl.innerHTML = isEn
+          ? `${notePrefix}Referral traffic rewards (${rewardTrafficText}) are credited once your invited friend completes their <b>first purchase</b>.`
+          : `${notePrefix}با دعوت هر دوست، پس از <b>اولین خرید</b> اشتراک، ${toEnglishDigits(refRewardGb)} گیگابایت ترافیک هدیه به اکانت شما اضافه می‌شود.`;
       }
     }
 
@@ -4071,22 +4163,23 @@ function hydrateUserInterface(data) {
         const isPaused = Boolean(sub.is_paused || freezeCfg.is_paused);
         const canShowFreeze = Boolean(freezeCfg.enabled !== false && (isPaused || (sub.status === 'ACTIVE' && sub.expire_at)));
         if (canShowFreeze) {
-          const usedM = toEnglishDigits(freezeCfg.used_this_month ?? 0);
-          const limitM = freezeCfg.monthly_limit;
-          const quotaTxt = limitM && Number(limitM) > 0 ? `${usedM}/${toEnglishDigits(limitM)}` : usedM;
+          const usedTotal = toEnglishDigits(freezeCfg.used_total ?? freezeCfg.total_freezes ?? freezeCfg.used_this_month ?? 0);
+          const limitTotal = freezeCfg.total_limit ?? freezeCfg.monthly_limit;
+          const maxDays = toEnglishDigits(Math.min(7, Math.max(1, Number(freezeCfg.max_days || 7))));
+          const quotaTxt = limitTotal && Number(limitTotal) > 0 ? `${usedTotal}/${toEnglishDigits(limitTotal)}` : usedTotal;
           freezeBar.innerHTML = isPaused ? `
             <div class="card-inset rounded-xl px-3 py-2 border border-sky-500/40 s-info-soft flex items-center justify-between gap-2 text-[11px]">
               <div class="min-w-0">
-                <b class="t-main block">❄️ ${_appTr('اشتراک در حالت توقف موقت است', 'Subscription is Frozen')}</b>
-                <span class="t-muted">${_appTr(`روزهای ذخیره‌شده: ${toEnglishDigits(freezeCfg.remaining_days || 0)} روز`, `Saved duration: ${toEnglishDigits(freezeCfg.remaining_days || 0)} days`)}</span>
+                <b class="t-main block">❄️ ${_appTr('اشتراک در حالت فریز است', 'Subscription is Frozen')}</b>
+                <span class="t-muted">${_appTr(`ذخیره‌شده: ${toEnglishDigits(freezeCfg.remaining_days || 0)} روز (حداکثر ${maxDays} روز)`, `Saved: ${toEnglishDigits(freezeCfg.remaining_days || 0)}d (max ${maxDays}d)`)}</span>
               </div>
               <button type="button" id="dashboardFreezeToggleBtn" class="btn btn-primary px-3 py-1.5 rounded-xl font-bold shrink-0 text-[11px]">▶️ ${_appTr('ادامه اشتراک', 'Resume')}</button>
             </div>` : `
             <div class="card-inset rounded-xl px-3 py-2 border border-[var(--card-border)] flex items-center justify-between gap-2 text-[11px]">
               <div class="min-w-0 t-muted">
-                <span>❄️ ${_appTr(`توقف موقت اشتراک (${quotaTxt} در ماه)`, `Freeze Subscription (${quotaTxt}/mo)`)}</span>
+                <span>❄️ ${_appTr(`فریز اشتراک (${quotaTxt} • حداکثر ${maxDays} روز)`, `Freeze (${quotaTxt} • max ${maxDays}d)`)}</span>
               </div>
-              <button type="button" id="dashboardFreezeToggleBtn" class="btn btn-secondary px-3 py-1.5 rounded-xl font-bold shrink-0 text-[11px]" ${freezeCfg.can_freeze_now === false ? 'disabled' : ''}>⏸ ${_appTr('فریز موقت', 'Freeze')}</button>
+              <button type="button" id="dashboardFreezeToggleBtn" class="btn btn-secondary px-3 py-1.5 rounded-xl font-bold shrink-0 text-[11px]" ${freezeCfg.can_freeze_now === false ? 'disabled' : ''}>⏸ ${_appTr('فریز', 'Freeze')}</button>
             </div>`;
           freezeBar.classList.remove('hidden');
           const fBtn = $('dashboardFreezeToggleBtn');

@@ -88,10 +88,11 @@ async def _create_chain_invoice(request: web.Request, currency: str) -> web.Resp
     if not isinstance(body, dict):
         body = {}
 
+    is_en = tp.resolve_tma_lang(request) == "en"
     try:
         amount = int(body.get("amount") or 0)
     except (ValueError, TypeError):
-        return web.json_response({"ok": False, "message": "مبلغ نامعتبر است."}, status=400)
+        return web.json_response({"ok": False, "message": "Invalid amount." if is_en else "مبلغ نامعتبر است."}, status=400)
 
     telegram_id = int(user_auth["id"])
     async with tp.db_session(request) as session:
@@ -102,12 +103,14 @@ async def _create_chain_invoice(request: web.Request, currency: str) -> web.Resp
         store = await tp.get_store_settings(session)
         wallet_addr = str(getattr(store, spec.wallet_field, "") or "").strip()
         if not (getattr(store, spec.enabled_field, False) and wallet_addr):
-            return web.json_response(
-                {"ok": False, "message": f"پرداخت با {spec.name_fa} ({spec.code}) در حال حاضر غیرفعال است."},
-                status=400,
+            msg = (
+                f"{spec.name_en} ({spec.code}) payment is currently disabled."
+                if is_en
+                else f"پرداخت با {spec.name_fa} ({spec.code}) در حال حاضر غیرفعال است."
             )
+            return web.json_response({"ok": False, "message": msg}, status=400)
 
-        pre_err = await tp._validate_amount_and_active_invoice_mutex(session, telegram_id, amount, store)
+        pre_err = await tp._validate_amount_and_active_invoice_mutex(session, telegram_id, amount, store, is_en=is_en)
         if pre_err:
             return pre_err
 
@@ -116,13 +119,12 @@ async def _create_chain_invoice(request: web.Request, currency: str) -> web.Resp
         if rate_val <= 0:
             rate_val = await fetch_rate_fn(0)
         if rate_val <= 0:
-            return web.json_response(
-                {
-                    "ok": False,
-                    "message": f"نرخ {spec.name_fa} در حال حاضر در دسترس نیست. لطفاً دقایقی دیگر تلاش کنید یا از روش‌های دیگر پرداخت استفاده نمایید.",
-                },
-                status=503,
+            msg = (
+                f"{spec.name_en} ({spec.code}) exchange rate is temporarily unavailable. Please try again shortly or choose another payment method."
+                if is_en
+                else f"نرخ {spec.name_fa} در حال حاضر در دسترس نیست. لطفاً دقایقی دیگر تلاش کنید یا از روش‌های دیگر پرداخت استفاده نمایید."
             )
+            return web.json_response({"ok": False, "message": msg}, status=503)
 
         crypto_repo = tp.CryptoRepository(session)
         units, amt_str = await allocate_chain_invoice_amount(crypto_repo, spec, amount, rate_val)
@@ -182,17 +184,24 @@ async def _verify_chain_invoice(request: web.Request, currency: str) -> web.Resp
     if not isinstance(body, dict):
         body = {}
 
+    from bot.services.crypto.chains import translate_chain_message
+
+    is_en = tp.resolve_tma_lang(request) == "en"
+    lang_code = "en" if is_en else "fa"
     invoice_id = body.get("invoice_id")
     tx_hash = (body.get("tx_hash") or "").strip()
     if not invoice_id:
-        return web.json_response({"ok": False, "message": "شناسه فاکتور الزامی است."}, status=400)
+        return web.json_response({"ok": False, "message": "Invoice ID is required." if is_en else "شناسه فاکتور الزامی است."}, status=400)
     if not tx_hash:
-        return web.json_response({"ok": False, "message": f"لطفاً {spec.hash_label_fa} را وارد نمایید."}, status=400)
+        return web.json_response(
+            {"ok": False, "message": f"Please enter your {spec.code} transaction hash/ID." if is_en else f"لطفاً {spec.hash_label_fa} را وارد نمایید."},
+            status=400,
+        )
 
     try:
         inv_id_int = int(invoice_id)
     except (ValueError, TypeError):
-        return web.json_response({"ok": False, "message": "شناسه فاکتور نامعتبر است."}, status=400)
+        return web.json_response({"ok": False, "message": "Invalid invoice ID." if is_en else "شناسه فاکتور نامعتبر است."}, status=400)
 
     telegram_id = int(user_auth["id"])
     cache = request.app.get("cache")
@@ -200,7 +209,7 @@ async def _verify_chain_invoice(request: web.Request, currency: str) -> web.Resp
     async with tp.db_session(request) as session:
         inv = await tp.CryptoRepository(session).get_by_id(inv_id_int)
         if not inv or inv.telegram_id != telegram_id:
-            return web.json_response({"ok": False, "message": "فاکتور یافت نشد."}, status=404)
+            return web.json_response({"ok": False, "message": "Invoice not found." if is_en else "فاکتور یافت نشد."}, status=404)
 
         if inv.status == "paid":
             w = await tp.WalletRepository(session).get_wallet(telegram_id)
@@ -208,19 +217,20 @@ async def _verify_chain_invoice(request: web.Request, currency: str) -> web.Resp
                 "ok": True,
                 "paid": True,
                 "new_balance": (w.balance if w else 0),
-                "message": "این فاکتور قبلاً تسویه شده است.",
+                "message": "This invoice has already been paid and settled." if is_en else "این فاکتور قبلاً تسویه شده است.",
             })
 
         ok, new_bal, msg = await verify_fn(
             session=session, invoice=inv, tx_hash=tx_hash, bot=request.app.get("bot"), notify=False
         )
+        localized_msg = translate_chain_message(msg, currency_code=spec.code, currency_en=spec.name_en, lang=lang_code)
         if ok:
             await session.commit()
             await notify_fn(request.app.get("bot"), session, inv, new_bal, tx_hash)
             await tp._invalidate_user_caches(cache, telegram_id)
-            return web.json_response({"ok": True, "paid": True, "new_balance": new_bal, "message": msg})
+            return web.json_response({"ok": True, "paid": True, "new_balance": new_bal, "message": localized_msg})
 
-        return web.json_response({"ok": True, "paid": False, "message": msg})
+        return web.json_response({"ok": True, "paid": False, "message": localized_msg})
 
 
 async def post_user_topup_trx(request: web.Request) -> web.Response:

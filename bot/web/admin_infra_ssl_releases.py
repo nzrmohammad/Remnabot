@@ -38,6 +38,9 @@ GITHUB_REPOS: dict[str, str] = {
     "v2raytun": "DigneZzZ/v2raytun",
     "byp": "devlsam/byp",
     "dodo": "Jaman003/dodo_program",
+    "tunray": "Mahan-Imanian/tunray",
+    "rawline": "ttrroyy/RawlineMobile",
+    "ghostlane": "ghostlane-project/ghostlane",
 }
 
 APPSTORE_IDS: dict[str, str] = {
@@ -45,6 +48,7 @@ APPSTORE_IDS: dict[str, str] = {
     "streisand": "6450534064",
     "v2box": "6446814690",
     "dodo": "6759006686",
+    "ghostlane": "6795355210",
 }
 
 _ASSET_IGNORE_TOKENS = (
@@ -195,14 +199,19 @@ def _extract_github_downloads(app_id: str, assets_raw: Any) -> dict[str, dict[st
     def not_alt_arch(n: str) -> bool:
         return not any(a in n for a in ("arm64", "aarch64", "armv7", "windows-86", "windows-32", "ia32", "loong", "riscv"))
 
+    def not_non_android_apk(n: str) -> bool:
+        # Exclude Alpine Linux / OpenWrt / router CLI .apk packages (e.g. ghostlane-cli-linux-amd64.apk)
+        return not any(k in n for k in ("linux", "cortex", "router", "openwrt", "-cli", "alpine", "generic"))
+
     downloads: dict[str, dict[str, str]] = {}
 
     apk_arm64 = _pick_first(
         assets,
-        lambda n: n.endswith(".apk") and ("arm64-v8a" in n or "arm64_v8a" in n),
-        lambda n: n.endswith(".apk") and "arm64" in n and "x86" not in n,
-        lambda n: n.endswith(".apk") and "universal" in n,
-        lambda n: n.endswith(".apk"),
+        lambda n: n.endswith(".apk") and not_non_android_apk(n) and ("arm64-v8a" in n or "arm64_v8a" in n),
+        lambda n: n.endswith(".apk") and not_non_android_apk(n) and "arm64" in n and "x86" not in n,
+        lambda n: n.endswith(".apk") and not_non_android_apk(n) and "universal" in n,
+        lambda n: n.endswith(".apk") and not_non_android_apk(n) and "android" in n and "armeabi" not in n,
+        lambda n: n.endswith(".apk") and not_non_android_apk(n),
     )
     if apk_arm64:
         downloads["android"] = {"direct_url": apk_arm64}
@@ -240,10 +249,10 @@ def _extract_github_downloads(app_id: str, assets_raw: Any) -> dict[str, dict[st
 
     linux_pkg = _pick_first(
         assets,
-        lambda n: n.endswith(".appimage") and is_x64(n) and not_alt_arch(n),
-        lambda n: n.endswith(".deb") and is_x64(n) and not_alt_arch(n),
-        lambda n: n.endswith((".tar.gz", ".tar.xz", ".zip", ".rpm")) and "linux" in n and is_x64(n) and not_alt_arch(n),
-        lambda n: n.endswith(".tar.gz") and is_x64(n) and "appimage" in n and not_alt_arch(n),
+        lambda n: n.endswith(".appimage") and "-cli" not in n and is_x64(n) and not_alt_arch(n),
+        lambda n: n.endswith(".deb") and "-cli" not in n and is_x64(n) and not_alt_arch(n),
+        lambda n: n.endswith((".tar.gz", ".tar.xz", ".zip", ".rpm")) and "-cli" not in n and "linux" in n and is_x64(n) and not_alt_arch(n),
+        lambda n: n.endswith(".tar.gz") and "-cli" not in n and is_x64(n) and "appimage" in n and not_alt_arch(n),
     )
     if linux_pkg:
         downloads["linux"] = {"url": linux_pkg}
@@ -252,6 +261,7 @@ def _extract_github_downloads(app_id: str, assets_raw: Any) -> dict[str, dict[st
 
 
 _PLATFORM_TAG_PREFIXES = ("android-", "windows-", "win-", "macos-", "linux-", "desktop-", "ios-")
+_APP_TAG_PREFIXES = ("rawline-",)
 
 
 def _clean_tag_version(raw_tag: str) -> tuple[str, bool]:
@@ -264,6 +274,11 @@ def _clean_tag_version(raw_tag: str) -> tuple[str, bool]:
             tag = tag[len(pref):]
             has_plat_prefix = True
             break
+    if not has_plat_prefix:
+        for app_pref in _APP_TAG_PREFIXES:
+            if low.startswith(app_pref):
+                tag = tag[len(app_pref):]
+                break
     return tag.lstrip("vV"), has_plat_prefix
 
 
@@ -386,7 +401,7 @@ async def _fetch_single_github_release(session: Any, app_id: str, repo: str) -> 
         async with session.get(f"https://github.com/{repo}/releases/latest", headers=gh_headers, allow_redirects=False, timeout=8) as r:
             loc = r.headers.get("Location") or ""
             if "/releases/tag/" in loc:
-                clean_ver = loc.rstrip("/").split("/")[-1].strip().lstrip("vV")
+                clean_ver, _ = _clean_tag_version(loc.rstrip("/").split("/")[-1])
                 if clean_ver.lower() in ("latest", "release", "current") and app_id == "incy":
                     clean_ver = "3.9.1"
                 if clean_ver:

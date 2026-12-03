@@ -3056,7 +3056,106 @@ function resolveIranianBankFromCard(cardNumber, lang = 'fa') {
   };
 }
 
+const GREGORIAN_MONTHS = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
+const GREGORIAN_MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function jalaliToGregorian(jy, jm, jd) {
+  const y = parseInt(jy, 10) + 1595;
+  const m = parseInt(jm, 10);
+  const d = parseInt(jd, 10);
+  let days = -355668 + (365 * y) + (Math.floor(y / 33) * 8) + Math.floor(((y % 33) + 3) / 4)
+    + d + (m < 7 ? (m - 1) * 31 : ((m - 7) * 30) + 186);
+  let gy = 400 * Math.floor(days / 146097);
+  days %= 146097;
+  if (days > 36524) {
+    days -= 1;
+    gy += 100 * Math.floor(days / 36524);
+    days %= 36524;
+    if (days >= 365) days += 1;
+  }
+  gy += 4 * Math.floor(days / 1461);
+  days %= 1461;
+  if (days > 365) {
+    gy += Math.floor((days - 1) / 365);
+    days = (days - 1) % 365;
+  }
+  let gd = days + 1;
+  const isLeap = (gy % 4 === 0 && gy % 100 !== 0) || (gy % 400 === 0);
+  const salA = [0, 31, isLeap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  let gm = 0;
+  while (gm < 13 && gd > salA[gm]) {
+    gd -= salA[gm];
+    gm += 1;
+  }
+  return { gy, gm, gd };
+}
+
+function gregorianToJalali(gy, gm, gd) {
+  const y = parseInt(gy, 10);
+  const m = parseInt(gm, 10);
+  const d = parseInt(gd, 10);
+  const gdm = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+  const gy2 = m > 2 ? y + 1 : y;
+  let days = 355666 + (365 * y) + Math.floor((gy2 + 3) / 4) - Math.floor((gy2 + 99) / 100)
+    + Math.floor((gy2 + 399) / 400) + d + gdm[m - 1];
+  let jy = -1595 + (33 * Math.floor(days / 12053));
+  days %= 12053;
+  jy += 4 * Math.floor(days / 1461);
+  days %= 1461;
+  if (days > 365) {
+    jy += Math.floor((days - 1) / 365);
+    days = (days - 1) % 365;
+  }
+  const jm = days < 186 ? 1 + Math.floor(days / 31) : 7 + Math.floor((days - 186) / 30);
+  const jd = days < 186 ? 1 + (days % 31) : 1 + ((days - 186) % 30);
+  return { jy, jm, jd };
+}
+
+function getGregorianMonthDays(gy, gm) {
+  const y = parseInt(gy, 10);
+  const m = parseInt(gm, 10);
+  if (m === 2) return ((y % 4 === 0 && y % 100 !== 0) || (y % 400 === 0)) ? 29 : 28;
+  return [4, 6, 9, 11].includes(m) ? 30 : 31;
+}
+
+const _WESTERN_ZODIAC_CUTOFFS = [
+  [19, 10], [18, 11], [20, 12], [19, 1], [20, 2], [20, 3],
+  [22, 4], [22, 5], [22, 6], [22, 7], [21, 8], [21, 9],
+];
+
+function getWesternZodiacFromGregorian(gm, gd) {
+  const mIdx = Math.max(1, Math.min(12, parseInt(gm, 10) || 1)) - 1;
+  const [cutoff, earlySign] = _WESTERN_ZODIAC_CUTOFFS[mIdx];
+  return (parseInt(gd, 10) || 1) <= cutoff ? earlySign : ((earlySign % 12) + 1);
+}
+
+function formatBirthDateForDisplay(birthDateStr, isEn = _utilsIsEn()) {
+  const clean = toEnglishDigits(String(birthDateStr || '').trim()).replace(/-/g, '/');
+  if (!clean) return '';
+  if (!isEn) return clean;
+  const parts = clean.split('/').map(Number);
+  if (parts.length !== 3 || parts.some(n => !Number.isFinite(n) || n <= 0)) return clean;
+  const [jy, jm, jd] = parts;
+  if (jy >= 1700) {
+    const mon = GREGORIAN_MONTHS_SHORT[Math.max(0, Math.min(11, jm - 1))];
+    return `${mon} ${jd}, ${jy}`;
+  }
+  const { gy, gm, gd } = jalaliToGregorian(jy, jm, jd);
+  const mon = GREGORIAN_MONTHS_SHORT[Math.max(0, Math.min(11, gm - 1))];
+  return `${mon} ${gd}, ${gy}`;
+}
+
 if (typeof window !== 'undefined') {
+  window.GREGORIAN_MONTHS = GREGORIAN_MONTHS;
+  window.GREGORIAN_MONTHS_SHORT = GREGORIAN_MONTHS_SHORT;
+  window.jalaliToGregorian = jalaliToGregorian;
+  window.gregorianToJalali = gregorianToJalali;
+  window.getGregorianMonthDays = getGregorianMonthDays;
+  window.getWesternZodiacFromGregorian = getWesternZodiacFromGregorian;
+  window.formatBirthDateForDisplay = formatBirthDateForDisplay;
   window.renderFinancialDiagnosticsHtml = renderFinancialDiagnosticsHtml;
   window.COUNTRY_CATALOG = COUNTRY_CATALOG;
   window.getCountryInfo = getCountryInfo;
@@ -3139,6 +3238,13 @@ if (typeof module !== 'undefined' && module.exports) {
     registerPartialOnLoad,
     renderFinancialDiagnosticsHtml,
     resolveIranianBankFromCard,
+    GREGORIAN_MONTHS,
+    GREGORIAN_MONTHS_SHORT,
+    jalaliToGregorian,
+    gregorianToJalali,
+    getGregorianMonthDays,
+    getWesternZodiacFromGregorian,
+    formatBirthDateForDisplay,
   };
 }
 

@@ -113,7 +113,7 @@ class StoreSettings:
     backup_telegram_keep_count: int = 5
     freeze_enabled: bool = True
     freeze_monthly_limit: int = 2
-    freeze_max_days: int = 14
+    freeze_max_days: int = 7
     flash_sale_enabled: bool = False
     flash_sale_discount_pct: int = 0
     flash_sale_title: str = ""
@@ -250,7 +250,7 @@ async def get_store_settings(session: AsyncSession) -> StoreSettings:
         backup_telegram_keep_count=min(max(_int(values.get("backup_telegram_keep_count"), 5), 1), 20),
         freeze_enabled=_bool(values.get("freeze_enabled"), True),
         freeze_monthly_limit=min(max(_int(values.get("freeze_monthly_limit"), 2), 0), 30),
-        freeze_max_days=min(max(_int(values.get("freeze_max_days"), 14), 1), 90),
+        freeze_max_days=min(max(_int(values.get("freeze_max_days"), 7), 1), 7),
         flash_sale_enabled=_bool(values.get("flash_sale_enabled"), False),
         flash_sale_discount_pct=min(max(_int(values.get("flash_sale_discount_pct"), 0), 0), 80),
         flash_sale_title=str(values.get("flash_sale_title") or "").strip()[:64],

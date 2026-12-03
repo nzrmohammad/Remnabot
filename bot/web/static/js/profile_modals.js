@@ -8,7 +8,12 @@ const _appTr = (fa, en) => (window._appTr ? window._appTr(fa, en) : (_appIsEn() 
 const _appFmtMoney = (amt, opts = {}) => (window._appFmtMoney ? window._appFmtMoney(amt, opts) : { fullText: String(amt || 0), valueText: String(amt || 0), unit: "" });
 
 const JALALI_MONTHS = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'];
-const JALALI_MONTHS_EN = ['Farvardin', 'Ordibehesht', 'Khordad', 'Tir', 'Mordad', 'Shahrivar', 'Mehr', 'Aban', 'Azar', 'Dey', 'Bahman', 'Esfand'];
+const GREGORIAN_MONTHS_EN = (typeof window !== 'undefined' && Array.isArray(window.GREGORIAN_MONTHS))
+  ? window.GREGORIAN_MONTHS
+  : ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const GREGORIAN_MONTHS_SHORT_EN = (typeof window !== 'undefined' && Array.isArray(window.GREGORIAN_MONTHS_SHORT))
+  ? window.GREGORIAN_MONTHS_SHORT
+  : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 let currentBdayTab = 'day';
 
@@ -107,8 +112,10 @@ function updateBdayDaysGrid() {
   const dayGrid = $('bdayDaysGrid');
   if (!dayGrid) return;
   const m = parseInt($('birthdayMonthSelect')?.value || '1', 10);
-  const y = parseInt($('birthdayYearSelect')?.value || '1375', 10);
-  const maxDays = getJalaliMonthDays(y, m);
+  const y = parseInt($('birthdayYearSelect')?.value || (_appIsEn() ? '1996' : '1375'), 10);
+  const maxDays = _appIsEn()
+    ? (window.getGregorianMonthDays ? window.getGregorianMonthDays(y, m) : 31)
+    : getJalaliMonthDays(y, m);
 
   const currentDay = parseInt($('birthdayDaySelect')?.value || '1', 10);
   if (currentDay > maxDays) {
@@ -129,6 +136,8 @@ function initBirthdaySelects() {
   const dayGrid = $('bdayDaysGrid');
   const monthGrid = $('bdayMonthsGrid');
   const yearGrid = $('bdayYearsGrid');
+  const isEn = _appIsEn();
+  const langKey = isEn ? 'en' : 'fa';
 
   if (dayGrid && dayGrid.children.length === 0) {
     for (let d = 1; d <= 31; d++) {
@@ -142,27 +151,26 @@ function initBirthdaySelects() {
     }
   }
 
-  if (monthGrid) {
-    const langKey = _appIsEn() ? 'en' : 'fa';
-    if (monthGrid.dataset.lang !== langKey || monthGrid.children.length === 0) {
-      monthGrid.innerHTML = '';
-      monthGrid.dataset.lang = langKey;
-      const monthNames = _appIsEn() ? JALALI_MONTHS_EN : JALALI_MONTHS;
-      monthNames.forEach((mName, idx) => {
-        const mVal = idx + 1;
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.setAttribute('data-val', mVal);
-        btn.className = 'bday-grid-btn py-2 px-1 text-center text-xs t-main card-inset hover:t-accent border border-card-border rounded-xl transition font-medium active:scale-95';
-        btn.textContent = mName;
-        btn.onclick = () => selectBdayItem('month', mVal, mName, false);
-        monthGrid.appendChild(btn);
-      });
-    }
+  if (monthGrid && (monthGrid.dataset.lang !== langKey || monthGrid.children.length === 0)) {
+    monthGrid.innerHTML = '';
+    monthGrid.dataset.lang = langKey;
+    const monthNames = isEn ? GREGORIAN_MONTHS_EN : JALALI_MONTHS;
+    monthNames.forEach((mName, idx) => {
+      const mVal = idx + 1;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('data-val', mVal);
+      btn.className = 'bday-grid-btn py-2 px-1 text-center text-xs t-main card-inset hover:t-accent border border-card-border rounded-xl transition font-medium active:scale-95';
+      btn.textContent = isEn ? GREGORIAN_MONTHS_SHORT_EN[idx] : mName;
+      btn.onclick = () => selectBdayItem('month', mVal, mName, false);
+      monthGrid.appendChild(btn);
+    });
   }
 
-  if (yearGrid && yearGrid.children.length === 0) {
-    for (let y = 1406; y >= 1350; y--) {
+  if (yearGrid && (yearGrid.dataset.lang !== langKey || yearGrid.children.length === 0)) {
+    yearGrid.innerHTML = '';
+    yearGrid.dataset.lang = langKey;
+    const addYearBtn = (y) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.setAttribute('data-val', y);
@@ -170,6 +178,11 @@ function initBirthdaySelects() {
       btn.textContent = String(y);
       btn.onclick = () => selectBdayItem('year', y, String(y), false);
       yearGrid.appendChild(btn);
+    };
+    if (isEn) {
+      for (let y = 2012; y >= 1945; y--) addYearBtn(y);
+    } else {
+      for (let y = 1406; y >= 1350; y--) addYearBtn(y);
     }
   }
 }
@@ -187,10 +200,21 @@ async function openBirthdayModal() {
   if (typeof window.ensureHtmlPartial === 'function') {
     await window.ensureHtmlPartial('app', 'account_modals');
   }
+  const isEn = _appIsEn();
+  const dirAttr = isEn ? 'ltr' : 'rtl';
+  document.querySelector('#birthdayModal .bday-tabs-bar')?.setAttribute('dir', dirAttr);
+  const previewDisp = document.querySelector('#birthdayModal .bday-preview-box > div');
+  if (previewDisp) previewDisp.setAttribute('dir', dirAttr);
   initBirthdaySelects();
-  selectBdayItem('year', 1375, '1375', false);
-  selectBdayItem('month', 1, _appTr('فروردین', 'Farvardin'), false);
-  selectBdayItem('day', 1, '1', false);
+  if (isEn) {
+    selectBdayItem('year', 1996, '1996', false);
+    selectBdayItem('month', 4, 'April', false);
+    selectBdayItem('day', 1, '1', false);
+  } else {
+    selectBdayItem('year', 1375, '1375', false);
+    selectBdayItem('month', 1, 'فروردین', false);
+    selectBdayItem('day', 1, '1', false);
+  }
   updateBdayDaysGrid();
   switchBdayPickerTab('day');
   openModal('birthdayModal');
@@ -352,9 +376,17 @@ async function selectAlertSetting(type, val) {
 window.selectAlertSetting = selectAlertSetting;
 
 async function saveBirthday() {
-  const day = parseInt($('birthdayDaySelect')?.value || '1', 10);
-  const month = parseInt($('birthdayMonthSelect')?.value || '1', 10);
-  const year = parseInt($('birthdayYearSelect')?.value || '1375', 10);
+  const isEn = _appIsEn();
+  let day = parseInt($('birthdayDaySelect')?.value || '1', 10);
+  let month = parseInt($('birthdayMonthSelect')?.value || '1', 10);
+  let year = parseInt($('birthdayYearSelect')?.value || (isEn ? '1996' : '1375'), 10);
+
+  if (year >= 1700 && typeof window.gregorianToJalali === 'function') {
+    const j = window.gregorianToJalali(year, month, day);
+    year = j.jy;
+    month = j.jm;
+    day = j.jd;
+  }
 
   const formattedDate = `${year}/${String(month).padStart(2, '0')}/${String(day).padStart(2, '0')}`;
   const saveBtn = $('saveBirthdayBtn');
@@ -373,7 +405,11 @@ async function saveBirthday() {
 
       // Immediately reflect in UI without delay
       const profBirth = $('profileBirthDate');
-      if (profBirth) profBirth.innerText = toEnglishDigits(formattedDate);
+      if (profBirth) {
+        profBirth.innerText = typeof window.formatBirthDateForDisplay === 'function'
+          ? window.formatBirthDateForDisplay(formattedDate, isEn)
+          : toEnglishDigits(formattedDate);
+      }
       const bdayBtn = $('openBirthdayModalBtn');
       if (bdayBtn) bdayBtn.classList.add('hidden');
 
@@ -517,15 +553,33 @@ async function openBirthdayCountdownModal() {
 
   const isEn = _appIsEn();
   const parts = user.birth_date.replace(/-/g, '/').split('/').map(Number);
-  const monthNum = parts.length >= 2 ? parts[1] : 1;
-  const trait = PERSIAN_MONTH_TRAITS[monthNum] || PERSIAN_MONTH_TRAITS[1];
+  const jYear = parts.length >= 3 && parts[0] > 0 ? parts[0] : 1375;
+  const monthNum = parts.length >= 2 && parts[1] > 0 ? parts[1] : 1;
+  const jDay = parts.length >= 3 && parts[2] > 0 ? parts[2] : 1;
+
+  let trait = PERSIAN_MONTH_TRAITS[monthNum] || PERSIAN_MONTH_TRAITS[1];
+  let monthDisplayText = `${trait.name} (${trait.symbol})`;
+  if (isEn) {
+    const gDate = (jYear >= 1700)
+      ? { gy: jYear, gm: monthNum, gd: jDay }
+      : (typeof window.jalaliToGregorian === 'function' ? window.jalaliToGregorian(jYear, monthNum, jDay) : { gy: 1996, gm: monthNum, gd: jDay });
+    const gMonthName = GREGORIAN_MONTHS_EN[Math.max(0, Math.min(11, (gDate.gm || 1) - 1))];
+    const zodiacIdx = typeof window.getWesternZodiacFromGregorian === 'function'
+      ? window.getWesternZodiacFromGregorian(gDate.gm, gDate.gd)
+      : monthNum;
+    trait = PERSIAN_MONTH_TRAITS[zodiacIdx] || trait;
+    monthDisplayText = `${gMonthName} (${trait.symbolEn})`;
+  }
 
   const monthEl = $('bdayTraitMonthName');
   if (monthEl) {
-    monthEl.innerText = isEn ? `${trait.nameEn} (${trait.symbolEn})` : `${trait.name} (${trait.symbol})`;
+    monthEl.innerText = monthDisplayText;
   }
   const descEl = $('bdayTraitDescription');
-  if (descEl) descEl.innerText = isEn ? trait.descriptionEn : trait.description;
+  if (descEl) {
+    descEl.innerText = isEn ? trait.descriptionEn : trait.description;
+    descEl.classList.toggle('text-start', true);
+  }
 
   const daysLeft = Number(user.days_until_birthday ?? 0);
   const isToday = Boolean(user.is_birthday_today || daysLeft === 0);

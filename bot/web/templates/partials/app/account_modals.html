@@ -264,15 +264,15 @@
           </div>
           <div class="flex items-center justify-center gap-2 mt-2 max-w-full flex-wrap" dir="ltr">
             <h3 id="appShowcaseTitle" class="text-sm font-extrabold t-main font-sans truncate max-w-[220px]">App</h3>
-            <span id="appShowcaseVersion" class="hidden px-2 py-0.5 rounded-lg card-inset border border-card-border text-[10px] t-accent font-sans font-bold num-bidi shrink-0"></span>
+            <span id="appShowcaseVersion" class="hidden text-[11px] t-accent font-sans font-semibold num-bidi shrink-0 opacity-90"></span>
           </div>
-          <div class="flex items-center justify-center gap-2 mt-1 flex-wrap" dir="rtl">
-            <span id="appShowcaseBadge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-lg s-accent-soft border text-[10px] font-bold" dir="rtl"></span>
+          <div class="flex items-center justify-center gap-2 mt-1 flex-wrap">
+            <span id="appShowcaseBadge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-lg s-accent-soft border text-[10px] font-bold"></span>
           </div>
         </div>
 
         <!-- 3 Showcase Tabs (Reports-style pill segmented switcher) -->
-        <div class="card p-1 rounded-2xl border border-card-border shadow-sm flex items-center text-[10px] sm:text-xs gap-1 flex-shrink-0" dir="rtl">
+        <div id="appShowcaseTabsBar" class="card p-1 rounded-2xl border border-card-border shadow-sm flex items-center text-[10px] sm:text-xs gap-1 flex-shrink-0">
           <button type="button" id="appShowcaseTab_screenshots" data-act="switchAppShowcaseTab" data-arg="screenshots" class="flex-1 min-w-0 py-1.5 px-1 rounded-xl font-bold bg-blue-600 text-white shadow-sm transition text-center flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap text-[10px] sm:text-xs">
             <img src="/static/img/icons/photo.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
             <span data-i18n="showcase_tab_shots">تصاویر برنامه</span>
@@ -288,10 +288,10 @@
         </div>
 
         <!-- Tab Body -->
-        <div id="appShowcaseContent" class="flex-1 overflow-y-auto custom-scroll space-y-2.5 px-0.5 py-0.5 min-h-[140px]" dir="rtl"></div>
+        <div id="appShowcaseContent" class="flex-1 overflow-y-auto custom-scroll space-y-2.5 px-0.5 py-0.5 min-h-[140px]"></div>
 
         <!-- Footer -->
-        <div id="appShowcaseFooter" class="pt-2 border-t border-card-border flex items-center gap-2 flex-shrink-0" dir="rtl"></div>
+        <div id="appShowcaseFooter" class="pt-2 border-t border-card-border flex items-center gap-2 flex-shrink-0"></div>
       </div>
     </div>
 
@@ -531,11 +531,11 @@
             <span class="t-muted text-[11px] flex items-center gap-1">
               <span><img src="/static/img/icons/sparkles.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle" width="16" height="16" alt="" /></span> <span data-i18n="birth_month_lbl">ماه تولد:</span>
             </span>
-            <span id="bdayTraitMonthName" class="font-bold t-pink text-xs">فروردین</span>
+            <span id="bdayTraitMonthName" class="font-bold t-pink text-xs">--</span>
           </div>
           <div class="border-t border-card-border pt-1.5">
-            <p id="bdayTraitDescription" class="text-[11px] t-muted leading-relaxed text-justify">
-              پرانرژی، پیشرو و بااراده...
+            <p id="bdayTraitDescription" class="text-[11px] t-muted leading-relaxed text-start">
+              --
             </p>
           </div>
         </div>

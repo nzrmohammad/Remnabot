@@ -232,6 +232,7 @@ async def verify_and_process_payments(bot: Any, session_factory: Any) -> int:
         now = datetime.now(timezone.utc)
         # Check and expire overdue invoices; group active invoice IDs by their bound pay_address
         active_by_address: dict[str, list[int]] = {}
+        newly_expired: list[Any] = []
         for pending_inv in pending_invoices:
             if getattr(pending_inv, "currency", "TON") != "TON":
                 continue
@@ -240,7 +241,8 @@ async def verify_and_process_payments(bot: Any, session_factory: Any) -> int:
                 exp = exp.replace(tzinfo=timezone.utc)
             in_grace = True
             if exp and exp < now:
-                await crypto_repo.mark_expired(pending_inv.id)
+                if await crypto_repo.mark_expired(pending_inv.id):
+                    newly_expired.append(pending_inv)
                 in_grace = (now - exp) <= timedelta(hours=2)
             if in_grace:
                 target_addr = (getattr(pending_inv, "pay_address", "") or default_wallet_address).strip()
@@ -249,8 +251,16 @@ async def verify_and_process_payments(bot: Any, session_factory: Any) -> int:
 
         if not active_by_address:
             await session.commit()
+            if newly_expired:
+                from bot.services.crypto.notifications import notify_crypto_expired
+
+                await notify_crypto_expired(bot, session, newly_expired)
             return 0
         await session.commit()
+        if newly_expired:
+            from bot.services.crypto.notifications import notify_crypto_expired
+
+            await notify_crypto_expired(bot, session, newly_expired)
 
     # Fetch on-chain incoming transactions per bound pay_address (supports rotated wallets cleanly)
     txs_by_address: dict[str, list[dict]] = {}
