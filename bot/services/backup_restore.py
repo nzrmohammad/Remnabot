@@ -35,7 +35,6 @@ from bot.db.models import (
     ReportSettings,
     RetentionState,
     Service,
-    SubscriptionFreeze,
     SupportChatMessage,
     SupportMessage,
     Topup,
@@ -53,7 +52,6 @@ _SERIAL_ID_MODELS = (
     ReferralReward, AdminLog, KnownDevice, CardAutoInvoice, BankSmsLog,
     NodeCost, HourlyTrafficSnapshot, Campaign, GiftCard,
     RedPacket, RedPacketClaim, WalletTransfer, WeeklyQuestProgress, AccountAutoRenew,
-    SubscriptionFreeze,
 )
 
 _BACKUP_SECTIONS: tuple[tuple[str, type], ...] = (
@@ -77,7 +75,6 @@ _BACKUP_SECTIONS: tuple[tuple[str, type], ...] = (
     ("known_devices", KnownDevice),
     ("retention_states", RetentionState),
     ("account_auto_renews", AccountAutoRenew),
-    ("subscription_freezes", SubscriptionFreeze),
     ("node_costs", NodeCost),
     ("traffic_snapshots", HourlyTrafficSnapshot),
     ("campaigns", Campaign),
@@ -513,31 +510,6 @@ async def _restore_telemetry_and_settings(session: AsyncSession, data: dict[str,
                 updated_at=_parse_dt(aar_data.get("updated_at")),
             ))
             stats["account_auto_renews"] += 1
-    for sf_data in data.get("subscription_freezes", []):
-        tid, acc_id = sf_data.get("telegram_id"), str(sf_data.get("panel_account_id") or "")
-        if not tid or not acc_id:
-            continue
-        existing_sf = (await session.execute(
-            select(SubscriptionFreeze).where(
-                SubscriptionFreeze.telegram_id == tid,
-                SubscriptionFreeze.panel_account_id == acc_id,
-            )
-        )).scalar_one_or_none()
-        if not existing_sf:
-            session.add(SubscriptionFreeze(
-                id=sf_data.get("id"),
-                telegram_id=tid,
-                panel_account_id=acc_id,
-                is_paused=bool(sf_data.get("is_paused", False)),
-                frozen_at=_parse_dt(sf_data.get("frozen_at")),
-                remaining_seconds=int(sf_data.get("remaining_seconds") or 0),
-                last_freeze_month=sf_data.get("last_freeze_month"),
-                freeze_count_month=int(sf_data.get("freeze_count_month") or 0),
-                total_freezes=int(sf_data.get("total_freezes") or 0),
-                created_at=_parse_dt(sf_data.get("created_at")),
-                updated_at=_parse_dt(sf_data.get("updated_at")),
-            ))
-            stats["subscription_freezes"] += 1
     await _restore_insert_by_pk(
         session, NodeCost, data.get("node_costs", []), "id",
         lambda nc: NodeCost(

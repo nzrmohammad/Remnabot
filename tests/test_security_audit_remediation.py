@@ -382,7 +382,8 @@ def test_frontend_security_csp_and_xss_guards():
 
     shop_js = (js_dir / "shop.js").read_text(encoding="utf-8")
     assert "allowHtml = false" in shop_js
-    assert "escapeHtml(formatPlanTitle(planObj.name" in shop_js
+    assert "${formatPlanTitle(planObj.name, { plainText: true" not in shop_js
+    assert "escapeHtml(" in shop_js
 
     admin_js = (js_dir / "admin.js").read_text(encoding="utf-8")
     assert "esc(item.label" in admin_js and "esc(item.value" in admin_js

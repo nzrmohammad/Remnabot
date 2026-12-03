@@ -492,33 +492,6 @@ class AccountAutoRenew(Base):
     )
 
 
-class SubscriptionFreeze(Base):
-    """Per-account subscription freeze/pause state preserving remaining duration."""
-
-    __tablename__ = "subscription_freezes"
-    __table_args__ = (
-        UniqueConstraint("telegram_id", "panel_account_id", name="uq_subscription_freeze_user_acc"),
-    )
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    telegram_id: Mapped[int] = mapped_column(
-        BigInteger, ForeignKey("users.telegram_id", ondelete="CASCADE"), index=True
-    )
-    panel_account_id: Mapped[str] = mapped_column(String(64), index=True)
-    is_paused: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
-    frozen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    remaining_seconds: Mapped[int] = mapped_column(BigInteger, default=0, server_default=text("0"))
-    last_freeze_month: Mapped[str | None] = mapped_column(String(7), nullable=True)
-    freeze_count_month: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
-    total_freezes: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now()
-    )
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
-    )
-
-
 class BigIntDecimal(TypeDecorator):
     """Large integer stored as Numeric(38, 0) in DB to support EVM 18-decimal wei."""
 

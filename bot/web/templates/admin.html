@@ -2963,44 +2963,22 @@
           </div>
         </div>
 
-        <!-- 11. Subscription Freeze & Flash Sale Box -->
-        <div class="settings-box shadow transition-all hidden" data-settings-group="growth" data-settings-keywords="فریز توقف اشتراک freeze تخفیف لحظه ای flash sale کمپین حراج">
+        <!-- 11. Flash Sale Box -->
+        <div class="settings-box shadow transition-all hidden" data-settings-group="growth" data-settings-keywords="تخفیف لحظه ای flash sale کمپین حراج">
           <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none hover:bg-slate-750/40 transition" data-act="adminActions.toggleSettingsBox" data-arg="settingsBoxFreezeFlash" data-target="settingsBoxFreezeFlash">
             <div class="flex items-center gap-2.5">
               <div class="w-8 h-8 rounded-xl bg-amber-500/15 t-warn border border-amber-500/30 flex items-center justify-center flex-shrink-0">
                 <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
               </div>
               <div>
-                <b class="text-xs text-white block">فریز اشتراک و فروش ویژه (Flash Sale)</b>
-                <span class="text-[11px] t-muted block mt-0.5">توقف موقت اشتراک توسط کاربر و پنجره تخفیف شگفت‌انگیز ساعتی</span>
+                <b class="text-xs text-white block">فروش ویژه (Flash Sale)</b>
+                <span class="text-[11px] t-muted block mt-0.5">پنجره تخفیف شگفت‌انگیز ساعتی روی بسته‌های فروشگاه</span>
               </div>
             </div>
             <svg class="settings-box-chevron w-4 h-4 t-muted transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
           </div>
           <div id="settingsBoxFreezeFlash" class="settings-box-body p-3.5 pt-3 border-t border-[var(--card-border)] space-y-3 text-xs hidden">
-            <div class="flex items-center justify-between">
-              <div>
-                <span class="t-main font-semibold block text-xs">توقف موقت اشتراک (Subscription Freeze)</span>
-                <span class="text-[11px] t-muted">امکان فریز موقت سرویس با حفظ روزهای باقی‌مانده</span>
-              </div>
-              <label class="relative inline-flex items-center cursor-pointer">
-                <input type="checkbox" class="sr-only switch-checkbox" id="settingFreezeEnabled" checked>
-                <div class="switch-label w-11 h-6 bg-slate-700 rounded-full transition-colors duration-200 flex items-center px-0.5">
-                  <div class="switch-ball w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200"></div>
-                </div>
-              </label>
-            </div>
-            <div class="grid grid-cols-2 gap-2.5">
-              <div>
-                <label class="text-[11px] t-muted block mb-1">حداکثر دفعات فریز (کل، 0=نامحدود)</label>
-                <input type="number" min="0" max="30" id="settingFreezeMonthlyLimit" dir="ltr" value="2" class="input-base font-sans num-bidi" />
-              </div>
-              <div>
-                <label class="text-[11px] t-muted block mb-1">حداکثر مدت هر فریز (حداکثر 7 روز)</label>
-                <input type="number" min="1" max="7" id="settingFreezeMaxDays" dir="ltr" value="7" class="input-base font-sans num-bidi" />
-              </div>
-            </div>
-            <div class="border-t border-[var(--card-border)] pt-3 space-y-2.5">
+            <div class="space-y-2.5">
               <div class="flex items-center justify-between">
                 <div>
                   <span class="t-main font-semibold block text-xs">فروش شگفت‌انگیز زمان‌دار (Flash Sale)</span>

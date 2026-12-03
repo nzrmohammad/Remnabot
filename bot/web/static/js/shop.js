@@ -187,8 +187,8 @@ function switchShopCategory(cat, shouldRender = true) {
     if (shouldRender) window._shopCategoryManuallyChanged = true;
     currentShopCategory = cat;
   }
-  const activeClass = 'flex-1 py-1.5 px-2 rounded-xl font-bold transition flex items-center justify-center gap-1 bg-blue-600 text-white shadow';
-  const inactiveClass = 'flex-1 py-1.5 px-2 rounded-xl font-medium transition flex items-center justify-center gap-1 t-muted hover:t-main';
+  const activeClass = 'flex-1 py-1.5 px-2 rounded-lg font-bold transition flex items-center justify-center gap-1 bg-blue-600 text-white shadow';
+  const inactiveClass = 'flex-1 py-1.5 px-2 rounded-lg font-medium transition flex items-center justify-center gap-1 t-muted hover:t-main';
   ['full', 'traffic', 'time', 'custom'].forEach(c => {
     const btn = document.getElementById(`shopCategoryBtn-${c}`);
     if (btn) {
@@ -1384,83 +1384,26 @@ function setupBuyButtons() {
         return;
       }
 
-      // Squad Switch & Category guidance step (triggered after any Iran-only notice)
+      // Pre-checkout guidance rules (smart data add-on tip & low validity renewal)
       const proceedPurchaseFlow = () => {
         const isEn = _shopIsEn();
-        const activeSub = window.lastUserData?.active_sub || window.lastUserData?.active_subscription;
-        const activeSquad = (activeSub?.squad_uuid || '').trim().toLowerCase();
-        const planSquadNorm = (planObj.squad_uuid || '').trim().toLowerCase();
-        const isSwitch = Boolean(
-          hasActiveSub &&
-          activeSub &&
-          !isExtraTraffic &&
-          !isTimeOnly &&
-          planSquadNorm &&
-          (!activeSquad || planSquadNorm !== activeSquad)
-        );
 
-        if (isSwitch) {
-          const cleanPlanTitle = escapeHtml(formatPlanTitle(planObj.name, { plainText: true, iconPosition: 'left' }));
+        // Rule 2: User has active subscription with plenty of days (> 3 days) and <= 25% traffic left
+        if (hasActiveSub && daysLeft > 3 && isFullPlan && pctRemaining <= 25) {
+          const safeDaysLeft = Number(daysLeft) || 0;
           openShopGuidanceModal({
-            title: _shopTr('هشدار مهم تغییر دسته سرور', 'Important Server Category Switch'),
-            badgeText: _shopTr('⚠️ تغییر دسته سرور', '⚠️ Server Category Switch'),
-            badgeClass: 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-600 dark:text-amber-300 border border-amber-500/40',
+            title: _shopTr('پیشنهاد هوشمند خرید حجم', 'Smart Data Add-on Tip'),
+            badgeText: _shopTr('⚡ صرفه‌جویی در هزینه', '⚡ Save Money'),
+            badgeClass: 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-cyan-500/20 text-cyan-600 dark:text-cyan-300 border border-cyan-500/40',
             message: isEn
-              ? `You are switching your current subscription server group to <b>"${cleanPlanTitle}"</b>.<br><br>
-<b>Key points before viewing the preview:</b><br>
-1. Switching server groups <b>replaces any remaining data and days</b> from your previous plan (the new plan's quota and duration start fresh).<br>
-2. <b>Your subscription link stays the same</b> — just tap <b>Update Subscription</b> in your VPN app after purchase.<br>
-3. The full price of the new plan applies.<br><br>
-If you do not want to switch server groups, pick a renewal plan from your current category or use a Data/Time Add-on.<br><br>
-Proceed to checkout preview?`
-              : `شما در حال تغییر سرویس اشتراک فعلی خود به بسته «<b>${cleanPlanTitle}</b>» هستید.<br><br>
-<b>نکات بسیار مهم پیش از مشاهده پیش‌فاکتور:</b><br>
-1. با تغییر سرویس، <b>حجم و روزهای باقیمانده بسته قبلی شما جایگزین می‌شوند</b> (سقف حجم و روزها از نو برای این بسته آغاز می‌گردند).<br>
-2. <b>لینک اتصال اشتراک شما تغییری نمی‌کند</b> و تنها کافیست پس از پرداخت، گزینه <b>Update Subscription (بروزرسانی اشتراک)</b> را در برنامه بزنید.<br>
-3. هزینه کامل بسته جدید دریافت خواهد شد.<br><br>
-چنانچه قصد تغییر دسته سرور اشتراک خود را ندارید، می‌توانید از بسته‌های مربوط به دسته سرور فعلی جهت تمدید استفاده کرده و یا بسته افزایش حجم یا زمان را تهیه فرمایید.<br><br>
-آیا برای مشاهده پیش‌فاکتور و خرید این بسته موافقید؟`,
-            actionText: _shopTr('متوجه شدم، مشاهده پیش‌فاکتور', 'Understood, View Checkout'),
-            onAction: () => openCheckoutConfirmModal(planObj),
+              ? `You still have <b>${safeDaysLeft} days</b> left on your current plan! Buying a <b>Data Add-on</b> saves money and keeps your remaining validity days.`
+              : `شما هنوز <b>${safeDaysLeft} روز</b> از اشتراک فعلی‌تان اعتبار دارید! با خرید «بسته افزایش حجم»، نیازی به پرداخت هزینه سرویس کامل نیست و روزهای باقیمانده شما حفظ می‌شود.`,
+            actionText: _shopTr('⚡ رفتن به بسته‌های افزایش حجم', '⚡ Go to Data Add-ons'),
+            onAction: () => switchShopCategory('traffic'),
             secondaryText: _shopTr('انصراف', 'Cancel'),
             onSecondary: () => closeModal('shopGuidanceModal'),
             allowHtml: true,
           });
-          return;
-        }
-
-        // Rule 2: User has active subscription with plenty of days (> 3 days), and clicked on a Full Plan
-        if (hasActiveSub && daysLeft > 3 && isFullPlan) {
-          const safeDaysLeft = Number(daysLeft) || 0;
-          if (pctRemaining <= 25) {
-            openShopGuidanceModal({
-              title: _shopTr('پیشنهاد هوشمند خرید حجم', 'Smart Data Add-on Tip'),
-              badgeText: _shopTr('⚡ صرفه‌جویی در هزینه', '⚡ Save Money'),
-              badgeClass: 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-cyan-500/20 text-cyan-600 dark:text-cyan-300 border border-cyan-500/40',
-              message: isEn
-                ? `You still have <b>${safeDaysLeft} days</b> left on your current plan! Buying a <b>Data Add-on</b> saves money and keeps your remaining validity days.`
-                : `شما هنوز <b>${safeDaysLeft} روز</b> از اشتراک فعلی‌تان اعتبار دارید! با خرید «بسته افزایش حجم»، نیازی به پرداخت هزینه سرویس کامل نیست و روزهای باقیمانده شما حفظ می‌شود.`,
-              actionText: _shopTr('⚡ رفتن به بسته‌های افزایش حجم', '⚡ Go to Data Add-ons'),
-              onAction: () => switchShopCategory('traffic'),
-              secondaryText: _shopTr('انصراف', 'Cancel'),
-              onSecondary: () => closeModal('shopGuidanceModal'),
-              allowHtml: true,
-            });
-          } else {
-            openShopGuidanceModal({
-              title: _shopTr('اشتراک شما فعال است', 'Your Subscription Is Active'),
-              badgeText: _shopTr('سرویس فعال دارید', 'Active Plan'),
-              badgeClass: 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-500/20 text-blue-600 dark:text-blue-300 border border-blue-500/40',
-              message: isEn
-                ? `You currently have an active subscription with <b>${safeDaysLeft} days</b> remaining. Full plan renewals open in the final 3 days. Meanwhile, you can use <b>Data Add-ons</b> or <b>Time Extensions</b>.`
-                : `شما در حال حاضر دارای اشتراک فعال با <b>${safeDaysLeft} روز</b> اعتبار باقیمانده هستید. خرید سرویس کامل جدید صرفاً در 3 روز پایانی اعتبار امکان‌پذیر است. در صورت نیاز به حجم یا زمان بیشتر، لطفاً از بسته‌های افزایش حجم یا افزایش زمان استفاده فرمایید.`,
-              actionText: _shopTr('بسته‌های افزایش حجم', 'Data Add-ons'),
-              onAction: () => switchShopCategory('traffic'),
-              secondaryText: _shopTr('بسته‌های افزایش زمان', 'Time Extensions'),
-              onSecondary: () => switchShopCategory('time'),
-              allowHtml: true,
-            });
-          }
           return;
         }
 
@@ -1486,42 +1429,6 @@ Proceed to checkout preview?`
         // Default: proceed to checkout
         openCheckoutConfirmModal(planObj);
       };
-
-      // Special pre-warning for Iran-only server badge BEFORE any server switch warning
-      const isIranServerPlan = planBadge === 'iran' || (planName || '').includes('سرور ایران');
-      if (isIranServerPlan) {
-        const isEn = _shopIsEn();
-        openShopGuidanceModal({
-          title: _shopTr('🇮🇷 راهنمای سرویس سرور ایران', '🇮🇷 Iran Server Plan Guide'),
-          badgeText: _shopTr('🌍 ویژه هم‌وطنان خارج از کشور', '🌍 For Users Abroad'),
-          badgeClass: 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 border border-emerald-500/40',
-          message: isEn
-            ? `<div class="text-left leading-relaxed space-y-2 text-xs">
-<p>This plan connects <b>exclusively to servers inside Iran (🇮🇷)</b> and provides only an Iranian IP address.</p>
-<p class="font-bold">📌 Important notes before purchase:</p>
-<ul class="list-disc pl-4 space-y-1.5 leading-relaxed">
-  <li>Designed for <b>users living outside Iran</b> to access Iranian banking portals, government services, and local websites.</li>
-  <li>Only <b>Iran IP access</b> is included; this plan is <u>not</u> suitable for bypassing internet restrictions inside Iran.</li>
-</ul>
-<p class="pt-1 font-semibold">Have you reviewed these terms and wish to continue?</p>
-</div>`
-            : `<div class="text-justify leading-relaxed space-y-2 text-xs">
-<p>این بسته <b>منحصراً متصل به سرورهای داخل ایران (🇮🇷)</b> بوده و تنها آی‌پی کشور ایران را در اختیار شما قرار می‌دهد.</p>
-<p class="font-bold">📌 نکات مهم پیش از خرید:</p>
-<ul class="list-disc pr-4 space-y-1.5 leading-relaxed">
-  <li>ویژه <b>ایرانیان مقیم خارج از کشور</b> جهت دسترسی به سامانه‌های بانکی، درگاه‌های پرداخت اینترنتی، سایت‌های دولتی (ثنا، سخا و...) و سرویس‌های داخلی ایران.</li>
-  <li>در این اشتراک <b>فقط به کشور ایران</b> دسترسی خواهید داشت و برای کاربران داخل ایران (جهت عبور از محدودیت‌های اینترنتی) مناسب <u>نیست</u>.</li>
-</ul>
-<p class="pt-1 font-semibold">آیا شرایط این سرویس را مطالعه کرده و مایل به ادامه هستید؟</p>
-</div>`,
-          actionText: _shopTr('✅ متوجه شدم، ادامه', '✅ Understood, Continue'),
-          onAction: proceedPurchaseFlow,
-          secondaryText: _shopTr('❌ انصراف', '❌ Cancel'),
-          onSecondary: () => closeModal('shopGuidanceModal'),
-          allowHtml: true,
-        });
-        return;
-      }
 
       proceedPurchaseFlow();
     });

@@ -247,24 +247,3 @@ async def get_user_subscription_configs(request: web.Request) -> web.Response:
         "configs": [],
         "message": "No configs found in Remnawave panel." if is_en else "کانفیگی در پنل رمنانو یافت نشد.",
     })
-
-
-async def post_user_freeze_subscription(request: web.Request) -> web.Response:
-    """Deprecated endpoint: subscription freeze has been removed for users."""
-    _user_auth, err = require_user(request)
-    if err:
-        return err
-
-    is_en = resolve_tma_lang(request) == "en"
-    return web.json_response(
-        {
-            "ok": False,
-            "code": "feature_removed",
-            "error": (
-                "Subscription freeze feature has been removed."
-                if is_en
-                else "قابلیت فریز (توقف موقت) اشتراک حذف شده است."
-            ),
-        },
-        status=410,
-    )

@@ -438,7 +438,7 @@ function setupReportsSubtabs() {
   const viewRepAnalytics = $('viewRepAnalytics');
 
   function setRepSub(activeBtn, activeView) {
-    const baseCls = 'flex-1 min-w-0 py-1.5 px-1 rounded-xl transition text-center flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap text-[10px] sm:text-xs';
+    const baseCls = 'flex-1 min-w-0 py-1.5 px-1 rounded-lg transition text-center flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap text-[10px] sm:text-xs';
     [repSubDaily, repSubNightly, repSubWeekly, repSubMonthly, repSubAnalytics].forEach(b => {
       if (b) b.className = `${baseCls} font-medium t-muted hover:t-main`;
     });

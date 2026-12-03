@@ -725,29 +725,14 @@ async def _get_user_me_uncached(
             account_auto_map = await user_repo.get_account_auto_renew_map(telegram_id)
         except Exception:
             account_auto_map = {}
-        disabled_freeze = {
-            "enabled": False,
-            "is_paused": False,
-            "total_limit": 0,
-            "monthly_limit": 0,
-            "max_days": 0,
-            "used_total": 0,
-            "total_freezes": 0,
-            "remaining_days": 0,
-            "can_freeze_now": False,
-        }
         default_auto_renew = bool(getattr(db_user, "auto_renew", False))
         for acc_item in accounts_list or []:
             if isinstance(acc_item, dict):
                 acc_key = str(acc_item.get("id") or "")
                 acc_item["auto_renew"] = account_auto_map.get(acc_key, default_auto_renew)
-                acc_item["freeze"] = dict(disabled_freeze)
-                acc_item["is_paused"] = False
         if isinstance(active_sub, dict):
             act_key = str(active_sub.get("id") or "")
             active_sub["auto_renew"] = account_auto_map.get(act_key, default_auto_renew)
-            active_sub["freeze"] = dict(disabled_freeze)
-            active_sub["is_paused"] = False
 
         active_primary = None
         if panel_users:
@@ -1180,11 +1165,6 @@ async def _get_user_me_uncached(
             "card_themes": card_themes_data,
             "loyalty": loyalty_data,
             "flash_sale": flash_sale,
-            "freeze_settings": {
-                "enabled": False,
-                "monthly_limit": 0,
-                "max_days": 0,
-            },
             "upsell": compute_contextual_upsell(active_sub, plans_data, lang=user_lang),
             "custom_plan_settings": {
                 "enabled": store_settings.custom_plan_enabled,

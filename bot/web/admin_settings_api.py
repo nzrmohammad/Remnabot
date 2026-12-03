@@ -133,9 +133,6 @@ async def get_admin_settings(request: web.Request) -> web.Response:
             "public_status_channel": str(getattr(store_settings, "public_status_channel", "") or ""),
             "secondary_backup_channel": str(getattr(store_settings, "secondary_backup_channel", "") or ""),
             "backup_telegram_keep_count": int(getattr(store_settings, "backup_telegram_keep_count", 5) or 5),
-            "freeze_enabled": bool(getattr(store_settings, "freeze_enabled", True)),
-            "freeze_monthly_limit": int(getattr(store_settings, "freeze_monthly_limit", 2) or 2),
-            "freeze_max_days": min(7, int(getattr(store_settings, "freeze_max_days", 7) or 7)),
             "flash_sale_enabled": bool(getattr(store_settings, "flash_sale_enabled", False)),
             "flash_sale_discount_pct": int(getattr(store_settings, "flash_sale_discount_pct", 0) or 0),
             "flash_sale_title": str(getattr(store_settings, "flash_sale_title", "") or ""),
@@ -188,7 +185,7 @@ async def post_admin_settings(request: web.Request) -> web.Response:
             "card_graphical_view_enabled",
             "join_gate_enabled", "auto_clean_reports", "custom_plan_enabled", "loyalty_enabled",
             "crypto_auto_rate_sync_enabled",
-            "freeze_enabled", "flash_sale_enabled",
+            "flash_sale_enabled",
         )
         for bk in bool_keys:
             if bk in body:
@@ -223,8 +220,6 @@ async def post_admin_settings(request: web.Request) -> web.Response:
             "public_status_channel",
             "secondary_backup_channel",
             "backup_telegram_keep_count",
-            "freeze_monthly_limit",
-            "freeze_max_days",
             "flash_sale_discount_pct",
             "flash_sale_title",
             "flash_sale_ends_at",

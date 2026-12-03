@@ -15,7 +15,6 @@ from bot.db.models import (
     CardAutoInvoice,
     CryptoInvoice,
     Service,
-    SubscriptionFreeze,
     User,
     Wallet,
 )
@@ -23,13 +22,8 @@ from bot.db.repositories.admin_log_repo import AdminLogRepository
 from bot.db.repositories.app_setting_repo import AppSettingRepository
 from bot.handlers.shop_purchase_views import prepare_bot_discounts
 from bot.services.backup_export import create_database_backup
-from bot.services.backup_restore import preview_database_backup, restore_database_backup
+from bot.services.backup_restore import preview_database_backup
 from bot.services.bank_bins import resolve_iranian_bank
-from bot.services.freeze import (
-    auto_resume_overdue_freezes,
-    pause_subscription,
-    resume_subscription,
-)
 from bot.services.promotions import (
     compute_contextual_upsell,
     compute_effective_plan_pricing,
@@ -179,77 +173,6 @@ def test_flash_sale_and_contextual_upsell() -> None:
 # ---------------------------------------------------------------------------
 
 @pytest.mark.anyio
-async def test_subscription_freeze_pause_resume_and_auto_resume(session_factory) -> None:
-    now = datetime(2026, 12, 3, 12, 0, tzinfo=timezone.utc)
-    remnawave = _make_remnawave()
-    cache = FastCache()
-
-    async with session_factory() as session:
-        session.add(User(telegram_id=71001, username="freezer", language="fa"))
-        repo = AppSettingRepository(session)
-        await repo.set("freeze_enabled", "1")
-        await repo.set("freeze_monthly_limit", "1")
-        await repo.set("freeze_max_days", "7")
-        await session.commit()
-
-        acc = {
-            "id": 501,
-            "username": "u501",
-            "status": "ACTIVE",
-            "expireAt": (now + timedelta(days=10)).isoformat(),
-        }
-        ok, code, st = await pause_subscription(session, remnawave, 71001, acc, cache=cache, now=now)
-        assert ok is True and code == "paused"
-        assert st["is_paused"] is True
-        assert st["remaining_seconds"] == 10 * 86400
-        assert st["used_this_month"] == 1
-        remnawave.set_user_status.assert_awaited_once_with(501, "DISABLED")
-
-        # Resuming 3 days later restores 10 full remaining days ahead of resume timestamp
-        resume_time = now + timedelta(days=3)
-        acc["status"] = "DISABLED"
-        ok_res, code_res, st_res = await resume_subscription(
-            session, remnawave, 71001, acc, cache=cache, now=resume_time
-        )
-        assert ok_res is True and code_res == "resumed"
-        assert st_res["is_paused"] is False
-        assert remnawave.update_user_subscription.await_count == 1
-        call_kwargs = remnawave.update_user_subscription.call_args.kwargs
-        assert call_kwargs["status"] == "ACTIVE"
-        assert call_kwargs["expire_at"] == resume_time + timedelta(days=10)
-
-        # Second freeze in same month hits freeze_monthly_limit=1
-        acc["status"] = "ACTIVE"
-        ok2, code2, _ = await pause_subscription(session, remnawave, 71001, acc, cache=cache, now=resume_time)
-        assert ok2 is False and code2 == "monthly_limit_reached"
-
-        # Auto-resume overdue paused record directly
-        freeze_row = (await session.execute(
-            SubscriptionFreeze.__table__.select().where(SubscriptionFreeze.telegram_id == 71001)
-        )).first()
-        assert freeze_row is not None
-        row_obj = await session.get(SubscriptionFreeze, freeze_row.id)
-        row_obj.is_paused = True
-        row_obj.frozen_at = now - timedelta(days=8)
-        row_obj.remaining_seconds = 5 * 86400
-        await session.commit()
-
-        bot_mock = MagicMock()
-        bot_mock.send_message = AsyncMock()
-        resumed_cnt, still_paused = await auto_resume_overdue_freezes(
-            bot_mock,
-            session,
-            remnawave,
-            {71001: [acc]},
-            cache=cache,
-            now=now,
-        )
-        assert resumed_cnt == 1
-        assert still_paused == set()
-        bot_mock.send_message.assert_awaited_once()
-
-
-@pytest.mark.anyio
 async def test_bot_discounts_include_flash_sale(session_factory) -> None:
     future_iso = (datetime.now(timezone.utc) + timedelta(hours=2)).isoformat()
     async with session_factory() as session:
@@ -307,7 +230,6 @@ async def test_wave3_web_apis_rbac_audit_restore_freeze_health_metrics(session_f
         session.add_all([
             AdminLog(admin_id=999001, action="topup_approve", detail="approved #1 for user 777001", target_user_id=777001),
             AdminLog(admin_id=888002, action="modify_user", detail="extended user 777001", target_user_id=777001),
-            SubscriptionFreeze(telegram_id=777001, panel_account_id="601", is_paused=False, freeze_count_month=0),
             CardAutoInvoice(
                 invoice_uuid="inv-m-1", telegram_id=777001, base_amount=50000, exact_amount=50123,
                 exact_rial=501230, card_number="6219861900001111", card_holder="Test", status="paid",
@@ -325,11 +247,11 @@ async def test_wave3_web_apis_rbac_audit_restore_freeze_health_metrics(session_f
         await repo.set("card_number", "6219861912345678")
         await session.commit()
 
-        # Backup export & dry-run preview verify SubscriptionFreeze parity too
+        # Backup export & dry-run preview verify counts & totals
         bkp_path = await create_database_backup(session, out_dir=tmp_path)
         preview = await preview_database_backup(bkp_path)
         assert preview["counts"]["users"] == 4
-        assert preview["counts"]["subscription_freezes"] == 1
+        assert "subscription_freezes" not in preview["counts"]
         assert preview["total_wallet_toman"] == 150_000
 
     remnawave = _make_remnawave()
@@ -418,28 +340,8 @@ async def test_wave3_web_apis_rbac_audit_restore_freeze_health_metrics(session_f
         assert prev_resp.status == 200
         prev_json = await prev_resp.json()
         assert prev_json["preview"]["total_wallet_toman"] == 150_000
-        assert prev_json["preview"]["counts"]["subscription_freezes"] == 1
+        assert "subscription_freezes" not in prev_json["preview"]["counts"]
 
-        # 6. User Freeze Toggle Web API (disabled/removed for users)
+        # 6. Removed user freeze endpoint must return 404
         fr_pause = await client.post("/api/user/subscription/freeze", json={"account_id": 601, "action": "pause"}, headers=h_user)
-        assert fr_pause.status == 410
-        fr_pause_json = await fr_pause.json()
-        assert fr_pause_json["code"] == "feature_removed"
-
-
-@pytest.mark.anyio
-async def test_restore_roundtrip_preserves_subscription_freezes(session_factory, tmp_path) -> None:
-    async with session_factory() as session:
-        session.add(User(telegram_id=95001, username="rt_freeze", language="fa"))
-        await session.flush()
-        session.add(SubscriptionFreeze(telegram_id=95001, panel_account_id="888", is_paused=True, remaining_seconds=432000, total_freezes=2))
-        await session.commit()
-        bkp = await create_database_backup(session, out_dir=tmp_path)
-
-    async with session_factory() as session:
-        stats = await restore_database_backup(session, bkp, replace_existing=True, create_pre_restore_snapshot=False)
-        assert stats["subscription_freezes"] == 1
-        row = (await session.execute(
-            SubscriptionFreeze.__table__.select().where(SubscriptionFreeze.telegram_id == 95001)
-        )).first()
-        assert row is not None and row.is_paused is True and row.total_freezes == 2
+        assert fr_pause.status in (404, 405)

@@ -85,12 +85,12 @@ async def ensure_schema_migrated(
         await engine.dispose()
 
     if not has_alembic and has_legacy_users:
-        if has_support_chat and has_ref_commission and has_engagement and has_gift_resolution and has_snapshot_country and has_feature_suite and has_wave3_suite:
-            logger.info("Existing database already matches current schema; stamping Alembic head directly.")
-            await asyncio.to_thread(command.stamp, cfg, "head")
-            return "stamped_head"
         if has_support_chat and has_ref_commission and has_engagement and has_gift_resolution and has_snapshot_country and has_feature_suite:
-            stamp_rev = "0007_feature_suite"
+            if not has_wave3_suite:
+                logger.info("Existing database already matches current schema; stamping Alembic head directly.")
+                await asyncio.to_thread(command.stamp, cfg, "head")
+                return "stamped_head"
+            stamp_rev = "0008_wave3_features"
         elif has_support_chat and has_ref_commission and has_engagement and has_gift_resolution and has_snapshot_country:
             stamp_rev = "0006_hourly_snapshot_country"
         elif has_support_chat and has_ref_commission and has_engagement and has_gift_resolution:

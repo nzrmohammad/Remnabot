@@ -636,7 +636,7 @@
         if (rp.can_refund) {
           statusBadge = `<button type="button" data-act="refundRedPacketItem" data-args="[${Number(rp.id)}]" class="px-2 py-0.5 rounded-lg s-warn-soft border border-amber-500/30 text-[10px] font-bold active:scale-95 transition">${_isEn() ? 'Refund' : 'استرداد'}</button>`;
         } else if (rp.is_refunded) {
-          statusBadge = `<span class="px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold inline-flex items-center gap-1">↩️ ${_isEn() ? 'Returned' : 'عودت وجه'}</span>`;
+          statusBadge = `<span class="px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold inline-flex items-center gap-1">↩️ ${_isEn() ? 'Returned' : 'بازگشت وجه'}</span>`;
         } else if (rp.is_expired && Number(rp.remaining_amount || 0) <= 0) {
           statusBadge = `<span class="px-2 py-0.5 rounded-lg card-inset border border-card-border text-[10px] t-muted font-medium">${_isEn() ? 'Completed' : 'تکمیل شده'}</span>`;
         } else if (rp.is_expired) {
@@ -672,7 +672,7 @@
         const drawerSummary = rp.is_refunded
           ? (_isEn()
               ? `Returned to wallet: <b class="text-emerald-500 inline-flex items-center gap-1">${_renderMoneyInlineParts(refundedVal)}</b>`
-              : `عودت به کیف پول: <b class="text-emerald-500 inline-flex items-center gap-1">${_renderMoneyInlineParts(refundedVal)}</b>`)
+              : `بازگشت به کیف پول: <b class="text-emerald-500 inline-flex items-center gap-1">${_renderMoneyInlineParts(refundedVal)}</b>`)
           : (_isEn() ? `Remaining: <b>${remHtml}</b>` : `مبلغ باقیمانده: <b>${remHtml}</b>`);
 
         return `

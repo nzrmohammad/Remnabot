@@ -12,10 +12,8 @@ from aiohttp.test_utils import TestClient, TestServer
 
 from bot.db.models import CryptoInvoice, RedPacket, User, Wallet
 from bot.db.repositories.app_setting_repo import AppSettingRepository
-from bot.services.app_settings import get_store_settings
 from bot.services.crypto.chains import translate_chain_message
 from bot.services.crypto.watcher import verify_and_process_multi_chain_payments
-from bot.services.freeze import pause_subscription, resume_subscription, serialize_freeze_state
 from bot.services.remnawave import RemnawaveClient
 from bot.web.admin_infra_ssl_releases import (
     APPSTORE_IDS,
@@ -72,59 +70,6 @@ async def test_remnawave_set_user_status_uppercase_and_v2_fallback() -> None:
     res2 = await client2.set_user_status(2, "DISABLED")
     assert res2 is not None and res2["status"] == "DISABLED"
     assert ("POST", "/api/users/u-22/actions/disable") in action_calls
-
-
-@pytest.mark.anyio
-async def test_freeze_lifetime_limit_two_and_max_seven_days(session_factory) -> None:
-    """Freeze allows max 2 total freezes across months (not 2/month) and caps max_days at 7."""
-    t_jan = datetime(2026, 1, 10, 12, 0, tzinfo=timezone.utc)
-    t_feb = datetime(2026, 2, 15, 12, 0, tzinfo=timezone.utc)
-    t_mar = datetime(2026, 3, 20, 12, 0, tzinfo=timezone.utc)
-
-    remna = MagicMock()
-    remna.set_user_status = AsyncMock(return_value={"status": "DISABLED"})
-    remna.update_user_subscription = AsyncMock(return_value={"status": "ACTIVE"})
-    cache = FastCache()
-
-    async with session_factory() as session:
-        session.add(User(telegram_id=88101, username="lifefreeze", language="fa"))
-        await AppSettingRepository(session).set("freeze_max_days", "21")
-        await session.commit()
-
-        store = await get_store_settings(session)
-        assert store.freeze_monthly_limit == 2
-        assert store.freeze_max_days == 7  # Hard capped at 7 days max
-
-        acc = {"id": 901, "username": "lf901", "status": "ACTIVE", "expireAt": (t_jan + timedelta(days=20)).isoformat()}
-        ok1, code1, st1 = await pause_subscription(session, remna, 88101, acc, cache=cache, now=t_jan)
-        assert ok1 and code1 == "paused"
-        assert st1["used_total"] == 1 and st1["max_days"] == 7
-
-        acc["status"] = "DISABLED"
-        ok_r1, _, _ = await resume_subscription(session, remna, 88101, acc, cache=cache, now=t_jan + timedelta(days=2))
-        assert ok_r1
-
-        # Next month -> still counts toward lifetime total (2/2), NOT reset to 0!
-        acc["status"] = "ACTIVE"
-        acc["expireAt"] = (t_feb + timedelta(days=18)).isoformat()
-        ok2, code2, st2 = await pause_subscription(session, remna, 88101, acc, cache=cache, now=t_feb)
-        assert ok2 and code2 == "paused"
-        assert st2["used_total"] == 2 and st2["total_limit"] == 2
-
-        acc["status"] = "DISABLED"
-        ok_r2, _, _ = await resume_subscription(session, remna, 88101, acc, cache=cache, now=t_feb + timedelta(days=2))
-        assert ok_r2
-
-        # Third month -> blocked because lifetime total = 2/2 already consumed
-        acc["status"] = "ACTIVE"
-        acc["expireAt"] = (t_mar + timedelta(days=10)).isoformat()
-        ok3, code3, st3 = await pause_subscription(session, remna, 88101, acc, cache=cache, now=t_mar)
-        assert ok3 is False and code3 == "monthly_limit_reached"
-        assert st3["can_freeze_now"] is False
-
-        # Empty serialize defaults
-        empty_st = serialize_freeze_state(None)
-        assert empty_st["max_days"] == 7 and empty_st["total_limit"] == 2
 
 
 @pytest.mark.anyio
@@ -370,10 +315,19 @@ def test_recent_ui_polish_stars_freeze_and_depletion_guards() -> None:
 
     engagement_js = Path("bot/web/static/js/engagement.js").read_text(encoding="utf-8")
     assert "dashboardRenewalAdvisorChip" not in engagement_js
-    assert "عودت وجه" in engagement_js and "دریافت‌کنندگان:" in engagement_js
+    assert "بازگشت وجه" in engagement_js and "بازگشت به کیف پول:" in engagement_js and "دریافت‌کنندگان:" in engagement_js
     rp_idx = engagement_js.index("rp-claims-toggle-btn")
     assert "${statusBadge}" in engagement_js[max(0, rp_idx - 220):rp_idx]
 
     wallet_js = Path("bot/web/static/js/wallet.js").read_text(encoding="utf-8")
     assert "topupGatewayCheckWarning" in wallet_js
     assert "data-qr-toggle" in wallet_js
+
+    shop_js = Path("bot/web/static/js/shop.js").read_text(encoding="utf-8")
+    assert "تغییر دسته سرور" not in shop_js
+    assert "سرویس فعال دارید" not in shop_js
+    assert "ویژه هم‌وطنان خارج از کشور" not in shop_js
+    assert "صرفه‌جویی در هزینه" in shop_js and "تمدید سرویس کامل" in shop_js
+
+    assert not Path("bot/services/freeze.py").exists()
+    assert "SubscriptionFreeze" not in Path("bot/db/models.py").read_text(encoding="utf-8")

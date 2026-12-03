@@ -55,10 +55,7 @@ from bot.web.user_speedtest import (
     get_user_speedtest_ping,
     post_user_speedtest_upload,
 )
-from bot.web.user_subscription import (
-    get_user_subscription_configs,
-    post_user_freeze_subscription,
-)
+from bot.web.user_subscription import get_user_subscription_configs
 from bot.web.user_support import (
     get_user_support_messages,
     post_user_support_message,
@@ -152,7 +149,6 @@ __all__ = [
     "get_user_support_messages",
     "post_user_support_message",
     "get_user_subscription_configs",
-    "post_user_freeze_subscription",
     "_get_speedtest_chunk",
     "get_user_speedtest_ping",
     "get_user_speedtest_payload",

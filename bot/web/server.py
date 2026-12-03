@@ -960,7 +960,6 @@ def create_web_app(
     app.router.add_get("/api/user/support/messages", routes_user.get_user_support_messages)
     app.router.add_post("/api/user/support/messages", routes_user.post_user_support_message)
     app.router.add_get("/api/user/subscription/configs", routes_user.get_user_subscription_configs)
-    app.router.add_post("/api/user/subscription/freeze", routes_user.post_user_freeze_subscription)
     app.router.add_get("/api/user/speedtest/ping", routes_user.get_user_speedtest_ping)
     app.router.add_get("/api/user/speedtest/payload", routes_user.get_user_speedtest_payload)
     app.router.add_post("/api/user/speedtest/upload", routes_user.post_user_speedtest_upload)

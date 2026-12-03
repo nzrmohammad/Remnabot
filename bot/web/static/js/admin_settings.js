@@ -2575,13 +2575,6 @@
       if (cardNum) cardNum.value = s.card_number || '';
       if (typeof _updateAdminCardBankBadge === 'function') _updateAdminCardBankBadge(s.card_number || '');
 
-      const freezeSw = $('settingFreezeEnabled');
-      if (freezeSw) freezeSw.checked = s.freeze_enabled !== false;
-      const freezeLim = $('settingFreezeMonthlyLimit');
-      if (freezeLim) freezeLim.value = s.freeze_monthly_limit ?? 2;
-      const freezeMax = $('settingFreezeMaxDays');
-      if (freezeMax) freezeMax.value = Math.min(7, Math.max(1, Number(s.freeze_max_days ?? 7) || 7));
-
       const flashSw = $('settingFlashSaleEnabled');
       if (flashSw) flashSw.checked = !!s.flash_sale_enabled;
       const flashPct = $('settingFlashSaleDiscountPct');
@@ -3186,9 +3179,6 @@
       public_status_channel: $('settingPublicStatusChannel')?.value?.trim() || '',
       secondary_backup_channel: $('settingSecondaryBackupChannel')?.value?.trim() || '',
       backup_telegram_keep_count: Math.min(20, Math.max(1, parseInt($('settingBackupKeepCount')?.value || '5', 10) || 5)),
-      freeze_enabled: $('settingFreezeEnabled')?.checked ?? true,
-      freeze_monthly_limit: Math.min(30, Math.max(0, parseInt($('settingFreezeMonthlyLimit')?.value || '2', 10) || 0)),
-      freeze_max_days: Math.min(7, Math.max(1, parseInt($('settingFreezeMaxDays')?.value || '7', 10) || 7)),
       flash_sale_enabled: $('settingFlashSaleEnabled')?.checked ?? false,
       flash_sale_discount_pct: Math.min(80, Math.max(0, parseInt($('settingFlashSaleDiscountPct')?.value || '0', 10) || 0)),
       flash_sale_min_gb: Math.min(5000, Math.max(0, parseInt($('settingFlashSaleMinGb')?.value || '0', 10) || 0)),
