@@ -725,34 +725,29 @@ async def _get_user_me_uncached(
             account_auto_map = await user_repo.get_account_auto_renew_map(telegram_id)
         except Exception:
             account_auto_map = {}
-        try:
-            from bot.services.freeze import get_freeze_status_map, serialize_freeze_state
-            freeze_map = await get_freeze_status_map(session, telegram_id, store_settings=store_settings)
-        except Exception:
-            from bot.services.freeze import serialize_freeze_state
-            freeze_map = {}
-        default_freeze = serialize_freeze_state(
-            None,
-            freeze_enabled=store_settings.freeze_enabled,
-            monthly_limit=store_settings.freeze_monthly_limit,
-            max_days=store_settings.freeze_max_days,
-        )
+        disabled_freeze = {
+            "enabled": False,
+            "is_paused": False,
+            "total_limit": 0,
+            "monthly_limit": 0,
+            "max_days": 0,
+            "used_total": 0,
+            "total_freezes": 0,
+            "remaining_days": 0,
+            "can_freeze_now": False,
+        }
         default_auto_renew = bool(getattr(db_user, "auto_renew", False))
         for acc_item in accounts_list or []:
             if isinstance(acc_item, dict):
                 acc_key = str(acc_item.get("id") or "")
                 acc_item["auto_renew"] = account_auto_map.get(acc_key, default_auto_renew)
-                acc_freeze = freeze_map.get(acc_key, default_freeze)
-                acc_item["freeze"] = acc_freeze
-                acc_item["is_paused"] = bool(acc_freeze.get("is_paused"))
+                acc_item["freeze"] = dict(disabled_freeze)
+                acc_item["is_paused"] = False
         if isinstance(active_sub, dict):
             act_key = str(active_sub.get("id") or "")
             active_sub["auto_renew"] = account_auto_map.get(act_key, default_auto_renew)
-            act_freeze = freeze_map.get(act_key, default_freeze)
-            active_sub["freeze"] = act_freeze
-            active_sub["is_paused"] = bool(act_freeze.get("is_paused"))
-            if active_sub["is_paused"]:
-                has_active_sub = True
+            active_sub["freeze"] = dict(disabled_freeze)
+            active_sub["is_paused"] = False
 
         active_primary = None
         if panel_users:
@@ -1186,9 +1181,9 @@ async def _get_user_me_uncached(
             "loyalty": loyalty_data,
             "flash_sale": flash_sale,
             "freeze_settings": {
-                "enabled": store_settings.freeze_enabled,
-                "monthly_limit": store_settings.freeze_monthly_limit,
-                "max_days": store_settings.freeze_max_days,
+                "enabled": False,
+                "monthly_limit": 0,
+                "max_days": 0,
             },
             "upsell": compute_contextual_upsell(active_sub, plans_data, lang=user_lang),
             "custom_plan_settings": {

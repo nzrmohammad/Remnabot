@@ -1,18 +1,20 @@
     <!-- 4.2 MODAL: TOP-UP WALLET (افزایش موجودی کیف پول)          -->
     <!-- ======================================================== -->
-    <div id="topupModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeModal" data-arg="topupModal" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4 hidden animate-fadeIn overflow-y-auto">
-      <div class="modal-card border border-indigo-500/50 rounded-3xl p-5 w-full space-y-4 shadow-2xl relative max-w-[370px] my-auto text-xs">
-        <button id="closeTopupModalBtn" data-act="closeModal" data-arg="topupModal" class="modal-close-btn absolute top-3 end-3" title="بستن" aria-label="بستن پنجره افزایش موجودی"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
-        
-        <div class="border-b border-card-border pb-2">
-          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold t-info p-0 bg-transparent border-0 inline-flex items-center gap-1">
-            <img src="/static/img/icons/credit-card.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" aria-hidden="true" /><span data-i18n="topup_badge">شارژ کیف پول</span>
-          </span>
-          <h3 class="text-sm font-bold t-main mt-1" data-i18n="topup_title">افزایش اعتبار و شارژ کیف پول</h3>
+    <div id="topupModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeModal" data-arg="topupModal" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-2.5 sm:p-4 hidden animate-fadeIn">
+      <div class="modal-card border border-indigo-500/50 rounded-xl p-4 sm:p-5 w-full max-w-[420px] max-h-[90vh] flex flex-col overflow-hidden shadow-2xl relative my-auto text-xs">
+        <div class="flex items-center justify-between gap-2 border-b border-card-border pb-2.5 shrink-0">
+          <div class="min-w-0">
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold t-info p-0 bg-transparent border-0 inline-flex items-center gap-1">
+              <img src="/static/img/icons/credit-card.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" aria-hidden="true" /><span data-i18n="topup_badge">شارژ کیف پول</span>
+            </span>
+            <h3 class="text-sm font-bold t-main mt-0.5 truncate" data-i18n="topup_title">افزایش اعتبار و شارژ کیف پول</h3>
+          </div>
+          <button id="closeTopupModalBtn" data-act="closeModal" data-arg="topupModal" class="modal-close-btn shrink-0" title="بستن" aria-label="بستن پنجره افزایش موجودی"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
         </div>
 
+        <div id="topupModalScrollBody" class="flex-1 min-h-0 overflow-y-auto custom-scroll scroll-right space-y-3.5 pt-3 pr-2 pl-0.5">
         <!-- Pre-Payment Active Gateways Verification Notice -->
-        <div id="topupGatewayCheckWarning" class="rounded-2xl p-2.5 border border-amber-500/35 bg-amber-500/10 flex items-start gap-2 text-[11px] leading-relaxed">
+        <div id="topupGatewayCheckWarning" class="rounded-xl p-2.5 border border-amber-500/35 bg-amber-500/10 flex items-start gap-2 text-[11px] leading-relaxed">
           <img src="/static/img/icons/warning.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 mt-0.5" width="16" height="16" alt="" aria-hidden="true" />
           <div class="min-w-0 space-y-0.5 text-start">
             <b class="t-warn block text-[11px] font-extrabold" data-i18n="topup_gateway_warn_title">توجه مهم پیش از پرداخت:</b>
@@ -21,36 +23,36 @@
         </div>
 
         <!-- Method Tabs -->
-        <div id="topupMethodTabs" class="flex items-center card-inset p-1 rounded-2xl gap-1 overflow-x-auto no-scrollbar min-h-0">
-          <button id="topupMethodCardBtn" type="button" class="flex-1 min-w-[65px] py-2 px-2.5 rounded-xl font-bold text-xs bg-blue-600 text-white transition flex items-center justify-center gap-1">
-            <img src="/static/img/icons/credit-card.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5" width="14" height="14" alt="" aria-hidden="true" /><span data-i18n="topup_tab_card">کارت</span>
+        <div id="topupMethodTabs" class="flex items-center card-inset p-0.5 rounded-xl gap-1 overflow-x-auto no-scrollbar min-h-0">
+          <button id="topupMethodCardBtn" type="button" class="topup-method-tab flex-1 min-w-[68px] shrink-0 whitespace-nowrap py-1.5 px-2.5 rounded-lg font-bold text-xs bg-blue-600 text-white transition flex items-center justify-center gap-1.5">
+            <img src="/static/img/icons/credit-card.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" aria-hidden="true" /><span data-i18n="topup_tab_card">کارت</span>
           </button>
-          <button id="topupMethodCryptoBtn" type="button" class="flex-1 min-w-[65px] py-2 px-2.5 rounded-xl font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1">
-            <img src="/static/img/icons/ton.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span>TON</span>
+          <button id="topupMethodCryptoBtn" type="button" class="topup-method-tab flex-1 min-w-[68px] shrink-0 whitespace-nowrap py-1.5 px-2.5 rounded-lg font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1.5">
+            <img src="/static/img/icons/ton.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span>TON</span>
           </button>
-          <button id="topupMethodTrxBtn" type="button" class="flex-1 min-w-[65px] py-2 px-2.5 rounded-xl font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1">
-            <img src="/static/img/icons/tron.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle ml-1" width="14" height="14" alt="" /> <span data-i18n="topup_tab_trx">ترون</span>
+          <button id="topupMethodTrxBtn" type="button" class="topup-method-tab flex-1 min-w-[68px] shrink-0 whitespace-nowrap py-1.5 px-2.5 rounded-lg font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1.5">
+            <img src="/static/img/icons/tron.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span data-i18n="topup_tab_trx">ترون</span>
           </button>
-          <button id="topupMethodPolBtn" type="button" class="flex-1 min-w-[65px] shrink-0 whitespace-nowrap py-2 px-2.5 rounded-xl font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1">
-            <img src="/static/img/icons/polygon.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle ml-1" width="14" height="14" alt="" /> <span data-i18n="topup_tab_pol">پلیگان</span>
+          <button id="topupMethodPolBtn" type="button" class="topup-method-tab flex-1 min-w-[68px] shrink-0 whitespace-nowrap py-1.5 px-2.5 rounded-lg font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1.5">
+            <img src="/static/img/icons/polygon.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span data-i18n="topup_tab_pol">پلیگان</span>
           </button>
-          <button id="topupMethodBnbBtn" type="button" class="flex-1 min-w-[65px] shrink-0 whitespace-nowrap py-2 px-2.5 rounded-xl font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1 hidden">
-            <img src="/static/img/icons/bnb.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle ml-1" width="14" height="14" alt="" /> <span data-i18n="topup_tab_bnb">BNB</span>
+          <button id="topupMethodBnbBtn" type="button" class="topup-method-tab flex-1 min-w-[68px] shrink-0 whitespace-nowrap py-1.5 px-2.5 rounded-lg font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1.5 hidden">
+            <img src="/static/img/icons/bnb.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span data-i18n="topup_tab_bnb">BNB</span>
           </button>
-          <button id="topupMethodDogeBtn" type="button" class="flex-1 min-w-[65px] shrink-0 whitespace-nowrap py-2 px-2.5 rounded-xl font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1 hidden">
-            <img src="/static/img/icons/doge.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle ml-1" width="14" height="14" alt="" /> <span data-i18n="topup_tab_doge">دوج</span>
+          <button id="topupMethodDogeBtn" type="button" class="topup-method-tab flex-1 min-w-[68px] shrink-0 whitespace-nowrap py-1.5 px-2.5 rounded-lg font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1.5 hidden">
+            <img src="/static/img/icons/doge.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span data-i18n="topup_tab_doge">دوج</span>
           </button>
-          <button id="topupMethodSolBtn" type="button" class="flex-1 min-w-[65px] shrink-0 whitespace-nowrap py-2 px-2.5 rounded-xl font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1 hidden">
-            <img src="/static/img/icons/sol.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle ml-1" width="14" height="14" alt="" /> <span data-i18n="topup_tab_sol">سولانا</span>
+          <button id="topupMethodSolBtn" type="button" class="topup-method-tab flex-1 min-w-[68px] shrink-0 whitespace-nowrap py-1.5 px-2.5 rounded-lg font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1.5 hidden">
+            <img src="/static/img/icons/sol.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span data-i18n="topup_tab_sol">سولانا</span>
           </button>
-          <button id="topupMethodXrpBtn" type="button" class="flex-1 min-w-[65px] shrink-0 whitespace-nowrap py-2 px-2.5 rounded-xl font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1 hidden">
-            <img src="/static/img/icons/xrp.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle ml-1" width="14" height="14" alt="" /> <span data-i18n="topup_tab_xrp">ریپل</span>
+          <button id="topupMethodXrpBtn" type="button" class="topup-method-tab flex-1 min-w-[68px] shrink-0 whitespace-nowrap py-1.5 px-2.5 rounded-lg font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1.5 hidden">
+            <img src="/static/img/icons/xrp.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span data-i18n="topup_tab_xrp">ریپل</span>
           </button>
-          <button id="topupMethodXlmBtn" type="button" class="flex-1 min-w-[65px] shrink-0 whitespace-nowrap py-2 px-2.5 rounded-xl font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1 hidden">
-            <img src="/static/img/icons/xlm.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle ml-1" width="14" height="14" alt="" /> <span data-i18n="topup_tab_xlm">استلار</span>
+          <button id="topupMethodXlmBtn" type="button" class="topup-method-tab flex-1 min-w-[68px] shrink-0 whitespace-nowrap py-1.5 px-2.5 rounded-lg font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1.5 hidden">
+            <img src="/static/img/icons/xlm.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span data-i18n="topup_tab_xlm">استلار</span>
           </button>
-          <button id="topupMethodStarsBtn" type="button" class="flex-1 min-w-[65px] py-2 px-2.5 rounded-xl font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1">
-            <img src="/static/img/icons/star.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span data-i18n="topup_tab_stars">استارز</span>
+          <button id="topupMethodStarsBtn" type="button" class="topup-method-tab flex-1 min-w-[68px] shrink-0 whitespace-nowrap py-1.5 px-2.5 rounded-lg font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1.5">
+            <img src="/static/img/icons/star.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span data-i18n="topup_tab_stars">استارز</span>
           </button>
         </div>
 
@@ -68,7 +70,7 @@
         </div>
 
         <!-- All Methods Disabled State -->
-        <div id="topupAllDisabledState" class="hidden py-8 px-4 text-center space-y-2 rounded-2xl card-inset">
+        <div id="topupAllDisabledState" class="hidden py-8 px-4 text-center space-y-2 rounded-xl card-inset">
           <img src="/static/img/icons/ban.svg?v=fl2" class="ui-icon-img w-8 h-8 mx-auto" width="32" height="32" alt="" aria-hidden="true" />
           <b class="text-xs t-main block" data-i18n="topup_none_title">در حال حاضر روش پرداختی فعال نیست</b>
           <p class="text-[11px] t-muted" data-i18n="topup_none_desc">امکان افزایش موجودی موقتاً غیرفعال است. لطفاً بعداً مراجعه نمایید یا با پشتیبانی در ارتباط باشید.</p>
@@ -76,7 +78,7 @@
 
         <!-- 1. Card-to-Card Section -->
         <div id="topupCardView" class="space-y-3">
-          <div id="topupCardCurrencyLockNotice" class="hidden card-inset p-5 rounded-2xl border border-amber-500/30 text-center space-y-2.5">
+          <div id="topupCardCurrencyLockNotice" class="hidden card-inset p-5 rounded-xl border border-amber-500/30 text-center space-y-2.5">
             <span class="flex items-center justify-center"><img src="/static/img/icons/lock-shield.svg?v=fl2" class="ui-icon-img w-10 h-10 shrink-0" width="40" height="40" alt="" /></span>
             <b class="text-sm font-bold t-main block" data-i18n="card_currency_lock_title">درگاه کارت‌به‌کارت فقط با واحد تومان فعال است</b>
             <p class="text-xs t-muted leading-relaxed max-w-xs mx-auto" data-i18n="card_currency_lock_desc">
@@ -87,7 +89,7 @@
               <span data-i18n="card_currency_unlock_btn">تغییر واحد به تومان و باز کردن درگاه</span>
             </button>
           </div>
-          <div id="cardPhoneVerificationWarning" class="hidden bg-amber-500/10 border border-amber-500/30 rounded-2xl p-3 text-center space-y-2">
+          <div id="cardPhoneVerificationWarning" class="hidden bg-amber-500/10 border border-amber-500/30 rounded-xl p-3 text-center space-y-2">
             <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/30 mx-auto flex items-center justify-center">
               <img src="/static/img/icons/lock-shield.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
             </div>
@@ -103,7 +105,7 @@
           <div id="topupCardDetailsBox" class="space-y-3">
             <!-- Smart Auto Card-to-Card Container (shown when card_auto_enabled is true) -->
             <div id="cardAutoTopupContainer" class="hidden space-y-3">
-              <div id="cardAutoInitialBox" class="card-inset rounded-2xl p-3 text-center space-y-2 border border-emerald-500/30">
+              <div id="cardAutoInitialBox" class="card-inset rounded-xl p-3 text-center space-y-2 border border-emerald-500/30">
                 <div class="flex items-center justify-between gap-2 text-xs font-bold t-success">
                   <span class="flex items-center gap-1.5 min-w-0 whitespace-nowrap"><img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="card_auto_title">کارت‌به‌کارت آنی</span></span>
                   <span class="text-[11px] bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full border border-emerald-500/30 whitespace-nowrap shrink-0" data-i18n="card_auto_badge">تایید خودکار</span>
@@ -117,7 +119,7 @@
               </div>
 
               <!-- Active Smart Invoice Box -->
-              <div id="cardAutoInvoiceDetails" class="hidden card-inset rounded-2xl p-3.5 space-y-3 border border-emerald-500/40 relative">
+              <div id="cardAutoInvoiceDetails" class="hidden card-inset rounded-xl p-3.5 space-y-3 border border-emerald-500/40 relative">
                 <div class="flex justify-between items-center text-xs pb-2 border-b border-[var(--card-border)]">
                   <span class="t-main flex items-center gap-1 font-bold">
                     <span class="relative flex h-2.5 w-2.5">
@@ -135,7 +137,7 @@
                 <!-- Bank Card & Payment Details (Unified Clean Inset Style) -->
                 <div class="space-y-2.5">
                   <!-- Row 1: Account Holder -->
-                  <div class="card-inset rounded-2xl p-3 flex items-center justify-between border border-[var(--card-border)]">
+                  <div class="card-inset rounded-xl p-3 flex items-center justify-between border border-[var(--card-border)]">
                     <div>
                       <span class="text-[11px] t-muted block" data-i18n="card_holder_label">صاحب حساب:</span>
                       <b id="cardAutoCardHolder" class="font-bold t-main text-sm block mt-0.5">در حال دریافت...</b>
@@ -143,7 +145,7 @@
                   </div>
 
                   <!-- Row 2: Card Number with Copy Button -->
-                  <div class="card-inset rounded-2xl p-3 border border-[var(--card-border)] space-y-1.5">
+                  <div class="card-inset rounded-xl p-3 border border-[var(--card-border)] space-y-1.5">
                     <div class="flex items-center justify-between gap-2">
                       <span class="text-[11px] t-muted block text-right" data-i18n="card_number_label">شماره کارت مقصد:</span>
                       <span id="cardAutoBankBadge" class="hidden badge s-info-soft text-[10px] font-bold"></span>
@@ -161,7 +163,7 @@
                   <span id="cardAutoClassicNumber" class="hidden"></span>
 
                   <!-- Row 3: Rial Amount -->
-                  <div class="card-inset rounded-2xl p-3 border border-[var(--card-border)] space-y-1.5">
+                  <div class="card-inset rounded-xl p-3 border border-[var(--card-border)] space-y-1.5">
                     <span class="text-[11px] t-muted block text-right" data-i18n="card_rial_label">مبلغ قابل پرداخت به ریال (همراه‌بانک):</span>
                     <div class="flex items-center justify-between">
                       <button type="button" data-act="copyCardAutoAmount" data-arg="rial" class="p-1 rounded-lg bg-transparent border-0 shadow-none hover:bg-transparent t-accent transition active:scale-95 flex items-center justify-center shrink-0" title="کپی مبلغ به ریال" aria-label="کپی مبلغ به ریال">
@@ -172,7 +174,7 @@
                   </div>
 
                   <!-- Row 4: Toman Amount -->
-                  <div class="card-inset rounded-2xl p-3 border border-[var(--card-border)] space-y-1.5">
+                  <div class="card-inset rounded-xl p-3 border border-[var(--card-border)] space-y-1.5">
                     <span class="text-[11px] t-muted block text-right" data-i18n="card_toman_label">مبلغ قابل پرداخت به تومان:</span>
                     <div class="flex items-center justify-between">
                       <button type="button" data-act="copyCardAutoAmount" data-arg="toman" class="p-1 rounded-lg bg-transparent border-0 shadow-none hover:bg-transparent t-success transition active:scale-95 flex items-center justify-center shrink-0" title="کپی مبلغ به تومان" aria-label="کپی مبلغ به تومان">
@@ -230,7 +232,7 @@
                   <b class="text-xs t-danger flex items-center gap-1 font-extrabold">
                     <img src="/static/img/icons/warning.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle ml-1" width="16" height="16" alt="" /> <span data-i18n="card_no_round_t">مبلغ را رند نکنید!</span>
                   </b>
-                  <p class="text-[11px] t-main leading-relaxed font-medium" data-i18n="card_no_round_d">
+                  <p class="text-[11px] t-main leading-relaxed font-medium text-justify" data-i18n="card_no_round_d">
                     سیستم هوشمند دقیقاً همین رقم را برای شما رزرو کرده است؛ لطفاً رقم را تغییر ندهید تا شارژ بلافاصله و اتوماتیک انجام گیرد.
                   </p>
                 </div>
@@ -245,7 +247,7 @@
                   <div class="flex items-center gap-1 font-bold t-warn text-[11px]">
                     <img src="/static/img/icons/lightbulb.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle ml-1" width="16" height="16" alt="" /><b data-i18n="card_auto_guide_t">راهنمای تأیید خودکار:</b>
                   </div>
-                  <p data-i18n-html="card_auto_guide_d">
+                  <p class="text-justify leading-relaxed" data-i18n-html="card_auto_guide_d">
                     مهلت واریز و تایید خودکار فاکتور <b>1 ساعت</b> است. در صورتی که پس از پایان این زمان واریزی شما به دلیل تاخیر پیامک بانک تایید نشد، تصویر فیش را از طریق دکمه زیر ارسال فرمایید.
                   </p>
                 </div>
@@ -272,26 +274,27 @@
             </div>
 
             <!-- 1-Hour Lock Banner (shown when manual card receipt upload is locked by auto card invoice) -->
-            <div id="manualReceiptLockBanner" class="hidden card-inset rounded-xl p-3 border border-amber-500/35 bg-amber-500/10 text-right space-y-1">
+            <div id="manualReceiptLockBanner" class="hidden card-inset rounded-xl p-3 border border-amber-500/35 bg-amber-500/10 text-right space-y-1.5">
               <div class="flex items-center justify-between gap-2 text-[11px] font-bold t-warn">
                 <span class="flex items-center gap-1.5"><img src="/static/img/icons/lock-shield.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span data-i18n="card_lock_title">ارسال دستی فیش موقتاً مسدود است</span></span>
                 <span id="manualReceiptLockCountdown" class="font-sans num-bidi text-[11px] px-2 py-0.5 rounded-lg bg-amber-500/15 border border-amber-500/30" dir="ltr">01:00:00</span>
               </div>
-              <p class="text-[11px] t-muted leading-relaxed" data-i18n="card_lock_desc">
-                تا 1 ساعت پس از ایجاد یا استفاده از فاکتور کارت‌به‌کارت خودکار، امکان ورود به بخش ارسال دستی فیش واریزی وجود ندارد.
+              <p class="flex items-start gap-1.5 text-[11px] t-muted leading-relaxed text-justify">
+                <img src="/static/img/icons/clock.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 mt-0.5" width="14" height="14" alt="" aria-hidden="true" />
+                <span data-i18n="card_lock_desc">تا 1 ساعت پس از ایجاد یا استفاده از فاکتور کارت‌به‌کارت خودکار، امکان ورود به بخش ارسال دستی فیش واریزی وجود ندارد.</span>
               </p>
             </div>
 
             <!-- Clean Manual Card Topup Details Box (Collapsed by default until clicked) -->
             <div id="manualCardTopupSection" class="hidden space-y-2.5">
-              <div class="card-inset rounded-2xl p-3 flex items-center justify-between border border-[var(--card-border)]">
+              <div class="card-inset rounded-xl p-3 flex items-center justify-between border border-[var(--card-border)]">
                 <div>
                   <span class="text-[11px] t-muted block" data-i18n="card_holder_label">صاحب حساب:</span>
                   <b id="topupCardHolder" class="font-bold t-main text-sm block mt-0.5">در حال دریافت...</b>
                 </div>
               </div>
 
-              <div class="card-inset rounded-2xl p-3 border border-[var(--card-border)] space-y-1.5">
+              <div class="card-inset rounded-xl p-3 border border-[var(--card-border)] space-y-1.5">
                 <div class="flex items-center justify-between gap-2">
                   <span class="text-[11px] t-muted block text-right" data-i18n="card_number_label">شماره کارت مقصد:</span>
                   <span id="cardManualBankBadge" class="hidden badge s-info-soft text-[10px] font-bold"></span>
@@ -308,7 +311,7 @@
               <span id="manualClassicHolder" class="hidden"></span>
               <span id="manualClassicNumber" class="hidden"></span>
 
-              <div class="card-inset rounded-2xl p-3 border border-[var(--card-border)] space-y-1.5">
+              <div class="card-inset rounded-xl p-3 border border-[var(--card-border)] space-y-1.5">
                 <span class="text-[11px] t-muted block text-right" data-i18n="card_manual_amt_label">مبلغ واریزی:</span>
                 <div class="flex items-center justify-between">
                   <button id="copyTopupCardAmountBtn" type="button" class="p-1 rounded-lg bg-transparent border-0 shadow-none hover:bg-transparent t-success transition active:scale-95 flex items-center justify-center shrink-0" title="کپی مبلغ واریزی" aria-label="کپی مبلغ واریزی">
@@ -411,7 +414,7 @@
           </div>
 
           <div id="cryptoInvoiceDetails" class="space-y-2.5 hidden">
-            <div class="bg-transparent rounded-2xl p-3 border border-sky-500/40 space-y-2">
+            <div class="bg-transparent rounded-xl p-3 border border-sky-500/40 space-y-2">
               <div class="flex justify-between items-center text-[11px] pb-1.5 border-b border-card-border">
                 <span class="t-muted flex items-center gap-1"><img src="/static/img/icons/clock.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" aria-hidden="true" /> <span data-i18n="pay_deadline_label">مهلت پرداخت:</span></span>
                 <span id="cryptoCountdownTimer" class="font-sans font-bold t-warn text-xs" dir="ltr">60:00</span>
@@ -426,6 +429,9 @@
               <div class="space-y-1">
                 <div class="flex justify-between items-center text-[11px]">
                   <span class="t-muted" data-i18n="ton_wallet_label">آدرس کیف پول مقصد (TON):</span>
+                  <button type="button" id="toggleTonQrBtn" data-qr-toggle="ton" aria-expanded="false" aria-controls="tonQrWrap" class="w-7 h-7 rounded-lg card-inset border border-card-border hover:border-sky-500/50 inline-flex items-center justify-center transition active:scale-95 shrink-0" title="نمایش کیوآرکد" aria-label="نمایش کیوآرکد TON">
+                    <img src="/static/img/icons/qr.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+                  </button>
                 </div>
                 <button id="copyTonAddressBtn" type="button" class="w-full text-left card-inset p-2.5 rounded-xl font-sans text-[11px] break-all select-all transition t-accent cursor-pointer active:scale-[0.99] flex items-center justify-between gap-2" dir="ltr" title="برای کپی آدرس کلیک کنید" aria-label="کپی آدرس کیف پول TON">
                   <span id="cryptoPayAddress" class="break-all leading-relaxed font-bold text-sky-700 dark:text-sky-300">--</span>
@@ -434,7 +440,7 @@
                 <div id="tonQrWrap" class="hidden flex flex-col items-center gap-1 pt-2 pb-1">
                   <img id="tonQrImg" class="w-32 h-32 rounded-xl bg-white p-1.5 border border-card-border shadow-sm" alt="TON QR" width="128" height="128" />
                 </div>
-                <p class="text-[11px] t-muted leading-tight"><img src="/static/img/icons/lightbulb.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle ml-1" width="14" height="14" alt="" /><span data-i18n="ton_copy_hint">آدرس را کپی کنید و در برنامه کیف پول خود (Tonkeeper) ارسال را انجام دهید.</span></p>
+                <p class="text-[11px] t-muted leading-relaxed text-justify"><img src="/static/img/icons/lightbulb.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle me-1" width="14" height="14" alt="" /><span data-i18n="ton_copy_hint">آدرس را کپی کنید و در برنامه کیف پول خود ارسال را انجام دهید.</span></p>
               </div>
               <div class="s-warn-soft p-2.5 rounded-xl space-y-1.5">
                 <div class="flex justify-between items-center text-[11px]">
@@ -491,7 +497,7 @@
           </div>
 
           <div id="trxInvoiceDetails" class="space-y-2.5 hidden">
-            <div class="card-inset rounded-2xl p-3 border border-rose-500/40 space-y-2">
+            <div class="card-inset rounded-xl p-3 border border-rose-500/40 space-y-2">
               <div class="flex justify-between items-center text-[11px] pb-1.5 border-b border-card-border">
                 <span class="t-muted" data-i18n="pay_deadline_label">مهلت واریز و ثبت:</span>
                 <span id="trxCountdownTimer" class="font-sans font-bold t-danger text-xs" dir="ltr">60:00</span>
@@ -504,7 +510,12 @@
                 </div>
               </div>
               <div class="space-y-1">
-                <span class="t-muted text-[11px] block" data-i18n="trx_wallet_label">آدرس کیف پول ترون (TRX):</span>
+                <div class="flex justify-between items-center text-[11px]">
+                  <span class="t-muted" data-i18n="trx_wallet_label">آدرس کیف پول ترون (TRX):</span>
+                  <button type="button" id="toggleTrxQrBtn" data-qr-toggle="trx" aria-expanded="false" aria-controls="trxQrWrap" class="w-7 h-7 rounded-lg card-inset border border-card-border hover:border-rose-500/50 inline-flex items-center justify-center transition active:scale-95 shrink-0" title="نمایش کیوآرکد" aria-label="نمایش کیوآرکد TRX">
+                    <img src="/static/img/icons/qr.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+                  </button>
+                </div>
                 <button id="copyTrxAddressBtn" type="button" class="w-full text-left card-inset p-2.5 rounded-xl font-sans text-[11px] break-all select-all transition t-danger flex items-center justify-between gap-2 cursor-pointer active:scale-[0.99]" dir="ltr" title="برای کپی آدرس کلیک کنید" aria-label="کپی آدرس کیف پول TRX">
                   <span id="trxPayAddress" class="break-all leading-relaxed font-bold text-rose-700 dark:text-rose-300">--</span>
                   <img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
@@ -512,7 +523,7 @@
                 <div id="trxQrWrap" class="hidden flex flex-col items-center gap-1 pt-2 pb-1">
                   <img id="trxQrImg" class="w-32 h-32 rounded-xl bg-white p-1.5 border border-card-border shadow-sm" alt="TRX QR" width="128" height="128" />
                 </div>
-                <p class="text-[11px] t-muted leading-tight"><img src="/static/img/icons/lightbulb.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle ml-1" width="14" height="14" alt="" /><span data-i18n="trx_copy_hint">آدرس را کپی کنید و در کیف پول خود (Trust Wallet یا TronLink) ارسال کنید.</span></p>
+                <p class="text-[11px] t-muted leading-relaxed text-justify"><img src="/static/img/icons/lightbulb.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle me-1" width="14" height="14" alt="" /><span data-i18n="trx_copy_hint">آدرس را کپی کنید و در کیف پول خود (Trust Wallet یا TronLink) ارسال کنید.</span></p>
               </div>
               <div class="space-y-1 pt-1.5 border-t border-card-border">
                 <label class="text-[11px] t-muted font-bold block" data-i18n="txid_label">شناسه تراکنش (TxID):</label>
@@ -559,7 +570,7 @@
           </div>
 
           <div id="polInvoiceDetails" class="space-y-2.5 hidden">
-            <div class="card-inset rounded-2xl p-3 border border-purple-500/40 space-y-2">
+            <div class="card-inset rounded-xl p-3 border border-purple-500/40 space-y-2">
               <div class="flex justify-between items-center text-[11px] pb-1.5 border-b border-card-border">
                 <span class="t-muted" data-i18n="pay_deadline_label">مهلت واریز و ثبت:</span>
                 <span id="polCountdownTimer" class="font-sans num-bidi font-bold text-purple-400 text-xs" dir="ltr">60:00</span>
@@ -572,7 +583,12 @@
                 </div>
               </div>
               <div class="space-y-1">
-                <span class="t-muted text-[11px] block" data-i18n="pol_wallet_label">آدرس کیف پول پلیگان:</span>
+                <div class="flex justify-between items-center text-[11px]">
+                  <span class="t-muted" data-i18n="pol_wallet_label">آدرس کیف پول پلیگان:</span>
+                  <button type="button" id="togglePolQrBtn" data-qr-toggle="pol" aria-expanded="false" aria-controls="polQrWrap" class="w-7 h-7 rounded-lg card-inset border border-card-border hover:border-purple-500/50 inline-flex items-center justify-center transition active:scale-95 shrink-0" title="نمایش کیوآرکد" aria-label="نمایش کیوآرکد Polygon">
+                    <img src="/static/img/icons/qr.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+                  </button>
+                </div>
                 <button id="copyPolAddressBtn" type="button" class="w-full text-left card-inset p-2.5 rounded-xl font-sans text-[11px] break-all select-all transition text-purple-700 dark:text-purple-300 font-bold flex items-center justify-between gap-2 cursor-pointer active:scale-[0.99] min-w-0" dir="ltr" title="برای کپی آدرس کلیک کنید" aria-label="کپی آدرس کیف پول Polygon">
                   <span id="polPayAddress" class="break-all leading-relaxed flex-1 min-w-0 font-bold text-purple-700 dark:text-purple-300">--</span>
                   <img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 text-purple-400" width="14" height="14" alt="" />
@@ -580,7 +596,7 @@
                 <div id="polQrWrap" class="hidden flex flex-col items-center gap-1 pt-2 pb-1">
                   <img id="polQrImg" class="w-32 h-32 rounded-xl bg-white p-1.5 border border-card-border shadow-sm" alt="POL QR" width="128" height="128" />
                 </div>
-                <p class="text-[11px] t-muted leading-tight"><img src="/static/img/icons/lightbulb.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle ml-1" width="14" height="14" alt="" /><span data-i18n="pol_copy_hint">ارز POL را فقط از طریق شبکه Polygon انتقال دهید.</span></p>
+                <p class="text-[11px] t-muted leading-relaxed text-justify"><img src="/static/img/icons/lightbulb.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle me-1" width="14" height="14" alt="" /><span data-i18n="pol_copy_hint">ارز POL را فقط از طریق شبکه Polygon انتقال دهید.</span></p>
               </div>
               <div class="space-y-1 pt-1.5 border-t border-card-border">
                 <label class="text-[11px] t-muted font-bold block" data-i18n="txhash_label">شناسه تراکنش یا هش (TxHash):</label>
@@ -626,7 +642,7 @@
 
         <!-- 5. Telegram Stars Section -->
         <div id="topupStarsView" class="space-y-3 hidden">
-          <div class="card-inset rounded-2xl p-3 border border-amber-500/40 space-y-2.5">
+          <div class="card-inset rounded-xl p-3 border border-amber-500/40 space-y-2.5">
             <div class="flex justify-between items-center text-[11px] pb-1.5 border-b border-card-border">
               <span class="t-muted flex items-center gap-1"><img src="/static/img/icons/star.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /> <span data-i18n="stars_instant_label">پرداخت آنی تلگرام:</span></span>
               <span class="font-bold t-warn bg-transparent px-2 py-0.5 rounded-md border border-amber-500/40">Telegram Stars</span>
@@ -648,25 +664,25 @@
             <img src="/static/img/icons/star.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /> <span data-i18n="stars_pay_btn">پرداخت با استارز تلگرام</span>
           </button>
         </div>
-
+        </div>
       </div>
     </div>
 
     <!-- ======================================================== -->
     <!-- 12.2 MODAL: WALLET CURRENCY PICKER (انتخاب واحد پول نمایش کیف پول) -->
-    <div id="walletCurrencyModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeWalletCurrencyModal" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 modal-backdrop hidden animate-fadeIn overflow-y-auto">
-      <div class="modal-card border border-cyan-500/40 rounded-3xl p-5 w-full max-w-[380px] max-h-[88vh] flex flex-col shadow-2xl relative my-auto space-y-3.5 text-start">
-        <div class="w-10 h-1 bg-slate-700/60 rounded-full mx-auto -mt-1 mb-1"></div>
-        <button type="button" data-act="closeWalletCurrencyModal" class="modal-close-btn absolute top-3.5 end-3.5" title="بستن" aria-label="بستن پنجره"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
-
-        <div class="flex items-center gap-2.5 pb-2 border-b border-card-border pe-10 shrink-0">
-          <div class="w-10 h-10 rounded-2xl bg-cyan-500/20 t-accent border border-cyan-500/30 flex items-center justify-center text-lg flex-shrink-0">
-            <img src="/static/img/icons/coins.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
+    <div id="walletCurrencyModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeWalletCurrencyModal" class="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 modal-backdrop hidden animate-fadeIn">
+      <div class="modal-card border border-cyan-500/40 rounded-xl p-4 sm:p-5 w-full max-w-[390px] max-h-[88vh] flex flex-col shadow-2xl relative my-auto space-y-3 text-start">
+        <div class="flex items-center justify-between gap-2 pb-2 border-b border-card-border shrink-0">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-cyan-500/20 t-accent border border-cyan-500/30 flex items-center justify-center text-lg flex-shrink-0">
+              <img src="/static/img/icons/coins.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
+            </div>
+            <div class="min-w-0">
+              <h3 class="text-xs font-bold t-main truncate" data-i18n="currency_modal_title">انتخاب واحد پول نمایش کیف پول</h3>
+              <span class="text-[11px] t-muted block mt-0.5 truncate" data-i18n="currency_modal_sub">واحد اصلی نمایش موجودی روی کارت گرافیکی</span>
+            </div>
           </div>
-          <div>
-            <h3 class="text-xs font-bold t-main" data-i18n="currency_modal_title">انتخاب واحد پول نمایش کیف پول</h3>
-            <span class="text-[11px] t-muted block mt-0.5" data-i18n="currency_modal_sub">واحد اصلی نمایش موجودی روی کارت گرافیکی</span>
-          </div>
+          <button type="button" data-act="closeWalletCurrencyModal" class="modal-close-btn shrink-0" title="بستن" aria-label="بستن پنجره"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
         </div>
 
         <div id="walletCurrencyOptionsList" class="space-y-1.5 flex-1 max-h-[64vh] overflow-y-auto custom-scroll scroll-right px-1.5 py-0.5">
@@ -677,17 +693,19 @@
 
     <!-- 17. MODAL: P2P WALLET TRANSFER (انتقال مستقیم کیف پول)  -->
     <!-- ======================================================== -->
-    <div id="walletTransferModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeWalletTransferModal" class="fixed inset-0 modal-backdrop z-[85] flex items-center justify-center p-3 sm:p-4 hidden animate-fadeIn overflow-y-auto">
-      <div class="modal-card border border-emerald-500/40 rounded-3xl p-4 sm:p-5 w-full text-start space-y-3 shadow-2xl relative max-w-[390px] my-auto">
-        <button type="button" data-act="closeWalletTransferModal" class="modal-close-btn absolute top-3.5 end-3.5 z-10" title="بستن" aria-label="بستن انتقال کیف پول"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
-        <div class="flex items-center gap-2.5 pe-10 pb-1">
-          <div class="w-10 h-10 rounded-2xl s-success-soft border border-emerald-500/30 flex items-center justify-center shrink-0">
-            <img src="/static/img/icons/finance.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
+    <div id="walletTransferModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeWalletTransferModal" class="fixed inset-0 modal-backdrop z-[85] flex items-center justify-center p-2.5 sm:p-4 hidden animate-fadeIn overflow-y-auto">
+      <div class="modal-card border border-emerald-500/40 rounded-xl p-4 sm:p-5 w-full text-start space-y-3 shadow-2xl relative max-w-[400px] my-auto">
+        <div class="flex items-center justify-between gap-2 pb-2 border-b border-card-border">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-10 h-10 rounded-xl s-success-soft border border-emerald-500/30 flex items-center justify-center shrink-0">
+              <img src="/static/img/icons/finance.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
+            </div>
+            <div class="min-w-0">
+              <h3 id="walletTransferModalTitle" class="text-sm font-bold t-main truncate">انتقال مستقیم پول</h3>
+              <span id="walletTransferModalSubtitle" class="text-[11px] t-muted block mt-0.5 truncate">واریز آنی و بدون کارمزد به کیف پول کاربر دیگر</span>
+            </div>
           </div>
-          <div>
-            <h3 id="walletTransferModalTitle" class="text-sm font-bold t-main">انتقال مستقیم پول</h3>
-            <span id="walletTransferModalSubtitle" class="text-[11px] t-muted block mt-0.5">واریز آنی و بدون کارمزد به کیف پول کاربر دیگر</span>
-          </div>
+          <button type="button" data-act="closeWalletTransferModal" class="modal-close-btn shrink-0" title="بستن" aria-label="بستن انتقال کیف پول"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
         </div>
         <div class="space-y-1">
           <label for="transferRecipientInput" class="text-[11px] t-muted block" data-i18n="recipient_input_lbl">آیدی یا شناسه عددی تلگرام گیرنده:</label>
@@ -710,7 +728,7 @@
           </div>
           <input type="text" id="transferNoteInput" maxlength="120" placeholder="بابت اشتراک یا تسویه دوستانه..." data-i18n-placeholder="transfer_note_ph" class="input-base w-full p-2.5 rounded-xl text-xs outline-none" />
         </div>
-        <div class="card-inset p-2.5 rounded-2xl flex items-center justify-between text-[11px] t-muted">
+        <div class="card-inset p-2.5 rounded-xl flex items-center justify-between text-[11px] t-muted">
           <span data-i18n="transfer_curr_bal_lbl">موجودی فعلی شما:</span>
           <div class="font-sans font-bold t-success flex items-center gap-1" dir="rtl">
             <span id="transferCurrentBalance" dir="ltr" class="num-bidi">0</span><span>تومان</span>

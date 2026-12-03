@@ -27,6 +27,18 @@
   border-color: rgba(236, 72, 153, 0.4);
 }
 
+/* Top-up method tabs: uniform single-line compact pill bar */
+#topupMethodTabs .topup-method-tab {
+  min-height: 34px;
+  height: 34px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  line-height: 1;
+}
+#topupMethodTabs .topup-method-tab > .ui-icon-img {
+  margin: 0;
+}
+
 .modal-card {
   background-color: var(--modal-bg);
   border: 1px solid var(--modal-border);
@@ -1256,6 +1268,18 @@ html.theme-light .wallet-hero-card #walletTabBalance {
 }
 #giftModal button.border-pink-500\/40 {
   border-color: rgba(236, 72, 153, 0.4);
+}
+
+/* Top-up method tabs: uniform single-line compact pill bar */
+#topupMethodTabs .topup-method-tab {
+  min-height: 34px;
+  height: 34px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  line-height: 1;
+}
+#topupMethodTabs .topup-method-tab > .ui-icon-img {
+  margin: 0;
 }
 #giftModal [role="tablist"] {
   border-color: rgba(51, 65, 85, 0.4);

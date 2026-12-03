@@ -24,6 +24,9 @@ const {
   setupAccordion,
   syncAccordionChevrons,
   resolveIranianBankFromCard,
+  formatDateToJalali,
+  formatLocalizedDate,
+  gregorianToJalali,
 } = require('../../bot/web/static/js/utils.js');
 const {
   normalizeAppLang,
@@ -1258,6 +1261,59 @@ test('resolveIranianBankFromCard identifies Iranian BINs across languages', () =
 
   assert.strictEqual(resolveIranianBankFromCard('1234', 'fa'), null);
   assert.strictEqual(resolveIranianBankFromCard('4111111111111111', 'en'), null);
+});
+
+test('formatDateToJalali & formatLocalizedDate convert ISO timestamps cleanly without raw ISO leakage', () => {
+  const jObj = gregorianToJalali(2026, 12, 1);
+  assert.deepStrictEqual(jObj, { jy: 1405, jm: 9, jd: 10 });
+
+  const iso = '2026-12-01T04:04:34.273883+00:00';
+  const jDate = formatDateToJalali(iso);
+  assert.ok(/^1405\/09\/1[01]$/.test(jDate), `Expected Jalali date, got: ${jDate}`);
+
+  const full = formatLocalizedDate(iso, { withTime: true });
+  assert.ok(!full.includes('T') && !full.includes('+00:00'), `Raw ISO string leaked: ${full}`);
+  assert.ok(/^1405\/09\/1[01] - \d{2}:\d{2}$/.test(full), `Unexpected timestamp format: ${full}`);
+});
+
+test('bootstrap.js defaults UI font to Dastkhat unless Vazirmatn is explicitly stored', () => {
+  const bootstrapSrc = fs.readFileSync(path.resolve(__dirname, '../..', 'bot/web/static/js/bootstrap.js'), 'utf8');
+  const runBootstrap = (storedFont = null) => {
+    const cls = new Set(['font-dastkhat']);
+    const attrs = { 'data-theme': 'dark', lang: 'fa' };
+    const root = {
+      lang: 'fa',
+      dir: 'rtl',
+      style: {},
+      getAttribute: (k) => (Object.prototype.hasOwnProperty.call(attrs, k) ? attrs[k] : null),
+      setAttribute: (k, v) => { attrs[k] = String(v); },
+      classList: {
+        add: (...names) => names.forEach(n => cls.add(n)),
+        remove: (...names) => names.forEach(n => cls.delete(n)),
+        toggle: (n, force) => (force === undefined ? (cls.has(n) ? cls.delete(n) : cls.add(n)) : (force ? cls.add(n) : cls.delete(n))),
+        contains: (n) => cls.has(n),
+      },
+    };
+    const ctx = vm.createContext({
+      document: { documentElement: root, addEventListener: () => {}, head: {} },
+      localStorage: { getItem: (k) => (k === 'remna_user_font' ? storedFont : null) },
+      navigator: { language: 'fa' },
+      location: { search: '' },
+      setTimeout: () => 0,
+      clearTimeout: () => {},
+      addEventListener: () => {},
+      Telegram: {},
+    });
+    ctx.window = ctx;
+    vm.runInContext(bootstrapSrc, ctx);
+    return cls;
+  };
+
+  const defaultCls = runBootstrap(null);
+  assert.ok(defaultCls.has('font-dastkhat') && !defaultCls.has('font-vazirmatn'));
+
+  const vazirCls = runBootstrap('vazirmatn');
+  assert.ok(vazirCls.has('font-vazirmatn') && !vazirCls.has('font-dastkhat'));
 });
 
 (async () => {

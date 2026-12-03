@@ -420,15 +420,11 @@ async def test_wave3_web_apis_rbac_audit_restore_freeze_health_metrics(session_f
         assert prev_json["preview"]["total_wallet_toman"] == 150_000
         assert prev_json["preview"]["counts"]["subscription_freezes"] == 1
 
-        # 6. User Freeze Toggle Web API
+        # 6. User Freeze Toggle Web API (disabled/removed for users)
         fr_pause = await client.post("/api/user/subscription/freeze", json={"account_id": 601, "action": "pause"}, headers=h_user)
-        assert fr_pause.status == 200
+        assert fr_pause.status == 410
         fr_pause_json = await fr_pause.json()
-        assert fr_pause_json["freeze"]["is_paused"] is True
-
-        fr_resume = await client.post("/api/user/subscription/freeze", json={"account_id": 601, "action": "resume"}, headers=h_user)
-        assert fr_resume.status == 200
-        assert (await fr_resume.json())["freeze"]["is_paused"] is False
+        assert fr_pause_json["code"] == "feature_removed"
 
 
 @pytest.mark.anyio

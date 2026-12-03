@@ -330,7 +330,7 @@ window.openWalletCurrencyModal = async function() {
     const oName = isEn ? opt.nameEn : opt.name;
     const oDesc = isEn ? opt.descEn : opt.desc;
     return `
-      <div data-act="selectWalletCurrency" data-arg="${escapeHtml(opt.id)}" class="alert-picker-option cursor-pointer p-2.5 rounded-2xl border transition flex items-center justify-between ${isAct ? 'active-alert-opt s-accent-soft' : 'card-inset t-main hover:border-slate-500'}">
+      <div data-act="selectWalletCurrency" data-arg="${escapeHtml(opt.id)}" class="alert-picker-option cursor-pointer p-2.5 rounded-xl border transition flex items-center justify-between ${isAct ? 'active-alert-opt s-accent-soft' : 'card-inset t-main hover:border-slate-500'}">
         <div class="flex items-center gap-2.5">
           <div class="w-8 h-8 rounded-xl ${isAct ? 'bg-cyan-500/20 border-cyan-500/30' : 'bg-slate-500/10 border-card-border'} border flex items-center justify-center shrink-0">
             <img src="${opt.icon}" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
@@ -934,7 +934,7 @@ function renderWalletTransactions(transactions) {
       ? window.translateUiPhrase(rawStatus)
       : rawStatus;
     return `
-    <div class="card-inset rounded-2xl p-4 sm:p-4.5 flex items-center justify-between text-xs sm:text-[13px] gap-3 min-h-[72px] ${isOrder ? 'cursor-pointer hover:border-cyan-500/40 transition active:scale-[0.99]' : ''}" ${isOrder ? `data-act="openInvoiceModal" data-args="${escapeHtml(JSON.stringify([tx.id, tx.type || 'order']))}"` : ''}>
+    <div class="card-inset rounded-xl p-4 sm:p-4.5 flex items-center justify-between text-xs sm:text-[13px] gap-3 min-h-[72px] ${isOrder ? 'cursor-pointer hover:border-cyan-500/40 transition active:scale-[0.99]' : ''}" ${isOrder ? `data-act="openInvoiceModal" data-args="${escapeHtml(JSON.stringify([tx.id, tx.type || 'order']))}"` : ''}>
       <div class="flex items-center gap-2.5 min-w-0 flex-1">
         <span class="text-xl shrink-0">${txIcon}</span>
         <div class="min-w-0 flex-1 space-y-1">
@@ -1203,7 +1203,7 @@ function updateTopupDisplays(amt) {
       if (dispEl) dispEl.innerText = `${((amt || 0) / rate).toFixed(cfg.decimals)} ${cfg.code}`;
     }
   });
-  const starsRate = window.storeSettings?.stars_rate_toman || 1500;
+  const starsRate = window.storeSettings?.stars_rate_toman || 1650;
   const starsCount = Math.max(1, Math.ceil((amt || 0) / starsRate));
   const starsReqEl = document.getElementById('starsRequiredCount');
   if (starsReqEl) starsReqEl.innerText = `${starsCount} ⭐️`;
@@ -1531,7 +1531,7 @@ async function loadTopupInfo(options = {}) {
         disabledState?.classList.remove('hidden');
       } else {
         disabledState?.classList.add('hidden');
-        document.getElementById('topupGatewayCheckWarning')?.classList.remove('hidden');
+        document.getElementById('topupGatewayCheckWarning')?.classList.toggle('hidden', Boolean(getActiveInvoiceType()));
         tabsContainer?.classList.remove('hidden');
         amountSection?.classList.remove('hidden');
 
@@ -1635,6 +1635,11 @@ function updateTopupMutexUI() {
   const hideAmountForCardLock = (window.currentTopupTab || 'card') === 'card' && cardCurrencyLocked;
   const anyMethodContainerHidden = document.getElementById('topupMethodTabs')?.classList.contains('hidden');
 
+  const gwWarnEl = document.getElementById('topupGatewayCheckWarning');
+  if (gwWarnEl) {
+    gwWarnEl.classList.toggle('hidden', Boolean(activeType || anyMethodContainerHidden));
+  }
+
   if (activeType || hideAmountForCardLock || anyMethodContainerHidden) {
     if (amountSection) amountSection.classList.add('hidden');
   } else {
@@ -1706,16 +1711,16 @@ function switchTopupTab(tab) {
 
   Object.values(tabMap).forEach(({ btn, view }) => {
     if (btn) {
-      btn.classList.remove('bg-blue-600', 'text-white');
-      btn.classList.add('text-slate-400');
+      btn.classList.remove('bg-blue-600', 'text-white', 'font-bold');
+      btn.classList.add('text-slate-400', 'font-medium');
     }
     if (view) view.classList.add('hidden');
   });
 
   const target = tabMap[tab];
   if (target) {
-    target.btn?.classList.add('bg-blue-600', 'text-white');
-    target.btn?.classList.remove('text-slate-400');
+    target.btn?.classList.add('bg-blue-600', 'text-white', 'font-bold');
+    target.btn?.classList.remove('text-slate-400', 'font-medium');
     target.view?.classList.remove('hidden');
   }
   window.syncTopupModalCurrencyUI();
@@ -2762,6 +2767,7 @@ function _clearStandardChainInvoice(code) {
   try { localStorage.removeItem(_getStandardChainStorageKey(code)); } catch (e) {}
   _stopStandardChainTimer(code);
   st.invoice = null;
+  _renderChainQrPreview(cfg.slug, '');
   document.getElementById(`${cfg.slug}InvoiceDetails`)?.classList.add('hidden');
   document.getElementById(`${cfg.slug}InvoiceInitial`)?.classList.remove('hidden');
   const input = document.getElementById(`${cfg.slug}TxIdInput`);
@@ -2881,6 +2887,7 @@ function clearActiveExtraChainInvoice(code) {
   try { localStorage.removeItem(_getExtraChainStorageKey(code)); } catch (e) {}
   _stopExtraChainTimer(code);
   st.invoice = null;
+  _renderChainQrPreview(cfg.slug, '');
   document.getElementById(`${cfg.slug}InvoiceDetails`)?.classList.add('hidden');
   document.getElementById(`${cfg.slug}InvoiceInitial`)?.classList.remove('hidden');
   const inp = document.getElementById(`${cfg.slug}TxIdInput`);
@@ -2889,20 +2896,43 @@ function clearActiveExtraChainInvoice(code) {
   updateTopupMutexUI();
 }
 
+function _setQrToggleExpanded(slug, expanded) {
+  const btn = document.querySelector(`[data-qr-toggle="${slug}"]`);
+  if (!btn) return;
+  btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+  btn.classList.toggle('border-sky-500/60', Boolean(expanded));
+}
+
+function toggleChainQrPreview(slug) {
+  if (!slug) return;
+  const wrap = document.getElementById(`${slug}QrWrap`);
+  const img = document.getElementById(`${slug}QrImg`);
+  if (!wrap || !img || img.dataset.qrReady !== '1') return;
+  const isOpening = wrap.classList.contains('hidden');
+  wrap.classList.toggle('hidden', !isOpening);
+  _setQrToggleExpanded(slug, isOpening);
+  if (typeof hapticFeedback === 'function') hapticFeedback('selection');
+}
+
 function _renderChainQrPreview(slug, address) {
   const wrap = document.getElementById(`${slug}QrWrap`);
   const img = document.getElementById(`${slug}QrImg`);
   const cleanAddr = String(address || '').trim();
+  if (wrap) wrap.classList.add('hidden');
+  _setQrToggleExpanded(slug, false);
   if (!wrap || !img || !cleanAddr || cleanAddr === '--') {
-    wrap?.classList.add('hidden');
+    if (img) {
+      delete img.dataset.qrReady;
+      img.removeAttribute('src');
+    }
     return;
   }
+  img.dataset.qrReady = '1';
   if (typeof window.setAuthQrImage === 'function') {
     window.setAuthQrImage(img, cleanAddr);
   } else {
     img.src = `/api/user/qr?text=${encodeURIComponent(cleanAddr)}`;
   }
-  wrap.classList.remove('hidden');
 }
 
 function _applyExtraChainInvoiceToUi(cfg, inv, remainingSec) {
@@ -2977,7 +3007,7 @@ function _renderExtraChainShell(cfg) {
     </div>
 
     <div id="${s}InvoiceDetails" class="space-y-2.5 hidden">
-      <div class="card-inset rounded-2xl p-3 border ${cfg.borderCls} space-y-2">
+      <div class="card-inset rounded-xl p-3 border ${cfg.borderCls} space-y-2">
         <div class="flex justify-between items-center text-[11px] pb-1.5 border-b border-card-border">
           <span class="t-muted">${escapeHtml(_wTr('مهلت واریز و ثبت:', 'Payment Deadline:'))}</span>
           <span id="${s}CountdownTimer" class="font-sans num-bidi font-bold ${cfg.accentTextCls} text-xs" dir="ltr">60:00</span>
@@ -2992,7 +3022,12 @@ function _renderExtraChainShell(cfg) {
           </div>
         </div>
         <div class="space-y-1">
-          <span class="t-muted text-[11px] block">${escapeHtml(_wTr(`آدرس کیف پول ${cfg.nameFa}:`, `${cfg.nameEn} Destination Address:`))}</span>
+          <div class="flex justify-between items-center text-[11px]">
+            <span class="t-muted">${escapeHtml(_wTr(`آدرس کیف پول ${cfg.nameFa}:`, `${cfg.nameEn} Destination Address:`))}</span>
+            <button type="button" id="toggle${cfg.code}QrBtn" data-qr-toggle="${s}" aria-expanded="false" aria-controls="${s}QrWrap" class="w-7 h-7 rounded-lg card-inset border border-card-border hover:border-cyan-500/50 inline-flex items-center justify-center transition active:scale-95 shrink-0" title="${escapeHtml(_wTr('نمایش کیوآرکد', 'Show QR Code'))}" aria-label="${escapeHtml(_wTr(`نمایش کیوآرکد ${cfg.code}`, `Show ${cfg.code} QR Code`))}">
+              <img src="/static/img/icons/qr.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+            </button>
+          </div>
           <button id="copy${cfg.code}AddressBtn" type="button" class="w-full text-left card-inset p-2.5 rounded-xl font-sans text-[11px] break-all select-all transition ${cfg.addrTextCls} font-bold flex items-center justify-between gap-2 cursor-pointer active:scale-[0.99] min-w-0" dir="ltr">
             <span id="${s}PayAddress" class="break-all leading-relaxed flex-1 min-w-0 font-bold ${cfg.addrTextCls}">--</span>
             <img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 ${cfg.accentTextCls}" width="14" height="14" alt="" />
@@ -3246,7 +3281,7 @@ async function openTopupModal(defaultAmt, forceCrypto = false) {
           .forEach(id => document.getElementById(id)?.classList.add('hidden'));
         document.getElementById('topupAllDisabledState')?.classList.remove('hidden');
       } else {
-        document.getElementById('topupGatewayCheckWarning')?.classList.remove('hidden');
+        document.getElementById('topupGatewayCheckWarning')?.classList.toggle('hidden', Boolean(activeType));
         if (activeType === 'CARD') {
           switchToCardTab();
         } else if (activeType === 'TON') {
@@ -3465,6 +3500,13 @@ function setupWalletTopupModalListeners() {
   const modalEl = document.getElementById('topupModal');
   if (!modalEl || modalEl.dataset.topupModalBound === '1') return;
   modalEl.dataset.topupModalBound = '1';
+  modalEl.addEventListener('click', (evt) => {
+    const qrBtn = evt.target?.closest?.('[data-qr-toggle]');
+    if (qrBtn) {
+      evt.preventDefault();
+      toggleChainQrPreview(qrBtn.getAttribute('data-qr-toggle'));
+    }
+  });
   _ensureExtraChainViewsRendered();
 
   const topupAmountInput = document.getElementById('topupAmountInput');

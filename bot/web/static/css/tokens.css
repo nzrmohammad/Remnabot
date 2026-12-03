@@ -18,13 +18,13 @@
   --modal-border: rgba(51, 65, 85, 0.9);
   --inset-bg: rgba(20, 30, 48, 0.8);
   --slate-750: #293548;
-  --surface-overlay: rgba(0, 0, 0, 0.72);
+  --surface-overlay: rgba(8, 13, 24, 0.56);
   --gauge-track: rgba(148, 163, 184, 0.35);
   --vkb-offset: 0px;
   --tg-viewport-stable-height: 100dvh;
 
   /* --- 2. Typography & Content --- */
-  --app-font-family: 'Vazirmatn';
+  --app-font-family: 'Dastkhat';
   --font-sans: var(--app-font-family, 'Vazirmatn'), 'Vazirmatn', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Segoe UI Emoji', sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
   --text-main: #e2e8f0;
@@ -113,10 +113,10 @@
   --touch-target-min: 44px;
   --control-h-md: 36px;
 
-  --radius-sm: 10px;
-  --radius-md: 14px;
-  --radius-lg: 18px;
-  --radius-xl: 24px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
   --radius-full: 9999px;
 }
 
@@ -139,7 +139,7 @@ html.theme-light {
   --modal-border: #cbd5e1;
   --inset-bg: #f1f5f9;
   --slate-750: #e2e8f0;
-  --surface-overlay: rgba(15, 23, 42, 0.45);
+  --surface-overlay: rgba(15, 23, 42, 0.36);
   --gauge-track: #e2e8f0;
 
   /* Typography & Content */

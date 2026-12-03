@@ -411,7 +411,7 @@ function showToast(msg, typeOrDuration = 3200, duration = 3200) {
     toast.dir = 'rtl';
     document.body.appendChild(toast);
   }
-  toast.className = 'fixed top-6 left-1/2 z-[100] modal-card t-main px-4 sm:px-6 py-3 rounded-2xl shadow-2xl text-xs sm:text-[13px] font-semibold text-center pointer-events-none w-full max-w-lg leading-relaxed flex items-center justify-center gap-2.5 border box-border';
+  toast.className = 'fixed top-6 left-1/2 z-[100] modal-card t-main px-4 sm:px-6 py-3 rounded-xl shadow-2xl text-xs sm:text-[13px] font-semibold text-center pointer-events-none w-full max-w-lg leading-relaxed flex items-center justify-center gap-2.5 border box-border';
   _cancelToastSchedule();
   let delay = 3200;
   let type = null;
@@ -593,7 +593,7 @@ function showBanner(msg, type = 'warning', options = {}) {
     }
   }
 
-  banner.className = `w-full rounded-2xl p-3 border backdrop-blur-md shadow-lg transition-all duration-300 text-xs flex items-center justify-between gap-2.5 mb-3.5 ${styleClasses}`;
+  banner.className = `w-full rounded-xl p-3 border backdrop-blur-md shadow-lg transition-all duration-300 text-xs flex items-center justify-between gap-2.5 mb-3.5 ${styleClasses}`;
 
   let actionBtnHtml = '';
   if (options.actionText) {
@@ -1411,7 +1411,7 @@ function getDisplayCurrencyMeta(currOverride = null) {
     sol: { id: 'sol', rate: Number(s.sol_rate_toman) || 14000000, unit: 'SOL', shortUnit: 'SOL', decimals: 5 },
     xrp: { id: 'xrp', rate: Number(s.xrp_rate_toman) || 180000, unit: 'XRP', shortUnit: 'XRP', decimals: 4 },
     xlm: { id: 'xlm', rate: Number(s.xlm_rate_toman) || 25000, unit: 'XLM', shortUnit: 'XLM', decimals: 4 },
-    stars: { id: 'stars', rate: Number(s.stars_rate_toman) || 1500, unit: '⭐️', shortUnit: 'Stars ⭐️', decimals: 0 },
+    stars: { id: 'stars', rate: Number(s.stars_rate_toman) || 1650, unit: '⭐️', shortUnit: 'Stars ⭐️', decimals: 0 },
   };
   return map[curr] || map.toman;
 }
@@ -1428,7 +1428,7 @@ function formatDisplayMoneyParts(tomanAmount, opts = {}) {
   } else if (meta.id === 'toman') {
     valueText = Math.round(absRaw).toLocaleString('en-US');
   } else if (meta.id === 'stars') {
-    const rate = meta.rate > 0 ? meta.rate : 1500;
+    const rate = meta.rate > 0 ? meta.rate : 1650;
     const rawStars = opts.floorStars ? Math.floor(absRaw / rate) : Math.max(1, Math.round(absRaw / rate));
     valueText = rawStars.toLocaleString('en-US');
   } else {
@@ -1462,7 +1462,7 @@ function convertTomanToDisplayNumber(tomanAmount, opts = {}) {
   if (!isFinite(raw) || raw <= 0) return 0;
   if (meta.id === 'toman') return Math.round(raw);
   if (meta.id === 'stars') {
-    const rate = meta.rate > 0 ? meta.rate : 1500;
+    const rate = meta.rate > 0 ? meta.rate : 1650;
     return opts.floorStars ? Math.floor(raw / rate) : Math.max(1, Math.round(raw / rate));
   }
   const rate = meta.rate > 0 ? meta.rate : 1;
@@ -1556,33 +1556,29 @@ function setupAccordion(btnId, bodyId, chevronId = null) {
   }
 }
 
-// Gregorian to Jalali converter
-function gregorianToJalali(gy, gm, gd) {
-  const g_d_m = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
-  let jy = (gy <= 1600) ? 0 : 979;
-  gy -= (gy <= 1600) ? 621 : 1600;
-  const gy2 = (gm > 2) ? (gy + 1) : gy;
-  let days = (365 * gy) + Math.floor((gy2 + 3) / 4) - Math.floor((gy2 + 99) / 100) + Math.floor((gy2 + 399) / 400) - 80 + gd + g_d_m[gm - 1];
-  jy += 33 * Math.floor(days / 12053);
-  days %= 12053;
-  jy += 4 * Math.floor(days / 1461);
-  days %= 1461;
-  if (days > 365) {
-    jy += Math.floor((days - 1) / 365);
-    days = (days - 1) % 365;
-  }
-  const jm = (days < 186) ? 1 + Math.floor(days / 31) : 7 + Math.floor((days - 186) / 30);
-  const jd = 1 + ((days < 186) ? (days % 31) : ((days - 186) % 30));
-  return [jy, jm, jd];
-}
-
 function formatDateToJalali(dateStr) {
   if (!dateStr) return '';
   try {
-    const parts = dateStr.slice(0, 10).split('-');
-    if (parts.length === 3) {
-      const [y, m, d] = parts.map(Number);
-      const [jy, jm, jd] = gregorianToJalali(y, m, d);
+    const raw = String(dateStr).trim();
+    let y;
+    let m;
+    let d;
+    if (raw.includes('T') || raw.includes(' ')) {
+      const dt = new Date(raw);
+      if (!Number.isNaN(dt.getTime())) {
+        y = dt.getFullYear();
+        m = dt.getMonth() + 1;
+        d = dt.getDate();
+      }
+    }
+    if (!y) {
+      const parts = raw.slice(0, 10).split('-').map(Number);
+      if (parts.length === 3 && parts.every(n => Number.isFinite(n) && n > 0)) {
+        [y, m, d] = parts;
+      }
+    }
+    if (y && m && d) {
+      const { jy, jm, jd } = gregorianToJalali(y, m, d);
       return `${jy}/${String(jm).padStart(2, '0')}/${String(jd).padStart(2, '0')}`;
     }
   } catch (e) {}
@@ -2570,8 +2566,8 @@ function renderModalPickerRow({
 }) {
   const esc = typeof escapeHtml === 'function' ? escapeHtml : s => String(s ?? '');
   const baseCls = selected
-    ? 'w-full p-2.5 rounded-2xl border border-cyan-500/40 bg-cyan-500/10 flex items-center justify-between gap-2 transition'
-    : 'w-full p-2.5 rounded-2xl border border-card-border card-inset hover:border-cyan-500/30 flex items-center justify-between gap-2 transition';
+    ? 'w-full p-2.5 rounded-xl border border-cyan-500/40 bg-cyan-500/10 flex items-center justify-between gap-2 transition'
+    : 'w-full p-2.5 rounded-xl border border-card-border card-inset hover:border-cyan-500/30 flex items-center justify-between gap-2 transition';
   const dirAttr = rowDir ? ` dir="${esc(rowDir)}"` : '';
   const alignCls = isEnglish ? 'text-left font-en' : 'text-right font-sans';
   const txtDir = isEnglish ? 'ltr' : 'rtl';

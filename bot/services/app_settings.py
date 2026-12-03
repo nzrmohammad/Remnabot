@@ -68,7 +68,7 @@ class StoreSettings:
     topic_errors: int | None = None
     access_mode: str = "open"  # open, invite_only, closed
     stars_enabled: bool = False
-    stars_rate_toman: int = 1500
+    stars_rate_toman: int = 1650
     tutorial_channel_url: str = ""
     routing_tutorial_url: str = ""
     client_apps_json: str = ""
@@ -205,7 +205,7 @@ async def get_store_settings(session: AsyncSession) -> StoreSettings:
         topic_errors=_opt_int(values.get("topic_errors"), env.ADMIN_TOPIC_ERRORS),
         access_mode=str(values.get("access_mode") or "open").strip().lower(),
         stars_enabled=_bool(values.get("stars_enabled"), False),
-        stars_rate_toman=_int(values.get("stars_rate_toman"), 1500),
+        stars_rate_toman=_int(values.get("stars_rate_toman"), 1650),
         tutorial_channel_url=str(values.get("tutorial_channel_url") or "").strip(),
         routing_tutorial_url=str(values.get("routing_tutorial_url") or "").strip(),
         client_apps_json=str(values.get("client_apps_json") or "").strip(),

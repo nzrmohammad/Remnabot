@@ -18,7 +18,7 @@ const api = {
       const banner = document.createElement('div');
       banner.id = 'tmaSessionExpiredBanner';
       banner.dir = (typeof window !== 'undefined' && window.getAppLanguage?.() === 'en') ? 'ltr' : 'rtl';
-      banner.className = 'fixed top-4 left-4 right-4 z-[100] modal-card t-main border border-rose-500/30 rounded-2xl p-3.5 shadow-2xl flex items-center justify-between gap-3 max-w-lg mx-auto';
+      banner.className = 'fixed top-4 left-4 right-4 z-[100] modal-card t-main border border-rose-500/30 rounded-xl p-3.5 shadow-2xl flex items-center justify-between gap-3 max-w-lg mx-auto';
 
       const textWrap = document.createElement('div');
       textWrap.className = 'text-xs leading-relaxed font-semibold';
@@ -889,10 +889,6 @@ const api = {
 
   async runAdminReconcile() {
     return this.post('/api/admin/reconcile/run', {});
-  },
-
-  async freezeSubscription(account_id = null, action = 'toggle') {
-    return this.post('/api/user/subscription/freeze', { account_id, action });
   },
 
   async getAdminLogs(params = {}) {

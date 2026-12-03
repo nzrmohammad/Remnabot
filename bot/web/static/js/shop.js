@@ -589,7 +589,7 @@ function renderShopPlans(data) {
       noticeEl.classList.add('hidden');
       if (!window._shopCategoryManuallyChanged) currentShopCategory = 'full';
     } else if (daysLeft > 3 && pctRemaining <= 25) {
-      noticeEl.className = 'p-2.5 rounded-2xl text-[11px] leading-relaxed mb-1 transition flex items-center gap-2 s-accent-soft border';
+      noticeEl.className = 'p-2.5 rounded-xl text-[11px] leading-relaxed mb-1 transition flex items-center gap-2 s-accent-soft border';
       noticeEl.innerHTML = _shopIsEn()
         ? `<span>⚡️</span><span>You still have <b>${daysLeft} days</b> left on your plan; buying a <b>Data Add-on</b> preserves your remaining days.</span>`
         : `<span>⚡️</span><span>شما هنوز <b>${daysLeft} روز</b> اشتراک فعال دارید؛ خرید <b>بسته افزایش حجم</b> مانع از سوختن روزهای باقیمانده شما می‌شود.</span>`;
@@ -598,7 +598,7 @@ function renderShopPlans(data) {
       else noticeEl.classList.add('hidden');
       if (!window._shopCategoryManuallyChanged) currentShopCategory = 'traffic';
     } else if (daysLeft <= 3) {
-      noticeEl.className = 'p-2.5 rounded-2xl text-[11px] leading-relaxed mb-1 transition flex items-center gap-2 s-warn-soft border';
+      noticeEl.className = 'p-2.5 rounded-xl text-[11px] leading-relaxed mb-1 transition flex items-center gap-2 s-warn-soft border';
       noticeEl.innerHTML = _shopIsEn()
         ? `<span>${uiIcon('clock', 'w-4 h-4 shrink-0 text-amber-500 inline-block align-middle')}</span><span>Only <b>${daysLeft} days</b> remain on your subscription; we recommend <b>buying or renewing a Full Plan</b> to stay connected.</span>`
         : `<span>${uiIcon('clock', 'w-4 h-4 shrink-0 text-amber-500 inline-block align-middle')}</span><span>تنها <b>${daysLeft} روز</b> از اشتراک شما باقیمانده است؛ جهت جلوگیری از قطعی، <b>خرید یا تمدید دوره کامل</b> پیشنهاد می‌شود.</span>`;

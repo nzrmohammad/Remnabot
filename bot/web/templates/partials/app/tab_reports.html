@@ -26,7 +26,7 @@
 
             <!-- Dynamic Devices Container -->
             <div id="activeDevicesContainer" class="space-y-2">
-              <div class="p-4 rounded-2xl card-inset border border-card-border text-center text-xs t-muted" data-i18n="loading_devices">
+              <div class="p-4 rounded-xl card-inset border border-card-border text-center text-xs t-muted" data-i18n="loading_devices">
                 در حال بارگذاری دستگاه‌ها...
               </div>
             </div>
@@ -34,7 +34,7 @@
         </div>
 
         <!-- Speed & Quality Test Entry Banner Card -->
-        <button id="openSpeedTestModalBtn" type="button" data-act="openSpeedTestModal" class="card w-full speedtest-entry-btn hover:bg-slate-500/5 dark:hover:bg-slate-800/25 p-3 rounded-2xl border border-card-border text-right flex items-center justify-between transition shadow-sm group active:scale-[0.98]">
+        <button id="openSpeedTestModalBtn" type="button" data-act="openSpeedTestModal" class="card w-full speedtest-entry-btn hover:bg-slate-500/5 dark:hover:bg-slate-800/25 p-3 rounded-xl border border-card-border text-right flex items-center justify-between transition shadow-sm group active:scale-[0.98]">
           <span class="text-xs font-bold t-main flex items-center gap-1.5 speedtest-title">
             <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" alt="" aria-hidden="true" loading="eager" width="16" height="16">
             <span data-i18n="speedtest_banner_title">تست سرعت اینترنت</span>
@@ -46,7 +46,7 @@
         </button>
 
         <!-- Periodic Reports Sub-Tabs (5 items: uniform mobile icon-above-text & single-row desktop) -->
-        <div class="card p-1 rounded-2xl border border-card-border shadow-sm flex items-center text-[10px] sm:text-xs gap-1">
+        <div class="card p-1 rounded-xl border border-card-border shadow-sm flex items-center text-[10px] sm:text-xs gap-1">
           <button id="repSubDaily" class="flex-1 min-w-0 py-1.5 px-1 rounded-xl font-bold bg-blue-600 text-white shadow-sm transition text-center flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap text-[10px] sm:text-xs"><img src="/static/img/icons/sun.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span data-i18n="rep_daily">روزانه</span></button>
           <button id="repSubNightly" class="flex-1 min-w-0 py-1.5 px-1 rounded-xl font-medium t-muted hover:t-main transition text-center flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap text-[10px] sm:text-xs"><img src="/static/img/icons/moon.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span data-i18n="rep_nightly">شبانه</span></button>
           <button id="repSubWeekly" class="flex-1 min-w-0 py-1.5 px-1 rounded-xl font-medium t-muted hover:t-main transition text-center flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap text-[10px] sm:text-xs"><img src="/static/img/icons/reports.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span data-i18n="rep_weekly">هفتگی</span></button>
@@ -165,7 +165,7 @@
           </div>
 
           <!-- Month Navigation Switcher (جا‌به‌جایی بین ماه‌های سال با فلش) -->
-          <div class="flex items-center justify-between card rounded-2xl px-2.5 py-1.5 border border-card-border shadow-xs">
+          <div class="flex items-center justify-between card rounded-xl px-2.5 py-1.5 border border-card-border shadow-xs">
             <button id="repMonthPrevBtn" type="button" class="px-2.5 py-1 rounded-xl text-xs font-bold t-main card-inset hover:border-cyan-500/50 transition flex items-center gap-1 active:scale-95" title="ماه قبل">
               <span>▶</span>
               <span id="repMonthPrevLabel" data-i18n="rep_prev_month">ماه قبل</span>
@@ -207,7 +207,7 @@
         <div id="viewRepAnalytics" class="space-y-3 hidden">
 
           <!-- Gamified Gifts & Achievements Card (هدایا و دستاوردهای من) -->
-          <div id="userAchievementsCard" class="card rounded-2xl p-4 space-y-3 shadow-md border border-indigo-500/30">
+          <div id="userAchievementsCard" class="card rounded-xl p-4 space-y-3 shadow-md border border-indigo-500/30">
             <div class="flex justify-between items-center border-b border-card-border pb-2">
               <span class="text-xs font-bold t-main flex items-center gap-1.5">
                 <img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" />
@@ -267,7 +267,7 @@
           </div>
 
           <!-- Chart 2: Burn-Rate & Projected Expiry (پیش‌بینی هوشمند اتمام حجم) -->
-          <div class="card rounded-2xl p-4 space-y-2.5 shadow-md">
+          <div class="card rounded-xl p-4 space-y-2.5 shadow-md">
             <div class="flex justify-between items-center border-b border-card-border pb-2">
               <span class="text-xs font-bold t-main flex items-center gap-1.5">
                 <img src="/static/img/icons/clock.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" aria-hidden="true" /> <span data-i18n="burn_title">پیش‌بینی هوشمند اتمام حجم</span>
@@ -291,7 +291,7 @@
           </div>
 
           <!-- Chart: Top 20 Users Leaderboard (رده‌بندی 20 کاربر برتر دوره) -->
-          <div id="userLeaderboardCard" class="card rounded-2xl p-4 space-y-3 shadow-md border border-cyan-500/20">
+          <div id="userLeaderboardCard" class="card rounded-xl p-4 space-y-3 shadow-md border border-cyan-500/20">
             <div class="space-y-2 border-b border-card-border pb-2.5">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-bold t-main flex items-center gap-1.5">
@@ -320,7 +320,7 @@
             </div>
 
             <!-- Month Navigator (هنگام مرور ماهانه) -->
-            <div id="userLbMonthBar" class="hidden flex items-center justify-between card rounded-2xl px-2.5 py-1.5 border border-card-border text-xs shadow-xs">
+            <div id="userLbMonthBar" class="hidden flex items-center justify-between card rounded-xl px-2.5 py-1.5 border border-card-border text-xs shadow-xs">
               <button id="userLbMonthPrevBtn" type="button" data-act="navigateUserLbMonth" data-args="[-1]" class="px-2.5 py-1 rounded-xl text-xs font-bold t-main card-inset hover:border-cyan-500/50 transition flex items-center gap-1 active:scale-95" title="ماه قبل">
                 <span>▶</span>
                 <span id="userLbMonthPrevLabel" data-i18n="rep_prev_month">ماه قبل</span>
@@ -361,7 +361,7 @@
           </div>
 
           <!-- Chart 2: 24h Peak Usage Curve (ساعات اوج مصرف شبانه‌روز) -->
-          <div class="card rounded-2xl p-4 space-y-2.5 shadow-md">
+          <div class="card rounded-xl p-4 space-y-2.5 shadow-md">
             <div class="flex justify-between items-center border-b border-card-border pb-2">
               <span class="text-xs font-bold t-main flex items-center gap-1.5">
                 <img src="/static/img/icons/reports.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /> <span data-i18n="peak_title">منحنی ساعات اوج مصرف</span>
@@ -443,7 +443,7 @@
           <!-- Dual Cards: Country Share Donut + Device Platform Share -->
           <div class="grid grid-cols-1 gap-3">
             <!-- Chart 3: Country Share Donut (سهم لوکیشن‌ها) -->
-            <div class="card rounded-2xl p-4 space-y-2 shadow-md">
+            <div class="card rounded-xl p-4 space-y-2 shadow-md">
               <div class="flex justify-between items-center border-b border-card-border pb-2">
                 <span class="text-xs font-bold t-main flex items-center gap-1.5">
                   <img src="/static/img/icons/globe.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /> <span data-i18n="country_share_title">سهم منطقه‌ها و کشورها</span>
@@ -461,7 +461,7 @@
             </div>
 
             <!-- Chart 4: Device & OS Platform Share (توزیع سیستم‌عامل‌ها) -->
-            <div class="card rounded-2xl p-4 space-y-2 shadow-md">
+            <div class="card rounded-xl p-4 space-y-2 shadow-md">
               <div class="flex justify-between items-center border-b border-card-border pb-2">
                 <span class="text-xs font-bold t-main flex items-center gap-1.5">
                   <img src="/static/img/icons/phone.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /> <span data-i18n="device_share_title">توزیع پلتفرم و دستگاه‌ها</span>

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fa" dir="rtl" class="dark" data-theme-key="remna_user_theme" data-lang-key="remna_user_lang">
+<html lang="fa" dir="rtl" class="dark font-dastkhat" data-theme-key="remna_user_theme" data-lang-key="remna_user_lang">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -7,6 +7,7 @@
   <title>RemnaStore Pro</title>
   <link rel="preconnect" href="https://telegram.org" crossorigin>
   <link rel="dns-prefetch" href="https://telegram.org">
+  <link rel="preload" href="/static/fonts/dastkhat-variable.woff2?v=1.220" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/static/fonts/vazirmatn-arabic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/static/fonts/vazirmatn-latin.woff2" as="font" type="font/woff2" crossorigin>
   <script src="https://telegram.org/js/telegram-web-app.js" defer></script>
@@ -27,7 +28,7 @@
     <!-- ======================================================== -->
     <div id="splashScreen" class="absolute inset-0 z-50 flex flex-col items-center justify-center p-6 text-center transition-opacity duration-500 bg-[var(--page-bg)] text-[var(--text-main)]">
       <div class="relative mb-6">
-        <div class="w-24 h-24 rounded-3xl bg-gradient-to-tr from-cyan-600 via-sky-600 to-blue-500 flex items-center justify-center shadow-xl shadow-cyan-500/25 pulse-glow">
+        <div class="w-24 h-24 rounded-xl bg-gradient-to-tr from-cyan-600 via-sky-600 to-blue-500 flex items-center justify-center shadow-xl shadow-cyan-500/25 pulse-glow">
           <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-10 h-10 mx-auto" width="40" height="40" alt="" />
         </div>
         <div class="absolute -bottom-1 -right-1 w-7 h-7 bg-[var(--c-success)] rounded-full border-4 border-[var(--page-bg)] flex items-center justify-center text-xs text-white font-bold">
@@ -93,10 +94,10 @@
         <div class="absolute w-64 h-64 bg-amber-500/10 rounded-full blur-2xl pointer-events-none -top-4"></div>
         <div class="absolute w-56 h-56 bg-orange-600/10 rounded-full blur-2xl pointer-events-none -bottom-4"></div>
 
-        <div class="system-status-card relative z-10 w-full max-w-sm mx-auto card rounded-3xl p-6 sm:p-7 shadow-2xl flex flex-col items-center text-center">
+        <div class="system-status-card relative z-10 w-full max-w-sm mx-auto card rounded-xl p-6 sm:p-7 shadow-2xl flex flex-col items-center text-center">
           <!-- Floating Animated Badge -->
           <div class="relative mb-5">
-            <div class="w-16 h-16 rounded-2xl s-warn-soft border flex items-center justify-center shadow-lg">
+            <div class="w-16 h-16 rounded-xl s-warn-soft border flex items-center justify-center shadow-lg">
               <img src="/static/img/icons/settings.svg?v=fl2" class="ui-icon-img w-9 h-9 animate-pulse" alt="" aria-hidden="true" loading="eager" width="36" height="36">
             </div>
             <span class="absolute -bottom-1 -right-1 flex h-3.5 w-3.5">
@@ -132,10 +133,10 @@
         <!-- Ambient Glow Behind Card -->
         <div class="absolute w-64 h-64 bg-sky-500/10 rounded-full blur-2xl pointer-events-none -top-4"></div>
 
-        <div class="system-status-card relative z-10 w-full max-w-sm mx-auto card rounded-3xl p-6 sm:p-7 shadow-2xl flex flex-col items-center text-center">
+        <div class="system-status-card relative z-10 w-full max-w-sm mx-auto card rounded-xl p-6 sm:p-7 shadow-2xl flex flex-col items-center text-center">
           <!-- Floating Animated Badge -->
           <div class="relative mb-5">
-            <div class="w-16 h-16 rounded-2xl s-accent-soft border flex items-center justify-center shadow-lg">
+            <div class="w-16 h-16 rounded-xl s-accent-soft border flex items-center justify-center shadow-lg">
               <img src="/static/img/icons/ticket.svg?v=fl2" class="ui-icon-img w-9 h-9 animate-pulse" alt="" aria-hidden="true" loading="eager" width="36" height="36">
             </div>
             <span class="absolute -bottom-1 -right-1 flex h-3.5 w-3.5">
@@ -170,9 +171,9 @@
       <div id="systemJoinGateScreen" hidden class="hidden select-none py-6 sm:py-10 flex flex-col items-center justify-center relative my-auto">
         <div class="absolute w-64 h-64 bg-blue-500/10 rounded-full blur-2xl pointer-events-none -top-4"></div>
 
-        <div class="system-status-card relative z-10 w-full max-w-sm mx-auto card rounded-3xl p-6 sm:p-7 shadow-2xl flex flex-col items-center text-center">
+        <div class="system-status-card relative z-10 w-full max-w-sm mx-auto card rounded-xl p-6 sm:p-7 shadow-2xl flex flex-col items-center text-center">
           <div class="relative mb-5">
-            <div class="w-16 h-16 rounded-2xl s-info-soft border flex items-center justify-center shadow-lg">
+            <div class="w-16 h-16 rounded-xl s-info-soft border flex items-center justify-center shadow-lg">
               <img src="/static/img/icons/bell.svg?v=fl2" class="ui-icon-img w-9 h-9 animate-pulse" alt="" aria-hidden="true" loading="lazy" width="36" height="36">
             </div>
             <span class="absolute -bottom-1 -right-1 flex h-3.5 w-3.5">
@@ -215,9 +216,9 @@
       <div id="systemBannedScreen" hidden class="hidden select-none w-full py-2 flex flex-col items-center justify-center relative">
         <div class="absolute w-64 h-64 bg-rose-500/10 rounded-full blur-2xl pointer-events-none -top-4"></div>
 
-        <div class="system-status-card relative z-10 w-full max-w-sm mx-auto card rounded-3xl p-6 sm:p-7 shadow-2xl flex flex-col items-center text-center">
+        <div class="system-status-card relative z-10 w-full max-w-sm mx-auto card rounded-xl p-6 sm:p-7 shadow-2xl flex flex-col items-center text-center">
           <div class="relative mb-5">
-            <div class="w-16 h-16 rounded-2xl s-danger-soft border flex items-center justify-center shadow-lg">
+            <div class="w-16 h-16 rounded-xl s-danger-soft border flex items-center justify-center shadow-lg">
               <img src="/static/img/icons/ban.svg?v=fl2" class="ui-icon-img w-9 h-9" alt="" aria-hidden="true" loading="eager" width="36" height="36">
             </div>
           </div>
@@ -247,7 +248,7 @@
 
         <!-- Quick Interactive Action Cards (گردونه شانس و راهنمای اتصال) -->
         <div class="grid grid-cols-2 gap-2.5">
-          <button id="openLuckyWheelBtn" type="button" data-act="openLuckyWheel" class="card lucky-wheel-entry-btn w-full min-w-0 hover:bg-slate-500/5 dark:hover:bg-slate-800/25 px-2 py-2.5 sm:p-3 rounded-2xl border border-card-border text-start flex items-center justify-between gap-1 sm:gap-2 transition shadow-sm group active:scale-95 min-h-[48px]">
+          <button id="openLuckyWheelBtn" type="button" data-act="openLuckyWheel" class="card lucky-wheel-entry-btn w-full min-w-0 hover:bg-slate-500/5 dark:hover:bg-slate-800/25 px-2 py-2.5 sm:p-3 rounded-xl border border-card-border text-start flex items-center justify-between gap-1 sm:gap-2 transition shadow-sm group active:scale-95 min-h-[48px]">
             <div class="flex items-center gap-1 sm:gap-1.5 min-w-0 flex-1 lucky-wheel-title">
               <img src="/static/img/icons/wheel.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" alt="" aria-hidden="true" loading="eager" width="16" height="16">
               <span class="text-[11px] sm:text-xs font-bold t-main whitespace-nowrap leading-tight" data-i18n="dash_wheel_card">گردونه شانس</span>
@@ -257,7 +258,7 @@
             </div>
           </button>
 
-          <button id="openTutorialModalBtn" type="button" data-act="openTutorialModal" class="card tutorial-entry-btn w-full min-w-0 hover:bg-slate-500/5 dark:hover:bg-slate-800/25 px-2 py-2.5 sm:p-3 rounded-2xl border border-card-border text-start flex items-center justify-between gap-1 sm:gap-2 transition shadow-sm group active:scale-95 min-h-[48px]">
+          <button id="openTutorialModalBtn" type="button" data-act="openTutorialModal" class="card tutorial-entry-btn w-full min-w-0 hover:bg-slate-500/5 dark:hover:bg-slate-800/25 px-2 py-2.5 sm:p-3 rounded-xl border border-card-border text-start flex items-center justify-between gap-1 sm:gap-2 transition shadow-sm group active:scale-95 min-h-[48px]">
             <div class="flex items-center gap-1 sm:gap-1.5 min-w-0 flex-1 tutorial-title">
               <img src="/static/img/icons/phone.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" alt="" aria-hidden="true" loading="eager" width="16" height="16">
               <span class="text-[11px] sm:text-xs font-bold t-main whitespace-nowrap leading-tight" data-i18n="dash_guide_card">راهنمای اتصال</span>
@@ -271,7 +272,7 @@
         </div>
 
         <!-- Birthday Countdown Card (Hidden if birthday not set) -->
-        <div role="button" tabindex="0" id="dashboardBirthdayCard" data-act="openBirthdayCountdownModal" class="card hidden hover:bg-slate-500/5 dark:hover:bg-slate-800/25 rounded-2xl p-3 border border-card-border shadow-sm flex items-center justify-between cursor-pointer active:scale-[0.98] transition select-none" title="مشاهده شمارش معکوس زادروز" data-i18n-title="bday_card_box_title">
+        <div role="button" tabindex="0" id="dashboardBirthdayCard" data-act="openBirthdayCountdownModal" class="card hidden hover:bg-slate-500/5 dark:hover:bg-slate-800/25 rounded-xl p-3 border border-card-border shadow-sm flex items-center justify-between cursor-pointer active:scale-[0.98] transition select-none" title="مشاهده شمارش معکوس زادروز" data-i18n-title="bday_card_box_title">
           <span id="birthdayCardTitle" class="text-xs font-bold t-main flex items-center gap-1.5">
             <img src="/static/img/icons/cake.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
             <span data-i18n="bday_card_title">شمارش معکوس زادروز</span>
@@ -298,7 +299,7 @@
           </div>
 
           <!-- Modern Rocket Illustration -->
-          <div class="w-12 h-12 mx-auto rounded-2xl s-accent-soft border flex items-center justify-center shadow-inner group">
+          <div class="w-12 h-12 mx-auto rounded-xl s-accent-soft border flex items-center justify-center shadow-inner group">
             <img src="/static/img/icons/rocket.svg?v=fl2" class="ui-icon-img w-7 h-7 shrink-0 group-hover:scale-110 transition-transform duration-300" alt="" aria-hidden="true" loading="eager" width="28" height="28">
           </div>
 
@@ -384,13 +385,13 @@
 
           <!-- Expiry & Today's Metric Chips -->
           <div class="grid grid-cols-2 gap-2 mt-3.5 text-center">
-            <div role="button" tabindex="0" data-act="openExpiryCountdownModal" class="bg-transparent rounded-2xl p-2.5 border border-card-border cursor-pointer hover:border-amber-500/50 hover:bg-slate-500/10 transition active:scale-95 group" title="مشاهده تایمر شمارش معکوس زنده" data-i18n-title="expiry_box_title">
+            <div role="button" tabindex="0" data-act="openExpiryCountdownModal" class="bg-transparent rounded-xl p-2.5 border border-card-border cursor-pointer hover:border-amber-500/50 hover:bg-slate-500/10 transition active:scale-95 group" title="مشاهده تایمر شمارش معکوس زنده" data-i18n-title="expiry_box_title">
               <div class="text-[11px] t-muted group-hover:t-warn flex items-center justify-center gap-1 font-medium transition">
                 <img src="/static/img/icons/clock.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" aria-hidden="true" /> <span data-i18n="service_expiry_label">انقضای سرویس</span>
               </div>
               <div id="dashboardDaysLeft" class="text-sm font-extrabold t-warn mt-0.5">-- روز</div>
             </div>
-            <div class="bg-transparent rounded-2xl p-2.5 border border-card-border">
+            <div class="bg-transparent rounded-xl p-2.5 border border-card-border">
               <div class="text-[11px] t-muted flex items-center justify-center gap-1 font-medium">
                 <svg class="w-3.5 h-3.5 t-accent shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z"/></svg>
                 <span data-i18n="today_usage_label">مصرف امروز</span>
@@ -398,9 +399,7 @@
               <div id="dashboardTodayUsed" class="text-sm font-extrabold t-accent mt-0.5 font-sans num-bidi" dir="ltr">0.00 GB</div>
             </div>
           </div>
-          <div id="dashboardFreezeBar" class="hidden mt-2.5"></div>
           <div id="dashboardUpsellCard" class="hidden mt-2.5"></div>
-          <div id="dashboardRenewalAdvisorChip" class="hidden mt-2.5"></div>
           <div id="dashboardQuickRenewBar" class="hidden mt-2.5"></div>
         </div>
 
@@ -465,7 +464,7 @@
             <div id="subDisplayBox" class="hidden"></div>
 
             <!-- Dynamic QR Popup (Collapsible fallback) -->
-            <div id="qrContainer" class="hidden flex flex-col items-center justify-center p-3.5 card-inset rounded-2xl t-main animate-fadeIn text-center">
+            <div id="qrContainer" class="hidden flex flex-col items-center justify-center p-3.5 card-inset rounded-xl t-main animate-fadeIn text-center">
               <img id="qrImage" src="" alt="کیوآرکد اشتراک" class="w-36 h-36 rounded-xl bg-white p-1.5 shadow mb-2" loading="lazy" width="144" height="144">
               <span class="text-[11px] t-muted font-medium" data-i18n="scan_qr_hint">اسکن مستقیم با دوربین گوشی یا نرم‌افزارهای VPN</span>
             </div>
@@ -474,22 +473,22 @@
             <div class="pt-1">
               <span class="text-[11px] t-muted block mb-2 font-medium" data-i18n="auto_connect_hint">اتصال خودکار به کلاینت دلخواه</span>
               <div class="grid grid-cols-6 gap-1.5 sm:gap-2 text-center">
-                <button id="appImportIncy" type="button" class="client-import-btn p-0.5 rounded-2xl flex items-center justify-center transition group active:scale-90 hover:scale-105" title="Incy">
+                <button id="appImportIncy" type="button" class="client-import-btn p-0.5 rounded-xl flex items-center justify-center transition group active:scale-90 hover:scale-105" title="Incy">
                   <img src="/static/img/apps/incy.webp" alt="Incy" class="w-11 h-11 sm:w-13 sm:h-13 rounded-2xl object-cover drop-shadow-sm group-hover:drop-shadow-md transition flex-shrink-0" data-img-fallback="src" data-fallback-src="/static/img/apps/incy.png" width="48" height="48" />
                 </button>
-                <button id="appImportHapp" type="button" class="client-import-btn p-0.5 rounded-2xl flex items-center justify-center transition group active:scale-90 hover:scale-105" title="Happ">
+                <button id="appImportHapp" type="button" class="client-import-btn p-0.5 rounded-xl flex items-center justify-center transition group active:scale-90 hover:scale-105" title="Happ">
                   <img src="/static/img/apps/happ.webp" alt="Happ" class="w-11 h-11 sm:w-13 sm:h-13 rounded-2xl object-cover drop-shadow-sm group-hover:drop-shadow-md transition flex-shrink-0" data-img-fallback="src" data-fallback-src="/static/img/apps/happ.png" width="48" height="48" />
                 </button>
-                <button id="appImportV2ray" type="button" class="client-import-btn p-0.5 rounded-2xl flex items-center justify-center transition group active:scale-90 hover:scale-105" title="v2rayNG">
+                <button id="appImportV2ray" type="button" class="client-import-btn p-0.5 rounded-xl flex items-center justify-center transition group active:scale-90 hover:scale-105" title="v2rayNG">
                   <img src="/static/img/apps/v2rayng.webp" alt="v2rayNG" class="w-11 h-11 sm:w-13 sm:h-13 rounded-2xl object-cover drop-shadow-sm group-hover:drop-shadow-md transition flex-shrink-0" data-img-fallback="src" data-fallback-src="/static/img/apps/v2rayng.png" width="48" height="48" />
                 </button>
-                <button id="appImportHiddify" type="button" class="client-import-btn p-0.5 rounded-2xl flex items-center justify-center transition group active:scale-90 hover:scale-105" title="Hiddify">
+                <button id="appImportHiddify" type="button" class="client-import-btn p-0.5 rounded-xl flex items-center justify-center transition group active:scale-90 hover:scale-105" title="Hiddify">
                   <img src="/static/img/apps/hiddify.webp" alt="Hiddify" class="w-11 h-11 sm:w-13 sm:h-13 rounded-2xl object-cover drop-shadow-sm group-hover:drop-shadow-md transition flex-shrink-0" data-img-fallback="src" data-fallback-src="/static/img/apps/hiddify.png" width="48" height="48" />
                 </button>
-                <button id="appImportStreisand" type="button" class="client-import-btn p-0.5 rounded-2xl flex items-center justify-center transition group active:scale-90 hover:scale-105" title="Streisand">
+                <button id="appImportStreisand" type="button" class="client-import-btn p-0.5 rounded-xl flex items-center justify-center transition group active:scale-90 hover:scale-105" title="Streisand">
                   <img src="/static/img/apps/streisand.webp" alt="Streisand" class="w-11 h-11 sm:w-13 sm:h-13 rounded-2xl object-cover drop-shadow-sm group-hover:drop-shadow-md transition flex-shrink-0" data-img-fallback="src" data-fallback-src="/static/img/apps/streisand.png" width="48" height="48" />
                 </button>
-                <button id="appImportV2box" type="button" class="client-import-btn p-0.5 rounded-2xl flex items-center justify-center transition group active:scale-90 hover:scale-105" title="V2Box">
+                <button id="appImportV2box" type="button" class="client-import-btn p-0.5 rounded-xl flex items-center justify-center transition group active:scale-90 hover:scale-105" title="V2Box">
                   <img src="/static/img/apps/v2box.webp" alt="V2Box" class="w-11 h-11 sm:w-13 sm:h-13 rounded-2xl object-cover drop-shadow-sm group-hover:drop-shadow-md transition flex-shrink-0" data-img-fallback="src" data-fallback-src="/static/img/apps/v2box.png" width="48" height="48" />
                 </button>
               </div>
@@ -526,7 +525,7 @@
         </div>
 
         <!-- Smart Shop Sub-tabs (سرویس کامل / افزایش حجم / افزایش زمان / بسته دلخواه) -->
-        <div class="flex items-center p-1 card-inset rounded-2xl text-xs gap-1">
+        <div class="flex items-center p-1 card-inset rounded-xl text-xs gap-1">
           <button type="button" data-act="switchShopCategory" data-arg="full" id="shopCategoryBtn-full" class="flex-1 py-1.5 px-2 rounded-xl font-bold transition flex items-center justify-center gap-1 bg-blue-600 text-white shadow">
             <img src="/static/img/icons/diamond.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span data-i18n="shop_tab_full">سرویس کامل</span>
           </button>
@@ -542,15 +541,15 @@
         </div>
 
         <!-- Flash Sale Banner (Live countdown when active) -->
-        <div id="shopFlashSaleBanner" class="hidden p-3 rounded-2xl border border-amber-500/40 s-warn-soft flex items-center justify-between gap-2 shadow-sm"></div>
+        <div id="shopFlashSaleBanner" class="hidden p-3 rounded-xl border border-amber-500/40 s-warn-soft flex items-center justify-between gap-2 shadow-sm"></div>
 
         <!-- Smart Recommendation Notice (Auto-suggest based on remaining days & volume) -->
-        <div id="shopSmartNotice" class="hidden p-2.5 rounded-2xl text-[11px] leading-relaxed transition flex items-center gap-2 shadow-sm"></div>
+        <div id="shopSmartNotice" class="hidden p-2.5 rounded-xl text-[11px] leading-relaxed transition flex items-center gap-2 shadow-sm"></div>
 
         <!-- Custom Plan Builder Container (طراحی بسته اختصاصی) -->
         <div id="customPlanBuilderContainer" class="card p-4 space-y-4 hidden shadow-md">
           <!-- Disabled Notice (when custom plan is disabled by admin) -->
-          <div id="customPlanDisabledNotice" class="hidden card-inset p-5 rounded-2xl text-center space-y-2.5">
+          <div id="customPlanDisabledNotice" class="hidden card-inset p-5 rounded-xl text-center space-y-2.5">
             <span class="flex items-center justify-center"><img src="/static/img/icons/settings.svg?v=fl2" class="ui-icon-img w-10 h-10 shrink-0" width="40" height="40" alt="" /></span>
             <b class="text-sm font-bold t-main block" data-i18n="custom_disabled_title">امکان سفارش بسته دلخواه موقتاً غیرفعال است</b>
             <p class="text-xs t-muted leading-relaxed max-w-xs mx-auto" data-i18n="custom_disabled_desc">
@@ -559,7 +558,7 @@
           </div>
 
           <!-- Unauthorized Notice (when restricted to specific squad) -->
-          <div id="customPlanUnauthorizedNotice" class="hidden card-inset p-5 rounded-2xl text-center space-y-2.5">
+          <div id="customPlanUnauthorizedNotice" class="hidden card-inset p-5 rounded-xl text-center space-y-2.5">
             <span class="flex items-center justify-center"><img src="/static/img/icons/lock-shield.svg?v=fl2" class="ui-icon-img w-10 h-10 shrink-0" width="40" height="40" alt="" /></span>
             <b class="text-sm font-bold t-main block" data-i18n="custom_unauth_title">شما مجاز به دیدن این بخش نیستید</b>
             <p class="text-xs t-muted leading-relaxed max-w-xs mx-auto" data-i18n="custom_unauth_desc">
@@ -630,7 +629,7 @@
           </div>
 
           <!-- Price Calculation Box -->
-          <div class="card-inset p-3.5 rounded-2xl space-y-2 text-xs">
+          <div class="card-inset p-3.5 rounded-xl space-y-2 text-xs">
             <div class="flex justify-between items-center text-[11px] t-muted">
               <span data-i18n="custom_base_rate_label">نرخ پایه + روز و حجم:</span>
               <span id="customPlanBasePriceDisplay" class="font-sans" dir="rtl"><span dir="ltr" class="font-sans num-bidi">0</span> تومان</span>
@@ -851,7 +850,7 @@
         </div>
 
         <!-- Active Pending Crypto Invoice Notification -->
-        <div id="activeCryptoPendingCard" class="hidden card-inset border-2 border-sky-500/50 rounded-2xl p-3 text-right space-y-2 animate-fadeIn shadow-sm">
+        <div id="activeCryptoPendingCard" class="hidden card-inset border-2 border-sky-500/50 rounded-xl p-3 text-right space-y-2 animate-fadeIn shadow-sm">
           <div class="flex justify-between items-center text-xs">
             <span class="font-bold text-sky-600 dark:text-sky-300 flex items-center gap-1.5">
               <span class="relative flex h-2.5 w-2.5">
@@ -871,7 +870,7 @@
         </div>
 
         <!-- Transaction History -->
-        <div class="card rounded-2xl p-4 space-y-3">
+        <div class="card rounded-xl p-4 space-y-3">
           <div class="flex items-center justify-between border-b border-card-border pb-2">
             <span class="text-xs font-bold t-main flex items-center gap-1.5">
               <img src="/static/img/icons/receipt.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle" width="16" height="16" alt="" />
@@ -943,7 +942,7 @@
         </div>
 
         <!-- Phone Verification Reward & Trust Card (Visible if phone not verified) -->
-        <div id="profilePhoneRewardCard" class="hidden bg-gradient-to-br from-amber-500/15 via-amber-500/5 to-yellow-500/10 rounded-2xl p-4 border border-amber-500/35 shadow-lg text-right relative overflow-hidden transition-all duration-300">
+        <div id="profilePhoneRewardCard" class="hidden bg-gradient-to-br from-amber-500/15 via-amber-500/5 to-yellow-500/10 rounded-xl p-4 border border-amber-500/35 shadow-lg text-right relative overflow-hidden transition-all duration-300">
           <div class="flex items-start gap-3">
             <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center flex-shrink-0 mt-0.5 shadow-sm">
               <img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-6 h-6" width="24" height="24" alt="" />
@@ -1244,8 +1243,8 @@
                 <span class="text-[11px] t-muted block mt-0.5" data-i18n="font_setting_d">انتخاب بین فونت رسمی وزیرمتن و فونت دستخط</span>
               </div>
               <div class="flex items-center gap-1 card-inset p-0.5 rounded-lg shrink-0" role="group" aria-label="انتخاب فونت">
-                <button type="button" id="fontVazirBtn" data-act="setUserFont" data-arg="vazirmatn" data-i18n="font_vazir_btn" class="px-2.5 py-1 text-[11px] rounded-md font-bold transition bg-blue-600 text-white shadow-sm">وزیرمتن</button>
-                <button type="button" id="fontDastkhatBtn" data-act="setUserFont" data-arg="dastkhat" data-i18n="font_dastkhat_btn" class="px-2.5 py-1 text-[11px] rounded-md font-medium transition t-muted hover:t-main">دستخط</button>
+                <button type="button" id="fontVazirBtn" data-act="setUserFont" data-arg="vazirmatn" data-i18n="font_vazir_btn" class="px-2.5 py-1 text-[11px] rounded-md font-medium transition t-muted hover:t-main">وزیرمتن</button>
+                <button type="button" id="fontDastkhatBtn" data-act="setUserFont" data-arg="dastkhat" data-i18n="font_dastkhat_btn" class="px-2.5 py-1 text-[11px] rounded-md font-bold transition bg-blue-600 text-white shadow-sm">دستخط</button>
               </div>
             </div>
 

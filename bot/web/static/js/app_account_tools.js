@@ -78,7 +78,7 @@
       const opHint = c.operator_hint ? `<span class="text-[9.5px] t-accent bg-cyan-500/10 border border-cyan-500/20 px-1.5 py-0.5 rounded-md truncate max-w-[140px]">${_escape(c.operator_hint)}</span>` : '';
 
       return `
-        <div class="config-row-item card-inset p-2.5 rounded-2xl flex items-center justify-between gap-2.5 transition hover:border-slate-500 border border-card-border">
+        <div class="config-row-item card-inset p-2.5 rounded-xl flex items-center justify-between gap-2.5 transition hover:border-slate-500 border border-card-border">
           <div class="flex items-center gap-1.5 shrink-0">
             <button type="button" class="copy-single-cfg-btn w-8 h-8 rounded-xl card-inset border border-card-border flex items-center justify-center transition active:scale-90 hover:border-cyan-500/40 t-muted hover:t-accent" data-uri="${encodeURIComponent(c.uri)}" title="${_tr('کپی کانفیگ', 'Copy config')}">
               <img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="${_tr('کپی', 'Copy')}" />
@@ -318,7 +318,7 @@
     if (isUser) {
       bubble.className = 'self-start ml-auto mr-0 max-w-[85%] animate-fadeIn';
       bubble.innerHTML = `
-        <div class="chat-user-bubble chat-bubble-user rounded-2xl rounded-tr-none p-2.5 leading-relaxed shadow-sm text-right">
+        <div class="chat-user-bubble chat-bubble-user rounded-xl rounded-tr-none p-2.5 leading-relaxed shadow-sm text-right">
           ${safeText}
           <span class="text-[11px] text-blue-500 dark:text-blue-300 block text-left mt-1 font-sans" dir="ltr">${timeStr}</span>
         </div>
@@ -327,7 +327,7 @@
       bubble.className = 'self-end mr-auto ml-0 max-w-[85%] flex items-start gap-2 animate-fadeIn';
       bubble.innerHTML = `
         <div class="w-6 h-6 rounded-full bg-emerald-600 flex items-center justify-center shrink-0 text-white mt-0.5 shadow-sm">${window.uiIcon('support', 'w-3.5 h-3.5 icon-white')}</div>
-        <div class="chat-admin-bubble chat-bubble-admin rounded-2xl rounded-tl-none p-2.5 leading-relaxed shadow-md text-right">
+        <div class="chat-admin-bubble chat-bubble-admin rounded-xl rounded-tl-none p-2.5 leading-relaxed shadow-md text-right">
           ${safeText}
           <span class="text-[11px] t-muted block text-left mt-1 font-sans" dir="ltr">${timeStr}</span>
         </div>
@@ -546,7 +546,7 @@
         : 'border-card-border card-inset t-muted opacity-40 grayscale';
       const selectedRing = _selectedBadgeId === b.id ? 'ring-2 ring-cyan-400/70' : '';
       return `
-        <button type="button" data-act="showProfileBadgeDetail" data-arg="${_escape(b.id)}" class="aspect-square rounded-2xl border flex flex-col items-center justify-center p-1 transition-all duration-200 cursor-pointer active:scale-90 ${stateCls} ${selectedRing}" title="${_escape(b.title)}" aria-label="${_escape(b.title)}">
+        <button type="button" data-act="showProfileBadgeDetail" data-arg="${_escape(b.id)}" class="aspect-square rounded-xl border flex flex-col items-center justify-center p-1 transition-all duration-200 cursor-pointer active:scale-90 ${stateCls} ${selectedRing}" title="${_escape(b.title)}" aria-label="${_escape(b.title)}">
           ${window.uiIcon(b.icon, 'w-5 h-5 shrink-0')}
         </button>
       `;

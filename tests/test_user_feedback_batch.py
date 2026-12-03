@@ -329,3 +329,51 @@ def test_template_ui_guards_for_user_feedback_items() -> None:
     app_html = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
     ref_idx = app_html.index('id="profileReferralNoteText"')
     assert "lightbulb.svg" in app_html[max(0, ref_idx - 260):ref_idx]
+
+
+def test_recent_ui_polish_stars_freeze_and_depletion_guards() -> None:
+    """Guard recent UI/pricing/feature removals: Dastkhat default, QR toggle, headers, Stars +10%, freeze/advisor cleanup."""
+    from dataclasses import fields
+
+    from bot.services.app_settings import StoreSettings
+    from bot.services.crypto.crypto_rates import resolve_stars_rate
+
+    stars_field = next(f for f in fields(StoreSettings) if f.name == "stars_rate_toman")
+    assert stars_field.default == 1650
+    assert resolve_stars_rate(0, 100_000) == 1430
+
+    app_html = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
+    assert "font-dastkhat" in app_html[:220]
+    assert "dashboardFreezeBar" not in app_html
+    assert "dashboardRenewalAdvisorChip" not in app_html
+
+    wallet_html = Path("bot/web/templates/partials/app/wallet_modals.html").read_text(encoding="utf-8")
+    assert 'id="topupModalScrollBody"' in wallet_html and "scroll-right" in wallet_html
+    assert wallet_html.count("topup-method-tab") >= 10
+    for qr_slug in ("ton", "trx", "pol"):
+        assert f'data-qr-toggle="{qr_slug}"' in wallet_html
+        assert f'id="{qr_slug}QrWrap" class="hidden' in wallet_html
+    hint_line = next(ln for ln in wallet_html.splitlines() if 'data-i18n="ton_copy_hint"' in ln)
+    assert "Tonkeeper" not in hint_line
+    assert 'data-i18n="card_lock_desc"' in wallet_html
+    assert "clock.svg" in wallet_html
+
+    account_html = Path("bot/web/templates/partials/app/account_modals.html").read_text(encoding="utf-8")
+    assert "kill_all_sub" not in account_html
+
+    i18n_js = Path("bot/web/static/js/i18n.js").read_text(encoding="utf-8")
+    assert "kill_all_sub" not in i18n_js
+    assert all("Tonkeeper" not in ln for ln in i18n_js.splitlines() if "ton_copy_hint:" in ln)
+
+    app_js = Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
+    assert "toggleSubscriptionFreeze" not in app_js
+
+    engagement_js = Path("bot/web/static/js/engagement.js").read_text(encoding="utf-8")
+    assert "dashboardRenewalAdvisorChip" not in engagement_js
+    assert "عودت وجه" in engagement_js and "دریافت‌کنندگان:" in engagement_js
+    rp_idx = engagement_js.index("rp-claims-toggle-btn")
+    assert "${statusBadge}" in engagement_js[max(0, rp_idx - 220):rp_idx]
+
+    wallet_js = Path("bot/web/static/js/wallet.js").read_text(encoding="utf-8")
+    assert "topupGatewayCheckWarning" in wallet_js
+    assert "data-qr-toggle" in wallet_js

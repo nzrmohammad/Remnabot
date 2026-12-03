@@ -32,7 +32,7 @@ def test_dastkhat_font_asset_css_and_switcher_ui() -> None:
     app_js = Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
     i18n_js = Path("bot/web/static/js/i18n.js").read_text(encoding="utf-8")
 
-    assert "--app-font-family: 'Vazirmatn';" in tokens_css
+    assert "--app-font-family: 'Dastkhat';" in tokens_css
     assert "font-family: 'Dastkhat';" in base_css
     assert "dastkhat-variable.woff2" in base_css
     assert "html.font-dastkhat" in base_css

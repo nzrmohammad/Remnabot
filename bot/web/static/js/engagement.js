@@ -105,11 +105,9 @@
   function renderSmartRenewalAdvisor(data) {
     const advisor = data?.active_sub?.burn_rate?.advisor;
     const analyticsBox = document.getElementById('smartRenewalAdvisorBox');
-    const dashChip = document.getElementById('dashboardRenewalAdvisorChip');
 
     if (!advisor || !data?.has_active_sub) {
       if (analyticsBox) analyticsBox.classList.add('hidden');
-      if (dashChip) dashChip.classList.add('hidden');
       return;
     }
 
@@ -134,31 +132,6 @@
           </button>
         ` : ''}
       `;
-    }
-
-    if (dashChip) {
-      const subData = data?.active_sub || {};
-      const remGb = Number(subData.traffic_remaining_gb ?? 0);
-      const totGb = Number(subData.traffic_total_gb ?? 0);
-      const remPct = totGb > 0 ? (remGb / totGb) * 100 : 100;
-      const projDays = Number(subData.burn_rate?.projected_days);
-      const lowRemaining = remPct <= 40 || remGb <= 10 || (Number.isFinite(projDays) && projDays <= 5);
-      const showDashAlert = typeof advisor.show_dashboard_alert === 'boolean'
-        ? advisor.show_dashboard_alert
-        : (canCustom && (advisor.status === 'exhausted' || (advisor.status === 'fast' && lowRemaining)));
-      dashChip.classList.toggle('hidden', !showDashAlert);
-      if (showDashAlert) {
-        const recTraffic = typeof fmtTraffic === 'function' ? fmtTraffic(recGb, { html: false }) : `${recGb}`;
-        dashChip.innerHTML = `
-          <button type="button" data-act="applySmartRenewalAdvisor" data-args="[${Number(recGb)}, ${Number(recDays)}]" class="w-full s-warn-soft border border-amber-500/35 rounded-xl px-3 py-2 text-[11px] font-bold flex items-center justify-between gap-2 active:scale-[0.99] transition">
-            <span class="flex items-center gap-1.5 truncate">
-              ${typeof uiIcon === 'function' ? uiIcon('sparkles', 'w-3.5 h-3.5 shrink-0') : ''}
-              <span class="truncate">${_esc(advisor.title)}: <b class="font-sans num-bidi" dir="ltr">${_esc(recTraffic)}</b></span>
-            </span>
-            <span class="underline shrink-0">${_isEn() ? 'Configure →' : 'تنظیم ←'}</span>
-          </button>
-        `;
-      }
     }
   }
 
@@ -663,7 +636,7 @@
         if (rp.can_refund) {
           statusBadge = `<button type="button" data-act="refundRedPacketItem" data-args="[${Number(rp.id)}]" class="px-2 py-0.5 rounded-lg s-warn-soft border border-amber-500/30 text-[10px] font-bold active:scale-95 transition">${_isEn() ? 'Refund' : 'استرداد'}</button>`;
         } else if (rp.is_refunded) {
-          statusBadge = `<span class="px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold inline-flex items-center gap-1">↩️ ${_isEn() ? 'Refunded' : 'مسترد شد'}</span>`;
+          statusBadge = `<span class="px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold inline-flex items-center gap-1">↩️ ${_isEn() ? 'Returned' : 'عودت وجه'}</span>`;
         } else if (rp.is_expired && Number(rp.remaining_amount || 0) <= 0) {
           statusBadge = `<span class="px-2 py-0.5 rounded-lg card-inset border border-card-border text-[10px] t-muted font-medium">${_isEn() ? 'Completed' : 'تکمیل شده'}</span>`;
         } else if (rp.is_expired) {
@@ -698,8 +671,8 @@
         const remHtml = _renderMoneyInlineParts(rp.remaining_amount || 0);
         const drawerSummary = rp.is_refunded
           ? (_isEn()
-              ? `Refunded to wallet: <b class="text-emerald-500 inline-flex items-center gap-1">${_renderMoneyInlineParts(refundedVal)}</b>`
-              : `مستردشده به کیف پول: <b class="text-emerald-500 inline-flex items-center gap-1">${_renderMoneyInlineParts(refundedVal)}</b>`)
+              ? `Returned to wallet: <b class="text-emerald-500 inline-flex items-center gap-1">${_renderMoneyInlineParts(refundedVal)}</b>`
+              : `عودت به کیف پول: <b class="text-emerald-500 inline-flex items-center gap-1">${_renderMoneyInlineParts(refundedVal)}</b>`)
           : (_isEn() ? `Remaining: <b>${remHtml}</b>` : `مبلغ باقیمانده: <b>${remHtml}</b>`);
 
         return `
@@ -707,16 +680,16 @@
             <div class="flex items-center justify-between gap-2">
               <b class="text-[11px] t-main font-sans inline-flex items-center gap-1">${_renderMoneyInlineParts(rp.total_amount)}</b>
               <div class="flex items-center gap-1.5">
+                ${statusBadge}
                 <button type="button" data-rp-toggle="${Number(rp.id)}" class="rp-claims-toggle-btn text-[10px] font-sans font-bold px-2 py-0.5 rounded-full card-inset border border-card-border hover:border-amber-500/50 transition active:scale-95 inline-flex items-center gap-1 cursor-pointer" title="${_isEn() ? 'View claimers' : 'مشاهده دریافت‌کنندگان'}">
                   <span class="num-bidi" dir="ltr">${rp.claimed_count}/${rp.max_claims}</span>
                   <img src="/static/img/icons/chevron-down.svg?v=fl2" class="ui-icon-img w-3 h-3 shrink-0 transition-transform duration-150" width="12" height="12" alt="" />
                 </button>
-                ${statusBadge}
               </div>
             </div>
             <div id="rpClaimsDrawer_${Number(rp.id)}" class="hidden card-inset rounded-xl p-2 border border-amber-500/20 space-y-1">
               <div class="flex items-center justify-between text-[10px] t-muted pb-1 border-b border-card-border">
-                <span>${_isEn() ? 'Claimers & Rewards:' : 'دریافت‌کنندگان لینک و مبالغ:'}</span>
+                <span>${_isEn() ? 'Claimers:' : 'دریافت‌کنندگان:'}</span>
                 <span class="inline-flex items-center gap-1">${drawerSummary}</span>
               </div>
               <div class="max-h-48 overflow-y-auto custom-scroll scroll-right overscroll-contain pr-1.5 pl-0">${claimedRowsHtml}</div>

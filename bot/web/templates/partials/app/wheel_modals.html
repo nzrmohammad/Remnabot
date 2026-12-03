@@ -1,7 +1,7 @@
     <!-- 5. MODAL: LUCKY WHEEL (گردونه شانس روزانه)                 -->
     <!-- ======================================================== -->
     <div id="luckyWheelModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-3 hidden animate-fadeIn overflow-y-auto">
-      <div class="modal-card border border-card-border rounded-3xl p-5 w-full text-center shadow-2xl relative max-w-[390px] sm:max-w-[420px] h-[86vh] max-h-[92vh] flex flex-col justify-between my-auto">
+      <div class="modal-card border border-card-border rounded-xl p-5 w-full text-center shadow-2xl relative max-w-[390px] sm:max-w-[420px] h-[86vh] max-h-[92vh] flex flex-col justify-between my-auto">
         <button id="closeLuckyWheelBtn" class="modal-close-btn absolute top-3.5 end-3.5" title="بستن" aria-label="بستن گردونه شانس"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
         
         <!-- Header -->
@@ -181,18 +181,18 @@
         <!-- Single Unified Status Box Area -->
         <div class="space-y-2">
           <!-- Status / Result Message -->
-          <div id="wheelResultBox" class="card-inset p-3 rounded-2xl text-xs border border-card-border min-h-[46px] flex items-center justify-center">
+          <div id="wheelResultBox" class="card-inset p-3 rounded-xl text-xs border border-card-border min-h-[46px] flex items-center justify-center">
             <span id="wheelResultText" class="t-muted font-medium text-center leading-relaxed" data-i18n="wheel_init_hint">دکمه وسط گردونه را لمس کنید تا شانس خود را امتحان نمایید!</span>
           </div>
 
           <!-- 24-Hour Countdown Timer Container -->
-          <div id="wheelTimerContainer" class="hidden card-inset border border-amber-500/30 rounded-2xl p-3 text-center text-xs space-y-1">
+          <div id="wheelTimerContainer" class="hidden card-inset border border-amber-500/30 rounded-xl p-3 text-center text-xs space-y-1">
             <span class="t-muted text-[11px] font-medium inline-flex items-center gap-1"><img src="/static/img/icons/clock.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" aria-hidden="true" /> <span data-i18n="wheel_cooldown_hint">زمان باقیمانده تا شانس بعدی شما:</span></span>
             <b id="wheelCountdownText" class="t-warn font-sans font-bold text-base tracking-wider block" dir="ltr">00:00:00</b>
           </div>
 
           <!-- Sub Warning Box -->
-          <div id="wheelSubWarning" class="hidden text-xs font-bold t-warn card-inset p-3 rounded-2xl border border-amber-500/30 text-center leading-relaxed">
+          <div id="wheelSubWarning" class="hidden text-xs font-bold t-warn card-inset p-3 rounded-xl border border-amber-500/30 text-center leading-relaxed">
             <img src="/static/img/icons/warning.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle ml-1" width="16" height="16" alt="" />
             <span data-i18n="wheel_need_sub_warn">برای استفاده از گردونه شانس، داشتن یک اشتراک فعال در پنل الزامی است.</span>
           </div>
@@ -204,10 +204,10 @@
     <!-- 10. MODAL: LUCKY WHEEL RESULT (نتیجه شانس گردونه)          -->
     <!-- ======================================================== -->
     <div id="wheelResultModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeWheelResultModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop hidden animate-fadeIn">
-      <div class="modal-card border border-amber-500/50 rounded-3xl p-5 w-full max-w-[320px] text-center shadow-2xl relative my-auto space-y-3">
+      <div class="modal-card border border-amber-500/50 rounded-xl p-5 w-full max-w-[320px] text-center shadow-2xl relative my-auto space-y-3">
         <button type="button" data-act="closeWheelResultModal" class="modal-close-btn absolute top-3 end-3" title="بستن" aria-label="بستن نتیجه شانس"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
         
-        <div id="wheelResultModalIconBox" class="w-16 h-16 rounded-2xl mx-auto flex items-center justify-center text-3xl shadow-lg border border-amber-500/30 bg-amber-500/10 mt-1">
+        <div id="wheelResultModalIconBox" class="w-16 h-16 rounded-xl mx-auto flex items-center justify-center text-3xl shadow-lg border border-amber-500/30 bg-amber-500/10 mt-1">
           <span id="wheelResultModalIcon" class="inline-flex items-center justify-center"><img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-8 h-8 shrink-0" width="32" height="32" alt="" /></span>
         </div>
 
@@ -217,7 +217,7 @@
           <!-- Dynamically filled -->
         </div>
 
-        <div id="wheelResultModalCouponBox" class="hidden card-inset border border-amber-500/40 rounded-2xl p-2.5 text-center space-y-1.5">
+        <div id="wheelResultModalCouponBox" class="hidden card-inset border border-amber-500/40 rounded-xl p-2.5 text-center space-y-1.5">
           <span class="text-[11px] t-muted block" data-i18n="wheel_res_coupon_label">کد تخفیف اختصاصی شما:</span>
           <div class="relative w-full h-10 flex items-center justify-center rounded-xl overflow-hidden my-1 bg-slate-900/90 border border-slate-700/60">
             <div class="flex items-center justify-center gap-2 w-full h-full">

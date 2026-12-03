@@ -32,7 +32,10 @@
       }
     }
 
-    if (localStorage.getItem('remna_user_font') === 'dastkhat') {
+    if (localStorage.getItem('remna_user_font') === 'vazirmatn') {
+      root.classList.remove('font-dastkhat');
+      root.classList.add('font-vazirmatn');
+    } else {
       root.classList.add('font-dastkhat');
     }
   } catch (e) {}

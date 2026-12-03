@@ -1560,7 +1560,7 @@ function _renderVisualTutorialAccordionsHtml(tutorials, compact) {
     }).join('');
 
     return `
-      <div class="tut-acc-card rounded-2xl card-inset border border-card-border overflow-hidden">
+      <div class="tut-acc-card rounded-xl card-inset border border-card-border overflow-hidden">
         <button type="button" class="btn-tut-accordion w-full p-3 flex items-center justify-between gap-2 text-start bg-transparent border-0 cursor-pointer" aria-expanded="false">
           <div class="flex items-center gap-2 min-w-0">
             <span class="px-2 py-0.5 rounded-lg bg-amber-500/15 t-warn border border-amber-500/30 text-[10px] font-bold shrink-0">${escapeHtml(tut.category || _appTr('آموزش', 'Guide'))}</span>
@@ -1623,7 +1623,7 @@ function renderVisualGuidesTab() {
   const tutorials = _getVisualTutorialsList();
   if (!tutorials.length) {
     const dirAttr = _appIsEn() ? 'ltr' : 'rtl';
-    listContainer.innerHTML = `<div class="p-6 text-center space-y-2 card-inset rounded-2xl border border-card-border" dir="${dirAttr}"><div class="text-2xl">📚</div><b class="text-xs t-main block">${_appTr('هنوز آموزش تصویری ثبت نشده است', 'No visual guides yet')}</b><span class="text-[11px] t-muted block">${_appTr('آموزش‌های فعال مثل تنظیم IPv6 به محض ثبت در این بخش نمایش داده می‌شوند.', 'Step-by-step guides published by admin will appear here.')}</span></div>`;
+    listContainer.innerHTML = `<div class="p-6 text-center space-y-2 card-inset rounded-xl border border-card-border" dir="${dirAttr}"><div class="text-2xl">📚</div><b class="text-xs t-main block">${_appTr('هنوز آموزش تصویری ثبت نشده است', 'No visual guides yet')}</b><span class="text-[11px] t-muted block">${_appTr('آموزش‌های فعال مثل تنظیم IPv6 به محض ثبت در این بخش نمایش داده می‌شوند.', 'Step-by-step guides published by admin will appear here.')}</span></div>`;
     return;
   }
   listContainer.innerHTML = _renderVisualTutorialAccordionsHtml(tutorials, false);
@@ -1731,13 +1731,13 @@ function _renderAppShowcaseBody() {
   if (ctx.activeTab === 'screenshots') {
     const shots = ctx.mediaEntry.screenshots || [];
     if (!shots.length) {
-      bodyEl.innerHTML = `<div class="p-5 text-center rounded-2xl card-inset border border-card-border space-y-1.5"><div class="text-2xl">📸</div><b class="text-xs t-main block">${_appTr('اسکرین‌شاتی ثبت نشده است', 'No screenshots available')}</b><span class="text-[11px] t-muted block">${_appTr('می‌توانید از تب «آموزش اتصال» یا «دانلود» استفاده کنید.', 'Use Setup Guide or Download tabs above.')}</span></div>`;
+      bodyEl.innerHTML = `<div class="p-5 text-center rounded-xl card-inset border border-card-border space-y-1.5"><div class="text-2xl">📸</div><b class="text-xs t-main block">${_appTr('اسکرین‌شاتی ثبت نشده است', 'No screenshots available')}</b><span class="text-[11px] t-muted block">${_appTr('می‌توانید از تب «آموزش اتصال» یا «دانلود» استفاده کنید.', 'Use Setup Guide or Download tabs above.')}</span></div>`;
       return;
     }
     bodyEl.innerHTML = `
       <div class="grid grid-cols-2 gap-2.5">
         ${shots.map(s => `
-          <button type="button" class="btn-open-lightbox card-inset border border-card-border rounded-2xl overflow-hidden flex flex-col text-start p-0 cursor-pointer active:scale-95 transition" data-src="${escapeHtml(s.url)}" data-caption="${escapeHtml(s.caption || ctx.name)}">
+          <button type="button" class="btn-open-lightbox card-inset border border-card-border rounded-xl overflow-hidden flex flex-col text-start p-0 cursor-pointer active:scale-95 transition" data-src="${escapeHtml(s.url)}" data-caption="${escapeHtml(s.caption || ctx.name)}">
             <img src="${escapeHtml(s.url)}" alt="${escapeHtml(s.caption || ctx.name)}" class="app-showcase-thumb" loading="lazy" />
             ${s.caption ? `<span class="p-2 text-[10px] t-main leading-snug block w-full">${escapeHtml(s.caption)}</span>` : `<span class="p-1.5 text-[10px] t-accent font-bold text-center block w-full">${_appTr('🔍 بزرگ‌نمایی', '🔍 Zoom')}</span>`}
           </button>`).join('')}
@@ -1952,7 +1952,7 @@ function renderTutorialApps(osKey) {
             const itemVer = itemCfg?.version?.trim() || item.version;
             const itemDesc = isEn ? (item.descEn || item.desc) : item.desc;
             return `
-            <div class="tutorial-app-card rounded-2xl p-2.5 card-inset border border-card-border space-y-2 transition" dir="ltr">
+            <div class="tutorial-app-card rounded-xl p-2.5 card-inset border border-card-border space-y-2 transition" dir="ltr">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2.5 min-w-0">
                   <div class="w-9 h-9 rounded-xl card-inset p-1.5 flex items-center justify-center flex-shrink-0 shadow-inner">
@@ -2107,7 +2107,7 @@ function renderTutorialApps(osKey) {
       const hasDot = !!(dns.dot && dns.dot.trim());
 
       return `
-        <div class="tutorial-app-card rounded-2xl p-3 card-inset border border-card-border space-y-2.5 transition" dir="ltr">
+        <div class="tutorial-app-card rounded-xl p-3 card-inset border border-card-border space-y-2.5 transition" dir="ltr">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2.5 min-w-0">
               <div class="w-8 h-8 rounded-xl card-inset p-1 flex items-center justify-center flex-shrink-0 shadow-inner">
@@ -2176,7 +2176,7 @@ function renderTutorialApps(osKey) {
       const toolPlat = isEn ? (tool.platformEn || tool.platform) : tool.platform;
       const toolDesc = isEn ? (tool.descEn || tool.desc) : tool.desc;
       return `
-      <div class="tutorial-app-card rounded-2xl p-2.5 card-inset border border-card-border space-y-2 transition" dir="ltr">
+      <div class="tutorial-app-card rounded-xl p-2.5 card-inset border border-card-border space-y-2 transition" dir="ltr">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2.5 min-w-0">
             <div class="w-9 h-9 rounded-xl card-inset p-1.5 flex items-center justify-center flex-shrink-0 shadow-inner">
@@ -2209,7 +2209,7 @@ function renderTutorialApps(osKey) {
         </div>
         ${dnsFilterTabsHtml}
         <div class="space-y-2">
-          ${dnsCardsHtml || `<div class="card-inset p-4 rounded-2xl text-center text-xs t-muted">${_appTr('هیچ سرور DNS در این دسته‌بندی یافت نشد.', 'No DNS servers found in this category.')}</div>`}
+          ${dnsCardsHtml || `<div class="card-inset p-4 rounded-xl text-center text-xs t-muted">${_appTr('هیچ سرور DNS در این دسته‌بندی یافت نشد.', 'No DNS servers found in this category.')}</div>`}
         </div>
       </div>
 
@@ -2340,7 +2340,7 @@ function renderTutorialApps(osKey) {
   if (activeApps.length === 0) {
     listContainer.innerHTML = `
       <div class="py-8 px-4 text-center space-y-2.5">
-        <div class="w-12 h-12 rounded-2xl card-inset mx-auto flex items-center justify-center text-2xl">
+        <div class="w-12 h-12 rounded-xl card-inset mx-auto flex items-center justify-center text-2xl">
           📱
         </div>
         <b class="text-xs t-main block">${_appTr('برنامه‌ای برای نمایش یافت نشد', 'No apps available')}</b>
@@ -2425,12 +2425,12 @@ function renderTutorialApps(osKey) {
     const appMediaEntry = _getAppMediaEntry(app.id);
     const hasAppMedia = appMediaEntry.screenshots.length > 0 || appMediaEntry.guide_steps.length > 0;
     return `
-      <div class="tutorial-app-card rounded-2xl p-2.5 ${cardBorder} space-y-1.5 transition">
+      <div class="tutorial-app-card rounded-xl p-2.5 ${cardBorder} space-y-1.5 transition">
         <div class="flex items-center justify-between gap-2" dir="ltr">
           <!-- Left side: App Icon (clickable showcase trigger) + Name -->
           <div class="flex items-center gap-2.5 min-w-0">
-            <button type="button" class="btn-app-showcase relative w-10 h-10 rounded-2xl shrink-0 cursor-pointer bg-transparent border-0 p-0 transition active:scale-95 ${hasAppMedia ? 'app-icon-has-media' : 'hover:opacity-90'}" data-id="${escapeHtml(app.id)}" data-os="${escapeHtml(currentTutorialOS)}" title="${_appTr('مشاهده محیط برنامه و آموزش', 'App preview & guide')}" aria-label="${escapeHtml(app.name)}">
-              <span class="w-full h-full rounded-2xl flex items-center justify-center shadow-sm overflow-hidden">
+            <button type="button" class="btn-app-showcase relative w-10 h-10 rounded-xl shrink-0 cursor-pointer bg-transparent border-0 p-0 transition active:scale-95 ${hasAppMedia ? 'app-icon-has-media' : 'hover:opacity-90'}" data-id="${escapeHtml(app.id)}" data-os="${escapeHtml(currentTutorialOS)}" title="${_appTr('مشاهده محیط برنامه و آموزش', 'App preview & guide')}" aria-label="${escapeHtml(app.name)}">
+              <span class="w-full h-full rounded-xl flex items-center justify-center shadow-sm overflow-hidden">
                 <img src="/static/img/apps/${app.id}.webp?v=fl4" alt="${escapeHtml(app.name)}" class="w-full h-full object-cover rounded-2xl" data-img-fallback="src" data-fallback-src="/static/img/apps/${escapeHtml(app.id)}.png?v=fl4" data-fallback-next="flex" />
                 <span class="text-xl items-center justify-center hidden">${app.icon || '📱'}</span>
               </span>
@@ -3104,14 +3104,14 @@ function _applySegmentedPillState(activeBtn, inactiveBtn) {
 
 function getUserFont() {
   try {
-    return localStorage.getItem('remna_user_font') === 'dastkhat' ? 'dastkhat' : 'vazirmatn';
+    return localStorage.getItem('remna_user_font') === 'vazirmatn' ? 'vazirmatn' : 'dastkhat';
   } catch (_) {
-    return 'vazirmatn';
+    return 'dastkhat';
   }
 }
 
 function getAppFontFamily() {
-  return document.documentElement.classList.contains('font-dastkhat')
+  return getUserFont() === 'dastkhat'
     ? "'Dastkhat', 'Vazirmatn', sans-serif"
     : 'Vazirmatn';
 }
@@ -3131,6 +3131,7 @@ function isChartBarFlagsEnabled() {
 function _syncUserAppearanceControls() {
   const isDastkhat = getUserFont() === 'dastkhat';
   document.documentElement.classList.toggle('font-dastkhat', isDastkhat);
+  document.documentElement.classList.toggle('font-vazirmatn', !isDastkhat);
   const vazirBtn = $('fontVazirBtn');
   const dastBtn = $('fontDastkhatBtn');
   if (isDastkhat) _applySegmentedPillState(dastBtn, vazirBtn);
@@ -3156,7 +3157,7 @@ function _refreshReportsVisualsIfReady() {
 }
 
 window.setUserFont = function(fontName, showFeedback = true) {
-  const norm = String(fontName || '').trim().toLowerCase() === 'dastkhat' ? 'dastkhat' : 'vazirmatn';
+  const norm = String(fontName || '').trim().toLowerCase() === 'vazirmatn' ? 'vazirmatn' : 'dastkhat';
   try { localStorage.setItem('remna_user_font', norm); } catch (_) {}
   _syncUserAppearanceControls();
   window.hapticFeedback?.('selection');
@@ -3655,12 +3656,9 @@ function hydrateUserInterface(data) {
     }
     renderDashboardBirthdayCountdown(user);
 
-    const hasActiveSub = Boolean(sub && (sub.is_paused || (data.has_active_sub && (sub.status === 'ACTIVE' || !sub.status))));
+    const hasActiveSub = Boolean(sub && data.has_active_sub && (sub.status === 'ACTIVE' || !sub.status));
     if (profStatusBadge) {
-      if (sub?.is_paused) {
-        profStatusBadge.innerHTML = `<span class="inline-flex items-center gap-1.5"><span>❄️</span><span>${_appTr('متوقف موقت (فریز)', 'Paused (Frozen)')}</span></span>`;
-        profStatusBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-transparent text-sky-600 dark:text-sky-400 border border-sky-500/40 inline-flex items-center gap-1.5';
-      } else if (hasActiveSub) {
+      if (hasActiveSub) {
         profStatusBadge.innerHTML = `<span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500 inline-block shadow-sm"></span><span>${_appTr('کاربر فعال', 'Active User')}</span></span>`;
         profStatusBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-transparent text-emerald-600 dark:text-emerald-400 border border-emerald-500/40 inline-flex items-center gap-1.5';
       } else {
@@ -4124,7 +4122,7 @@ function hydrateUserInterface(data) {
 
   // --- PHASE 5: Active Subscription Gauge & Connection Link (Panel Data) ---
   safeStep('subscriptionAndGauge', () => {
-    const hasActiveSub = Boolean(sub && (sub.is_paused || (data.has_active_sub && (sub.status === 'ACTIVE' || !sub.status))));
+    const hasActiveSub = Boolean(sub && data.has_active_sub && (sub.status === 'ACTIVE' || !sub.status));
     const subGaugeCard = $('dashboardSubGaugeCard');
     const noSubCard = $('dashboardNoSubCard');
     const countryCard = $('dashboardCountryBreakdownCard');
@@ -4149,46 +4147,7 @@ function hydrateUserInterface(data) {
       const dLeft = sub.days_left ?? 0;
       const daysEl = $('dashboardDaysLeft');
       if (daysEl) {
-        if (sub.is_paused) {
-          const savedDays = toEnglishDigits(sub.freeze?.remaining_days ?? dLeft);
-          daysEl.innerText = _appIsEn() ? `❄️ Paused (${savedDays}d saved)` : `❄️ فریز (${savedDays} روز ذخیره)`;
-        } else {
-          daysEl.innerText = _appIsEn() ? `${dLeft} ${dLeft === 1 ? 'day' : 'days'}` : `${dLeft} روز`;
-        }
-      }
-
-      const freezeBar = $('dashboardFreezeBar');
-      const freezeCfg = sub.freeze || data.freeze_settings || {};
-      if (freezeBar) {
-        const isPaused = Boolean(sub.is_paused || freezeCfg.is_paused);
-        const canShowFreeze = Boolean(freezeCfg.enabled !== false && (isPaused || (sub.status === 'ACTIVE' && sub.expire_at)));
-        if (canShowFreeze) {
-          const usedTotal = toEnglishDigits(freezeCfg.used_total ?? freezeCfg.total_freezes ?? freezeCfg.used_this_month ?? 0);
-          const limitTotal = freezeCfg.total_limit ?? freezeCfg.monthly_limit;
-          const maxDays = toEnglishDigits(Math.min(7, Math.max(1, Number(freezeCfg.max_days || 7))));
-          const quotaTxt = limitTotal && Number(limitTotal) > 0 ? `${usedTotal}/${toEnglishDigits(limitTotal)}` : usedTotal;
-          freezeBar.innerHTML = isPaused ? `
-            <div class="card-inset rounded-xl px-3 py-2 border border-sky-500/40 s-info-soft flex items-center justify-between gap-2 text-[11px]">
-              <div class="min-w-0">
-                <b class="t-main block">❄️ ${_appTr('اشتراک در حالت فریز است', 'Subscription is Frozen')}</b>
-                <span class="t-muted">${_appTr(`ذخیره‌شده: ${toEnglishDigits(freezeCfg.remaining_days || 0)} روز (حداکثر ${maxDays} روز)`, `Saved: ${toEnglishDigits(freezeCfg.remaining_days || 0)}d (max ${maxDays}d)`)}</span>
-              </div>
-              <button type="button" id="dashboardFreezeToggleBtn" class="btn btn-primary px-3 py-1.5 rounded-xl font-bold shrink-0 text-[11px]">▶️ ${_appTr('ادامه اشتراک', 'Resume')}</button>
-            </div>` : `
-            <div class="card-inset rounded-xl px-3 py-2 border border-[var(--card-border)] flex items-center justify-between gap-2 text-[11px]">
-              <div class="min-w-0 t-muted">
-                <span>❄️ ${_appTr(`فریز اشتراک (${quotaTxt} • حداکثر ${maxDays} روز)`, `Freeze (${quotaTxt} • max ${maxDays}d)`)}</span>
-              </div>
-              <button type="button" id="dashboardFreezeToggleBtn" class="btn btn-secondary px-3 py-1.5 rounded-xl font-bold shrink-0 text-[11px]" ${freezeCfg.can_freeze_now === false ? 'disabled' : ''}>⏸ ${_appTr('فریز', 'Freeze')}</button>
-            </div>`;
-          freezeBar.classList.remove('hidden');
-          const fBtn = $('dashboardFreezeToggleBtn');
-          if (fBtn) {
-            fBtn.onclick = () => window.toggleSubscriptionFreeze?.(sub.id, isPaused ? 'resume' : 'pause');
-          }
-        } else {
-          freezeBar.classList.add('hidden');
-        }
+        daysEl.innerText = _appIsEn() ? `${dLeft} ${dLeft === 1 ? 'day' : 'days'}` : `${dLeft} روز`;
       }
 
       const upsellCard = $('dashboardUpsellCard');
@@ -4373,7 +4332,7 @@ function hydrateUserInterface(data) {
       if (!container) return;
       if (devices.length === 0) {
         container.innerHTML = `
-          <div class="card-inset p-4 rounded-2xl border border-card-border text-center text-xs t-muted">
+          <div class="card-inset p-4 rounded-xl border border-card-border text-center text-xs t-muted">
             <span>${_appTr('📱 در حال حاضر هیچ دستگاه فعالی روی اشتراک شما ثبت نشده است.', '📱 No active devices currently connected to your subscription.')}</span>
           </div>
         `;
@@ -4415,7 +4374,7 @@ function hydrateUserInterface(data) {
         ` : '';
 
         return `
-          <div class="card-inset rounded-2xl p-3 border border-card-border space-y-2 text-xs">
+          <div class="card-inset rounded-xl p-3 border border-card-border space-y-2 text-xs">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2.5 min-w-0 flex-1">
                 <span class="text-2xl shrink-0 flex items-center justify-center">${(typeof window.uiEmojiIcon === 'function') ? window.uiEmojiIcon(icon, 'w-6 h-6') : icon}</span>
@@ -5342,32 +5301,6 @@ window.triggerLogoEasterEgg = async function() {
     } finally {
       _easterEggInFlight = false;
     }
-  }
-};
-
-window.toggleSubscriptionFreeze = async function (accountId, action = 'toggle') {
-  const isResuming = action === 'resume';
-  const promptTxt = isResuming
-    ? _appTr('آیا اشتراک از حالت توقف خارج و مجدداً فعال شود؟ روزهای باقی‌مانده به انقضا اضافه خواهند شد.', 'Resume subscription now and extend expiry with saved duration?')
-    : _appTr('آیا اشتراک موقتاً متوقف (فریز) شود؟ تا پایان فریز، روزهای اشتراک مصرف نمی‌شوند و اتصال سرور قطع خواهد شد.', 'Pause subscription temporarily? Connection will pause and remaining days are preserved.');
-  const confirmed = typeof nativeConfirm === 'function' ? await nativeConfirm(promptTxt) : window.confirm(promptTxt);
-  if (!confirmed) return;
-
-  const btn = $('dashboardFreezeToggleBtn');
-  if (btn) btn.disabled = true;
-  try {
-    const res = await api.freezeSubscription(accountId, action);
-    if (!res || !res.ok || !res.data?.ok) {
-      showToast?.(res?.data?.error || _appTr('خطا در تغییر وضعیت توقف اشتراک', 'Failed to update freeze state'), 'error');
-      return;
-    }
-    hapticFeedback?.('notification', 'success');
-    showToast?.(res.data.message || _appTr('وضعیت اشتراک بروزرسانی شد', 'Subscription updated'), 'success');
-    if (typeof syncUserDataWithApi === 'function') {
-      await syncUserDataWithApi(window.currentAccountId, { refresh: true });
-    }
-  } finally {
-    if (btn) btn.disabled = false;
   }
 };
 

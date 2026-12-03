@@ -1,16 +1,18 @@
     <!-- 4.3 MODAL: CHECKOUT CONFIRM (تایید نهایی خرید بسته)       -->
     <!-- ======================================================== -->
-    <div id="checkoutConfirmModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4 hidden animate-fadeIn overflow-y-auto">
-      <div class="modal-card border border-blue-500/40 rounded-3xl p-5 w-full space-y-4 shadow-2xl relative max-w-[350px] my-auto text-xs text-start">
-        <button id="closeCheckoutModalBtn" class="modal-close-btn absolute top-3 end-3" data-act="closeModal" data-arg="checkoutConfirmModal" title="انصراف" aria-label="انصراف و بستن پیش‌فاکتور"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
-        <div class="border-b border-card-border pb-2">
-          <span class="text-[11px] font-black t-accent uppercase tracking-wide inline-block">
-            <img src="/static/img/icons/cart.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" aria-hidden="true" /><span data-i18n="checkout_badge">تایید سفارش</span>
-          </span>
-          <h3 class="text-sm font-bold t-main mt-1" data-i18n="checkout_title">پیش‌فاکتور خرید بسته</h3>
+    <div id="checkoutConfirmModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-3 sm:p-4 hidden animate-fadeIn overflow-y-auto">
+      <div class="modal-card border border-blue-500/40 rounded-xl p-4 sm:p-5 w-full space-y-4 shadow-2xl relative max-w-[380px] my-auto text-xs text-start">
+        <div class="flex items-center justify-between gap-2 border-b border-card-border pb-2.5">
+          <div class="min-w-0">
+            <span class="text-[11px] font-black t-accent uppercase tracking-wide inline-flex items-center gap-1">
+              <img src="/static/img/icons/cart.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" aria-hidden="true" /><span data-i18n="checkout_badge">تایید سفارش</span>
+            </span>
+            <h3 class="text-sm font-bold t-main mt-0.5 truncate" data-i18n="checkout_title">پیش‌فاکتور خرید بسته</h3>
+          </div>
+          <button id="closeCheckoutModalBtn" class="modal-close-btn shrink-0" data-act="closeModal" data-arg="checkoutConfirmModal" title="انصراف" aria-label="انصراف و بستن پیش‌فاکتور"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
         </div>
 
-        <div class="card-inset rounded-2xl p-3 space-y-2">
+        <div class="card-inset rounded-xl p-3 space-y-2">
           <div class="flex justify-between items-center">
             <span class="t-muted" data-i18n="plan_label">بسته انتخابی:</span>
             <b id="checkoutPlanName" class="text-white font-bold">--</b>
@@ -102,18 +104,20 @@
     <!-- ======================================================== -->
     <!-- 4.4 MODAL: SHOP GUIDANCE (راهنمایی و هدایت هوشمند خرید)    -->
     <!-- ======================================================== -->
-    <div id="shopGuidanceModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4 hidden animate-fadeIn overflow-y-auto">
-      <div class="modal-card border border-cyan-500/40 rounded-3xl p-5 w-full space-y-4 shadow-2xl relative max-w-[340px] my-auto text-xs text-start">
-        <button id="closeGuidanceModalBtn" class="modal-close-btn absolute top-3.5 end-3.5" data-act="closeModal" data-arg="shopGuidanceModal" title="انصراف" aria-label="بستن پنجره راهنما"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
-        <div class="border-b border-card-border pb-2">
-          <span id="shopGuidanceBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border border-cyan-500/40 inline-flex items-center gap-1 leading-none w-fit">
-            <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" />
-            <span data-i18n="guidance_badge">پیشنهاد هوشمند</span>
-          </span>
-          <h3 id="shopGuidanceTitle" class="text-sm font-bold t-main mt-1" data-i18n="guidance_title">راهنمای انتخاب بسته</h3>
+    <div id="shopGuidanceModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-3 sm:p-4 hidden animate-fadeIn overflow-y-auto">
+      <div class="modal-card border border-cyan-500/40 rounded-xl p-4 sm:p-5 w-full space-y-4 shadow-2xl relative max-w-[360px] my-auto text-xs text-start">
+        <div class="flex items-center justify-between gap-2 border-b border-card-border pb-2.5">
+          <div class="min-w-0">
+            <span id="shopGuidanceBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border border-cyan-500/40 inline-flex items-center gap-1 leading-none w-fit">
+              <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" />
+              <span data-i18n="guidance_badge">پیشنهاد هوشمند</span>
+            </span>
+            <h3 id="shopGuidanceTitle" class="text-sm font-bold t-main mt-1 truncate" data-i18n="guidance_title">راهنمای انتخاب بسته</h3>
+          </div>
+          <button id="closeGuidanceModalBtn" class="modal-close-btn shrink-0" data-act="closeModal" data-arg="shopGuidanceModal" title="انصراف" aria-label="بستن پنجره راهنما"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
         </div>
 
-        <div id="shopGuidanceBody" class="p-3 rounded-2xl card-inset t-main text-xs font-medium leading-relaxed space-y-2 text-justify">
+        <div id="shopGuidanceBody" class="p-3 rounded-xl card-inset t-main text-xs font-medium leading-relaxed space-y-2 text-justify">
           <p id="shopGuidanceText" class="text-justify leading-relaxed">متن راهنمای هوشمند در این بخش نمایش داده می‌شود.</p>
         </div>
 
@@ -132,7 +136,7 @@
     <!-- 6.1 MODAL: PURCHASE SUCCESS RECEIPT (رسید خرید موفق سرویس) -->
     <!-- ======================================================== -->
     <div id="purchaseSuccessModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4 hidden animate-fadeIn overflow-y-auto">
-      <div class="modal-card border border-emerald-500/50 rounded-3xl p-5 w-full text-center space-y-3.5 shadow-2xl relative max-w-[340px] my-auto">
+      <div class="modal-card border border-emerald-500/50 rounded-xl p-5 w-full text-center space-y-3.5 shadow-2xl relative max-w-[340px] my-auto">
         <button id="psvcTopCloseBtn" class="modal-close-btn absolute top-4 end-4 z-10" title="بستن" aria-label="بستن رسید خرید"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
         <div class="w-16 h-16 bg-emerald-500/20 t-success rounded-full flex items-center justify-center text-3xl mx-auto border border-emerald-500/40 shadow-lg shadow-emerald-500/30">
           <img src="/static/img/icons/sparkles.svg?v=fl2" class="ui-icon-img w-9 h-9 shrink-0 drop-shadow-md" width="36" height="36" alt="" />
@@ -143,7 +147,7 @@
         </div>
 
         <!-- Receipt Details Box -->
-        <div class="card-inset rounded-2xl p-3 text-xs space-y-2 text-start">
+        <div class="card-inset rounded-xl p-3 text-xs space-y-2 text-start">
           <div class="flex justify-between items-center">
             <span class="t-muted" data-i18n="psvc_plan">بسته خریداری‌شده:</span>
             <div class="flex items-center gap-1.5">
@@ -159,7 +163,7 @@
         </div>
 
         <!-- Squad Switch Alert Box inside Modal -->
-        <div id="psvcSquadNoticeBox" class="hidden card-inset rounded-2xl p-3 border border-amber-500/50 bg-amber-500/10 text-right space-y-1.5 animate-fadeIn">
+        <div id="psvcSquadNoticeBox" class="hidden card-inset rounded-xl p-3 border border-amber-500/50 bg-amber-500/10 text-right space-y-1.5 animate-fadeIn">
           <div class="flex items-center gap-1.5 t-warn font-bold text-xs">
             <span><img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle" width="16" height="16" alt="" /></span>
             <span data-i18n="psvc_squad_t">نکته مهم به‌روزرسانی اتصال:</span>
@@ -170,7 +174,7 @@
         </div>
 
         <!-- Subscription URL Box -->
-        <div class="card-inset rounded-2xl p-2.5 border border-cyan-500/30 text-right space-y-1.5">
+        <div class="card-inset rounded-xl p-2.5 border border-cyan-500/30 text-right space-y-1.5">
           <span class="text-[11px] t-muted block font-medium" data-i18n="psvc_url_label">لینک اشتراک سرویس شما:</span>
           <div id="psvcSubDisplay" dir="ltr" class="font-sans text-[11px] t-accent dark:text-cyan-300 break-all select-all leading-tight max-h-16 overflow-y-auto custom-scroll p-1.5 card-inset rounded-lg text-left">
             --
@@ -202,23 +206,24 @@
 
     <!-- ======================================================== -->
         <!-- 15. MODAL: GIFT TO FRIENDS (ارسال هدیه به دوستان) -->
-    <div id="giftModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeGiftModal" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-3 sm:p-4 hidden animate-fadeIn overflow-y-auto">
-      <div class="modal-card border border-pink-500/40 rounded-3xl p-4 sm:p-5 w-full text-start shadow-2xl relative max-w-[390px] sm:max-w-[420px] max-h-[88vh] flex flex-col min-h-0 overflow-hidden my-auto">
-        <button type="button" data-act="closeGiftModal" class="modal-close-btn absolute top-3 end-3 z-10" title="بستن" aria-label="بستن مودال هدیه"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
-
+    <div id="giftModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeGiftModal" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-3 sm:p-4 hidden animate-fadeIn">
+      <div class="modal-card border border-pink-500/40 rounded-xl p-4 sm:p-5 w-full text-start shadow-2xl relative max-w-[400px] sm:max-w-[420px] max-h-[88vh] flex flex-col min-h-0 overflow-hidden my-auto">
         <!-- Header -->
-        <div class="flex items-center gap-2.5 pe-10 shrink-0 pb-1">
-          <div class="w-10 h-10 rounded-2xl bg-pink-500/15 text-pink-500 border border-pink-500/30 flex items-center justify-center shrink-0 shadow-sm">
-            <img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
+        <div class="flex items-center justify-between gap-2 shrink-0 pb-1.5 border-b border-card-border">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-pink-500/15 text-pink-500 border border-pink-500/30 flex items-center justify-center shrink-0 shadow-sm">
+              <img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
+            </div>
+            <div class="min-w-0">
+              <h3 class="text-sm font-bold t-main leading-snug" data-i18n="gift_title">ارسال هدیه به دوستان</h3>
+              <span class="text-[11px] t-muted block mt-0.5 leading-snug" data-i18n="gift_sub">اشتراک یا اعتبار کیف پول به دیگران هدیه دهید</span>
+            </div>
           </div>
-          <div>
-            <h3 class="text-sm font-bold t-main" data-i18n="gift_title">ارسال هدیه به دوستان</h3>
-            <span class="text-[11px] t-muted block mt-0.5" data-i18n="gift_sub">اشتراک یا اعتبار کیف پول به دیگران هدیه دهید</span>
-          </div>
+          <button type="button" data-act="closeGiftModal" class="modal-close-btn shrink-0" title="بستن" aria-label="بستن مودال هدیه"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
         </div>
 
         <!-- Gift Modal Tabs (ارسال هدیه / تاریخچه) -->
-        <div class="flex items-center p-1 card-inset rounded-2xl text-xs gap-1 border-0 shrink-0 my-2" role="tablist">
+        <div class="flex items-center p-1 card-inset rounded-xl text-xs gap-1 border-0 shrink-0 my-2" role="tablist">
           <button type="button" data-act="switchGiftModalTab" data-arg="new" id="giftTabBtn-new" role="tab" aria-selected="true" class="flex-1 py-2 px-3 rounded-xl font-bold transition flex items-center justify-center gap-1.5 text-xs bg-pink-600 text-white shadow-sm border-0">
             <img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span data-i18n="gift_tab_new">هدیه جدید</span>
           </button>
@@ -260,7 +265,7 @@
           <!-- Service Specific Visual Card (Opens dedicated selection modal) -->
           <div id="giftServiceSection" class="space-y-1.5 hidden">
             <span class="text-[11px] t-muted block" data-i18n="gift_plan_lbl">بسته اشتراک هدیه:</span>
-            <div role="button" tabindex="0" id="giftSelectedServiceCard" data-act="openGiftServiceSelectModal" dir="rtl" class="card-inset p-3 rounded-2xl border border-pink-500/30 flex items-center justify-between gap-2.5 cursor-pointer hover:border-pink-500 transition">
+            <div role="button" tabindex="0" id="giftSelectedServiceCard" data-act="openGiftServiceSelectModal" dir="rtl" class="card-inset p-3 rounded-xl border border-pink-500/30 flex items-center justify-between gap-2.5 cursor-pointer hover:border-pink-500 transition">
               <div class="flex flex-col items-start gap-1 shrink-0 text-right">
                 <div id="giftSelectedServicePriceWrap" class="flex items-center gap-1 font-sans">
                   <b id="giftSelectedServicePrice" class="text-xs font-extrabold t-pink num-bidi" dir="ltr">--</b>
@@ -337,7 +342,7 @@
           </div>
 
           <!-- Cost & Balance Summary Box -->
-          <div class="card-inset p-2.5 rounded-2xl space-y-1 text-xs">
+          <div class="card-inset p-2.5 rounded-xl space-y-1 text-xs">
             <div class="flex justify-between items-center text-[11px] t-muted">
               <span data-i18n="gift_cost_lbl">مبلغ کسر شده از کیف پول:</span>
               <div class="font-sans font-bold t-pink num-bidi">
@@ -358,7 +363,7 @@
           </button>
 
           <!-- Success Link Container (hidden by default) -->
-          <div id="giftCreatedSuccessBox" class="card-inset p-3 rounded-2xl border border-emerald-500/40 space-y-2 hidden">
+          <div id="giftCreatedSuccessBox" class="card-inset p-3 rounded-xl border border-emerald-500/40 space-y-2 hidden">
             <div class="flex items-center gap-1.5 text-xs text-emerald-500 font-bold">
               <img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle ml-1" width="16" height="16" alt="" /> <span id="giftCreatedBoxTitle" data-i18n="gift_created_t">هدیه شما با موفقیت ایجاد شد!</span>
             </div>
@@ -404,15 +409,17 @@
     </div>
 
     <!-- 15.1 MODAL: SELECT SUBSCRIPTION FOR GIFT (انتخاب بسته اشتراک هدیه) -->
-    <div id="giftServiceSelectModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeGiftServiceSelectModal" class="fixed inset-0 modal-backdrop z-[90] flex items-center justify-center p-3 sm:p-4 hidden animate-fadeIn overflow-y-auto">
-      <div class="modal-card border border-pink-500/40 rounded-3xl p-4 sm:p-5 w-full text-start space-y-3 shadow-2xl relative max-w-[420px] max-h-[88vh] flex flex-col my-auto">
-        <button type="button" data-act="closeGiftServiceSelectModal" class="modal-close-btn absolute top-3.5 end-3.5 z-10" title="بستن" aria-label="بستن پنجره انتخاب بسته"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
-        <div class="border-b border-card-border pb-2.5 flex items-center gap-2 pe-10 shrink-0">
-          <img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0 inline-block align-middle" width="20" height="20" alt="" />
-          <div>
-            <h3 class="text-xs font-bold t-main" data-i18n="gift_select_modal_t">انتخاب بسته اشتراک هدیه</h3>
-            <span class="text-[11px] t-muted block" data-i18n="gift_select_modal_d">یکی از بسته‌های زیر را برای هدیه انتخاب فرمایید:</span>
+    <div id="giftServiceSelectModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeGiftServiceSelectModal" class="fixed inset-0 modal-backdrop z-[90] flex items-center justify-center p-3 sm:p-4 hidden animate-fadeIn">
+      <div class="modal-card border border-pink-500/40 rounded-xl p-4 sm:p-5 w-full text-start space-y-3 shadow-2xl relative max-w-[420px] max-h-[88vh] flex flex-col my-auto">
+        <div class="border-b border-card-border pb-2.5 flex items-center justify-between gap-2 shrink-0">
+          <div class="flex items-center gap-2 min-w-0">
+            <img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0 inline-block align-middle" width="20" height="20" alt="" />
+            <div class="min-w-0">
+              <h3 class="text-xs font-bold t-main truncate" data-i18n="gift_select_modal_t">انتخاب بسته اشتراک هدیه</h3>
+              <span class="text-[11px] t-muted block truncate" data-i18n="gift_select_modal_d">یکی از بسته‌های زیر را برای هدیه انتخاب فرمایید:</span>
+            </div>
           </div>
+          <button type="button" data-act="closeGiftServiceSelectModal" class="modal-close-btn shrink-0" title="بستن" aria-label="بستن پنجره انتخاب بسته"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
         </div>
         <div id="giftServiceSelectModalList" class="space-y-2 max-h-[72vh] overflow-y-auto custom-scroll scroll-right pr-2.5 pl-0.5">
           <div class="p-4 rounded-xl card-inset text-center text-xs t-muted" data-i18n="gift_select_loading">در حال بارگذاری بسته‌ها...</div>
@@ -423,7 +430,7 @@
     <!-- 16. MODAL: DIGITAL INVOICE & OFFICIAL RECEIPT (فاکتور رسمی) -->
     <!-- ======================================================== -->
     <div id="invoiceModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeInvoiceModal" class="fixed inset-0 modal-backdrop z-[80] flex items-center justify-center p-3 sm:p-4 hidden animate-fadeIn overflow-y-auto">
-      <div class="modal-card invoice-modal-card border border-cyan-500/40 rounded-3xl p-4 sm:p-5 w-full text-right space-y-3.5 shadow-2xl relative overflow-hidden max-w-[390px] my-auto">
+      <div class="modal-card invoice-modal-card border border-cyan-500/40 rounded-xl p-4 sm:p-5 w-full text-right space-y-3.5 shadow-2xl relative overflow-hidden max-w-[390px] my-auto">
         <img id="invWatermarkLogo" src="" alt="" aria-hidden="true" data-img-fallback="hide" class="inv-watermark-logo hidden" />
         <!-- Official Header -->
         <div class="relative z-10 border-b border-card-border pb-3 flex items-start justify-between gap-3 pt-1">
@@ -459,7 +466,7 @@
         </div>
 
         <!-- Invoice Items Table -->
-        <div class="card-inset rounded-2xl p-3 space-y-2 text-xs">
+        <div class="card-inset rounded-xl p-3 space-y-2 text-xs">
           <div class="flex justify-between items-center text-[11px] t-muted border-b border-card-border pb-1.5 font-medium">
             <span data-i18n="inv_col_desc">شرح خدمات و مشخصات</span>
             <span data-i18n="inv_col_amt">مبلغ (تومان)</span>
@@ -527,11 +534,11 @@
     <!-- VIP Loyalty Club Modal (باشگاه مشتریان و سطوح وفاداری) -->
     <!-- ======================================================== -->
     <div id="loyaltyModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeLoyaltyModal" class="fixed inset-0 modal-backdrop z-[80] flex items-center justify-center p-3 sm:p-4 hidden animate-fadeIn overflow-y-auto">
-      <div class="modal-card border border-amber-500/40 rounded-3xl p-4 sm:p-5 w-full text-start space-y-4 shadow-2xl relative max-w-[390px] my-auto">
+      <div class="modal-card border border-amber-500/40 rounded-xl p-4 sm:p-5 w-full text-start space-y-4 shadow-2xl relative max-w-[390px] my-auto">
         <!-- Header -->
         <div class="border-b border-card-border pb-3 flex items-center justify-between gap-2.5">
           <div class="flex items-center gap-2.5 min-w-0">
-            <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-amber-500/20 to-yellow-500/10 border border-amber-500/30 flex items-center justify-center shrink-0">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500/20 to-yellow-500/10 border border-amber-500/30 flex items-center justify-center shrink-0">
               <img src="/static/img/icons/crown.svg?v=fl2" class="ui-icon-img w-6 h-6 shrink-0" width="24" height="24" alt="" />
             </div>
             <div class="min-w-0">
@@ -543,7 +550,7 @@
         </div>
 
         <!-- User Current Active Tier Status -->
-        <div class="card-inset p-3 rounded-2xl border border-amber-500/20 space-y-2">
+        <div class="card-inset p-3 rounded-xl border border-amber-500/20 space-y-2">
           <div class="flex items-center justify-between">
             <span class="text-xs t-muted font-medium" data-i18n="loyalty_curr_lbl">سطح کاربری فعلی شما:</span>
             <span id="loyaltyModalCurrentBadge" class="px-2 py-0.5 rounded-lg text-xs font-bold border border-amber-500/40 bg-amber-500/15 text-amber-500 flex items-center gap-1">
@@ -569,7 +576,7 @@
           <span class="text-[11px] font-bold t-muted block px-1" data-i18n="loyalty_all_tiers">سطوح 7‌گانه باشگاه مشتریان:</span>
           <div id="loyaltyModalTiersList" class="space-y-2 max-h-72 overflow-y-auto px-1.5 py-1">
             <!-- Tier 1: Bronze -->
-            <div id="loyaltyTierCard_bronze" class="card-inset p-2.5 rounded-2xl border border-card-border flex items-start gap-2.5 transition">
+            <div id="loyaltyTierCard_bronze" class="card-inset p-2.5 rounded-xl border border-card-border flex items-start gap-2.5 transition">
               <div class="w-8 h-8 rounded-xl bg-amber-800/15 border border-amber-800/30 flex items-center justify-center shrink-0">
                 <img src="/static/img/icons/medal-bronze.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0 medal-pulse-bronze" width="20" height="20" alt="" />
               </div>
@@ -583,7 +590,7 @@
             </div>
 
             <!-- Tier 2: Silver -->
-            <div id="loyaltyTierCard_silver" class="card-inset p-2.5 rounded-2xl border border-sky-500/30 flex items-start gap-2.5 transition">
+            <div id="loyaltyTierCard_silver" class="card-inset p-2.5 rounded-xl border border-sky-500/30 flex items-start gap-2.5 transition">
               <div class="w-8 h-8 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center justify-center shrink-0">
                 <img src="/static/img/icons/medal-silver.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0 medal-pulse-silver" width="20" height="20" alt="" />
               </div>
@@ -597,7 +604,7 @@
             </div>
 
             <!-- Tier 3: Gold -->
-            <div id="loyaltyTierCard_gold" class="card-inset p-2.5 rounded-2xl border border-card-border flex items-start gap-2.5 transition">
+            <div id="loyaltyTierCard_gold" class="card-inset p-2.5 rounded-xl border border-card-border flex items-start gap-2.5 transition">
               <div class="w-8 h-8 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0">
                 <img src="/static/img/icons/medal-gold.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0 medal-pulse-gold" width="20" height="20" alt="" />
               </div>
@@ -611,7 +618,7 @@
             </div>
 
             <!-- Tier 4: Platinum -->
-            <div id="loyaltyTierCard_platinum" class="card-inset p-2.5 rounded-2xl border border-cyan-500/30 flex items-start gap-2.5 transition">
+            <div id="loyaltyTierCard_platinum" class="card-inset p-2.5 rounded-xl border border-cyan-500/30 flex items-start gap-2.5 transition">
               <div class="w-8 h-8 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center shrink-0">
                 <img src="/static/img/icons/diamond.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
               </div>
@@ -625,7 +632,7 @@
             </div>
 
             <!-- Tier 5: Ruby -->
-            <div id="loyaltyTierCard_ruby" class="card-inset p-2.5 rounded-2xl border border-purple-500/30 flex items-start gap-2.5 transition">
+            <div id="loyaltyTierCard_ruby" class="card-inset p-2.5 rounded-xl border border-purple-500/30 flex items-start gap-2.5 transition">
               <div class="w-8 h-8 rounded-xl bg-purple-500/15 border border-purple-500/30 flex items-center justify-center shrink-0">
                 <img src="/static/img/icons/sparkles.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
               </div>
@@ -639,7 +646,7 @@
             </div>
 
             <!-- Tier 6: Emerald -->
-            <div id="loyaltyTierCard_emerald" class="card-inset p-2.5 rounded-2xl border border-emerald-500/30 flex items-start gap-2.5 transition">
+            <div id="loyaltyTierCard_emerald" class="card-inset p-2.5 rounded-xl border border-emerald-500/30 flex items-start gap-2.5 transition">
               <div class="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center shrink-0">
                 <img src="/static/img/icons/shield.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
               </div>
@@ -653,7 +660,7 @@
             </div>
 
             <!-- Tier 7: Diamond -->
-            <div id="loyaltyTierCard_diamond" class="card-inset p-2.5 rounded-2xl border border-amber-500/40 dark:border-amber-400/30 flex items-start gap-2.5 transition">
+            <div id="loyaltyTierCard_diamond" class="card-inset p-2.5 rounded-xl border border-amber-500/40 dark:border-amber-400/30 flex items-start gap-2.5 transition">
               <div class="w-8 h-8 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0">
                 <img src="/static/img/icons/crown.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
               </div>
@@ -675,16 +682,18 @@
     <!-- 18. MODAL: WEEKLY QUESTS (مأموریت‌های هفتگی گردونه)      -->
     <!-- ======================================================== -->
     <div id="weeklyQuestsModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeWeeklyQuestsModal" class="fixed inset-0 modal-backdrop z-[85] flex items-center justify-center p-3 sm:p-4 hidden animate-fadeIn overflow-y-auto">
-      <div class="modal-card border border-cyan-500/40 rounded-3xl p-4 sm:p-5 w-full text-start space-y-3 shadow-2xl relative max-w-[390px] my-auto">
-        <button type="button" data-act="closeWeeklyQuestsModal" class="modal-close-btn absolute top-3.5 end-3.5 z-10" title="بستن" aria-label="بستن مأموریت‌های هفتگی"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
-        <div class="flex items-center gap-2.5 pb-1 pe-10 border-b border-card-border">
-          <div class="w-10 h-10 rounded-2xl s-accent-soft border border-cyan-500/30 flex items-center justify-center shrink-0">
-            <img src="/static/img/icons/sparkles.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
+      <div class="modal-card border border-cyan-500/40 rounded-xl p-4 sm:p-5 w-full text-start space-y-3 shadow-2xl relative max-w-[390px] my-auto">
+        <div class="flex items-center justify-between gap-2 pb-2 border-b border-card-border">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-10 h-10 rounded-xl s-accent-soft border border-cyan-500/30 flex items-center justify-center shrink-0">
+              <img src="/static/img/icons/sparkles.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
+            </div>
+            <div class="min-w-0">
+              <h3 id="weeklyQuestsTitle" class="text-sm font-bold t-main truncate">مأموریت‌های هفتگی</h3>
+              <span id="weeklyQuestsModalSubtitle" class="text-[11px] t-muted block mt-0.5 truncate">با انجام فعالیت‌ها بلیت رایگان گردونه شانس بگیرید</span>
+            </div>
           </div>
-          <div>
-            <h3 id="weeklyQuestsTitle" class="text-sm font-bold t-main">مأموریت‌های هفتگی</h3>
-            <span id="weeklyQuestsModalSubtitle" class="text-[11px] t-muted block mt-0.5">با انجام فعالیت‌ها بلیت رایگان گردونه شانس بگیرید</span>
-          </div>
+          <button type="button" data-act="closeWeeklyQuestsModal" class="modal-close-btn shrink-0" title="بستن" aria-label="بستن مأموریت‌های هفتگی"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
         </div>
         <div id="weeklyQuestsModalList" class="space-y-2 max-h-[60vh] overflow-y-auto pr-0.5"></div>
       </div>

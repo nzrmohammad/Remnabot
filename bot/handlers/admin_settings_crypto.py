@@ -44,7 +44,7 @@ async def _render_crypto_settings(
     else:
         stars_rate_str = "— (تنظیم‌نشده)"
 
-    lossless_stars = max(100, round(store.usdt_rate_toman * 0.013)) if store.usdt_rate_toman > 0 else 0
+    lossless_stars = max(100, round(store.usdt_rate_toman * 0.0143)) if store.usdt_rate_toman > 0 else 0
     lossless_str = f"{lossless_stars:,} ت" if lossless_stars > 0 else "—"
 
     if lang == "fa":

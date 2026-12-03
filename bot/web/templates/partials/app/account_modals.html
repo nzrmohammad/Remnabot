@@ -2,7 +2,7 @@
     <!-- 4. MODAL: REVOKE SUBSCRIPTION CONFIRMATION               -->
     <!-- ======================================================== -->
     <div id="revokeModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeModal" data-arg="revokeModal" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-5 hidden animate-fadeIn">
-      <div class="modal-card border border-rose-500/50 rounded-3xl p-5 w-full text-center space-y-4 shadow-2xl relative">
+      <div class="modal-card border border-rose-500/50 rounded-xl p-5 w-full text-center space-y-4 shadow-2xl relative">
         <div class="w-14 h-14 bg-rose-500/20 rounded-full flex items-center justify-center mx-auto border border-rose-500/40">
           <img src="/static/img/icons/warning.svg?v=fl2" class="ui-icon-img w-7 h-7" width="28" height="28" alt="" />
         </div>
@@ -28,7 +28,7 @@
     <!-- 4.0 MODAL: QR CODE (کیوآرکد اشتراک)                      -->
     <!-- ======================================================== -->
     <div id="qrModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-[70] flex items-center justify-center p-4 hidden animate-fadeIn overflow-y-auto">
-      <div class="modal-card border border-cyan-500/40 rounded-3xl p-5 w-full space-y-4 shadow-2xl relative max-w-[340px] my-auto text-center">
+      <div class="modal-card border border-cyan-500/40 rounded-xl p-5 w-full space-y-4 shadow-2xl relative max-w-[340px] my-auto text-center">
         <button id="closeQrModalBtn" class="modal-close-btn absolute top-3 end-3" title="بستن" aria-label="بستن پنجره کیوآرکد"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
         <div>
           <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border border-cyan-500/40">
@@ -37,7 +37,7 @@
           <h3 class="text-sm font-bold t-main mt-1" data-i18n="qr_title">کیوآرکد اتصال به کانفیگ</h3>
           <p class="text-[11px] t-muted mt-0.5" data-i18n="qr_sub">اسکن با دوربین گوشی یا نرم‌افزارهای VPN</p>
         </div>
-        <div class="flex justify-center p-3 bg-white rounded-2xl shadow-inner mx-auto w-fit">
+        <div class="flex justify-center p-3 bg-white rounded-xl shadow-inner mx-auto w-fit">
           <img id="modalQrImage" src="" alt="کیوآرکد اشتراک" class="w-44 h-44 object-contain" loading="lazy" width="176" height="176">
         </div>
         <div class="space-y-2 pt-1">
@@ -51,16 +51,18 @@
     <!-- ======================================================== -->
     <!-- 4.0.1 MODAL: SUBSCRIPTION CONFIGS (مشاهده کانفیگ‌های درون ساب) -->
     <!-- ======================================================== -->
-    <div id="configsModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4 hidden animate-fadeIn overflow-y-auto">
-      <div class="modal-card border border-cyan-500/50 rounded-3xl p-5 w-full space-y-3.5 shadow-2xl relative max-w-[420px] sm:max-w-[450px] my-auto text-xs h-[86vh] max-h-[92vh] flex flex-col">
-        <button id="closeConfigsModalBtn" class="modal-close-btn absolute top-3.5 end-3.5" title="بستن" aria-label="بستن پنجره کانفیگ‌ها"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
-        <div class="border-b border-card-border pb-2.5 text-start pe-10 flex-shrink-0">
-          <div class="flex items-center gap-2">
-            <img src="/static/img/icons/layers.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0 inline-block align-middle" width="20" height="20" alt="" />
-            <div>
-              <h3 class="text-sm font-bold t-main" data-i18n="configs_title">کانفیگ‌های درون اشتراک</h3>
-              <p class="text-[11px] t-muted mt-0.5" data-i18n="configs_sub">تفکیک پروتکل‌ها جهت اتصال در مودم یا نرم‌افزارهای VPN</p>
+    <div id="configsModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-3 sm:p-4 hidden animate-fadeIn">
+      <div class="modal-card border border-cyan-500/50 rounded-xl p-4 sm:p-5 w-full space-y-3.5 shadow-2xl relative max-w-[420px] sm:max-w-[450px] my-auto text-xs h-[86vh] max-h-[92vh] flex flex-col">
+        <div class="border-b border-card-border pb-2.5 text-start flex-shrink-0">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <img src="/static/img/icons/layers.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0 inline-block align-middle" width="20" height="20" alt="" />
+              <div class="min-w-0">
+                <h3 class="text-sm font-bold t-main truncate" data-i18n="configs_title">کانفیگ‌های درون اشتراک</h3>
+                <p class="text-[11px] t-muted mt-0.5 truncate" data-i18n="configs_sub">تفکیک پروتکل‌ها جهت اتصال در مودم یا نرم‌افزارهای VPN</p>
+              </div>
             </div>
+            <button id="closeConfigsModalBtn" class="modal-close-btn shrink-0" title="بستن" aria-label="بستن پنجره کانفیگ‌ها"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
           </div>
           <div id="configsProtoFilterBar" class="hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-2.5 pb-0.5"></div>
         </div>
@@ -85,7 +87,7 @@
     <!-- 4.1 MODAL: ACCOUNT SWITCHER (تغییر اکانت فعال)            -->
     <!-- ======================================================== -->
     <div id="switchAccountModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4 hidden animate-fadeIn">
-      <div class="modal-card border border-blue-500/50 rounded-3xl p-5 w-full space-y-4 shadow-2xl relative max-w-[340px]">
+      <div class="modal-card border border-blue-500/50 rounded-xl p-5 w-full space-y-4 shadow-2xl relative max-w-[340px]">
         <div class="flex items-center justify-between border-b border-card-border pb-2.5">
           <span class="text-xs font-bold t-main flex items-center gap-1.5">
             <img src="/static/img/icons/users.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /> <span data-i18n="switch_acc_title">انتخاب اکانت فعال</span>
@@ -103,7 +105,7 @@
     <!-- 4.1.1 MODAL: ACTIVE SESSIONS (مدیریت دستگاه‌های متصل)       -->
     <!-- ======================================================== -->
     <div id="activeSessionsModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4 hidden animate-fadeIn">
-      <div class="modal-card border border-blue-500/50 rounded-3xl p-5 w-full space-y-3 shadow-2xl relative max-w-[370px] max-h-[85vh] flex flex-col text-xs">
+      <div class="modal-card border border-blue-500/50 rounded-xl p-5 w-full space-y-3 shadow-2xl relative max-w-[370px] max-h-[85vh] flex flex-col text-xs">
         <div class="flex items-center justify-between border-b border-card-border pb-2.5">
           <div class="flex items-center gap-2">
             <img src="/static/img/icons/phone.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0 inline-block align-middle" width="20" height="20" alt="" />
@@ -132,7 +134,7 @@
     <!-- 7. MODAL: SUPPORT & TICKETS (چت پشتیبانی آنلاین)         -->
     <!-- ======================================================== -->
     <div id="supportChatModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-3 sm:p-4 hidden animate-fadeIn overflow-y-auto">
-      <div class="modal-card border border-card-border rounded-3xl w-full max-w-[390px] h-[85vh] max-h-[580px] min-h-[350px] flex flex-col overflow-hidden shadow-2xl relative my-auto">
+      <div class="modal-card border border-card-border rounded-xl w-full max-w-[390px] h-[85vh] max-h-[580px] min-h-[350px] flex flex-col overflow-hidden shadow-2xl relative my-auto">
         <!-- Top Chat Header -->
         <div class="bg-slate-500/5 border-b border-card-border px-4 py-3.5 flex items-center justify-between shrink-0">
           <div class="flex items-center gap-2.5">
@@ -189,7 +191,7 @@
     <!-- 8. MODAL: CONNECTION GUIDE & APPS (راهنمای اتصال و دانلود برنامه‌ها) -->
     <!-- ======================================================== -->
     <div id="tutorialModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-3 sm:p-4 hidden animate-fadeIn overflow-y-auto">
-      <div class="modal-card border border-cyan-500/40 rounded-3xl p-4 sm:p-5 w-full max-w-[420px] sm:max-w-[450px] shadow-2xl relative my-auto text-xs h-[86vh] max-h-[92vh] flex flex-col space-y-3">
+      <div class="modal-card border border-cyan-500/40 rounded-xl p-4 sm:p-5 w-full max-w-[420px] sm:max-w-[450px] shadow-2xl relative my-auto text-xs h-[86vh] max-h-[92vh] flex flex-col space-y-3">
         <!-- Modal Header -->
         <div class="flex items-center justify-between gap-2.5 pb-2.5 border-b border-card-border flex-shrink-0">
           <div class="flex items-center gap-2.5 min-w-0">
@@ -204,7 +206,7 @@
         </div>
 
         <!-- OS Selection Tabs: Horizontal Scrollable Bar (iOS/iPad, Android, Windows, Mac, Linux, TV, DNS) -->
-        <div id="tutorialOsTabsBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar p-1 card-inset rounded-2xl flex-shrink-0 min-h-0" dir="rtl">
+        <div id="tutorialOsTabsBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar p-1 card-inset rounded-xl flex-shrink-0 min-h-0" dir="rtl">
           <button type="button" class="tutorial-os-tab px-3 py-1.5 rounded-xl font-bold text-xs whitespace-nowrap shrink-0 transition flex items-center justify-center gap-1.5 bg-cyan-600 text-white shadow" data-os="ios">
             <svg class="w-3.5 h-3.5 shrink-0 translate-y-[-0.5px]" viewBox="0 0 24 24" aria-hidden="true"><path fill="#f8fafc" stroke="#475569" stroke-width="1.1" d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83z"/><path fill="#22c55e" stroke="#15803d" stroke-width="0.6" d="M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg><span class="leading-none pt-0.5">iOS / iPad</span>
           </button>
@@ -252,13 +254,13 @@
     <!-- ======================================================== -->
     <!-- 11.5. MODAL: APP SHOWCASE (تصاویر محیط و آموزش اختصاصی برنامه) -->
     <div id="appShowcaseModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeAppShowcaseModal" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 modal-backdrop hidden animate-fadeIn">
-      <div class="modal-card border border-card-border rounded-3xl p-4 sm:p-5 w-full max-w-[440px] max-h-[86vh] flex flex-col space-y-3 shadow-2xl relative">
+      <div class="modal-card border border-card-border rounded-xl p-4 sm:p-5 w-full max-w-[440px] max-h-[86vh] flex flex-col space-y-3 shadow-2xl relative">
         <div class="w-10 h-1 bg-slate-700/60 rounded-full mx-auto -mt-1 mb-0.5 flex-shrink-0"></div>
         <button type="button" data-act="closeAppShowcaseModal" class="modal-close-btn absolute top-3.5 end-3.5 z-10" title="بستن" aria-label="بستن جزئیات برنامه"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
 
         <!-- Centered Stacked Header (Icon above title + version badge, photo count below) -->
         <div class="flex flex-col items-center text-center px-10 pt-0.5 flex-shrink-0">
-          <div class="w-14 h-14 rounded-2xl card-inset border border-card-border flex items-center justify-center shrink-0 overflow-hidden shadow-md">
+          <div class="w-14 h-14 rounded-xl card-inset border border-card-border flex items-center justify-center shrink-0 overflow-hidden shadow-md">
             <img id="appShowcaseIcon" src="" alt="" class="w-full h-full object-cover rounded-2xl" />
             <span id="appShowcaseFallbackIcon" class="text-2xl hidden">📱</span>
           </div>
@@ -272,7 +274,7 @@
         </div>
 
         <!-- 3 Showcase Tabs (Reports-style pill segmented switcher) -->
-        <div id="appShowcaseTabsBar" class="card p-1 rounded-2xl border border-card-border shadow-sm flex items-center text-[10px] sm:text-xs gap-1 flex-shrink-0">
+        <div id="appShowcaseTabsBar" class="card p-1 rounded-xl border border-card-border shadow-sm flex items-center text-[10px] sm:text-xs gap-1 flex-shrink-0">
           <button type="button" id="appShowcaseTab_screenshots" data-act="switchAppShowcaseTab" data-arg="screenshots" class="flex-1 min-w-0 py-1.5 px-1 rounded-xl font-bold bg-blue-600 text-white shadow-sm transition text-center flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap text-[10px] sm:text-xs">
             <img src="/static/img/icons/photo.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
             <span data-i18n="showcase_tab_shots">تصاویر برنامه</span>
@@ -317,14 +319,14 @@
     <!-- ======================================================== -->
     <!-- 12. MODAL: JALALI BIRTHDAY PICKER (ثبت تاریخ زادروز) -->
     <div id="birthdayModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeBirthdayModal" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 modal-backdrop hidden animate-fadeIn overflow-y-auto">
-      <div class="modal-card border border-indigo-500/40 rounded-3xl p-4 sm:p-5 w-full max-w-[360px] max-h-[88vh] flex flex-col text-center shadow-2xl relative my-auto space-y-3">
+      <div class="modal-card border border-indigo-500/40 rounded-xl p-4 sm:p-5 w-full max-w-[360px] max-h-[88vh] flex flex-col text-center shadow-2xl relative my-auto space-y-3">
         
         <div class="w-10 h-1 bg-slate-700/60 rounded-full mx-auto -mt-1 mb-1"></div>
         <button type="button" data-act="closeBirthdayModal" class="modal-close-btn absolute top-3.5 end-3.5" title="بستن" aria-label="بستن پنجره زادروز"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
 
         <!-- Header -->
         <div class="flex flex-col items-center">
-          <div class="w-12 h-12 rounded-2xl flex items-center justify-center shadow-lg border border-pink-500/30 bg-gradient-to-tr from-pink-500/20 via-purple-500/15 to-indigo-500/20 mb-1.5">
+          <div class="w-12 h-12 rounded-xl flex items-center justify-center shadow-lg border border-pink-500/30 bg-gradient-to-tr from-pink-500/20 via-purple-500/15 to-indigo-500/20 mb-1.5">
             <img src="/static/img/icons/cake.svg?v=fl2" class="ui-icon-img w-7 h-7" width="28" height="28" alt="" />
           </div>
           <h3 class="text-sm font-extrabold t-main" data-i18n="bday_modal_title">ثبت تاریخ زادروز</h3>
@@ -334,7 +336,7 @@
         </div>
 
         <!-- Selected Date Display Card -->
-        <div class="bday-preview-box card-inset rounded-2xl p-2.5 border border-indigo-500/30 flex items-center justify-between px-3 text-xs">
+        <div class="bday-preview-box card-inset rounded-xl p-2.5 border border-indigo-500/30 flex items-center justify-between px-3 text-xs">
           <span class="t-muted font-medium" data-i18n="bday_selected_label">تاریخ انتخابی شما:</span>
           <div class="flex items-center gap-1 font-bold text-indigo-700 dark:text-indigo-300 font-sans" dir="rtl">
             <span id="bdayDayDisplay">1</span>
@@ -349,7 +351,7 @@
         <input type="hidden" id="birthdayYearSelect" value="1375">
 
         <!-- 3 Segmented Tabs: [روز] [ماه] [سال] -->
-        <div class="bday-tabs-bar card-inset p-1 rounded-2xl border border-card-border flex items-center gap-1" dir="rtl">
+        <div class="bday-tabs-bar card-inset p-1 rounded-xl border border-card-border flex items-center gap-1" dir="rtl">
           <button type="button" id="bdayTabDay" data-act="switchBdayPickerTab" data-arg="day" class="flex-1 py-1.5 rounded-xl font-bold text-xs bg-indigo-600 text-white shadow transition flex items-center justify-center gap-1">
             <span><img src="/static/img/icons/calendar.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle ml-1" width="14" height="14" alt="" /><span data-i18n="bday_day_tab">روز:</span></span> <span id="bdayDayPillVal">1</span>
           </button>
@@ -362,17 +364,17 @@
         </div>
 
         <!-- Pane 1: Days Grid (4 columns, 1..31, compact, smooth scroll) -->
-        <div id="bdayPaneDay" class="bday-pane card-inset rounded-2xl p-2 sm:p-2.5 border border-card-border h-[260px] max-h-[260px] overflow-y-auto custom-scroll">
+        <div id="bdayPaneDay" class="bday-pane card-inset rounded-xl p-2 sm:p-2.5 border border-card-border h-[260px] max-h-[260px] overflow-y-auto custom-scroll">
           <div class="grid grid-cols-4 gap-1.5" id="bdayDaysGrid"></div>
         </div>
 
         <!-- Pane 2: Months Grid (3 columns, 12 months) -->
-        <div id="bdayPaneMonth" class="bday-pane hidden card-inset rounded-2xl p-2.5 border border-card-border h-[260px] max-h-[260px] overflow-y-auto custom-scroll">
+        <div id="bdayPaneMonth" class="bday-pane hidden card-inset rounded-xl p-2.5 border border-card-border h-[260px] max-h-[260px] overflow-y-auto custom-scroll">
           <div class="grid grid-cols-3 gap-2" id="bdayMonthsGrid"></div>
         </div>
 
         <!-- Pane 3: Years Grid (5 columns, quick selectable years) -->
-        <div id="bdayPaneYear" class="bday-pane bday-pane-touch hidden card-inset rounded-2xl p-2 border border-card-border h-[260px] max-h-[260px] overflow-y-auto overscroll-contain custom-scroll">
+        <div id="bdayPaneYear" class="bday-pane bday-pane-touch hidden card-inset rounded-xl p-2 border border-card-border h-[260px] max-h-[260px] overflow-y-auto overscroll-contain custom-scroll">
           <div class="grid grid-cols-5 gap-1" id="bdayYearsGrid"></div>
         </div>
 
@@ -386,20 +388,19 @@
     </div>
 
     <!-- 12.1 MODAL: ALERT THRESHOLD PICKER (تنظیم آستانه هشدار ترافیک و انقضا) -->
-    <div id="alertThresholdModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeAlertThresholdModal" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 modal-backdrop hidden animate-fadeIn overflow-y-auto">
-      <div class="modal-card border border-cyan-500/40 rounded-3xl p-5 w-full max-w-[380px] max-h-[88vh] flex flex-col shadow-2xl relative my-auto space-y-3.5 text-start">
-        
-        <div class="w-10 h-1 bg-slate-700/60 rounded-full mx-auto -mt-1 mb-1"></div>
-        <button type="button" data-act="closeAlertThresholdModal" class="modal-close-btn absolute top-3.5 end-3.5" title="بستن" aria-label="بستن پنجره"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
-
-        <div class="flex items-center gap-2.5 pb-2 border-b border-card-border pe-10 shrink-0">
-          <div id="alertThresholdIconBox" class="w-10 h-10 rounded-2xl bg-cyan-500/20 t-accent border border-cyan-500/30 flex items-center justify-center text-lg flex-shrink-0">
-            <img src="/static/img/icons/warning.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
+    <div id="alertThresholdModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeAlertThresholdModal" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 modal-backdrop hidden animate-fadeIn">
+      <div class="modal-card border border-cyan-500/40 rounded-xl p-4 sm:p-5 w-full max-w-[390px] max-h-[88vh] flex flex-col shadow-2xl relative my-auto space-y-3 text-start">
+        <div class="flex items-center justify-between gap-2 pb-2 border-b border-card-border shrink-0">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div id="alertThresholdIconBox" class="w-10 h-10 rounded-xl bg-cyan-500/20 t-accent border border-cyan-500/30 flex items-center justify-center text-lg flex-shrink-0">
+              <img src="/static/img/icons/warning.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
+            </div>
+            <div class="min-w-0">
+              <h3 id="alertThresholdModalTitle" class="text-xs font-bold t-main truncate" data-i18n="threshold_title">تنظیم آستانه هشدار</h3>
+              <span id="alertThresholdModalSubtitle" class="text-[11px] t-muted block mt-0.5 truncate" data-i18n="threshold_sub">درصد یا زمان ارسال نوتیفیکیشن هشدار</span>
+            </div>
           </div>
-          <div>
-            <h3 id="alertThresholdModalTitle" class="text-xs font-bold t-main" data-i18n="threshold_title">تنظیم آستانه هشدار</h3>
-            <span id="alertThresholdModalSubtitle" class="text-[11px] t-muted block mt-0.5" data-i18n="threshold_sub">درصد یا زمان ارسال نوتیفیکیشن هشدار</span>
-          </div>
+          <button type="button" data-act="closeAlertThresholdModal" class="modal-close-btn shrink-0" title="بستن" aria-label="بستن پنجره"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
         </div>
 
         <div id="alertThresholdOptionsList" class="space-y-1.5 flex-1 max-h-[64vh] overflow-y-auto custom-scroll px-1.5 py-0.5">
@@ -410,10 +411,10 @@
 
     <!-- 13. MODAL: SERVICE EXPIRY COUNTDOWN (شمارش معکوس زنده پایان اعتبار) -->
     <div id="expiryCountdownModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeExpiryCountdownModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop hidden animate-fadeIn">
-      <div class="modal-card border border-amber-500/50 rounded-3xl p-5 w-full max-w-[350px] text-center shadow-2xl relative my-auto space-y-4">
+      <div class="modal-card border border-amber-500/50 rounded-xl p-5 w-full max-w-[350px] text-center shadow-2xl relative my-auto space-y-4">
         <button type="button" data-act="closeExpiryCountdownModal" class="modal-close-btn absolute top-3 end-3" title="بستن" aria-label="بستن پنجره پایان اعتبار"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
 
-        <div class="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center shadow-lg border border-amber-500/30 bg-amber-500/10 mt-1">
+        <div class="w-14 h-14 rounded-xl mx-auto flex items-center justify-center shadow-lg border border-amber-500/30 bg-amber-500/10 mt-1">
           <img src="/static/img/icons/clock.svg?v=fl2" class="ui-icon-img w-8 h-8 shrink-0" width="32" height="32" alt="" aria-hidden="true" />
         </div>
 
@@ -426,26 +427,26 @@
 
         <!-- 4 Ticking Digit Boxes: Days, Hours, Minutes, Seconds -->
         <div class="grid grid-cols-4 gap-1.5" dir="ltr">
-          <div class="card-inset rounded-2xl p-2 shadow-sm text-center">
+          <div class="card-inset rounded-xl p-2 shadow-sm text-center">
             <span id="countdownDays" class="text-xl font-black font-sans num-bidi t-warn block leading-tight">--</span>
             <span class="text-[11px] t-muted uppercase tracking-wider block mt-1 font-semibold" data-i18n="days_unit">روز</span>
           </div>
-          <div class="card-inset rounded-2xl p-2 shadow-sm text-center">
+          <div class="card-inset rounded-xl p-2 shadow-sm text-center">
             <span id="countdownHours" class="text-xl font-black font-sans num-bidi t-accent block leading-tight">--</span>
             <span class="text-[11px] t-muted uppercase tracking-wider block mt-1 font-semibold" data-i18n="hours_unit">ساعت</span>
           </div>
-          <div class="card-inset rounded-2xl p-2 shadow-sm text-center">
+          <div class="card-inset rounded-xl p-2 shadow-sm text-center">
             <span id="countdownMinutes" class="text-xl font-black font-sans num-bidi text-indigo-400 block leading-tight">--</span>
             <span class="text-[11px] t-muted uppercase tracking-wider block mt-1 font-semibold" data-i18n="mins_unit">دقیقه</span>
           </div>
-          <div class="card-inset rounded-2xl p-2 shadow-sm text-center">
+          <div class="card-inset rounded-xl p-2 shadow-sm text-center">
             <span id="countdownSeconds" class="text-xl font-black font-sans num-bidi t-success block leading-tight">--</span>
             <span class="text-[11px] t-muted uppercase tracking-wider block mt-1 font-semibold" data-i18n="secs_unit">ثانیه</span>
           </div>
         </div>
 
         <!-- Smart Consumption Pace & Daily Allowance Box -->
-        <div class="card-inset rounded-2xl p-3 text-start space-y-2 text-xs">
+        <div class="card-inset rounded-xl p-3 text-start space-y-2 text-xs">
           <div class="flex items-center justify-between">
             <span class="t-muted text-[11px] flex items-center gap-1.5">
               <img src="/static/img/icons/lightbulb.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle" width="16" height="16" alt="" /> <span data-i18n="daily_allowance_lbl">میانگین مجاز مصرف روزانه:</span>
@@ -491,10 +492,10 @@
 
     <!-- 14. MODAL: LIVE BIRTHDAY COUNTDOWN & TRAITS (شمارش معکوس زنده زادروز و طالع) -->
     <div id="birthdayCountdownModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeBirthdayCountdownModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop hidden animate-fadeIn">
-      <div class="modal-card border border-pink-500/50 rounded-3xl p-5 w-full max-w-[350px] text-center shadow-2xl relative my-auto space-y-4">
+      <div class="modal-card border border-pink-500/50 rounded-xl p-5 w-full max-w-[350px] text-center shadow-2xl relative my-auto space-y-4">
         <button type="button" data-act="closeBirthdayCountdownModal" class="modal-close-btn absolute top-3 end-3" title="بستن" aria-label="بستن شمارش معکوس زادروز"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
 
-        <div class="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center shadow-lg border border-pink-500/30 bg-pink-500/10 mt-1">
+        <div class="w-14 h-14 rounded-xl mx-auto flex items-center justify-center shadow-lg border border-pink-500/30 bg-pink-500/10 mt-1">
           <img src="/static/img/icons/cake.svg?v=fl2" class="ui-icon-img w-8 h-8" width="32" height="32" alt="" />
         </div>
 
@@ -507,26 +508,26 @@
 
         <!-- 4 Ticking Digit Boxes: Days, Hours, Minutes, Seconds -->
         <div class="grid grid-cols-4 gap-1.5" dir="ltr">
-          <div class="card-inset border-2 border-pink-500/40 dark:border-pink-500/50 rounded-2xl p-2 shadow-sm text-center">
+          <div class="card-inset border-2 border-pink-500/40 dark:border-pink-500/50 rounded-xl p-2 shadow-sm text-center">
             <span id="bdayCountdownDays" class="text-xl font-black font-sans num-bidi t-pink block leading-tight">--</span>
             <span class="text-[11px] t-muted uppercase tracking-wider block mt-1 font-semibold" data-i18n="days_unit">روز</span>
           </div>
-          <div class="card-inset border-2 border-rose-500/40 dark:border-rose-500/50 rounded-2xl p-2 shadow-sm text-center">
+          <div class="card-inset border-2 border-rose-500/40 dark:border-rose-500/50 rounded-xl p-2 shadow-sm text-center">
             <span id="bdayCountdownHours" class="text-xl font-black font-sans num-bidi t-danger block leading-tight">--</span>
             <span class="text-[11px] t-muted uppercase tracking-wider block mt-1 font-semibold" data-i18n="hours_unit">ساعت</span>
           </div>
-          <div class="card-inset border-2 border-purple-500/40 dark:border-purple-500/50 rounded-2xl p-2 shadow-sm text-center">
+          <div class="card-inset border-2 border-purple-500/40 dark:border-purple-500/50 rounded-xl p-2 shadow-sm text-center">
             <span id="bdayCountdownMinutes" class="text-xl font-black font-sans num-bidi t-purple block leading-tight">--</span>
             <span class="text-[11px] t-muted uppercase tracking-wider block mt-1 font-semibold" data-i18n="mins_unit">دقیقه</span>
           </div>
-          <div class="card-inset border-2 border-cyan-500/40 dark:border-cyan-500/50 rounded-2xl p-2 shadow-sm text-center">
+          <div class="card-inset border-2 border-cyan-500/40 dark:border-cyan-500/50 rounded-xl p-2 shadow-sm text-center">
             <span id="bdayCountdownSeconds" class="text-xl font-black font-sans num-bidi t-accent block leading-tight">--</span>
             <span class="text-[11px] t-muted uppercase tracking-wider block mt-1 font-semibold" data-i18n="secs_unit">ثانیه</span>
           </div>
         </div>
 
         <!-- Astrology & Positive Traits Box for Birth Month -->
-        <div id="bdayTraitBox" class="card-inset rounded-2xl p-3 text-start space-y-1.5 text-xs">
+        <div id="bdayTraitBox" class="card-inset rounded-xl p-3 text-start space-y-1.5 text-xs">
           <div class="flex items-center justify-between">
             <span class="t-muted text-[11px] flex items-center gap-1">
               <span><img src="/static/img/icons/sparkles.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle" width="16" height="16" alt="" /></span> <span data-i18n="birth_month_lbl">ماه تولد:</span>
@@ -541,7 +542,7 @@
         </div>
 
         <!-- VIP Birthday Gift Details Box -->
-        <div class="card-inset rounded-2xl p-3 border border-pink-500/30 text-start space-y-1 text-xs">
+        <div class="card-inset rounded-xl p-3 border border-pink-500/30 text-start space-y-1 text-xs">
           <span class="text-pink-600 dark:text-pink-300 font-extrabold block text-xs flex items-center gap-1">
             <img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /> <span data-i18n="bday_gifts_title">هدایای روز زادروز شما:</span>
           </span>
@@ -554,10 +555,10 @@
 
     <!-- 14.1 MODAL: MEMBERSHIP MILESTONE & STATS (روزهای همراهی و کارنامه کاربری) -->
     <div id="membershipModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeMembershipModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop hidden animate-fadeIn">
-      <div class="modal-card border border-sky-500/50 rounded-3xl p-5 w-full max-w-[350px] text-center shadow-2xl relative my-auto space-y-4">
+      <div class="modal-card border border-sky-500/50 rounded-xl p-5 w-full max-w-[350px] text-center shadow-2xl relative my-auto space-y-4">
         <button type="button" data-act="closeMembershipModal" class="modal-close-btn absolute top-3 end-3" title="بستن" aria-label="بستن مودال عضویت"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
 
-        <div class="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center shadow-lg border border-amber-500/30 bg-amber-500/10 mt-1">
+        <div class="w-14 h-14 rounded-xl mx-auto flex items-center justify-center shadow-lg border border-amber-500/30 bg-amber-500/10 mt-1">
           <img id="membershipModalHeaderIcon" src="/static/img/icons/crown.svg?v=fl2" class="ui-icon-img w-8 h-8" width="32" height="32" alt="" />
         </div>
 
@@ -570,7 +571,7 @@
         </div>
 
         <!-- Hero Days Counter Box -->
-        <div class="card-inset border-2 border-sky-500/40 dark:border-sky-500/50 rounded-2xl p-3.5 shadow-sm text-center">
+        <div class="card-inset border-2 border-sky-500/40 dark:border-sky-500/50 rounded-xl p-3.5 shadow-sm text-center">
           <span id="membershipDaysCount" class="text-3xl font-black font-sans num-bidi t-accent block leading-tight">--</span>
           <span class="text-xs t-main font-bold block mt-1" data-i18n="member_hero_sub">روز همراهی افتخارآمیز</span>
           <span id="membershipSinceDate" class="text-[11px] t-muted font-sans block mt-0.5">از تاریخ --</span>
@@ -578,7 +579,7 @@
 
         <!-- 2 Key Metric Cards: Total Spent & Total Traffic Used -->
         <div class="grid grid-cols-2 gap-2 text-start">
-          <div class="card-inset rounded-2xl p-2.5 space-y-1">
+          <div class="card-inset rounded-xl p-2.5 space-y-1">
             <span class="text-[11px] t-muted block flex items-center gap-1">
               <img src="/static/img/icons/wallet.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5" width="14" height="14" alt="" />
               <span data-i18n="member_total_spent">مجموع پرداختی</span>
@@ -586,7 +587,7 @@
             <b id="membershipTotalSpent" class="text-xs font-bold t-success block" dir="rtl"><span class="font-sans font-bold num-bidi" dir="ltr">--</span> <span>تومان</span></b>
           </div>
 
-          <div class="card-inset rounded-2xl p-2.5 space-y-1">
+          <div class="card-inset rounded-xl p-2.5 space-y-1">
             <span class="text-[11px] t-muted block flex items-center gap-1">
               <img src="/static/img/icons/pie-chart.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5" width="14" height="14" alt="" />
               <span data-i18n="member_total_traffic">مصرف کل ترافیک</span>
@@ -596,7 +597,7 @@
         </div>
 
         <!-- Loyalty Tier & Status Badge Box -->
-        <div class="bg-transparent border border-card-border rounded-2xl p-2.5 flex items-center justify-between text-xs">
+        <div class="bg-transparent border border-card-border rounded-xl p-2.5 flex items-center justify-between text-xs">
           <span class="t-muted text-[11px] flex items-center gap-1.5">
             <img src="/static/img/icons/sparkles.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
             <span data-i18n="member_tier_lbl">سطح وفاداری فعلی:</span>
@@ -613,20 +614,19 @@
     <!-- 8.1 MODAL: KILL ALL SESSIONS CONFIRMATION (قطع همه نشست‌ها) -->
     <!-- ======================================================== -->
     <div id="killAllSessionsModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeKillAllSessionsModal" class="fixed inset-0 modal-backdrop z-[85] flex items-center justify-center p-3 sm:p-4 hidden animate-fadeIn overflow-y-auto">
-      <div class="modal-card border border-rose-500/40 rounded-3xl p-4 sm:p-5 w-full text-right space-y-3.5 shadow-2xl relative max-w-[360px] my-auto">
+      <div class="modal-card border border-rose-500/40 rounded-xl p-4 sm:p-5 w-full text-right space-y-3.5 shadow-2xl relative max-w-[360px] my-auto">
         <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-card-border">
           <div class="flex items-center gap-2.5 min-w-0">
-            <div class="w-10 h-10 rounded-2xl bg-rose-500/15 text-rose-500 border border-rose-500/30 flex items-center justify-center shrink-0 shadow-sm">
+            <div class="w-10 h-10 rounded-xl bg-rose-500/15 text-rose-500 border border-rose-500/30 flex items-center justify-center shrink-0 shadow-sm">
               <img src="/static/img/icons/ban.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" aria-hidden="true" />
             </div>
             <div class="min-w-0">
               <h3 class="text-xs font-bold t-main" data-i18n="kill_all_title">قطع تمام نشست‌های فعال</h3>
-              <span class="text-[11px] t-muted block mt-0.5" data-i18n="kill_all_sub">ابطال نشست‌ها و صدور شناسه اتصال امن جدید</span>
             </div>
           </div>
           <button type="button" data-act="closeKillAllSessionsModal" class="modal-close-btn shrink-0" title="بستن" aria-label="بستن پنجره"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
         </div>
-        <div class="space-y-2 text-xs leading-relaxed card-inset p-3 rounded-2xl border border-card-border">
+        <div class="space-y-2 text-xs leading-relaxed card-inset p-3 rounded-xl border border-card-border">
           <p class="t-main font-medium" data-i18n="kill_all_q">
             آیا از قطع دسترسی تمامی دستگاه‌های متصل به این حساب اطمینان دارید؟
           </p>
@@ -646,10 +646,10 @@
     <!-- 8.2 MODAL: KILL SINGLE DEVICE CONFIRMATION (قطع نشست تکی)  -->
     <!-- ======================================================== -->
     <div id="killSingleDeviceModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeKillSingleDeviceModal" class="fixed inset-0 modal-backdrop z-[86] flex items-center justify-center p-3 sm:p-4 hidden animate-fadeIn overflow-y-auto">
-      <div class="modal-card border border-rose-500/40 rounded-3xl p-4 sm:p-5 w-full text-right space-y-3.5 shadow-2xl relative max-w-[360px] my-auto">
+      <div class="modal-card border border-rose-500/40 rounded-xl p-4 sm:p-5 w-full text-right space-y-3.5 shadow-2xl relative max-w-[360px] my-auto">
         <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-card-border">
           <div class="flex items-center gap-2.5 min-w-0">
-            <div class="w-10 h-10 rounded-2xl bg-rose-500/15 text-rose-500 border border-rose-500/30 flex items-center justify-center shrink-0 shadow-sm">
+            <div class="w-10 h-10 rounded-xl bg-rose-500/15 text-rose-500 border border-rose-500/30 flex items-center justify-center shrink-0 shadow-sm">
               <img src="/static/img/icons/phone.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
             </div>
             <div class="min-w-0">
@@ -659,7 +659,7 @@
           </div>
           <button type="button" data-act="closeKillSingleDeviceModal" class="modal-close-btn shrink-0" title="بستن" aria-label="بستن پنجره"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
         </div>
-        <div class="space-y-1 text-xs leading-relaxed card-inset p-3 rounded-2xl border border-card-border">
+        <div class="space-y-1 text-xs leading-relaxed card-inset p-3 rounded-xl border border-card-border">
           <div class="data-row data-row-sm">
             <span class="data-label" data-i18n="device_lbl">دستگاه:</span>
             <span id="killDeviceModalModel" class="data-value">...</span>

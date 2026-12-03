@@ -394,7 +394,7 @@ async openCryptoRatesModal() {
 
     updateModalStarsRates(usdtPrice) {
       const p = parseInt(usdtPrice || '0', 10) || window.currentUsdRate || 95000;
-      const lossless = Math.max(100, Math.round(p * 0.013));
+      const lossless = Math.max(100, Math.round(p * 0.0143));
       const fragment = Math.max(100, Math.round(p * 0.015));
       if (!window.lastLiveCryptoRates) window.lastLiveCryptoRates = {};
       window.lastLiveCryptoRates.stars = lossless;

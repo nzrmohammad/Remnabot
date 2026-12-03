@@ -181,7 +181,7 @@ function resetActiveSubAnalytics() {
   const devContainer = $('activeDevicesContainer');
   if (devContainer) {
     devContainer.innerHTML = `
-      <div class="card-inset p-4 rounded-2xl border border-card-border text-center text-xs t-muted">
+      <div class="card-inset p-4 rounded-xl border border-card-border text-center text-xs t-muted">
         <span>${_appTr('📱 در حال حاضر هیچ اشتراک یا دستگاه فعالی روی حساب شما وجود ندارد.', '📱 No active subscription or online device found on your account.')}</span>
       </div>
     `;

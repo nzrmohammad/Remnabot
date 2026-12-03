@@ -243,7 +243,7 @@ async function openAlertPickerModal(type) {
     if (titleEl) titleEl.innerText = _appTr('تنظیم درصد هشدار مصرف ترافیک', 'Data Usage Alert Threshold');
     if (subEl) subEl.innerText = _appTr('هنگامی که مصرف بسته به این درصد برسد، ربات پیام هشدار ارسال می‌کند.', 'Receive a bot alert when your data usage reaches this percentage.');
     if (iconBox) {
-      iconBox.className = 'w-10 h-10 rounded-2xl bg-cyan-500/20 t-accent border border-cyan-500/30 flex items-center justify-center text-lg flex-shrink-0';
+      iconBox.className = 'w-10 h-10 rounded-xl bg-cyan-500/20 t-accent border border-cyan-500/30 flex items-center justify-center text-lg flex-shrink-0';
       iconBox.innerHTML = '<img src="/static/img/icons/warning.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />';
     }
     const currentVal = parseInt($('settingTrafficPercentSelect')?.value || '80', 10);
@@ -265,7 +265,7 @@ async function openAlertPickerModal(type) {
           { val: 95, label: '95% — هشدار اضطراری', desc: 'آخرین فرصت پیش از قطع دسترسی اینترنت' },
         ];
     listEl.innerHTML = options.map(opt => `
-      <div data-act="selectAlertSetting" data-args='["traffic", ${Number(opt.val)}]' class="alert-picker-option cursor-pointer p-2.5 rounded-2xl border transition flex items-center justify-between ${opt.val === currentVal ? 'active-alert-opt s-accent-soft' : 'card-inset t-main hover:border-slate-500'}">
+      <div data-act="selectAlertSetting" data-args='["traffic", ${Number(opt.val)}]' class="alert-picker-option cursor-pointer p-2.5 rounded-xl border transition flex items-center justify-between ${opt.val === currentVal ? 'active-alert-opt s-accent-soft' : 'card-inset t-main hover:border-slate-500'}">
         <div>
           <b class="text-xs block">${opt.label}</b>
           <span class="text-[11px] t-muted block mt-0.5">${opt.desc}</span>
@@ -279,7 +279,7 @@ async function openAlertPickerModal(type) {
     if (titleEl) titleEl.innerText = _appTr('تنظیم زمان هشدار پایان اعتبار سرویس', 'Expiry Reminder Timing');
     if (subEl) subEl.innerText = _appTr('چند روز مانده به پایان مدت اشتراک پیام یادآوری تمدید ارسال شود؟', 'How many days before expiration should the bot remind you?');
     if (iconBox) {
-      iconBox.className = 'w-10 h-10 rounded-2xl s-warn-soft border flex items-center justify-center text-lg flex-shrink-0';
+      iconBox.className = 'w-10 h-10 rounded-xl s-warn-soft border flex items-center justify-center text-lg flex-shrink-0';
       iconBox.innerHTML = '<img src="/static/img/icons/clock.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />';
     }
     const currentVal = parseInt($('settingExpireDaysSelect')?.value || '3', 10);
@@ -299,7 +299,7 @@ async function openAlertPickerModal(type) {
           { val: 7, label: '7 روز قبل از پایان', desc: 'اطلاع‌رسانی یک هفته قبل از اتمام زمان سرویس' },
         ];
     listEl.innerHTML = options.map(opt => `
-      <div data-act="selectAlertSetting" data-args='["expire", ${Number(opt.val)}]' class="alert-picker-option cursor-pointer p-2.5 rounded-2xl border transition flex items-center justify-between ${opt.val === currentVal ? 'active-alert-opt s-warn-soft' : 'card-inset t-main hover:border-slate-500'}">
+      <div data-act="selectAlertSetting" data-args='["expire", ${Number(opt.val)}]' class="alert-picker-option cursor-pointer p-2.5 rounded-xl border transition flex items-center justify-between ${opt.val === currentVal ? 'active-alert-opt s-warn-soft' : 'card-inset t-main hover:border-slate-500'}">
         <div>
           <b class="text-xs block">${opt.label}</b>
           <span class="text-[11px] t-muted block mt-0.5">${opt.desc}</span>

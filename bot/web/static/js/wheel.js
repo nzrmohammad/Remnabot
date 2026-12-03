@@ -96,11 +96,11 @@ function showWheelResultModal({ icon = '🎉', title = _wheelTr('تبریک!', '
 
   if (iconBox) {
     if (isError) {
-      iconBox.className = 'w-16 h-16 rounded-2xl mx-auto flex items-center justify-center text-3xl shadow-lg border border-rose-500/30 bg-rose-500/10 mt-1';
+      iconBox.className = 'w-16 h-16 rounded-xl mx-auto flex items-center justify-center text-3xl shadow-lg border border-rose-500/30 bg-rose-500/10 mt-1';
     } else if (couponCode) {
-      iconBox.className = 'w-16 h-16 rounded-2xl mx-auto flex items-center justify-center text-3xl shadow-lg border border-amber-500/40 bg-amber-500/15 mt-1';
+      iconBox.className = 'w-16 h-16 rounded-xl mx-auto flex items-center justify-center text-3xl shadow-lg border border-amber-500/40 bg-amber-500/15 mt-1';
     } else {
-      iconBox.className = 'w-16 h-16 rounded-2xl mx-auto flex items-center justify-center text-3xl shadow-lg border border-emerald-500/30 bg-emerald-500/10 mt-1';
+      iconBox.className = 'w-16 h-16 rounded-xl mx-auto flex items-center justify-center text-3xl shadow-lg border border-emerald-500/30 bg-emerald-500/10 mt-1';
     }
   }
 

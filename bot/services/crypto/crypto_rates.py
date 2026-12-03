@@ -7,13 +7,13 @@ def resolve_stars_rate(stars_rate_toman: int | float | None, usdt_rate_toman: in
     """Resolve effective Stars rate in Toman.
 
     If explicit stars_rate_toman > 0 is configured, return it.
-    Else if usdt_rate_toman > 0 is available, calculate baseline (round(usdt * 0.013)).
+    Else if usdt_rate_toman > 0 is available, calculate baseline (round(usdt * 0.0143)).
     Otherwise return 0 (unconfigured).
     """
     if isinstance(stars_rate_toman, (int, float)) and stars_rate_toman > 0:
         return int(stars_rate_toman)
     if isinstance(usdt_rate_toman, (int, float)) and usdt_rate_toman > 0:
-        return max(100, round(usdt_rate_toman * 0.013))
+        return max(100, round(usdt_rate_toman * 0.0143))
     return 0
 
 
@@ -312,9 +312,9 @@ def format_usdt_rate_alert(
     lines.append(f"   💵 نرخ مبنای تتر : <b>{curr_usdt_str}</b>")
     if current_usdt_rate > 0 and ref_usdt_price:
         lines.append(f"   📈 اختلاف تتر : <b>{diff_str}</b> <b>{percent_str}</b>")
-    lossless_stars = round(ref_usdt_price * 0.013)
+    lossless_stars = round(ref_usdt_price * 0.0143)
     fragment_stars = round(ref_usdt_price * 0.015)
-    lines.append(f"   ⭐️ نرخ بدون ضرر استارز (0.013$) : <b>{lossless_stars:,} تومان</b>")
+    lines.append(f"   ⭐️ نرخ بدون ضرر استارز (0.0143$) : <b>{lossless_stars:,} تومان</b>")
     lines.append(f"   🏷 نرخ فرگمنت استارز (0.015$) : <b>{fragment_stars:,} تومان</b>")
     lines.append("")
     lines.append("💡 برای به‌روزرسانی نرخ در فروشگاه، دکمه مورد نظر را لمس فرمایید:")
@@ -333,7 +333,7 @@ def format_usdt_rate_alert(
             usdt_btns_count += 1
 
     if best_usdt_p:
-        lossless_stars_best = round(best_usdt_p * 0.013)
+        lossless_stars_best = round(best_usdt_p * 0.0143)
         kb.button(
             text=f"⭐️ اعمال استارز بدون ضرر ({lossless_stars_best:,} تومان)",
             callback_data=f"adm:rate:apply:stars:{lossless_stars_best}",
@@ -382,7 +382,7 @@ def format_full_crypto_market_alert(
     diff_usdt_str = _calc_diff_label(best_usdt_p, current_usdt_rate)
 
     ref_usdt = best_usdt_p or current_usdt_rate
-    lossless_stars = max(100, round(ref_usdt * 0.013)) if ref_usdt else 0
+    lossless_stars = max(100, round(ref_usdt * 0.0143)) if ref_usdt else 0
     fragment_stars = round(ref_usdt * 0.015)
 
     time_header = f" — ساعت {hour_str}" if hour_str else ""
@@ -463,7 +463,7 @@ def format_full_crypto_market_alert(
     lines.append("")
     lines.append("⭐️ <b>نرخ پیشنهادی استارز:</b>")
     if lossless_stars > 0:
-        lines.append(f"   ▫️ بدون ضرر (0.013$): <b>{lossless_stars:,} تومان</b>")
+        lines.append(f"   ▫️ بدون ضرر (0.0143$): <b>{lossless_stars:,} تومان</b>")
         lines.append(f"   ▫️ خرید فرگمنت (0.015$): <b>{fragment_stars:,} تومان</b>")
     else:
         lines.append("   ▫️ بدون ضرر / فرگمنت: — (وابسته به نرخ تتر)")

@@ -823,8 +823,8 @@ def test_resolve_stars_rate_behavior():
     assert resolve_stars_rate(1500, 0) == 1500
 
     # 2. When stars is 0/None, calculate from USDT
-    assert resolve_stars_rate(0, 95000) == round(95000 * 0.013)
-    assert resolve_stars_rate(None, 95000) == round(95000 * 0.013)
+    assert resolve_stars_rate(0, 95000) == round(95000 * 0.0143)
+    assert resolve_stars_rate(None, 95000) == round(95000 * 0.0143)
     assert resolve_stars_rate(0, 5000) == 100  # max(100, ...) floor
 
     # 3. When both are 0/None, return 0 (unconfigured)

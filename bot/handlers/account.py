@@ -110,14 +110,10 @@ def _format_account_btn(account: dict, lang: str) -> str:
 # --------------------------------------------------------------------- #
 # Rendering helpers
 # --------------------------------------------------------------------- #
-def _account_view_text(account: dict, lang: str, *, freeze_state: dict | None = None) -> str:
+def _account_view_text(account: dict, lang: str) -> str:
     username = escape(str(account.get("username", "—")))
-    is_paused = bool(freeze_state and freeze_state.get("is_paused"))
     status = str(account.get("status", "")).upper()
-    if is_paused:
-        status_text = "❄️ متوقف موقت (فریز)" if lang == "fa" else "❄️ Paused (Frozen)"
-    else:
-        status_text = t(lang, STATUS_KEYS.get(status, "status_active"))
+    status_text = t(lang, STATUS_KEYS.get(status, "status_active"))
 
     lines = [
         t(lang, "acc_title"),
@@ -157,7 +153,7 @@ def _account_view_text(account: dict, lang: str, *, freeze_state: dict | None = 
 
 
 def _account_view_keyboard(
-    account: dict, lang: str, multi: bool, *, freeze_state: dict | None = None
+    account: dict, lang: str, multi: bool
 ) -> InlineKeyboardMarkup:
     """Row items render left→right, so the right-side (RTL) button is second."""
     account_id = account.get("id")
@@ -180,15 +176,6 @@ def _account_view_keyboard(
         kb.button(text=t(lang, "btn_revoke"), callback_data=f"acc:revoke:{account_id}")
         kb.button(text=t(lang, "btn_devices"), callback_data=f"acc:devices:{account_id}")
         sizes += [1, 1]
-    if freeze_state is None or freeze_state.get("enabled", True):
-        is_paused = bool(freeze_state and freeze_state.get("is_paused"))
-        freeze_lbl = (
-            ("❄️▶️ ادامه اشتراک" if lang == "fa" else "❄️▶️ Resume Subscription")
-            if is_paused
-            else ("❄️⏸ توقف موقت اشتراک" if lang == "fa" else "❄️⏸ Freeze Subscription")
-        )
-        kb.button(text=freeze_lbl, callback_data=f"acc:freeze:{account_id}")
-        sizes.append(1)
     if multi:
         kb.button(text=t(lang, "btn_back"), callback_data="menu:account")
     else:
@@ -278,19 +265,10 @@ async def _render_devices(
 async def _render_account_view(
     bot, user, user_repo, account: dict, lang: str, multi: bool
 ) -> None:
-    freeze_state: dict | None = None
-    sess = getattr(user_repo, "session", None)
-    if sess is not None and account.get("id") is not None:
-        try:
-            from bot.services.freeze import get_freeze_status_map
-            fmap = await get_freeze_status_map(sess, user.telegram_id)
-            freeze_state = fmap.get(str(account.get("id")))
-        except Exception:
-            freeze_state = None
     await render_menu(
         bot, user, user_repo,
-        _account_view_text(account, lang, freeze_state=freeze_state),
-        _account_view_keyboard(account, lang, multi, freeze_state=freeze_state),
+        _account_view_text(account, lang),
+        _account_view_keyboard(account, lang, multi),
     )
 
 
@@ -697,61 +675,13 @@ async def revoke_do(
 
 @router.callback_query(F.data.startswith("acc:freeze:"))
 async def account_freeze_toggle(
-    call: CallbackQuery, bot: Bot, user_repo: UserRepository, remnawave: RemnawaveClient
+    call: CallbackQuery, user_repo: UserRepository
 ):
-    account_id = call.data.split(":", 2)[2]
     user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
     lang = user.language or "fa"
-
-    accounts = await _get_accounts(remnawave, call.from_user.id)
-    if accounts is None:
-        await call.answer(t(lang, "acc_error"), show_alert=True)
-        return
-    account = _find_account(accounts, account_id)
-    if account is None:
-        await call.answer(t(lang, "not_authorized"), show_alert=True)
-        return
-
-    sess = getattr(user_repo, "session", None)
-    if sess is None:
-        await call.answer(t(lang, "acc_error"), show_alert=True)
-        return
-
-    from bot.services.freeze import get_freeze_status_map, pause_subscription, resume_subscription
-
-    fmap = await get_freeze_status_map(sess, user.telegram_id)
-    is_paused = bool(fmap.get(str(account.get("id")), {}).get("is_paused"))
-    cache = getattr(bot, "cache", None)
-    if is_paused:
-        ok, code, _ = await resume_subscription(sess, remnawave, user.telegram_id, account, cache=cache)
-    else:
-        ok, code, _ = await pause_subscription(sess, remnawave, user.telegram_id, account, cache=cache)
-
-    if not ok:
-        err_fa = {
-            "freeze_disabled": "توقف موقت اشتراک غیرفعال است.",
-            "not_active": "فقط اشتراک‌های فعال قابل توقف هستند.",
-            "unlimited_no_freeze": "اشتراک‌های بدون محدودیت زمانی قابل توقف نیستند.",
-            "too_close_to_expiry": "کمتر از 1 ساعت باقی مانده است و امکان توقف وجود ندارد.",
-            "monthly_limit_reached": "سقف مجاز دفعات فریز شما تکمیل شده است.",
-        }
-        err_en = {
-            "freeze_disabled": "Subscription freeze is currently disabled.",
-            "not_active": "Only ACTIVE subscriptions can be frozen.",
-            "unlimited_no_freeze": "Unlimited-duration plans cannot be frozen.",
-            "too_close_to_expiry": "At least 1 hour remaining is required to freeze.",
-            "monthly_limit_reached": "Total freeze limit reached.",
-        }
-        msg = (err_en if lang == "en" else err_fa).get(code, t(lang, "acc_error"))
-        await call.answer(msg, show_alert=True)
-        return
-
-    refreshed = await _get_accounts(remnawave, call.from_user.id) or accounts
-    refreshed_acc = _find_account(refreshed, account_id) or account
-    await _render_account_view(bot, user, user_repo, refreshed_acc, lang, multi=len(refreshed) > 1)
-    done_msg = (
-        ("اشتراک فعال شد ✅" if code == "resumed" else "اشتراک متوقف شد ❄️")
-        if lang == "fa"
-        else ("Subscription resumed ✅" if code == "resumed" else "Subscription paused ❄️")
+    msg = (
+        "Subscription freeze feature has been disabled."
+        if lang == "en"
+        else "قابلیت فریز (توقف موقت) اشتراک غیرفعال شده است."
     )
-    await call.answer(done_msg)
+    await call.answer(msg, show_alert=True)
