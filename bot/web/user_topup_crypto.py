@@ -162,6 +162,7 @@ async def get_user_topup_crypto_active(request: web.Request) -> web.Response:
             recent_closed_currency = None
             try:
                 from sqlalchemy import select
+
                 from bot.db.models import CryptoInvoice
 
                 cutoff = datetime.now(timezone.utc) - timedelta(minutes=15)

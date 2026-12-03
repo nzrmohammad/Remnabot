@@ -1,7 +1,6 @@
 """Regression tests for the latest user-reported fixes, Freeze/Remnawave sync, i18n, Red Packet refund, and client releases."""
 from __future__ import annotations
 
-import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
@@ -11,12 +10,10 @@ import httpx
 import pytest
 from aiohttp.test_utils import TestClient, TestServer
 
-from bot.db.models import CryptoInvoice, RedPacket, SubscriptionFreeze, User, Wallet
+from bot.db.models import CryptoInvoice, RedPacket, User, Wallet
 from bot.db.repositories.app_setting_repo import AppSettingRepository
-from bot.db.repositories.crypto_repo import CryptoRepository
 from bot.services.app_settings import get_store_settings
 from bot.services.crypto.chains import translate_chain_message
-from bot.services.crypto.notifications import notify_crypto_expired
 from bot.services.crypto.watcher import verify_and_process_multi_chain_payments
 from bot.services.freeze import pause_subscription, resume_subscription, serialize_freeze_state
 from bot.services.remnawave import RemnawaveClient
@@ -28,11 +25,6 @@ from bot.web.admin_infra_ssl_releases import (
 )
 from bot.web.cache import FastCache
 from bot.web.server import create_web_app
-from bot.services.engagement_service import (
-    create_red_packet,
-    get_user_red_packets,
-    refund_red_packet,
-)
 from tests.test_tma_web import generate_valid_init_data
 
 BOT_TOKEN = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11"
@@ -251,6 +243,12 @@ async def test_crypto_check_endpoints_honor_english_language(session_factory) ->
 @pytest.mark.anyio
 async def test_red_packet_refund_exposes_refunded_amount(session_factory) -> None:
     """Refunding a group red packet sets remaining_amount=0 AND preserves refunded_amount for history UI."""
+    from bot.services.engagement_service import (
+        create_red_packet,
+        get_user_red_packets,
+        refund_red_packet,
+    )
+
     async with session_factory() as session:
         session.add_all([
             User(telegram_id=88401, username="rp_owner", full_name="Owner", language="en"),
