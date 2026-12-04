@@ -885,9 +885,10 @@ def test_admin_plan_card_and_picker_ltr_and_shop_compact_price():
     assert 'plan-discounts-box hidden' in shop_js
     assert "Loyalty (-${loyaltyPctEnglish}%)" in shop_js
     assert "p.squad_uuid" in shop_js and "(isExplicitIranPlan ? ['🇮🇷'] : [])" in shop_js
-    assert "راهنمای سرویس سرور ایران" not in shop_js
-    assert "هشدار مهم تغییر دسته سرور" not in shop_js
-    assert "سرویس فعال دارید" not in shop_js
+    assert "راهنمای سرویس سرور ایران" in shop_js
+    assert "هشدار مهم تغییر دسته سرور" in shop_js
+    assert "سرویس فعال دارید" in shop_js
+    assert "SHOP_GUIDANCE_TONES" in shop_js and "_buildGuidanceCardContent" in shop_js
 
     # 3. Create user Plan Picker uses RTL for custom manual option, and LTR balanced layout for packages; Squad Picker removes right 🧩 icon
     plan_picker_section = admin_users_js[admin_users_js.find("openPlanPickerModal"):admin_users_js.find("closePlanPickerModal")]

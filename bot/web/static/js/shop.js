@@ -156,7 +156,7 @@ function renderWonCoupons(data) {
       <div class="won-coupon-card flex-1 min-w-[140px] flex items-center justify-between gap-2 p-2.5 rounded-xl card-inset border border-slate-200 dark:border-slate-800 transition shadow-none" dir="ltr">
         <div class="text-left">
           <div class="flex items-center gap-1.5">
-            <span class="text-xs">🎟</span>
+            ${_shopIcon('ticket', 'w-3.5 h-3.5 shrink-0 text-amber-500')}
             <span class="font-bold font-sans tracking-wider t-main text-xs select-all">${escapeHtml(c.code)}</span>
           </div>
           <span class="text-[11px] t-success font-sans block mt-0.5">${_shopTr('تخفیف', 'Discount')} <span class="font-sans font-bold inline-block">${toEnglishDigits(c.discount_percent || 10)}%</span></span>
@@ -296,6 +296,80 @@ function _shopMoneyParts(tomanAmount, sign = '') {
   const fallbackUnit = _shopTr('تومان', 'Toman');
   const valStr = `${sign}${Number(tomanAmount || 0).toLocaleString('en-US')}`;
   return { valueText: valStr, unit: fallbackUnit, fullText: `${valStr} ${fallbackUnit}` };
+}
+
+function _shopIcon(name, cls = 'w-3.5 h-3.5 shrink-0') {
+  return typeof uiIcon === 'function' ? uiIcon(name, cls) : '';
+}
+
+function _shopMoneyInlineHtml(tomanAmount, sign = '', valueClass = 'font-sans font-bold num-bidi') {
+  const disp = _shopMoneyParts(tomanAmount, sign);
+  const isEn = _shopIsEn();
+  return `<span class="inline-flex items-center gap-1" dir="${isEn ? 'ltr' : 'rtl'}"><span dir="ltr" class="${valueClass}">${escapeHtml(disp.valueText)}</span><span>${escapeHtml(disp.unit)}</span></span>`;
+}
+
+function _renderConfirmPurchaseBtnHtml(label) {
+  return `<span class="inline-flex items-center justify-center gap-1.5">${_shopIcon('check', 'w-4 h-4 shrink-0')}<span>${escapeHtml(label)}</span></span>`;
+}
+
+const SHOP_GUIDANCE_TONES = {
+  amber: {
+    cardBorder: 'border-amber-500/45',
+    heroBox: 'w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/35 text-amber-500 dark:text-amber-300 flex items-center justify-center shrink-0 shadow-xs',
+    badge: 'px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/35 inline-flex items-center gap-1 w-fit leading-none',
+    btn: 'w-full btn font-bold py-2.5 rounded-xl transition shadow active:scale-[0.98] flex items-center justify-center gap-1.5 bg-gradient-to-l from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950',
+  },
+  sky: {
+    cardBorder: 'border-sky-500/45',
+    heroBox: 'w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-500/35 text-sky-500 dark:text-sky-300 flex items-center justify-center shrink-0 shadow-xs',
+    badge: 'px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-sky-500/15 text-sky-700 dark:text-sky-300 border border-sky-500/35 inline-flex items-center gap-1 w-fit leading-none',
+    btn: 'w-full btn font-bold py-2.5 rounded-xl transition shadow active:scale-[0.98] flex items-center justify-center gap-1.5 bg-gradient-to-l from-sky-600 to-blue-600 hover:from-sky-500 hover:to-blue-500 text-white',
+  },
+  emerald: {
+    cardBorder: 'border-emerald-500/45',
+    heroBox: 'w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-500 dark:text-emerald-300 flex items-center justify-center shrink-0 shadow-xs',
+    badge: 'px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35 inline-flex items-center gap-1 w-fit leading-none',
+    btn: 'w-full btn font-bold py-2.5 rounded-xl transition shadow active:scale-[0.98] flex items-center justify-center gap-1.5 bg-gradient-to-l from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white',
+  },
+  rose: {
+    cardBorder: 'border-rose-500/45',
+    heroBox: 'w-9 h-9 rounded-xl bg-rose-500/15 border border-rose-500/35 text-rose-500 dark:text-rose-300 flex items-center justify-center shrink-0 shadow-xs',
+    badge: 'px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/35 inline-flex items-center gap-1 w-fit leading-none',
+    btn: 'w-full btn btn-primary text-white font-bold py-2.5 rounded-xl transition shadow active:scale-[0.98] flex items-center justify-center gap-1.5',
+  },
+  cyan: {
+    cardBorder: 'border-cyan-500/40',
+    heroBox: 'w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/35 text-cyan-500 dark:text-cyan-300 flex items-center justify-center shrink-0 shadow-xs',
+    badge: 'px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border border-cyan-500/35 inline-flex items-center gap-1 w-fit leading-none',
+    btn: 'w-full btn btn-primary text-white font-bold py-2.5 rounded-xl transition shadow active:scale-[0.98] flex items-center justify-center gap-1.5',
+  },
+};
+
+const GUIDANCE_ITEM_ICON_TONES = {
+  amber: 'w-6 h-6 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-500 dark:text-amber-300 flex items-center justify-center shrink-0',
+  sky: 'w-6 h-6 rounded-lg bg-sky-500/15 border border-sky-500/30 text-sky-500 dark:text-sky-300 flex items-center justify-center shrink-0',
+  emerald: 'w-6 h-6 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 dark:text-emerald-300 flex items-center justify-center shrink-0',
+  cyan: 'w-6 h-6 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-cyan-500 dark:text-cyan-300 flex items-center justify-center shrink-0',
+  rose: 'w-6 h-6 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-500 dark:text-rose-300 flex items-center justify-center shrink-0',
+};
+
+function _buildGuidanceCardContent({ leadHtml = '', items = [], noteHtml = '' }) {
+  const rowsHtml = items.map(item => `
+    <div class="card-inset px-2.5 py-2 rounded-xl border border-card-border flex items-start gap-2.5">
+      <div class="${GUIDANCE_ITEM_ICON_TONES[item.tone] || GUIDANCE_ITEM_ICON_TONES.cyan}">
+        ${_shopIcon(item.icon || 'lightbulb', 'w-3.5 h-3.5 shrink-0')}
+      </div>
+      <div class="flex-1 min-w-0 text-[11.5px] leading-relaxed t-main text-start">${item.textHtml}</div>
+    </div>
+  `).join('');
+
+  return `
+    <div class="space-y-2.5">
+      ${leadHtml ? `<div class="card-inset p-3 rounded-xl border border-card-border text-[11.5px] leading-relaxed t-main text-justify">${leadHtml}</div>` : ''}
+      ${rowsHtml ? `<div class="space-y-1.5">${rowsHtml}</div>` : ''}
+      ${noteHtml ? `<div class="card-inset px-2.5 py-2 rounded-xl border border-card-border flex items-start gap-2 text-[11px] t-muted leading-relaxed">${_shopIcon('lightbulb', 'w-3.5 h-3.5 shrink-0 mt-0.5 text-cyan-500')}<span class="flex-1 text-start">${noteHtml}</span></div>` : ''}
+    </div>
+  `;
 }
 
 async function updateCustomPlanCalculation() {
@@ -590,9 +664,10 @@ function renderShopPlans(data) {
       if (!window._shopCategoryManuallyChanged) currentShopCategory = 'full';
     } else if (daysLeft > 3 && pctRemaining <= 25) {
       noticeEl.className = 'p-2.5 rounded-xl text-[11px] leading-relaxed mb-1 transition flex items-center gap-2 s-accent-soft border';
+      const smartZap = _shopIcon('zap', 'w-4 h-4 shrink-0 text-amber-500');
       noticeEl.innerHTML = _shopIsEn()
-        ? `<span>⚡️</span><span>You still have <b>${daysLeft} days</b> left on your plan; buying a <b>Data Add-on</b> preserves your remaining days.</span>`
-        : `<span>⚡️</span><span>شما هنوز <b>${daysLeft} روز</b> اشتراک فعال دارید؛ خرید <b>بسته افزایش حجم</b> مانع از سوختن روزهای باقیمانده شما می‌شود.</span>`;
+        ? `${smartZap}<span>You still have <b>${daysLeft} days</b> left on your plan; buying a <b>Data Add-on</b> preserves your remaining days.</span>`
+        : `${smartZap}<span>شما هنوز <b>${daysLeft} روز</b> اشتراک فعال دارید؛ خرید <b>بسته افزایش حجم</b> مانع از سوختن روزهای باقیمانده شما می‌شود.</span>`;
       noticeEl.dataset.shouldShow = 'true';
       if (currentShopCategory === 'traffic') noticeEl.classList.remove('hidden');
       else noticeEl.classList.add('hidden');
@@ -650,7 +725,7 @@ function renderShopPlans(data) {
     banner.innerHTML = `
       <div class="min-w-0 space-y-0.5">
         <div class="text-xs font-extrabold t-main flex items-center gap-1.5">
-          <span>⚡</span>
+          ${_shopIcon('zap', 'w-4 h-4 shrink-0 text-amber-500')}
           <span class="truncate">${title}</span>
           <span class="badge s-danger-soft text-[10px] font-sans num-bidi" dir="ltr">-${pct}%</span>
         </div>
@@ -815,13 +890,14 @@ function renderFilteredShopPlans() {
       ? _shopTr(`${p.hwid_limit} کاربر`, `${p.hwid_limit} user${Number(p.hwid_limit) === 1 ? '' : 's'}`)
       : _shopTr('کاربر نامحدود', 'Unlimited users');
 
+    const calIcon = _shopIcon('calendar', 'w-3.5 h-3.5 shrink-0');
     const durationText = isExtraTraffic
-      ? `<span class="flex items-center gap-1">📅 <b class="text-emerald-700 dark:text-emerald-400 font-bold">${_shopTr('بدون تغییر زمان انقضا', 'Keep current expiry')}</b></span>`
+      ? `<span class="flex items-center gap-1">${calIcon}<b class="text-emerald-700 dark:text-emerald-400 font-bold">${_shopTr('بدون تغییر زمان انقضا', 'Keep current expiry')}</b></span>`
       : (isTimeOnly
-          ? `<span class="flex items-center gap-1">📅 <b class="t-accent font-bold">${_shopTr(`${p.duration_days} روز اضافه`, `+${p.duration_days} days`)}</b></span>`
+          ? `<span class="flex items-center gap-1">${calIcon}<b class="t-accent font-bold">${_shopTr(`${p.duration_days} روز اضافه`, `+${p.duration_days} days`)}</b></span>`
           : (Number(p.duration_days) > 0
-              ? `<span class="flex items-center gap-1">📅 <b class="t-main">${_shopTr(`${p.duration_days} روز`, `${p.duration_days} days`)}</b></span>`
-              : `<span class="flex items-center gap-1">📅 <b class="t-main">${_shopTr('نامحدود روز', 'Unlimited')}</b></span>`));
+              ? `<span class="flex items-center gap-1">${calIcon}<b class="t-main">${_shopTr(`${p.duration_days} روز`, `${p.duration_days} days`)}</b></span>`
+              : `<span class="flex items-center gap-1">${calIcon}<b class="t-main">${_shopTr('نامحدود روز', 'Unlimited')}</b></span>`));
     const trafficText = isTimeOnly
       ? `<span class="t-accent font-bold">${_shopTr('بدون تغییر حجم', 'No data change')}</span>`
       : (Number(p.traffic_gb) > 0 ? fmtTraffic(p.traffic_gb, { html: false }) : _shopTr('نامحدود', 'Unlimited'));
@@ -853,7 +929,7 @@ function renderFilteredShopPlans() {
           : clusterFlags);
     const flagsList = activeFlags.length > 0
       ? activeFlags.map(f => (typeof renderFlagHtml === 'function' ? renderFlagHtml(f, 'w-4 h-3 inline-block rounded-xs shadow-xs object-cover align-middle') : `<span class="text-xs inline-block" title="${f}">${f}</span>`)).join(' ')
-      : `<span class="text-xs inline-block" title="${_shopTr('سرور اختصاصی', 'Dedicated Server')}">🌐</span>`;
+      : `<span class="inline-flex items-center justify-center t-accent" title="${_shopTr('سرور اختصاصی', 'Dedicated Server')}">${_shopIcon('globe', 'w-3.5 h-3.5 shrink-0')}</span>`;
 
     const userLoyalty = cachedPlansData?.loyalty || window.lastUserData?.loyalty;
     const userTierIcon = userLoyalty?.icon || '🥈';
@@ -918,7 +994,7 @@ function renderFilteredShopPlans() {
                 <span class="text-[11px] t-muted font-sans leading-none">${origDisp.unit}</span>
                 ${hasDiscountBadges ? `
                   <button type="button" class="plan-discount-toggle-btn inline-flex items-center justify-center text-xs transition active:scale-90 cursor-pointer p-0.5 mr-0.5 shrink-0 bg-transparent border-0" title="${_shopTr('مشاهده جزئیات تخفیف', 'View discount breakdown')}" data-act="_toggleClosestHidden" data-args='["$this", ".shop-plan-card", ".plan-discounts-box"]'>
-                    <span>🏷️</span>
+                    ${_shopIcon('ticket', 'w-3.5 h-3.5 shrink-0 text-amber-500')}
                   </button>
                 ` : ''}
               ` : `
@@ -952,27 +1028,28 @@ function renderFilteredShopPlans() {
         ${limitedStockBlock}
         ${hasDiscountBadges ? `
           <div class="plan-discounts-box hidden flex items-center justify-start gap-1.5 flex-wrap my-2 -ml-2" dir="ltr">
-            ${hasLoyaltyDiscount ? `<span class="badge ${tagThemeClass} text-[11px] font-sans num-bidi" title="${_shopTr('تخفیف وفاداری', 'Loyalty Discount')}"><span>${userTierIcon}</span><span>Loyalty (-${loyaltyPctEnglish}%)</span></span>` : ''}
-            ${hasFlashDiscount ? `<span class="badge s-danger-soft text-[11px] font-sans num-bidi" title="${_shopTr('فروش ویژه', 'Flash Sale')}"><span>⚡</span><span>Flash (-${flashPctEnglish}%)</span></span>` : ''}
-            ${discountVal > 0 ? `<span class="badge ${tagThemeClass} text-[11px] font-sans num-bidi"><span>🏷</span><span>${window.activeCoupon?.code ? escapeHtml(window.activeCoupon.code) : _shopTr('کوپن', 'Coupon')} (-${toEnglishDigits(window.activeCoupon?.discount_percent || 0)}%)</span></span>` : ''}
+            ${hasLoyaltyDiscount ? `<span class="badge ${tagThemeClass} text-[11px] font-sans num-bidi" title="${_shopTr('تخفیف وفاداری', 'Loyalty Discount')}">${typeof uiEmojiIcon === 'function' ? uiEmojiIcon(userTierIcon, 'w-3.5 h-3.5 shrink-0') : `<span>${userTierIcon}</span>`}<span>Loyalty (-${loyaltyPctEnglish}%)</span></span>` : ''}
+            ${hasFlashDiscount ? `<span class="badge s-danger-soft text-[11px] font-sans num-bidi" title="${_shopTr('فروش ویژه', 'Flash Sale')}">${_shopIcon('zap', 'w-3 h-3 shrink-0')}<span>Flash (-${flashPctEnglish}%)</span></span>` : ''}
+            ${discountVal > 0 ? `<span class="badge ${tagThemeClass} text-[11px] font-sans num-bidi">${_shopIcon('ticket', 'w-3 h-3 shrink-0')}<span>${window.activeCoupon?.code ? escapeHtml(window.activeCoupon.code) : _shopTr('کوپن', 'Coupon')} (-${toEnglishDigits(window.activeCoupon?.discount_percent || 0)}%)</span></span>` : ''}
           </div>
         ` : ''}
         <div class="shop-plan-specs flex items-center justify-between my-2 text-[11px] px-2.5 py-1.5 whitespace-nowrap overflow-hidden">
-          <span class="flex items-center gap-1">📊 <b dir="ltr" class="font-sans t-main num-bidi">${trafficText}</b></span>
+          <span class="flex items-center gap-1">${_shopIcon('reports', 'w-3.5 h-3.5 shrink-0')}<b dir="ltr" class="font-sans t-main num-bidi">${trafficText}</b></span>
           <span class="w-px h-3 bg-slate-300/30 dark:bg-slate-700/40"></span>
           ${durationText}
           <span class="w-px h-3 bg-slate-300/30 dark:bg-slate-700/40"></span>
-          <span class="flex items-center gap-1">📱 <b class="t-main">${devLimitText}</b></span>
+          <span class="flex items-center gap-1">${_shopIcon('phone', 'w-3.5 h-3.5 shrink-0')}<b class="t-main">${devLimitText}</b></span>
         </div>
         <div class="flex items-center justify-between mb-2 px-1 text-[11px] t-muted">
           <span class="flex items-center gap-1">
-            <span>🌍</span>
+            ${_shopIcon('globe', 'w-3.5 h-3.5 shrink-0')}
             <span>${_shopTr('کشورها:', 'Countries:')}</span>
           </span>
           <span class="inline-flex items-center gap-1 text-xs tracking-wider" dir="ltr">${flagsList}</span>
         </div>
-        <button class="buy-plan-btn w-full ${btnClass} text-xs py-2 rounded-xl transition shadow active:scale-[0.98]" data-id="${p.id}" data-price="${finalPrice}" data-name="${escapeHtml(p.name)}" data-traffic="${p.traffic_gb}" data-days="${p.duration_days}" data-badge="${escapeHtml(p.badge || '')}" data-squad="${escapeHtml(p.squad_uuid || '')}">
-          🛒 ${buttonLabel}${buttonPriceText}
+        <button class="buy-plan-btn w-full ${btnClass} text-xs py-2 rounded-xl transition shadow active:scale-[0.98] inline-flex items-center justify-center gap-1.5" data-id="${p.id}" data-price="${finalPrice}" data-name="${escapeHtml(p.name)}" data-traffic="${p.traffic_gb}" data-days="${p.duration_days}" data-badge="${escapeHtml(p.badge || '')}" data-squad="${escapeHtml(p.squad_uuid || '')}">
+          ${_shopIcon('cart', 'w-3.5 h-3.5 shrink-0')}
+          <span>${buttonLabel}${buttonPriceText}</span>
         </button>
       </div>
     `;
@@ -1037,17 +1114,15 @@ async function openCheckoutConfirmModal(plan) {
       daysEl.innerText = _shopTr('نامحدود روز', 'Unlimited days');
     }
   }
-  const finalDisp = _shopMoneyParts(planPrice);
-  const balDisp = _shopMoneyParts(userBalance);
   if (priceEl) {
     if (plan.originalPrice && plan.originalPrice > planPrice) {
       const origDisp = _shopMoneyParts(plan.originalPrice);
-      priceEl.innerHTML = `<span class="price-slash-strike text-slate-400 dark:text-slate-500 font-sans text-xs ml-1.5" dir="ltr">${origDisp.valueText}</span> <span class="text-emerald-400 font-extrabold price-discount-glow" dir="ltr">${finalDisp.fullText}</span>`;
+      priceEl.innerHTML = `<span class="inline-flex items-center gap-1.5" dir="${_shopIsEn() ? 'ltr' : 'rtl'}"><span class="price-slash-strike text-slate-400 dark:text-slate-500 font-sans text-xs num-bidi" dir="ltr">${origDisp.valueText}</span><span class="text-emerald-400 font-extrabold price-discount-glow inline-flex items-center">${_shopMoneyInlineHtml(planPrice, '', 'font-sans font-extrabold num-bidi')}</span></span>`;
     } else {
-      priceEl.innerText = finalDisp.fullText;
+      priceEl.innerHTML = _shopMoneyInlineHtml(planPrice);
     }
   }
-  if (balEl) balEl.innerText = balDisp.fullText;
+  if (balEl) balEl.innerHTML = _shopMoneyInlineHtml(userBalance);
 
   const hwidEl = document.getElementById('checkoutPlanHwid');
   const hwidRow = document.getElementById('checkoutPlanHwidRow');
@@ -1103,9 +1178,11 @@ async function openCheckoutConfirmModal(plan) {
       if (switchBox) switchBox.classList.toggle('hidden', wantsNew || !isSwitch);
       updateCustomUsernameVisibility(wantsNew);
       if (confirmBtn) {
-        confirmBtn.innerText = wantsNew
-          ? _shopTr('✅ تایید و خرید اشتراک جدید', '✅ Confirm & Create Subscription')
-          : (isSwitch ? _shopTr('✅ تایید و ارتقای سرور', '✅ Confirm & Switch Server') : _shopTr('✅ تایید و خرید آنی', '✅ Confirm & Purchase Now'));
+        confirmBtn.innerHTML = _renderConfirmPurchaseBtnHtml(
+          wantsNew
+            ? _shopTr('تایید و خرید اشتراک جدید', 'Confirm & Create Subscription')
+            : (isSwitch ? _shopTr('تایید و ارتقای سرور', 'Confirm & Switch Server') : _shopTr('تایید و خرید آنی', 'Confirm & Purchase Now'))
+        );
       }
     };
   }
@@ -1123,7 +1200,7 @@ async function openCheckoutConfirmModal(plan) {
   if (isShortage) {
     if (remRow) remRow.classList.add('hidden');
     if (shortageBox) shortageBox.classList.remove('hidden');
-    if (shortageAmtEl) shortageAmtEl.innerText = _shopMoneyParts(shortageAmount).fullText;
+    if (shortageAmtEl) shortageAmtEl.innerHTML = _shopMoneyInlineHtml(shortageAmount);
     if (topupBtn) {
       topupBtn.classList.remove('hidden');
       topupBtn.onclick = () => {
@@ -1136,13 +1213,15 @@ async function openCheckoutConfirmModal(plan) {
     if (shortageBox) shortageBox.classList.add('hidden');
     if (topupBtn) topupBtn.classList.add('hidden');
     if (remRow) remRow.classList.remove('hidden');
-    if (remBalEl) remBalEl.innerText = _shopMoneyParts(Math.max(0, userBalance - planPrice)).fullText;
+    if (remBalEl) remBalEl.innerHTML = _shopMoneyInlineHtml(Math.max(0, userBalance - planPrice));
     if (confirmBtn) {
       confirmBtn.classList.remove('hidden');
       confirmBtn.disabled = false;
-      confirmBtn.innerText = isSwitch
-        ? _shopTr('✅ تایید و ارتقای سرور', '✅ Confirm & Switch Server')
-        : _shopTr('✅ تایید و خرید آنی', '✅ Confirm & Purchase Now');
+      confirmBtn.innerHTML = _renderConfirmPurchaseBtnHtml(
+        isSwitch
+          ? _shopTr('تایید و ارتقای سرور', 'Confirm & Switch Server')
+          : _shopTr('تایید و خرید آنی', 'Confirm & Purchase Now')
+      );
       confirmBtn.onclick = executePurchase;
     }
   }
@@ -1150,18 +1229,21 @@ async function openCheckoutConfirmModal(plan) {
   openModal('checkoutConfirmModal');
 }
 
-async function openShopGuidanceModal({ title, badgeText, badgeClass, message, actionText, onAction, secondaryText = _shopTr('انصراف', 'Cancel'), onSecondary = null, allowHtml = false }) {
+async function openShopGuidanceModal({ title, badgeText, badgeClass, heroIcon = null, tone = 'cyan', message, actionText, onAction, secondaryText = _shopTr('انصراف', 'Cancel'), onSecondary = null, allowHtml = false }) {
   if (typeof window.ensureHtmlPartial === 'function') {
     await window.ensureHtmlPartial('app', 'commerce_modals');
   }
   const modal = document.getElementById('shopGuidanceModal');
   if (!modal) return;
 
+  const cardEl = document.getElementById('shopGuidanceCard');
+  const heroEl = document.getElementById('shopGuidanceHeroIcon');
   const tEl = document.getElementById('shopGuidanceTitle');
   const bEl = document.getElementById('shopGuidanceBadge');
   const txtEl = document.getElementById('shopGuidanceText');
   const actBtn = document.getElementById('shopGuidanceActionBtn');
   const secBtn = document.getElementById('shopGuidanceSecondaryBtn');
+  const toneCfg = SHOP_GUIDANCE_TONES[tone] || SHOP_GUIDANCE_TONES.cyan;
 
   const renderLabelWithIcon = (text, fallbackIcon) => {
     if (!text) return '';
@@ -1175,15 +1257,31 @@ async function openShopGuidanceModal({ title, badgeText, badgeClass, message, ac
     return escapeHtml(clean || text);
   };
 
+  if (cardEl) {
+    cardEl.className = `modal-card border ${toneCfg.cardBorder} rounded-xl p-4 sm:p-5 w-full space-y-3.5 shadow-2xl relative max-w-[390px] my-auto text-xs text-start`;
+  }
   if (tEl) tEl.innerText = title || _shopTr('راهنمای انتخاب بسته', 'Plan Guide');
+
+  const emojiRegex = /([\uD800-\uDBFF][\uDC00-\uDFFF]|[\u2600-\u27BF]|\p{Extended_Pictographic}|\p{Emoji_Presentation}|\uFE0F)/gu;
+  const rawBadge = badgeText || _shopTr('پیشنهاد هوشمند', 'Smart Tip');
+  const badgeMatch = rawBadge.match(emojiRegex);
+  const resolvedBadgeIcon = badgeMatch
+    ? badgeMatch[0]
+    : ((rawBadge.includes('تغییر') || rawBadge.toLowerCase().includes('switch')) ? 'warning' : (heroIcon || 'zap'));
+
+  if (heroEl) {
+    const resolvedHero = heroIcon || resolvedBadgeIcon || 'zap';
+    heroEl.className = toneCfg.heroBox;
+    heroEl.innerHTML = typeof uiEmojiIcon === 'function'
+      ? uiEmojiIcon(resolvedHero, 'w-5 h-5 shrink-0')
+      : _shopIcon('zap', 'w-5 h-5 shrink-0');
+  }
   if (bEl) {
-    const emojiRegex = /([\uD800-\uDBFF][\uDC00-\uDFFF]|[\u2600-\u27BF]|\p{Extended_Pictographic}|\p{Emoji_Presentation}|\uFE0F)/gu;
-    const rawBadge = badgeText || _shopTr('پیشنهاد هوشمند', 'Smart Tip');
-    const match = rawBadge.match(emojiRegex);
-    const badgeIcon = match ? match[0] : ((rawBadge.includes('تغییر') || rawBadge.toLowerCase().includes('switch')) ? 'warning' : 'zap');
     const cleanBadge = rawBadge.replace(emojiRegex, '').replace(/^[\s\uFE0F]+|[\s\uFE0F]+$/g, '').trim();
-    bEl.innerHTML = `${uiEmojiIcon(badgeIcon, 'w-3.5 h-3.5 shrink-0')}<span>${escapeHtml(cleanBadge)}</span>`;
-    bEl.className = `${badgeClass || 'px-2 py-0.5 rounded-full text-[11px] font-bold s-accent-soft border border-cyan-500/30'} inline-flex items-center gap-1 w-fit leading-none`;
+    bEl.innerHTML = `${uiEmojiIcon(resolvedBadgeIcon, 'w-3.5 h-3.5 shrink-0')}<span>${escapeHtml(cleanBadge)}</span>`;
+    bEl.className = badgeClass
+      ? `${badgeClass} inline-flex items-center gap-1 w-fit leading-none`
+      : toneCfg.badge;
   }
   if (txtEl) {
     if (allowHtml) txtEl.innerHTML = message || '';
@@ -1191,6 +1289,7 @@ async function openShopGuidanceModal({ title, badgeText, badgeClass, message, ac
   }
 
   if (actBtn) {
+    actBtn.className = toneCfg.btn;
     actBtn.innerHTML = renderLabelWithIcon(actionText || _shopTr('تایید و ادامه', 'Continue'), 'check');
     actBtn.onclick = () => {
       const modal = document.getElementById('shopGuidanceModal');
@@ -1233,7 +1332,7 @@ async function executePurchase() {
   _purchaseInFlight = true;
   const { id: planId, price: planPrice, name: planName, isCustom, gb, days } = currentPendingPlan;
   const confirmBtn = document.getElementById('confirmPurchaseBtn');
-  const origConfirmText = confirmBtn?.innerText || _shopTr('✅ تایید و خرید آنی', '✅ Confirm & Purchase Now');
+  const origConfirmHtml = confirmBtn?.innerHTML || _renderConfirmPurchaseBtnHtml(_shopTr('تایید و خرید آنی', 'Confirm & Purchase Now'));
 
   const createNewWrap = document.getElementById('checkoutCreateNewWrap');
   const createNewCheck = document.getElementById('checkoutCreateNewCheck');
@@ -1327,7 +1426,7 @@ async function executePurchase() {
     _purchaseInFlight = false;
     if (confirmBtn) {
       confirmBtn.disabled = false;
-      confirmBtn.innerText = origConfirmText;
+      confirmBtn.innerHTML = origConfirmHtml;
     }
   }
 }
@@ -1366,17 +1465,30 @@ function setupBuyButtons() {
       const hasActiveSub = Boolean(window.lastUserData?.has_active_sub && sub && (sub.status === 'ACTIVE' || !sub.status));
       const daysLeft = Number(sub?.days_left ?? 0);
       const pctRemaining = Number(sub?.percent_remaining ?? 100);
+      const safeDaysLeft = Math.max(0, daysLeft || 0);
+      const safePctRemaining = Math.max(0, Math.min(100, Math.round(pctRemaining || 0)));
 
       // Rule 1: User has NO active subscription, but tries to buy traffic addon or time extension
       if (!hasActiveSub && (isExtraTraffic || isTimeOnly)) {
         openShopGuidanceModal({
+          tone: 'rose',
+          heroIcon: 'warning',
           title: _shopTr('اشتراک فعالی یافت نشد', 'No Active Subscription'),
           badgeText: _shopTr('نیازمند سرویس فعال', 'Active Plan Required'),
-          badgeClass: 'px-2.5 py-0.5 rounded-full text-[11px] font-bold s-danger-soft border border-rose-500/30',
-          message: _shopTr(
-            'بسته‌های افزایش حجم و افزایش زمان صرفاً به سرویس‌های فعال اضافه می‌شوند. لطفاً ابتدا از تب «سرویس‌های کامل» یک اشتراک جدید تهیه فرمایید.',
-            'Data add-ons and time extensions can only be applied to an active subscription. Please purchase a Full Plan first.'
-          ),
+          message: _buildGuidanceCardContent({
+            leadHtml: _shopTr(
+              'بسته‌های افزایش حجم و افزایش زمان صرفاً به اشتراک‌های فعال اضافه می‌شوند. لطفاً ابتدا از تب «سرویس‌های کامل» یک اشتراک تهیه کنید.',
+              'Data add-ons and time extensions only apply to active subscriptions. Please purchase a Full Plan first.'
+            ),
+            items: [{
+              icon: 'cart',
+              tone: 'rose',
+              textHtml: _shopTr(
+                'پس از فعال‌سازی اولین اشتراک، بسته‌های افزایشی بدون محدودیت برای شما در دسترس خواهند بود.',
+                'Once you have an active subscription, add-ons can be applied anytime.'
+              ),
+            }],
+          }),
           actionText: _shopTr('مشاهده سرویس‌های کامل', 'View Full Plans'),
           onAction: () => switchShopCategory('full'),
           allowHtml: true,
@@ -1384,24 +1496,183 @@ function setupBuyButtons() {
         return;
       }
 
-      // Pre-checkout guidance rules (smart data add-on tip & low validity renewal)
+      const activeSquad = String(sub?.squad_uuid || '').trim().toLowerCase();
+      const planSquadNorm = String(planObj.squad_uuid || '').trim().toLowerCase();
+      const isServerSwitch = Boolean(
+        hasActiveSub &&
+        isFullPlan &&
+        planSquadNorm &&
+        (!activeSquad || planSquadNorm !== activeSquad)
+      );
+      const planNameLow = String(planObj.name || '').toLowerCase();
+      const isIranServerPlan = planBadge === 'iran' || planNameLow.includes('ایران') || planNameLow.includes('iran');
+      const safePlanTitle = escapeHtml(formatPlanTitle(planObj.name, { plainText: true, iconPosition: 'left' }));
+
+      const openCheckoutOrIran = () => {
+        if (isIranServerPlan) {
+          openShopGuidanceModal({
+            tone: 'emerald',
+            heroIcon: 'globe',
+            title: _shopTr('راهنمای سرویس سرور ایران', 'Iran Server Service Guide'),
+            badgeText: _shopTr('🌍 ویژه هم‌وطنان خارج از کشور', '🌍 For Users Outside Iran'),
+            message: _buildGuidanceCardContent({
+              leadHtml: `
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                  <span class="font-extrabold t-main truncate">${safePlanTitle}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30 shrink-0">${_shopTr('IP ثابت ایران', 'Iran Static IP')}</span>
+                </div>
+                <p class="t-muted">${_shopTr('این سرویس دارای آی‌پی اختصاصی ایران است و ویژه دسترسی به سامانه‌های داخلی از خارج کشور طراحی شده است.', 'This service provides a dedicated Iranian IP built for accessing domestic Iranian services from abroad.')}</p>
+              `,
+              items: [
+                {
+                  icon: 'globe',
+                  tone: 'emerald',
+                  textHtml: _shopTr(
+                    '<b>مناسب برای:</b> هم‌وطنان خارج از کشور جهت ورود بدون اختلال به بانک‌ها، درگاه‌ها و سایت‌های داخلی ایران.',
+                    '<b>Designed for:</b> Users living outside Iran who need reliable access to Iranian banks, portals, and local platforms.'
+                  ),
+                },
+                {
+                  icon: 'warning',
+                  tone: 'amber',
+                  textHtml: _shopTr(
+                    '<b>کاربران داخل ایران:</b> این بسته برای عبور از فیلترینگ مناسب نیست؛ برای استفاده در داخل ایران از سرورهای عادی یا تانل انتخاب کنید.',
+                    '<b>Inside Iran Warning:</b> This plan is not intended for bypassing local restrictions; pick Global or Tunnel plans instead.'
+                  ),
+                },
+              ],
+            }),
+            actionText: _shopTr('خارج از ایران هستم، ادامه', 'Outside Iran, Continue'),
+            onAction: () => openCheckoutConfirmModal(planObj),
+            secondaryText: _shopTr('انتخاب سرویس دیگر', 'Choose Another Plan'),
+            onSecondary: () => switchShopCategory('full'),
+            allowHtml: true,
+          });
+          return;
+        }
+        openCheckoutConfirmModal(planObj);
+      };
+
       const proceedPurchaseFlow = () => {
         const isEn = _shopIsEn();
 
+        // Restored Guidance 1: Important Server Category Switch Warning
+        if (isServerSwitch) {
+          openShopGuidanceModal({
+            tone: 'amber',
+            heroIcon: 'warning',
+            title: _shopTr('هشدار مهم تغییر دسته سرور', 'Important Server Category Switch'),
+            badgeText: _shopTr('⚠️ تغییر دسته سرور', '⚠️ Server Category Switch'),
+            message: _buildGuidanceCardContent({
+              leadHtml: `
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                  <span class="font-extrabold t-main truncate">${safePlanTitle}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/30 shrink-0">${_shopTr('تغییر سرور', 'Cluster Switch')}</span>
+                </div>
+                <p class="t-muted">${_shopTr('بسته انتخابی روی دسته سروری متفاوت از اشتراک فعلی شما قرار دارد. پیش از تایید، نکات زیر را بررسی کنید:', 'The selected plan belongs to a different server category than your active subscription:')}</p>
+              `,
+              items: [
+                {
+                  icon: 'layers',
+                  tone: 'amber',
+                  textHtml: _shopTr(
+                    'در صورت ارتقا روی اشتراک فعلی، <b>حجم و روزهای باقیمانده</b> بسته قبلی با بسته جدید جایگزین می‌شوند.',
+                    'When updating your current account, <b>remaining data and days</b> are replaced by the new plan.'
+                  ),
+                },
+                {
+                  icon: 'link',
+                  tone: 'emerald',
+                  textHtml: _shopTr(
+                    '<b>لینک اشتراک شما ثابت می‌ماند</b> و تمام تنظیمات متصل‌شده بدون تغییر ادامه می‌یابند.',
+                    'Your <b>subscription link stays identical</b> — no need to re-import into your VPN apps.'
+                  ),
+                },
+                {
+                  icon: 'sparkles',
+                  tone: 'cyan',
+                  textHtml: _shopTr(
+                    'برای حفظ هم‌زمان اشتراک قبلی، در مرحله بعد گزینه <b>«خرید به عنوان اشتراک جدید»</b> را فعال کنید.',
+                    'To keep both plans active separately, enable <b>“Create as New Subscription”</b> on the next step.'
+                  ),
+                },
+              ],
+            }),
+            actionText: _shopTr('متوجه شدم، ادامه خرید', 'I Understand, Continue'),
+            onAction: () => openCheckoutOrIran(),
+            secondaryText: _shopTr('انصراف', 'Cancel'),
+            allowHtml: true,
+          });
+          return;
+        }
+
         // Rule 2: User has active subscription with plenty of days (> 3 days) and <= 25% traffic left
         if (hasActiveSub && daysLeft > 3 && isFullPlan && pctRemaining <= 25) {
-          const safeDaysLeft = Number(daysLeft) || 0;
           openShopGuidanceModal({
+            tone: 'cyan',
+            heroIcon: 'zap',
             title: _shopTr('پیشنهاد هوشمند خرید حجم', 'Smart Data Add-on Tip'),
             badgeText: _shopTr('⚡ صرفه‌جویی در هزینه', '⚡ Save Money'),
-            badgeClass: 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-cyan-500/20 text-cyan-600 dark:text-cyan-300 border border-cyan-500/40',
-            message: isEn
-              ? `You still have <b>${safeDaysLeft} days</b> left on your current plan! Buying a <b>Data Add-on</b> saves money and keeps your remaining validity days.`
-              : `شما هنوز <b>${safeDaysLeft} روز</b> از اشتراک فعلی‌تان اعتبار دارید! با خرید «بسته افزایش حجم»، نیازی به پرداخت هزینه سرویس کامل نیست و روزهای باقیمانده شما حفظ می‌شود.`,
+            message: _buildGuidanceCardContent({
+              leadHtml: isEn
+                ? `You still have <b class="t-accent">${safeDaysLeft} days</b> (${safePctRemaining}% data) left on your current plan! Buying a <b>Data Add-on</b> saves money and keeps your remaining validity days.`
+                : `شما هنوز <b class="t-accent">${safeDaysLeft} روز</b> اعتبار (${safePctRemaining}٪ حجم باقیمانده) دارید! با خرید «بسته افزایش حجم»، هزینه کمتری می‌پردازید و روزهای باقیمانده شما حفظ می‌شوند.`,
+              items: [{
+                icon: 'zap',
+                tone: 'cyan',
+                textHtml: _shopTr(
+                  'بسته‌های افزایش حجم مستقیماً به سقف ترافیک اشتراک فعلی اضافه شده و تاریخ انقضا را تغییر نمی‌دهند.',
+                  'Data add-ons are added right onto your current quota without resetting expiry.'
+                ),
+              }],
+            }),
             actionText: _shopTr('⚡ رفتن به بسته‌های افزایش حجم', '⚡ Go to Data Add-ons'),
             onAction: () => switchShopCategory('traffic'),
-            secondaryText: _shopTr('انصراف', 'Cancel'),
-            onSecondary: () => closeModal('shopGuidanceModal'),
+            secondaryText: _shopTr('ادامه خرید همین بسته', 'Continue with Full Plan'),
+            onSecondary: () => openCheckoutOrIran(),
+            allowHtml: true,
+          });
+          return;
+        }
+
+        // Restored Guidance 2: Active Service Notice on same server category
+        if (hasActiveSub && isFullPlan) {
+          openShopGuidanceModal({
+            tone: 'sky',
+            heroIcon: 'shield',
+            title: _shopTr('شما یک اشتراک فعال دارید', 'You Have an Active Subscription'),
+            badgeText: _shopTr('سرویس فعال دارید', 'Active Service'),
+            message: _buildGuidanceCardContent({
+              leadHtml: `
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                  <span class="font-extrabold t-main truncate">${safePlanTitle}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/15 text-sky-600 dark:text-sky-300 border border-sky-500/30 font-sans num-bidi shrink-0" dir="ltr">${safeDaysLeft}d · ${safePctRemaining}%</span>
+                </div>
+                <p class="t-muted">${_shopTr('هم‌اکنون یک سرویس فعال روی حساب شما روشن است. پیش از ثبت نهایی می‌توانید روش اعمال بسته را انتخاب کنید:', 'You currently have an active service. Review your purchase options below before confirming:')}</p>
+              `,
+              items: [
+                {
+                  icon: 'layers',
+                  tone: 'sky',
+                  textHtml: _shopTr(
+                    'در پیش‌فاکتور بعدی می‌توانید همین سرویس را <b>تمدید / جایگزین</b> کنید یا با زدن تیک <b>«خرید اشتراک جدید»</b> یک اکانت جدا بسازید.',
+                    'Next step lets you either <b>renew/replace</b> this plan or enable <b>“Create New Subscription”</b> for a separate account.'
+                  ),
+                },
+                {
+                  icon: 'zap',
+                  tone: 'emerald',
+                  textHtml: _shopTr(
+                    'اگر فقط حجم یا زمان بیشتری می‌خواهید، بسته‌های افزایشی باقیمانده فعلی شما را نمی‌سوزانند.',
+                    'Need only extra traffic or days? Add-ons preserve your remaining balance cleanly.'
+                  ),
+                },
+              ],
+            }),
+            actionText: _shopTr('ادامه و ورود به پیش‌فاکتور', 'Proceed to Checkout'),
+            onAction: () => openCheckoutOrIran(),
+            secondaryText: _shopTr('مشاهده بسته‌های افزایش حجم', 'Browse Data Add-ons'),
+            onSecondary: () => switchShopCategory('traffic'),
             allowHtml: true,
           });
           return;
@@ -1409,14 +1680,24 @@ function setupBuyButtons() {
 
         // Rule 3: User has active subscription with low time (<= 3 days), but they clicked on a Traffic Addon
         if (hasActiveSub && daysLeft <= 3 && isExtraTraffic) {
-          const safeDaysLeft = Number(daysLeft) || 0;
           openShopGuidanceModal({
+            tone: 'amber',
+            heroIcon: 'clock',
             title: _shopTr('هشدار پایان اعتبار زمانی', 'Low Remaining Validity'),
             badgeText: _shopTr('تمدید سرویس کامل', 'Renew Full Plan'),
-            badgeClass: 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-600 dark:text-amber-300 border border-amber-500/40',
-            message: isEn
-              ? `Only <b>${safeDaysLeft} days</b> remain on your subscription! A Data Add-on does not extend expiry time, and unused data expires when time runs out. We recommend a <b>Full Plan renewal</b>.`
-              : `تنها <b>${safeDaysLeft} روز</b> از اعتبار زمانی اشتراک شما باقی مانده است! خرید بسته افزایش حجم، زمان سرویس شما را تمدید نمی‌کند و پس از پایان زمان، حجم باقی‌مانده غیرقابل استفاده می‌شود. پیشنهاد ما <b>تمدید دوره کامل</b> است.`,
+            message: _buildGuidanceCardContent({
+              leadHtml: isEn
+                ? `Only <b class="t-warn">${safeDaysLeft} days</b> remain on your subscription! A Data Add-on does not extend expiry time, and unused data expires when time runs out.`
+                : `تنها <b class="t-warn">${safeDaysLeft} روز</b> از اعتبار زمانی اشتراک شما باقی مانده است! بسته افزایش حجم زمان را تمدید نمی‌کند و با اتمام زمان، حجم باقیمانده منقضی می‌شود.`,
+              items: [{
+                icon: 'calendar',
+                tone: 'amber',
+                textHtml: _shopTr(
+                  'پیشنهاد می‌کنیم برای دریافت هم‌زمان حجم و زمان تازه، از بخش «سرویس‌های کامل» تمدید کنید.',
+                  'We recommend renewing via a Full Plan so both your validity days and data quota refresh.'
+                ),
+              }],
+            }),
             actionText: _shopTr('تمدید دوره کامل', 'Renew Full Plan'),
             onAction: () => switchShopCategory('full'),
             secondaryText: _shopTr('ادامه خرید بسته حجم', 'Continue Data Add-on'),
@@ -1426,8 +1707,8 @@ function setupBuyButtons() {
           return;
         }
 
-        // Default: proceed to checkout
-        openCheckoutConfirmModal(planObj);
+        // Default: check Iran notice or proceed to checkout
+        openCheckoutOrIran();
       };
 
       proceedPurchaseFlow();

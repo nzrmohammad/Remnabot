@@ -1064,6 +1064,26 @@ async function copyToClipboard(text, successToast = null, toastType = 'success')
   return copied;
 }
 
+/**
+ * Briefly swap a copy button's icon to a green check SVG, then restore its exact original HTML.
+ */
+function flashCopyIconFeedback(btnEl, durationMs = 1500) {
+  if (!btnEl || btnEl.nodeType !== 1) return;
+  if (!btnEl.dataset.origCopyHtml) {
+    btnEl.dataset.origCopyHtml = btnEl.innerHTML;
+  }
+  const prevTimer = Number(btnEl.dataset.copyTimerId || 0);
+  if (prevTimer) clearTimeout(prevTimer);
+  btnEl.innerHTML = `<span class="inline-flex items-center justify-center text-emerald-500">${uiIcon('check', 'w-3.5 h-3.5 shrink-0')}</span>`;
+  const tid = setTimeout(() => {
+    if (btnEl.dataset.origCopyHtml !== undefined) {
+      btnEl.innerHTML = btnEl.dataset.origCopyHtml;
+    }
+    delete btnEl.dataset.copyTimerId;
+  }, durationMs);
+  btnEl.dataset.copyTimerId = String(tid);
+}
+
 // Interactive Scratch-Off Foil Card Engine
 function initScratchCard({ canvas, coverText = _utilsTr('✨ لمس و کشیدن انگشت ✨', '✨ Touch & Scratch Here ✨'), threshold = 0.40, onReveal }) {
   if (!canvas) return null;
@@ -1740,6 +1760,7 @@ const UI_ICON_FILES = {
   sunset: 'sunset',
   wifi: 'wifi',
   search: 'search',
+  pie_chart: 'pie-chart',
 };
 
 function uiIcon(name, className = 'w-4 h-4') {
@@ -1787,7 +1808,9 @@ const EMOJI_TO_UI_ICON = {
   '💰': 'wallet',
   '🪙': 'coins',
   '🧾': 'receipt',
-  '📊': 'reports',
+  '📊': 'pie_chart',
+  '📈': 'reports',
+  '📜': 'reports',
   '⚡': 'zap',
   '⚡️': 'zap',
   '⏳': 'clock',
@@ -1805,10 +1828,13 @@ const EMOJI_TO_UI_ICON = {
   '💬': 'chat',
   '📨': 'chat',
   '🌐': 'globe',
+  '🌍': 'globe',
   '🚀': 'rocket',
   '🔍': 'search',
   '🔎': 'search',
   '💡': 'lightbulb',
+  'ℹ️': 'lightbulb',
+  'ℹ': 'lightbulb',
   '🔔': 'bell',
   '🔄': 'sync',
   '📋': 'copy',
@@ -1816,9 +1842,11 @@ const EMOJI_TO_UI_ICON = {
   '🔑': 'key',
   '📡': 'antenna',
   '📶': 'signal',
+  '〰️': 'signal',
   '🖥': 'desktop',
   '🖥️': 'desktop',
   '💻': 'desktop',
+  '📺': 'desktop',
   '🎮': 'gamepad',
   '🧹': 'trash',
   '🗑️': 'trash',
@@ -1833,6 +1861,10 @@ const EMOJI_TO_UI_ICON = {
   '❌': 'cross',
   '✕': 'cross',
   '🛒': 'cart',
+  '🏷': 'ticket',
+  '🏷️': 'ticket',
+  '🎨': 'sparkles',
+  '🎲': 'sparkles',
   '🥇': 'medal-gold',
   '🥈': 'medal-silver',
   '🥉': 'medal-bronze',
@@ -3179,6 +3211,7 @@ if (typeof window !== 'undefined') {
   window.convertDisplayNumberToToman = convertDisplayNumberToToman;
   window.buildCurrencyInputConfig = buildCurrencyInputConfig;
   window.syncAccordionChevrons = syncAccordionChevrons;
+  window.flashCopyIconFeedback = flashCopyIconFeedback;
 }
 
 if (typeof module !== 'undefined' && module.exports) {
@@ -3234,6 +3267,7 @@ if (typeof module !== 'undefined' && module.exports) {
     registerPartialOnLoad,
     renderFinancialDiagnosticsHtml,
     resolveIranianBankFromCard,
+    flashCopyIconFeedback,
     GREGORIAN_MONTHS,
     GREGORIAN_MONTHS_SHORT,
     jalaliToGregorian,

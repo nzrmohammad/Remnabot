@@ -31,18 +31,18 @@
           </div>
           <div class="flex justify-between items-center border-t border-card-border pt-1.5">
             <span class="t-muted" data-i18n="payable_label">مبلغ قابل پرداخت:</span>
-            <b id="checkoutPlanPrice" class="t-success font-sans font-bold text-sm">-- تومان</b>
+            <b id="checkoutPlanPrice" class="t-success font-sans font-bold text-sm inline-flex items-center gap-1">-- تومان</b>
           </div>
         </div>
 
         <div class="card-inset rounded-xl p-2.5 space-y-1.5 text-[11px]">
           <div class="flex justify-between items-center">
             <span class="t-muted" data-i18n="wallet_curr_label">موجودی کیف پول شما:</span>
-            <span id="checkoutWalletBalance" class="t-main font-sans font-bold">-- تومان</span>
+            <span id="checkoutWalletBalance" class="t-main font-sans font-bold inline-flex items-center gap-1">-- تومان</span>
           </div>
           <div id="checkoutRemainRow" class="flex justify-between items-center">
             <span class="t-muted" data-i18n="wallet_after_label">موجودی پس از کسر:</span>
-            <span id="checkoutRemainingBalance" class="t-success font-sans font-bold">-- تومان</span>
+            <span id="checkoutRemainingBalance" class="t-success font-sans font-bold inline-flex items-center gap-1">-- تومان</span>
           </div>
         </div>
 
@@ -56,7 +56,7 @@
         <div id="checkoutCustomUsernameWrap" class="hidden card-inset rounded-xl p-2.5 border border-card-border space-y-1.5">
           <div class="flex items-center justify-between gap-2">
             <label for="checkoutCustomUsernameInput" class="text-[11px] font-bold t-main" data-i18n="custom_uname_label">نام کاربری اشتراک جدید:</label>
-            <button type="button" id="checkoutCustomUsernameRandomBtn" class="text-[10.5px] font-bold t-accent hover:underline bg-transparent border-0 p-0 cursor-pointer" data-i18n="random_suggest_btn">🎲 پیشنهاد تصادفی</button>
+            <button type="button" id="checkoutCustomUsernameRandomBtn" class="text-[10.5px] font-bold t-accent hover:underline bg-transparent border-0 p-0 cursor-pointer inline-flex items-center gap-1"><img src="/static/img/icons/sparkles.svg?v=fl2" class="ui-icon-img w-3 h-3 shrink-0" width="12" height="12" alt="" aria-hidden="true" /><span data-i18n="random_suggest_btn">پیشنهاد تصادفی</span></button>
           </div>
           <input type="text" id="checkoutCustomUsernameInput" dir="ltr" maxlength="32" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="مثلاً: ali_vpn" data-i18n-placeholder="custom_uname_ph" class="input-base w-full text-xs font-sans px-3 py-2 text-left" />
           <p class="text-[10px] t-muted leading-tight" data-i18n="custom_uname_hint">فقط حروف انگلیسی، اعداد و _ (بین 3 تا 32 کاراکتر) — در صورت خالی بودن خودکار ساخته می‌شود</p>
@@ -79,9 +79,9 @@
 
         <!-- Shortage Warning Box (shown only when balance is insufficient) -->
         <div id="checkoutShortageBox" class="hidden s-danger-soft border border-rose-500/30 rounded-xl p-2.5 text-xs text-rose-700 dark:text-rose-300 space-y-1">
-          <div class="flex justify-between items-center font-extrabold">
+          <div class="flex justify-between items-center font-extrabold gap-2">
             <span class="flex items-center gap-1"><img src="/static/img/icons/warning.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="shortage_label">کسری موجودی کیف پول:</span></span>
-            <span id="checkoutShortageAmount" class="font-sans font-bold num-bidi">-- تومان</span>
+            <span id="checkoutShortageAmount" class="font-sans font-bold inline-flex items-center gap-1">-- تومان</span>
           </div>
           <p class="text-[11px] font-medium text-rose-800 dark:text-rose-200 leading-relaxed" data-i18n="shortage_desc">برای خرید این بسته ابتدا باید کیف پول خود را شارژ فرمایید.</p>
         </div>
@@ -105,24 +105,29 @@
     <!-- 4.4 MODAL: SHOP GUIDANCE (راهنمایی و هدایت هوشمند خرید)    -->
     <!-- ======================================================== -->
     <div id="shopGuidanceModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-3 sm:p-4 hidden animate-fadeIn overflow-y-auto">
-      <div class="modal-card border border-cyan-500/40 rounded-xl p-4 sm:p-5 w-full space-y-4 shadow-2xl relative max-w-[360px] my-auto text-xs text-start">
-        <div class="flex items-center justify-between gap-2 border-b border-card-border pb-2.5">
-          <div class="min-w-0">
-            <span id="shopGuidanceBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border border-cyan-500/40 inline-flex items-center gap-1 leading-none w-fit">
-              <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" />
-              <span data-i18n="guidance_badge">پیشنهاد هوشمند</span>
-            </span>
-            <h3 id="shopGuidanceTitle" class="text-sm font-bold t-main mt-1 truncate" data-i18n="guidance_title">راهنمای انتخاب بسته</h3>
+      <div id="shopGuidanceCard" class="modal-card border border-cyan-500/40 rounded-xl p-4 sm:p-5 w-full space-y-3.5 shadow-2xl relative max-w-[390px] my-auto text-xs text-start">
+        <div class="flex items-center justify-between gap-2.5 border-b border-card-border pb-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div id="shopGuidanceHeroIcon" class="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/35 flex items-center justify-center shrink-0 shadow-xs">
+              <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" aria-hidden="true" />
+            </div>
+            <div class="min-w-0">
+              <span id="shopGuidanceBadge" class="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border border-cyan-500/35 inline-flex items-center gap-1 leading-none w-fit">
+                <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" />
+                <span data-i18n="guidance_badge">پیشنهاد هوشمند</span>
+              </span>
+              <h3 id="shopGuidanceTitle" class="text-sm font-extrabold t-main mt-1 leading-snug" data-i18n="guidance_title">راهنمای انتخاب بسته</h3>
+            </div>
           </div>
           <button id="closeGuidanceModalBtn" class="modal-close-btn shrink-0" data-act="closeModal" data-arg="shopGuidanceModal" title="انصراف" aria-label="بستن پنجره راهنما"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
         </div>
 
-        <div id="shopGuidanceBody" class="p-3 rounded-xl card-inset t-main text-xs font-medium leading-relaxed space-y-2 text-justify">
-          <p id="shopGuidanceText" class="text-justify leading-relaxed">متن راهنمای هوشمند در این بخش نمایش داده می‌شود.</p>
+        <div id="shopGuidanceBody" class="space-y-2.5 t-main text-xs leading-relaxed">
+          <div id="shopGuidanceText" class="text-justify leading-relaxed space-y-2">متن راهنمای هوشمند در این بخش نمایش داده می‌شود.</div>
         </div>
 
         <div class="space-y-2 pt-1">
-          <button id="shopGuidanceActionBtn" type="button" class="w-full bg-sky-600 hover:bg-sky-500 text-white font-bold py-2.5 rounded-xl transition shadow active:scale-[0.98] flex items-center justify-center gap-1.5" data-i18n="guidance_confirm_btn">
+          <button id="shopGuidanceActionBtn" type="button" class="w-full btn btn-primary text-white font-bold py-2.5 rounded-xl transition shadow active:scale-[0.98] flex items-center justify-center gap-1.5" data-i18n="guidance_confirm_btn">
             تایید و هدایت
           </button>
           <button id="shopGuidanceSecondaryBtn" type="button" class="w-full btn btn-secondary text-xs py-2 rounded-xl transition" data-act="closeModal" data-arg="shopGuidanceModal" data-i18n="cancel_btn">

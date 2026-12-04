@@ -24,6 +24,7 @@ const {
   setupAccordion,
   syncAccordionChevrons,
   resolveIranianBankFromCard,
+  flashCopyIconFeedback,
   formatDateToJalali,
   formatLocalizedDate,
   gregorianToJalali,
@@ -1004,7 +1005,7 @@ test('ensureHtmlPartial data-partial-replace preserves visible state on loaded t
     assert(scriptsLoaded.includes('bot/web/static/js/dist/charts.min.js'), 'charts.min.js must lazy-load');
     assert.strictEqual(byId.get('tab-reports').classList.contains('hidden'), false, 'tab-reports must remain visible after partial replace');
     assert.strictEqual(repDailyUsed.innerText, '12.5 GB');
-    assert.strictEqual(achieveBday.innerText, '🎂 ثبت شده');
+    assert(achieveBday.innerHTML.includes('cake.svg') && achieveBday.innerHTML.includes('ثبت شده'), 'achieveBday must render cake SVG and Saved status');
     assert(!lbNotice.innerHTML.includes('در حال بارگذاری'), 'leaderboard notice must update out of loading placeholder');
     assert.strictEqual(giftModalNode.classList.contains('hidden'), true);
 
@@ -1314,6 +1315,23 @@ test('bootstrap.js defaults UI font to Dastkhat unless Vazirmatn is explicitly s
 
   const vazirCls = runBootstrap('vazirmatn');
   assert.ok(vazirCls.has('font-vazirmatn') && !vazirCls.has('font-dastkhat'));
+});
+
+test('flashCopyIconFeedback preserves original SVG HTML across rapid clicks and timeout', async () => {
+  const origSvg = '<img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />';
+  const mockBtn = { nodeType: 1, innerHTML: origSvg, dataset: {} };
+
+  flashCopyIconFeedback(mockBtn, 25);
+  assert.ok(mockBtn.innerHTML.includes('check.svg'), 'Should display green check SVG immediately');
+  assert.ok(mockBtn.innerHTML.includes('text-emerald-500'), 'Should apply green feedback class');
+  assert.strictEqual(mockBtn.dataset.origCopyHtml, origSvg);
+
+  // Rapid second click while check is visible must keep original copy SVG, not save check SVG
+  flashCopyIconFeedback(mockBtn, 25);
+  assert.strictEqual(mockBtn.dataset.origCopyHtml, origSvg);
+
+  await new Promise(resolve => setTimeout(resolve, 60));
+  assert.strictEqual(mockBtn.innerHTML, origSvg, 'Should restore exact original SVG HTML instead of blanking icon');
 });
 
 (async () => {

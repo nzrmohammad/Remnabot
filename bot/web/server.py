@@ -342,7 +342,7 @@ async def cors_and_security_middleware(request: web.Request, handler):
         "style-src 'self'; "
         "img-src 'self' data: blob: https:; "
         "font-src 'self' data:; "
-        "connect-src 'self' https://api.telegram.org https://*.telegram.org https://ipwho.is https://speed.cloudflare.com https://walletbot.me https://bridge.tonapi.io https://tonconnectbridge.mytonwallet.org https://tonbridge.telegram.org https://config.ton.org; "
+        "connect-src 'self' https://api.telegram.org https://*.telegram.org https://ipwho.is https://speed.cloudflare.com https://walletbot.me https://*.walletbot.me https://bridge.tonapi.io https://*.tonapi.io https://tonconnectbridge.mytonwallet.org https://tonbridge.telegram.org https://config.ton.org https://*.ton.org https://connect.tonhubapi.com; "
         "frame-ancestors 'self' https://web.telegram.org https://*.telegram.org;"
     )
     response.headers["X-Content-Type-Options"] = "nosniff"

@@ -403,7 +403,7 @@ async def get_tonconnect_manifest(request: web.Request) -> web.Response:
     host = (request.headers.get("X-Forwarded-Host") or request.host or "localhost").split(",")[0].strip()
     base_url = f"{proto}://{host}"
     app_name = "Remnabot Store"
-    icon_url = f"{base_url}/static/img/icons/ton.svg"
+    icon_url = f"{base_url}/static/img/tonconnect-icon.png"
 
     try:
         tp = _topup()

@@ -322,12 +322,34 @@ def test_recent_ui_polish_stars_freeze_and_depletion_guards() -> None:
     wallet_js = Path("bot/web/static/js/wallet.js").read_text(encoding="utf-8")
     assert "topupGatewayCheckWarning" in wallet_js
     assert "data-qr-toggle" in wallet_js
+    assert "flashCopyIconFeedback" in wallet_js
+    assert "_setTonConnectDiag" in wallet_js and "_verifyTonConnectManifest" in wallet_js
 
     shop_js = Path("bot/web/static/js/shop.js").read_text(encoding="utf-8")
-    assert "تغییر دسته سرور" not in shop_js
-    assert "سرویس فعال دارید" not in shop_js
-    assert "ویژه هم‌وطنان خارج از کشور" not in shop_js
+    assert "تغییر دسته سرور" in shop_js
+    assert "سرویس فعال دارید" in shop_js
+    assert "ویژه هم‌وطنان خارج از کشور" in shop_js
     assert "صرفه‌جویی در هزینه" in shop_js and "تمدید سرویس کامل" in shop_js
+    assert "_shopMoneyInlineHtml(shortageAmount)" in shop_js
+
+    commerce_html = Path("bot/web/templates/partials/app/commerce_modals.html").read_text(encoding="utf-8")
+    shortage_line = next(ln for ln in commerce_html.splitlines() if 'id="checkoutShortageAmount"' in ln)
+    assert "num-bidi" not in shortage_line and "inline-flex items-center gap-1" in shortage_line
+
+    wallet_modals_html = Path("bot/web/templates/partials/app/wallet_modals.html").read_text(encoding="utf-8")
+    assert 'id="tonConnectDiagBox"' in wallet_modals_html
+    assert 'id="tonConnectRetryBtn"' in wallet_modals_html
+
+    tab_reports_html = Path("bot/web/templates/partials/app/tab_reports.html").read_text(encoding="utf-8")
+    account_modals_html = Path("bot/web/templates/partials/app/account_modals.html").read_text(encoding="utf-8")
+    speedtest_js = Path("bot/web/static/js/speedtest.js").read_text(encoding="utf-8")
+    assert 'id="openSpeedTestModalBtn"' not in tab_reports_html
+    assert 'id="openSpeedTestModalBtn"' in account_modals_html
+    assert "_speedTestReturnModal" in speedtest_js
+
+    assert Path("bot/web/static/img/tonconnect-icon.png").is_file()
+    crypto_py = Path("bot/web/user_topup_crypto.py").read_text(encoding="utf-8")
+    assert "/static/img/tonconnect-icon.png" in crypto_py
 
     assert not Path("bot/services/freeze.py").exists()
     assert "SubscriptionFreeze" not in Path("bot/db/models.py").read_text(encoding="utf-8")

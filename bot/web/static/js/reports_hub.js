@@ -182,7 +182,7 @@ function resetActiveSubAnalytics() {
   if (devContainer) {
     devContainer.innerHTML = `
       <div class="card-inset p-4 rounded-xl border border-card-border text-center text-xs t-muted">
-        <span>${_appTr('📱 در حال حاضر هیچ اشتراک یا دستگاه فعالی روی حساب شما وجود ندارد.', '📱 No active subscription or online device found on your account.')}</span>
+        <span class="inline-flex items-center justify-center gap-1.5">${typeof uiIcon === 'function' ? uiIcon('phone', 'w-4 h-4 shrink-0') : ''}<span>${_appTr('در حال حاضر هیچ اشتراک یا دستگاه فعالی روی حساب شما وجود ندارد.', 'No active subscription or online device found on your account.')}</span></span>
       </div>
     `;
   }
@@ -685,16 +685,18 @@ function renderUserAchievements(data) {
   const bdayStatusEl = $('achieveBdayStatus');
   const bdayBtn = $('achieveBdayBtn');
   if (bdayStatusEl) {
+    const _bdayBadgeHtml = (iconName, label) =>
+      `<span class="inline-flex items-center gap-1">${typeof uiIcon === 'function' ? uiIcon(iconName, 'w-3.5 h-3.5 shrink-0') : ''}<span>${label}</span></span>`;
     if (ach.birthday_claimed) {
-      bdayStatusEl.innerText = _appTr('🎁 دریافت شده', '🎁 Claimed');
+      bdayStatusEl.innerHTML = _bdayBadgeHtml('gift', _appTr('دریافت شده', 'Claimed'));
       bdayStatusEl.className = 't-success text-[11px] font-bold truncate max-w-full';
       if (bdayBtn) bdayBtn.classList.add('hidden');
     } else if (ach.is_birthday_today) {
-      bdayStatusEl.innerText = _appTr('🎉 امروز زادروز شماست!', '🎉 Happy Birthday Today!');
+      bdayStatusEl.innerHTML = _bdayBadgeHtml('sparkles', _appTr('امروز زادروز شماست!', 'Happy Birthday Today!'));
       bdayStatusEl.className = 'text-amber-500 dark:text-amber-300 text-[11px] font-bold truncate max-w-full';
       if (bdayBtn) bdayBtn.classList.add('hidden');
     } else if (ach.has_birthday_set) {
-      bdayStatusEl.innerText = _appTr('🎂 ثبت شده', '🎂 Saved');
+      bdayStatusEl.innerHTML = _bdayBadgeHtml('cake', _appTr('ثبت شده', 'Saved'));
       bdayStatusEl.className = 't-accent text-[11px] font-bold truncate max-w-full';
       if (bdayBtn) bdayBtn.classList.add('hidden');
     } else {
@@ -947,12 +949,16 @@ async function renderUserLeaderboard(leaderboardData, period = currentUserLbPeri
     const isPeriodEmpty = top20.length === 0 || top20.every(u => !u.used_gb || u.used_gb <= 0);
     const myTrafficHtml = fmtTraffic(myUsedGb, { html: true, persianDigits: false });
 
+    const _setNoticeIcon = (emoji) => {
+      if (!noticeIconEl) return;
+      noticeIconEl.innerHTML = typeof uiEmojiIcon === 'function' ? uiEmojiIcon(emoji, 'w-4 h-4 shrink-0') : emoji;
+    };
     if (isPeriodEmpty) {
       if (noticeEl) noticeEl.classList.add('hidden');
     } else {
       if (noticeEl) noticeEl.classList.remove('hidden');
       if (inTop20 && myRank && myUsedGb > 0) {
-        if (noticeIconEl) noticeIconEl.innerText = '🎖️';
+        _setNoticeIcon('🎖️');
         noticeTextEl.innerHTML = isEn
           ? `Congrats! You rank <b class="font-sans font-bold">#${myRank}</b> out of top <b class="font-sans">20</b> users with ${myTrafficHtml}.`
           : `تبریک! شما با مصرف ${myTrafficHtml} در رتبه <b class="font-sans font-bold">${myRank}</b> از <b class="font-sans">20</b> کاربر برتر قرار دارید.`;
@@ -960,7 +966,7 @@ async function renderUserLeaderboard(leaderboardData, period = currentUserLbPeri
           noticeEl.className = 'p-2.5 rounded-xl text-xs flex items-start gap-2 bg-emerald-500/10 border border-emerald-500/30 text-emerald-800 dark:text-emerald-300';
         }
       } else if (myRank && myRank > 20 && myUsedGb > 0) {
-        if (noticeIconEl) noticeIconEl.innerText = '📊';
+        _setNoticeIcon('📊');
         const diffTrafficHtml = fmtTraffic(diffGb, { html: true, persianDigits: false });
         noticeTextEl.innerHTML = isEn
           ? `You rank <b class="font-sans font-bold">#${myRank}</b> with ${myTrafficHtml}. Use ${diffTrafficHtml} more to enter the top <b class="font-sans">20</b>.`
@@ -969,7 +975,7 @@ async function renderUserLeaderboard(leaderboardData, period = currentUserLbPeri
           noticeEl.className = 'p-2.5 rounded-xl text-xs flex items-start gap-2 bg-slate-500/10 border border-card-border t-main';
         }
       } else if (myUsedGb > 0) {
-        if (noticeIconEl) noticeIconEl.innerText = '📈';
+        _setNoticeIcon('📈');
         noticeTextEl.innerHTML = isEn
           ? `Your usage is ${myTrafficHtml}. Keep using to join the top <b class="font-sans">20</b> leaderboard!`
           : `مصرف شما برابر ${myTrafficHtml} است. با مصرف بیشتر به جمع <b class="font-sans">20</b> کاربر برتر بپیوندید!`;
@@ -977,7 +983,7 @@ async function renderUserLeaderboard(leaderboardData, period = currentUserLbPeri
           noticeEl.className = 'p-2.5 rounded-xl text-xs flex items-start gap-2 bg-slate-500/10 border border-card-border t-main';
         }
       } else {
-        if (noticeIconEl) noticeIconEl.innerText = 'ℹ️';
+        _setNoticeIcon('ℹ️');
         noticeTextEl.innerHTML = _appTr('در این بازه هنوز مصرفی برای شما ثبت نشده است.', 'No usage recorded for you in this period yet.');
         if (noticeEl) {
           noticeEl.className = 'p-2.5 rounded-xl text-xs flex items-start gap-2 bg-slate-500/10 border border-card-border t-muted';

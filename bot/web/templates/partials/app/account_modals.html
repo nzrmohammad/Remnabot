@@ -242,10 +242,14 @@
         </div>
 
         <!-- Modal Footer Actions -->
-        <div class="pt-2 border-t border-card-border flex-shrink-0">
-          <button id="tutorialCopySubBtn" type="button" class="w-full btn btn-secondary t-accent text-xs py-2.5 rounded-xl transition border border-cyan-500/30 flex items-center justify-center gap-2 active:scale-95 shadow-sm">
+        <div class="pt-2 border-t border-card-border flex-shrink-0 grid grid-cols-2 gap-2">
+          <button id="openSpeedTestModalBtn" type="button" data-act="openSpeedTestModal" class="btn btn-secondary text-xs py-2.5 px-2.5 rounded-xl transition border border-emerald-500/35 text-emerald-600 dark:text-emerald-300 flex items-center justify-center gap-1.5 active:scale-95 shadow-sm">
+            <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" aria-hidden="true" />
+            <span class="truncate" data-i18n="speedtest_banner_title">تست سرعت اینترنت</span>
+          </button>
+          <button id="tutorialCopySubBtn" type="button" class="btn btn-secondary t-accent text-xs py-2.5 px-2.5 rounded-xl transition border border-cyan-500/30 flex items-center justify-center gap-1.5 active:scale-95 shadow-sm">
             <img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
-            <span data-i18n="copy_sub_link_btn">کپی لینک اشتراک</span>
+            <span class="truncate" data-i18n="copy_sub_link_btn">کپی لینک اشتراک</span>
           </button>
         </div>
       </div>

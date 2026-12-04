@@ -3650,7 +3650,7 @@ function hydrateUserInterface(data) {
       } else {
         bdayBtn.classList.remove('hidden');
         bdayBtn.className = 't-pink hover:text-pink-300 text-xs transition active:scale-95 bg-transparent border-0 p-0 shadow-none';
-        bdayBtn.innerHTML = '<span>✏️</span>';
+        bdayBtn.innerHTML = typeof uiIcon === 'function' ? uiIcon('edit', 'w-3.5 h-3.5 shrink-0') : '<span>✏️</span>';
         bdayBtn.title = _appTr('ثبت تاریخ تولد', 'Set birth date');
       }
     }

@@ -871,7 +871,18 @@
     }
   }
 
+  let _speedTestReturnModal = null;
+
   async function openSpeedTestModal() {
+    const tutEl = getEl('tutorialModal');
+    if (tutEl && !tutEl.classList.contains('hidden')) {
+      _speedTestReturnModal = 'tutorialModal';
+      if (window.closeModal) window.closeModal('tutorialModal');
+      else tutEl.classList.add('hidden');
+    } else {
+      _speedTestReturnModal = null;
+    }
+
     if (typeof window.ensureHtmlPartial === 'function') {
       await window.ensureHtmlPartial('app', 'tools_modals');
     }
@@ -897,6 +908,12 @@
       window.closeModal('speedTestModal');
     } else {
       getEl('speedTestModal')?.classList.add('hidden');
+    }
+    if (_speedTestReturnModal) {
+      const targetId = _speedTestReturnModal;
+      _speedTestReturnModal = null;
+      if (window.openModal) window.openModal(targetId);
+      else getEl(targetId)?.classList.remove('hidden');
     }
     if (window.syncTelegramBackButton) window.syncTelegramBackButton();
     if (window.hapticFeedback) window.hapticFeedback('selection');

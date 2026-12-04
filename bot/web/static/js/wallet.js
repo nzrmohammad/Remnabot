@@ -915,12 +915,13 @@ function renderWalletTransactions(transactions) {
     }
 
     const invoiceBtn = isOrder ? `
-      <button type="button" data-stop="1" data-act="openInvoiceModal" data-args="${escapeHtml(JSON.stringify([tx.id, tx.type || 'order']))}" class="text-[10px] text-cyan-600 dark:text-cyan-400 hover:underline flex items-center gap-0.5 font-bold" title="${_wTr('مشاهده و دانلود فاکتور رسمی', 'View and download official invoice')}">
-        <span>🧾</span> <span>${_wTr('فاکتور', 'Invoice')}</span>
+      <button type="button" data-stop="1" data-act="openInvoiceModal" data-args="${escapeHtml(JSON.stringify([tx.id, tx.type || 'order']))}" class="text-[10px] text-cyan-600 dark:text-cyan-400 hover:underline inline-flex items-center gap-1 font-bold" title="${_wTr('مشاهده و دانلود فاکتور رسمی', 'View and download official invoice')}">
+        ${typeof uiIcon === 'function' ? uiIcon('receipt', 'w-3.5 h-3.5 shrink-0') : '🧾'} <span>${_wTr('فاکتور', 'Invoice')}</span>
       </button>
     ` : '';
 
     const txIcon = ({ topup: '💳', card_auto: '💳', crypto: '💎', admin_adjust: '⚡️' })[tx.type] || '🛒';
+    const txIconHtml = typeof uiEmojiIcon === 'function' ? uiEmojiIcon(txIcon, 'w-5 h-5') : txIcon;
     const txMoneyDisp = typeof window.formatDisplayMoneyParts === 'function'
       ? window.formatDisplayMoneyParts(tx.amount != null ? tx.amount : 0, { sign: tx.is_positive ? '+' : '-' })
       : {
@@ -936,7 +937,7 @@ function renderWalletTransactions(transactions) {
     return `
     <div class="card-inset rounded-xl p-4 sm:p-4.5 flex items-center justify-between text-xs sm:text-[13px] gap-3 min-h-[72px] ${isOrder ? 'cursor-pointer hover:border-cyan-500/40 transition active:scale-[0.99]' : ''}" ${isOrder ? `data-act="openInvoiceModal" data-args="${escapeHtml(JSON.stringify([tx.id, tx.type || 'order']))}"` : ''}>
       <div class="flex items-center gap-2.5 min-w-0 flex-1">
-        <span class="text-xl shrink-0">${txIcon}</span>
+        <span class="w-8 h-8 rounded-xl card-inset border border-card-border inline-flex items-center justify-center shrink-0">${txIconHtml}</span>
         <div class="min-w-0 flex-1 space-y-1">
           ${titleBlock}
           <span class="text-[10px] t-muted font-sans num-bidi block" dir="ltr">${txDateDisplay}</span>
@@ -1992,10 +1993,8 @@ window.copyCardNumber = function (btnEl) {
     if (copyFn) copyFn(cleanDigits || card, _wTr('📋 شماره کارت در کلیپ‌بورد کپی شد.', '📋 Card number copied.'));
     if (typeof hapticFeedback === 'function') hapticFeedback('success');
     const targetBtn = btnEl || document.getElementById('copyCardAutoBtn') || document.getElementById('copyTopupCardBtn');
-    if (targetBtn && targetBtn.tagName === 'BUTTON') {
-      const orig = targetBtn.innerText;
-      targetBtn.innerText = '✅';
-      setTimeout(() => { targetBtn.innerText = orig; }, 1500);
+    if (targetBtn && targetBtn.tagName === 'BUTTON' && typeof window.flashCopyIconFeedback === 'function') {
+      window.flashCopyIconFeedback(targetBtn, 1500);
     }
   } else {
     if (typeof showToast === 'function') showToast(_wTr('⚠️ شماره کارتی برای کپی کردن یافت نشد.', '⚠️ No card number found to copy.'));
@@ -2471,6 +2470,25 @@ let _tonConnectorInstance = null;
 let _tonConnectFlowId = 0;
 let _tonConnectAbortFn = null;
 
+function _setTonConnectDiag(title = '', message = '', detail = '') {
+  const box = document.getElementById('tonConnectDiagBox');
+  if (!box) return;
+  if (!title && !message) {
+    box.classList.add('hidden');
+    return;
+  }
+  const tEl = document.getElementById('tonConnectDiagTitle');
+  const mEl = document.getElementById('tonConnectDiagMsg');
+  const dEl = document.getElementById('tonConnectDiagDetail');
+  if (tEl) tEl.innerText = title;
+  if (mEl) mEl.innerText = message;
+  if (dEl) {
+    dEl.innerText = detail || '';
+    dEl.classList.toggle('hidden', !detail);
+  }
+  box.classList.remove('hidden');
+}
+
 function _resetTonConnectPayBtn(btnEl = null) {
   const btn = btnEl || document.getElementById('tonConnectPayBtn');
   if (!btn) return;
@@ -2485,6 +2503,7 @@ function _cancelPendingTonConnectFlow() {
     _tonConnectAbortFn = null;
     try { abortFn(); } catch (_) {}
   }
+  _setTonConnectDiag();
   _resetTonConnectPayBtn();
 }
 
@@ -2504,25 +2523,39 @@ function ensureTonConnectSdk() {
       if (existing) {
         if (window.TonConnectSDK?.TonConnect) return resolve(window.TonConnectSDK);
         existing.addEventListener('load', () => resolve(window.TonConnectSDK));
-        existing.addEventListener('error', (err) => { _tonConnectSdkPromise = null; reject(err); });
+        existing.addEventListener('error', () => { _tonConnectSdkPromise = null; reject(new Error('SDK script failed to load')); });
         return;
       }
       const script = document.createElement('script');
       script.src = `/static/js/vendor/tonconnect-sdk.min.js${_resolveWalletAssetVer()}`;
       script.async = true;
-      script.onload = () => (window.TonConnectSDK?.TonConnect ? resolve(window.TonConnectSDK) : reject(new Error('TonConnectSDK missing')));
-      script.onerror = (err) => { _tonConnectSdkPromise = null; reject(err); };
+      script.onload = () => (window.TonConnectSDK?.TonConnect ? resolve(window.TonConnectSDK) : reject(new Error('TonConnectSDK missing after script load')));
+      script.onerror = () => { _tonConnectSdkPromise = null; reject(new Error('Failed to load tonconnect-sdk.min.js')); };
       document.head.appendChild(script);
     });
   }
   return _tonConnectSdkPromise;
 }
 
+async function _verifyTonConnectManifest() {
+  const manifestUrl = `${window.location.origin}/tonconnect-manifest.json`;
+  const resp = await fetch(manifestUrl, { cache: 'no-store' });
+  if (!resp.ok) {
+    throw new Error(`Manifest HTTP ${resp.status} (${manifestUrl})`);
+  }
+  const data = await resp.json();
+  if (!data?.url || !data?.name) {
+    throw new Error('Manifest JSON missing required url/name fields');
+  }
+  return manifestUrl;
+}
+
 async function _getTonConnector() {
   const sdk = await ensureTonConnectSdk();
+  const manifestUrl = await _verifyTonConnectManifest();
   if (!_tonConnectorInstance) {
     _tonConnectorInstance = new sdk.TonConnect({
-      manifestUrl: `${window.location.origin}/tonconnect-manifest.json`,
+      manifestUrl,
       walletsListSource: `${window.location.origin}/api/user/topup/ton/wallets`,
     });
     await _tonConnectorInstance.restoreConnection().catch(() => {});
@@ -2536,14 +2569,21 @@ async function _connectTelegramWallet(connector, flowId) {
     throw new Error('TonConnect flow superseded');
   }
   if (connector.connected && connector.wallet) {
-    return connector.wallet;
+    const appName = String(connector.wallet?.device?.appName || '').toLowerCase();
+    if (!appName || appName === 'telegram-wallet' || appName.includes('walt')) {
+      return connector.wallet;
+    }
+    await connector.disconnect().catch(() => {});
   }
 
   let tgWallet = null;
+  let walletLookupErr = '';
   try {
     const wallets = await connector.getWallets();
     tgWallet = (wallets || []).find((w) => w.appName === 'telegram-wallet' || String(w.universalLink || '').includes('t.me/walt'));
-  } catch (_) {}
+  } catch (err) {
+    walletLookupErr = String(err?.message || err || '');
+  }
   if (!tgWallet) {
     tgWallet = {
       universalLink: 'https://t.me/walt?attach=wallet',
@@ -2551,7 +2591,7 @@ async function _connectTelegramWallet(connector, flowId) {
     };
   }
 
-  const universalUrl = await new Promise((resolve, reject) => {
+  const walletInfo = await new Promise((resolve, reject) => {
     let unsub = null;
     const cleanup = () => {
       clearTimeout(timer);
@@ -2564,14 +2604,16 @@ async function _connectTelegramWallet(connector, flowId) {
     };
     const timer = setTimeout(() => {
       cleanup();
-      reject(new Error('TonConnect connection timeout'));
-    }, 120000);
+      reject(new Error(
+        `TonConnect handshake timeout (45s) via bridge ${tgWallet.bridgeUrl || 'default'}${walletLookupErr ? ` | walletsList: ${walletLookupErr}` : ''}`
+      ));
+    }, 45000);
     _tonConnectAbortFn = abortHandler;
 
-    unsub = connector.onStatusChange((walletInfo) => {
-      if (walletInfo) {
+    unsub = connector.onStatusChange((connectedWallet) => {
+      if (connectedWallet) {
         cleanup();
-        resolve(walletInfo);
+        resolve(connectedWallet);
       }
     }, (err) => {
       cleanup();
@@ -2585,7 +2627,7 @@ async function _connectTelegramWallet(connector, flowId) {
     _openWalletUniversalUrl(connectUrl);
   });
 
-  return universalUrl;
+  return walletInfo;
 }
 
 function _openTonDeepLinkFallback(inv) {
@@ -2621,20 +2663,29 @@ async function payTonWithTonConnect(btn) {
   }
   const amountNano = Math.round((Number(inv.amount_ton) || 0) * 1e9);
   if (!Number.isFinite(amountNano) || amountNano <= 0) {
-    _openTonDeepLinkFallback(inv);
+    _setTonConnectDiag(
+      _wTr('مقدار نامعتبر فاکتور TON', 'Invalid TON invoice amount'),
+      _wTr('مقدار قابل پرداخت این فاکتور معتبر نیست.', 'This invoice amount is invalid for TON Connect.'),
+      `amount_ton=${inv.amount_ton}`
+    );
+    showToast(_wTr('❌ مقدار TON فاکتور نامعتبر است.', '❌ Invalid TON invoice amount.'), 'error');
     return;
   }
 
   _cancelPendingTonConnectFlow();
   const flowId = _tonConnectFlowId;
+  let stage = 'sdk_init';
   if (btn) {
     btn.disabled = true;
     btn.innerHTML = `<svg class="w-4 h-4 shrink-0 animate-spin" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg><span>${_wTr('در حال اتصال به کیف پول تلگرام...', 'Connecting Telegram Wallet...')}</span>`;
   }
 
   try {
+    stage = 'manifest_and_sdk';
     const { connector } = await _getTonConnector();
     if (flowId !== _tonConnectFlowId || currentTopupInvoice?.id !== inv.id) return;
+
+    stage = 'bridge_handshake';
     const walletInfo = await _connectTelegramWallet(connector, flowId);
     if (flowId !== _tonConnectFlowId || currentTopupInvoice?.id !== inv.id) return;
 
@@ -2642,6 +2693,7 @@ async function payTonWithTonConnect(btn) {
       btn.innerHTML = `<svg class="w-4 h-4 shrink-0 animate-spin" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg><span>${_wTr('تایید تراکنش در ولت تلگرام...', 'Confirm transaction in Wallet...')}</span>`;
     }
 
+    stage = 'send_transaction';
     const msg = {
       address: inv.pay_address,
       amount: String(amountNano),
@@ -2668,6 +2720,7 @@ async function payTonWithTonConnect(btn) {
     }
     if (flowId !== _tonConnectFlowId || currentTopupInvoice?.id !== inv.id) return;
 
+    stage = 'submit_boc';
     if (txResult?.boc && window.api?.submitTonConnectInvoice) {
       showToast(_wTr('⏳ تراکنش امضا شد! در حال بررسی و ثبت آنی در شبکه تون...', '⏳ Transaction signed! Verifying on TON network...'));
       const subRes = await window.api.submitTonConnectInvoice(inv.id, txResult.boc);
@@ -2685,17 +2738,46 @@ async function payTonWithTonConnect(btn) {
     throw new Error('Missing signed BOC from TonConnect');
   } catch (err) {
     if (flowId !== _tonConnectFlowId || currentTopupInvoice?.id !== inv.id) return;
-    const errMsg = String(err?.message || '');
-    if ((window.TonConnectSDK?.UserRejectsError && err instanceof window.TonConnectSDK.UserRejectsError) || /reject|cancel|declin/i.test(errMsg)) {
-      showToast(_wTr('تراکنش در کیف پول تلگرام لغو شد.', 'Telegram Wallet transaction cancelled.'));
+    const errMsg = String(err?.message || err || 'Unknown TonConnect error');
+    const isCancelledByUser = Boolean(
+      (window.TonConnectSDK?.UserRejectsError && err instanceof window.TonConnectSDK.UserRejectsError)
+      || /reject|declin|user cancelled/i.test(errMsg)
+    );
+    if (isCancelledByUser) {
+      _setTonConnectDiag(
+        _wTr('تراکنش لغو شد', 'Transaction Cancelled'),
+        _wTr('درخواست پرداخت در کیف پول تلگرام توسط شما لغو یا رد شد.', 'The transaction prompt was declined in Telegram Wallet.'),
+        `[${stage}] ${errMsg}`
+      );
+      showToast(_wTr('❌ تراکنش در کیف پول تلگرام لغو شد.', '❌ Telegram Wallet transaction cancelled.'), 'warning');
       return;
     }
+    if (/flow cancelled|superseded/i.test(errMsg)) return;
+
     if (_tonConnectorInstance?.connected) {
       _tonConnectorInstance.disconnect().catch(() => {});
     }
-    console.warn('TonConnect payment fallback:', err);
-    showToast(_wTr('در حال هدایت مستقیم به کیف پول...', 'Opening wallet directly...'));
-    _openTonDeepLinkFallback(inv);
+    const isTimeout = /timeout/i.test(errMsg);
+    const isHttpOrigin = window.location.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(window.location.hostname);
+    let hintFa = 'اتصال به بریج ولت تلگرام برقرار نشد (ممکن است سرویس Wallet/@walt روی حساب یا فیلترشبکه در دسترس نباشد).';
+    let hintEn = 'Could not complete TON Connect handshake with Telegram Wallet (Wallet/@walt may be unavailable in region/client or bridge unreachable).';
+    if (isHttpOrigin) {
+      hintFa = 'دامنه این سرور روی HTTPS نیست؛ ولت تلگرام فقط به سایت‌های دارای گواهی HTTPS معتبر متصل می‌شود.';
+      hintEn = 'Origin is not HTTPS; Telegram Wallet requires a valid public HTTPS manifest URL.';
+    } else if (stage === 'manifest_and_sdk') {
+      hintFa = 'دریافت فایل SDK یا Manifest از سرور ناموفق بود.';
+      hintEn = 'Failed to load TonConnect SDK or /tonconnect-manifest.json.';
+    } else if (isTimeout) {
+      hintFa = 'پاسخی از کیف پول تلگرام طی 45 ثانیه دریافت نشد. اگر ولت تلگرام در منطقه/حساب شما فعال نیست از «تون‌کیپر» یا «کپی آدرس» استفاده کنید.';
+      hintEn = 'No response from Telegram Wallet within 45s. Try Tonkeeper or manual address transfer if Wallet is unavailable.';
+    }
+    console.error(`[TonConnect:${stage}]`, err);
+    _setTonConnectDiag(
+      _wTr(`خطا در مرحله ${stage}`, `TON Connect failed (${stage})`),
+      _wTr(hintFa, hintEn),
+      `[${stage}] ${errMsg} | origin=${window.location.origin}`
+    );
+    showToast(_wTr(`❌ خطای ولت تلگرام (${stage}): ${hintFa}`, `❌ Wallet error (${stage}): ${hintEn}`), 'error', 5500);
   } finally {
     if (flowId === _tonConnectFlowId) {
       _resetTonConnectPayBtn(btn);
@@ -3567,6 +3649,7 @@ function setupWalletTopupModalListeners() {
   });
 
   document.getElementById('closeTopupModalBtn')?.addEventListener('click', () => {
+    _cancelPendingTonConnectFlow();
     closeModal('topupModal');
   });
 
@@ -3577,11 +3660,7 @@ function setupWalletTopupModalListeners() {
       const cleanDigits = card.replace(/[^\d]/g, '');
       copyToClipboard(cleanDigits || card, _wTr('📋 شماره کارت در کلیپ‌بورد کپی شد.', '📋 Card number copied to clipboard.'));
       hapticFeedback('success');
-      const btn = document.getElementById('copyTopupCardBtn');
-      if (btn) {
-        btn.innerText = '✅';
-        setTimeout(() => { btn.innerText = '📋'; }, 1500);
-      }
+      window.flashCopyIconFeedback?.(document.getElementById('copyTopupCardBtn'), 1500);
     } else {
       showToast(_wTr('⚠️ شماره کارتی برای کپی کردن یافت نشد.', '⚠️ No card number found to copy.'));
     }
@@ -3597,11 +3676,7 @@ function setupWalletTopupModalListeners() {
       const cleanDigits = amtText.replace(/[^\d]/g, '');
       copyToClipboard(cleanDigits || amtText, _wTr('📋 مبلغ در کلیپ‌بورد کپی شد.', '📋 Amount copied to clipboard.'));
       hapticFeedback('success');
-      const btn = document.getElementById('copyTopupCardAmountBtn');
-      if (btn) {
-        btn.innerText = '✅';
-        setTimeout(() => { btn.innerText = '📋'; }, 1500);
-      }
+      window.flashCopyIconFeedback?.(document.getElementById('copyTopupCardAmountBtn'), 1500);
     }
   };
 
@@ -3907,6 +3982,12 @@ function setupWalletTopupModalListeners() {
 
   document.getElementById('tonConnectPayBtn')?.addEventListener('click', () => {
     payTonWithTonConnect(document.getElementById('tonConnectPayBtn'));
+  });
+  document.getElementById('tonConnectRetryBtn')?.addEventListener('click', () => {
+    payTonWithTonConnect(document.getElementById('tonConnectPayBtn'));
+  });
+  document.getElementById('tonConnectDeepLinkFallbackBtn')?.addEventListener('click', () => {
+    if (currentTopupInvoice) _openTonDeepLinkFallback(currentTopupInvoice);
   });
 
   Object.values(_STANDARD_CHAIN_GATEWAYS).forEach((cfg) => {

@@ -470,6 +470,26 @@
                 <img src="/static/img/icons/ton.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
                 <span data-i18n="ton_pay_tg_btn">پرداخت مستقیم با ولت تلگرام</span>
               </button>
+              <div id="tonConnectDiagBox" class="hidden card-inset rounded-xl p-2.5 border border-rose-500/35 bg-rose-500/10 text-[11px] space-y-1.5 text-start">
+                <div class="flex items-start gap-2">
+                  <img src="/static/img/icons/warning.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 mt-0.5" width="16" height="16" alt="" aria-hidden="true" />
+                  <div class="min-w-0 flex-1 space-y-0.5">
+                    <b id="tonConnectDiagTitle" class="block t-danger font-bold">خطا در اتصال به کیف پول تلگرام</b>
+                    <p id="tonConnectDiagMsg" class="t-main leading-relaxed"></p>
+                    <code id="tonConnectDiagDetail" class="hidden block text-[10px] t-muted font-sans break-all bg-transparent border-0 p-0" dir="ltr"></code>
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 gap-1.5 pt-0.5">
+                  <button id="tonConnectRetryBtn" type="button" class="btn btn-primary py-1.5 px-2.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1">
+                    <img src="/static/img/icons/sync.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+                    <span data-i18n="retry_btn">تلاش مجدد</span>
+                  </button>
+                  <button id="tonConnectDeepLinkFallbackBtn" type="button" class="btn btn-secondary py-1.5 px-2.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1">
+                    <img src="/static/img/icons/link.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+                    <span data-i18n="ton_direct_link_btn">لینک مستقیم (ton://)</span>
+                  </button>
+                </div>
+              </div>
               <a id="cryptoTonkeeperLink" href="#" class="btn btn-secondary w-full py-2.5 rounded-xl transition active:scale-[0.98] flex items-center justify-center gap-2 text-xs font-bold text-center block">
                 <img src="/static/img/icons/ton.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" /> <span data-i18n="ton_pay_tk_btn">پرداخت با برنامه تون‌کیپر (Tonkeeper)</span>
               </a>
