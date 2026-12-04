@@ -1,5 +1,7 @@
 """Admin System Health, Reconciliation, Audit Logs & Backup Restore API handlers."""
 import asyncio
+import base64
+import binascii
 import logging
 import os
 import tempfile
@@ -110,45 +112,86 @@ async def get_admin_logs(request: web.Request) -> web.Response:
 
 
 async def _extract_uploaded_backup(request: web.Request) -> tuple[Path | None, str | None, bool, web.Response | None]:
-    """Read multipart backup file upload safely into a temporary file."""
-    content_type = request.headers.get("Content-Type", "")
-    if "multipart/" not in content_type.lower():
-        return None, None, True, web.json_response(
-            {"ok": False, "error": "درخواست باید از نوع multipart/form-data باشد."},
-            status=400,
-        )
-
-    reader = await request.multipart()
+    """Read multipart or JSON base64 backup upload safely into a temporary file."""
+    content_type = (request.headers.get("Content-Type") or "").lower()
     file_bytes: bytes | None = None
     filename = "backup.json"
     password: str | None = None
     replace_existing = True
 
-    while True:
-        part = await reader.next()
-        if part is None:
-            break
-        if part.name == "file":
-            filename = part.filename or "backup.json"
-            chunks: list[bytes] = []
-            total = 0
-            while True:
-                chunk = await part.read_chunk(size=65536)
-                if not chunk:
-                    break
-                total += len(chunk)
-                if total > _MAX_BACKUP_UPLOAD_BYTES:
-                    return None, None, True, web.json_response(
-                        {"ok": False, "error": "حجم فایل پشتیبان بیش از حد مجاز است (حداکثر 40 MB)."},
-                        status=400,
-                    )
-                chunks.append(chunk)
-            file_bytes = b"".join(chunks)
-        elif part.name == "password":
-            password = (await part.text()).strip() or None
-        elif part.name == "replace_existing":
-            val = (await part.text()).strip().lower()
-            replace_existing = val not in ("0", "false", "no", "off")
+    if "application/json" in content_type:
+        try:
+            body = await request.json()
+        except Exception:
+            body = None
+        if not isinstance(body, dict):
+            return None, None, True, web.json_response(
+                {"ok": False, "error": "ساختار درخواست نامعتبر است."},
+                status=400,
+            )
+        filename = str(body.get("filename") or "backup.json").strip() or "backup.json"
+        raw_pwd = str(body.get("password") or "").strip()
+        password = raw_pwd or None
+        rep_val = body.get("replace_existing", True)
+        if isinstance(rep_val, str):
+            replace_existing = rep_val.strip().lower() not in ("0", "false", "no", "off")
+        else:
+            replace_existing = bool(rep_val)
+        raw_b64 = str(body.get("file_b64") or "").strip()
+        if not raw_b64:
+            return None, None, replace_existing, web.json_response(
+                {"ok": False, "error": "فایل پشتیبان انتخاب نشده است."},
+                status=400,
+            )
+        if len(raw_b64) > (_MAX_BACKUP_UPLOAD_BYTES * 4) // 3 + 1024:
+            return None, None, replace_existing, web.json_response(
+                {"ok": False, "error": "حجم فایل پشتیبان بیش از حد مجاز است (حداکثر 40 MB)."},
+                status=400,
+            )
+        try:
+            file_bytes = await asyncio.to_thread(base64.b64decode, raw_b64, validate=True)
+        except (binascii.Error, ValueError):
+            return None, None, replace_existing, web.json_response(
+                {"ok": False, "error": "محتوای فایل بکاپ نامعتبر یا آسیب‌دیده است."},
+                status=400,
+            )
+        if len(file_bytes) > _MAX_BACKUP_UPLOAD_BYTES:
+            return None, None, replace_existing, web.json_response(
+                {"ok": False, "error": "حجم فایل پشتیبان بیش از حد مجاز است (حداکثر 40 MB)."},
+                status=400,
+            )
+    elif "multipart/" in content_type:
+        reader = await request.multipart()
+        while True:
+            part = await reader.next()
+            if part is None:
+                break
+            if part.name == "file":
+                filename = part.filename or "backup.json"
+                chunks: list[bytes] = []
+                total = 0
+                while True:
+                    chunk = await part.read_chunk(size=65536)
+                    if not chunk:
+                        break
+                    total += len(chunk)
+                    if total > _MAX_BACKUP_UPLOAD_BYTES:
+                        return None, None, True, web.json_response(
+                            {"ok": False, "error": "حجم فایل پشتیبان بیش از حد مجاز است (حداکثر 40 MB)."},
+                            status=400,
+                        )
+                    chunks.append(chunk)
+                file_bytes = b"".join(chunks)
+            elif part.name == "password":
+                password = (await part.text()).strip() or None
+            elif part.name == "replace_existing":
+                val = (await part.text()).strip().lower()
+                replace_existing = val not in ("0", "false", "no", "off")
+    else:
+        return None, None, True, web.json_response(
+            {"ok": False, "error": "درخواست باید از نوع multipart/form-data یا application/json باشد."},
+            status=400,
+        )
 
     if not file_bytes:
         return None, None, replace_existing, web.json_response(

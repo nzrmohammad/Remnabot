@@ -141,6 +141,7 @@ FA_TEXTS: dict[str, str] = {
         "btn_platform_macos": "💻 مک",
         "btn_platform_linux": "🐧 لینوکس",
         "btn_platform_tv": "📺 تلویزیون (TV)",
+        "btn_platform_openwrt": "📡 روتر OpenWrt",
         # --- settings ---
         "settings_title": "⚙️ <b>تنظیمات</b>",
         "settings_traffic_label": "🔔 هشدار حجم",

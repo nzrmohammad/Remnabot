@@ -1768,7 +1768,7 @@ async openEditSslDomainModal(domain) {
     },
 
     switchAdminAppsTab(osKey = 'ios') {
-      const osList = ['ios', 'android', 'windows', 'macos', 'linux', 'dns', 'prerequisites'];
+      const osList = ['ios', 'android', 'windows', 'macos', 'linux', 'openwrt', 'dns', 'prerequisites'];
       osList.forEach(os => {
         const tabBtn = $(`adminAppTab_${os}`);
         const pane = $(`adminAppsPane_${os}`);

@@ -45,6 +45,7 @@ APP_DISPLAY_NAMES: dict[str, str] = {
     "tunray": "TunRay",
     "rawline": "Rawline",
     "ghostlane": "Ghostlane",
+    "gatygo": "gatygo",
 }
 
 
@@ -185,6 +186,12 @@ PLATFORMS: dict[str, tuple[str, list[tuple[str, str]]]] = {
             ("Shadowrocket", "https://apps.apple.com/app/shadowrocket/id932747118"),
         ],
     ),
+    "openwrt": (
+        "btn_platform_openwrt",
+        [
+            ("gatygo", "https://github.com/id-filatov/gatygo/releases/latest"),
+        ],
+    ),
 }
 
 
@@ -197,7 +204,8 @@ async def guide_entry(call: CallbackQuery, bot: Bot, user_repo: UserRepository):
     for key, (btn_key, _apps) in PLATFORMS.items():
         kb.button(text=t(lang, btn_key), callback_data=f"guide:{key}")
     kb.button(text=t(lang, "btn_back"), callback_data="nav:main_menu")
-    kb.adjust(2, 2, 2, 1)
+    plat_rows = [2] * (len(PLATFORMS) // 2) + ([1] if len(PLATFORMS) % 2 else [])
+    kb.adjust(*plat_rows, 1)
 
     text = f"{t(lang, 'guide_title')}\n{SEPARATOR}\n{t(lang, 'guide_pick')}"
     await render_menu(bot, user, user_repo, text, kb.as_markup())

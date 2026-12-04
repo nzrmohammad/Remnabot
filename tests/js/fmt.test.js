@@ -1650,6 +1650,39 @@ test('Overview lazy subtabs and Plans category badges / Flash Sale banner work c
   assert.ok(plansById.get('plansFlashSaleMeta').innerHTML.includes('<span dir="ltr" class="inline-block bidi-isolate num-bidi">15 GB</span>'));
 });
 
+test('renderUserStatusBadge supports iconOnly mode and prioritizes DISABLED cleanly', () => {
+  const mkClassList = (initial = []) => {
+    const s = new Set(initial);
+    return { add: (...xs) => xs.forEach(c => s.add(c)), remove: (...xs) => xs.forEach(c => s.delete(c)), contains: c => s.has(c) };
+  };
+  const noop = () => {};
+  const badgeCtx = vm.createContext({
+    addEventListener: noop,
+    removeEventListener: noop,
+    location: { origin: 'https://tma.test', href: 'https://tma.test', search: '' },
+    navigator: { userAgent: 'Mozilla' },
+    document: {
+      readyState: 'complete',
+      documentElement: { classList: mkClassList(['dark']), dataset: {}, getAttribute: () => null, setAttribute: noop },
+      body: { dataset: { styleObsBound: '1' }, querySelectorAll: () => [] },
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      addEventListener: noop,
+    },
+    localStorage: { getItem: () => 'fa', setItem: noop },
+    Intl, Math, Number, String, Boolean, Array, Object, Date, JSON, RegExp, Error, Map, Set, WeakSet, Promise,
+    setTimeout: () => 0, clearTimeout: noop,
+    MutationObserver: function () { this.observe = noop; },
+    console: { log: noop, warn: noop, error: noop, debug: noop },
+  });
+  badgeCtx.window = badgeCtx; badgeCtx.globalThis = badgeCtx; badgeCtx.self = badgeCtx;
+  vm.runInContext(fs.readFileSync(path.resolve(__dirname, '../..', 'bot/web/static/js/utils.js'), 'utf8'), badgeCtx);
+  const bActive = badgeCtx.renderUserStatusBadge({ panel_account: { exists: true, status: 'ACTIVE' } }, { iconOnly: true });
+  const bDisabled = badgeCtx.renderUserStatusBadge({ is_disabled: true, panel_account: { exists: true, status: 'DISABLED', remaining_traffic_gb: 0, limit_traffic_gb: 10 } }, { iconOnly: true });
+  assert.ok(bActive.includes('badge-success') && !bActive.includes('pause') && !bActive.includes('<span>'));
+  assert.ok(bDisabled.includes('badge-warn') && bDisabled.includes('pause.svg') && !bDisabled.includes('<span>'));
+});
+
 (async () => {
   for (const t of testsQueue) {
     try {

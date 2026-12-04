@@ -668,7 +668,8 @@
           <div class="card-inset p-3 rounded-2xl border border-[var(--card-border)] space-y-2">
             <div class="form-group">
               <label for="backupRestoreFileInput" class="text-[11px] t-muted block font-medium mb-1">انتخاب فایل بکاپ (<span dir="ltr" class="inline-block bidi-isolate font-sans">.json</span> یا <span dir="ltr" class="inline-block bidi-isolate font-sans">.zip</span> رمزنگاری‌شده):</label>
-              <input type="file" id="backupRestoreFileInput" accept=".json,.dump,.zip" class="input-base text-[11px]" />
+              <input type="file" id="backupRestoreFileInput" accept=".json,.dump,.zip,application/json,application/zip,application/x-zip-compressed,application/octet-stream" data-change="adminActions.onBackupRestoreFileSelected" data-arg="$event" class="input-base text-[11px]" />
+              <div id="backupRestoreFileStatus" class="hidden text-[10.5px] font-medium pt-1"></div>
             </div>
             <div class="form-group">
               <div class="form-label">
@@ -683,7 +684,7 @@
             </label>
           </div>
 
-          <button type="button" id="backupPreviewBtn" data-act="adminActions.runBackupDryRunPreview" class="btn btn-secondary w-full py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5">
+          <button type="button" id="backupPreviewBtn" data-prevent="1" data-act="adminActions.runBackupDryRunPreview" data-arg="$event" class="btn btn-secondary w-full py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5">
             <span>🔍 پیش‌نمایش بدون تغییر دیتابیس (Dry-Run)</span>
           </button>
 
@@ -691,7 +692,7 @@
         </div>
 
         <div class="pt-2 border-t border-[var(--card-border)] shrink-0">
-          <button type="button" id="backupExecuteRestoreBtn" data-act="adminActions.executeBackupRestoreConfirm" class="hidden w-full btn btn-danger py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 shadow">
+          <button type="button" id="backupExecuteRestoreBtn" data-prevent="1" data-act="adminActions.executeBackupRestoreConfirm" data-arg="$event" class="hidden w-full btn btn-danger py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 shadow">
             <span>⚠️ تایید نهایی و بازگردانی دیتابیس</span>
           </button>
         </div>

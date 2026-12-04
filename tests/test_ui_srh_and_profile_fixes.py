@@ -238,8 +238,9 @@ def test_ui_fixes_markup_and_js_contracts():
     hwid_block = admin_html[hwid_start:hwid_end]
     assert "refreshCurrentDeviceTab" not in hwid_block
 
-    # 4. Admin users expiring badge has strong light-mode contrast
-    assert "text-amber-800 dark:text-amber-300 border border-amber-600/50" in admin_users_js
+    # 4. Admin users expiring badge is icon-only semantic warning pill with accessible label
+    assert 'badge badge-warn !px-1.5 !py-1' in admin_users_js
+    assert 'aria-label="رو به اتمام"' in admin_users_js
 
     # 5. Admin devices tab redesigned like user's active sessions
     assert "window.parseDeviceMeta" in admin_users_js
@@ -708,10 +709,10 @@ async def test_node_billing_inline_rows_due_date_ui_plan_align_and_due_alert(ses
     assert "::-webkit-datetime-edit" in components_css
     assert "font-mono" not in charts_js
 
-    # 3. Admin plan card: flush left with icons before English name
+    # 3. Admin plan card: flush left with unboxed icons before English name
     plan_top = admin_plans_js[admin_plans_js.find("Top Row:"):admin_plans_js.find("Bottom Row:")]
-    assert "flex items-center justify-start gap-1.5 min-w-0 flex-1" in plan_top
-    assert plan_top.find("${pkgIcon}") < plan_top.find("${escapeHtml(cleanName)}")
+    assert "flex items-center justify-start gap-2 min-w-0 flex-1" in plan_top
+    assert -1 < plan_top.find("${pkgIconHtml}") < plan_top.find("${escapeHtml(cleanName)}")
 
     # 4. Failed Telegram delivery must NOT mark alert_notified=True, and saving <=3d due_date fires alert immediately
     now_utc = datetime.now(timezone.utc)

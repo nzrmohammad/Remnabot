@@ -141,6 +141,7 @@ EN_TEXTS: dict[str, str] = {
         "btn_platform_macos": "💻 macOS",
         "btn_platform_linux": "🐧 Linux",
         "btn_platform_tv": "📺 Smart TV",
+        "btn_platform_openwrt": "📡 OpenWrt Router",
         # --- settings ---
         "settings_title": "⚙️ <b>Settings</b>",
         "settings_traffic_label": "🔔 Volume alert",

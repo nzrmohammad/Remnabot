@@ -250,16 +250,6 @@
       const disabled = Boolean(h.isDisabled);
       const checked = selectedHostUuids.has(uuid);
       const tags = Array.isArray(h.tags) ? h.tags : (h.tag ? [h.tag] : []);
-      const sqObj = (h.internalSquads && typeof h.internalSquads === 'object') ? h.internalSquads : null;
-      const sqMode = sqObj ? String(sqObj.mode || 'EXCLUDE').toUpperCase() : 'EXCLUDE';
-      const sqList = sqObj
-        ? (Array.isArray(sqObj.squads) ? sqObj.squads : [])
-        : (Array.isArray(h.excludedInternalSquads) ? h.excludedInternalSquads : []);
-      const squadBadge = sqMode === 'ALLOW_ONLY'
-        ? `<span class="badge badge-info text-[10px]">فقط ${sqList.length} اسکواد</span>`
-        : (sqList.length > 0
-            ? `<span class="badge badge-warn text-[10px]">بجز ${sqList.length} اسکواد</span>`
-            : `<span class="badge badge-neutral text-[10px]">همه اسکوادها</span>`);
       const statusIcon = disabled
         ? '<span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-rose-500/15 border border-rose-500/40 t-danger shrink-0" title="غیرفعال"><svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></span>'
         : '<span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-emerald-500/15 border border-emerald-500/40 t-success shrink-0" title="فعال"><svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span>';
@@ -287,14 +277,11 @@
             <input type="checkbox" aria-label="انتخاب هاست" data-host-uuid="${escapeHtml(uuid)}" class="panel-host-chk w-4 h-4 mt-1 rounded accent-cyan-500 cursor-pointer shrink-0" ${checked ? 'checked' : ''} />
           </div>
           <div class="pt-1.5 border-t border-card-border space-y-1.5 text-[10.5px] t-muted">
-            <div class="flex flex-wrap items-center gap-1">
-              ${squadBadge}
-              ${tags.map(t => `<span class="badge badge-info text-[10px] font-en" dir="ltr">${escapeHtml(t)}</span>`).join('')}
-            </div>
             <div class="flex items-start justify-start gap-1 font-en text-left w-full" dir="ltr">
               <span class="shrink-0">SNI:</span>
               <b class="t-main break-all text-left min-w-0">${escapeHtml(h.sni || '—')}</b>
             </div>
+            ${tags.length ? `<div class="flex flex-wrap items-center gap-1">${tags.map(t => `<span class="badge badge-info text-[10px] font-en" dir="ltr">${escapeHtml(t)}</span>`).join('')}</div>` : ''}
           </div>
         </div>
       `;

@@ -524,33 +524,39 @@ if (typeof window !== 'undefined') {
 }
 
 // Centralized Single Source of Truth (SSOT) for User Subscription Status Badges
-function renderUserStatusBadge(u) {
-  if (!u) return `<span class="badge badge-neutral">${_utilsTr('بدون اکانت', 'No Account')}</span>`;
+function renderUserStatusBadge(u, options = {}) {
+  const iconOnly = Boolean(options && options.iconOnly);
+  const mk = (cls, iconName, faText, enText, fallbackDot = false) => {
+    const label = _utilsTr(faText, enText);
+    const iconHtml = fallbackDot
+      ? '<span class="w-2 h-2 rounded-full bg-slate-400 inline-block shrink-0"></span>'
+      : uiIcon(iconName, 'w-3 h-3 shrink-0');
+    if (iconOnly) {
+      return `<span class="badge ${cls} !px-1.5 !py-1 inline-flex items-center justify-center shrink-0" title="${label}" aria-label="${label}">${iconHtml}</span>`;
+    }
+    return `<span class="badge ${cls}">${iconHtml}<span>${label}</span></span>`;
+  };
+  if (!u) return mk('badge-neutral', '', 'بدون اکانت', 'No Account', true);
   const p = u.panel_account;
   const pStatus = (p && p.exists && p.status) ? String(p.status).toUpperCase() : '';
+  const rawStatus = (pStatus || String(u.raw_status || '')).toUpperCase();
+  const isDisabled = Boolean(u.is_disabled || rawStatus === 'DISABLED');
   const isLimited = u.is_limited || (p && p.exists && (pStatus === 'LIMITED' || (p.remaining_traffic_gb === 0 && p.limit_traffic_gb > 0)));
   const isExpired = u.is_expired || (p && p.exists && pStatus === 'EXPIRED');
 
-  if (u.is_banned) {
-    return `<span class="badge badge-danger">${uiIcon('ban', 'w-3 h-3')}<span>${_utilsTr('مسدود', 'Banned')}</span></span>`;
-  }
-  if (isLimited) {
-    return `<span class="badge badge-warn">${uiIcon('warning', 'w-3 h-3')}<span>${_utilsTr('اتمام حجم', 'Data Exhausted')}</span></span>`;
-  }
-  if (isExpired) {
-    return `<span class="badge badge-danger">${uiIcon('cross', 'w-3 h-3')}<span>${_utilsTr('منقضی', 'Expired')}</span></span>`;
-  }
-  const rawStatus = (pStatus || String(u.raw_status || '')).toUpperCase();
-  if (rawStatus === 'ACTIVE') {
-    return `<span class="badge badge-success">${uiIcon('check', 'w-3 h-3')}<span>${_utilsTr('فعال', 'Active')}</span></span>`;
-  }
-  if (rawStatus === 'DISABLED') {
-    return `<span class="badge badge-warn">${uiIcon('pause', 'w-3 h-3')}<span>${_utilsTr('غیرفعال', 'Disabled')}</span></span>`;
-  }
+  if (u.is_banned) return mk('badge-danger', 'ban', 'مسدود', 'Banned');
+  if (isDisabled) return mk('badge-warn', 'pause', 'غیرفعال', 'Disabled');
+  if (isLimited) return mk('badge-warn', 'warning', 'اتمام حجم', 'Data Exhausted');
+  if (isExpired) return mk('badge-danger', 'cross', 'منقضی', 'Expired');
+  if (rawStatus === 'ACTIVE') return mk('badge-success', 'check', 'فعال', 'Active');
   if (rawStatus) {
+    if (iconOnly) {
+      const safeRaw = escapeHtml(rawStatus);
+      return `<span class="badge badge-info !px-1.5 !py-1 inline-flex items-center justify-center shrink-0" title="${safeRaw}" aria-label="${safeRaw}">${uiIcon('profile', 'w-3 h-3 shrink-0')}</span>`;
+    }
     return `<span class="badge badge-info"><span>${escapeHtml(rawStatus)}</span></span>`;
   }
-  return `<span class="badge badge-neutral">${_utilsTr('بدون اکانت', 'No Account')}</span>`;
+  return mk('badge-neutral', '', 'بدون اکانت', 'No Account', true);
 }
 // Centralized Single Source of Truth (SSOT) for Node Online/Offline Status Badges
 function renderNodeStatusBadge(isOnline) {

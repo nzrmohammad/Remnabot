@@ -1216,6 +1216,19 @@ const CLIENT_APPS_DATA = {
       scheme: (url) => `incy://import/${url}`,
       badges: ['📺 Android TV']
     }
+  ],
+  openwrt: [
+    {
+      id: 'gatygo',
+      name: 'gatygo',
+      version: '20261125.1231',
+      desc: 'کلاینت VPN مخصوص روترهای OpenWrt (نسخه 25.12) با پشتیبانی از اشتراک Xray-JSON و مسیریابی کامل شبکه خانگی',
+      icon: '📡',
+      iconImg: '/static/img/apps/gatygo.svg?v=fl2',
+      scheme: null,
+      defaultDownloadUrl: 'https://github.com/id-filatov/gatygo/releases/latest',
+      badges: ['📡 OpenWrt Router', '⚙️ Xray-JSON']
+    }
   ]
 };
 // Backward compatibility mirror
@@ -1259,7 +1272,7 @@ function getDownloadButtonInfo(url, defaultLabel, defaultIcon = DL_ICON_DIRECT) 
   }
   if (
     lower.includes('/releases/download/') ||
-    /\.(apk|exe|msi|dmg|pkg|appimage|deb|rpm|zip|7z|tar\.gz|tar\.xz)$/.test(cleanPath)
+    /\.(apk|ipk|exe|msi|dmg|pkg|appimage|deb|rpm|zip|7z|tar\.gz|tar\.xz)$/.test(cleanPath)
   ) {
     return { label: _appTr('دانلود مستقیم', 'Direct Download'), icon: DL_ICON_DIRECT };
   }
@@ -1531,6 +1544,7 @@ function _renderVisualTutorialAccordionsHtml(tutorials, compact) {
       windows: 'Windows',
       macos: 'macOS',
       linux: 'Linux',
+      openwrt: 'OpenWrt',
     };
     const osLabel = osBadgeMap[tut.os] || osBadgeMap.all;
     const stepsHtml = (tut.steps || []).map((st, sIdx) => {
@@ -1846,11 +1860,12 @@ async function openAppShowcaseModal(os, appId) {
   const iconEl = $('appShowcaseIcon');
   const fallbackEl = $('appShowcaseFallbackIcon');
   if (iconEl) {
+    const customIcon = appDef?.iconImg;
     iconEl.classList.remove('hidden');
     iconEl.dataset.triedFallback = '';
-    iconEl.src = `/static/img/apps/${appId}.webp?v=fl4`;
+    iconEl.src = customIcon || `/static/img/apps/${appId}.webp?v=fl4`;
     iconEl.onerror = () => {
-      if (!iconEl.dataset.triedFallback) {
+      if (!customIcon && !iconEl.dataset.triedFallback) {
         iconEl.dataset.triedFallback = '1';
         iconEl.src = `/static/img/apps/${appId}.png?v=fl4`;
       } else {
@@ -2431,7 +2446,7 @@ function renderTutorialApps(osKey) {
           <div class="flex items-center gap-2.5 min-w-0">
             <button type="button" class="btn-app-showcase relative w-10 h-10 rounded-xl shrink-0 cursor-pointer bg-transparent border-0 p-0 transition active:scale-95 ${hasAppMedia ? 'app-icon-has-media' : 'hover:opacity-90'}" data-id="${escapeHtml(app.id)}" data-os="${escapeHtml(currentTutorialOS)}" title="${_appTr('مشاهده محیط برنامه و آموزش', 'App preview & guide')}" aria-label="${escapeHtml(app.name)}">
               <span class="w-full h-full rounded-xl flex items-center justify-center shadow-sm overflow-hidden">
-                <img src="/static/img/apps/${app.id}.webp?v=fl4" alt="${escapeHtml(app.name)}" class="w-full h-full object-cover rounded-2xl" data-img-fallback="src" data-fallback-src="/static/img/apps/${escapeHtml(app.id)}.png?v=fl4" data-fallback-next="flex" />
+                <img src="${escapeHtml(app.iconImg || `/static/img/apps/${app.id}.webp?v=fl4`)}" alt="${escapeHtml(app.name)}" class="w-full h-full object-cover rounded-2xl" data-img-fallback="src" data-fallback-src="${escapeHtml(app.iconImg || `/static/img/apps/${app.id}.png?v=fl4`)}" data-fallback-next="flex" />
                 <span class="text-xl items-center justify-center hidden">${app.icon || '📱'}</span>
               </span>
               ${hasAppMedia ? '<span class="app-media-badge" aria-hidden="true">📸</span>' : ''}

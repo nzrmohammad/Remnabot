@@ -41,6 +41,7 @@ GITHUB_REPOS: dict[str, str] = {
     "tunray": "Mahan-Imanian/tunray",
     "rawline": "ttrroyy/RawlineMobile",
     "ghostlane": "ghostlane-project/ghostlane",
+    "gatygo": "id-filatov/gatygo",
 }
 
 APPSTORE_IDS: dict[str, str] = {
@@ -200,21 +201,42 @@ def _extract_github_downloads(app_id: str, assets_raw: Any) -> dict[str, dict[st
         return not any(a in n for a in ("arm64", "aarch64", "armv7", "windows-86", "windows-32", "ia32", "loong", "riscv"))
 
     def not_non_android_apk(n: str) -> bool:
-        # Exclude Alpine Linux / OpenWrt / router CLI .apk packages (e.g. ghostlane-cli-linux-amd64.apk)
-        return not any(k in n for k in ("linux", "cortex", "router", "openwrt", "-cli", "alpine", "generic"))
+        # Exclude Alpine / OpenWrt / router CLI .apk packages (e.g. ghostlane-cli-linux-amd64.apk, gatygo-*-r1.apk)
+        if any(k in n for k in ("linux", "cortex", "router", "openwrt", "luci-app", "gatygo", "-cli", "alpine", "generic")):
+            return False
+        return not re.search(r"-r\d+\.apk$", n)
 
     downloads: dict[str, dict[str, str]] = {}
 
-    apk_arm64 = _pick_first(
-        assets,
-        lambda n: n.endswith(".apk") and not_non_android_apk(n) and ("arm64-v8a" in n or "arm64_v8a" in n),
-        lambda n: n.endswith(".apk") and not_non_android_apk(n) and "arm64" in n and "x86" not in n,
-        lambda n: n.endswith(".apk") and not_non_android_apk(n) and "universal" in n,
-        lambda n: n.endswith(".apk") and not_non_android_apk(n) and "android" in n and "armeabi" not in n,
-        lambda n: n.endswith(".apk") and not_non_android_apk(n),
-    )
-    if apk_arm64:
-        downloads["android"] = {"direct_url": apk_arm64}
+    if app_id != "gatygo":
+        apk_arm64 = _pick_first(
+            assets,
+            lambda n: n.endswith(".apk") and not_non_android_apk(n) and ("arm64-v8a" in n or "arm64_v8a" in n),
+            lambda n: n.endswith(".apk") and not_non_android_apk(n) and "arm64" in n and "x86" not in n,
+            lambda n: n.endswith(".apk") and not_non_android_apk(n) and "universal" in n,
+            lambda n: n.endswith(".apk") and not_non_android_apk(n) and "android" in n and "armeabi" not in n,
+            lambda n: n.endswith(".apk") and not_non_android_apk(n),
+        )
+        if apk_arm64:
+            downloads["android"] = {"direct_url": apk_arm64}
+
+    if app_id == "gatygo" or any(("openwrt" in n or n.startswith("luci-app-")) and n.endswith((".apk", ".ipk")) for n, _ in assets):
+        openwrt_core = _pick_first(
+            assets,
+            lambda n: n.endswith((".apk", ".ipk")) and not n.startswith("luci-app-") and ("gatygo" in n or "openwrt" in n),
+            lambda n: n.endswith((".apk", ".ipk")) and not n.startswith("luci-app-") and bool(re.search(r"-r\d+\.apk$", n)),
+        )
+        openwrt_luci = _pick_first(
+            assets,
+            lambda n: n.startswith("luci-app-") and n.endswith((".apk", ".ipk")),
+            lambda n: "luci" in n and n.endswith((".apk", ".ipk")),
+        )
+        main_url = openwrt_core or openwrt_luci
+        if main_url:
+            ow_cfg: dict[str, str] = {"url": main_url}
+            if openwrt_luci and openwrt_luci != main_url:
+                ow_cfg["extra_url"] = openwrt_luci
+            downloads["openwrt"] = ow_cfg
 
     win_setup = _pick_first(
         assets,

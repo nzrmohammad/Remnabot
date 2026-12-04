@@ -567,6 +567,7 @@
     os_mac: 'macOS',
     os_linux: 'Linux',
     os_tv: 'Smart TV',
+    os_openwrt: 'OpenWrt',
     os_prereqs: 'Prerequisites',
     os_guides: 'Guides',
     showcase_tab_shots: 'Screenshots',

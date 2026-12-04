@@ -189,14 +189,16 @@ def _classify_panel_account(panel_users: list[dict[str, Any]], now_utc: datetime
     is_expiring = False
     is_expired = False
     is_limited = False
+    is_disabled = False
     if panel_exists:
         status_up = str(p.get("status") or "").upper()
+        is_disabled = status_up == "DISABLED"
         if (remaining_gb == 0.0 and limit_bytes > 0) or status_up == "LIMITED":
             is_limited = True
         elif (days_left is not None and days_left <= 0) or status_up == "EXPIRED":
             is_expired = True
 
-        if not is_expired and not is_limited:
+        if not is_disabled and not is_expired and not is_limited:
             if (days_left is not None and 0 < days_left <= 3) or (0 <= remaining_gb <= 2.0 and limit_bytes > 0):
                 is_expiring = True
 
@@ -212,6 +214,7 @@ def _classify_panel_account(panel_users: list[dict[str, Any]], now_utc: datetime
         "is_expiring": is_expiring,
         "is_expired": is_expired,
         "is_limited": is_limited,
+        "is_disabled": is_disabled,
     }
 
 
@@ -237,6 +240,7 @@ def _serialize_user_item(
     is_expiring = info["is_expiring"]
     is_expired = info["is_expired"]
     is_limited = info["is_limited"]
+    is_disabled = info["is_disabled"]
 
     is_online = (u.telegram_id in online_ids) if online_ids else False
     if not is_online and panel_users:
@@ -266,6 +270,8 @@ def _serialize_user_item(
         return None
     if status_filter == "expired" and not (is_expired or is_limited):
         return None
+    if status_filter == "disabled" and not is_disabled:
+        return None
 
     profile_name = getattr(u, "full_name", None)
     if not profile_name:
@@ -294,6 +300,7 @@ def _serialize_user_item(
         "is_expiring": is_expiring,
         "is_expired": is_expired,
         "is_limited": is_limited,
+        "is_disabled": is_disabled,
         "avatar_url": f"/api/user/avatar?user_id={u.telegram_id}",
         "phone_number": u.phone_number if getattr(u, "phone_number", None) else "",
         "birth_date": u.birth_date if getattr(u, "birth_date", None) else "",
@@ -396,7 +403,7 @@ async def get_admin_users(request: web.Request) -> web.Response:
 
     condition = None
     use_fallback_status_scan = False
-    if not query and status_filter in ("expiring", "expired"):
+    if not query and status_filter in ("expiring", "expired", "disabled"):
         if panel_by_tid and all_mapped:
             matching_tids = []
             for tid_k, accs in panel_by_tid.items():
@@ -404,6 +411,8 @@ async def get_admin_users(request: web.Request) -> web.Response:
                 if status_filter == "expiring" and c_info["is_expiring"]:
                     matching_tids.append(tid_k)
                 elif status_filter == "expired" and (c_info["is_expired"] or c_info["is_limited"]):
+                    matching_tids.append(tid_k)
+                elif status_filter == "disabled" and c_info["is_disabled"]:
                     matching_tids.append(tid_k)
             condition = User.telegram_id.in_(matching_tids or [-1])
         else:

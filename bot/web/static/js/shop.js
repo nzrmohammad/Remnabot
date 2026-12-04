@@ -740,7 +740,7 @@ function renderShopPlans(data) {
           <span class="badge s-danger-soft text-[10px] font-sans num-bidi" dir="ltr">-${pct}%</span>
         </div>
         <div class="text-[10.5px] t-muted">${_shopTr('تخفیف خودکار روی قیمت بسته‌ها اعمال شد', 'Extra discount applied automatically')}${minNoteHtml}</div>
-        ${endDateLabel ? `<div class="text-[10px] t-warn font-medium">${_shopTr('پایان حراج:', 'Ends:')} <span dir="ltr" class="inline-block bidi-isolate num-bidi">${escapeHtml(endDateLabel)}</span></div>` : ''}
+        ${endDateLabel ? `<div class="text-[10px] t-warn font-medium">${_shopTr('پایان فروش:', 'Ends:')} <span dir="ltr" class="inline-block bidi-isolate num-bidi">${escapeHtml(endDateLabel)}</span></div>` : ''}
       </div>
       ${timerTxt ? `<span id="shopFlashCountdownClock" dir="ltr" class="font-sans num-bidi text-xs font-black px-2.5 py-1 rounded-xl bg-amber-500/20 border border-amber-500/40 t-warn shrink-0">${timerTxt}</span>` : ''}
     `;

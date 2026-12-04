@@ -601,7 +601,7 @@ def test_latest_ui_and_font_polish_batch():
 
     # 2. Admin plans LTR titles, restored shop styles/borders, and uniform neutral admin tag badges
     assert '<bdi dir="ltr"' in utils_js
-    assert '<b dir="ltr" class="t-main text-xs font-bold truncate">' in admin_plans
+    assert '<b dir="ltr" class="t-main text-sm font-bold truncate leading-tight">' in admin_plans
     assert "TAG_LABELS" in admin_plans
     assert "badge badge-plan-type" in admin_plans
     assert "border-card-border" in admin_plans

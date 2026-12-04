@@ -93,11 +93,11 @@
       const initial = (displayName || String(u.telegram_id))[0].toUpperCase();
       const p = u.panel_account;
 
-      const statusBadge = renderUserStatusBadge(u);
+      const statusBadge = renderUserStatusBadge(u, { iconOnly: true });
 
-      const isExpiring = u.is_expiring || (p && p.exists && !u.is_expired && ((p.days_left !== null && p.days_left > 0 && p.days_left <= 3) || (p.remaining_traffic_gb >= 0 && p.remaining_traffic_gb <= 2.0 && p.limit_traffic_gb > 0)));
+      const isExpiring = u.is_expiring || (p && p.exists && !u.is_disabled && !u.is_expired && ((p.days_left !== null && p.days_left > 0 && p.days_left <= 3) || (p.remaining_traffic_gb >= 0 && p.remaining_traffic_gb <= 2.0 && p.limit_traffic_gb > 0)));
       const expiringBadgeHtml = isExpiring
-        ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-600/50 dark:border-amber-500/40 text-[11px] font-extrabold animate-pulse flex-shrink-0 whitespace-nowrap" title="هشدار: حجم یا زمان رو به اتمام است">${uiIcon('warning', 'w-3 h-3 shrink-0')} رو به اتمام</span>`
+        ? `<span class="badge badge-warn !px-1.5 !py-1 inline-flex items-center justify-center animate-pulse flex-shrink-0" title="هشدار: حجم یا زمان رو به اتمام است" aria-label="رو به اتمام">${uiIcon('warning', 'w-3 h-3 shrink-0')}</span>`
         : '';
 
       let serviceLineHtml = `
@@ -606,14 +606,16 @@ async applyUserModification() {
         else onlineDot.classList.add('hidden');
       }
 
-      // Status Badge (Unified SSOT)
-      const statusBadge = renderUserStatusBadge(user);
+      // Status Badge (Unified SSOT, icon-only)
+      const statusBadge = renderUserStatusBadge(user, { iconOnly: true });
       const statusBadgeElem = $('userProfModalStatusBadge');
       if (statusBadgeElem) statusBadgeElem.innerHTML = statusBadge;
 
       const expBadgeElem = $('userProfModalExpiringBadge');
       if (expBadgeElem) {
-        expBadgeElem.innerHTML = user.is_expiring ? '<span class="badge s-warn-soft">رو به اتمام</span>' : '';
+        expBadgeElem.innerHTML = (user.is_expiring && !user.is_disabled)
+          ? `<span class="badge badge-warn !px-1.5 !py-1 inline-flex items-center justify-center animate-pulse shrink-0" title="هشدار: حجم یا زمان رو به اتمام است" aria-label="رو به اتمام">${uiIcon('warning', 'w-3 h-3 shrink-0')}</span>`
+          : '';
       }
 
       // Username

@@ -33,6 +33,7 @@
     windows: ['v2rayn', 'pattn', 'hiddify', 'happ', 'karing', 'zedsecure', 'incy', 'v2raytun', 'blackwall', 'byp', 'flclash', 'dodo', 'tunray', 'ghostlane'],
     macos: ['hiddify', 'karing', 'pattn', 'zedsecure', 'happ', 'incy', 'v2box', 'v2raytun', 'blackwall', 'flclash', 'ghostlane'],
     linux: ['hiddify', 'karing', 'pattn', 'zedsecure', 'incy', 'nekoray', 'v2raya', 'blackwall', 'flclash', 'ghostlane'],
+    openwrt: ['gatygo'],
   };
 
   const CLIENT_APP_META = {
@@ -59,6 +60,7 @@
     tunray: { name: 'TunRay', icon: '🛡️', version: '0.2.6', hasGithub: true, hasPortable: true },
     rawline: { name: 'Rawline', icon: '⚡️', version: '1.1.8', hasGithub: true },
     ghostlane: { name: 'Ghostlane', icon: '👻', version: '1.0.514', hasGithub: true, hasPortable: true, hasStoreOnMac: true },
+    gatygo: { name: 'gatygo', icon: '📡', iconImg: '/static/img/apps/gatygo.svg?v=fl2', version: '20261125.1231', hasGithub: true },
   };
 
   function renderAdminExtraAppCards() {
@@ -68,6 +70,7 @@
       windows: ['pattn', 'karing', 'zedsecure', 'v2raytun', 'blackwall', 'byp', 'flclash', 'dodo', 'tunray', 'ghostlane'],
       macos: ['karing', 'pattn', 'zedsecure', 'v2raytun', 'blackwall', 'flclash', 'ghostlane'],
       linux: ['karing', 'pattn', 'zedsecure', 'blackwall', 'flclash', 'ghostlane'],
+      openwrt: ['gatygo'],
     };
     for (const [os, appIds] of Object.entries(extraByOs)) {
       const container = $(`adminExtraAppsContainer_${os}`);
@@ -75,21 +78,29 @@
       container.innerHTML = appIds.map(appId => {
         const meta = CLIENT_APP_META[appId] || { name: appId, icon: '📱', version: '1.0.0' };
         const hasStoreBox = os === 'ios' || os === 'android' || (os === 'macos' && Boolean(meta.hasStoreOnMac));
-        const hasDirectExtraBox = os === 'android' || (os === 'macos' && Boolean(meta.hasStoreOnMac));
+        const hasDirectExtraBox = os === 'android' || os === 'openwrt' || (os === 'macos' && Boolean(meta.hasStoreOnMac));
         const downloadLabel = os === 'windows'
           ? 'لینک دانلود نسخه نصبی (Setup):'
-          : (os === 'android'
-            ? 'لینک Play Store:'
-            : (os === 'ios'
-              ? 'لینک App Store:'
-              : (hasDirectExtraBox || hasStoreBox ? 'لینک دانلود نرم‌افزار:' : 'لینک دانلود مستقیم:')));
-        const downloadPlaceholder = (!hasStoreBox && os !== 'windows')
-          ? 'مثلاً لینک مستقیم یا گیت‌هاب'
-          : 'پیش‌فرض خالی (عدم نمایش)';
+          : (os === 'openwrt'
+            ? 'لینک پکیج اصلی (gatygo .apk / .ipk):'
+            : (os === 'android'
+              ? 'لینک Play Store:'
+              : (os === 'ios'
+                ? 'لینک App Store:'
+                : (hasDirectExtraBox || hasStoreBox ? 'لینک دانلود نرم‌افزار:' : 'لینک دانلود مستقیم:'))));
+        const downloadPlaceholder = os === 'openwrt'
+          ? 'مثلاً لینک فایل gatygo-*-r1.apk از گیت‌هاب'
+          : ((!hasStoreBox && os !== 'windows')
+            ? 'مثلاً لینک مستقیم یا گیت‌هاب'
+            : 'پیش‌فرض خالی (عدم نمایش)');
+        const extraLabel = os === 'openwrt' ? 'لینک رابط وب LuCI (luci-app-gatygo):' : 'لینک دانلود مستقیم:';
+        const extraPlaceholder = os === 'openwrt'
+          ? 'مثلاً لینک فایل luci-app-gatygo-*.apk (اختیاری)'
+          : (os === 'android' ? 'مثلاً لینک فایل apk از گیت‌هاب' : 'مثلاً لینک گیت‌هاب یا فایل dmg');
         const extraRow = hasDirectExtraBox ? `
           <div>
-            <label class="text-[11px] t-muted block mb-1">لینک دانلود مستقیم:</label>
-            <input type="text" id="appDownloadExtra_${os}_${appId}" dir="ltr" placeholder="${os === 'android' ? 'مثلاً لینک فایل apk از گیت‌هاب' : 'مثلاً لینک گیت‌هاب یا فایل dmg'}" class="input-base input-compact font-sans num-bidi text-purple-700 dark:text-purple-300" />
+            <label class="text-[11px] t-muted block mb-1">${extraLabel}</label>
+            <input type="text" id="appDownloadExtra_${os}_${appId}" dir="ltr" placeholder="${extraPlaceholder}" class="input-base input-compact font-sans num-bidi text-purple-700 dark:text-purple-300" />
           </div>` : '';
         const portableRow = (os === 'windows' && meta.hasPortable) ? `
           <div>
@@ -104,7 +115,7 @@
           <div class="admin-app-card p-3 rounded-2xl border border-[var(--card-border)] bg-transparent">
             <button type="button" dir="ltr" data-act="adminActions.toggleAppCard" data-arg="$this" class="w-full flex items-center justify-between text-left p-0 bg-transparent border-0 cursor-pointer">
               <div class="flex items-center gap-2">
-                <img src="/static/img/apps/${appId}.webp?v=fl4" data-img-fallback="src" data-fallback-src="/static/img/apps/${escapeHtml(appId)}.png?v=fl4" data-fallback-next="inline" class="w-5 h-5 rounded-md object-contain shrink-0" width="20" height="20" alt="${meta.name}" loading="lazy" />
+                <img src="${escapeHtml(meta.iconImg || `/static/img/apps/${appId}.webp?v=fl4`)}" data-img-fallback="src" data-fallback-src="${escapeHtml(meta.iconImg || `/static/img/apps/${appId}.png?v=fl4`)}" data-fallback-next="inline" class="w-5 h-5 rounded-md object-contain shrink-0" width="20" height="20" alt="${meta.name}" loading="lazy" />
                 <span class="text-sm leading-none hidden">${meta.icon || '📱'}</span>
                 <b class="t-main text-xs font-bold font-sans">${meta.name}</b>
               </div>
@@ -551,6 +562,7 @@
     { id: 'windows', label: 'ویندوز (Windows)', desc: 'مخصوص دسکتاپ و لپ‌تاپ ویندوز', icon: '/static/img/icons/windows.svg?v=fl2' },
     { id: 'macos', label: 'مک (macOS)', desc: 'مخصوص MacBook و iMac', icon: '/static/img/icons/desktop.svg?v=fl2' },
     { id: 'linux', label: 'لینوکس (Linux)', desc: 'مخصوص توزیع‌های لینوکس و سرور', icon: '/static/img/icons/desktop.svg?v=fl2' },
+    { id: 'openwrt', label: 'روتر (OpenWrt)', desc: 'مخصوص روترهای OpenWrt (کلاینت gatygo)', icon: '/static/img/icons/router.svg?v=fl2' },
   ];
 
   const VISUAL_TUTORIAL_TAG_PRESETS = ['عمومی', 'IPv6', 'DNS', 'iOS', 'اندروید', 'ویندوز', 'مک', 'کلاینت‌ها', 'رفع مشکل'];
@@ -993,7 +1005,7 @@
     const root = $('settingsBoxApps');
     if (!root) return;
     root.querySelectorAll('input[id^="appDownload_"]').forEach(inp => {
-      const m = inp.id.match(/^appDownload_(?:ios|android|windows|macos|linux)_([a-z0-9_]+)$/);
+      const m = inp.id.match(/^appDownload_(?:ios|android|windows|macos|linux|openwrt)_([a-z0-9_]+)$/);
       if (!m) return;
       const appId = m[1];
       const body = inp.closest('.admin-app-card-body');
@@ -1243,7 +1255,8 @@
       if (titleEl) titleEl.textContent = `رسانه و آموزش ${meta.name}`;
       const iconEl = $('adminAppMediaModalIcon');
       if (iconEl) {
-        iconEl.src = `/static/img/apps/${appId}.webp?v=fl4`;
+        const customIcon = meta.iconImg;
+        iconEl.src = customIcon || `/static/img/apps/${appId}.webp?v=fl4`;
         iconEl.onerror = () => { iconEl.src = '/static/img/icons/photo.svg?v=fl2'; };
       }
       const entry = _normalizeAppMediaEntry(adminAppMediaMap[appId]);
@@ -2267,7 +2280,7 @@
       if (!modal || !list) return;
 
       const pickerRole = (role === 'alternative' || role === 'third') ? role : 'recommended';
-      const osNames = { ios: 'iOS', android: 'اندروید', windows: 'ویندوز', macos: 'مک', linux: 'لینوکس' };
+      const osNames = { ios: 'iOS', android: 'اندروید', windows: 'ویندوز', macos: 'مک', linux: 'لینوکس', openwrt: 'روتر OpenWrt' };
       const emptyLabel = 'حذف انتخاب (بدون برنامه)';
       const roleIcon = pickerRole === 'third'
         ? '<img src="/static/img/icons/sparkles.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 text-emerald-400 inline-block align-middle" width="16" height="16" alt="" />'
@@ -2291,12 +2304,15 @@
       `;
 
       appIds.forEach(appId => {
-        const appName = CLIENT_APP_META[appId]?.name || appId;
+        const meta = CLIENT_APP_META[appId] || {};
+        const appName = meta.name || appId;
+        const iconSrc = meta.iconImg || `/static/img/apps/${appId}.webp?v=fl4`;
+        const iconFallback = meta.iconImg || `/static/img/apps/${appId}.png?v=fl4`;
         const isSelected = currentVal === appId;
         html += `
           <button type="button" data-os="${escapeHtml(os)}" data-app-id="${escapeHtml(appId)}" data-app-name="${escapeHtml(appName)}" data-role="${escapeHtml(pickerRole)}" dir="ltr" class="btn-pick-rec-app w-full p-3 rounded-2xl border transition flex items-center justify-between ${isSelected ? 'bg-cyan-500/15 border-cyan-500/40 text-cyan-700 dark:text-cyan-300 font-bold' : 'card-inset border-card-border t-muted hover:t-main'} active:scale-95">
             <div class="flex items-center gap-2.5">
-              <img src="/static/img/apps/${appId}.webp?v=fl4" data-img-fallback="src" data-fallback-src="/static/img/apps/${escapeHtml(appId)}.png?v=fl4" class="w-6 h-6 rounded-lg object-contain shrink-0" alt="${escapeHtml(appName)}" loading="lazy" />
+              <img src="${escapeHtml(iconSrc)}" data-img-fallback="src" data-fallback-src="${escapeHtml(iconFallback)}" class="w-6 h-6 rounded-lg object-contain shrink-0" alt="${escapeHtml(appName)}" loading="lazy" />
               <span class="font-sans font-bold text-xs">${escapeHtml(appName)}</span>
             </div>
             ${isSelected ? '<span class="w-5 h-5 rounded-full bg-cyan-500/20 text-cyan-400 border border-cyan-500/40 flex items-center justify-center shrink-0"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span>' : ''}
@@ -2344,16 +2360,18 @@
             pickerRole === 'recommended' ? 'border-amber-500/50' : (pickerRole === 'alternative' ? 'border-sky-500/50' : 'border-emerald-500/50')
           );
           if (iconImg) {
-            iconImg.src = `/static/img/apps/${appId}.webp?v=fl4`;
+            const customIcon = CLIENT_APP_META[appId]?.iconImg;
+            iconImg.dataset.triedPng = '';
             iconImg.className = 'w-4 h-4 rounded object-contain shrink-0';
             iconImg.onerror = function() {
-              if (!this.dataset.triedPng) {
+              if (!customIcon && !this.dataset.triedPng) {
                 this.dataset.triedPng = '1';
                 this.src = `/static/img/apps/${appId}.png?v=fl4`;
               } else {
                 this.src = pickerRole === 'recommended' ? '/static/img/icons/star.svg?v=fl2' : '/static/img/icons/sparkles.svg?v=fl2';
               }
             };
+            iconImg.src = customIcon || `/static/img/apps/${appId}.webp?v=fl4`;
           }
         } else {
           lbl.innerText = 'انتخاب کنید';
@@ -3211,7 +3229,8 @@
             windows: $('appRecommended_windows')?.value || '',
             desktop: $('appRecommended_windows')?.value || '',
             macos: $('appRecommended_macos')?.value || '',
-            linux: $('appRecommended_linux')?.value || ''
+            linux: $('appRecommended_linux')?.value || '',
+            openwrt: $('appRecommended_openwrt')?.value || ''
           },
           alternative: {
             ios: $('appAlternative_ios')?.value || '',
@@ -3219,7 +3238,8 @@
             windows: $('appAlternative_windows')?.value || '',
             desktop: $('appAlternative_windows')?.value || '',
             macos: $('appAlternative_macos')?.value || '',
-            linux: $('appAlternative_linux')?.value || ''
+            linux: $('appAlternative_linux')?.value || '',
+            openwrt: $('appAlternative_openwrt')?.value || ''
           },
           third: {
             ios: $('appThird_ios')?.value || '',
@@ -3227,7 +3247,8 @@
             windows: $('appThird_windows')?.value || '',
             desktop: $('appThird_windows')?.value || '',
             macos: $('appThird_macos')?.value || '',
-            linux: $('appThird_linux')?.value || ''
+            linux: $('appThird_linux')?.value || '',
+            openwrt: $('appThird_openwrt')?.value || ''
           }
         };
         for (const [os, appIds] of Object.entries(OS_APPS_MAP)) {
@@ -4438,26 +4459,51 @@
       $('adminBackupRestoreModal')?.classList.add('hidden');
     },
 
-    async runBackupDryRunPreview() {
-      const fileInp = $('backupRestoreFileInput');
-      const pwdInp = $('backupRestorePasswordInput');
-      const repChk = $('backupRestoreReplaceChk');
+    async onBackupRestoreFileSelected(ev) {
+      const inp = ev?.target || $('backupRestoreFileInput');
+      const file = inp?.files?.[0];
+      const statusEl = $('backupRestoreFileStatus');
+      $('backupPreviewResultBox')?.classList.add('hidden');
+      $('backupExecuteRestoreBtn')?.classList.add('hidden');
+      _cachedBackupUpload = null;
+      if (!file) {
+        statusEl?.classList.add('hidden');
+        return;
+      }
+      try {
+        const loaded = await _readBackupFileSafe(file);
+        _cachedBackupUpload = loaded;
+        if (statusEl) {
+          const kb = Math.max(1, Math.round(loaded.size / 1024));
+          statusEl.className = 'text-[10.5px] font-medium pt-1 t-success';
+          statusEl.textContent = `✅ فایل آماده بررسی است (${loaded.name} — ${kb} KB)`;
+          statusEl.classList.remove('hidden');
+        }
+      } catch (err) {
+        if (statusEl) {
+          statusEl.className = 'text-[10.5px] font-medium pt-1 t-danger';
+          statusEl.textContent = `⚠️ ${err?.message || 'خطا در خواندن فایل انتخاب‌شده'}`;
+          statusEl.classList.remove('hidden');
+        }
+        window.showToast?.(err?.message || 'خطا در خواندن فایل بکاپ', 'error');
+      }
+    },
+
+    async runBackupDryRunPreview(ev) {
+      ev?.preventDefault?.();
+      ev?.stopPropagation?.();
       const resBox = $('backupPreviewResultBox');
       const execBtn = $('backupExecuteRestoreBtn');
       const btn = $('backupPreviewBtn');
-      const file = fileInp?.files?.[0];
-      if (!file) {
-        window.showToast?.('ابتدا فایل بکاپ (.json یا .zip) را انتخاب کنید', 'warning');
-        return;
-      }
-      const fd = new FormData();
-      fd.append('file', file);
-      if (pwdInp?.value?.trim()) fd.append('password', pwdInp.value.trim());
-      fd.append('replace_existing', repChk?.checked !== false ? '1' : '0');
 
       if (btn) btn.disabled = true;
       try {
-        const res = await api?.previewAdminBackup?.(fd);
+        const built = await _buildBackupPayload();
+        if (built.error) {
+          window.showToast?.(built.error, 'warning');
+          return;
+        }
+        const res = await api?.previewAdminBackup?.(built.payload);
         if (!res || !res.ok || !res.data?.ok) {
           window.showToast?.(res?.data?.error || 'خطا در پیش‌نمایش بکاپ', 'error');
           if (resBox) resBox.classList.add('hidden');
@@ -4481,40 +4527,115 @@
           resBox.classList.remove('hidden');
         }
         if (execBtn) execBtn.classList.remove('hidden');
+      } catch (err) {
+        window.showToast?.(err?.message || 'خطا در پیش‌نمایش بکاپ', 'error');
       } finally {
         if (btn) btn.disabled = false;
       }
     },
 
-    async executeBackupRestoreConfirm() {
-      const fileInp = $('backupRestoreFileInput');
-      const pwdInp = $('backupRestorePasswordInput');
-      const repChk = $('backupRestoreReplaceChk');
+    async executeBackupRestoreConfirm(ev) {
+      ev?.preventDefault?.();
+      ev?.stopPropagation?.();
       const execBtn = $('backupExecuteRestoreBtn');
-      const file = fileInp?.files?.[0];
-      if (!file) return;
-
-      const fd = new FormData();
-      fd.append('file', file);
-      if (pwdInp?.value?.trim()) fd.append('password', pwdInp.value.trim());
-      fd.append('replace_existing', repChk?.checked !== false ? '1' : '0');
-
       if (execBtn) execBtn.disabled = true;
       try {
-        const res = await api?.restoreAdminBackup?.(fd);
+        const built = await _buildBackupPayload();
+        if (built.error) {
+          window.showToast?.(built.error, 'warning');
+          return;
+        }
+        const res = await api?.restoreAdminBackup?.(built.payload);
         if (!res || !res.ok || !res.data?.ok) {
           window.showToast?.(res?.data?.error || 'خطا در بازیابی بکاپ', 'error');
           return;
         }
+        _cachedBackupUpload = null;
         window.showToast?.(res.data.message || 'بکاپ با موفقیت بازگردانی شد', 'success');
         $('adminBackupRestoreModal')?.classList.add('hidden');
         window.syncAdminOverview?.(true);
         fetchAdminSettings?.();
+      } catch (err) {
+        window.showToast?.(err?.message || 'خطا در بازیابی بکاپ', 'error');
       } finally {
         if (execBtn) execBtn.disabled = false;
       }
     },
   });
+
+  // In-memory backup buffer avoids Chromium Android WebView content:// descriptor crashes during fetch()
+  let _cachedBackupUpload = null;
+  const _MAX_BACKUP_MB = 40;
+  const _JSON_B64_THRESHOLD_BYTES = 15 * 1024 * 1024;
+
+  async function _readBackupFileSafe(file) {
+    const name = String(file?.name || 'backup.json').trim() || 'backup.json';
+    if (!/\.(json|dump|zip)$/i.test(name)) {
+      throw new Error('فرمت فایل بکاپ باید .json، .dump یا .zip باشد.');
+    }
+    if (file.size && file.size > _MAX_BACKUP_MB * 1024 * 1024) {
+      throw new Error(`حجم فایل نباید بیشتر از ${_MAX_BACKUP_MB} مگابایت باشد.`);
+    }
+    let buf;
+    if (typeof file.arrayBuffer === 'function') {
+      buf = await file.arrayBuffer();
+    } else {
+      buf = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('مرورگر امکان خواندن این فایل را نداشت.'));
+        reader.readAsArrayBuffer(file);
+      });
+    }
+    if (!buf || !buf.byteLength) {
+      throw new Error('فایل انتخاب‌شده خالی یا غیرقابل خواندن است.');
+    }
+    if (buf.byteLength > _MAX_BACKUP_MB * 1024 * 1024) {
+      throw new Error(`حجم فایل نباید بیشتر از ${_MAX_BACKUP_MB} مگابایت باشد.`);
+    }
+    return { name, bytes: new Uint8Array(buf), size: buf.byteLength };
+  }
+
+  function _uint8ToBase64(bytes) {
+    const chunkSize = 0x8000;
+    const parts = [];
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+      parts.push(String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize)));
+    }
+    return btoa(parts.join(''));
+  }
+
+  async function _buildBackupPayload() {
+    const fileInp = $('backupRestoreFileInput');
+    const pwdInp = $('backupRestorePasswordInput');
+    const repChk = $('backupRestoreReplaceChk');
+    let entry = _cachedBackupUpload;
+    if (!entry) {
+      const file = fileInp?.files?.[0];
+      if (!file) {
+        return { error: 'ابتدا فایل بکاپ (.json یا .zip) را انتخاب کنید' };
+      }
+      entry = await _readBackupFileSafe(file);
+      _cachedBackupUpload = entry;
+    }
+    const password = pwdInp?.value?.trim() || '';
+    const replaceExisting = repChk?.checked !== false;
+    if (entry.size <= _JSON_B64_THRESHOLD_BYTES) {
+      return {
+        payload: {
+          filename: entry.name,
+          file_b64: _uint8ToBase64(entry.bytes),
+          password,
+          replace_existing: replaceExisting,
+        },
+      };
+    }
+    const fd = new FormData();
+    fd.append('file', new Blob([entry.bytes], { type: 'application/octet-stream' }), entry.name);
+    if (password) fd.append('password', password);
+    fd.append('replace_existing', replaceExisting ? '1' : '0');
+    return { payload: fd };
+  }
 
   $('settingCardNumber')?.addEventListener('input', (e) => {
     _updateAdminCardBankBadge(e.target.value);

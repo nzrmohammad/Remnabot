@@ -234,8 +234,8 @@
         };
         const tierKey = TIER_SVG_ICONS[pkgIcon];
         const pkgIconHtml = tierKey
-          ? `<span class="w-7 h-7 rounded-xl card-inset border border-card-border flex items-center justify-center flex-shrink-0 shadow-sm" title="نشان بسته">${uiIcon(tierKey, 'w-5 h-5')}</span>`
-          : (pkgIcon ? `<span class="w-7 h-7 rounded-xl card-inset border border-card-border flex items-center justify-center text-base select-none leading-none flex-shrink-0 shadow-sm" title="آیکون بسته">${pkgIcon}</span>` : '');
+          ? `<span class="inline-flex items-center justify-center shrink-0" title="نشان بسته">${uiIcon(tierKey, 'w-5 h-5 shrink-0')}</span>`
+          : (pkgIcon ? `<span class="inline-flex items-center justify-center text-lg leading-none select-none shrink-0" title="آیکون بسته">${pkgIcon}</span>` : '');
 
         const bKey = (p.badge || '').toLowerCase();
         const planCategory = getPlanCategory(p);
@@ -324,9 +324,9 @@
             <div class="space-y-1.5">
               <!-- Top Row: Price and تومان on Right, Icons + Name + statusBadge flush Left (LTR) -->
               <div class="flex items-center justify-between gap-2" dir="ltr">
-                <div class="flex items-center justify-start gap-1.5 min-w-0 flex-1">
+                <div class="flex items-center justify-start gap-2 min-w-0 flex-1">
                   ${pkgIconHtml}
-                  <b dir="ltr" class="t-main text-xs font-bold truncate">${escapeHtml(cleanName)}</b>
+                  <b dir="ltr" class="t-main text-sm font-bold truncate leading-tight">${escapeHtml(cleanName)}</b>
                   ${statusBadge ? `<div class="flex-shrink-0">${statusBadge}</div>` : ''}
                 </div>
                 <div class="flex items-center gap-2 shrink-0 px-1" dir="ltr">

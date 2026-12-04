@@ -53,6 +53,13 @@
         updated++;
       }
     }
+    if (dl.extra_url) {
+      const extraEl = $(`appDownloadExtra_${os}_${appId}`);
+      if (extraEl) {
+        extraEl.value = dl.extra_url;
+        updated++;
+      }
+    }
     return updated;
   }
 
@@ -105,6 +112,7 @@
     android: { icon: '/static/img/icons/android.svg?v=fl2', title: 'Android' },
     macos: { icon: '/static/img/icons/macos.svg?v=fl2', title: 'macOS' },
     linux: { icon: '/static/img/icons/linux.svg?v=fl2', title: 'Linux' },
+    openwrt: { icon: '/static/img/icons/router.svg?v=fl2', title: 'OpenWrt' },
   };
 
   const modalGithubData = {
@@ -270,7 +278,7 @@
     container.innerHTML = appIds.map(appId => {
       const meta = metaMap[appId] || { name: appId };
       const appName = meta.name || appId;
-      const currentVer = $(`appVersion_android_${appId}`)?.value || $(`appVersion_windows_${appId}`)?.value || $(`appVersion_ios_${appId}`)?.value || meta.version || '';
+      const currentVer = $(`appVersion_android_${appId}`)?.value || $(`appVersion_windows_${appId}`)?.value || $(`appVersion_ios_${appId}`)?.value || $(`appVersion_openwrt_${appId}`)?.value || meta.version || '';
       const latestVer = modalGithubData.appEdits[`${appId}_ver`] ?? (modalGithubData.versions[appId] || '');
       const dlInfo = modalGithubData.downloads[appId] || {};
 
@@ -352,7 +360,7 @@
           <div dir="ltr" class="flex items-center justify-between gap-2.5">
             <div class="flex items-center gap-2.5 min-w-0">
               <div class="w-10 h-10 rounded-xl card-inset p-1.5 flex items-center justify-center shrink-0 overflow-hidden shadow-inner">
-                <img src="/static/img/apps/${appId}.webp?v=fl4" data-img-fallback="src" data-fallback-src="/static/img/apps/${escapeHtml(appId)}.png?v=fl4" class="w-full h-full object-contain rounded-lg" alt="${escapeHtml(appName)}" loading="lazy" />
+                <img src="${escapeHtml(meta.iconImg || `/static/img/apps/${appId}.webp?v=fl4`)}" data-img-fallback="src" data-fallback-src="${escapeHtml(meta.iconImg || `/static/img/apps/${appId}.png?v=fl4`)}" class="w-full h-full object-contain rounded-lg" alt="${escapeHtml(appName)}" loading="lazy" />
               </div>
               <div class="min-w-0 text-left">
                 <b class="text-sm t-main font-bold truncate block font-sans tracking-wide">${escapeHtml(appName)}</b>

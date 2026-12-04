@@ -602,3 +602,112 @@ async def test_admin_dashboard_subtabs_user_sort_and_plans_bulk_toggle(session_f
     assert 'id="plansFlashSaleBanner"' in admin_html
     assert 'id="planCountBadge_full"' in admin_html and 'id="adminPlansBulkBar"' in admin_html
     assert 'id="userProfModalServiceCard"' in users_modals and 'openModifyFromProfile' not in users_modals
+
+
+@pytest.mark.anyio
+async def test_round4_disabled_filter_mobile_backup_and_openwrt_gatygo(session_factory, tmp_path) -> None:
+    """Verify DISABLED users filter, JSON base64 backup preview, OpenWrt/gatygo release sync, and UI polish contracts."""
+    import base64
+
+    from bot.handlers.guide import APP_DISPLAY_NAMES, PLATFORMS
+    from bot.locales.texts import t
+    from bot.web.admin_infra_ssl_releases import GITHUB_REPOS, _extract_github_downloads
+
+    async with session_factory() as session:
+        session.add_all([
+            User(telegram_id=999001, username="super_admin", language="fa"),
+            User(telegram_id=777101, username="u_active", full_name="Active User", language="fa"),
+            User(telegram_id=777102, username="u_disabled", full_name="Disabled User", language="fa"),
+            User(telegram_id=777103, username="u_expired", full_name="Expired User", language="fa"),
+            Wallet(telegram_id=777102, balance=45_000),
+        ])
+        await session.commit()
+
+    panel_users = [
+        {"telegramId": 777101, "username": "u_active", "status": "ACTIVE", "usedTrafficBytes": 0, "trafficLimitBytes": 10 * 1024**3},
+        {"telegramId": 777102, "username": "u_disabled", "status": "DISABLED", "usedTrafficBytes": 0, "trafficLimitBytes": 10 * 1024**3},
+        {"telegramId": 777103, "username": "u_expired", "status": "EXPIRED", "usedTrafficBytes": 0, "trafficLimitBytes": 10 * 1024**3},
+    ]
+
+    remnawave = _make_remnawave()
+    remnawave.get_all_panel_users = AsyncMock(return_value=panel_users)
+    remnawave.get_all_online_users = AsyncMock(return_value=[])
+
+    async with session_factory() as sess:
+        bkp_path = await create_database_backup(sess, out_dir=tmp_path)
+
+    bot_mock = SimpleNamespace(_me=SimpleNamespace(username="remna_test_bot"), send_message=AsyncMock())
+    app = create_web_app(
+        bot=bot_mock,
+        session_factory=session_factory,
+        remnawave=remnawave,
+        settings=_make_settings(),
+        cache=FastCache(),
+    )
+
+    h_super = {"X-Telegram-Init-Data": generate_valid_init_data(BOT_TOKEN, {"id": 999001, "first_name": "Super"})}
+
+    async with TestClient(TestServer(app)) as client:
+        # 1. Users DISABLED filter returns only 777102
+        r_dis = await client.get("/api/admin/users?filter=disabled", headers=h_super)
+        assert r_dis.status == 200
+        d_dis = await r_dis.json()
+        assert [u["telegram_id"] for u in d_dis["users"]] == [777102]
+        assert d_dis["users"][0]["is_disabled"] is True
+
+        # 2. JSON base64 Dry-Run Backup Preview (mobile WebView crash-safe payload)
+        bkp_b64 = base64.b64encode(bkp_path.read_bytes()).decode("ascii")
+        r_prev = await client.post(
+            "/api/admin/backup/preview",
+            json={"filename": "backup.json", "file_b64": bkp_b64, "replace_existing": True},
+            headers=h_super,
+        )
+        assert r_prev.status == 200
+        p_json = await r_prev.json()
+        assert p_json["ok"] is True
+        assert p_json["preview"]["total_wallet_toman"] == 45_000
+
+    # 3. OpenWrt + gatygo backend GitHub release asset classification & guide registration
+    assert GITHUB_REPOS.get("gatygo") == "id-filatov/gatygo"
+    gatygo_dl = _extract_github_downloads(
+        "gatygo",
+        [
+            {"name": "gatygo-20261125.1231-r1.apk", "browser_download_url": "https://example.com/gatygo.apk"},
+            {"name": "luci-app-gatygo-20261125.1231-r1.apk", "browser_download_url": "https://example.com/luci-app-gatygo.apk"},
+        ],
+    )
+    assert "android" not in gatygo_dl
+    assert gatygo_dl["openwrt"]["url"] == "https://example.com/gatygo.apk"
+    assert gatygo_dl["openwrt"]["extra_url"] == "https://example.com/luci-app-gatygo.apk"
+    assert APP_DISPLAY_NAMES.get("gatygo") == "gatygo" and "openwrt" in PLATFORMS
+    assert "OpenWrt" in t("en", "btn_platform_openwrt") and "OpenWrt" in t("fa", "btn_platform_openwrt")
+
+    # 4. UI / static assets / JS contracts for round 4 fixes
+    admin_html = Path("bot/web/templates/admin.html").read_text(encoding="utf-8")
+    users_modals = Path("bot/web/templates/partials/admin/users_modals.html").read_text(encoding="utf-8")
+    tab_nodes = Path("bot/web/templates/partials/admin/tab_nodes.html").read_text(encoding="utf-8")
+    acct_modals = Path("bot/web/templates/partials/app/account_modals.html").read_text(encoding="utf-8")
+    admin_plans_js = Path("bot/web/static/js/admin_plans.js").read_text(encoding="utf-8")
+    admin_panel_js = Path("bot/web/static/js/admin_panel.js").read_text(encoding="utf-8")
+    admin_settings_js = Path("bot/web/static/js/admin_settings.js").read_text(encoding="utf-8")
+    admin_github_js = Path("bot/web/static/js/admin_github_sync.js").read_text(encoding="utf-8")
+    app_js = Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
+    shop_js = Path("bot/web/static/js/shop.js").read_text(encoding="utf-8")
+    i18n_js = Path("bot/web/static/js/i18n.js").read_text(encoding="utf-8")
+
+    assert 'data-filter="disabled"' in admin_html
+    assert "بروزرسانی خودکار و مدیریت نسخه‌ها و لینک‌ها از GitHub" not in admin_html
+    assert 'id="adminAppTab_openwrt"' in admin_html and 'id="adminAppsPane_openwrt"' in admin_html
+    assert users_modals.find('id="userProfModalFullName"') < users_modals.find('id="userProfModalAvatar"')
+    assert users_modals.find('id="userProfModalAvatar"') < users_modals.find('id="userProfModalOnlineDot"')
+    assert "w-7 h-7 rounded-xl card-inset border border-card-border" not in admin_plans_js
+    assert "squadBadge" not in admin_panel_js and "بجز" not in admin_panel_js
+    assert admin_panel_js.find("SNI:") < admin_panel_js.find("${tags.length")
+    assert 'id="restartAllNodesBtn"' in tab_nodes and "ریستارت همه" not in tab_nodes
+    assert "پایان حراج:" not in shop_js and "پایان فروش:" in shop_js
+    assert "_buildBackupPayload" in admin_settings_js and "onBackupRestoreFileSelected" in admin_settings_js
+    assert "openwrt:" in admin_settings_js and "gatygo:" in admin_settings_js
+    assert "openwrt:" in admin_github_js and 'data-os="openwrt"' in acct_modals
+    assert "openwrt:" in app_js and "gatygo" in app_js and "os_openwrt:" in i18n_js
+    assert Path("bot/web/static/img/apps/gatygo.svg").exists()
+    assert Path("bot/web/static/img/icons/router.svg").exists()
