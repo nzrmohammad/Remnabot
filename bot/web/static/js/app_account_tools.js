@@ -20,6 +20,13 @@
   let _currentConfigsList = [];
   let _activeCfgFilter = 'all';
 
+  function _isIpv6Config(c) {
+    if (!c) return false;
+    if (typeof c.is_ipv6 === 'boolean') return c.is_ipv6;
+    const haystack = `${c.name || ''} ${c.uri || ''}`;
+    return /(?:^|[^a-z0-9])(ipv6|v6)(?:$|[^a-z0-9])/i.test(haystack) || /\[[0-9a-fA-F:]+:[0-9a-fA-F:]+\]/.test(haystack);
+  }
+
   function renderConfigsCards(configs) {
     const configsModalList = $('configsModalList');
     const configsModalCount = $('configsModalCount');
@@ -29,20 +36,29 @@
 
     if (filterBar) {
       const catCounts = new Map([['all', _currentConfigsList.length]]);
+      let ipv6Count = 0;
       _currentConfigsList.forEach(c => {
         const cat = String(c.category || c.protocol || 'other').toLowerCase();
         catCounts.set(cat, (catCounts.get(cat) || 0) + 1);
+        if (_isIpv6Config(c)) ipv6Count += 1;
       });
+      if (ipv6Count > 0) {
+        catCounts.set('ipv6', ipv6Count);
+      }
+      if (!catCounts.has(_activeCfgFilter)) {
+        _activeCfgFilter = 'all';
+      }
       if (_currentConfigsList.length > 0 && catCounts.size > 2) {
         const labelMap = {
           all: isEn ? 'All' : 'همه',
           reality: 'Reality',
-          vless: 'VLESS',
+          vless: 'WS',
           hysteria2: 'Hysteria2',
           vmess: 'VMess',
           tuic: 'TUIC',
           trojan: 'Trojan',
           wg: 'WireGuard',
+          ipv6: 'IPv6',
           other: isEn ? 'Other' : 'سایر',
         };
         filterBar.innerHTML = Array.from(catCounts.entries()).map(([cat, cnt]) => {
@@ -65,7 +81,9 @@
 
     const filteredConfigs = _activeCfgFilter === 'all'
       ? _currentConfigsList
-      : _currentConfigsList.filter(c => String(c.category || c.protocol || 'other').toLowerCase() === _activeCfgFilter);
+      : (_activeCfgFilter === 'ipv6'
+          ? _currentConfigsList.filter(_isIpv6Config)
+          : _currentConfigsList.filter(c => String(c.category || c.protocol || 'other').toLowerCase() === _activeCfgFilter));
 
     if (configsModalCount) {
       configsModalCount.innerText = isEn ? `${filteredConfigs.length} configs` : `${filteredConfigs.length} کانفیگ`;

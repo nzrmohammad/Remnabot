@@ -4017,17 +4017,17 @@
       const dt = log.created_at_jalali || (log.created_at ? (window.formatLocalizedDate?.(log.created_at, { withTime: true }) || String(log.created_at).slice(0, 16).replace('T', ' ')) : '—');
       const actionLabel = _formatAuditActionName(log.action);
       return `
-        <button type="button" data-act="adminActions.openAuditLogDetail" data-arg="${idx}" class="w-full text-right card-inset hover:border-cyan-500/40 rounded-2xl p-2.5 border border-[var(--card-border)] space-y-1 transition active:scale-[0.99]">
-          <div class="flex items-center justify-between gap-2 text-[10.5px]">
-            <span class="badge s-info-soft border font-sans font-bold text-[10px]">${esc(actionLabel)}</span>
+        <div role="button" tabindex="0" data-act="adminActions.openAuditLogDetail" data-arg="${idx}" data-keys="enter-space" data-keydown="adminActions.openAuditLogDetail" data-keydown-arg="${idx}" class="w-full text-right card-inset hover:border-cyan-500/40 rounded-2xl p-2.5 border border-[var(--card-border)] space-y-1.5 transition cursor-pointer active:scale-[0.99]">
+          <div class="w-full flex items-center justify-between gap-2 text-[10.5px]">
             <span class="t-muted font-sans num-bidi" dir="ltr">${esc(dt)}</span>
+            <span class="badge s-info-soft border font-sans font-bold text-[10px]" dir="ltr">${esc(actionLabel)}</span>
           </div>
           <div class="text-[11px] t-main leading-relaxed line-clamp-2 break-words">${esc(log.detail || '—')}</div>
-          <div class="flex items-center justify-between gap-3 text-[10px] t-muted font-sans num-bidi" dir="ltr">
-            <span>Admin: <b>${esc(log.admin_id)}</b></span>
-            ${log.target_user_id ? `<span>Target: <b>${esc(log.target_user_id)}</b></span>` : '<span></span>'}
+          <div class="w-full flex items-center justify-between gap-3 text-[10px] t-muted font-sans num-bidi text-left" dir="ltr">
+            <span dir="ltr">Admin: <b>${esc(log.admin_id)}</b></span>
+            ${log.target_user_id ? `<span dir="ltr">Target: <b>${esc(log.target_user_id)}</b></span>` : '<span></span>'}
           </div>
-        </button>
+        </div>
       `;
     }).join('');
   }
@@ -4093,7 +4093,6 @@
           restrictedList.innerHTML = '';
         }
       }
-      if (selectBtnLbl) selectBtnLbl.textContent = `انتخاب نقش ${meta.shortLabel}`;
       if (directTidInp) {
         const mainTid = $('adminRbacAddTid')?.value?.trim();
         if (mainTid && !directTidInp.value.trim()) directTidInp.value = mainTid;
@@ -4190,17 +4189,61 @@
       window.hapticFeedback?.('selection');
     },
 
+    stepFlashSaleField(field, delta) {
+      const dateInp = $('flashSaleModalDateInp');
+      const timeInp = $('flashSaleModalTimeInp');
+      const dStr = dateInp?.value || _extractTehranPartsFromIso(new Date().toISOString())?.date;
+      const tStr = timeInp?.value || '23:59';
+      if (!dStr) return;
+      const [y, m, d] = dStr.split('-').map(Number);
+      const [hh, mi] = tStr.split(':').map(Number);
+      const dt = new Date(Date.UTC(y, (m || 1) - 1, d || 1, Number.isFinite(hh) ? hh : 23, Number.isFinite(mi) ? mi : 59));
+      const step = Number(delta || 0);
+      if (field === 'day') dt.setUTCDate(dt.getUTCDate() + step);
+      else if (field === 'month') dt.setUTCMonth(dt.getUTCMonth() + step);
+      else if (field === 'hour') dt.setUTCHours(dt.getUTCHours() + step);
+      const nextDate = `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
+      const nextTime = `${String(dt.getUTCHours()).padStart(2, '0')}:${String(dt.getUTCMinutes()).padStart(2, '0')}`;
+      if (dateInp) dateInp.value = nextDate;
+      if (timeInp) timeInp.value = nextTime;
+      this.syncFlashSaleModalPreview();
+      window.hapticFeedback?.('selection');
+    },
+
+    setFlashSaleTimePreset(timeStr = '23:59') {
+      const clean = /^\d{2}:\d{2}$/.test(String(timeStr || '')) ? String(timeStr) : '23:59';
+      if ($('flashSaleModalTimeInp')) $('flashSaleModalTimeInp').value = clean;
+      this.syncFlashSaleModalPreview();
+      window.hapticFeedback?.('selection');
+    },
+
     syncFlashSaleModalPreview() {
       const dateVal = $('flashSaleModalDateInp')?.value || '';
       const timeVal = $('flashSaleModalTimeInp')?.value || '23:59';
       const iso = _buildTehranIsoFromParts(dateVal, timeVal);
+      const dayEl = $('flashSaleModalDayDisp');
+      const monthEl = $('flashSaleModalMonthDisp');
+      const hourEl = $('flashSaleModalHourDisp');
+      if (iso) {
+        try {
+          const dt = new Date(iso);
+          const faDay = new Intl.DateTimeFormat('fa-IR-u-ca-persian', { timeZone: 'Asia/Tehran', day: 'numeric' }).format(dt);
+          const faMonth = new Intl.DateTimeFormat('fa-IR-u-ca-persian', { timeZone: 'Asia/Tehran', month: 'long' }).format(dt);
+          if (dayEl) dayEl.textContent = faDay;
+          if (monthEl) monthEl.textContent = faMonth;
+        } catch (_) {
+          if (dayEl) dayEl.textContent = dateVal.slice(8, 10) || '--';
+          if (monthEl) monthEl.textContent = dateVal.slice(5, 7) || '--';
+        }
+      }
+      if (hourEl) hourEl.textContent = timeVal;
       const previewEl = $('flashSaleModalPreviewText');
       if (previewEl) {
         previewEl.textContent = iso ? _formatTehranIsoDisplay(iso) : 'تاریخ انتخاب نشده است';
       }
     },
 
-    confirmFlashSaleExpiryModal() {
+    async confirmFlashSaleExpiryModal() {
       const dateVal = $('flashSaleModalDateInp')?.value || '';
       const timeVal = $('flashSaleModalTimeInp')?.value || '23:59';
       const iso = _buildTehranIsoFromParts(dateVal, timeVal);
@@ -4211,17 +4254,45 @@
       const hiddenInp = $('settingFlashSaleEndsAt');
       if (hiddenInp) hiddenInp.value = iso;
       _syncFlashSaleEndsAtDisplay();
-      _markSettingsDirty();
       this.closeFlashSaleExpiryModal();
+      try {
+        if (window.api?.saveAdminSettings) {
+          const res = await window.api.saveAdminSettings({
+            flash_sale_enabled: $('settingFlashSaleEnabled')?.checked ?? false,
+            flash_sale_discount_pct: Math.min(80, Math.max(0, parseInt($('settingFlashSaleDiscountPct')?.value || '0', 10) || 0)),
+            flash_sale_min_gb: Math.min(5000, Math.max(0, parseInt($('settingFlashSaleMinGb')?.value || '0', 10) || 0)),
+            flash_sale_title: $('settingFlashSaleTitle')?.value?.trim() || '',
+            flash_sale_ends_at: iso,
+          });
+          if (res?.ok) {
+            window.showToast?.('✅ زمان پایان فروش ویژه ذخیره و اعمال شد.');
+            window.hapticFeedback?.('success');
+            if (window.refreshAdminPlans) window.refreshAdminPlans();
+            return;
+          }
+        }
+      } catch (_) {}
+      _markSettingsDirty();
       window.hapticFeedback?.('success');
     },
 
-    clearFlashSaleExpiryModal() {
+    async clearFlashSaleExpiryModal() {
       const hiddenInp = $('settingFlashSaleEndsAt');
       if (hiddenInp) hiddenInp.value = '';
       _syncFlashSaleEndsAtDisplay();
-      _markSettingsDirty();
       this.closeFlashSaleExpiryModal();
+      try {
+        if (window.api?.saveAdminSettings) {
+          const res = await window.api.saveAdminSettings({ flash_sale_ends_at: '' });
+          if (res?.ok) {
+            window.showToast?.('✅ زمان پایان فروش ویژه پاک و ذخیره شد.');
+            window.hapticFeedback?.('success');
+            if (window.refreshAdminPlans) window.refreshAdminPlans();
+            return;
+          }
+        }
+      } catch (_) {}
+      _markSettingsDirty();
     },
 
     async openAuditLogsModal() {

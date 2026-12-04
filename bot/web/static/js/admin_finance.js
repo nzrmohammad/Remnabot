@@ -571,25 +571,6 @@ async openCryptoRatesModal() {
         container.innerHTML = `<div class="p-6 text-center t-danger text-xs">${escapeHtml(res?.error || 'خطا در دریافت فیش‌ها')}</div>`;
         return;
       }
-      const diagCard = $('adminFinanceDiagnosticsCard');
-      if (diagCard) {
-        const diagHtml = res.diagnostics && typeof window.renderFinancialDiagnosticsHtml === 'function'
-          ? window.renderFinancialDiagnosticsHtml(res.diagnostics, { compact: false })
-          : '';
-        if (diagHtml) {
-          const isReady = Boolean(res.diagnostics?.preflight?.ready);
-          diagCard.innerHTML = `
-            <div class="flex items-center justify-between gap-2">
-              <b class="text-xs t-main font-bold">📊 قیف تبدیل فاکتور و پیش‌بررسی درگاه‌ها</b>
-              <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold ${isReady ? 's-success-soft border' : 's-danger-soft border'}">${isReady ? 'درگاه‌ها آماده' : 'نیاز به تنظیم'}</span>
-            </div>
-            ${diagHtml}
-          `;
-          diagCard.classList.remove('hidden');
-        } else {
-          diagCard.classList.add('hidden');
-        }
-      }
 
       const topups = res.topups || [];
       const topupPing = $('topupsPendingPingBadge');

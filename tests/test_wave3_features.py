@@ -416,6 +416,22 @@ async def test_single_user_delete_rbac_sha256_and_admin_ui_contracts(session_fac
         assert del_data["deleted_panel_accounts"] == 1
         remnawave.delete_user.assert_awaited_once_with(601)
 
+        # Bot-only user deletion leaves panel accounts untouched and wipes bot DB records
+        session_factory_u2 = session_factory
+        async with session_factory_u2() as s2:
+            s2.add(User(telegram_id=777002, username="bot_only_cust", full_name="Bot Only"))
+            await s2.commit()
+        remnawave.delete_user.reset_mock()
+        bot_only_resp = await client.post(
+            "/api/admin/user/delete",
+            json={"telegram_id": 777002, "delete_panel": False},
+            headers=h_sup,
+        )
+        assert bot_only_resp.status == 200
+        bot_only_data = await bot_only_resp.json()
+        assert bot_only_data["ok"] is True and bot_only_data["deleted_from_panel"] is False
+        remnawave.delete_user.assert_not_awaited()
+
     async with session_factory() as verify_sess:
         assert (await verify_sess.execute(select(User).where(User.telegram_id == 777001))).scalar_one_or_none() is None
         assert (await verify_sess.execute(select(Wallet).where(Wallet.telegram_id == 777001))).scalar_one_or_none() is None
@@ -437,6 +453,31 @@ async def test_single_user_delete_rbac_sha256_and_admin_ui_contracts(session_fac
     assert 'data-act="adminActions.openSubAdminRoleModal" data-arg="support"' in admin_html
     assert 'data-act="adminActions.openSubAdminRoleModal" data-arg="finance"' in admin_html
     assert 'data-act="adminActions.openSubAdminRoleModal" data-arg="superadmin"' in admin_html
+    assert admin_html.index('data-arg="superadmin"') < admin_html.index('data-arg="support"')
+    assert "ادمین‌های .env همیشه مدیرکل هستند" not in admin_html
+    assert "جزئیات و نقش" not in admin_html
+    assert 'id="adminRbacAddTid"' not in admin_html
+    assert 'badge-optional">اختیاری</span>' in admin_html
+    assert "(TxID Verifier)" not in admin_html
+    assert "تنظیمات حراج" in admin_html and 'aria-label="تنظیمات حراج"' in admin_html
+    assert admin_html.index('id="overviewSubtabContent_traffic"') < admin_html.index('id="openBroadcastModalBtn"')
+    assert settings_modals.index('id="subAdminRoleTab_superadmin"') < settings_modals.index('id="subAdminRoleTab_support"')
+    assert settings_modals.index('assignDirectSubAdminFromModal') < settings_modals.index('id="subAdminRoleDirectTidInput"')
+    assert 'stepFlashSaleField' in settings_modals and '<input type="date"' not in settings_modals
+    assert 'id="deleteUserModal"' in users_modals and 'id="deleteUserAlsoPanelChk"' in users_modals
+
+    wallet_modals = Path("bot/web/templates/partials/app/wallet_modals.html").read_text(encoding="utf-8")
+    assert wallet_modals.index('id="copyTonCommentBtn"') < wallet_modals.index('id="cryptoComment"')
+    assert 'data-tc-wallet="tonkeeper"' not in wallet_modals
+    assert 'id="topupEstimatePreviewText" dir="ltr"' in wallet_modals
+    assert "در کادر بالا وارد نمایید" in wallet_modals and "در کادر زیر وارد نمایید" not in wallet_modals
+
+    shop_js = Path("bot/web/static/js/shop.js").read_text(encoding="utf-8")
+    wallet_js = Path("bot/web/static/js/wallet.js").read_text(encoding="utf-8")
+    acc_js = Path("bot/web/static/js/app_account_tools.js").read_text(encoding="utf-8")
+    assert "bidi-isolate num-bidi\">+${minTrafficText}" in shop_js
+    assert "dEl.classList.add('hidden')" in wallet_js
+    assert "ipv6: 'IPv6'" in acc_js and "vless: 'WS'" in acc_js
     assert 'placeholder="Backup password"' in settings_modals
     assert 'bidi-isolate font-sans">.json</span>' in settings_modals
     assert 'bidi-isolate font-sans">.zip</span>' in settings_modals

@@ -56,17 +56,21 @@
     if (titleEl) titleEl.textContent = adminFlashSaleData.title || 'فروش ویژه فعال در فروشگاه';
     if (badgeEl) badgeEl.textContent = `${formatNumber(adminFlashSaleData.discount_percent || 0)}% تخفیف`;
     if (metaEl) {
+      const esc = window.escapeHtml || (s => String(s ?? ''));
       const parts = [];
-      if (Number(adminFlashSaleData.min_gb || 0) > 0) parts.push(`حداقل ${fmtTraffic(adminFlashSaleData.min_gb, { html: false })}`);
+      if (Number(adminFlashSaleData.min_gb || 0) > 0) {
+        const minGbText = fmtTraffic(adminFlashSaleData.min_gb, { html: false });
+        parts.push(`حداقل <span dir="ltr" class="inline-block bidi-isolate num-bidi">${esc(minGbText)}</span>`);
+      }
       if (adminFlashSaleData.ends_at) {
         const expText = typeof window.formatLocalizedDate === 'function'
           ? window.formatLocalizedDate(adminFlashSaleData.ends_at, { withTime: true })
           : adminFlashSaleData.ends_at;
-        parts.push(`تا ${expText}`);
+        parts.push(`تا ${esc(expText)}`);
       } else {
         parts.push('بدون محدودیت زمانی');
       }
-      metaEl.textContent = parts.join(' • ');
+      metaEl.innerHTML = parts.join(' • ');
     }
     banner.classList.remove('hidden');
   }

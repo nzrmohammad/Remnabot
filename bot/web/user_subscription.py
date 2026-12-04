@@ -12,6 +12,39 @@ from bot.web.user_common import require_user, resolve_tma_lang
 
 logger = logging.getLogger(__name__)
 
+def _is_ipv6_config(uri: str, name: str) -> bool:
+    """Detect IPv6 endpoints from URI hostname (or vmess host) and config label."""
+    import ipaddress
+    import re
+
+    name_l = (name or "").lower()
+    if re.search(r"(?:^|[^a-z0-9])(ipv6|v6)(?:$|[^a-z0-9])", name_l):
+        return True
+    raw = (uri or "").strip()
+    if not raw:
+        return False
+    host = ""
+    try:
+        if raw.lower().startswith("vmess://"):
+            import base64
+            import json
+            b64 = raw[8:].split("#", 1)[0].strip()
+            b64 += "=" * (-len(b64) % 4)
+            payload = json.loads(base64.urlsafe_b64decode(b64.encode("ascii")).decode("utf-8", errors="ignore"))
+            if isinstance(payload, dict):
+                host = str(payload.get("add") or "").strip().strip("[]")
+        else:
+            host = (urllib.parse.urlparse(raw).hostname or "").strip().strip("[]")
+    except Exception:
+        host = ""
+    if host:
+        try:
+            return ipaddress.ip_address(host).version == 6
+        except ValueError:
+            pass
+    return bool(re.search(r"\[[0-9a-fA-F:]+:[0-9a-fA-F:]+\]", raw))
+
+
 def _classify_config_entry(proto: str, uri: str, name: str, *, is_en: bool = False) -> tuple[str, str, str]:
     """Return (category, badge_label, operator_hint) for smart config filtering."""
     p = (proto or "").lower()
@@ -20,7 +53,7 @@ def _classify_config_entry(proto: str, uri: str, name: str, *, is_en: bool = Fal
         return (
             "reality",
             "VLESS Reality",
-            "Best for MCI & Irancell mobile" if is_en else "مناسب همراه اول و ایرانسل",
+            "",
         )
     if p in ("hysteria2", "hy2"):
         return (
@@ -32,10 +65,10 @@ def _classify_config_entry(proto: str, uri: str, name: str, *, is_en: bool = Fal
         if "type=ws" in raw_lower or "cdn" in raw_lower:
             return (
                 "vless",
-                "VLESS WS/CDN",
-                "Stable fallback under heavy filtering" if is_en else "عبور پایدار در محدودیت شدید",
+                "WS/CDN",
+                "",
             )
-        return ("vless", "VLESS", "Fast general connection" if is_en else "اتصال سریع و استاندارد")
+        return ("vless", "WS", "Fast general connection" if is_en else "اتصال سریع و استاندارد")
     if p == "vmess":
         return (
             "vmess",
@@ -225,6 +258,7 @@ async def get_user_subscription_configs(request: web.Request) -> web.Response:
             c_label = fmt_country_name(name, default=c_label, lang=req_lang)
 
         cat, badge, op_hint = _classify_config_entry(proto, uri, name, is_en=is_en)
+        is_ipv6 = _is_ipv6_config(uri, name)
         configs.append({
             "id": idx,
             "name": name or f"Config #{idx}",
@@ -232,6 +266,7 @@ async def get_user_subscription_configs(request: web.Request) -> web.Response:
             "category": cat,
             "badge": badge,
             "operator_hint": op_hint,
+            "is_ipv6": is_ipv6,
             "flag": flag,
             "country_name": c_label,
             "uri": uri,

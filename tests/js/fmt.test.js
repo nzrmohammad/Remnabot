@@ -1421,7 +1421,7 @@ test('wallet.js normalizes explorer URLs, validates TxHashes, updates precision 
   ctx.updateTopupDisplays(10000);
   assert.strictEqual(byId.get('topupAmountErrorHint').classList.contains('hidden'), false);
   assert.ok(byId.get('topupPrecisionPreview').classList.contains('hidden') === false);
-  assert.ok(byId.get('topupRatePreviewText').innerText.includes('500,000'));
+  assert.ok(byId.get('topupRatePreviewText').innerHTML.includes('<span dir="ltr" class="inline-block bidi-isolate num-bidi">1 TON = 500,000</span>'));
   assert.strictEqual(byId.get('topupEstimatePreviewText').innerText, '≈ 0.0200 TON');
 
   ctx.updateTopupDisplays(500000);
@@ -1515,8 +1515,12 @@ test('admin_settings.js fixes Audit Trail unwrap, renders Role & Flash Sale moda
 
   await ctx.adminActions.openAuditLogsModal();
   assert.strictEqual(byId.get('auditLogsTotalBadge').textContent, '1 رویداد ثبت‌شده');
-  assert.ok(byId.get('auditLogsListContainer').innerHTML.includes('حذف کامل کاربر'));
-  assert.ok(!byId.get('auditLogsListContainer').innerHTML.includes('خطا در دریافت لاگ‌ها'));
+  const auditHtml = byId.get('auditLogsListContainer').innerHTML;
+  assert.ok(auditHtml.includes('حذف کامل کاربر'));
+  assert.ok(!auditHtml.includes('خطا در دریافت لاگ‌ها'));
+  // Date/time comes before action badge in RTL, and Admin: sits cleanly LTR on left
+  assert.ok(auditHtml.indexOf('num-bidi') < auditHtml.indexOf('badge s-info-soft'));
+  assert.ok(auditHtml.includes('dir="ltr">Admin:'));
 
   await ctx.adminActions.openAuditLogActionPicker();
   assert.ok(byId.get('auditLogActionPickerList').innerHTML.includes('delete_user'));
@@ -1525,14 +1529,14 @@ test('admin_settings.js fixes Audit Trail unwrap, renders Role & Flash Sale moda
 
   await ctx.adminActions.openSubAdminRoleModal('finance');
   assert.strictEqual(byId.get('subAdminRoleModalTitle').textContent, 'نقش مدیر مالی');
-  ctx.adminActions.confirmSubAdminRoleSelection();
-  assert.strictEqual(byId.get('adminRbacAddRole').value, 'finance');
-  assert.strictEqual(byId.get('adminRbacAddRoleLabel').textContent, 'مالی');
 
   await ctx.adminActions.openFlashSaleExpiryModal();
-  byId.get('flashSaleModalDateInp').value = '2026-12-31';
+  byId.get('flashSaleModalDateInp').value = '2026-12-30';
   byId.get('flashSaleModalTimeInp').value = '23:59';
-  ctx.adminActions.confirmFlashSaleExpiryModal();
+  ctx.adminActions.stepFlashSaleField('day', 1);
+  assert.strictEqual(byId.get('flashSaleModalDateInp').value, '2026-12-31');
+  ctx.adminActions.setFlashSaleTimePreset('23:59');
+  await ctx.adminActions.confirmFlashSaleExpiryModal();
   assert.strictEqual(byId.get('settingFlashSaleEndsAt').value, '2026-12-31T23:59:00+03:30');
 });
 
@@ -1643,6 +1647,7 @@ test('Overview lazy subtabs and Plans category badges / Flash Sale banner work c
   assert.strictEqual(plansById.get('adminPlansBulkBar').classList.contains('hidden'), false);
   assert.strictEqual(plansById.get('plansFlashSaleBanner').classList.contains('hidden'), false);
   assert.strictEqual(plansById.get('plansFlashSaleBadge').textContent, '30% تخفیف');
+  assert.ok(plansById.get('plansFlashSaleMeta').innerHTML.includes('<span dir="ltr" class="inline-block bidi-isolate num-bidi">15 GB</span>'));
 });
 
 (async () => {

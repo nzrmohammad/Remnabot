@@ -782,7 +782,7 @@ async def _purge_user_db_records(session, target_id: int) -> bool:
 
 
 async def post_admin_user_delete(request: web.Request) -> web.Response:
-    """Permanently delete a single user from Remnawave panel and the bot database."""
+    """Delete a user from the bot database and optionally from Remnawave panel."""
     admin = _check_admin(request)
     if not admin:
         return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
@@ -799,6 +799,8 @@ async def post_admin_user_delete(request: web.Request) -> web.Response:
         return err_resp
     assert target_id is not None
 
+    delete_panel = _parse_bool_flag(body["delete_panel"]) if "delete_panel" in body else True
+
     actor_id = int(admin.get("telegram_id") or admin.get("id") or 0)
     protected_admins = {int(x) for x in (request.app.get("admin_ids") or ()) if str(x).isdigit()}
     if target_id == actor_id or target_id in protected_admins:
@@ -810,7 +812,7 @@ async def post_admin_user_delete(request: web.Request) -> web.Response:
     remnawave = request.app.get("remnawave")
     panel_users: list[dict] = []
     deleted_panel = 0
-    if remnawave:
+    if delete_panel and remnawave:
         try:
             panel_users = await remnawave.get_users_by_telegram_id(target_id) or []
         except Exception as exc:
@@ -847,12 +849,17 @@ async def post_admin_user_delete(request: web.Request) -> web.Response:
         if not existed_in_db and not panel_users:
             return web.json_response({"ok": False, "error": "کاربر در سیستم یافت نشد."}, status=404)
 
+        log_detail = (
+            f"حذف کامل کاربر {target_id} ({deleted_panel} اکانت پنل)"
+            if delete_panel
+            else f"حذف کاربر {target_id} از دیتابیس ربات (بدون حذف پنل)"
+        )
         session.add(
             AdminLog(
                 admin_id=admin["id"],
                 action="delete_user",
                 target_user_id=target_id,
-                detail=f"حذف کامل کاربر {target_id} ({deleted_panel} اکانت پنل)",
+                detail=log_detail,
             )
         )
         await session.commit()
@@ -864,10 +871,16 @@ async def post_admin_user_delete(request: web.Request) -> web.Response:
         await cache.delete("tma:admin:overview")
         await invalidate_user_cache(cache, target_id)
 
+    msg = (
+        f"کاربر {target_id} و اشتراک‌های مرتبط با موفقیت حذف شدند."
+        if delete_panel
+        else f"سابقه کاربر {target_id} با موفقیت از ربات حذف شد."
+    )
     return web.json_response({
         "ok": True,
         "deleted_panel_accounts": deleted_panel,
-        "message": f"کاربر {target_id} و اشتراک‌های مرتبط با موفقیت حذف شدند.",
+        "deleted_from_panel": bool(delete_panel),
+        "message": msg,
     })
 
 

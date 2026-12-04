@@ -703,8 +703,18 @@ function renderShopPlans(data) {
     const pct = toEnglishDigits(flashSale.discount_percent);
     const title = escapeHtml(flashSale.title || _shopTr('فروش شگفت‌انگیز محدود', 'Limited Flash Sale'));
     const minGb = Number(flashSale.min_gb || 0);
-    const minNote = minGb > 0 ? _shopTr(` (بسته‌های +${fmtTraffic(minGb, { html: false })})`, ` (${fmtTraffic(minGb, { html: false })}+ plans)`) : '';
+    const minTrafficText = minGb > 0 ? escapeHtml(fmtTraffic(minGb, { html: false })) : '';
+    const minNoteHtml = minGb > 0
+      ? (_shopIsEn()
+          ? ` (<span dir="ltr" class="inline-block bidi-isolate num-bidi">${minTrafficText}</span>+ plans)`
+          : ` (بسته‌های <span dir="ltr" class="inline-block bidi-isolate num-bidi">+${minTrafficText}</span>)`)
+      : '';
     const endsMs = flashSale.ends_at ? Date.parse(flashSale.ends_at) : null;
+    const endDateLabel = (flashSale.ends_at && endsMs && !Number.isNaN(endsMs))
+      ? (typeof window.formatLocalizedDate === 'function'
+          ? window.formatLocalizedDate(flashSale.ends_at, { withTime: true })
+          : String(flashSale.ends_at).slice(0, 16).replace('T', ' '))
+      : '';
     const fmtLeft = () => {
       if (!endsMs || Number.isNaN(endsMs)) return '';
       const sec = Math.max(0, Math.floor((endsMs - Date.now()) / 1000));
@@ -729,7 +739,8 @@ function renderShopPlans(data) {
           <span class="truncate">${title}</span>
           <span class="badge s-danger-soft text-[10px] font-sans num-bidi" dir="ltr">-${pct}%</span>
         </div>
-        <div class="text-[10.5px] t-muted">${_shopTr('تخفیف خودکار روی قیمت بسته‌ها اعمال شد', 'Extra discount applied automatically')}${escapeHtml(minNote)}</div>
+        <div class="text-[10.5px] t-muted">${_shopTr('تخفیف خودکار روی قیمت بسته‌ها اعمال شد', 'Extra discount applied automatically')}${minNoteHtml}</div>
+        ${endDateLabel ? `<div class="text-[10px] t-warn font-medium">${_shopTr('پایان حراج:', 'Ends:')} <span dir="ltr" class="inline-block bidi-isolate num-bidi">${escapeHtml(endDateLabel)}</span></div>` : ''}
       </div>
       ${timerTxt ? `<span id="shopFlashCountdownClock" dir="ltr" class="font-sans num-bidi text-xs font-black px-2.5 py-1 rounded-xl bg-amber-500/20 border border-amber-500/40 t-warn shrink-0">${timerTxt}</span>` : ''}
     `;

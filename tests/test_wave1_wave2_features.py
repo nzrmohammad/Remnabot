@@ -69,7 +69,7 @@ def test_ui_wave_markup_scrollbar_and_modular_bundles() -> None:
 
     admin_html = Path("bot/web/templates/admin.html").read_text(encoding="utf-8")
     users_modals = Path("bot/web/templates/partials/admin/users_modals.html").read_text(encoding="utf-8")
-    assert 'id="adminFinanceDiagnosticsCard"' in admin_html
+    assert 'id="adminFinanceDiagnosticsCard"' not in admin_html
     assert 'id="settingCryptoAutoRateSyncSwitch"' in admin_html
     assert 'id="settingPublicStatusChannel"' in admin_html
     assert 'id="settingSecondaryBackupChannel"' in admin_html
@@ -620,7 +620,7 @@ async def test_vip_perks_reseller_whitelabel_receipt_and_wheel_i18n(session_fact
         get_vip_perks_for_tier,
     )
     from bot.services.wheel_service import get_localized_prizes
-    from bot.web.user_subscription import _classify_config_entry
+    from bot.web.user_subscription import _classify_config_entry, _is_ipv6_config
 
     perks = get_vip_perks_for_tier("diamond")
     assert perks["extra_grace_days"] == 3 and perks["monthly_wheel_tickets"] == 2 and perks["vip_support"] is True
@@ -670,9 +670,18 @@ async def test_vip_perks_reseller_whitelabel_receipt_and_wheel_i18n(session_fact
     cat_r, badge_r, hint_r = _classify_config_entry(
         "vless", "vless://uuid@example.com:443?security=reality#DE", "DE Reality", is_en=True
     )
+    cat_ws, badge_ws, hint_ws = _classify_config_entry(
+        "vless", "vless://uuid@example.com:443?type=ws#DE", "DE WS CDN", is_en=True
+    )
+    cat_v, badge_v, _ = _classify_config_entry("vless", "vless://uuid@example.com:443#DE", "DE Direct", is_en=True)
     cat_h, badge_h, _ = _classify_config_entry("hysteria2", "hy2://pw@host:443", "Hy2 Direct", is_en=True)
-    assert cat_r == "reality" and badge_r == "VLESS Reality" and "MCI" in hint_r
+    assert cat_r == "reality" and badge_r == "VLESS Reality" and hint_r == ""
+    assert cat_ws == "vless" and badge_ws == "WS/CDN" and hint_ws == ""
+    assert cat_v == "vless" and badge_v == "WS"
     assert cat_h == "hysteria2" and badge_h == "Hysteria2"
+    assert _is_ipv6_config("vless://u@[2001:db8::1]:443", "DE Server") is True
+    assert _is_ipv6_config("vless://u@1.2.3.4:443", "DE IPv6 Node") is True
+    assert _is_ipv6_config("vless://u@1.2.3.4:443", "DE IPv4 Node") is False
 
 
 @pytest.mark.anyio

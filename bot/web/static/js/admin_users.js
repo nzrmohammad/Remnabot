@@ -571,66 +571,6 @@ async applyUserModification() {
       }
     },
 
-    async deleteSingleUser(telegram_id, name = '') {
-      const targetTid = Number(telegram_id);
-      if (!targetTid) return;
-      const displayLabel = name || `کاربر ${targetTid}`;
-      const ok = await showConfirmModal({
-        title: 'حذف دائم کاربر',
-        message: `آیا از حذف کامل «${displayLabel}» اطمینان دارید؟ اشتراک(های) پنل رمناویو و سابقه کاربر در ربات به‌صورت غیرقابل بازگشت حذف می‌شوند.`,
-        confirmText: 'بله، حذف کامل شود',
-        isDanger: true,
-      });
-      if (!ok) return;
-
-      try {
-        const res = await window.api.deleteAdminUser(targetTid);
-        if (res && res.ok) {
-          if (window.selectedAdminUsers) {
-            window.selectedAdminUsers.delete(targetTid);
-            window.selectedAdminUsers.delete(String(targetTid));
-          }
-          if (currentProfileTarget && String(currentProfileTarget.telegram_id) === String(targetTid)) {
-            this.closeUserProfileModal();
-          }
-          if (window.showToast) window.showToast(`✅ ${res.message || 'کاربر با موفقیت حذف شد.'}`);
-          if (window.hapticFeedback) window.hapticFeedback('success');
-          const nextPage = (Array.isArray(window.currentAdminUsersList) && window.currentAdminUsersList.length <= 1 && currentPage > 1)
-            ? currentPage - 1
-            : currentPage;
-          fetchAdminUsers(nextPage);
-          if (window.syncAdminOverview) window.syncAdminOverview();
-        } else {
-          if (window.showToast) window.showToast(`⚠️ ${res?.error || 'خطا در حذف کاربر'}`);
-          if (window.hapticFeedback) window.hapticFeedback('error');
-        }
-      } catch (e) {
-        if (window.showToast) window.showToast('خطا در برقراری ارتباط با سرور');
-      }
-    },
-
-    setUsersSort(sortKey = 'default') {
-      const cleanSort = ['default', 'usage', 'expiry', 'balance'].includes(sortKey) ? sortKey : 'default';
-      currentSort = cleanSort;
-      document.querySelectorAll('.user-sort-btn').forEach(btn => {
-        const isAct = btn.getAttribute('data-sort') === cleanSort;
-        btn.className = isAct
-          ? 'user-sort-btn px-2.5 py-1 rounded-xl bg-blue-600 text-white font-bold transition border border-blue-500 shadow-sm flex items-center gap-1'
-          : 'user-sort-btn px-2.5 py-1 rounded-xl card-inset t-main hover:t-accent font-bold transition flex items-center gap-1 border border-[var(--card-border)]';
-      });
-      fetchAdminUsers(1);
-      if (window.hapticFeedback) window.hapticFeedback('selection');
-    },
-
-    deleteSingleUserFromProfile() {
-      if (!currentProfileTarget) return;
-      const rawName = currentProfileTarget.full_name || '';
-      const displayName = (rawName && !rawName.startsWith('@'))
-        ? rawName
-        : (currentProfileTarget.username ? `@${currentProfileTarget.username}` : `کاربر ${currentProfileTarget.telegram_id}`);
-      this.deleteSingleUser(currentProfileTarget.telegram_id, displayName);
-    },
-
 // --- User Profile Modal ---
     async openUserProfileModal(telegram_id) {
       const user = (window.currentAdminUsersList || []).find(x => String(x.telegram_id) === String(telegram_id));
@@ -1433,18 +1373,38 @@ async applyUserModification() {
     async deleteSingleUser(telegram_id, name = '') {
       const targetTid = Number(telegram_id);
       if (!targetTid) return;
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'users_modals');
+      }
       const displayLabel = name || `کاربر ${targetTid}`;
-      const ok = await showConfirmModal({
-        title: 'حذف دائم کاربر',
-        message: `آیا از حذف کامل «${displayLabel}» اطمینان دارید؟ اشتراک(های) پنل رمناویو و سابقه کاربر در ربات به‌صورت غیرقابل بازگشت حذف می‌شوند.`,
-        confirmText: 'بله، حذف کامل شود',
-        isDanger: true,
-      });
-      if (!ok) return;
+      this._pendingDeleteUser = { telegram_id: targetTid, name: displayLabel };
+      const nameEl = $('deleteUserModalName');
+      const idEl = $('deleteUserModalId');
+      const chkEl = $('deleteUserAlsoPanelChk');
+      if (nameEl) nameEl.textContent = displayLabel;
+      if (idEl) idEl.textContent = `#${targetTid}`;
+      if (chkEl) chkEl.checked = false;
+      $('deleteUserModal')?.classList.remove('hidden');
+      window.hapticFeedback?.('selection');
+    },
+
+    closeDeleteUserModal() {
+      $('deleteUserModal')?.classList.add('hidden');
+      this._pendingDeleteUser = null;
+    },
+
+    async confirmDeleteSingleUser() {
+      const pending = this._pendingDeleteUser;
+      if (!pending || !pending.telegram_id) return;
+      const targetTid = Number(pending.telegram_id);
+      const deletePanel = Boolean($('deleteUserAlsoPanelChk')?.checked);
+      const btn = $('confirmDeleteUserBtn');
+      if (btn) btn.disabled = true;
 
       try {
-        const res = await window.api.deleteAdminUser(targetTid);
+        const res = await window.api.deleteAdminUser(targetTid, deletePanel);
         if (res && res.ok) {
+          this.closeDeleteUserModal();
           if (window.selectedAdminUsers) {
             window.selectedAdminUsers.delete(targetTid);
             window.selectedAdminUsers.delete(String(targetTid));
@@ -1452,7 +1412,7 @@ async applyUserModification() {
           if (currentProfileTarget && String(currentProfileTarget.telegram_id) === String(targetTid)) {
             this.closeUserProfileModal();
           }
-          if (window.showToast) window.showToast(`✅ ${res.message || 'کاربر با موفقیت حذف شد.'}`);
+          if (window.showToast) window.showToast(`✅ ${res.message || 'سابقه کاربر با موفقیت از ربات حذف شد.'}`);
           if (window.hapticFeedback) window.hapticFeedback('success');
           const nextPage = (Array.isArray(window.currentAdminUsersList) && window.currentAdminUsersList.length <= 1 && currentPage > 1)
             ? currentPage - 1
@@ -1465,6 +1425,8 @@ async applyUserModification() {
         }
       } catch (e) {
         if (window.showToast) window.showToast('خطا در برقراری ارتباط با سرور');
+      } finally {
+        if (btn) btn.disabled = false;
       }
     },
 

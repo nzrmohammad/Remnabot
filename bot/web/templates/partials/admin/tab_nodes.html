@@ -2,15 +2,15 @@
         <!-- Subtab Switcher: Panel Control, Servers, SSL -->
         <div class="admin-subtab-bar">
           <button id="subtabBtnNodesPanel" type="button" data-act="switchNodesSubtab" data-arg="panel" class="admin-subtab-btn is-active group" aria-selected="true">
-            <svg class="w-3.5 h-3.5 t-purple group-hover:scale-110 transition shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+            <img src="/static/img/icons/settings.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 group-hover:scale-110 transition shrink-0" width="14" height="14" alt="" />
             <span class="whitespace-nowrap">کنترل‌پنل</span>
           </button>
           <button id="subtabBtnNodesServers" type="button" data-act="switchNodesSubtab" data-arg="servers" class="admin-subtab-btn group" aria-selected="false">
-            <svg class="w-3.5 h-3.5 t-info group-hover:scale-110 transition shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01"/></svg>
+            <img src="/static/img/icons/nodes.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 group-hover:scale-110 transition shrink-0" width="14" height="14" alt="" />
             <span class="whitespace-nowrap">سرورها</span>
           </button>
           <button id="subtabBtnNodesSsl" type="button" data-act="switchNodesSubtab" data-arg="ssl" class="admin-subtab-btn group" aria-selected="false">
-            <svg class="w-3.5 h-3.5 t-success group-hover:scale-110 transition shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+            <img src="/static/img/icons/lock-shield.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 group-hover:scale-110 transition shrink-0" width="14" height="14" alt="" />
             <span class="whitespace-nowrap">گواهی SSL</span>
           </button>
         </div>
@@ -20,21 +20,21 @@
           <div class="bg-slate-800/80 p-3.5 rounded-2xl border border-[var(--card-border)] shadow flex items-center justify-between gap-2">
             <div class="min-w-0">
               <h3 class="text-xs font-bold t-main flex items-center gap-1.5">
-                <svg class="w-4 h-4 text-indigo-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01"/></svg>
+                <img src="/static/img/icons/nodes.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
                 <span>وضعیت سرورها</span>
               </h3>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <button id="createNodeBtn" type="button" data-act="adminActions.openNodeCreateModal" class="px-2.5 py-2 btn btn-primary rounded-xl text-[11px] font-bold transition flex items-center gap-1 active:scale-95 whitespace-nowrap" title="افزودن سرور جدید در پنل">+ سرور جدید</button>
               <button id="restartAllNodesBtn" type="button" data-act="adminActions.openRestartNodeModal" data-args="[&quot;__ALL__&quot;, &quot;همه سرورهای خوشه&quot;]" class="px-2.5 py-2 bg-transparent hover:bg-amber-500/10 t-warn rounded-xl border border-amber-500/35 text-[11px] font-bold transition flex items-center gap-1 active:scale-95 whitespace-nowrap" title="ریستارت یکجای همه سرورها">
-                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                <img src="/static/img/icons/sync.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
                 <span>ریستارت همه</span>
               </button>
             </div>
           </div>
           <!-- Server Search Input -->
           <div class="admin-search-box w-full">
-            <svg class="w-4 h-4 t-muted shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            <img src="/static/img/icons/search.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
             <input type="text" id="nodesSearchInput" data-input="adminActions.setNodesSearch" data-arg="$value" placeholder="جستجوی نام، IP، کشور یا ارائه‌دهنده سرور..." class="bg-transparent text-xs placeholder:text-[11px] t-main outline-none flex-1 min-w-0" />
           </div>
           <!-- Quick Node Status & Billing Filters -->
@@ -65,7 +65,7 @@
             <div id="toggleSystemHealthBtn" role="button" tabindex="0" data-act="toggleSystemHealthAccordion" data-keys="enter-space" data-keydown="toggleSystemHealthAccordion" class="p-3.5 flex items-center justify-between gap-2 cursor-pointer hover:bg-slate-500/5 transition select-none">
               <div class="min-w-0">
                 <h3 class="text-xs font-bold t-main flex items-center gap-1.5">
-                  <svg class="w-4 h-4 t-success shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                  <img src="/static/img/icons/shield.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
                   <span>سلامت سیستم</span>
                 </h3>
                 <span class="text-[11px] t-muted mt-0.5 block truncate">دیتابیس، Redis، پنل و بکاپ</span>
@@ -91,20 +91,20 @@
                     <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                     <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
                   </span>
-                  <svg class="w-4 h-4 t-success" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                  <img src="/static/img/icons/lock-shield.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
                   <span>مدیریت و پایش گواهی‌های SSL</span>
                 </h3>
                 <span class="text-[11px] t-muted mt-0.5 block">پایش زنده تاریخ انقضا و سلامت گواهی امنیتی دامنه‌ها و نودها</span>
               </div>
               <button id="refreshSslHealthBtn" class="p-1.5 bg-transparent hover:bg-emerald-500/10 t-success hover:text-emerald-300 rounded-xl border border-emerald-500/30 hover:border-emerald-400/60 transition flex items-center justify-center active:scale-95" title="بررسی مجدد SSL">
-                <svg id="refreshSslHealthIcon" class="w-3.5 h-3.5 t-success transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                <img id="refreshSslHealthIcon" src="/static/img/icons/sync.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 transition-transform" width="14" height="14" alt="" />
               </button>
             </div>
 
             <!-- Add New Custom Domain Input -->
             <div class="flex items-center gap-2">
               <button id="addCustomSslBtn" type="button" class="whitespace-nowrap px-3.5 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 active:scale-95 text-white text-[11px] sm:text-xs font-bold rounded-xl transition flex items-center justify-center gap-1.5 shadow flex-shrink-0">
-                <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+                <img src="/static/img/icons/plus.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 brightness-0 invert flex-shrink-0" width="14" height="14" alt="" />
                 <span>ثبت دامنه</span>
               </button>
               <input id="customSslDomainInput" type="text" dir="ltr" placeholder="sub.example.com" class="input-base flex-1 min-w-0 font-sans text-left" />
@@ -122,19 +122,19 @@
           <!-- Inner Section Pill Switcher -->
           <div class="flex items-center gap-1 card-inset border border-card-border rounded-2xl p-1 overflow-x-auto no-scrollbar">
             <button id="panelCtrlTabBtn_hosts" type="button" data-act="panelCtrl.switchSubSection" data-arg="hosts" class="flex-1 py-1.5 px-2 rounded-xl text-[11px] font-bold transition bg-cyan-600 text-white shadow whitespace-nowrap inline-flex items-center justify-center gap-1">
-              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9"/></svg>
+              <img src="/static/img/icons/globe.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
               <span>هاست‌ها</span>
             </button>
             <button id="panelCtrlTabBtn_squads" type="button" data-act="panelCtrl.switchSubSection" data-arg="squads" class="flex-1 py-1.5 px-2 rounded-xl text-[11px] font-medium transition t-muted hover:t-main whitespace-nowrap inline-flex items-center justify-center gap-1">
-              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+              <img src="/static/img/icons/users.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
               <span>اسکواد و ساب</span>
             </button>
             <button id="panelCtrlTabBtn_configs" type="button" data-act="panelCtrl.switchSubSection" data-arg="configs" class="flex-1 py-1.5 px-2 rounded-xl text-[11px] font-medium transition t-muted hover:t-main whitespace-nowrap inline-flex items-center justify-center gap-1">
-              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+              <img src="/static/img/icons/settings.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
               <span>پروفایل و اسنیپت</span>
             </button>
             <button id="panelCtrlTabBtn_infra" type="button" data-act="panelCtrl.switchSubSection" data-arg="infra" class="flex-1 py-1.5 px-2 rounded-xl text-[11px] font-medium transition t-muted hover:t-main whitespace-nowrap inline-flex items-center justify-center gap-1">
-              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+              <img src="/static/img/icons/key.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
               <span>ارائه‌دهنده و توکن</span>
             </button>
           </div>
@@ -158,7 +158,7 @@
 
             <div class="space-y-2">
               <div class="admin-search-box w-full">
-                <svg class="w-4 h-4 t-muted shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                <img src="/static/img/icons/search.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
                 <input type="text" data-input="panelCtrl.filterHosts" data-arg="$value" placeholder="جستجوی هاست یا SNI..." class="bg-transparent text-xs placeholder:text-[11px] t-main outline-none flex-1 min-w-0" />
               </div>
               <div class="grid grid-cols-2 gap-2">

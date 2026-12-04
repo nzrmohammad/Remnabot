@@ -3,7 +3,7 @@
       <div class="modal-card border border-[var(--card-border)] rounded-xl p-5 w-full max-w-[380px] space-y-3.5 shadow-2xl relative">
         <div class="flex justify-between items-center border-b border-[var(--card-border)] pb-2">
           <h4 class="text-xs font-bold t-main flex items-center gap-1.5">
-            <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/></svg>
+            <img src="/static/img/icons/chat.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
             <span>ارسال پیام همگانی به کاربران</span>
           </h4>
           <button id="closeBroadcastBtn" class="modal-close-btn" aria-label="بستن"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
@@ -78,7 +78,7 @@
       <div class="modal-card border border-[var(--card-border)] rounded-xl p-5 w-full max-w-[360px] space-y-4 shadow-2xl relative">
         <div class="flex justify-between items-center border-b border-[var(--card-border)] pb-2.5">
           <h4 class="text-xs font-bold t-main flex items-center gap-1.5">
-            <svg class="w-4 h-4 t-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+            <img src="/static/img/icons/reports.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
             <span>گزارش ارسال پیام همگانی</span>
           </h4>
           <button id="closeBroadcastReportBtn" class="modal-close-btn" aria-label="بستن"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
@@ -180,7 +180,7 @@
         <div class="flex justify-between items-center border-b border-[var(--card-border)] pb-3">
           <div class="flex items-center gap-2">
             <div class="w-8 h-8 rounded-xl bg-blue-500/15 text-blue-400 border border-blue-500/30 flex items-center justify-center flex-shrink-0">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+              <img src="/static/img/icons/lock-shield.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
             </div>
             <div>
               <h4 class="text-xs font-bold t-main">حالت دسترسی و ثبت‌نام ربات</h4>
@@ -461,19 +461,19 @@
           <button type="button" data-act="adminActions.closeSubAdminRoleModal" class="modal-close-btn shrink-0" aria-label="بستن"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
         </div>
 
-        <!-- Role Switcher Tabs -->
+        <!-- Role Switcher Tabs (Superadmin right -> Finance -> Support left) -->
         <div class="grid grid-cols-3 gap-1 p-1 card-inset rounded-2xl border border-[var(--card-border)] text-[11px] shrink-0">
-          <button type="button" id="subAdminRoleTab_support" data-act="adminActions.openSubAdminRoleModal" data-arg="support" class="py-1.5 rounded-xl font-bold transition flex items-center justify-center gap-1">
-            <img src="/static/img/icons/support.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
-            <span>پشتیبان</span>
+          <button type="button" id="subAdminRoleTab_superadmin" data-act="adminActions.openSubAdminRoleModal" data-arg="superadmin" class="py-1.5 rounded-xl font-bold transition flex items-center justify-center gap-1">
+            <img src="/static/img/icons/crown.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+            <span>مدیرکل</span>
           </button>
           <button type="button" id="subAdminRoleTab_finance" data-act="adminActions.openSubAdminRoleModal" data-arg="finance" class="py-1.5 rounded-xl font-bold transition flex items-center justify-center gap-1">
             <img src="/static/img/icons/finance.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
             <span>مالی</span>
           </button>
-          <button type="button" id="subAdminRoleTab_superadmin" data-act="adminActions.openSubAdminRoleModal" data-arg="superadmin" class="py-1.5 rounded-xl font-bold transition flex items-center justify-center gap-1">
-            <img src="/static/img/icons/crown.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
-            <span>مدیرکل</span>
+          <button type="button" id="subAdminRoleTab_support" data-act="adminActions.openSubAdminRoleModal" data-arg="support" class="py-1.5 rounded-xl font-bold transition flex items-center justify-center gap-1">
+            <img src="/static/img/icons/support.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+            <span>پشتیبان</span>
           </button>
         </div>
 
@@ -486,21 +486,20 @@
             <span class="text-[11px] font-bold t-danger block">بخش‌های محدودشده:</span>
             <ul id="subAdminRoleRestrictedList" class="space-y-1 text-[11px] t-muted"></ul>
           </div>
-          <div class="card-inset rounded-2xl p-3 border border-[var(--card-border)] space-y-2">
-            <label for="subAdminRoleDirectTidInput" class="text-[11px] t-main font-bold block">افزودن مستقیم ادمین با این نقش (اختیاری):</label>
+          <div class="card-inset rounded-2xl p-3 border border-[var(--card-border)] form-group">
+            <div class="form-label">
+              <label for="subAdminRoleDirectTidInput" class="text-[11px] t-main font-bold">افزودن مستقیم ادمین با این نقش:</label>
+              <span class="badge-optional">اختیاری</span>
+            </div>
             <div class="flex items-center gap-1.5">
-              <input type="text" id="subAdminRoleDirectTidInput" dir="ltr" placeholder="Telegram ID" class="input-base flex-1 font-sans num-bidi text-[11px]" />
               <button type="button" data-act="adminActions.assignDirectSubAdminFromModal" class="btn btn-primary px-3 py-2 rounded-xl text-[11px] font-bold shrink-0">افزودن</button>
+              <input type="text" id="subAdminRoleDirectTidInput" dir="auto" placeholder="شناسه عددی تلگرام..." class="input-base flex-1 font-sans num-bidi text-[11px] text-right placeholder:text-right" />
             </div>
           </div>
         </div>
 
         <div class="pt-2 border-t border-[var(--card-border)] flex items-center gap-2 shrink-0">
-          <button type="button" id="subAdminRoleSelectBtn" data-act="adminActions.confirmSubAdminRoleSelection" class="flex-1 btn btn-primary py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
-            <img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 brightness-0 invert" width="14" height="14" alt="" />
-            <span id="subAdminRoleSelectBtnLabel">انتخاب این نقش</span>
-          </button>
-          <button type="button" data-act="adminActions.closeSubAdminRoleModal" class="btn btn-secondary px-3 py-2.5 rounded-xl text-xs font-bold">بستن</button>
+          <button type="button" data-act="adminActions.closeSubAdminRoleModal" class="btn btn-secondary w-full py-2.5 rounded-xl text-xs font-bold">بستن</button>
         </div>
       </div>
     </div>
@@ -531,14 +530,41 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-2 gap-2.5 card-inset p-3 rounded-2xl border border-[var(--card-border)]">
-            <div>
-              <label for="flashSaleModalDateInp" class="text-[11px] t-muted block mb-1">تاریخ پایان:</label>
-              <input type="date" id="flashSaleModalDateInp" dir="ltr" data-input="adminActions.syncFlashSaleModalPreview" class="input-base font-sans text-xs text-left" />
+          <div class="card-inset p-3 rounded-2xl border border-[var(--card-border)] space-y-2.5">
+            <span class="text-[11px] t-muted font-medium block">تنظیم دقیق تاریخ (تعداد روز، ساعت و دقیقه):</span>
+            <input type="hidden" id="flashSaleModalDateInp" value="" />
+            <input type="hidden" id="flashSaleModalTimeInp" value="23:59" />
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="card rounded-xl p-2 border border-[var(--card-border)] space-y-1.5">
+                <span class="text-[10.5px] t-muted block">روز (+ / -)</span>
+                <div class="flex items-center justify-between gap-1">
+                  <button type="button" data-act="adminActions.stepFlashSaleField" data-args='["day", 1]' class="btn btn-secondary w-7 h-7 p-0 rounded-lg text-xs font-bold flex items-center justify-center">+</button>
+                  <b id="flashSaleModalDayDisp" class="text-xs t-main font-sans num-bidi">--</b>
+                  <button type="button" data-act="adminActions.stepFlashSaleField" data-args='["day", -1]' class="btn btn-secondary w-7 h-7 p-0 rounded-lg text-xs font-bold flex items-center justify-center">-</button>
+                </div>
+              </div>
+              <div class="card rounded-xl p-2 border border-[var(--card-border)] space-y-1.5">
+                <span class="text-[10.5px] t-muted block">ماه (+ / -)</span>
+                <div class="flex items-center justify-between gap-1">
+                  <button type="button" data-act="adminActions.stepFlashSaleField" data-args='["month", 1]' class="btn btn-secondary w-7 h-7 p-0 rounded-lg text-xs font-bold flex items-center justify-center">+</button>
+                  <b id="flashSaleModalMonthDisp" class="text-xs t-main font-sans num-bidi">--</b>
+                  <button type="button" data-act="adminActions.stepFlashSaleField" data-args='["month", -1]' class="btn btn-secondary w-7 h-7 p-0 rounded-lg text-xs font-bold flex items-center justify-center">-</button>
+                </div>
+              </div>
+              <div class="card rounded-xl p-2 border border-[var(--card-border)] space-y-1.5">
+                <span class="text-[10.5px] t-muted block">ساعت پایان</span>
+                <div class="flex items-center justify-between gap-1">
+                  <button type="button" data-act="adminActions.stepFlashSaleField" data-args='["hour", 1]' class="btn btn-secondary w-7 h-7 p-0 rounded-lg text-xs font-bold flex items-center justify-center">+</button>
+                  <b id="flashSaleModalHourDisp" class="text-xs t-accent font-sans num-bidi" dir="ltr">23</b>
+                  <button type="button" data-act="adminActions.stepFlashSaleField" data-args='["hour", -1]' class="btn btn-secondary w-7 h-7 p-0 rounded-lg text-xs font-bold flex items-center justify-center">-</button>
+                </div>
+              </div>
             </div>
-            <div>
-              <label for="flashSaleModalTimeInp" class="text-[11px] t-muted block mb-1">ساعت پایان:</label>
-              <input type="time" id="flashSaleModalTimeInp" dir="ltr" data-input="adminActions.syncFlashSaleModalPreview" class="input-base font-sans text-xs text-left" />
+            <div class="grid grid-cols-4 gap-1.5 text-[10.5px]">
+              <button type="button" data-act="adminActions.setFlashSaleTimePreset" data-arg="12:00" class="card rounded-lg border border-[var(--card-border)] hover:border-cyan-500/60 py-1.5 font-sans font-bold t-main transition active:scale-95" dir="ltr">12:00</button>
+              <button type="button" data-act="adminActions.setFlashSaleTimePreset" data-arg="18:00" class="card rounded-lg border border-[var(--card-border)] hover:border-cyan-500/60 py-1.5 font-sans font-bold t-main transition active:scale-95" dir="ltr">18:00</button>
+              <button type="button" data-act="adminActions.setFlashSaleTimePreset" data-arg="21:00" class="card rounded-lg border border-[var(--card-border)] hover:border-cyan-500/60 py-1.5 font-sans font-bold t-main transition active:scale-95" dir="ltr">21:00</button>
+              <button type="button" data-act="adminActions.setFlashSaleTimePreset" data-arg="23:59" class="card rounded-lg border border-[var(--card-border)] hover:border-cyan-500/60 py-1.5 font-sans font-bold t-main transition active:scale-95" dir="ltr">23:59</button>
             </div>
           </div>
 

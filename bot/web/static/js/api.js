@@ -547,8 +547,8 @@ const api = {
     return this.post('/api/admin/user/toggle_ban', { telegram_id, ban });
   },
 
-  async deleteAdminUser(telegram_id) {
-    return this.post('/api/admin/user/delete', { telegram_id });
+  async deleteAdminUser(telegram_id, delete_panel = false) {
+    return this.post('/api/admin/user/delete', { telegram_id, delete_panel: Boolean(delete_panel) });
   },
 
   async updateAdminUserProfile(payload) {

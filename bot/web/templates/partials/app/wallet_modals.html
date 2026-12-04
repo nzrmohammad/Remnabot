@@ -86,7 +86,7 @@
           <div id="topupPrecisionPreview" class="hidden rounded-xl card-inset border border-card-border px-2.5 py-2 text-[11px] space-y-1 text-start">
             <div class="flex items-center justify-between gap-2 flex-wrap">
               <span id="topupRatePreviewText" class="t-muted font-sans"></span>
-              <span id="topupEstimatePreviewText" class="font-bold t-accent font-sans"></span>
+              <span id="topupEstimatePreviewText" dir="ltr" class="font-bold t-accent font-sans inline-block bidi-isolate"></span>
             </div>
             <p id="topupSuffixClarifyText" class="hidden text-[10.5px] t-muted leading-snug"></p>
           </div>
@@ -487,8 +487,8 @@
                 <div class="flex justify-between items-center text-[11px]">
                   <span class="t-warn font-extrabold" data-i18n="ton_memo_label">شناسه انتقال (Memo/Comment):</span>
                   <div class="flex items-center gap-1.5">
-                    <code id="cryptoComment" class="t-warn font-sans font-black text-xs bg-transparent border-0 p-0" dir="ltr">--</code>
                     <button id="copyTonCommentBtn" class="t-warn hover:opacity-75 min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-1 rounded-lg bg-transparent border-0 shadow-none hover:bg-transparent transition active:scale-95 text-xs font-bold" title="کپی شناسه انتقال" aria-label="کپی شناسه انتقال (Memo)"><img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+                    <code id="cryptoComment" class="t-warn font-sans font-black text-xs bg-transparent border-0 p-0" dir="ltr">--</code>
                   </div>
                 </div>
                 <p class="text-[11px] t-warn opacity-95 leading-tight font-medium flex items-center gap-1"><img src="/static/img/icons/warning.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /><span data-i18n="ton_memo_warn">حتماً این شناسه (Memo) را در پیام انتقال کیف پول وارد کنید تا شارژ به‌صورت آنی ثبت شود.</span></p>
@@ -509,11 +509,11 @@
             <div class="space-y-2 pt-1">
               <div id="tonConnectWalletTargetGroup" class="space-y-1">
                 <span class="block text-[10.5px] t-muted font-medium text-start" data-i18n="ton_wallet_target_label">انتخاب کیف پول اتصال مستقیم (TON Connect):</span>
-                <div class="grid grid-cols-3 gap-1.5 text-[10.5px]">
+                <div class="grid grid-cols-2 gap-1.5 text-[10.5px]">
                   <button type="button" data-tc-wallet="telegram" class="tc-wallet-chip py-1.5 px-2 rounded-lg font-bold bg-sky-600 text-white border border-sky-500 transition active:scale-95 truncate">Money / Sendgrams</button>
                   <button type="button" data-tc-wallet="telegram-wallet" class="tc-wallet-chip py-1.5 px-2 rounded-lg font-medium card-inset t-muted hover:t-main border border-card-border transition active:scale-95 truncate">Walt (@walt)</button>
-                  <button type="button" data-tc-wallet="tonkeeper" class="tc-wallet-chip py-1.5 px-2 rounded-lg font-medium card-inset t-muted hover:t-main border border-card-border transition active:scale-95 truncate">Tonkeeper</button>
                 </div>
+                <p class="text-[10px] t-muted leading-relaxed" data-i18n="ton_walt_iran_note">⚠️ ولت داخلی تلگرام (Walt) به‌دلیل تحریم‌ها ممکن است برای کاربران داخل ایران تایید یا متصل نشود؛ در این حالت از Tonkeeper پایین استفاده کنید.</p>
               </div>
               <button id="tonConnectPayBtn" type="button" class="btn btn-primary w-full py-2.5 rounded-xl transition shadow active:scale-[0.98] flex items-center justify-center gap-2 text-xs font-bold">
                 <img src="/static/img/icons/ton.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
@@ -691,7 +691,7 @@
                 <ul class="space-y-2 t-muted ps-5 list-disc marker:text-purple-400 text-start leading-relaxed">
                   <li data-i18n-html="pol_guide_1"><b>شبکه مجاز (Polygon):</b> انتقال باید منحصراً روی شبکه <b>Polygon (شناسه زنجیره 137)</b> انجام شود. ارسال روی اتریوم (ERC-20)، آربیتروم یا شبکه Polygon zkEVM منجر به سوختن دارایی می‌شود!</li>
                   <li data-i18n-html="pol_guide_2"><b>ارز مجاز:</b> ارز بومی شبکه <b>POL</b> (همان MATIC سابق).</li>
-                  <li data-i18n-html="pol_guide_3"><b>روش پرداخت:</b> می‌توانید با کلیک روی دکمه متامسک پرداخت را در چند ثانیه انجام دهید، یا از کیف پول شخصی واریز کرده و هش تراکنش (TxHash) را در کادر زیر وارد نمایید.</li>
+                  <li data-i18n-html="pol_guide_3"><b>روش پرداخت:</b> می‌توانید با کلیک روی دکمه متامسک پرداخت را در چند ثانیه انجام دهید، یا از کیف پول شخصی واریز کرده و هش تراکنش (TxHash) را در کادر بالا وارد نمایید.</li>
                 </ul>
               </div>
             </div>

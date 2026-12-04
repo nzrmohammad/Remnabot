@@ -191,29 +191,6 @@
           </button>
         </div>
 
-        <!-- Quick Admin Commands Hub (Always 1-click accessible at top) -->
-        <div class="grid grid-cols-2 gap-2.5 text-xs">
-          <button id="openBroadcastModalBtn" class="card hover:border-indigo-500/50 p-2.5 rounded-2xl flex items-center gap-2.5 transition active:scale-95 group">
-            <div class="w-8 h-8 rounded-xl card-inset border border-[var(--card-border)] flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition">
-              <img src="/static/img/icons/chat.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
-            </div>
-            <div class="text-right min-w-0">
-              <span class="font-bold t-main block text-[11px] truncate">پیام همگانی</span>
-              <span class="text-[11px] t-muted block truncate">ارسال به گروه‌ها</span>
-            </div>
-          </button>
-
-          <button id="quickRefreshMetricsBtn" class="card hover:border-cyan-500/50 p-2.5 rounded-2xl flex items-center gap-2.5 transition active:scale-95 group">
-            <div class="w-8 h-8 rounded-xl card-inset border border-[var(--card-border)] flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition">
-              <img src="/static/img/icons/sync.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
-            </div>
-            <div class="text-right min-w-0">
-              <span class="font-bold t-main block text-[11px] truncate">سینک کامل داده‌ها</span>
-              <span class="text-[11px] t-muted block truncate">به‌روزرسانی کش و آمار</span>
-            </div>
-          </button>
-        </div>
-
         <!-- Overview Analytics Subtab Switcher (3 Grouped Views) -->
         <div class="admin-subtab-bar">
           <button id="overviewSubtabBtn_sales" type="button" data-act="switchOverviewSubtab" data-arg="sales" class="admin-subtab-btn is-active group" aria-selected="true">
@@ -471,6 +448,29 @@
           </div>
         </div>
 
+        <!-- Quick Admin Commands Hub (Placed below analytics charts) -->
+        <div class="grid grid-cols-2 gap-2.5 text-xs">
+          <button id="openBroadcastModalBtn" class="card hover:border-indigo-500/50 p-2.5 rounded-2xl flex items-center gap-2.5 transition active:scale-95 group">
+            <div class="w-8 h-8 rounded-xl card-inset border border-[var(--card-border)] flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition">
+              <img src="/static/img/icons/chat.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+            </div>
+            <div class="text-right min-w-0">
+              <span class="font-bold t-main block text-[11px] truncate">پیام همگانی</span>
+              <span class="text-[11px] t-muted block truncate">ارسال به گروه‌ها</span>
+            </div>
+          </button>
+
+          <button id="quickRefreshMetricsBtn" class="card hover:border-cyan-500/50 p-2.5 rounded-2xl flex items-center gap-2.5 transition active:scale-95 group">
+            <div class="w-8 h-8 rounded-xl card-inset border border-[var(--card-border)] flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition">
+              <img src="/static/img/icons/sync.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+            </div>
+            <div class="text-right min-w-0">
+              <span class="font-bold t-main block text-[11px] truncate">سینک کامل داده‌ها</span>
+              <span class="text-[11px] t-muted block truncate">به‌روزرسانی کش و آمار</span>
+            </div>
+          </button>
+        </div>
+
       </div>
 
       <!-- ===================================================== -->
@@ -611,7 +611,9 @@
                 <span id="plansFlashSaleMeta" class="text-[10.5px] t-muted block mt-0.5 truncate">—</span>
               </div>
             </div>
-            <button type="button" data-act="adminActions.jumpToFlashSaleSettings" class="btn btn-secondary px-2.5 py-1.5 rounded-xl text-[11px] font-bold shrink-0 whitespace-nowrap">تنظیمات حراج</button>
+            <button type="button" data-act="adminActions.jumpToFlashSaleSettings" class="btn btn-secondary w-8 h-8 min-w-[32px] min-h-[32px] p-0 rounded-xl shrink-0 flex items-center justify-center" title="تنظیمات حراج" aria-label="تنظیمات حراج">
+              <img src="/static/img/icons/settings.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+            </button>
           </div>
           <!-- Plans Category Filter Bar -->
           <div class="flex items-center gap-1.5 p-1 card-inset rounded-xl border border-card-border text-[11px] overflow-x-auto custom-scroll" id="adminPlanFilterBar">
@@ -646,19 +648,19 @@
 
         <!-- Subtab 2: Coupons & Discounts -->
         <div id="subtabContentCoupons" class="space-y-3 hidden">
-          <div class="flex justify-between items-center">
-            <h3 class="text-sm font-bold t-main flex items-center gap-1.5">
+          <div class="flex justify-between items-center gap-2">
+            <h3 class="text-xs sm:text-sm font-bold t-main flex items-center gap-1.5 whitespace-nowrap">
               <span class="w-6 h-6 rounded-lg card-inset border border-card-border flex items-center justify-center shrink-0">
                 <img src="/static/img/icons/ticket.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" alt="" aria-hidden="true" loading="eager" width="16" height="16">
               </span>
               <span>کدهای تخفیف</span>
             </h3>
-            <div class="flex items-center gap-2">
-              <button id="openBatchVoucherBtn" data-act="adminActions.openBatchVoucherModal" class="bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-black px-3.5 py-1.5 rounded-xl transition active:scale-95 flex items-center gap-1.5 shadow-sm">
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button id="openBatchVoucherBtn" data-act="adminActions.openBatchVoucherModal" class="bg-cyan-600 hover:bg-cyan-500 text-white text-[11px] font-black px-2.5 py-1.5 rounded-xl transition active:scale-95 flex items-center gap-1 whitespace-nowrap shrink-0 shadow-sm">
                 <img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 brightness-0 invert shrink-0" width="14" height="14" alt="" />
                 <span>+</span> کارت شارژ
               </button>
-              <button id="openCreateCouponBtn" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black px-3.5 py-1.5 rounded-xl transition active:scale-95 flex items-center gap-1.5 shadow-sm">
+              <button id="openCreateCouponBtn" class="bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-black px-2.5 py-1.5 rounded-xl transition active:scale-95 flex items-center gap-1 whitespace-nowrap shrink-0 shadow-sm">
                 <img src="/static/img/icons/plus.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 brightness-0 invert shrink-0" width="14" height="14" alt="" />
                 <span>کد تخفیف</span>
               </button>
@@ -682,7 +684,7 @@
         <!-- Subtab Switcher: Pending Topups vs Campaigns -->
         <div class="admin-subtab-bar">
           <button id="subtabBtnTopups" type="button" data-act="switchFinanceSubtab" data-arg="topups" class="admin-subtab-btn is-active group" aria-selected="true">
-            <svg class="w-4 h-4 t-success group-hover:scale-110 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+            <img src="/static/img/icons/credit-card.svg?v=fl2" class="ui-icon-img w-4 h-4 group-hover:scale-110 transition shrink-0" width="16" height="16" alt="" />
             <span>فیش‌های واریزی</span>
             <span id="topupsPendingPingBadge" class="hidden relative flex h-2 w-2 mr-1">
               <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
@@ -690,11 +692,11 @@
             </span>
           </button>
           <button id="subtabBtnCampaigns" type="button" data-act="switchFinanceSubtab" data-arg="campaigns" class="admin-subtab-btn group" aria-selected="false">
-            <svg class="w-4 h-4 t-pink group-hover:scale-110 transition shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/></svg>
+            <img src="/static/img/icons/sparkles.svg?v=fl2" class="ui-icon-img w-4 h-4 group-hover:scale-110 transition shrink-0" width="16" height="16" alt="" />
             <span>کمپین‌ها</span>
           </button>
           <button id="subtabBtnTxidVerifier" type="button" data-act="switchFinanceSubtab" data-arg="txid" class="admin-subtab-btn group" aria-selected="false">
-            <svg class="w-4 h-4 t-accent group-hover:scale-110 transition shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+            <img src="/static/img/icons/search.svg?v=fl2" class="ui-icon-img w-4 h-4 group-hover:scale-110 transition shrink-0" width="16" height="16" alt="" />
             <span>استعلام TxID</span>
           </button>
         </div>
@@ -704,16 +706,14 @@
           <div class="flex justify-between items-center">
             <h3 class="text-sm font-bold t-main flex items-center gap-2">
               <div class="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-500 border border-emerald-500/30 flex items-center justify-center shrink-0">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+                <img src="/static/img/icons/credit-card.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
               </div>
               <span>فیش‌های واریزی در انتظار بررسی</span>
             </h3>
             <button id="refreshTopupsBtn" class="w-8 h-8 rounded-xl border border-card-border bg-card-inner-bg hover:border-emerald-500/40 t-main hover:t-accent transition flex items-center justify-center active:scale-95 shadow-xs" title="تازه‌سازی">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+              <img src="/static/img/icons/sync.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
             </button>
           </div>
-
-          <div id="adminFinanceDiagnosticsCard" class="hidden card rounded-2xl p-3 space-y-2.5 border border-[var(--card-border)]"></div>
 
           <div id="adminPendingTopupsList" class="space-y-2.5">
             <div class="p-4 text-center text-xs t-muted">در حال بررسی فیش‌ها...</div>
@@ -774,7 +774,7 @@
           <div class="card p-3.5 rounded-2xl border border-[var(--card-border)] shadow flex items-center justify-between gap-2">
             <div class="min-w-0">
               <div class="flex items-center gap-1.5">
-                <svg class="w-4 h-4 t-warn shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/></svg>
+                <img src="/static/img/icons/sparkles.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
                 <b class="text-xs t-main truncate">کمپین‌ها و لینک‌های تبلیغاتی</b>
               </div>
               <span class="text-[11px] t-muted block mt-0.5">ردیابی قیمت تبدیل و درآمد هر منبع تبلیغات</span>
@@ -798,10 +798,10 @@
           <div class="card p-4 rounded-2xl border border-card-border space-y-3 shadow">
             <div class="flex items-center gap-2.5">
               <div class="w-8 h-8 rounded-xl bg-cyan-500/15 t-accent border border-cyan-500/30 flex items-center justify-center shrink-0">
-                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+                <img src="/static/img/icons/shield.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
               </div>
               <div>
-                <h4 class="text-xs font-bold t-main">استعلام و راستی‌آزمایی تراکنش بلاک‌چین (TxID Verifier)</h4>
+                <h4 class="text-xs font-bold t-main">استعلام و راستی‌آزمایی تراکنش بلاک‌چین</h4>
                 <span class="text-[11px] t-muted block mt-0.5">بررسی اصالت کد تراکنش، مبلغ، تطابق با کیف پول فروشگاه و سوابق ثبت در سیستم</span>
               </div>
             </div>
@@ -823,14 +823,14 @@
                 <div class="flex items-center gap-1.5">
                   <input id="txidVerifyInput" type="text" placeholder="کد یا هش تراکنش ارسالی کاربر را وارد کنید" class="input-base num-bidi flex-1 text-xs outline-none" />
                   <button type="button" data-act="adminActions.pasteTxidVerifyInput" class="hit-area-expand w-10 h-10 rounded-xl card-inset border border-card-border hover:border-cyan-500/50 t-muted hover:t-accent flex items-center justify-center shrink-0 active:scale-95 transition" title="جایگذاری از کلیپ‌بورد" aria-label="جایگذاری از کلیپ‌بورد">
-                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                    <img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
                   </button>
                 </div>
               </div>
             </div>
 
             <button id="txidVerifyBtn" type="button" data-act="adminActions.verifyCryptoTx" class="btn btn-primary w-full px-4 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 active:scale-[0.98] transition">
-              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+              <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-4 h-4 brightness-0 invert shrink-0" width="16" height="16" alt="" />
               <span>استعلام آنی از بلاک‌چین و دیتابیس</span>
             </button>
           </div>
@@ -845,7 +845,7 @@
       <div id="tab-admin-settings" class="admin-tab-pane space-y-3 pb-2 hidden">
         <div class="flex items-center justify-between gap-2">
           <h3 class="text-sm font-bold t-main flex items-center gap-1.5">
-            <svg class="w-4 h-4 t-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            <img src="/static/img/icons/settings.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
             <span>تنظیمات سامانه</span>
           </h3>
           <span id="settingsHeaderDirtyPill" class="hidden inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-amber-500/15 border border-amber-500/35 t-warn text-[10px] font-bold shrink-0">
@@ -857,26 +857,26 @@
         <!-- Settings Category Subtabs -->
         <div class="admin-subtab-bar">
           <button id="subtabBtnSettingsGeneral" type="button" data-act="adminActions.switchSettingsSubtab" data-arg="general" class="admin-subtab-btn is-active group" aria-selected="true">
-            <svg class="w-3.5 h-3.5 t-info group-hover:scale-110 transition shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+            <img src="/static/img/icons/settings.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 group-hover:scale-110 transition shrink-0" width="14" height="14" alt="" />
             <span>عمومی</span>
           </button>
           <button id="subtabBtnSettingsFinance" type="button" data-act="adminActions.switchSettingsSubtab" data-arg="finance" class="admin-subtab-btn group" aria-selected="false">
-            <svg class="w-3.5 h-3.5 t-success group-hover:scale-110 transition shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+            <img src="/static/img/icons/wallet.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 group-hover:scale-110 transition shrink-0" width="14" height="14" alt="" />
             <span>مالی</span>
           </button>
           <button id="subtabBtnSettingsGrowth" type="button" data-act="adminActions.switchSettingsSubtab" data-arg="growth" class="admin-subtab-btn group" aria-selected="false">
-            <svg class="w-3.5 h-3.5 t-warn group-hover:scale-110 transition shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 01-2-2V7a2 2 0 012-2h14a2 2 0 012 2v3a2 2 0 01-2 2M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/></svg>
+            <img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 group-hover:scale-110 transition shrink-0" width="14" height="14" alt="" />
             <span>فروش</span>
           </button>
           <button id="subtabBtnSettingsApps" type="button" data-act="adminActions.switchSettingsSubtab" data-arg="apps" class="admin-subtab-btn group" aria-selected="false">
-            <svg class="w-3.5 h-3.5 t-accent group-hover:scale-110 transition shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+            <img src="/static/img/icons/phone.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 group-hover:scale-110 transition shrink-0" width="14" height="14" alt="" />
             <span>اپ و آموزش</span>
           </button>
         </div>
 
         <!-- Settings Quick Search Bar -->
         <div class="relative flex items-center">
-          <svg class="w-4 h-4 t-muted absolute right-3 pointer-events-none shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+          <img src="/static/img/icons/search.svg?v=fl2" class="ui-icon-img w-4 h-4 absolute right-3 pointer-events-none shrink-0" width="16" height="16" alt="" />
           <input id="adminSettingsSearchInput" type="text" data-input="adminActions.filterAdminSettings" data-arg="$value" placeholder="جستجو در تنظیمات (مثلاً: تست، بلوبانک، SOL، تاپیک...)" class="input-base input-search-padded text-xs outline-none" />
           <button id="adminSettingsSearchClearBtn" type="button" data-act="adminActions.clearAdminSettingsSearch" class="hidden absolute left-2 w-6 h-6 rounded-lg card-inset border border-card-border t-muted hover:t-main flex items-center justify-center transition" title="پاک کردن جستجو" aria-label="پاک کردن جستجو">
             <img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3 h-3 shrink-0" width="12" height="12" alt="" />
@@ -892,7 +892,7 @@
           <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none hover:bg-slate-750/40 transition" data-act="adminActions.toggleSettingsBox" data-arg="settingsBoxSwitches" data-target="settingsBoxSwitches">
             <div class="flex items-center gap-2.5">
               <div class="w-8 h-8 rounded-xl bg-blue-500/15 text-blue-400 border border-blue-500/30 flex items-center justify-center flex-shrink-0">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+                <img src="/static/img/icons/settings.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
               </div>
               <div>
                 <b class="text-xs t-main block">تنظیمات عمومی و کنترل دسترسی</b>
@@ -1029,7 +1029,7 @@
           <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none hover:bg-slate-750/40 transition" data-act="adminActions.toggleSettingsBox" data-arg="settingsBoxCard" data-target="settingsBoxCard">
             <div class="flex items-center gap-2.5">
               <div class="w-8 h-8 rounded-xl bg-emerald-500/15 t-success border border-emerald-500/30 flex items-center justify-center flex-shrink-0">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+                <img src="/static/img/icons/credit-card.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
               </div>
               <div>
                 <b class="text-xs text-white block">کارت بانکی و قوانین شارژ</b>
@@ -1264,7 +1264,7 @@
           <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none hover:bg-slate-750/40 transition" data-act="adminActions.toggleSettingsBox" data-arg="settingsBoxCrypto" data-target="settingsBoxCrypto">
             <div class="flex items-center gap-2.5">
               <div class="w-8 h-8 rounded-xl bg-cyan-500/15 t-accent border border-cyan-500/30 flex items-center justify-center flex-shrink-0">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <img src="/static/img/icons/coins.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
               </div>
               <div>
                 <b class="text-xs text-white block">قیمت ارزهای دیجیتال و کیف پول کریپتو</b>
@@ -1526,7 +1526,7 @@
 
             <!-- Live Rates Online Modal Trigger Button -->
             <button id="openCryptoRatesModalBtn" type="button" class="w-full bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-2.5 px-3 rounded-xl transition flex items-center justify-center gap-2 active:scale-95 text-xs shadow-sm">
-              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+              <img src="/static/img/icons/sync.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 brightness-0 invert shrink-0" width="14" height="14" alt="" />
               <span>استعلام آنلاین</span>
             </button>
 
@@ -1538,7 +1538,7 @@
           <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none hover:bg-slate-750/40 transition" data-act="adminActions.toggleSettingsBox" data-arg="settingsBoxTrial" data-target="settingsBoxTrial">
             <div class="flex items-center gap-2.5">
               <div class="w-8 h-8 rounded-xl bg-purple-500/15 t-purple border border-purple-500/30 flex items-center justify-center flex-shrink-0">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 01-2-2V7a2 2 0 012-2h14a2 2 0 012 2v3a2 2 0 01-2 2M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/></svg>
+                <img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
               </div>
               <div>
                 <b class="text-xs text-white block">اشتراک تست رایگان و سیستم معرف</b>
@@ -1620,7 +1620,7 @@
           <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none hover:bg-slate-750/40 transition" data-act="adminActions.toggleSettingsBox" data-arg="settingsBoxTopics" data-target="settingsBoxTopics">
             <div class="flex items-center gap-2.5">
               <div class="w-8 h-8 rounded-xl bg-amber-500/15 t-warn border border-amber-500/30 flex items-center justify-center flex-shrink-0">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+                <img src="/static/img/icons/inbox.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
               </div>
               <div>
                 <b class="text-xs t-main block">شناسه تاپیک‌های تلگرام</b>
@@ -1748,7 +1748,7 @@
           <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none hover:bg-slate-750/40 transition" data-act="adminActions.toggleSettingsBox" data-arg="settingsBoxApps" data-target="settingsBoxApps">
             <div class="flex items-center gap-2.5">
               <div class="w-8 h-8 rounded-xl bg-cyan-500/15 t-accent border border-cyan-500/30 flex items-center justify-center flex-shrink-0">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+                <img src="/static/img/icons/phone.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
               </div>
               <div>
                 <b class="text-xs text-white block">راهنمای اتصال و لینک دانلود نرم‌افزارها</b>
@@ -3113,43 +3113,33 @@
               <div class="card rounded-2xl p-3 border border-[var(--card-border)] space-y-2.5 shadow-sm">
                 <div class="flex items-center justify-between gap-2 flex-wrap">
                   <span class="font-bold t-main text-xs">مدیریت ادمین‌های فرعی</span>
-                  <span class="text-[10.5px] t-muted">ادمین‌های .env همیشه مدیرکل هستند</span>
                 </div>
 
                 <!-- 3 Dedicated Role Cards Opening Tailored Role Modals -->
                 <div class="grid grid-cols-3 gap-1.5 text-[11px]">
-                  <button type="button" data-act="adminActions.openSubAdminRoleModal" data-arg="support" class="card-inset rounded-xl p-2 border border-sky-500/35 hover:border-sky-500/70 transition flex flex-col items-center gap-1 text-center active:scale-95">
-                    <img src="/static/img/icons/support.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
-                    <span class="font-bold t-main">پشتیبان</span>
-                    <span class="text-[10px] t-info font-semibold">جزئیات و نقش</span>
-                  </button>
-                  <button type="button" data-act="adminActions.openSubAdminRoleModal" data-arg="finance" class="card-inset rounded-xl p-2 border border-emerald-500/35 hover:border-emerald-500/70 transition flex flex-col items-center gap-1 text-center active:scale-95">
-                    <img src="/static/img/icons/finance.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
-                    <span class="font-bold t-main">مالی</span>
-                    <span class="text-[10px] t-success font-semibold">جزئیات و نقش</span>
-                  </button>
-                  <button type="button" data-act="adminActions.openSubAdminRoleModal" data-arg="superadmin" class="card-inset rounded-xl p-2 border border-amber-500/35 hover:border-amber-500/70 transition flex flex-col items-center gap-1 text-center active:scale-95">
+                  <button type="button" data-act="adminActions.openSubAdminRoleModal" data-arg="superadmin" class="card-inset rounded-xl p-2.5 border border-amber-500/35 hover:border-amber-500/70 transition flex flex-col items-center gap-1.5 text-center active:scale-95">
                     <img src="/static/img/icons/crown.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
                     <span class="font-bold t-main">مدیرکل</span>
-                    <span class="text-[10px] t-warn font-semibold">جزئیات و نقش</span>
+                  </button>
+                  <button type="button" data-act="adminActions.openSubAdminRoleModal" data-arg="finance" class="card-inset rounded-xl p-2.5 border border-emerald-500/35 hover:border-emerald-500/70 transition flex flex-col items-center gap-1.5 text-center active:scale-95">
+                    <img src="/static/img/icons/finance.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+                    <span class="font-bold t-main">مالی</span>
+                  </button>
+                  <button type="button" data-act="adminActions.openSubAdminRoleModal" data-arg="support" class="card-inset rounded-xl p-2.5 border border-sky-500/35 hover:border-sky-500/70 transition flex flex-col items-center gap-1.5 text-center active:scale-95">
+                    <img src="/static/img/icons/support.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+                    <span class="font-bold t-main">پشتیبان</span>
                   </button>
                 </div>
 
-                <div class="flex items-center gap-1.5">
-                  <input type="text" id="adminRbacAddTid" dir="ltr" placeholder="Telegram ID" class="input-base flex-1 font-sans num-bidi text-[11px] border border-[var(--card-border)]" />
-                  <input type="hidden" id="adminRbacAddRole" value="support" />
-                  <button type="button" id="adminRbacRoleTriggerBtn" data-act="adminActions.openSubAdminRoleModal" data-arg="current" class="card-inset border border-[var(--card-border)] hover:border-cyan-500/60 px-2.5 py-2 rounded-xl text-[11px] font-bold t-main flex items-center gap-1.5 shrink-0 transition active:scale-95" title="انتخاب نقش و مشاهده مجوزها">
-                    <span id="adminRbacAddRoleLabel">پشتیبان</span>
-                    <svg class="w-3 h-3 t-muted shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-                  </button>
-                  <button type="button" data-act="adminActions.addAdminRbacEntry" class="btn btn-primary px-3 py-2 rounded-xl text-[11px] font-bold shrink-0">افزودن</button>
-                </div>
                 <div id="adminRbacList" class="space-y-1.5"></div>
               </div>
             </div>
 
-            <div class="border-t border-[var(--card-border)] pt-2.5 space-y-1">
-              <label class="text-[11px] t-muted block">توکن دسترسی Prometheus (/metrics، اختیاری):</label>
+            <div class="border-t border-[var(--card-border)] pt-2.5 form-group">
+              <div class="form-label">
+                <label class="text-[11px] t-muted font-medium">توکن دسترسی Prometheus (<span dir="ltr" class="font-sans">/metrics</span>):</label>
+                <span class="badge-optional">اختیاری</span>
+              </div>
               <input type="text" id="settingMetricsToken" dir="ltr" placeholder="Bearer token یا خالی برای شبکه داخلی" class="input-base font-sans num-bidi text-[11px]" />
               <p class="text-[10.5px] t-muted">مسیر مانیتورینگ: <code dir="ltr" class="t-accent">/metrics</code> و وضعیت سلامت زنده: <code dir="ltr" class="t-success">/health</code></p>
             </div>
@@ -3167,7 +3157,7 @@
 
         <!-- 10. Big Save Button -->
         <button id="saveAllSettingsBtn" class="btn btn-primary w-full font-bold py-3 rounded-2xl active:scale-[0.99] transition flex items-center justify-center gap-2 text-xs">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+          <img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-4 h-4 brightness-0 invert shrink-0" width="16" height="16" alt="" />
           <span>ذخیره تنظیمات</span>
         </button>
       </div>
@@ -3182,7 +3172,7 @@
           <span class="text-[11px] font-bold t-main truncate">تغییرات ذخیره‌نشده دارید</span>
         </div>
         <button id="saveAllSettingsTopBtn" type="button" class="btn btn-primary px-3.5 py-1.5 rounded-xl text-[11px] font-bold shrink-0 active:scale-95 transition flex items-center gap-1.5">
-          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+          <img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 brightness-0 invert shrink-0" width="14" height="14" alt="" />
           <span>ذخیره فوری</span>
         </button>
       </div>

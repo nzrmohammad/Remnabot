@@ -1298,15 +1298,15 @@ function _updateTopupPrecisionPreview(amt) {
 
   const tab = window.currentTopupTab || 'card';
   const s = window.storeSettings || {};
-  let rateText = '';
+  let rateHtml = '';
   let estText = '';
   let clarifyText = '';
 
   if (tab === 'card') {
     const isAuto = Boolean(s.card_auto_enabled);
-    rateText = isAuto
+    rateHtml = escapeHtml(isAuto
       ? _wTr('کارت‌به‌کارت آنی • تایید زیر 10 ثانیه', 'Auto Card • Instant Credit (<10s)')
-      : _wTr('کارت‌به‌کارت دستی • بررسی توسط ادمین', 'Manual Card • Admin Review');
+      : _wTr('کارت‌به‌کارت دستی • بررسی توسط ادمین', 'Manual Card • Admin Review'));
     estText = amt > 0
       ? _wTr(`مبلغ پایه: ${Math.round(amt).toLocaleString('en-US')} تومان`, `Base: ${Math.round(amt).toLocaleString('en-US')} IRT`)
       : '';
@@ -1319,25 +1319,26 @@ function _updateTopupPrecisionPreview(amt) {
   } else if (tab === 'stars') {
     const starsRate = Number(s.stars_rate_toman || 1650);
     const starsCnt = amt > 0 ? Math.max(1, Math.ceil(amt / starsRate)) : 0;
-    rateText = _wTr(
+    rateHtml = escapeHtml(_wTr(
       `نرخ هر استار: ${Math.round(starsRate).toLocaleString('en-US')} تومان`,
       `1 Star = ${Math.round(starsRate).toLocaleString('en-US')} IRT`
-    );
+    ));
     estText = starsCnt > 0 ? `${starsCnt} ⭐` : '';
   } else if (_TOPUP_PRECISION_CHAINS[tab]) {
     const meta = _TOPUP_PRECISION_CHAINS[tab];
     const rate = Number(s[meta.rateField] || 0);
     if (rate > 0) {
-      rateText = _wTr(
-        `نرخ لحظه‌ای: 1 ${meta.code} = ${Math.round(rate).toLocaleString('en-US')} تومان`,
-        `Live Rate: 1 ${meta.code} = ${Math.round(rate).toLocaleString('en-US')} IRT`
-      );
+      const rateFmt = escapeHtml(Math.round(rate).toLocaleString('en-US'));
+      const codeEsc = escapeHtml(meta.code);
+      rateHtml = _wIsEn()
+        ? `Live Rate: <span dir="ltr" class="inline-block bidi-isolate num-bidi">1 ${codeEsc} = ${rateFmt}</span> IRT`
+        : `نرخ لحظه‌ای: <span dir="ltr" class="inline-block bidi-isolate num-bidi">1 ${codeEsc} = ${rateFmt}</span> تومان`;
       if (amt > 0) {
         const estCoin = (amt / rate).toFixed(meta.decimals);
         estText = `≈ ${estCoin} ${meta.code}`;
       }
     } else {
-      rateText = _wTr(`شبکه ${meta.code}`, `${meta.code} Network`);
+      rateHtml = escapeHtml(_wTr(`شبکه ${meta.code}`, `${meta.code} Network`));
     }
     clarifyText = meta.memoBased
       ? _wTr(
@@ -1350,11 +1351,12 @@ function _updateTopupPrecisionPreview(amt) {
         );
   }
 
-  if (!rateText && !estText) {
+  if (!rateHtml && !estText) {
     box.classList.add('hidden');
     return;
   }
-  rateEl.innerText = rateText;
+  rateEl.innerHTML = rateHtml;
+  estEl.dir = tab === 'card' ? (_wIsEn() ? 'ltr' : 'rtl') : 'ltr';
   estEl.innerText = estText;
   estEl.classList.toggle('hidden', !estText);
   clarifyEl.innerText = clarifyText;
@@ -2904,7 +2906,7 @@ let _tonConnectLastUrl = '';
 let _selectedTonConnectWallet = (() => {
   try {
     const v = localStorage.getItem('remna_tc_wallet_target');
-    return ['telegram', 'telegram-wallet', 'tonkeeper'].includes(v) ? v : 'telegram';
+    return ['telegram', 'telegram-wallet'].includes(v) ? v : 'telegram';
   } catch (_) {
     return 'telegram';
   }
@@ -2966,9 +2968,9 @@ function _syncTonConnectTargetChips() {
 }
 
 function _setTonConnectWalletTarget(target) {
-  if (!['telegram', 'telegram-wallet', 'tonkeeper'].includes(target)) return;
-  _selectedTonConnectWallet = target;
-  try { localStorage.setItem('remna_tc_wallet_target', target); } catch (_) {}
+  const safeTarget = ['telegram', 'telegram-wallet'].includes(target) ? target : 'telegram';
+  _selectedTonConnectWallet = safeTarget;
+  try { localStorage.setItem('remna_tc_wallet_target', safeTarget); } catch (_) {}
   _syncTonConnectTargetChips();
 }
 
@@ -2980,6 +2982,9 @@ function _setTonConnectDiag(title = '', message = '', detail = '', opts = {}) {
     box.classList.add('hidden');
     document.getElementById('tonConnectLiveLinkRow')?.classList.add('hidden');
     return;
+  }
+  if (detail) {
+    console.warn('[TonConnect]', title, detail);
   }
   const tone = _TONCONNECT_DIAG_TONES[opts?.tone || 'error'] || _TONCONNECT_DIAG_TONES.error;
   box.className = tone.boxCls;
@@ -2994,8 +2999,8 @@ function _setTonConnectDiag(title = '', message = '', detail = '', opts = {}) {
   }
   if (mEl) mEl.innerText = message;
   if (dEl) {
-    dEl.innerText = detail || '';
-    dEl.classList.toggle('hidden', !detail);
+    dEl.innerText = '';
+    dEl.classList.add('hidden');
   }
   const liveRow = document.getElementById('tonConnectLiveLinkRow');
   const directBtn = document.getElementById('tonConnectDirectOpenBtn');
@@ -3243,9 +3248,9 @@ async function payTonWithTonConnect(btn) {
     btn.innerHTML = `<svg class="w-4 h-4 shrink-0 animate-spin" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg><span>${_wTr('در حال آماده‌سازی ولت...', 'Preparing wallet...')}</span>`;
   }
   _setTonConnectDiag(
-    _wTr('بررسی پیش‌نیازهای اتصال...', 'Checking SDK & manifest...'),
-    _wTr('در حال بارگذاری TonConnect SDK و اعتبارسنجی Manifest سرور...', 'Loading TonConnect SDK and validating server manifest...'),
-    `target=${targetApp}`,
+    _wTr('در حال آماده‌سازی اتصال به کیف پول...', 'Connecting to Wallet...'),
+    _wTr('درخواست پرداخت ایمن در حال ایجاد است؛ چند لحظه صبر کنید...', 'Preparing secure wallet connection, please wait...'),
+    `stage=init target=${targetApp}`,
     { tone: 'info' }
   );
 
@@ -3262,9 +3267,9 @@ async function payTonWithTonConnect(btn) {
       btn.innerHTML = `<svg class="w-4 h-4 shrink-0 animate-spin" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg><span>${_wTr('تایید تراکنش در کیف پول...', 'Confirm transaction in wallet...')}</span>`;
     }
     _setTonConnectDiag(
-      _wTr('ارسال درخواست تراکنش به کیف پول', 'Sending transaction prompt'),
-      _wTr('کیف پول متصل شد؛ لطفاً انتقال را در پنجره کیف پول تایید کنید.', 'Wallet connected; please confirm the TON transfer prompt inside your wallet.'),
-      `wallet=${walletInfo?.device?.appName || targetApp}`,
+      _wTr('تایید پرداخت در کیف پول', 'Confirm Payment in Wallet'),
+      _wTr('کیف پول متصل شد؛ لطفاً انتقال را در پنجره بازشده تایید فرمایید.', 'Wallet connected! Please confirm the transfer inside your wallet app.'),
+      `connected=${walletInfo?.device?.appName || targetApp}`,
       { tone: 'info' }
     );
 
@@ -3335,26 +3340,26 @@ async function payTonWithTonConnect(btn) {
     }
     const isTimeout = /timeout/i.test(errMsg);
     const isHttpOrigin = window.location.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(window.location.hostname);
-    let hintFa = 'اتصال به پل ارتباطی کیف پول برقرار نشد. می‌توانید کیف پول دیگری (مثل Money / Walt / Tonkeeper) را انتخاب یا با لینک مستقیم پرداخت کنید.';
-    let hintEn = 'Could not complete TON Connect handshake. Switch wallet target above (Money / Walt / Tonkeeper) or use direct transfer.';
+    let hintFa = 'اتصال خودکار به کیف پول برقرار نشد. نکته مهم: کیف پول داخلی تلگرام (Walt) به‌دلیل محدودیت‌ها و تحریم‌ها ممکن است برای کاربران داخل ایران پاسخ ندهد؛ پیشنهاد می‌کنیم از «Tonkeeper» پایین صفحه یا انتقال دستی با آدرس و Memo استفاده کنید.';
+    let hintEn = 'Could not connect to Wallet automatically. Note: Telegram Wallet (@walt) may be unavailable in restricted regions; use Tonkeeper below or direct Memo transfer.';
     if (isHttpOrigin) {
-      hintFa = 'دامنه این سرور روی HTTPS نیست؛ کیف پول تلگرام فقط به دامنه‌های دارای گواهی HTTPS معتبر متصل می‌شود.';
-      hintEn = 'Origin is not HTTPS; Telegram Wallet requires a valid public HTTPS manifest URL.';
+      hintFa = 'اتصال مستقیم کیف پول تنها روی دامنه دارای HTTPS معتبر فعال است. از پرداخت با Tonkeeper یا انتقال مستقیم استفاده کنید.';
+      hintEn = 'Origin is not HTTPS; Telegram Wallet requires a valid public HTTPS domain. Use Tonkeeper or direct transfer.';
     } else if (stage === 'manifest_and_sdk') {
-      hintFa = 'دریافت فایل SDK یا Manifest از سرور ناموفق بود.';
-      hintEn = 'Failed to load TonConnect SDK or /tonconnect-manifest.json.';
+      hintFa = 'بارگذاری سرویس اتصال کیف پول ناموفق بود. اتصال اینترنت یا فیلترشکن خود را بررسی کرده و دوباره تلاش کنید.';
+      hintEn = 'Could not load wallet connection service. Please check your connection and try again.';
     } else if (isTimeout) {
-      hintFa = 'پاسخی از کیف پول طی 45 ثانیه دریافت نشد. دکمه «باز کردن مستقیم ولت»، تعویض بین Money و Walt یا «لینک مستقیم (ton://)» را امتحان کنید.';
-      hintEn = 'No response within 45s. Try "Open Wallet Direct", switch between Money & Walt, or use ton:// transfer.';
+      hintFa = 'پاسخی از کیف پول دریافت نشد. توجه داشته باشید کیف پول Walt تلگرام به دلیل تحریم ممکن است برای کاربران ایران کار نکند؛ از دکمه «Tonkeeper» یا «لینک مستقیم (ton://)» استفاده کنید.';
+      hintEn = 'Wallet did not respond in time. Note that Telegram Wallet (@walt) may be restricted for Iran IP/accounts; please try Tonkeeper or ton:// transfer.';
     }
     console.error(`[TonConnect:${stage}]`, err);
     _setTonConnectDiag(
-      _wTr(`خطا در مرحله ${stage}`, `TON Connect failed (${stage})`),
+      _wTr('اتصال خودکار به کیف پول برقرار نشد', 'Wallet Connection Failed'),
       _wTr(hintFa, hintEn),
       `[${stage}] ${errMsg} | target=${targetApp} | origin=${window.location.origin}`,
       { tone: 'error', connectUrl: _tonConnectLastUrl }
     );
-    showToast(_wTr(`❌ خطای اتصال کیف پول (${stage})`, `❌ Wallet connection error (${stage})`), 'error', 5000);
+    showToast(_wTr('⚠️ اتصال خودکار کیف پول برقرار نشد؛ از Tonkeeper یا انتقال مستقیم استفاده کنید.', '⚠️ Wallet auto-connect failed; try Tonkeeper or direct transfer.'), 'error', 5000);
   } finally {
     if (flowId === _tonConnectFlowId) {
       _resetTonConnectPayBtn(btn);

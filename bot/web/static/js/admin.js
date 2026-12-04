@@ -478,7 +478,7 @@
       {
         users_modals: [
           'userProfileModal', 'modifyUserModal', 'walletModal', 'hwidModal',
-          'bulkUsersModal', 'bulkStatusPickerModal', 'subModal', 'trialModal',
+          'bulkUsersModal', 'bulkStatusPickerModal', 'subModal', 'trialModal', 'deleteUserModal',
           'createUserModal', 'planPickerModal', 'squadPickerModal', 'highRiskUsersModal',
         ],
         plans_finance_modals: [
