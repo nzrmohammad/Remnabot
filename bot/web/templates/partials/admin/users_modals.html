@@ -4,8 +4,8 @@
         <!-- Header -->
         <div class="flex justify-between items-center border-b border-card-border pb-2.5 flex-shrink-0 gap-2">
           <div class="flex items-center gap-2 min-w-0">
-            <div class="w-7 h-7 rounded-lg bg-blue-500/20 border border-blue-500/40 flex items-center justify-center t-info flex-shrink-0">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+            <div class="w-7 h-7 rounded-lg bg-blue-500/20 border border-blue-500/40 flex items-center justify-center flex-shrink-0">
+              <img src="/static/img/icons/profile.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
             </div>
             <h4 class="text-xs font-bold t-main truncate">مشخصات و شناسنامه کاربر</h4>
           </div>
@@ -120,13 +120,54 @@
               </span>
               <span id="userProfModalCreatedAt" class="font-sans t-main font-bold text-xs">-</span>
             </div>
+
+            <!-- Active Panel Service Summary & Quick Shortcuts -->
+            <div id="userProfModalServiceCard" class="card-inset p-3 rounded-2xl border border-[var(--card-border)] space-y-2 shadow-xs">
+              <div class="flex items-center justify-between gap-2">
+                <span class="t-main text-xs font-bold flex items-center gap-1.5">
+                  <img src="/static/img/icons/package.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+                  <span>سرویس و اشتراک پنل</span>
+                </span>
+                <span id="userProfModalPanelUsername" class="badge s-neutral-soft border text-[10px] font-sans num-bidi truncate max-w-[140px]" dir="ltr">—</span>
+              </div>
+              <div id="userProfModalNoService" class="text-[11px] t-muted text-center py-1.5 border border-dashed border-[var(--card-border)] rounded-xl hidden">
+                فاقد اشتراک فعال در پنل رمناویو
+              </div>
+              <div id="userProfModalServiceDetails" class="space-y-2 hidden">
+                <div class="flex items-center justify-between text-[11px]">
+                  <span id="userProfModalServiceUsage" class="t-main font-sans font-bold num-bidi" dir="ltr">— / —</span>
+                  <span id="userProfModalServiceExpiry" class="t-accent font-bold">—</span>
+                </div>
+                <div class="w-full h-1.5 rounded-full card border border-[var(--card-border)] overflow-hidden" dir="ltr">
+                  <div id="userProfModalServiceBar" class="h-full rounded-full bg-gradient-to-r from-cyan-500 to-blue-500 transition-all duration-300" data-style-w="0"></div>
+                </div>
+                <div class="grid grid-cols-3 gap-1.5 pt-0.5 text-[10.5px]">
+                  <button type="button" data-act="adminActions.openModifyFromProfile" class="card border border-[var(--card-border)] hover:border-blue-500/50 py-1.5 px-1 rounded-xl font-bold t-main flex items-center justify-center gap-1 transition active:scale-95">
+                    <img src="/static/img/icons/settings.svg?v=fl2" class="ui-icon-img w-3 h-3 shrink-0" width="12" height="12" alt="" />
+                    <span class="truncate">حجم/زمان</span>
+                  </button>
+                  <button type="button" data-act="adminActions.openSubFromProfile" class="card border border-[var(--card-border)] hover:border-cyan-500/50 py-1.5 px-1 rounded-xl font-bold t-accent flex items-center justify-center gap-1 transition active:scale-95">
+                    <img src="/static/img/icons/link.svg?v=fl2" class="ui-icon-img w-3 h-3 shrink-0" width="12" height="12" alt="" />
+                    <span class="truncate">لینک ساب</span>
+                  </button>
+                  <button type="button" data-act="adminActions.openHwidFromProfile" class="card border border-[var(--card-border)] hover:border-teal-500/50 py-1.5 px-1 rounded-xl font-bold t-success flex items-center justify-center gap-1 transition active:scale-95">
+                    <img src="/static/img/icons/desktop.svg?v=fl2" class="ui-icon-img w-3 h-3 shrink-0" width="12" height="12" alt="" />
+                    <span class="truncate">دستگاه‌ها</span>
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
 
           <!-- Footer Actions -->
-          <div class="pt-2 border-t border-card-border flex-shrink-0">
-            <button id="userProfModalQuickChatBtn" class="w-full bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs py-2.5 rounded-xl transition shadow active:scale-95 flex items-center justify-center gap-1.5">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+          <div class="pt-2 border-t border-card-border flex-shrink-0 flex items-center gap-2">
+            <button id="userProfModalQuickChatBtn" class="flex-1 bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs py-2.5 rounded-xl transition shadow active:scale-95 flex items-center justify-center gap-1.5">
+              <img src="/static/img/icons/chat.svg?v=fl2" class="ui-icon-img w-4 h-4 brightness-0 invert shrink-0" width="16" height="16" alt="" />
               <span>ارسال پیام در تلگرام</span>
+            </button>
+            <button type="button" id="userProfModalDeleteBtn" data-act="adminActions.deleteSingleUserFromProfile" class="s-danger-soft border font-bold text-xs px-3 py-2.5 rounded-xl transition active:scale-95 flex items-center justify-center gap-1.5 shrink-0" title="حذف کامل کاربر از پنل و ربات">
+              <img src="/static/img/icons/trash.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+              <span>حذف کاربر</span>
             </button>
           </div>
         </div>

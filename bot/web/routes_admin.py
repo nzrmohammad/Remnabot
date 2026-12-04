@@ -83,6 +83,7 @@ from bot.web.admin_plans import (
     post_admin_plan_reorder,
     post_admin_plan_save,
     post_admin_plan_toggle,
+    post_admin_plans_bulk_toggle,
 )
 from bot.web.admin_settings_api import (
     get_admin_crypto_rates,
@@ -119,6 +120,7 @@ from bot.web.admin_users import (
     post_admin_reset_trial,
     post_admin_toggle_ban,
     post_admin_update_user_profile,
+    post_admin_user_delete,
     post_admin_user_delete_hwid,
     post_admin_user_revoke_sub,
     post_admin_user_wallet,
@@ -137,6 +139,7 @@ __all__ = [
     "post_admin_reset_trial",
     "post_admin_user_wallet",
     "post_admin_update_user_profile",
+    "post_admin_user_delete",
     "post_admin_user_revoke_sub",
     "get_admin_user_hwid_devices",
     "get_admin_user_sessions",
@@ -152,6 +155,7 @@ __all__ = [
     "post_admin_plan_save",
     "post_admin_plan_reorder",
     "post_admin_plan_toggle",
+    "post_admin_plans_bulk_toggle",
     "post_admin_plan_delete",
     "get_admin_coupons",
     "post_admin_coupon_save",

@@ -547,6 +547,10 @@ const api = {
     return this.post('/api/admin/user/toggle_ban', { telegram_id, ban });
   },
 
+  async deleteAdminUser(telegram_id) {
+    return this.post('/api/admin/user/delete', { telegram_id });
+  },
+
   async updateAdminUserProfile(payload) {
     return this.post('/api/admin/user/profile', payload);
   },
@@ -665,6 +669,10 @@ const api = {
 
   async toggleAdminPlan(id, is_active) {
     return this.post('/api/admin/plan/toggle', { id, is_active });
+  },
+
+  async bulkToggleAdminPlans(category, is_active) {
+    return this.post('/api/admin/plan/bulk-toggle', { category, is_active });
   },
 
   async deleteAdminPlan(id) {

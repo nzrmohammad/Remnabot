@@ -448,7 +448,7 @@ async def update_public_status_channel(
             settings = get_settings()
             now_dt = now_tz(getattr(settings, "TIMEZONE", "Asia/Tehran"))
             time_str = format_datetime(now_dt, "fa")
-            sig = hashlib.sha1(json.dumps(by_country, sort_keys=True).encode()).hexdigest()[:12]
+            sig = hashlib.sha256(json.dumps(by_country, sort_keys=True).encode()).hexdigest()[:12]
 
             if cache and hasattr(cache, "get"):
                 prev_sig = await cache.get("node_monitor:public_status_sig")

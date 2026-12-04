@@ -74,14 +74,14 @@
       <!-- ===================================================== -->
       <!-- TAB 1: OVERVIEW & ANALYTICS (داشبورد کل)               -->
       <!-- ===================================================== -->
-      <div id="tab-admin-overview" class="admin-tab-pane space-y-4">
+      <div id="tab-admin-overview" class="admin-tab-pane space-y-3.5">
         
         <!-- 6 Unified Key Metrics Cards (عملیات، شبکه و تحلیل مالی سرورها) -->
-        <div class="grid grid-cols-2 gap-2.5">
+        <div class="grid grid-cols-2 md:grid-cols-3 gap-2.5">
           <!-- Card 1: Users -->
           <div class="card p-3.5 rounded-2xl shadow relative overflow-hidden">
             <div class="flex items-center gap-1.5">
-              <svg class="w-4 h-4 t-info" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+              <img src="/static/img/icons/users.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
               <span class="t-muted text-[11px] font-medium">کل کاربران ربات</span>
             </div>
             <div class="mt-2 flex items-baseline gap-1.5">
@@ -93,7 +93,7 @@
           <!-- Card 2: Active Online HWID -->
           <div class="card p-3.5 rounded-2xl shadow relative overflow-hidden">
             <div class="flex items-center gap-1.5">
-              <svg class="w-4 h-4 t-info" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+              <img src="/static/img/icons/desktop.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
               <span class="t-muted text-[11px] font-medium">دستگاه‌های متصل</span>
             </div>
             <div class="mt-2 flex items-baseline gap-1.5">
@@ -106,7 +106,7 @@
           <!-- Card 3: Bandwidth -->
           <div class="card p-3.5 rounded-2xl shadow relative overflow-hidden">
             <div class="flex items-center gap-1.5">
-              <svg class="w-4 h-4 t-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              <img src="/static/img/icons/globe.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
               <span class="t-muted text-[11px] font-medium">مصرف کل ترافیک</span>
             </div>
             <div class="mt-2 flex items-baseline gap-1 whitespace-nowrap overflow-hidden">
@@ -118,7 +118,7 @@
           <!-- Card 4: Today Revenue & 30-day -->
           <div class="card p-3.5 rounded-2xl shadow relative overflow-hidden">
             <div class="flex items-center gap-1.5">
-              <svg class="w-4 h-4 t-success" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              <img src="/static/img/icons/coins.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
               <span class="t-muted text-[11px] font-medium">فروش امروز</span>
             </div>
             <div class="mt-2 flex items-baseline gap-1">
@@ -138,7 +138,7 @@
           <div class="card p-3.5 rounded-2xl shadow relative overflow-hidden">
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-1.5">
-                <svg class="w-4 h-4 t-success" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                <img src="/static/img/icons/pie-chart.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
                 <span class="t-muted text-[11px] font-medium">سود خالص ماهانه</span>
               </div>
             </div>
@@ -155,9 +155,9 @@
           </div>
 
           <!-- Card 6: Cost per GB & Server Expenses (بهای تمام‌شده هر گیگ) -->
-          <div class="bg-slate-800/80 p-3.5 rounded-2xl border border-[var(--card-border)] shadow relative overflow-hidden">
+          <div class="card p-3.5 rounded-2xl shadow relative overflow-hidden">
             <div class="flex items-center gap-1.5">
-              <svg class="w-4 h-4 t-pink" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+              <img src="/static/img/icons/nodes.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
               <span class="t-muted text-[11px] font-medium">قیمت هر گیگابایت</span>
             </div>
             <div class="mt-2 flex items-baseline gap-1">
@@ -179,7 +179,7 @@
           <div class="flex items-center gap-2.5">
             <div class="relative flex items-center justify-center shrink-0">
               <span class="animate-ping absolute inline-flex h-4 w-4 rounded-full bg-amber-400/40"></span>
-              <svg class="w-5 h-5 t-warn relative" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+              <img src="/static/img/icons/warning.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0 relative" width="20" height="20" alt="" />
             </div>
             <div>
               <span class="text-xs font-bold t-warn block">اقدامات نیازمند بررسی:</span>
@@ -191,86 +191,125 @@
           </button>
         </div>
 
-        <!-- Analytics 1: 7-Day Revenue Trend Chart -->
-        <div class="bg-slate-800/80 rounded-2xl p-4 border border-[var(--card-border)] shadow space-y-3">
-          <div class="flex justify-between items-center border-b border-[var(--card-border)] pb-2">
-            <span class="text-xs font-bold t-main flex items-center gap-1.5">
-              <svg class="w-4 h-4 t-success" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
-              <span>روند فروش و درآمد 7 روز اخیر</span>
-            </span>
-            <span id="salesChartTotal" class="text-xs t-success font-bold" dir="rtl"><span class="font-sans">--</span> <span>تومان</span></span>
-          </div>
-          <div class="h-36 w-full relative">
-            <canvas id="adminSalesChart" dir="ltr"></canvas>
-            <div id="adminSalesEmptyOverlay" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-slate-400 dark:text-slate-500 space-y-1.5 hidden">
-              <svg class="w-6 h-6 text-slate-400 dark:text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
-              <span class="text-[11px] font-medium t-muted">تراکنشی در 7 روز گذشته ثبت نشده است</span>
+        <!-- Quick Admin Commands Hub (Always 1-click accessible at top) -->
+        <div class="grid grid-cols-2 gap-2.5 text-xs">
+          <button id="openBroadcastModalBtn" class="card hover:border-indigo-500/50 p-2.5 rounded-2xl flex items-center gap-2.5 transition active:scale-95 group">
+            <div class="w-8 h-8 rounded-xl card-inset border border-[var(--card-border)] flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition">
+              <img src="/static/img/icons/chat.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
             </div>
-          </div>
+            <div class="text-right min-w-0">
+              <span class="font-bold t-main block text-[11px] truncate">پیام همگانی</span>
+              <span class="text-[11px] t-muted block truncate">ارسال به گروه‌ها</span>
+            </div>
+          </button>
+
+          <button id="quickRefreshMetricsBtn" class="card hover:border-cyan-500/50 p-2.5 rounded-2xl flex items-center gap-2.5 transition active:scale-95 group">
+            <div class="w-8 h-8 rounded-xl card-inset border border-[var(--card-border)] flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition">
+              <img src="/static/img/icons/sync.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+            </div>
+            <div class="text-right min-w-0">
+              <span class="font-bold t-main block text-[11px] truncate">سینک کامل داده‌ها</span>
+              <span class="text-[11px] t-muted block truncate">به‌روزرسانی کش و آمار</span>
+            </div>
+          </button>
         </div>
 
-        <!-- Analytics 1.5: 30-Day Monthly Revenue Trend Chart -->
-        <div class="bg-slate-800/80 rounded-2xl p-4 border border-[var(--card-border)] shadow space-y-3">
-          <div class="flex justify-between items-center border-b border-[var(--card-border)] pb-2">
-            <span class="text-xs font-bold t-main flex items-center gap-1.5">
-              <svg class="w-4 h-4 t-success" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 8v8m-4-5v5m-4-2v2m-2 4h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-              <span>روند فروش 1 ماه گذشته</span>
-            </span>
-            <span id="monthlySalesChartTotal" class="text-xs t-success font-bold" dir="rtl"><span class="font-sans">--</span> <span>تومان</span></span>
-          </div>
-          <div class="h-36 w-full relative">
-            <canvas id="adminMonthlySalesChart" dir="ltr"></canvas>
-            <div id="adminMonthlySalesEmptyOverlay" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-slate-400 dark:text-slate-500 space-y-1.5 hidden">
-              <svg class="w-6 h-6 text-slate-400 dark:text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 8v8m-4-5v5m-4-2v2m-2 4h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-              <span class="text-[11px] font-medium t-muted">تراکنشی در 30 روز گذشته ثبت نشده است</span>
-            </div>
-          </div>
+        <!-- Overview Analytics Subtab Switcher (3 Grouped Views) -->
+        <div class="admin-subtab-bar">
+          <button id="overviewSubtabBtn_sales" type="button" data-act="switchOverviewSubtab" data-arg="sales" class="admin-subtab-btn is-active group" aria-selected="true">
+            <img src="/static/img/icons/finance.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 group-hover:scale-110 transition" width="16" height="16" alt="" />
+            <span>فروش و مالی</span>
+          </button>
+          <button id="overviewSubtabBtn_users" type="button" data-act="switchOverviewSubtab" data-arg="users" class="admin-subtab-btn group" aria-selected="false">
+            <img src="/static/img/icons/users.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 group-hover:scale-110 transition" width="16" height="16" alt="" />
+            <span>رفتار و نگه‌داشت</span>
+          </button>
+          <button id="overviewSubtabBtn_traffic" type="button" data-act="switchOverviewSubtab" data-arg="traffic" class="admin-subtab-btn group" aria-selected="false">
+            <img src="/static/img/icons/globe.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 group-hover:scale-110 transition" width="16" height="16" alt="" />
+            <span>ترافیک و شبکه</span>
+          </button>
         </div>
 
-        <!-- Analytics 2: Traffic Consumption Trend Chart -->
-        <div class="bg-slate-800/80 rounded-2xl p-4 border border-[var(--card-border)] shadow space-y-3">
-          <div class="flex justify-between items-center border-b border-[var(--card-border)] pb-2">
-            <span class="text-xs font-bold t-main flex items-center gap-1.5">
-              <svg class="w-4 h-4 t-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
-              <span>روند مصرف ترافیک</span>
-            </span>
-            <div id="trafficChartTotal" class="text-[11px] font-bold t-main inline-flex items-center gap-1 font-sans" dir="ltr">
-              <span>--</span>
-              <span class="text-[11px] t-muted font-sans">GB</span>
-            </div>
-          </div>
-          <div class="h-36 w-full relative">
-            <canvas id="adminTrafficChart" dir="ltr"></canvas>
-          </div>
-        </div>
-
-        <!-- Advanced Analytics Grid: 4 Strategic Management Charts -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
-          <!-- Chart 1: Cluster Location Share (Donut) -->
-          <div class="bg-slate-800/80 rounded-2xl p-4 border border-[var(--card-border)] shadow space-y-3">
+        <!-- Overview Subtab 1: Sales & Finance -->
+        <div id="overviewSubtabContent_sales" class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <!-- Analytics 1: 7-Day Revenue Trend Chart -->
+          <div class="card rounded-2xl p-4 shadow space-y-3">
             <div class="flex justify-between items-center border-b border-[var(--card-border)] pb-2">
               <span class="text-xs font-bold t-main flex items-center gap-1.5">
-                <svg class="w-4 h-4 text-violet-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                <span>منطقه‌ها یا کشورها</span>
+                <img src="/static/img/icons/finance.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+                <span>روند فروش و درآمد 7 روز اخیر</span>
               </span>
-              <span class="text-[11px] text-slate-700 dark:text-slate-300 font-bold">تفکیک کشورها</span>
+              <span id="salesChartTotal" class="text-xs t-success font-bold" dir="rtl"><span class="font-sans">--</span> <span>تومان</span></span>
+            </div>
+            <div class="h-36 w-full relative">
+              <canvas id="adminSalesChart" dir="ltr"></canvas>
+              <div id="adminSalesEmptyOverlay" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-slate-400 dark:text-slate-500 space-y-1.5 hidden">
+                <img src="/static/img/icons/reports.svg?v=fl2" class="ui-icon-img w-6 h-6 opacity-60 shrink-0" width="24" height="24" alt="" />
+                <span class="text-[11px] font-medium t-muted">تراکنشی در 7 روز گذشته ثبت نشده است</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Analytics 1.5: 30-Day Monthly Revenue Trend Chart -->
+          <div class="card rounded-2xl p-4 shadow space-y-3">
+            <div class="flex justify-between items-center border-b border-[var(--card-border)] pb-2">
+              <span class="text-xs font-bold t-main flex items-center gap-1.5">
+                <img src="/static/img/icons/reports.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+                <span>روند فروش 1 ماه گذشته</span>
+              </span>
+              <span id="monthlySalesChartTotal" class="text-xs t-success font-bold" dir="rtl"><span class="font-sans">--</span> <span>تومان</span></span>
+            </div>
+            <div class="h-36 w-full relative">
+              <canvas id="adminMonthlySalesChart" dir="ltr"></canvas>
+              <div id="adminMonthlySalesEmptyOverlay" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-slate-400 dark:text-slate-500 space-y-1.5 hidden">
+                <img src="/static/img/icons/reports.svg?v=fl2" class="ui-icon-img w-6 h-6 opacity-60 shrink-0" width="24" height="24" alt="" />
+                <span class="text-[11px] font-medium t-muted">تراکنشی در 30 روز گذشته ثبت نشده است</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Chart 4: Plan Sales Breakdown (Doughnut) -->
+          <div class="card rounded-2xl p-4 shadow space-y-3">
+            <div class="flex justify-between items-center border-b border-[var(--card-border)] pb-2">
+              <span class="text-xs font-bold t-main flex items-center gap-1.5">
+                <img src="/static/img/icons/package.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+                <span>محبوبیت سرویس‌‌ها و تعرفه‌ها</span>
+              </span>
+              <span class="text-[11px] t-pink font-bold">سهم سفارشات</span>
             </div>
             <div class="h-40 w-full relative flex items-center justify-center">
-              <canvas id="adminLocationChart" dir="ltr"></canvas>
+              <canvas id="adminPlanSalesChart" dir="ltr"></canvas>
             </div>
           </div>
 
+          <!-- Chart 6: Payment Methods Breakdown (Doughnut) -->
+          <div class="card rounded-2xl p-4 shadow space-y-3">
+            <div class="flex justify-between items-center border-b border-card-border pb-2">
+              <span class="text-xs font-bold t-main flex items-center gap-1.5">
+                <img src="/static/img/icons/credit-card.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+                <span>روش‌های پرداخت</span>
+              </span>
+              <span class="text-[11px] t-muted font-bold">کارت / کریپتو</span>
+            </div>
+            <div class="h-40 w-full relative flex items-center justify-center">
+              <canvas id="adminPaymentChart" dir="ltr"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Overview Subtab 2: Users, Behavior & Retention -->
+        <div id="overviewSubtabContent_users" class="grid grid-cols-1 lg:grid-cols-2 gap-3 hidden">
           <!-- Chart 2: 24h Peak Usage Distribution (Hourly Curve) -->
-          <div class="bg-slate-800/80 rounded-2xl p-4 border border-[var(--card-border)] shadow space-y-3">
+          <div class="card rounded-2xl p-4 shadow space-y-3">
             <div class="flex justify-between items-center border-b border-[var(--card-border)] pb-2">
               <span class="text-xs font-bold t-main flex items-center gap-1.5">
-                <svg class="w-4 h-4 t-warn" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                <img src="/static/img/icons/clock.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
                 <span>ساعات اوج مصرف</span>
               </span>
               <div class="flex items-center gap-2">
-                <div class="flex items-center gap-1 bg-slate-900/60 p-1 rounded-xl text-xs border border-[var(--card-border)]">
+                <div class="flex items-center gap-1 card-inset p-1 rounded-xl text-xs border border-[var(--card-border)]">
                   <button type="button" id="hourlyChartTodayBtn" data-act="switchHourlyChartDay" data-arg="today" class="px-2.5 py-1 rounded-lg font-bold text-xs bg-amber-500 text-slate-950 shadow-sm transition">امروز</button>
-                  <button type="button" id="hourlyChartYesterdayBtn" data-act="switchHourlyChartDay" data-arg="yesterday" class="px-2.5 py-1 rounded-lg font-medium text-xs text-slate-400 hover:text-slate-200 bg-transparent transition">دیروز</button>
+                  <button type="button" id="hourlyChartYesterdayBtn" data-act="switchHourlyChartDay" data-arg="yesterday" class="px-2.5 py-1 rounded-lg font-medium text-xs t-muted hover:t-main bg-transparent transition">دیروز</button>
                 </div>
                 <span id="peakHourBadge" class="text-[11px] text-amber-800 dark:text-amber-300 font-sans font-bold" dir="ltr">---</span>
               </div>
@@ -281,10 +320,10 @@
           </div>
 
           <!-- Chart 3: New vs Retention Users (Stacked Bar) -->
-          <div class="bg-slate-800/80 rounded-2xl p-4 border border-[var(--card-border)] shadow space-y-3">
+          <div class="card rounded-2xl p-4 shadow space-y-3">
             <div class="flex justify-between items-center border-b border-[var(--card-border)] pb-2">
               <span class="text-xs font-bold t-main flex items-center gap-1.5">
-                <svg class="w-4 h-4 t-success" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                <img src="/static/img/icons/users.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
                 <span>کاربران جدید و تمدید اشتراک‌ها</span>
               </span>
               <div class="flex items-center gap-2 text-[11px]">
@@ -295,31 +334,17 @@
             <div class="h-40 w-full relative">
               <canvas id="adminRetentionChart" dir="ltr"></canvas>
               <div id="adminRetentionEmptyOverlay" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-slate-400 dark:text-slate-500 space-y-1.5 hidden">
-                <svg class="w-6 h-6 text-slate-400 dark:text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                <img src="/static/img/icons/users.svg?v=fl2" class="ui-icon-img w-6 h-6 opacity-60 shrink-0" width="24" height="24" alt="" />
                 <span class="text-[11px] font-medium t-muted">داده‌ای برای کاربران جدید و تمدید در این بازه ثبت نشده است</span>
               </div>
             </div>
           </div>
 
-          <!-- Chart 4: Plan Sales Breakdown (Doughnut) -->
-          <div class="bg-slate-800/80 rounded-2xl p-4 border border-[var(--card-border)] shadow space-y-3">
-            <div class="flex justify-between items-center border-b border-[var(--card-border)] pb-2">
-              <span class="text-xs font-bold t-main flex items-center gap-1.5">
-                <svg class="w-4 h-4 t-pink" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
-                <span>محبوبیت سرویس‌‌ها و تعرفه‌ها</span>
-              </span>
-              <span class="text-[11px] t-pink font-bold">سهم سفارشات</span>
-            </div>
-            <div class="h-40 w-full relative flex items-center justify-center">
-              <canvas id="adminPlanSalesChart" dir="ltr"></canvas>
-            </div>
-          </div>
-
           <!-- Chart 5: OS & Platform Share (Doughnut) -->
-          <div class="bg-slate-800/80 rounded-2xl p-4 border border-[var(--card-border)] shadow space-y-3">
+          <div class="card rounded-2xl p-4 shadow space-y-3">
             <div class="flex justify-between items-center border-b border-[var(--card-border)] pb-2">
               <span class="text-xs font-bold t-main flex items-center gap-1.5">
-                <svg class="w-4 h-4 t-success" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+                <img src="/static/img/icons/desktop.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
                 <span>سهم سیستم‌عامل‌ها</span>
               </span>
               <span class="text-[11px] t-success font-bold">سهم پلتفرم‌ها</span>
@@ -329,25 +354,11 @@
             </div>
           </div>
 
-          <!-- Chart 6: Payment Methods Breakdown (Doughnut) -->
-          <div class="card rounded-2xl p-4 shadow space-y-3">
-            <div class="flex justify-between items-center border-b border-card-border pb-2">
-              <span class="text-xs font-bold t-main flex items-center gap-1.5">
-                <svg class="w-4 h-4 t-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
-                <span>روش‌های پرداخت</span>
-              </span>
-              <span class="text-[11px] t-muted font-bold">کارت / کریپتو</span>
-            </div>
-            <div class="h-40 w-full relative flex items-center justify-center">
-              <canvas id="adminPaymentChart" dir="ltr"></canvas>
-            </div>
-          </div>
-
           <!-- Chart 7: Retention & Churn Rate (Doughnut / Stack) -->
           <div class="card rounded-2xl p-4 shadow space-y-3">
             <div class="flex justify-between items-center border-b border-card-border pb-2">
               <span class="text-xs font-bold t-main flex items-center gap-1.5">
-                <svg class="w-4 h-4 t-info" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                <img src="/static/img/icons/shield.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
                 <span>نرخ تمدید و ریزش اشتراک</span>
               </span>
               <span id="churnRateBadge" class="text-[11px] t-info font-bold font-sans">تمدید: --%</span>
@@ -358,10 +369,10 @@
           </div>
 
           <!-- Chart 8: HWID Inspector & Sharing Risk (Bar) -->
-          <div class="card rounded-2xl p-4 shadow space-y-3">
+          <div class="card rounded-2xl p-4 shadow space-y-3 lg:col-span-2">
             <div class="flex justify-between items-center border-b border-card-border pb-2">
               <span class="text-xs font-bold t-main flex items-center gap-1.5">
-                <svg class="w-4 h-4 t-warn" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                <img src="/static/img/icons/warning.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
                 <span>کاوشگر نشست‌ها و ریسک اشتراک</span>
               </span>
               <span id="hwidRiskBadge" class="text-[11px] t-muted font-bold font-sans">توزیع HWID</span>
@@ -370,9 +381,43 @@
               <canvas id="adminHwidChart" dir="ltr"></canvas>
             </div>
           </div>
+        </div>
+
+        <!-- Overview Subtab 3: Traffic, Locations & Top Consumers -->
+        <div id="overviewSubtabContent_traffic" class="grid grid-cols-1 lg:grid-cols-2 gap-3 hidden">
+          <!-- Analytics 2: Traffic Consumption Trend Chart -->
+          <div class="card rounded-2xl p-4 shadow space-y-3">
+            <div class="flex justify-between items-center border-b border-[var(--card-border)] pb-2">
+              <span class="text-xs font-bold t-main flex items-center gap-1.5">
+                <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+                <span>روند مصرف ترافیک</span>
+              </span>
+              <div id="trafficChartTotal" class="text-[11px] font-bold t-main inline-flex items-center gap-1 font-sans" dir="ltr">
+                <span>--</span>
+                <span class="text-[11px] t-muted font-sans">GB</span>
+              </div>
+            </div>
+            <div class="h-40 w-full relative">
+              <canvas id="adminTrafficChart" dir="ltr"></canvas>
+            </div>
+          </div>
+
+          <!-- Chart 1: Cluster Location Share (Donut) -->
+          <div class="card rounded-2xl p-4 shadow space-y-3">
+            <div class="flex justify-between items-center border-b border-[var(--card-border)] pb-2">
+              <span class="text-xs font-bold t-main flex items-center gap-1.5">
+                <img src="/static/img/icons/globe.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+                <span>منطقه‌ها یا کشورها</span>
+              </span>
+              <span class="text-[11px] text-slate-700 dark:text-slate-300 font-bold">تفکیک کشورها</span>
+            </div>
+            <div class="h-40 w-full relative flex items-center justify-center">
+              <canvas id="adminLocationChart" dir="ltr"></canvas>
+            </div>
+          </div>
 
           <!-- Chart 9: Top Consumers (برترین مصرف‌کنندگان) -->
-          <div class="card p-4 space-y-3 md:col-span-2 shadow-md">
+          <div class="card rounded-2xl p-4 space-y-3 lg:col-span-2 shadow-md">
             <div class="space-y-2 border-b border-[var(--card-border)] pb-2.5">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-bold t-main flex items-center gap-1.5">
@@ -418,35 +463,12 @@
             <div class="h-60 w-full relative">
               <canvas id="adminTopConsumersChart" dir="ltr"></canvas>
               <div id="adminTopConsumersEmptyState" class="absolute inset-0 flex flex-col items-center justify-center text-center p-3 t-muted space-y-1 hidden">
-                <svg class="w-7 h-7 t-muted opacity-70" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><rect width="4" height="7" x="7" y="10" rx="1"/><rect width="4" height="12" x="15" y="5" rx="1"/></svg>
+                <img src="/static/img/icons/trophy.svg?v=fl2" class="ui-icon-img w-7 h-7 opacity-60 shrink-0" width="28" height="28" alt="" />
                 <span class="text-xs font-semibold">داده‌ای برای رده‌بندی ثبت نشده است</span>
                 <span class="text-[11px] text-slate-500">پس از مصرف ترافیک در این بازه، نمودار رسم خواهد شد.</span>
               </div>
             </div>
           </div>
-        </div>
-
-        <!-- Quick Admin Commands Hub -->
-        <div class="grid grid-cols-2 gap-2.5 text-xs">
-          <button id="openBroadcastModalBtn" class="bg-indigo-50/50 hover:bg-indigo-100/70 dark:bg-transparent dark:hover:bg-indigo-500/10 p-3 rounded-2xl border border-indigo-200 dark:border-indigo-500/30 hover:border-indigo-400 dark:hover:border-indigo-500/60 flex items-center gap-2.5 transition active:scale-95 group">
-            <div class="w-8 h-8 rounded-xl bg-indigo-100 dark:bg-transparent border border-indigo-200 dark:border-indigo-500/30 flex items-center justify-center t-info flex-shrink-0 group-hover:scale-105 transition">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/></svg>
-            </div>
-            <div class="text-right min-w-0">
-              <span class="font-bold t-main block text-[11px] truncate">پیام همگانی</span>
-              <span class="text-[11px] t-muted block truncate">ارسال به گروه‌ها</span>
-            </div>
-          </button>
-
-          <button id="quickRefreshMetricsBtn" class="bg-teal-50/50 hover:bg-teal-100/70 dark:bg-transparent dark:hover:bg-teal-500/10 p-3 rounded-2xl border border-teal-200 dark:border-teal-500/30 hover:border-teal-400 dark:hover:border-teal-500/60 flex items-center gap-2.5 transition active:scale-95 group">
-            <div class="w-8 h-8 rounded-xl bg-teal-100 dark:bg-transparent border border-teal-200 dark:border-teal-500/30 flex items-center justify-center t-accent flex-shrink-0 group-hover:scale-105 transition">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-            </div>
-            <div class="text-right min-w-0">
-              <span class="font-bold t-main block text-[11px] truncate">سینک کامل داده‌ها</span>
-              <span class="text-[11px] t-muted block truncate">به‌روزرسانی کش و آمار</span>
-            </div>
-          </button>
         </div>
 
       </div>
@@ -459,22 +481,22 @@
         <div class="space-y-2">
           <!-- Full-width Search Box -->
           <div class="admin-search-box w-full">
-            <svg class="w-4 h-4 t-muted flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            <img src="/static/img/icons/search.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
             <input type="text" id="userSearchInput" placeholder="جستجوی کاربر (نام، نام کاربری یا شناسه)..." class="bg-transparent text-xs placeholder:text-[11px] t-main outline-none flex-1 font-sans min-w-0" />
             <button id="userSearchClear" class="t-muted hover:t-main text-xs w-8 h-8 flex items-center justify-center hidden active:scale-95 transition" aria-label="پاک کردن جستجو">✕</button>
           </div>
           <!-- Action Buttons Toolbar -->
           <div class="grid grid-cols-3 gap-1.5">
             <button data-act="adminActions.openCreateUserModal" class="py-2 px-1.5 sm:px-2.5 bg-blue-50 hover:bg-blue-100 text-blue-700 dark:bg-blue-600/15 dark:hover:bg-blue-600/25 dark:text-blue-400 border border-blue-200 dark:border-blue-500/30 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition active:scale-95 whitespace-nowrap shadow-xs" title="ایجاد کاربر جدید در پنل" aria-label="ایجاد کاربر جدید">
-              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
+              <img src="/static/img/icons/plus.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
               <span class="whitespace-nowrap">کاربر جدید</span>
             </button>
             <button data-act="adminActions.openBulkUsersModal" class="py-2 px-1.5 sm:px-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-600/15 dark:hover:bg-indigo-600/25 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-500/30 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition active:scale-95 whitespace-nowrap shadow-xs" title="عملیات گروهی روی کاربران" aria-label="عملیات گروهی روی کاربران">
-              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+              <img src="/static/img/icons/lightning.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
               <span class="whitespace-nowrap">عملیات گروهی</span>
             </button>
             <button id="toggleSelectModeBtn" data-act="adminActions.toggleUserSelectMode" class="py-2 px-1.5 sm:px-2.5 bg-teal-50 hover:bg-teal-100 text-teal-700 dark:bg-teal-600/15 dark:hover:bg-teal-600/25 dark:text-teal-400 border border-teal-200 dark:border-teal-500/30 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition active:scale-95 whitespace-nowrap shadow-xs" title="انتخاب چندگانه کاربران" aria-label="انتخاب چندگانه کاربران">
-              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+              <img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
               <span id="toggleSelectModeBtnText" class="whitespace-nowrap">انتخاب</span>
             </button>
           </div>
@@ -494,14 +516,14 @@
             </div>
           </div>
 
-          <div class="flex gap-1.5 overflow-x-auto custom-scroll text-[11px] whitespace-nowrap pb-1">
+          <div class="flex gap-1.5 overflow-x-auto custom-scroll text-[11px] whitespace-nowrap pb-0.5">
             <button class="user-filter-btn px-2.5 py-1 rounded-xl bg-blue-600 text-white font-bold transition flex items-center gap-1 border border-blue-500 shadow-sm" data-filter="all">همه کاربران</button>
             <button class="user-filter-btn px-2.5 py-1 rounded-xl card-inset t-main hover:t-accent font-bold transition flex items-center gap-1" data-filter="online">
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span>
               <span>متصل</span>
             </button>
             <button class="user-filter-btn px-2.5 py-1 rounded-xl card-inset t-main hover:t-accent font-bold transition flex items-center gap-1" data-filter="expiring">
-              <svg class="w-2.5 h-2.5 t-warn" fill="currentColor" viewBox="0 0 20 20"><path d="M10 2a6 6 0 00-6 6v3.586l-.707.707A1 1 0 004 14h12a1 1 0 00.707-1.707L16 11.586V8a6 6 0 00-6-6zM10 18a3 3 0 01-3-3h6a3 3 0 01-3 3z"/></svg>
+              <img src="/static/img/icons/warning.svg?v=fl2" class="ui-icon-img w-3 h-3 shrink-0" width="12" height="12" alt="" />
               <span>رو به اتمام</span>
             </button>
             <button class="user-filter-btn px-2.5 py-1 rounded-xl card-inset t-main hover:t-accent font-bold transition flex items-center gap-1" data-filter="expired">
@@ -510,11 +532,29 @@
             </button>
             <button class="user-filter-btn px-2.5 py-1 rounded-xl card-inset t-main hover:t-accent font-bold transition flex items-center gap-1" data-filter="banned">مسدود شده</button>
           </div>
+
+          <!-- Quick Sort Strip (بیشترین مصرف / نزدیک‌ترین انقضا / بیشترین موجودی) -->
+          <div class="flex items-center gap-1.5 overflow-x-auto custom-scroll text-[10.5px] whitespace-nowrap pb-1">
+            <span class="t-muted font-bold shrink-0 px-1">مرتب‌سازی:</span>
+            <button type="button" data-sort="default" data-act="adminActions.setUsersSort" data-arg="default" class="user-sort-btn px-2.5 py-1 rounded-xl bg-blue-600 text-white font-bold transition border border-blue-500 shadow-sm">پیش‌فرض</button>
+            <button type="button" data-sort="usage" data-act="adminActions.setUsersSort" data-arg="usage" class="user-sort-btn px-2.5 py-1 rounded-xl card-inset t-main hover:t-accent font-bold transition flex items-center gap-1 border border-[var(--card-border)]">
+              <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-3 h-3 shrink-0" width="12" height="12" alt="" />
+              <span>بیشترین مصرف</span>
+            </button>
+            <button type="button" data-sort="expiry" data-act="adminActions.setUsersSort" data-arg="expiry" class="user-sort-btn px-2.5 py-1 rounded-xl card-inset t-main hover:t-accent font-bold transition flex items-center gap-1 border border-[var(--card-border)]">
+              <img src="/static/img/icons/clock.svg?v=fl2" class="ui-icon-img w-3 h-3 shrink-0" width="12" height="12" alt="" />
+              <span>نزدیک‌ترین انقضا</span>
+            </button>
+            <button type="button" data-sort="balance" data-act="adminActions.setUsersSort" data-arg="balance" class="user-sort-btn px-2.5 py-1 rounded-xl card-inset t-main hover:t-accent font-bold transition flex items-center gap-1 border border-[var(--card-border)]">
+              <img src="/static/img/icons/wallet.svg?v=fl2" class="ui-icon-img w-3 h-3 shrink-0" width="12" height="12" alt="" />
+              <span>بیشترین موجودی</span>
+            </button>
+          </div>
         </div>
 
         <!-- Dynamic User List Container -->
-        <div id="adminUsersList" class="space-y-2.5 min-h-[200px]">
-          <div class="p-8 text-center text-xs t-muted">در حال بارگذاری اطلاعات کاربران...</div>
+        <div id="adminUsersList" class="grid grid-cols-1 lg:grid-cols-2 gap-2.5 items-start min-h-[200px]">
+          <div class="p-8 text-center text-xs t-muted lg:col-span-2">در حال بارگذاری اطلاعات کاربران...</div>
         </div>
 
         <!-- Pagination Controls (Icon-only, hidden if total pages <= 1) -->
@@ -554,27 +594,53 @@
               </span>
               <span>تعرفه‌های فروش</span>
             </h3>
-            <button id="openCreatePlanBtn" class="bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs px-3.5 py-1.5 rounded-xl transition active:scale-95 flex items-center gap-1 shadow-sm">
-              <span>+</span> سرویس جدید
+            <button id="openCreatePlanBtn" class="bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs px-3.5 py-1.5 rounded-xl transition active:scale-95 flex items-center gap-1.5 shadow-sm">
+              <img src="/static/img/icons/plus.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 brightness-0 invert shrink-0" width="14" height="14" alt="" />
+              <span>سرویس جدید</span>
             </button>
+          </div>
+          <!-- Active Flash Sale Summary Banner (Populated dynamically if enabled) -->
+          <div id="plansFlashSaleBanner" class="hidden card-inset rounded-2xl p-3 border border-amber-500/40 bg-amber-500/10 flex items-center justify-between gap-2.5 shadow-sm">
+            <div class="flex items-center gap-2 min-w-0">
+              <img src="/static/img/icons/flame.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span id="plansFlashSaleTitle" class="text-xs font-bold t-main truncate">فروش ویژه فعال</span>
+                  <span id="plansFlashSaleBadge" class="badge s-warn-soft border text-[10px] font-bold font-sans num-bidi" dir="ltr">0%</span>
+                </div>
+                <span id="plansFlashSaleMeta" class="text-[10.5px] t-muted block mt-0.5 truncate">—</span>
+              </div>
+            </div>
+            <button type="button" data-act="adminActions.jumpToFlashSaleSettings" class="btn btn-secondary px-2.5 py-1.5 rounded-xl text-[11px] font-bold shrink-0 whitespace-nowrap">تنظیمات حراج</button>
           </div>
           <!-- Plans Category Filter Bar -->
           <div class="flex items-center gap-1.5 p-1 card-inset rounded-xl border border-card-border text-[11px] overflow-x-auto custom-scroll" id="adminPlanFilterBar">
             <button type="button" data-act="adminActions.filterPlans" data-arg="full" data-plan-filter="full" class="admin-plan-filter-btn flex-1 py-1 px-2.5 rounded-lg font-semibold bg-blue-600 text-white shadow transition whitespace-nowrap flex items-center justify-center gap-1.5">
               <img src="/static/img/icons/diamond.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" alt="" aria-hidden="true" loading="eager" width="14" height="14">
               <span>دوره کامل</span>
+              <span id="planCountBadge_full" class="text-[10px] font-sans num-bidi opacity-85"></span>
             </button>
             <button type="button" data-act="adminActions.filterPlans" data-arg="time" data-plan-filter="time" class="admin-plan-filter-btn flex-1 py-1 px-2.5 rounded-lg font-semibold t-muted hover:t-main transition whitespace-nowrap flex items-center justify-center gap-1.5">
               <img src="/static/img/icons/clock.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" alt="" aria-hidden="true" loading="eager" width="14" height="14">
               <span>افزایش زمان</span>
+              <span id="planCountBadge_time" class="text-[10px] font-sans num-bidi opacity-85"></span>
             </button>
             <button type="button" data-act="adminActions.filterPlans" data-arg="traffic" data-plan-filter="traffic" class="admin-plan-filter-btn flex-1 py-1 px-2.5 rounded-lg font-semibold t-muted hover:t-main transition whitespace-nowrap flex items-center justify-center gap-1.5">
               <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" alt="" aria-hidden="true" loading="eager" width="14" height="14">
               <span>افزایش حجم</span>
+              <span id="planCountBadge_traffic" class="text-[10px] font-sans num-bidi opacity-85"></span>
             </button>
           </div>
-          <div id="adminPlansList" class="space-y-2.5">
-            <div class="p-8 text-center text-xs t-muted">در حال دریافت سرویس‌ها...</div>
+          <!-- Batch Status Bar for Active Category -->
+          <div id="adminPlansBulkBar" class="hidden card-inset rounded-xl px-3 py-1.5 border border-[var(--card-border)] flex items-center justify-between gap-2 text-[11px]">
+            <span id="adminPlansCategorySummary" class="t-muted font-medium truncate">—</span>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" data-act="adminActions.bulkToggleCategoryPlans" data-arg="enable" class="px-2 py-1 rounded-lg s-success-soft border text-[10.5px] font-bold transition active:scale-95">فعال‌سازی همه</button>
+              <button type="button" data-act="adminActions.bulkToggleCategoryPlans" data-arg="disable" class="px-2 py-1 rounded-lg s-warn-soft border text-[10.5px] font-bold transition active:scale-95">غیرفعال همه</button>
+            </div>
+          </div>
+          <div id="adminPlansList" class="grid grid-cols-1 lg:grid-cols-2 gap-2.5 items-start">
+            <div class="p-8 text-center text-xs t-muted lg:col-span-2">در حال دریافت سرویس‌ها...</div>
           </div>
         </div>
 
@@ -588,16 +654,18 @@
               <span>کدهای تخفیف</span>
             </h3>
             <div class="flex items-center gap-2">
-              <button id="openBatchVoucherBtn" data-act="adminActions.openBatchVoucherModal" class="bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-black px-3.5 py-1.5 rounded-xl transition active:scale-95 flex items-center gap-1 shadow-sm">
+              <button id="openBatchVoucherBtn" data-act="adminActions.openBatchVoucherModal" class="bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-black px-3.5 py-1.5 rounded-xl transition active:scale-95 flex items-center gap-1.5 shadow-sm">
+                <img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 brightness-0 invert shrink-0" width="14" height="14" alt="" />
                 <span>+</span> کارت شارژ
               </button>
-              <button id="openCreateCouponBtn" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black px-3.5 py-1.5 rounded-xl transition active:scale-95 flex items-center gap-1 shadow-sm">
-                <span>+</span> کد تخفیف
+              <button id="openCreateCouponBtn" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black px-3.5 py-1.5 rounded-xl transition active:scale-95 flex items-center gap-1.5 shadow-sm">
+                <img src="/static/img/icons/plus.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 brightness-0 invert shrink-0" width="14" height="14" alt="" />
+                <span>کد تخفیف</span>
               </button>
             </div>
           </div>
-          <div id="adminCouponsList" class="space-y-2.5">
-            <div class="p-8 text-center text-xs t-muted">در حال دریافت کدهای تخفیف...</div>
+          <div id="adminCouponsList" class="grid grid-cols-1 lg:grid-cols-2 gap-2.5 items-start">
+            <div class="p-8 text-center text-xs t-muted lg:col-span-2">در حال دریافت کدهای تخفیف...</div>
           </div>
         </div>
       </div>
@@ -891,7 +959,7 @@
                   <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
                 </div>
               </div>
-              <span class="text-[11px] t-muted block mt-1.5 leading-relaxed">سرویس‌های تست رایگان و کاربران جدید به‌طور خودکار روی این اسکواد ساخته می‌شوند (هر بسته فروشگاه می‌تواند اسکواد اختصاصی خود را داشته باشد).</span>
+              <span class="text-[11px] t-muted block mt-1.5 leading-relaxed text-justify">سرویس‌های تست رایگان و کاربران جدید به‌طور خودکار روی این اسکواد ساخته می‌شوند (هر بسته فروشگاه می‌تواند اسکواد اختصاصی خود را داشته باشد).</span>
             </div>
 
             <!-- Allowed Squad for Custom Plan (Access Gate) -->
@@ -907,7 +975,7 @@
                   <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
                 </div>
               </div>
-              <span class="text-[11px] t-muted block mt-1.5 leading-relaxed">
+              <span class="text-[11px] t-muted block mt-1.5 leading-relaxed text-justify">
                 تنها کاربرانی که اشتراک آن‌ها در این اسکواد انتخاب‌شده باشد، مجاز به مشاهده و طراحی بسته اختصاصی هستند (در صورت انتخاب‌نکردن اسکواد، بخش برای همه کاربران آزاد است).
               </span>
             </div>
@@ -938,7 +1006,7 @@
                 <div class="flex items-center justify-between">
                   <div>
                     <span class="t-main font-medium block text-xs">عضویت اجباری در کانال</span>
-                    <span class="text-[11px] t-muted">اجبار عضویت در کانال تلگرام جهت دریافت تست رایگان، گردونه شانس و مینی‌اپ (ربات حتماً باید ادمین کانال باشد)</span>
+                    <span class="text-[11px] t-muted block leading-relaxed text-justify mt-0.5">اجبار عضویت در کانال تلگرام جهت دریافت تست رایگان، گردونه شانس و مینی‌اپ (ربات حتماً باید ادمین کانال باشد)</span>
                   </div>
                   <label class="relative inline-flex items-center cursor-pointer shrink-0 mr-2">
                     <input type="checkbox" class="sr-only switch-checkbox" id="settingJoinGateSwitch">
@@ -1437,11 +1505,11 @@
             </div>
 
             <!-- Auto-Sync Crypto Rates + Anti-Spike Guard -->
-            <div class="card-inset rounded-2xl p-3 border border-[var(--card-border)] space-y-2.5">
+            <div class="pt-2.5 border-t border-[var(--card-border)] space-y-2.5">
               <div class="flex items-center justify-between gap-2">
-                <div>
+                <div class="min-w-0 flex-1">
                   <span class="t-main font-semibold block text-xs">همگام‌سازی خودکار نرخ ارزها با نوبیتکس</span>
-                  <span class="text-[11px] t-muted">بروزرسانی خودکار نرخ‌های کریپتو/تتر هر 30 دقیقه با محافظ ضدجهش</span>
+                  <span class="text-[11px] t-muted block leading-relaxed text-justify mt-0.5">بروزرسانی خودکار نرخ‌های کریپتو/تتر هر 30 دقیقه</span>
                 </div>
                 <label class="relative inline-flex items-center cursor-pointer shrink-0">
                   <input type="checkbox" class="sr-only switch-checkbox" id="settingCryptoAutoRateSyncSwitch">
@@ -1451,7 +1519,7 @@
                 </label>
               </div>
               <div>
-                <label class="text-[11px] t-muted block mb-1">سقف تغییر مجاز در هر چرخه (Anti-Spike Guard %)</label>
+                <label for="settingCryptoAutoRateMaxDeltaPct" class="text-[11px] t-muted block mb-1">سقف تغییر مجاز در هر چرخه</label>
                 <input type="number" min="3" max="50" id="settingCryptoAutoRateMaxDeltaPct" dir="ltr" placeholder="15" class="input-base font-sans num-bidi text-xs t-accent" />
               </div>
             </div>
@@ -2996,8 +3064,11 @@
                   <label class="text-[11px] t-muted block mb-1">درصد تخفیف (%)</label>
                   <input type="number" min="0" max="80" id="settingFlashSaleDiscountPct" dir="ltr" value="0" class="input-base font-sans num-bidi" />
                 </div>
-                <div>
-                  <label class="text-[11px] t-muted block mb-1">حداقل حجم (GB، اختیاری)</label>
+                <div class="form-group">
+                  <div class="form-label">
+                    <label for="settingFlashSaleMinGb" class="text-[11px] t-muted">حداقل حجم (GB):</label>
+                    <span class="badge-optional">اختیاری</span>
+                  </div>
                   <input type="number" min="0" max="5000" id="settingFlashSaleMinGb" dir="ltr" value="0" class="input-base font-sans num-bidi" />
                 </div>
               </div>
@@ -3007,8 +3078,15 @@
                   <input type="text" id="settingFlashSaleTitle" placeholder="مثال: حراج جمعه طلایی" class="input-base t-main" />
                 </div>
                 <div>
-                  <label class="text-[11px] t-muted block mb-1">زمان پایان (ISO مثال: 2026-12-31 23:59)</label>
-                  <input type="text" id="settingFlashSaleEndsAt" dir="ltr" placeholder="2026-12-31T23:59:00+03:30" class="input-base font-sans num-bidi text-[11px]" />
+                  <label class="text-[11px] t-muted block mb-1">زمان پایان:</label>
+                  <input type="hidden" id="settingFlashSaleEndsAt" value="" />
+                  <button type="button" id="flashSaleEndsAtTriggerBtn" data-act="adminActions.openFlashSaleExpiryModal" class="w-full input-base px-3 py-2 flex items-center justify-between gap-2 text-xs hover:border-cyan-500/50 transition active:scale-[0.99]">
+                    <span class="flex items-center gap-1.5 min-w-0">
+                      <img src="/static/img/icons/calendar.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+                      <span id="flashSaleEndsAtDisplayLabel" class="truncate t-muted font-sans num-bidi text-[11px]">انتخاب تاریخ و ساعت پایان...</span>
+                    </span>
+                    <svg class="w-3.5 h-3.5 t-muted shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+                  </button>
                 </div>
               </div>
             </div>
@@ -3023,7 +3101,7 @@
                 <img src="/static/img/icons/shield.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
               </div>
               <div>
-                <b class="text-xs text-white block">تیم ادمین‌ها (RBAC)، متریک و بازیابی بکاپ</b>
+                <b class="text-xs t-main block">تیم ادمین‌ها، متریک و بازیابی بکاپ</b>
                 <span class="text-[11px] t-muted block mt-0.5">تفکیک دسترسی مالی/پشتیبانی، توکن /metrics و بازیابی امن دیتابیس</span>
               </div>
             </div>
@@ -3032,20 +3110,42 @@
           <div id="settingsBoxRbacOps" class="settings-box-body p-3.5 pt-3 border-t border-[var(--card-border)] space-y-3 text-xs hidden">
             <input type="hidden" id="settingAdminRolesJson" value="{}" />
             <div class="space-y-2">
-              <div class="flex items-center justify-between">
-                <span class="font-bold t-main text-xs">مدیریت ادمین‌های فرعی (RBAC)</span>
-                <span class="text-[10.5px] t-muted">ادمین‌های .env همیشه Superadmin هستند</span>
+              <div class="card rounded-2xl p-3 border border-[var(--card-border)] space-y-2.5 shadow-sm">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <span class="font-bold t-main text-xs">مدیریت ادمین‌های فرعی</span>
+                  <span class="text-[10.5px] t-muted">ادمین‌های .env همیشه مدیرکل هستند</span>
+                </div>
+
+                <!-- 3 Dedicated Role Cards Opening Tailored Role Modals -->
+                <div class="grid grid-cols-3 gap-1.5 text-[11px]">
+                  <button type="button" data-act="adminActions.openSubAdminRoleModal" data-arg="support" class="card-inset rounded-xl p-2 border border-sky-500/35 hover:border-sky-500/70 transition flex flex-col items-center gap-1 text-center active:scale-95">
+                    <img src="/static/img/icons/support.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+                    <span class="font-bold t-main">پشتیبان</span>
+                    <span class="text-[10px] t-info font-semibold">جزئیات و نقش</span>
+                  </button>
+                  <button type="button" data-act="adminActions.openSubAdminRoleModal" data-arg="finance" class="card-inset rounded-xl p-2 border border-emerald-500/35 hover:border-emerald-500/70 transition flex flex-col items-center gap-1 text-center active:scale-95">
+                    <img src="/static/img/icons/finance.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+                    <span class="font-bold t-main">مالی</span>
+                    <span class="text-[10px] t-success font-semibold">جزئیات و نقش</span>
+                  </button>
+                  <button type="button" data-act="adminActions.openSubAdminRoleModal" data-arg="superadmin" class="card-inset rounded-xl p-2 border border-amber-500/35 hover:border-amber-500/70 transition flex flex-col items-center gap-1 text-center active:scale-95">
+                    <img src="/static/img/icons/crown.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+                    <span class="font-bold t-main">مدیرکل</span>
+                    <span class="text-[10px] t-warn font-semibold">جزئیات و نقش</span>
+                  </button>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                  <input type="text" id="adminRbacAddTid" dir="ltr" placeholder="Telegram ID" class="input-base flex-1 font-sans num-bidi text-[11px] border border-[var(--card-border)]" />
+                  <input type="hidden" id="adminRbacAddRole" value="support" />
+                  <button type="button" id="adminRbacRoleTriggerBtn" data-act="adminActions.openSubAdminRoleModal" data-arg="current" class="card-inset border border-[var(--card-border)] hover:border-cyan-500/60 px-2.5 py-2 rounded-xl text-[11px] font-bold t-main flex items-center gap-1.5 shrink-0 transition active:scale-95" title="انتخاب نقش و مشاهده مجوزها">
+                    <span id="adminRbacAddRoleLabel">پشتیبان</span>
+                    <svg class="w-3 h-3 t-muted shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                  </button>
+                  <button type="button" data-act="adminActions.addAdminRbacEntry" class="btn btn-primary px-3 py-2 rounded-xl text-[11px] font-bold shrink-0">افزودن</button>
+                </div>
+                <div id="adminRbacList" class="space-y-1.5"></div>
               </div>
-              <div class="flex items-center gap-1.5">
-                <input type="text" id="adminRbacAddTid" dir="ltr" placeholder="Telegram ID" class="input-base flex-1 font-sans num-bidi text-[11px]" />
-                <select id="adminRbacAddRole" class="input-base w-28 text-[11px]">
-                  <option value="support">پشتیبانی (Support)</option>
-                  <option value="finance">مالی (Finance)</option>
-                  <option value="superadmin">مدیر کل (Super)</option>
-                </select>
-                <button type="button" data-act="adminActions.addAdminRbacEntry" class="btn btn-primary px-3 py-2 rounded-xl text-[11px] font-bold shrink-0">افزودن</button>
-              </div>
-              <div id="adminRbacList" class="space-y-1.5"></div>
             </div>
 
             <div class="border-t border-[var(--card-border)] pt-2.5 space-y-1">

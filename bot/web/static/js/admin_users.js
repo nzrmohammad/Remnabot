@@ -18,6 +18,7 @@
   let currentPage = 1;
   let currentFilter = 'all';
   let currentSearch = '';
+  let currentSort = 'default';
   let currentModifyTarget = null;
   let currentHwidTarget = null;
   window.selectedAdminUsers = window.selectedAdminUsers || new Set();
@@ -31,7 +32,7 @@
     currentPage = page;
     const listContainer = $('adminUsersList');
     if (!listContainer) return;
-    listContainer.innerHTML = '<div class="p-8 text-center text-xs text-slate-400">در حال دریافت کاربران...</div>';
+    listContainer.innerHTML = '<div class="p-8 text-center text-xs text-slate-400 lg:col-span-2">در حال دریافت کاربران...</div>';
 
     try {
       const params = {
@@ -40,10 +41,11 @@
         filter: currentFilter,
       };
       if (currentSearch) params.q = currentSearch;
+      if (currentSort && currentSort !== 'default') params.sort = currentSort;
 
       const res = await window.api.getAdminUsers(params);
       if (!res || !res.ok) {
-        listContainer.innerHTML = `<div class="p-6 text-center text-rose-400 text-xs">${escapeHtml(res?.error || 'خطا در بارگذاری کاربران')}</div>`;
+        listContainer.innerHTML = `<div class="p-6 text-center text-rose-400 text-xs lg:col-span-2">${escapeHtml(res?.error || 'خطا در بارگذاری کاربران')}</div>`;
         return;
       }
 
@@ -80,7 +82,7 @@
     const listContainer = $('adminUsersList');
     if (!listContainer) return;
     if (users.length === 0) {
-      listContainer.innerHTML = '<div class="p-8 text-center text-xs text-slate-400">هیچ کاربری با این مشخصات یافت نشد.</div>';
+      listContainer.innerHTML = '<div class="p-8 text-center text-xs text-slate-400 lg:col-span-2">هیچ کاربری با این مشخصات یافت نشد.</div>';
       return;
     }
 
@@ -95,7 +97,7 @@
 
       const isExpiring = u.is_expiring || (p && p.exists && !u.is_expired && ((p.days_left !== null && p.days_left > 0 && p.days_left <= 3) || (p.remaining_traffic_gb >= 0 && p.remaining_traffic_gb <= 2.0 && p.limit_traffic_gb > 0)));
       const expiringBadgeHtml = isExpiring
-        ? '<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-600/50 dark:border-amber-500/40 text-[11px] font-extrabold animate-pulse flex-shrink-0 whitespace-nowrap" title="هشدار: حجم یا زمان رو به اتمام است"><svg class="w-2.5 h-2.5 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path d="M10 2a6 6 0 00-6 6v3.586l-.707.707A1 1 0 004 14h12a1 1 0 00.707-1.707L16 11.586V8a6 6 0 00-6-6zM10 18a3 3 0 01-3-3h6a3 3 0 01-3 3z"/></svg> رو به اتمام</span>'
+        ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-600/50 dark:border-amber-500/40 text-[11px] font-extrabold animate-pulse flex-shrink-0 whitespace-nowrap" title="هشدار: حجم یا زمان رو به اتمام است">${uiIcon('warning', 'w-3 h-3 shrink-0')} رو به اتمام</span>`
         : '';
 
       let serviceLineHtml = `
@@ -284,33 +286,36 @@
           <!-- Structured Service Metrics -->
           ${serviceLineHtml}
 
-          <!-- Quick Action Buttons: 3x2 Symmetrical Grid -->
+          <!-- Quick Action Buttons: Unified Fluent Color Icons -->
           <div class="space-y-1.5 pt-1">
             <div class="grid grid-cols-3 gap-1.5 text-center text-[11px]">
               <button type="button" class="bg-transparent hover:bg-blue-500/10 text-blue-500 dark:text-blue-400 border border-blue-500/30 hover:border-blue-400/60 py-1.5 rounded-xl transition active:scale-95 font-medium flex items-center justify-center gap-1" data-action="modify" data-tgid="${u.telegram_id}" data-username="${escapeHtml(u.username || '')}" data-name="${escapeHtml(displayName)}" data-act="adminActions.openModifyUser" data-args="${escapeHtml(JSON.stringify([String(u.telegram_id), String(u.username || ''), displayName]))}" title="افزایش حجم یا تمدید زمان">
-                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+                ${uiIcon('settings', 'w-3.5 h-3.5 shrink-0')}
                 <span>حجم و تمدید</span>
               </button>
               <button type="button" class="bg-transparent hover:bg-emerald-500/10 t-success border border-emerald-500/30 hover:border-emerald-400/60 py-1.5 rounded-xl transition active:scale-95 font-medium flex items-center justify-center gap-1" data-action="wallet" data-tgid="${u.telegram_id}" data-name="${escapeHtml(displayName)}" data-act="adminActions.openWalletModal" data-args="${escapeHtml(JSON.stringify([String(u.telegram_id), displayName]))}" title="شارژ یا کسر موجودی">
-                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                ${uiIcon('wallet', 'w-3.5 h-3.5 shrink-0')}
                 <span>موجودی</span>
               </button>
               <button type="button" class="bg-transparent hover:bg-purple-500/10 t-purple border border-purple-500/30 hover:border-purple-400/60 py-1.5 rounded-xl transition active:scale-95 font-medium flex items-center justify-center gap-1" data-action="trial" data-tgid="${u.telegram_id}" data-username="${escapeHtml(u.username || '')}" data-name="${escapeHtml(displayName)}" data-act="adminActions.openTrialModal" data-args="${escapeHtml(JSON.stringify([String(u.telegram_id), String(u.username || ''), displayName]))}" title="فعال‌سازی مجدد تست">
-                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 01-2-2V7a2 2 0 012-2h14a2 2 0 012 2v3a2 2 0 01-2 2M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"/></svg>
+                ${uiIcon('gift', 'w-3.5 h-3.5 shrink-0')}
                 <span>اکانت تست</span>
               </button>
             </div>
-            <div class="grid grid-cols-3 gap-1.5 text-center text-[11px]">
-              <button type="button" class="bg-transparent hover:bg-cyan-500/10 t-accent border border-cyan-500/30 hover:border-cyan-400/60 py-1.5 rounded-xl transition active:scale-95 font-medium flex items-center justify-center gap-1" data-action="sub" data-tgid="${u.telegram_id}" data-name="${escapeHtml(displayName)}" data-suburl="${escapeHtml(p?.subscription_url || '')}" data-act="adminActions.openSubModal" data-args="${escapeHtml(JSON.stringify([String(u.telegram_id), displayName, String(p?.subscription_url || '')]))}" title="لینک سابسکریپشن">
-                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>
-                <span>لینک ساب</span>
+            <div class="flex items-center gap-1.5 text-center text-[11px]">
+              <button type="button" class="flex-1 min-w-0 bg-transparent hover:bg-cyan-500/10 t-accent border border-cyan-500/30 hover:border-cyan-400/60 py-1.5 px-1 rounded-xl transition active:scale-95 font-medium flex items-center justify-center gap-1" data-action="sub" data-tgid="${u.telegram_id}" data-name="${escapeHtml(displayName)}" data-suburl="${escapeHtml(p?.subscription_url || '')}" data-act="adminActions.openSubModal" data-args="${escapeHtml(JSON.stringify([String(u.telegram_id), displayName, String(p?.subscription_url || '')]))}" title="لینک سابسکریپشن">
+                ${uiIcon('link', 'w-3.5 h-3.5 shrink-0')}
+                <span class="truncate">لینک ساب</span>
               </button>
-              <button type="button" class="bg-transparent hover:bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/30 hover:border-teal-400/60 py-1.5 rounded-xl transition active:scale-95 font-medium flex items-center justify-center gap-1" data-action="hwid" data-tgid="${u.telegram_id}" data-name="${escapeHtml(displayName)}" data-act="adminActions.openHwidModal" data-args="${escapeHtml(JSON.stringify([String(u.telegram_id), displayName]))}" title="دستگاه‌های فعال و نشست‌ها">
-                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
-                <span>دستگاه‌ها</span>
+              <button type="button" class="flex-1 min-w-0 bg-transparent hover:bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/30 hover:border-teal-400/60 py-1.5 px-1 rounded-xl transition active:scale-95 font-medium flex items-center justify-center gap-1" data-action="hwid" data-tgid="${u.telegram_id}" data-name="${escapeHtml(displayName)}" data-act="adminActions.openHwidModal" data-args="${escapeHtml(JSON.stringify([String(u.telegram_id), displayName]))}" title="دستگاه‌های فعال و نشست‌ها">
+                ${uiIcon('desktop', 'w-3.5 h-3.5 shrink-0')}
+                <span class="truncate">دستگاه‌ها</span>
               </button>
-              <button type="button" class="${u.is_banned ? 't-success border-emerald-500/30 hover:border-emerald-400/60 hover:bg-emerald-500/10' : 't-danger border-rose-500/30 hover:border-rose-400/60 hover:bg-rose-500/10'} bg-transparent border py-1.5 rounded-xl transition active:scale-95 font-medium flex items-center justify-center gap-1" data-act="adminActions.toggleBan" data-args="[${Number(u.telegram_id)}, ${Boolean(u.is_banned)}]">
-                ${u.is_banned ? '<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg><span>آزاد</span>' : '<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg><span>مسدود</span>'}
+              <button type="button" class="flex-1 min-w-0 ${u.is_banned ? 't-success border-emerald-500/30 hover:border-emerald-400/60 hover:bg-emerald-500/10' : 't-danger border-rose-500/30 hover:border-rose-400/60 hover:bg-rose-500/10'} bg-transparent border py-1.5 px-1 rounded-xl transition active:scale-95 font-medium flex items-center justify-center gap-1" data-act="adminActions.toggleBan" data-args="[${Number(u.telegram_id)}, ${Boolean(u.is_banned)}]">
+                ${u.is_banned ? `${uiIcon('check', 'w-3.5 h-3.5 shrink-0')}<span class="truncate">آزاد</span>` : `${uiIcon('ban', 'w-3.5 h-3.5 shrink-0')}<span class="truncate">مسدود</span>`}
+              </button>
+              <button type="button" class="w-9 py-1.5 shrink-0 bg-transparent hover:bg-rose-500/15 t-danger border border-rose-500/35 hover:border-rose-400/70 rounded-xl transition active:scale-95 flex items-center justify-center" data-act="adminActions.deleteSingleUser" data-args="${escapeHtml(JSON.stringify([String(u.telegram_id), displayName]))}" title="حذف کامل کاربر" aria-label="حذف کامل کاربر">
+                ${uiIcon('trash', 'w-3.5 h-3.5 t-danger')}
               </button>
             </div>
           </div>
@@ -566,6 +571,66 @@ async applyUserModification() {
       }
     },
 
+    async deleteSingleUser(telegram_id, name = '') {
+      const targetTid = Number(telegram_id);
+      if (!targetTid) return;
+      const displayLabel = name || `کاربر ${targetTid}`;
+      const ok = await showConfirmModal({
+        title: 'حذف دائم کاربر',
+        message: `آیا از حذف کامل «${displayLabel}» اطمینان دارید؟ اشتراک(های) پنل رمناویو و سابقه کاربر در ربات به‌صورت غیرقابل بازگشت حذف می‌شوند.`,
+        confirmText: 'بله، حذف کامل شود',
+        isDanger: true,
+      });
+      if (!ok) return;
+
+      try {
+        const res = await window.api.deleteAdminUser(targetTid);
+        if (res && res.ok) {
+          if (window.selectedAdminUsers) {
+            window.selectedAdminUsers.delete(targetTid);
+            window.selectedAdminUsers.delete(String(targetTid));
+          }
+          if (currentProfileTarget && String(currentProfileTarget.telegram_id) === String(targetTid)) {
+            this.closeUserProfileModal();
+          }
+          if (window.showToast) window.showToast(`✅ ${res.message || 'کاربر با موفقیت حذف شد.'}`);
+          if (window.hapticFeedback) window.hapticFeedback('success');
+          const nextPage = (Array.isArray(window.currentAdminUsersList) && window.currentAdminUsersList.length <= 1 && currentPage > 1)
+            ? currentPage - 1
+            : currentPage;
+          fetchAdminUsers(nextPage);
+          if (window.syncAdminOverview) window.syncAdminOverview();
+        } else {
+          if (window.showToast) window.showToast(`⚠️ ${res?.error || 'خطا در حذف کاربر'}`);
+          if (window.hapticFeedback) window.hapticFeedback('error');
+        }
+      } catch (e) {
+        if (window.showToast) window.showToast('خطا در برقراری ارتباط با سرور');
+      }
+    },
+
+    setUsersSort(sortKey = 'default') {
+      const cleanSort = ['default', 'usage', 'expiry', 'balance'].includes(sortKey) ? sortKey : 'default';
+      currentSort = cleanSort;
+      document.querySelectorAll('.user-sort-btn').forEach(btn => {
+        const isAct = btn.getAttribute('data-sort') === cleanSort;
+        btn.className = isAct
+          ? 'user-sort-btn px-2.5 py-1 rounded-xl bg-blue-600 text-white font-bold transition border border-blue-500 shadow-sm flex items-center gap-1'
+          : 'user-sort-btn px-2.5 py-1 rounded-xl card-inset t-main hover:t-accent font-bold transition flex items-center gap-1 border border-[var(--card-border)]';
+      });
+      fetchAdminUsers(1);
+      if (window.hapticFeedback) window.hapticFeedback('selection');
+    },
+
+    deleteSingleUserFromProfile() {
+      if (!currentProfileTarget) return;
+      const rawName = currentProfileTarget.full_name || '';
+      const displayName = (rawName && !rawName.startsWith('@'))
+        ? rawName
+        : (currentProfileTarget.username ? `@${currentProfileTarget.username}` : `کاربر ${currentProfileTarget.telegram_id}`);
+      this.deleteSingleUser(currentProfileTarget.telegram_id, displayName);
+    },
+
 // --- User Profile Modal ---
     async openUserProfileModal(telegram_id) {
       const user = (window.currentAdminUsersList || []).find(x => String(x.telegram_id) === String(telegram_id));
@@ -697,13 +762,70 @@ async applyUserModification() {
         }
       }
 
+      // Panel Service Summary inside User Profile Modal
+      const pAcc = user.panel_account;
+      const pNameEl = $('userProfModalPanelUsername');
+      const noSrvEl = $('userProfModalNoService');
+      const srvDetEl = $('userProfModalServiceDetails');
+      const srvUseEl = $('userProfModalServiceUsage');
+      const srvExpEl = $('userProfModalServiceExpiry');
+      const srvBarEl = $('userProfModalServiceBar');
+      if (pAcc && pAcc.exists) {
+        if (pNameEl) pNameEl.textContent = pAcc.username || pAcc.status || 'ACTIVE';
+        noSrvEl?.classList.add('hidden');
+        srvDetEl?.classList.remove('hidden');
+        const limGb = Number(pAcc.limit_traffic_gb || 0);
+        const usedGb = Number(pAcc.used_traffic_gb || 0);
+        const isUnl = !(limGb > 0);
+        const pct = isUnl ? 100 : Math.min(100, Math.max(0, Math.round((usedGb / limGb) * 100)));
+        if (srvUseEl) {
+          srvUseEl.textContent = isUnl
+            ? `${fmtTraffic(usedGb, { html: false })} / نامحدود`
+            : `${fmtTraffic(usedGb, { html: false })} / ${fmtTraffic(limGb, { html: false })}`;
+        }
+        if (srvExpEl) {
+          if (pAcc.days_left === null || pAcc.days_left === undefined) srvExpEl.textContent = 'بدون انقضا';
+          else if (pAcc.days_left > 0) srvExpEl.textContent = `${formatNumber(pAcc.days_left)} روز باقی‌مانده`;
+          else srvExpEl.textContent = 'منقضی شده';
+        }
+        if (srvBarEl) srvBarEl.dataset.styleW = String(pct);
+      } else {
+        if (pNameEl) pNameEl.textContent = 'ندارد';
+        noSrvEl?.classList.remove('hidden');
+        srvDetEl?.classList.add('hidden');
+      }
+
       // Always open in view mode
       this.toggleUserProfileEdit(false);
 
       // Open Modal
       const modal = $('userProfileModal');
-      if (modal) modal.classList.remove('hidden');
+      if (modal) {
+        modal.classList.remove('hidden');
+        if (typeof window.applyDataStyles === 'function') window.applyDataStyles(modal);
+      }
       if (window.hapticFeedback) window.hapticFeedback('light');
+    },
+
+    openModifyFromProfile() {
+      if (!currentProfileTarget) return;
+      const t = currentProfileTarget;
+      this.closeUserProfileModal();
+      this.openModifyUser(String(t.telegram_id), String(t.username || ''), t.full_name || `کاربر ${t.telegram_id}`);
+    },
+
+    openSubFromProfile() {
+      if (!currentProfileTarget) return;
+      const t = currentProfileTarget;
+      this.closeUserProfileModal();
+      this.openSubModal(String(t.telegram_id), t.full_name || `کاربر ${t.telegram_id}`, String(t.panel_account?.subscription_url || ''));
+    },
+
+    openHwidFromProfile() {
+      if (!currentProfileTarget) return;
+      const t = currentProfileTarget;
+      this.closeUserProfileModal();
+      this.openHwidModal(String(t.telegram_id), t.full_name || `کاربر ${t.telegram_id}`);
     },
 
     toggleUserProfileEdit(forceEdit) {
@@ -1306,6 +1428,66 @@ async applyUserModification() {
       } catch (e) {
         if (window.showToast) window.showToast('خطا در برقراری ارتباط');
       }
+    },
+
+    async deleteSingleUser(telegram_id, name = '') {
+      const targetTid = Number(telegram_id);
+      if (!targetTid) return;
+      const displayLabel = name || `کاربر ${targetTid}`;
+      const ok = await showConfirmModal({
+        title: 'حذف دائم کاربر',
+        message: `آیا از حذف کامل «${displayLabel}» اطمینان دارید؟ اشتراک(های) پنل رمناویو و سابقه کاربر در ربات به‌صورت غیرقابل بازگشت حذف می‌شوند.`,
+        confirmText: 'بله، حذف کامل شود',
+        isDanger: true,
+      });
+      if (!ok) return;
+
+      try {
+        const res = await window.api.deleteAdminUser(targetTid);
+        if (res && res.ok) {
+          if (window.selectedAdminUsers) {
+            window.selectedAdminUsers.delete(targetTid);
+            window.selectedAdminUsers.delete(String(targetTid));
+          }
+          if (currentProfileTarget && String(currentProfileTarget.telegram_id) === String(targetTid)) {
+            this.closeUserProfileModal();
+          }
+          if (window.showToast) window.showToast(`✅ ${res.message || 'کاربر با موفقیت حذف شد.'}`);
+          if (window.hapticFeedback) window.hapticFeedback('success');
+          const nextPage = (Array.isArray(window.currentAdminUsersList) && window.currentAdminUsersList.length <= 1 && currentPage > 1)
+            ? currentPage - 1
+            : currentPage;
+          fetchAdminUsers(nextPage);
+          if (window.syncAdminOverview) window.syncAdminOverview();
+        } else {
+          if (window.showToast) window.showToast(`⚠️ ${res?.error || 'خطا در حذف کاربر'}`);
+          if (window.hapticFeedback) window.hapticFeedback('error');
+        }
+      } catch (e) {
+        if (window.showToast) window.showToast('خطا در برقراری ارتباط با سرور');
+      }
+    },
+
+    setUsersSort(sortKey = 'default') {
+      const cleanSort = ['default', 'usage', 'expiry', 'balance'].includes(sortKey) ? sortKey : 'default';
+      currentSort = cleanSort;
+      document.querySelectorAll('.user-sort-btn').forEach(btn => {
+        const isAct = btn.getAttribute('data-sort') === cleanSort;
+        btn.className = isAct
+          ? 'user-sort-btn px-2.5 py-1 rounded-xl bg-blue-600 text-white font-bold transition border border-blue-500 shadow-sm flex items-center gap-1'
+          : 'user-sort-btn px-2.5 py-1 rounded-xl card-inset t-main hover:t-accent font-bold transition flex items-center gap-1 border border-[var(--card-border)]';
+      });
+      fetchAdminUsers(1);
+      if (window.hapticFeedback) window.hapticFeedback('selection');
+    },
+
+    deleteSingleUserFromProfile() {
+      if (!currentProfileTarget) return;
+      const rawName = currentProfileTarget.full_name || '';
+      const displayName = (rawName && !rawName.startsWith('@'))
+        ? rawName
+        : (currentProfileTarget.username ? `@${currentProfileTarget.username}` : `کاربر ${currentProfileTarget.telegram_id}`);
+      this.deleteSingleUser(currentProfileTarget.telegram_id, displayName);
     },
 
 // --- Create User Modal ---

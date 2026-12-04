@@ -2585,6 +2585,7 @@
       if (flashTitle) flashTitle.value = s.flash_sale_title || '';
       const flashEnds = $('settingFlashSaleEndsAt');
       if (flashEnds) flashEnds.value = s.flash_sale_ends_at || '';
+      if (typeof _syncFlashSaleEndsAtDisplay === 'function') _syncFlashSaleEndsAtDisplay();
 
       const metricsTok = $('settingMetricsToken');
       if (metricsTok) metricsTok.value = s.metrics_token || '';
@@ -3773,6 +3774,65 @@
     badge.classList.remove('hidden');
   }
 
+  const _SUBADMIN_ROLE_CATALOG = {
+    support: {
+      title: 'نقش پشتیبان',
+      shortLabel: 'پشتیبان',
+      badge: 'Support',
+      badgeCls: 's-info-soft border',
+      icon: '/static/img/icons/support.svg?v=fl2',
+      subtitle: 'مدیریت کاربران، نشست‌ها، اشتراک و پاسخگویی تیکت‌ها',
+      allowed: [
+        'مشاهده داشبورد و آمار کلی فروش/مصرف',
+        'جستجو، مشاهده و ویرایش پروفایل کاربران',
+        'تغییر حجم و زمان اشتراک، لینک ساب و قطع نشست‌ها',
+        'حذف یا مسدودسازی کاربر و مدیریت اکانت تست',
+        'مشاهده و بررسی لاگ عملیات ادمین',
+      ],
+      restricted: [
+        'تغییر موجودی کیف پول و تایید/رد فیش‌های واریزی',
+        'ساخت یا ویرایش بسته‌ها، کد تخفیف و کمپین‌ها',
+        'تنظیمات سیستم، نودها، متریک و بازیابی بکاپ',
+      ],
+    },
+    finance: {
+      title: 'نقش مدیر مالی',
+      shortLabel: 'مالی',
+      badge: 'Finance',
+      badgeCls: 's-success-soft border',
+      icon: '/static/img/icons/finance.svg?v=fl2',
+      subtitle: 'تایید واریزی‌ها، کیف پول، تعرفه‌ها، کوپن و کمپین',
+      allowed: [
+        'مشاهده داشبورد، نمودارهای درآمد و گزارش مالی',
+        'تایید/رد فیش‌های واریزی و استعلام تراکنش‌های کریپتو',
+        'شارژ یا کسر موجودی کیف پول کاربران',
+        'مدیریت کامل سرویس‌ها/تعرفه‌ها، کدهای تخفیف و کمپین‌ها',
+        'مشاهده و بررسی لاگ عملیات ادمین',
+      ],
+      restricted: [
+        'ویرایش مستقیم حجم/مدت اشتراک، لینک ساب یا حذف کاربر',
+        'تنظیمات سیستم، نودها، مدیریت تیم ادمین‌ها و بازیابی بکاپ',
+      ],
+    },
+    superadmin: {
+      title: 'نقش مدیرکل',
+      shortLabel: 'مدیرکل',
+      badge: 'Superadmin',
+      badgeCls: 's-warn-soft border',
+      icon: '/static/img/icons/crown.svg?v=fl2',
+      subtitle: 'دسترسی کامل به تمام بخش‌ها، زیرساخت و تنظیمات امنیتی',
+      allowed: [
+        'دسترسی نامحدود به تمام ماژول‌های مدیریت کاربران و مالی',
+        'تغییر تنظیمات کلی ربات، درگاه‌ها، اسکوادها و ظاهر مینی‌اپ',
+        'مدیریت نودها، سرورها، توکن‌ها و سلامت سیستم',
+        'افزودن/حذف ادمین‌های فرعی و بازیابی بکاپ دیتابیس',
+      ],
+      restricted: [],
+    },
+  };
+
+  let _activeRoleModalKey = 'support';
+
   function _readAdminRolesObj() {
     const raw = $('settingAdminRolesJson')?.value?.trim() || '{}';
     try {
@@ -3783,6 +3843,14 @@
     }
   }
 
+  function _syncAdminRbacSelectedRoleUI(role) {
+    const cleanRole = _SUBADMIN_ROLE_CATALOG[role] ? role : 'support';
+    const inp = $('adminRbacAddRole');
+    const lbl = $('adminRbacAddRoleLabel');
+    if (inp) inp.value = cleanRole;
+    if (lbl) lbl.textContent = _SUBADMIN_ROLE_CATALOG[cleanRole].shortLabel;
+  }
+
   function _renderAdminRbacList() {
     const box = $('adminRbacList');
     if (!box) return;
@@ -3790,29 +3858,102 @@
     const roles = _readAdminRolesObj();
     const entries = Object.entries(roles);
     if (!entries.length) {
-      box.innerHTML = '<div class="text-[11px] t-muted card-inset rounded-xl p-2 text-center">ادمین فرعی تعریف نشده است</div>';
+      box.innerHTML = '<div class="text-[11px] t-muted card-inset border border-dashed border-[var(--card-border)] rounded-xl p-2.5 text-center">ادمین فرعی تعریف نشده است</div>';
       return;
     }
-    const roleMeta = {
-      superadmin: { label: 'مدیر کل (Superadmin)', cls: 's-warn-soft' },
-      finance: { label: 'مدیر مالی (Finance)', cls: 's-success-soft' },
-      support: { label: 'پشتیبانی (Support)', cls: 's-info-soft' },
-    };
     box.innerHTML = entries.map(([tid, role]) => {
-      const m = roleMeta[role] || { label: role, cls: 's-neutral-soft' };
+      const cleanRole = _SUBADMIN_ROLE_CATALOG[role] ? role : 'support';
+      const m = _SUBADMIN_ROLE_CATALOG[cleanRole];
       return `
         <div class="card-inset rounded-xl px-2.5 py-2 border border-[var(--card-border)] flex items-center justify-between gap-2 text-[11px]">
           <div class="flex items-center gap-2 min-w-0">
             <code class="font-sans num-bidi t-main font-bold" dir="ltr">${esc(tid)}</code>
-            <span class="badge ${m.cls} text-[10px] font-bold">${esc(m.label)}</span>
+            <button type="button" data-act="adminActions.openSubAdminRoleModal" data-arg="${esc(cleanRole)}" class="badge ${m.badgeCls} text-[10px] font-bold hover:opacity-85 transition" title="مشاهده مجوزهای نقش">
+              ${esc(m.shortLabel)}
+            </button>
           </div>
-          <button type="button" data-act="adminActions.removeAdminRbacEntry" data-arg="${esc(tid)}" class="text-rose-500 hover:text-rose-400 font-bold text-xs px-2 py-0.5 rounded-lg bg-rose-500/10">حذف</button>
+          <button type="button" data-act="adminActions.removeAdminRbacEntry" data-arg="${esc(tid)}" class="s-danger-soft border p-1.5 rounded-lg transition active:scale-95 shrink-0 flex items-center justify-center" title="حذف ادمین فرعی" aria-label="حذف ادمین فرعی">
+            <img src="/static/img/icons/trash.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+          </button>
         </div>
       `;
     }).join('');
   }
 
-  let _auditState = { offset: 0, limit: 25, total: 0 };
+  const _AUDIT_ACTION_LABELS = {
+    modify_user: 'ویرایش اشتراک کاربر',
+    modify_user_subscription: 'تغییر حجم/زمان اشتراک',
+    create_user: 'ایجاد کاربر جدید',
+    delete_user: 'حذف کامل کاربر',
+    edit_user_profile: 'ویرایش پروفایل کاربر',
+    wallet_charge: 'شارژ کیف پول',
+    wallet_deduct: 'کسر از کیف پول',
+    reset_trial: 'ریست اشتراک تست',
+    topup_approve: 'تایید فیش واریزی',
+    topup_reject: 'رد فیش واریزی',
+    plan_save: 'ذخیره سرویس/تعرفه',
+    plan_delete: 'حذف سرویس/تعرفه',
+    coupon_save: 'ذخیره کد تخفیف',
+    settings_save: 'ذخیره تنظیمات سیستم',
+    backup_restore: 'بازیابی فایل بکاپ',
+  };
+
+  function _formatAuditActionName(action) {
+    const raw = String(action || '').trim();
+    return _AUDIT_ACTION_LABELS[raw] || raw || 'سایر عملیات';
+  }
+
+  function _buildTehranIsoFromParts(dateStr, timeStr) {
+    const cleanDate = String(dateStr || '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(cleanDate)) return '';
+    const cleanTime = /^\d{2}:\d{2}$/.test(String(timeStr || '').trim()) ? String(timeStr).trim() : '23:59';
+    return `${cleanDate}T${cleanTime}:00+03:30`;
+  }
+
+  function _extractTehranPartsFromIso(isoStr) {
+    const raw = String(isoStr || '').trim();
+    if (!raw) return null;
+    const direct = raw.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/);
+    if (direct && (raw.includes('+03:30') || raw.includes('+0330'))) {
+      return { date: direct[1], time: direct[2], iso: raw };
+    }
+    const dt = new Date(raw);
+    if (Number.isNaN(dt.getTime())) return null;
+    const tehranDt = new Date(dt.getTime() + 210 * 60 * 1000);
+    const yyyy = tehranDt.getUTCFullYear();
+    const mm = String(tehranDt.getUTCMonth() + 1).padStart(2, '0');
+    const dd = String(tehranDt.getUTCDate()).padStart(2, '0');
+    const hh = String(tehranDt.getUTCHours()).padStart(2, '0');
+    const mi = String(tehranDt.getUTCMinutes()).padStart(2, '0');
+    return { date: `${yyyy}-${mm}-${dd}`, time: `${hh}:${mi}`, iso: `${yyyy}-${mm}-${dd}T${hh}:${mi}:00+03:30` };
+  }
+
+  function _formatTehranIsoDisplay(isoStr) {
+    const raw = String(isoStr || '').trim();
+    if (!raw) return 'انتخاب تاریخ و ساعت پایان...';
+    if (typeof window.formatLocalizedDate === 'function') {
+      const formatted = window.formatLocalizedDate(raw, { withTime: true });
+      if (formatted) return formatted;
+    }
+    return raw;
+  }
+
+  function _syncFlashSaleEndsAtDisplay() {
+    const val = $('settingFlashSaleEndsAt')?.value?.trim() || '';
+    const lbl = $('flashSaleEndsAtDisplayLabel');
+    if (!lbl) return;
+    if (!val) {
+      lbl.textContent = 'انتخاب تاریخ و ساعت پایان...';
+      lbl.classList.remove('t-accent', 'font-bold');
+      lbl.classList.add('t-muted');
+    } else {
+      lbl.textContent = _formatTehranIsoDisplay(val);
+      lbl.classList.remove('t-muted');
+      lbl.classList.add('t-accent', 'font-bold');
+    }
+  }
+
+  let _auditState = { offset: 0, limit: 25, total: 0, actions: [], logs: [] };
 
   async function _fetchAuditLogs(offset = 0) {
     const listEl = $('auditLogsListContainer');
@@ -3820,7 +3961,7 @@
     const pageEl = $('auditLogPageInfo');
     const prevBtn = $('auditLogPrevBtn');
     const nextBtn = $('auditLogNextBtn');
-    const actionSel = $('auditLogActionFilter');
+    const actionInp = $('auditLogActionFilter');
     const queryInp = $('auditLogQueryInput');
     if (!listEl) return;
 
@@ -3829,65 +3970,175 @@
       limit: _auditState.limit,
       offset: _auditState.offset,
     };
-    if (actionSel?.value) params.action = actionSel.value;
+    if (actionInp?.value?.trim()) params.action = actionInp.value.trim();
     if (queryInp?.value?.trim()) params.q = queryInp.value.trim();
 
+    if (totalEl) totalEl.textContent = 'در حال دریافت...';
     listEl.innerHTML = '<div class="p-6 text-center t-muted text-[11px]">در حال دریافت لاگ‌ها...</div>';
-    const res = await api?.getAdminLogs?.(params);
-    if (!res || !res.ok || !res.data?.ok) {
-      listEl.innerHTML = `<div class="p-6 text-center t-danger text-[11px]">${window.escapeHtml?.(res?.data?.error || 'خطا در دریافت لاگ‌ها')}</div>`;
+
+    let res;
+    try {
+      res = await api?.getAdminLogs?.(params);
+    } catch (err) {
+      res = { ok: false, error: err?.message || 'خطا در دریافت لاگ‌ها' };
+    }
+    const d = (res && res.data && typeof res.data === 'object') ? res.data : res;
+    if (!res || !res.ok || d?.ok === false) {
+      const errMsg = d?.error || res?.error || 'خطا در دریافت لاگ‌ها';
+      if (totalEl) totalEl.textContent = 'خطا در دریافت اطلاعات';
+      listEl.innerHTML = `<div class="p-6 text-center t-danger text-[11px]">${window.escapeHtml?.(errMsg)}</div>`;
       return;
     }
 
-    const d = res.data;
-    _auditState.total = Number(d.total || 0);
-    if (actionSel && Array.isArray(d.actions)) {
-      const prevVal = actionSel.value;
-      const esc = window.escapeHtml || (s => String(s ?? ''));
-      actionSel.innerHTML = '<option value="">همه عملیات‌ها</option>' +
-        d.actions.map(a => `<option value="${esc(a)}">${esc(a)}</option>`).join('');
-      actionSel.value = prevVal;
-    }
+    _auditState.total = Number(d?.total || 0);
+    _auditState.actions = Array.isArray(d?.actions) ? d.actions : [];
+    _auditState.logs = Array.isArray(d?.logs) ? d.logs : [];
 
+    const fmt = window.formatNumber || (n => String(n));
     const curPage = Math.floor(_auditState.offset / _auditState.limit) + 1;
     const maxPage = Math.max(1, Math.ceil(_auditState.total / _auditState.limit));
-    if (totalEl) totalEl.textContent = `${_auditState.total} رکورد ثبت‌شده`;
-    if (pageEl) pageEl.textContent = `${curPage} / ${maxPage}`;
+    if (totalEl) {
+      totalEl.textContent = _auditState.total > 0
+        ? `${fmt(_auditState.total)} رویداد ثبت‌شده`
+        : 'هیچ رویدادی یافت نشد';
+    }
+    if (pageEl) pageEl.textContent = `${fmt(curPage)} / ${fmt(maxPage)}`;
     if (prevBtn) prevBtn.disabled = _auditState.offset <= 0;
     if (nextBtn) nextBtn.disabled = (_auditState.offset + _auditState.limit) >= _auditState.total;
 
-    const logs = Array.isArray(d.logs) ? d.logs : [];
+    const logs = _auditState.logs;
     if (!logs.length) {
       listEl.innerHTML = '<div class="p-6 text-center t-muted text-[11px]">موردی مطابق فیلتر یافت نشد.</div>';
       return;
     }
 
     const esc = window.escapeHtml || (s => String(s ?? ''));
-    listEl.innerHTML = logs.map(log => {
-      const dt = log.created_at ? (window.formatLocalizedDate?.(log.created_at, true) || log.created_at.slice(0, 16).replace('T', ' ')) : '—';
+    listEl.innerHTML = logs.map((log, idx) => {
+      const dt = log.created_at_jalali || (log.created_at ? (window.formatLocalizedDate?.(log.created_at, { withTime: true }) || String(log.created_at).slice(0, 16).replace('T', ' ')) : '—');
+      const actionLabel = _formatAuditActionName(log.action);
       return `
-        <div class="card-inset rounded-2xl p-2.5 border border-[var(--card-border)] space-y-1">
+        <button type="button" data-act="adminActions.openAuditLogDetail" data-arg="${idx}" class="w-full text-right card-inset hover:border-cyan-500/40 rounded-2xl p-2.5 border border-[var(--card-border)] space-y-1 transition active:scale-[0.99]">
           <div class="flex items-center justify-between gap-2 text-[10.5px]">
-            <span class="badge s-info-soft font-sans font-bold" dir="ltr">${esc(log.action)}</span>
+            <span class="badge s-info-soft border font-sans font-bold text-[10px]">${esc(actionLabel)}</span>
             <span class="t-muted font-sans num-bidi" dir="ltr">${esc(dt)}</span>
           </div>
-          <div class="text-[11px] t-main leading-relaxed break-words">${esc(log.detail || '—')}</div>
-          <div class="flex items-center gap-3 text-[10px] t-muted font-sans" dir="ltr">
+          <div class="text-[11px] t-main leading-relaxed line-clamp-2 break-words">${esc(log.detail || '—')}</div>
+          <div class="flex items-center justify-between gap-3 text-[10px] t-muted font-sans num-bidi" dir="ltr">
             <span>Admin: <b>${esc(log.admin_id)}</b></span>
-            ${log.target_user_id ? `<span>Target: <b>${esc(log.target_user_id)}</b></span>` : ''}
+            ${log.target_user_id ? `<span>Target: <b>${esc(log.target_user_id)}</b></span>` : '<span></span>'}
           </div>
-        </div>
+        </button>
       `;
     }).join('');
   }
 
   Object.assign(window.adminActions, {
+    async openSubAdminRoleModal(roleArg = 'support') {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'settings_ops_modals');
+      }
+      const chosen = roleArg === 'current' ? ($('adminRbacAddRole')?.value || 'support') : String(roleArg || 'support');
+      const roleKey = _SUBADMIN_ROLE_CATALOG[chosen] ? chosen : 'support';
+      _activeRoleModalKey = roleKey;
+      const meta = _SUBADMIN_ROLE_CATALOG[roleKey];
+
+      ['support', 'finance', 'superadmin'].forEach(k => {
+        const tabBtn = $(`subAdminRoleTab_${k}`);
+        if (!tabBtn) return;
+        const active = k === roleKey;
+        tabBtn.className = active
+          ? 'py-1.5 rounded-xl font-bold bg-blue-600 text-white shadow-sm transition flex items-center justify-center gap-1'
+          : 'py-1.5 rounded-xl font-bold t-muted hover:t-main transition flex items-center justify-center gap-1';
+      });
+
+      const iconBox = $('subAdminRoleModalIconBox');
+      const iconImg = $('subAdminRoleModalIcon');
+      const titleEl = $('subAdminRoleModalTitle');
+      const badgeEl = $('subAdminRoleModalBadge');
+      const subEl = $('subAdminRoleModalSubtitle');
+      const allowedList = $('subAdminRoleAllowedList');
+      const restrictedCard = $('subAdminRoleRestrictedCard');
+      const restrictedList = $('subAdminRoleRestrictedList');
+      const selectBtnLbl = $('subAdminRoleSelectBtnLabel');
+      const directTidInp = $('subAdminRoleDirectTidInput');
+
+      if (iconBox) iconBox.className = `w-8 h-8 rounded-xl ${meta.badgeCls} flex items-center justify-center shrink-0`;
+      if (iconImg) iconImg.src = meta.icon;
+      if (titleEl) titleEl.textContent = meta.title;
+      if (badgeEl) {
+        badgeEl.className = `badge ${meta.badgeCls} text-[10px]`;
+        badgeEl.textContent = meta.badge;
+      }
+      if (subEl) subEl.textContent = meta.subtitle;
+      const esc = window.escapeHtml || (s => String(s ?? ''));
+      if (allowedList) {
+        allowedList.innerHTML = meta.allowed.map(item => `
+          <li class="flex items-start gap-1.5">
+            <span class="t-success font-bold shrink-0">✓</span>
+            <span>${esc(item)}</span>
+          </li>
+        `).join('');
+      }
+      if (restrictedCard && restrictedList) {
+        if (meta.restricted.length) {
+          restrictedCard.classList.remove('hidden');
+          restrictedList.innerHTML = meta.restricted.map(item => `
+            <li class="flex items-start gap-1.5">
+              <span class="t-danger font-bold shrink-0">✕</span>
+              <span>${esc(item)}</span>
+            </li>
+          `).join('');
+        } else {
+          restrictedCard.classList.add('hidden');
+          restrictedList.innerHTML = '';
+        }
+      }
+      if (selectBtnLbl) selectBtnLbl.textContent = `انتخاب نقش ${meta.shortLabel}`;
+      if (directTidInp) {
+        const mainTid = $('adminRbacAddTid')?.value?.trim();
+        if (mainTid && !directTidInp.value.trim()) directTidInp.value = mainTid;
+      }
+
+      $('adminSubAdminRoleModal')?.classList.remove('hidden');
+      window.hapticFeedback?.('selection');
+    },
+
+    closeSubAdminRoleModal() {
+      $('adminSubAdminRoleModal')?.classList.add('hidden');
+    },
+
+    confirmSubAdminRoleSelection() {
+      _syncAdminRbacSelectedRoleUI(_activeRoleModalKey);
+      this.closeSubAdminRoleModal();
+      window.showToast?.(`نقش ${_SUBADMIN_ROLE_CATALOG[_activeRoleModalKey]?.shortLabel || ''} انتخاب شد.`);
+      window.hapticFeedback?.('success');
+    },
+
+    assignDirectSubAdminFromModal() {
+      const tid = String($('subAdminRoleDirectTidInput')?.value || '').trim();
+      const hiddenInp = $('settingAdminRolesJson');
+      if (!/^-?\d+$/.test(tid)) {
+        window.showToast?.('شناسه تلگرام باید فقط عدد باشد', 'warning');
+        return;
+      }
+      const roles = _readAdminRolesObj();
+      roles[tid] = _activeRoleModalKey;
+      if (hiddenInp) hiddenInp.value = JSON.stringify(roles);
+      _syncAdminRbacSelectedRoleUI(_activeRoleModalKey);
+      if ($('subAdminRoleDirectTidInput')) $('subAdminRoleDirectTidInput').value = '';
+      if ($('adminRbacAddTid')) $('adminRbacAddTid').value = '';
+      _renderAdminRbacList();
+      _markSettingsDirty();
+      this.closeSubAdminRoleModal();
+      window.hapticFeedback?.('success');
+    },
+
     addAdminRbacEntry() {
       const tidInp = $('adminRbacAddTid');
-      const roleSel = $('adminRbacAddRole');
+      const roleInp = $('adminRbacAddRole');
       const hiddenInp = $('settingAdminRolesJson');
       const tid = String(tidInp?.value || '').trim();
-      const role = String(roleSel?.value || 'support').trim().toLowerCase();
+      const role = String(roleInp?.value || 'support').trim().toLowerCase();
       if (!/^-?\d+$/.test(tid)) {
         window.showToast?.('شناسه تلگرام باید فقط عدد باشد', 'warning');
         return;
@@ -3909,6 +4160,70 @@
       _markSettingsDirty();
     },
 
+    async openFlashSaleExpiryModal() {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'settings_ops_modals');
+      }
+      const dateInp = $('flashSaleModalDateInp');
+      const timeInp = $('flashSaleModalTimeInp');
+      const curIso = $('settingFlashSaleEndsAt')?.value?.trim() || '';
+      const parsed = _extractTehranPartsFromIso(curIso) || _extractTehranPartsFromIso(new Date(Date.now() + 24 * 3600 * 1000).toISOString());
+      if (dateInp && parsed) dateInp.value = parsed.date;
+      if (timeInp && parsed) timeInp.value = parsed.time;
+      this.syncFlashSaleModalPreview();
+      $('flashSaleExpiryModal')?.classList.remove('hidden');
+      window.hapticFeedback?.('selection');
+    },
+
+    closeFlashSaleExpiryModal() {
+      $('flashSaleExpiryModal')?.classList.add('hidden');
+    },
+
+    applyFlashSalePresetHours(hours) {
+      const h = Number(hours || 24);
+      const targetIso = new Date(Date.now() + h * 3600 * 1000).toISOString();
+      const parts = _extractTehranPartsFromIso(targetIso);
+      if (!parts) return;
+      if ($('flashSaleModalDateInp')) $('flashSaleModalDateInp').value = parts.date;
+      if ($('flashSaleModalTimeInp')) $('flashSaleModalTimeInp').value = parts.time;
+      this.syncFlashSaleModalPreview();
+      window.hapticFeedback?.('selection');
+    },
+
+    syncFlashSaleModalPreview() {
+      const dateVal = $('flashSaleModalDateInp')?.value || '';
+      const timeVal = $('flashSaleModalTimeInp')?.value || '23:59';
+      const iso = _buildTehranIsoFromParts(dateVal, timeVal);
+      const previewEl = $('flashSaleModalPreviewText');
+      if (previewEl) {
+        previewEl.textContent = iso ? _formatTehranIsoDisplay(iso) : 'تاریخ انتخاب نشده است';
+      }
+    },
+
+    confirmFlashSaleExpiryModal() {
+      const dateVal = $('flashSaleModalDateInp')?.value || '';
+      const timeVal = $('flashSaleModalTimeInp')?.value || '23:59';
+      const iso = _buildTehranIsoFromParts(dateVal, timeVal);
+      if (!iso) {
+        window.showToast?.('لطفاً تاریخ و ساعت معتبر انتخاب کنید.', 'warning');
+        return;
+      }
+      const hiddenInp = $('settingFlashSaleEndsAt');
+      if (hiddenInp) hiddenInp.value = iso;
+      _syncFlashSaleEndsAtDisplay();
+      _markSettingsDirty();
+      this.closeFlashSaleExpiryModal();
+      window.hapticFeedback?.('success');
+    },
+
+    clearFlashSaleExpiryModal() {
+      const hiddenInp = $('settingFlashSaleEndsAt');
+      if (hiddenInp) hiddenInp.value = '';
+      _syncFlashSaleEndsAtDisplay();
+      _markSettingsDirty();
+      this.closeFlashSaleExpiryModal();
+    },
+
     async openAuditLogsModal() {
       if (typeof window.ensureHtmlPartial === 'function') {
         await window.ensureHtmlPartial('admin', 'settings_ops_modals');
@@ -3917,7 +4232,6 @@
       if (!modal) return;
       modal.classList.remove('hidden');
       const qInp = $('auditLogQueryInput');
-      const actSel = $('auditLogActionFilter');
       if (qInp && !qInp.dataset.boundAudit) {
         qInp.dataset.boundAudit = '1';
         let timer = null;
@@ -3926,15 +4240,105 @@
           timer = setTimeout(() => _fetchAuditLogs(0), 250);
         });
       }
-      if (actSel && !actSel.dataset.boundAudit) {
-        actSel.dataset.boundAudit = '1';
-        actSel.addEventListener('change', () => _fetchAuditLogs(0));
-      }
       await _fetchAuditLogs(0);
     },
 
     closeAuditLogsModal() {
       $('adminAuditLogsModal')?.classList.add('hidden');
+    },
+
+    async openAuditLogActionPicker() {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'settings_ops_modals');
+      }
+      const listEl = $('auditLogActionPickerList');
+      if (!listEl) return;
+      const curAction = $('auditLogActionFilter')?.value?.trim() || '';
+      const rawActions = Array.isArray(_auditState.actions) ? _auditState.actions : [];
+      const rowRenderer = window.renderModalPickerRow;
+      const esc = window.escapeHtml || (s => String(s ?? ''));
+
+      const renderOption = (value, title, sub) => {
+        const selected = curAction === value;
+        if (typeof rowRenderer === 'function') {
+          return rowRenderer({
+            data: { act: 'adminActions.selectAuditLogActionFilter', arg: value },
+            title,
+            sub,
+            selected,
+            isEnglish: false,
+            rowDir: 'rtl',
+            subDir: 'ltr',
+          });
+        }
+        return `<button type="button" data-act="adminActions.selectAuditLogActionFilter" data-arg="${esc(value)}" class="w-full p-2.5 rounded-xl border border-card-border card-inset text-right text-xs font-bold t-main">${esc(title)}</button>`;
+      };
+
+      const rows = [renderOption('', 'همه عملیات‌ها', 'نمایش کامل تمام رویدادها')];
+      rawActions.forEach(act => {
+        rows.push(renderOption(act, _formatAuditActionName(act), act));
+      });
+      listEl.innerHTML = rows.join('');
+      $('auditLogActionPickerModal')?.classList.remove('hidden');
+      window.hapticFeedback?.('selection');
+    },
+
+    closeAuditLogActionPicker() {
+      $('auditLogActionPickerModal')?.classList.add('hidden');
+    },
+
+    selectAuditLogActionFilter(actionVal = '') {
+      const cleanVal = String(actionVal || '').trim();
+      const hiddenInp = $('auditLogActionFilter');
+      const lbl = $('auditLogActionFilterLabel');
+      if (hiddenInp) hiddenInp.value = cleanVal;
+      if (lbl) lbl.textContent = cleanVal ? _formatAuditActionName(cleanVal) : 'همه عملیات‌ها';
+      this.closeAuditLogActionPicker();
+      _fetchAuditLogs(0);
+    },
+
+    openAuditLogDetail(idx) {
+      const row = _auditState.logs[Number(idx)];
+      if (!row) return;
+      const titleEl = $('auditLogDetailTitle');
+      const bodyEl = $('auditLogDetailBody');
+      const esc = window.escapeHtml || (s => String(s ?? ''));
+      const when = row.created_at_jalali || (row.created_at ? (window.formatLocalizedDate?.(row.created_at, { withTime: true }) || String(row.created_at).slice(0, 16).replace('T', ' ')) : '—');
+      const actionTitle = _formatAuditActionName(row.action);
+      if (titleEl) titleEl.textContent = actionTitle;
+      if (bodyEl) {
+        bodyEl.innerHTML = `
+          <div class="card-inset p-3 rounded-2xl border border-[var(--card-border)] space-y-2 text-[11px]">
+            <div class="flex items-center justify-between gap-2">
+              <span class="t-muted">نوع عملیات:</span>
+              <span class="badge s-info-soft border font-bold" dir="ltr">${esc(row.action || '—')}</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="t-muted">زمان ثبت:</span>
+              <span class="t-main font-sans num-bidi font-bold" dir="ltr">${esc(when)}</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="t-muted">شناسه ادمین عامل:</span>
+              <button type="button" data-act="adminActions.quickCopy" data-args="${esc(JSON.stringify([String(row.admin_id || ''), 'شناسه ادمین']))}" class="t-accent font-sans num-bidi font-bold hover:underline" dir="ltr">${esc(String(row.admin_id || '—'))}</button>
+            </div>
+            ${row.target_user_id ? `
+            <div class="flex items-center justify-between gap-2">
+              <span class="t-muted">کاربر هدف:</span>
+              <button type="button" data-act="adminActions.quickCopy" data-args="${esc(JSON.stringify([String(row.target_user_id), 'شناسه کاربر']))}" class="t-accent font-sans num-bidi font-bold hover:underline" dir="ltr">${esc(String(row.target_user_id))}</button>
+            </div>` : ''}
+          </div>
+          <div class="card-inset p-3 rounded-2xl border border-[var(--card-border)] space-y-1">
+            <span class="text-[11px] t-muted font-bold block">شرح کامل عملیات:</span>
+            <p class="text-xs t-main leading-relaxed whitespace-pre-wrap break-words">${esc(row.detail || 'بدون توضیح')}</p>
+          </div>
+        `;
+      }
+      $('auditLogDetailModal')?.classList.remove('hidden');
+      window.hapticFeedback?.('light');
+    },
+
+    closeAuditLogDetail() {
+      $('auditLogDetailModal')?.classList.add('hidden');
     },
 
     auditLogsPrevPage() {

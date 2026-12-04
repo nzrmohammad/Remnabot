@@ -14,6 +14,8 @@ from bot.db.models import (
 from bot.db.repositories.coupon_repo import CouponRepository
 from bot.db.repositories.service_repo import SERVICE_ORDER_BY
 from bot.db.repositories.user_repo import UserRepository
+from bot.services.app_settings import get_store_settings
+from bot.services.promotions import get_active_flash_sale
 from bot.web.admin_common import _check_admin, db_session
 
 logger = logging.getLogger(__name__)
@@ -86,6 +88,7 @@ async def get_admin_plans(request: web.Request) -> web.Response:
     except Exception as exc:
         logger.debug("Could not resolve internal squad names in get_admin_plans: %s", exc)
 
+    flash_sale = None
     async with db_session(request) as session:
         try:
             result = await session.execute(select(Service).order_by(*SERVICE_ORDER_BY))
@@ -94,6 +97,13 @@ async def get_admin_plans(request: web.Request) -> web.Response:
             await session.rollback()
             logger.warning("Error loading plans in get_admin_plans: %s", exc)
             services = []
+        try:
+            store_settings = await get_store_settings(session)
+            flash_info = get_active_flash_sale(store_settings)
+            if flash_info.get("active"):
+                flash_sale = flash_info
+        except Exception as exc:
+            logger.debug("Could not load flash_sale summary in get_admin_plans: %s", exc)
         plans = [
             {
                 "id": s.id,
@@ -113,7 +123,7 @@ async def get_admin_plans(request: web.Request) -> web.Response:
             }
             for s in services
         ]
-    return web.json_response({"ok": True, "plans": plans})
+    return web.json_response({"ok": True, "plans": plans, "flash_sale": flash_sale})
 
 
 async def get_admin_remnawave_squads(request: web.Request) -> web.Response:
@@ -340,6 +350,74 @@ async def post_admin_plan_toggle(request: web.Request) -> web.Response:
     await _invalidate_plans_cache(request)
 
     return web.json_response({"ok": True, "is_active": service.is_active, "message": "وضعیت پلن تغییر یافت."})
+
+
+def _matches_plan_category(service: Service, category: str) -> bool:
+    """Match service record against store plan category ('full', 'traffic', 'time', 'all')."""
+    if category == "all":
+        return True
+    badge = str(service.badge or "").strip().lower()
+    dur = int(service.duration_days or 0)
+    traf = int(service.traffic_gb or 0)
+    is_traffic = (badge == "traffic" or (dur == 0 and traf > 0)) and badge != "time"
+    is_time = not is_traffic and (badge == "time" or (traf == 0 and dur > 0 and badge != "traffic"))
+    if category == "traffic":
+        return is_traffic
+    if category == "time":
+        return is_time
+    return not is_traffic and not is_time
+
+
+async def post_admin_plans_bulk_toggle(request: web.Request) -> web.Response:
+    """Batch enable or disable plans matching category ('full', 'traffic', 'time', 'all')."""
+    admin = _check_admin(request)
+    if not admin:
+        return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
+
+    try:
+        body = await request.json()
+    except Exception:
+        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
+    if not isinstance(body, dict):
+        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
+
+    if "is_active" not in body:
+        return web.json_response({"ok": False, "error": "وضعیت هدف الزامی است."}, status=400)
+    target_active = _parse_bool(body.get("is_active"), default=True)
+    category = str(body.get("category") or "all").strip().lower()
+    if category not in ("all", "full", "traffic", "time"):
+        return web.json_response({"ok": False, "error": "دسته‌بندی نامعتبر است."}, status=400)
+
+    async with db_session(request) as session:
+        services = list((await session.execute(select(Service))).scalars().all())
+        matched = [s for s in services if _matches_plan_category(s, category)]
+        if not matched:
+            return web.json_response({"ok": False, "error": "هیچ سرویسی در این دسته یافت نشد."}, status=404)
+
+        changed = 0
+        for s in matched:
+            if bool(s.is_active) != target_active:
+                s.is_active = target_active
+                changed += 1
+
+        action_label = "فعال‌سازی" if target_active else "غیرفعال‌سازی"
+        session.add(
+            AdminLog(
+                admin_id=admin["id"],
+                action="bulk_toggle_plans",
+                detail=f"{action_label} گروهی {len(matched)} سرویس در دسته {category}",
+            )
+        )
+        await session.commit()
+
+    await _invalidate_plans_cache(request)
+    return web.json_response({
+        "ok": True,
+        "updated_count": len(matched),
+        "changed_count": changed,
+        "is_active": target_active,
+        "message": f"{action_label} {len(matched)} سرویس با موفقیت انجام شد.",
+    })
 
 
 async def post_admin_plan_delete(request: web.Request) -> web.Response:

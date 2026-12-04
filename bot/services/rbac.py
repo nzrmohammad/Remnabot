@@ -53,6 +53,7 @@ _ADMIN_ROUTE_SCOPES: tuple[tuple[str, str, str], ...] = (
     ("/api/admin/user/delete_hwid", "*", "users"),
     ("/api/admin/user/kill_sessions", "*", "users"),
     ("/api/admin/user/toggle_ban", "*", "users"),
+    ("/api/admin/user/delete", "*", "users"),
     ("/api/admin/user/profile", "*", "users"),
     ("/api/admin/user/reset_trial", "*", "users"),
     ("/api/admin/users", "GET", "users_read"),

@@ -304,6 +304,7 @@ def _serialize_user_item(
         "created_at_jalali": user_reg_jalali,
         "panel_account": {
             "exists": panel_exists,
+            "username": p.get("username") or "",
             "status": p.get("status", "NONE"),
             "used_traffic_gb": used_gb,
             "limit_traffic_gb": limit_gb,
@@ -345,6 +346,9 @@ async def get_admin_users(request: web.Request) -> web.Response:
 
     query = request.query.get("q", "").strip()
     status_filter = request.query.get("filter", "all")
+    sort_by = request.query.get("sort", "default").strip().lower()
+    if sort_by not in ("default", "balance", "usage", "expiry"):
+        sort_by = "default"
     try:
         page = max(1, int(request.query.get("page", 1)))
         limit = min(50, max(5, int(request.query.get("limit", 20))))
@@ -417,16 +421,38 @@ async def get_admin_users(request: web.Request) -> web.Response:
         if query:
             total = await user_repo.count_search(query)
             users = await user_repo.search(query, limit=limit, offset=offset)
+            balances = await user_repo.balances_for([u.telegram_id for u in users])
         elif use_fallback_status_scan:
             # Bound fallback scan to avoid loading 10k+ unmapped rows into memory
             fallback_cap = min(500, offset + limit * 5)
             users = await user_repo.list_paginated(0, fallback_cap, None)
             total = 0
+            balances = await user_repo.balances_for([u.telegram_id for u in users])
+        elif sort_by != "default":
+            total = await user_repo.count(condition)
+            all_matching = await user_repo.list_paginated(0, 2000, condition)
+            balances = await user_repo.balances_for([u.telegram_id for u in all_matching])
+            panel_map = panel_by_tid or {}
+
+            def _sort_key(usr: User):
+                tid = usr.telegram_id
+                if sort_by == "balance":
+                    return (-int(balances.get(tid, 0)), usr.id)
+                info = _classify_panel_account(panel_map.get(tid, []), now_utc)
+                if sort_by == "usage":
+                    return (-float(info["used_gb"] or 0.0), usr.id)
+                # expiry: expiring/active finite days first, expired next, unlimited/missing last
+                d_left = info["days_left"]
+                has_finite = 0 if (info["panel_exists"] and d_left is not None) else 1
+                return (has_finite, int(d_left) if d_left is not None else 999999, usr.id)
+
+            all_matching.sort(key=_sort_key)
+            users = all_matching[offset : offset + limit]
+            balances = {u.telegram_id: balances.get(u.telegram_id, 0) for u in users}
         else:
             total = await user_repo.count(condition)
             users = await user_repo.list_paginated(offset, limit, condition)
-
-        balances = await user_repo.balances_for([u.telegram_id for u in users])
+            balances = await user_repo.balances_for([u.telegram_id for u in users])
 
     if panel_by_tid is not None and all_mapped:
         panel_fetch_results = [panel_by_tid.get(u.telegram_id, []) for u in users]

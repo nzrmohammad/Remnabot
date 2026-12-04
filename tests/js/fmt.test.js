@@ -1436,6 +1436,215 @@ test('wallet.js normalizes explorer URLs, validates TxHashes, updates precision 
   assert.strictEqual(tgEntry.jsBridgeKey, 'telegram');
 });
 
+test('admin_settings.js fixes Audit Trail unwrap, renders Role & Flash Sale modals cleanly', async () => {
+  const byId = new Map();
+  const mkClassList = (init = []) => {
+    const s = new Set(init);
+    return {
+      add: (...c) => c.forEach(x => s.add(x)),
+      remove: (...c) => c.forEach(x => s.delete(x)),
+      toggle: (c, f) => (typeof f === 'boolean' ? (f ? s.add(c) : s.delete(c)) : (s.has(c) ? s.delete(c) : s.add(c))),
+      contains: c => s.has(c),
+    };
+  };
+  const mkNode = (id, cls = ['hidden']) => ({
+    id,
+    value: '',
+    innerHTML: '',
+    textContent: '',
+    innerText: '',
+    dataset: {},
+    style: {},
+    disabled: false,
+    classList: mkClassList(cls),
+    className: cls.join(' '),
+    setAttribute() {},
+    getAttribute() { return null; },
+    addEventListener() {},
+    querySelectorAll: () => [],
+  });
+  const noop = () => {};
+  const ctx = vm.createContext({
+    location: { origin: 'https://tma.test', href: 'https://tma.test/admin', search: '', pathname: '/admin' },
+    localStorage: { getItem: () => null, setItem: noop, removeItem: noop },
+    MutationObserver: class { observe() {} disconnect() {} takeRecords() { return []; } },
+    document: {
+      readyState: 'complete',
+      documentElement: { dir: 'rtl', lang: 'fa', dataset: {}, classList: mkClassList() },
+      body: mkNode('body', []),
+      getElementById: (id) => (byId.has(id) || byId.set(id, mkNode(id)), byId.get(id)),
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      addEventListener: noop,
+    },
+    api: {
+      async getAdminLogs() {
+        return {
+          ok: true,
+          _status: 200,
+          _httpOk: true,
+          total: 1,
+          limit: 25,
+          offset: 0,
+          actions: ['delete_user', 'topup_approve'],
+          logs: [{
+            id: 1,
+            admin_id: 999001,
+            target_user_id: 777001,
+            action: 'delete_user',
+            detail: 'حذف کامل کاربر 777001',
+            created_at: '2026-12-04T05:00:00Z',
+          }],
+        };
+      },
+    },
+    adminActions: {},
+    showToast: noop,
+    hapticFeedback: noop,
+    ensureHtmlPartial: async () => {},
+    formatNumber: n => String(n),
+    escapeHtml,
+    formatLocalizedDate,
+    renderModalPickerRow: (o) => `<button data-arg="${escapeHtml(o?.data?.arg || '')}">${escapeHtml(o?.title || '')}</button>`,
+    Intl, Math, Number, String, Boolean, Array, Object, Date, JSON, RegExp, Error,
+    setTimeout: () => 0, clearTimeout: noop,
+    console: { log: noop, warn: noop, error: noop, debug: noop },
+  });
+  ctx.window = ctx; ctx.globalThis = ctx; ctx.self = ctx;
+  vm.runInContext(fs.readFileSync(path.resolve(__dirname, '../..', 'bot/web/static/js/admin_settings.js'), 'utf8'), ctx);
+
+  await ctx.adminActions.openAuditLogsModal();
+  assert.strictEqual(byId.get('auditLogsTotalBadge').textContent, '1 رویداد ثبت‌شده');
+  assert.ok(byId.get('auditLogsListContainer').innerHTML.includes('حذف کامل کاربر'));
+  assert.ok(!byId.get('auditLogsListContainer').innerHTML.includes('خطا در دریافت لاگ‌ها'));
+
+  await ctx.adminActions.openAuditLogActionPicker();
+  assert.ok(byId.get('auditLogActionPickerList').innerHTML.includes('delete_user'));
+  ctx.adminActions.selectAuditLogActionFilter('delete_user');
+  assert.strictEqual(byId.get('auditLogActionFilter').value, 'delete_user');
+
+  await ctx.adminActions.openSubAdminRoleModal('finance');
+  assert.strictEqual(byId.get('subAdminRoleModalTitle').textContent, 'نقش مدیر مالی');
+  ctx.adminActions.confirmSubAdminRoleSelection();
+  assert.strictEqual(byId.get('adminRbacAddRole').value, 'finance');
+  assert.strictEqual(byId.get('adminRbacAddRoleLabel').textContent, 'مالی');
+
+  await ctx.adminActions.openFlashSaleExpiryModal();
+  byId.get('flashSaleModalDateInp').value = '2026-12-31';
+  byId.get('flashSaleModalTimeInp').value = '23:59';
+  ctx.adminActions.confirmFlashSaleExpiryModal();
+  assert.strictEqual(byId.get('settingFlashSaleEndsAt').value, '2026-12-31T23:59:00+03:30');
+});
+
+test('Overview lazy subtabs and Plans category badges / Flash Sale banner work cleanly', async () => {
+  const byId = new Map();
+  const mkClassList = (init = []) => {
+    const s = new Set(init);
+    return {
+      add: (...c) => c.forEach(x => s.add(x)),
+      remove: (...c) => c.forEach(x => s.delete(x)),
+      toggle: (c, f) => (typeof f === 'boolean' ? (f ? s.add(c) : s.delete(c)) : (s.has(c) ? s.delete(c) : s.add(c))),
+      contains: c => s.has(c),
+    };
+  };
+  const mkNode = (id, cls = []) => ({
+    id,
+    value: '',
+    innerHTML: '',
+    textContent: '',
+    innerText: '',
+    dataset: {},
+    style: {},
+    disabled: false,
+    classList: mkClassList(cls),
+    className: cls.join(' '),
+    setAttribute() {},
+    getAttribute() { return null; },
+    addEventListener() {},
+    querySelectorAll: () => [],
+  });
+  const noop = () => {};
+
+  // 1. Test switchOverviewSubtab in admin_charts.js
+  ['sales', 'users', 'traffic'].forEach(t => {
+    byId.set(`overviewSubtabBtn_${t}`, mkNode(`overviewSubtabBtn_${t}`, t === 'sales' ? ['is-active'] : []));
+    byId.set(`overviewSubtabContent_${t}`, mkNode(`overviewSubtabContent_${t}`, t === 'sales' ? [] : ['hidden']));
+  });
+  const chartCtx = vm.createContext({
+    document: {
+      documentElement: { classList: mkClassList(['dark']), dataset: {} },
+      getElementById: (id) => (byId.has(id) || byId.set(id, mkNode(id)), byId.get(id)),
+      querySelectorAll: () => [],
+      addEventListener: noop,
+    },
+    localStorage: { getItem: () => 'dark', setItem: noop },
+    requestAnimationFrame: (fn) => fn(),
+    matchMedia: () => ({ matches: false }),
+    formatNumber: n => String(n),
+    api: {},
+    adminActions: {},
+    hapticFeedback: noop,
+    Intl, Math, Number, String, Boolean, Array, Object, Date, JSON, RegExp, Error, Set,
+    setTimeout: () => 0, clearTimeout: noop,
+    console: { log: noop, warn: noop, error: noop, debug: noop },
+  });
+  chartCtx.window = chartCtx; chartCtx.globalThis = chartCtx; chartCtx.self = chartCtx;
+  vm.runInContext(fs.readFileSync(path.resolve(__dirname, '../..', 'bot/web/static/js/admin_charts.js'), 'utf8'), chartCtx);
+
+  await chartCtx.switchOverviewSubtab('traffic');
+  assert.strictEqual(byId.get('overviewSubtabContent_sales').classList.contains('hidden'), true);
+  assert.strictEqual(byId.get('overviewSubtabContent_traffic').classList.contains('hidden'), false);
+  assert.strictEqual(byId.get('overviewSubtabBtn_traffic').classList.contains('is-active'), true);
+
+  // 2. Test admin_plans.js planCountBadges, bulkBar & Flash Sale banner
+  const plansById = new Map();
+  const planCtx = vm.createContext({
+    document: {
+      documentElement: { classList: mkClassList(['dark']), dataset: {} },
+      getElementById: (id) => (plansById.has(id) || plansById.set(id, mkNode(id, ['hidden'])), plansById.get(id)),
+      querySelectorAll: () => [],
+      addEventListener: noop,
+    },
+    api: {
+      async getAdminRemnawaveSquads() { return { ok: true, squads: [] }; },
+      async getAdminPlans() {
+        return {
+          ok: true,
+          plans: [
+            { id: 1, name: 'VIP 30G', price: 90000, duration_days: 30, traffic_gb: 30, is_active: true, badge: 'vip' },
+            { id: 2, name: 'Eco 15G', price: 50000, duration_days: 30, traffic_gb: 15, is_active: false, badge: 'economic' },
+            { id: 3, name: 'Topup 10G', price: 20000, duration_days: 0, traffic_gb: 10, is_active: true, badge: 'traffic' },
+          ],
+          flash_sale: { active: true, discount_percent: 30, title: 'تخفیف شبانه', min_gb: 15, ends_at: '2026-12-31T23:59:00+03:30' },
+        };
+      },
+    },
+    adminActions: {},
+    uiIcon: (k) => `<i>${k}</i>`,
+    fmtTraffic: (v) => `${v} GB`,
+    formatNumber: n => String(n),
+    formatDateToJalali,
+    formatLocalizedDate,
+    escapeHtml,
+    renderFlagHtml: () => 'IR',
+    hapticFeedback: noop,
+    showToast: noop,
+    Intl, Math, Number, String, Boolean, Array, Object, Date, JSON, RegExp, Error,
+    setTimeout: () => 0, clearTimeout: noop,
+    console: { log: noop, warn: noop, error: noop, debug: noop },
+  });
+  planCtx.window = planCtx; planCtx.globalThis = planCtx; planCtx.self = planCtx;
+  vm.runInContext(fs.readFileSync(path.resolve(__dirname, '../..', 'bot/web/static/js/admin_plans.js'), 'utf8'), planCtx);
+
+  await planCtx.adminActions.fetchAdminPlans();
+  assert.strictEqual(plansById.get('planCountBadge_full').textContent, '(2)');
+  assert.strictEqual(plansById.get('planCountBadge_traffic').textContent, '(1)');
+  assert.strictEqual(plansById.get('adminPlansCategorySummary').textContent, '1 فعال • 1 غیرفعال');
+  assert.strictEqual(plansById.get('adminPlansBulkBar').classList.contains('hidden'), false);
+  assert.strictEqual(plansById.get('plansFlashSaleBanner').classList.contains('hidden'), false);
+  assert.strictEqual(plansById.get('plansFlashSaleBadge').textContent, '30% تخفیف');
+});
+
 (async () => {
   for (const t of testsQueue) {
     try {

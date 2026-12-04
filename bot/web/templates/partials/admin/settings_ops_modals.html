@@ -442,6 +442,152 @@
       </div>
     </div>
 
+    <!-- MODAL: Dedicated Sub-Admin Role Explorer & Selector (پشتیبان / مالی / مدیرکل) -->
+    <div id="adminSubAdminRoleModal" role="dialog" aria-modal="true" data-self-only="1" data-act="adminActions.closeSubAdminRoleModal" class="fixed inset-0 modal-backdrop z-[60] flex items-center justify-center p-3 sm:p-4 hidden">
+      <div class="modal-card border border-[var(--card-border)] rounded-xl p-4 sm:p-5 w-full max-w-[400px] max-h-[86vh] flex flex-col space-y-3 shadow-2xl relative">
+        <div class="flex justify-between items-center border-b border-[var(--card-border)] pb-2.5 shrink-0">
+          <div class="flex items-center gap-2 min-w-0">
+            <div id="subAdminRoleModalIconBox" class="w-8 h-8 rounded-xl s-info-soft border flex items-center justify-center shrink-0">
+              <img id="subAdminRoleModalIcon" src="/static/img/icons/support.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <h4 id="subAdminRoleModalTitle" class="text-xs font-bold t-main">نقش پشتیبان</h4>
+                <span id="subAdminRoleModalBadge" class="badge s-info-soft text-[10px]">Support</span>
+              </div>
+              <span id="subAdminRoleModalSubtitle" class="text-[11px] t-muted block mt-0.5 truncate">مدیریت کاربران و پاسخگویی پشتیبانی</span>
+            </div>
+          </div>
+          <button type="button" data-act="adminActions.closeSubAdminRoleModal" class="modal-close-btn shrink-0" aria-label="بستن"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        </div>
+
+        <!-- Role Switcher Tabs -->
+        <div class="grid grid-cols-3 gap-1 p-1 card-inset rounded-2xl border border-[var(--card-border)] text-[11px] shrink-0">
+          <button type="button" id="subAdminRoleTab_support" data-act="adminActions.openSubAdminRoleModal" data-arg="support" class="py-1.5 rounded-xl font-bold transition flex items-center justify-center gap-1">
+            <img src="/static/img/icons/support.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+            <span>پشتیبان</span>
+          </button>
+          <button type="button" id="subAdminRoleTab_finance" data-act="adminActions.openSubAdminRoleModal" data-arg="finance" class="py-1.5 rounded-xl font-bold transition flex items-center justify-center gap-1">
+            <img src="/static/img/icons/finance.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+            <span>مالی</span>
+          </button>
+          <button type="button" id="subAdminRoleTab_superadmin" data-act="adminActions.openSubAdminRoleModal" data-arg="superadmin" class="py-1.5 rounded-xl font-bold transition flex items-center justify-center gap-1">
+            <img src="/static/img/icons/crown.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+            <span>مدیرکل</span>
+          </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto custom-scroll scroll-right space-y-2.5 pr-1 text-xs">
+          <div class="card-inset rounded-2xl p-3 border border-[var(--card-border)] space-y-1.5">
+            <span class="text-[11px] font-bold t-success block">دسترسی‌های مجاز این نقش:</span>
+            <ul id="subAdminRoleAllowedList" class="space-y-1 text-[11px] t-main"></ul>
+          </div>
+          <div id="subAdminRoleRestrictedCard" class="card-inset rounded-2xl p-3 border border-[var(--card-border)] space-y-1.5">
+            <span class="text-[11px] font-bold t-danger block">بخش‌های محدودشده:</span>
+            <ul id="subAdminRoleRestrictedList" class="space-y-1 text-[11px] t-muted"></ul>
+          </div>
+          <div class="card-inset rounded-2xl p-3 border border-[var(--card-border)] space-y-2">
+            <label for="subAdminRoleDirectTidInput" class="text-[11px] t-main font-bold block">افزودن مستقیم ادمین با این نقش (اختیاری):</label>
+            <div class="flex items-center gap-1.5">
+              <input type="text" id="subAdminRoleDirectTidInput" dir="ltr" placeholder="Telegram ID" class="input-base flex-1 font-sans num-bidi text-[11px]" />
+              <button type="button" data-act="adminActions.assignDirectSubAdminFromModal" class="btn btn-primary px-3 py-2 rounded-xl text-[11px] font-bold shrink-0">افزودن</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-[var(--card-border)] flex items-center gap-2 shrink-0">
+          <button type="button" id="subAdminRoleSelectBtn" data-act="adminActions.confirmSubAdminRoleSelection" class="flex-1 btn btn-primary py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
+            <img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 brightness-0 invert" width="14" height="14" alt="" />
+            <span id="subAdminRoleSelectBtnLabel">انتخاب این نقش</span>
+          </button>
+          <button type="button" data-act="adminActions.closeSubAdminRoleModal" class="btn btn-secondary px-3 py-2.5 rounded-xl text-xs font-bold">بستن</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: Flash Sale Expiry Date & Time Picker -->
+    <div id="flashSaleExpiryModal" role="dialog" aria-modal="true" data-self-only="1" data-act="adminActions.closeFlashSaleExpiryModal" class="fixed inset-0 modal-backdrop z-[60] flex items-center justify-center p-3 sm:p-4 hidden">
+      <div class="modal-card border border-[var(--card-border)] rounded-xl p-4 sm:p-5 w-full max-w-[380px] flex flex-col space-y-3 shadow-2xl relative">
+        <div class="flex justify-between items-center border-b border-[var(--card-border)] pb-2.5 shrink-0">
+          <div class="flex items-center gap-2">
+            <img src="/static/img/icons/calendar.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+            <div>
+              <h4 class="text-xs font-bold t-main">انتخاب تاریخ و ساعت پایان فروش ویژه</h4>
+              <span class="text-[11px] t-muted block mt-0.5">به‌وقت تهران (<span dir="ltr" class="font-sans">UTC+03:30</span>)</span>
+            </div>
+          </div>
+          <button type="button" data-act="adminActions.closeFlashSaleExpiryModal" class="modal-close-btn shrink-0" aria-label="بستن"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        </div>
+
+        <div class="space-y-2.5 text-xs">
+          <div class="space-y-1.5">
+            <span class="text-[11px] t-muted font-medium block">انتخاب سریع مدت زمان از الان:</span>
+            <div class="grid grid-cols-5 gap-1 text-[10.5px]">
+              <button type="button" data-act="adminActions.applyFlashSalePresetHours" data-arg="6" class="card-inset border border-[var(--card-border)] hover:border-cyan-500/60 py-1.5 rounded-xl font-bold t-main transition active:scale-95">6 ساعت</button>
+              <button type="button" data-act="adminActions.applyFlashSalePresetHours" data-arg="24" class="card-inset border border-[var(--card-border)] hover:border-cyan-500/60 py-1.5 rounded-xl font-bold t-main transition active:scale-95">24 ساعت</button>
+              <button type="button" data-act="adminActions.applyFlashSalePresetHours" data-arg="72" class="card-inset border border-[var(--card-border)] hover:border-cyan-500/60 py-1.5 rounded-xl font-bold t-main transition active:scale-95">3 روز</button>
+              <button type="button" data-act="adminActions.applyFlashSalePresetHours" data-arg="168" class="card-inset border border-[var(--card-border)] hover:border-cyan-500/60 py-1.5 rounded-xl font-bold t-main transition active:scale-95">7 روز</button>
+              <button type="button" data-act="adminActions.applyFlashSalePresetHours" data-arg="720" class="card-inset border border-[var(--card-border)] hover:border-cyan-500/60 py-1.5 rounded-xl font-bold t-main transition active:scale-95">30 روز</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 card-inset p-3 rounded-2xl border border-[var(--card-border)]">
+            <div>
+              <label for="flashSaleModalDateInp" class="text-[11px] t-muted block mb-1">تاریخ پایان:</label>
+              <input type="date" id="flashSaleModalDateInp" dir="ltr" data-input="adminActions.syncFlashSaleModalPreview" class="input-base font-sans text-xs text-left" />
+            </div>
+            <div>
+              <label for="flashSaleModalTimeInp" class="text-[11px] t-muted block mb-1">ساعت پایان:</label>
+              <input type="time" id="flashSaleModalTimeInp" dir="ltr" data-input="adminActions.syncFlashSaleModalPreview" class="input-base font-sans text-xs text-left" />
+            </div>
+          </div>
+
+          <div class="card-inset p-2.5 rounded-xl border border-[var(--card-border)] flex items-center justify-between gap-2 text-[11px]">
+            <span class="t-muted shrink-0">زمان ثبت‌شده:</span>
+            <span id="flashSaleModalPreviewText" class="font-bold t-accent font-sans num-bidi truncate">—</span>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-[var(--card-border)] flex items-center gap-2 shrink-0">
+          <button type="button" data-act="adminActions.confirmFlashSaleExpiryModal" class="flex-1 btn btn-primary py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
+            <img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 brightness-0 invert" width="14" height="14" alt="" />
+            <span>ثبت زمان پایان</span>
+          </button>
+          <button type="button" data-act="adminActions.clearFlashSaleExpiryModal" class="s-danger-soft border px-3 py-2.5 rounded-xl text-xs font-bold transition active:scale-95">پاک کردن</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: Audit Log Operation Filter Picker -->
+    <div id="auditLogActionPickerModal" role="dialog" aria-modal="true" data-self-only="1" data-act="adminActions.closeAuditLogActionPicker" class="fixed inset-0 modal-backdrop z-[60] flex items-center justify-center p-3 sm:p-4 hidden">
+      <div class="modal-card border border-[var(--card-border)] rounded-xl p-4 sm:p-5 w-full max-w-[360px] max-h-[82vh] flex flex-col space-y-3 shadow-2xl relative">
+        <div class="flex justify-between items-center border-b border-[var(--card-border)] pb-2.5 shrink-0">
+          <div class="flex items-center gap-2">
+            <img src="/static/img/icons/reports.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+            <h4 class="text-xs font-bold t-main">فیلتر نوع عملیات ادمین</h4>
+          </div>
+          <button type="button" data-act="adminActions.closeAuditLogActionPicker" class="modal-close-btn shrink-0" aria-label="بستن"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        </div>
+        <div id="auditLogActionPickerList" class="space-y-2 flex-1 overflow-y-auto custom-scroll scroll-right pr-1 text-xs">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: Audit Log Single Entry Detail -->
+    <div id="auditLogDetailModal" role="dialog" aria-modal="true" data-self-only="1" data-act="adminActions.closeAuditLogDetail" class="fixed inset-0 modal-backdrop z-[60] flex items-center justify-center p-3 sm:p-4 hidden">
+      <div class="modal-card border border-[var(--card-border)] rounded-xl p-4 sm:p-5 w-full max-w-[400px] max-h-[85vh] flex flex-col space-y-3 shadow-2xl relative">
+        <div class="flex justify-between items-center border-b border-[var(--card-border)] pb-2.5 shrink-0">
+          <div class="flex items-center gap-2 min-w-0">
+            <img src="/static/img/icons/reports.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+            <h4 id="auditLogDetailTitle" class="text-xs font-bold t-main truncate">جزئیات رویداد</h4>
+          </div>
+          <button type="button" data-act="adminActions.closeAuditLogDetail" class="modal-close-btn shrink-0" aria-label="بستن"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        </div>
+        <div id="auditLogDetailBody" class="space-y-2.5 flex-1 overflow-y-auto custom-scroll scroll-right pr-1 text-xs"></div>
+      </div>
+    </div>
+
     <!-- MODAL: Admin Audit Log Explorer -->
     <div id="adminAuditLogsModal" role="dialog" aria-modal="true" data-self-only="1" data-act="adminActions.closeAuditLogsModal" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-3 sm:p-4 hidden">
       <div class="modal-card border border-[var(--card-border)] rounded-xl p-4 sm:p-5 w-full max-w-[440px] max-h-[88vh] flex flex-col space-y-3 shadow-2xl relative">
@@ -450,7 +596,7 @@
             <img src="/static/img/icons/reports.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
             <div>
               <h4 class="text-xs font-bold t-main">کاوشگر لاگ عملیات ادمین (Audit Trail)</h4>
-              <span id="auditLogsTotalBadge" class="text-[10.5px] t-muted block">در حال دریافت...</span>
+              <span id="auditLogsTotalBadge" class="text-[10.5px] t-muted block">آماده دریافت لاگ‌ها</span>
             </div>
           </div>
           <button type="button" data-act="adminActions.closeAuditLogsModal" class="modal-close-btn" aria-label="بستن"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
@@ -458,9 +604,11 @@
 
         <div class="grid grid-cols-5 gap-1.5 shrink-0">
           <input type="text" id="auditLogQueryInput" placeholder="جستجو (متن، ادمین، کاربر...)" class="input-base col-span-3 text-[11px]" />
-          <select id="auditLogActionFilter" class="input-base col-span-2 text-[11px]">
-            <option value="">همه عملیات‌ها</option>
-          </select>
+          <input type="hidden" id="auditLogActionFilter" value="" />
+          <button type="button" id="auditLogActionFilterBtn" data-act="adminActions.openAuditLogActionPicker" class="input-base col-span-2 px-2.5 py-2 flex items-center justify-between gap-1 text-[11px] hover:border-cyan-500/50 transition active:scale-[0.99]">
+            <span id="auditLogActionFilterLabel" class="truncate t-main font-medium">همه عملیات‌ها</span>
+            <svg class="w-3 h-3 t-muted shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+          </button>
         </div>
 
         <div id="auditLogsListContainer" class="flex-1 overflow-y-auto custom-scroll scroll-right space-y-2 pr-1 text-xs min-h-[180px]">
@@ -468,9 +616,13 @@
         </div>
 
         <div class="pt-2 border-t border-[var(--card-border)] flex items-center justify-between gap-2 shrink-0 text-[11px]">
-          <button type="button" id="auditLogPrevBtn" data-act="adminActions.auditLogsPrevPage" class="btn btn-secondary px-3 py-1.5 rounded-xl font-bold">قبلی</button>
+          <button type="button" id="auditLogNextBtn" data-act="adminActions.auditLogsNextPage" class="btn-secondary w-9 h-9 min-w-[36px] min-h-[36px] rounded-xl disabled:opacity-30 disabled:pointer-events-none transition flex items-center justify-center shadow-sm active:scale-95" title="صفحه بعدی" aria-label="صفحه بعدی لاگ‌ها">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+          </button>
           <span id="auditLogPageInfo" class="t-muted font-sans num-bidi" dir="ltr">1 / 1</span>
-          <button type="button" id="auditLogNextBtn" data-act="adminActions.auditLogsNextPage" class="btn btn-secondary px-3 py-1.5 rounded-xl font-bold">بعدی</button>
+          <button type="button" id="auditLogPrevBtn" data-act="adminActions.auditLogsPrevPage" class="btn-secondary w-9 h-9 min-w-[36px] min-h-[36px] rounded-xl disabled:opacity-30 disabled:pointer-events-none transition flex items-center justify-center shadow-sm active:scale-95" title="صفحه قبلی" aria-label="صفحه قبلی لاگ‌ها">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+          </button>
         </div>
       </div>
     </div>
@@ -488,10 +640,17 @@
 
         <div class="flex-1 overflow-y-auto custom-scroll scroll-right space-y-3 pr-1 text-xs">
           <div class="card-inset p-3 rounded-2xl border border-[var(--card-border)] space-y-2">
-            <label class="text-[11px] t-muted block font-medium">انتخاب فایل بکاپ (.json یا .zip رمزنگاری‌شده):</label>
-            <input type="file" id="backupRestoreFileInput" accept=".json,.dump,.zip" class="input-base text-[11px]" />
-            <label class="text-[11px] t-muted block font-medium pt-1">رمز عبور فایل بکاپ (در صورت رمزنگاری):</label>
-            <input type="password" id="backupRestorePasswordInput" dir="ltr" placeholder="اختیاری (BACKUP_PASSWORD)" class="input-base font-sans num-bidi text-[11px]" />
+            <div class="form-group">
+              <label for="backupRestoreFileInput" class="text-[11px] t-muted block font-medium mb-1">انتخاب فایل بکاپ (<span dir="ltr" class="inline-block bidi-isolate font-sans">.json</span> یا <span dir="ltr" class="inline-block bidi-isolate font-sans">.zip</span> رمزنگاری‌شده):</label>
+              <input type="file" id="backupRestoreFileInput" accept=".json,.dump,.zip" class="input-base text-[11px]" />
+            </div>
+            <div class="form-group">
+              <div class="form-label">
+                <label for="backupRestorePasswordInput" class="text-[11px] t-muted font-medium">رمز عبور فایل بکاپ (در صورت رمزنگاری):</label>
+                <span class="badge-optional">اختیاری</span>
+              </div>
+              <input type="password" id="backupRestorePasswordInput" dir="ltr" placeholder="Backup password" class="input-base font-sans text-left text-[11px]" />
+            </div>
             <label class="flex items-center gap-2 pt-1 cursor-pointer select-none">
               <input type="checkbox" id="backupRestoreReplaceChk" checked class="rounded border-slate-600" />
               <span class="text-[11px] t-main">پاکسازی داده‌های فعلی پیش از بازیابی (پیش‌نیاز بازیابی کامل + اسنپ‌شات خودکار)</span>

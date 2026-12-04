@@ -6,10 +6,36 @@ from html import escape
 
 import jdatetime
 from aiohttp import web
-from sqlalchemy import select
+from sqlalchemy import delete, or_, select, update
 
 from bot.common.helpers import get_limit_bytes
-from bot.db.models import AdminLog, User
+from bot.db.models import (
+    AccountAutoRenew,
+    AdminLog,
+    AlertSettings,
+    AlertState,
+    BankSmsLog,
+    CardAutoInvoice,
+    Coupon,
+    CouponUsage,
+    CryptoInvoice,
+    ExpiryState,
+    GiftCard,
+    KnownDevice,
+    Order,
+    RedPacket,
+    RedPacketClaim,
+    ReferralReward,
+    ReportSettings,
+    RetentionState,
+    SupportChatMessage,
+    SupportMessage,
+    Topup,
+    User,
+    Wallet,
+    WalletTransfer,
+    WeeklyQuestProgress,
+)
 from bot.db.repositories.user_repo import UserRepository
 from bot.db.repositories.wallet_repo import WalletRepository
 from bot.services.formatting import ltr_frag
@@ -686,6 +712,162 @@ async def post_admin_update_user_profile(request: web.Request) -> web.Response:
         "ok": True,
         "message": "مشخصات کاربر با موفقیت ذخیره شد.",
         "user": result_user,
+    })
+
+
+async def _purge_user_db_records(session, target_id: int) -> bool:
+    """Delete a user and dependent user-owned records across SQLite and PostgreSQL."""
+    user = (
+        await session.execute(select(User).where(User.telegram_id == target_id))
+    ).scalar_one_or_none()
+
+    # Clear optional foreign keys before removing referenced parent rows.
+    await session.execute(
+        update(Coupon).where(Coupon.bound_telegram_id == target_id).values(bound_telegram_id=None)
+    )
+    user_inv_ids = select(CardAutoInvoice.id).where(CardAutoInvoice.telegram_id == target_id)
+    await session.execute(
+        update(BankSmsLog).where(BankSmsLog.matched_invoice_id.in_(user_inv_ids)).values(matched_invoice_id=None)
+    )
+
+    user_packet_ids = select(RedPacket.id).where(RedPacket.sender_telegram_id == target_id)
+    await session.execute(
+        delete(RedPacketClaim).where(
+            or_(RedPacketClaim.telegram_id == target_id, RedPacketClaim.packet_id.in_(user_packet_ids))
+        )
+    )
+    await session.execute(delete(RedPacket).where(RedPacket.sender_telegram_id == target_id))
+    await session.execute(delete(GiftCard).where(GiftCard.sender_telegram_id == target_id))
+    await session.execute(
+        update(GiftCard).where(GiftCard.receiver_telegram_id == target_id).values(receiver_telegram_id=None)
+    )
+    await session.execute(
+        delete(WalletTransfer).where(
+            or_(
+                WalletTransfer.sender_telegram_id == target_id,
+                WalletTransfer.receiver_telegram_id == target_id,
+            )
+        )
+    )
+    await session.execute(
+        delete(ReferralReward).where(
+            or_(ReferralReward.inviter_id == target_id, ReferralReward.referee_id == target_id)
+        )
+    )
+
+    for model in (
+        CouponUsage,
+        AccountAutoRenew,
+        AlertSettings,
+        ReportSettings,
+        AlertState,
+        ExpiryState,
+        KnownDevice,
+        RetentionState,
+        SupportChatMessage,
+        SupportMessage,
+        WeeklyQuestProgress,
+        CardAutoInvoice,
+        CryptoInvoice,
+        Order,
+        Topup,
+        Wallet,
+    ):
+        await session.execute(delete(model).where(model.telegram_id == target_id))
+
+    if user is not None:
+        await session.delete(user)
+        return True
+    return False
+
+
+async def post_admin_user_delete(request: web.Request) -> web.Response:
+    """Permanently delete a single user from Remnawave panel and the bot database."""
+    admin = _check_admin(request)
+    if not admin:
+        return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
+
+    try:
+        body = await request.json()
+    except Exception:
+        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
+    if not isinstance(body, dict):
+        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
+
+    target_id, err_resp = _parse_telegram_id(body.get("telegram_id"))
+    if err_resp:
+        return err_resp
+    assert target_id is not None
+
+    actor_id = int(admin.get("telegram_id") or admin.get("id") or 0)
+    protected_admins = {int(x) for x in (request.app.get("admin_ids") or ()) if str(x).isdigit()}
+    if target_id == actor_id or target_id in protected_admins:
+        return web.json_response(
+            {"ok": False, "error": "امکان حذف حساب ادمین اصلی یا حساب خودتان وجود ندارد."},
+            status=400,
+        )
+
+    remnawave = request.app.get("remnawave")
+    panel_users: list[dict] = []
+    deleted_panel = 0
+    if remnawave:
+        try:
+            panel_users = await remnawave.get_users_by_telegram_id(target_id) or []
+        except Exception as exc:
+            logger.warning("Error querying Remnawave user %s before deletion: %s", target_id, exc)
+            return web.json_response(
+                {"ok": False, "error": "خطا در بررسی حساب کاربر در پنل رمناویو."},
+                status=502,
+            )
+
+        active_panel = [
+            pu for pu in panel_users if str(pu.get("status") or "").upper() != "DELETED"
+        ]
+        failed_panel = 0
+        for pu in active_panel:
+            pid = pu.get("id") or pu.get("uuid")
+            if not pid:
+                continue
+            try:
+                if await remnawave.delete_user(pid):
+                    deleted_panel += 1
+                else:
+                    failed_panel += 1
+            except Exception as exc:
+                logger.warning("Failed deleting panel account %s for user %s: %s", pid, target_id, exc)
+                failed_panel += 1
+        if active_panel and deleted_panel == 0 and failed_panel > 0:
+            return web.json_response(
+                {"ok": False, "error": "خطا در حذف اکانت کاربر از پنل رمناویو."},
+                status=502,
+            )
+
+    async with db_session(request) as session:
+        existed_in_db = await _purge_user_db_records(session, target_id)
+        if not existed_in_db and not panel_users:
+            return web.json_response({"ok": False, "error": "کاربر در سیستم یافت نشد."}, status=404)
+
+        session.add(
+            AdminLog(
+                admin_id=admin["id"],
+                action="delete_user",
+                target_user_id=target_id,
+                detail=f"حذف کامل کاربر {target_id} ({deleted_panel} اکانت پنل)",
+            )
+        )
+        await session.commit()
+
+    cache: FastCache | None = request.app.get("cache")
+    if cache is not None:
+        await cache.delete(f"tma:ban:{target_id}")
+        await cache.delete(f"user:ban:{target_id}")
+        await cache.delete("tma:admin:overview")
+        await invalidate_user_cache(cache, target_id)
+
+    return web.json_response({
+        "ok": True,
+        "deleted_panel_accounts": deleted_panel,
+        "message": f"کاربر {target_id} و اشتراک‌های مرتبط با موفقیت حذف شدند.",
     })
 
 

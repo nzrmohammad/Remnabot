@@ -308,18 +308,9 @@
         if (typeof Chart !== 'undefined') {
           Chart.defaults.color = isDark ? '#f8fafc' : '#0f172a';
           Chart.defaults.font.family = 'Vazirmatn';
-          renderAdminSalesChart(c.sales_labels, c.sales_data);
-          renderAdminMonthlySalesChart(c.sales_30d_labels, c.sales_30d_data, c.sales_30d_total);
-          renderAdminTrafficChart(c.traffic_labels, c.traffic_data, c.traffic_total_gb, c.today_traffic_gb);
-          renderAdminLocationChart(c.location_share);
-          renderAdminHourlyChart(c.hourly_distribution);
-          renderAdminRetentionChart(c.retention_trend);
-          renderAdminPlanSalesChart(c.plan_distribution);
-          renderAdminPlatformChart(c.platform_distribution);
-          renderAdminPaymentChart(c.payment_distribution);
-          renderAdminRetentionStatsChart(c.retention_stats);
-          renderAdminHwidChart(c.hwid_distribution);
-          if (c.top_consumers) { renderAdminTopConsumersChart(c.top_consumers, 'daily'); switchAdminTopConsumersPeriod('daily'); }
+          _renderedOverviewTabs.clear();
+          _renderedOverviewTabs.add(_activeOverviewSubtab);
+          renderActiveOverviewSubtabCharts(c, _activeOverviewSubtab);
         }
       }
 
@@ -1572,6 +1563,65 @@ async openHighRiskUsersModal() {
       },
     });
   }
+
+  let _activeOverviewSubtab = 'sales';
+  const _renderedOverviewTabs = new Set();
+
+  function renderActiveOverviewSubtabCharts(c, subtab = _activeOverviewSubtab) {
+    if (!c || typeof Chart === 'undefined') return;
+    if (subtab === 'users') {
+      renderAdminHourlyChart(c.hourly_distribution);
+      renderAdminRetentionChart(c.retention_trend);
+      renderAdminPlatformChart(c.platform_distribution);
+      renderAdminRetentionStatsChart(c.retention_stats);
+      renderAdminHwidChart(c.hwid_distribution);
+    } else if (subtab === 'traffic') {
+      renderAdminTrafficChart(c.traffic_labels, c.traffic_data, c.traffic_total_gb, c.today_traffic_gb);
+      renderAdminLocationChart(c.location_share);
+      if (c.top_consumers) {
+        if (!currentTopConsumersPeriod || currentTopConsumersPeriod === 'daily') {
+          renderAdminTopConsumersChart(c.top_consumers, 'daily');
+          switchAdminTopConsumersPeriod('daily');
+        } else {
+          renderAdminTopConsumersChart(c.top_consumers, currentTopConsumersPeriod);
+          switchAdminTopConsumersPeriod(currentTopConsumersPeriod);
+        }
+      }
+    } else {
+      renderAdminSalesChart(c.sales_labels, c.sales_data);
+      renderAdminMonthlySalesChart(c.sales_30d_labels, c.sales_30d_data, c.sales_30d_total);
+      renderAdminPlanSalesChart(c.plan_distribution);
+      renderAdminPaymentChart(c.payment_distribution);
+    }
+  }
+
+  window.switchOverviewSubtab = async function (subtab = 'sales') {
+    const key = ['sales', 'users', 'traffic'].includes(subtab) ? subtab : 'sales';
+    _activeOverviewSubtab = key;
+    ['sales', 'users', 'traffic'].forEach(t => {
+      const btn = $(`overviewSubtabBtn_${t}`);
+      const pane = $(`overviewSubtabContent_${t}`);
+      const isAct = t === key;
+      btn?.classList.toggle('is-active', isAct);
+      btn?.setAttribute('aria-selected', isAct ? 'true' : 'false');
+      pane?.classList.toggle('hidden', !isAct);
+    });
+    window.hapticFeedback?.('selection');
+    if (cachedOverviewData?.charts) {
+      if (typeof Chart === 'undefined' && typeof window.ensureChart === 'function') {
+        try { await window.ensureChart(); } catch (e) {}
+      }
+      if (typeof Chart !== 'undefined') {
+        Chart.defaults.color = isDark ? '#f8fafc' : '#0f172a';
+        Chart.defaults.font.family = 'Vazirmatn';
+        if (!_renderedOverviewTabs.has(key)) {
+          _renderedOverviewTabs.add(key);
+          renderActiveOverviewSubtabCharts(cachedOverviewData.charts, key);
+        }
+      }
+    }
+    requestAnimationFrame(() => window.adminCharts?.resizeAll?.());
+  };
 
   // Global exports
   window.syncAdminOverview = syncAdminOverview;

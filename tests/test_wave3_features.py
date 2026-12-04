@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
@@ -14,6 +15,7 @@ from bot.db.models import (
     AdminLog,
     CardAutoInvoice,
     CryptoInvoice,
+    Order,
     Service,
     User,
     Wallet,
@@ -345,3 +347,217 @@ async def test_wave3_web_apis_rbac_audit_restore_freeze_health_metrics(session_f
         # 6. Removed user freeze endpoint must return 404
         fr_pause = await client.post("/api/user/subscription/freeze", json={"account_id": 601, "action": "pause"}, headers=h_user)
         assert fr_pause.status in (404, 405)
+
+
+@pytest.mark.anyio
+async def test_single_user_delete_rbac_sha256_and_admin_ui_contracts(session_factory) -> None:
+    """Verify single-user delete API/RBAC, zero sha1 usage, and updated Admin UI/modal contracts."""
+    from sqlalchemy import select
+
+    assert required_scope_for_admin_path("/api/admin/user/delete", "POST") == "users"
+
+    async with session_factory() as session:
+        session.add_all([
+            User(telegram_id=999001, username="super", language="fa"),
+            User(telegram_id=888001, username="fin_admin", language="fa"),
+            User(telegram_id=888002, username="sup_admin", language="fa"),
+            User(telegram_id=777001, username="cust_user", language="fa"),
+            Wallet(telegram_id=777001, balance=120_000),
+            Service(id=10, name="Gold 50GB", price=100_000, duration_days=30, traffic_gb=50, is_active=True),
+        ])
+        await session.flush()
+        session.add_all([
+            Order(telegram_id=777001, service_id=10, service_name="Gold 50GB", amount=100_000, duration_days=30, traffic_gb=50),
+            CardAutoInvoice(
+                invoice_uuid="inv-del-1", telegram_id=777001, base_amount=50000, exact_amount=50111,
+                exact_rial=501110, card_number="6219861900001111", card_holder="Test", status="pending",
+                expires_at=datetime.now(timezone.utc) + timedelta(hours=1),
+            ),
+            CryptoInvoice(
+                telegram_id=777001, amount_toman=100000, amount_ton="0.5", nanotons=500000000,
+                currency="TON", comment="DEL1", pay_address="EQTEST", status="pending",
+                expires_at=datetime.now(timezone.utc) + timedelta(minutes=20),
+            ),
+        ])
+        await AppSettingRepository(session).set(
+            "admin_roles_json", json.dumps({"888001": "finance", "888002": "support"})
+        )
+        await session.commit()
+
+    remnawave = _make_remnawave()
+    remnawave.get_users_by_telegram_id = AsyncMock(return_value=[{"id": 601, "username": "cust601", "status": "ACTIVE"}])
+    remnawave.delete_user = AsyncMock(return_value=True)
+
+    app = create_web_app(
+        bot=SimpleNamespace(_me=SimpleNamespace(username="remna_test_bot"), send_message=AsyncMock()),
+        session_factory=session_factory,
+        remnawave=remnawave,
+        settings=_make_settings(),
+        cache=FastCache(),
+    )
+    h_super = {"X-Telegram-Init-Data": generate_valid_init_data(BOT_TOKEN, {"id": 999001, "first_name": "Super"})}
+    h_fin = {"X-Telegram-Init-Data": generate_valid_init_data(BOT_TOKEN, {"id": 888001, "first_name": "Fin"})}
+    h_sup = {"X-Telegram-Init-Data": generate_valid_init_data(BOT_TOKEN, {"id": 888002, "first_name": "Sup"})}
+    h_user = {"X-Telegram-Init-Data": generate_valid_init_data(BOT_TOKEN, {"id": 777001, "first_name": "Cust"})}
+
+    async with TestClient(TestServer(app)) as client:
+        assert (await client.post("/api/admin/user/delete", json={"telegram_id": 777001}, headers=h_user)).status == 403
+        assert (await client.post("/api/admin/user/delete", json={"telegram_id": 777001}, headers=h_fin)).status == 403
+        assert (await client.post("/api/admin/user/delete", json={"telegram_id": 999001}, headers=h_super)).status == 400
+
+        remnawave.get_users_by_telegram_id = AsyncMock(return_value=[])
+        assert (await client.post("/api/admin/user/delete", json={"telegram_id": 555999}, headers=h_sup)).status == 404
+
+        remnawave.get_users_by_telegram_id = AsyncMock(return_value=[{"id": 601, "username": "cust601", "status": "ACTIVE"}])
+        del_resp = await client.post("/api/admin/user/delete", json={"telegram_id": 777001}, headers=h_sup)
+        assert del_resp.status == 200
+        del_data = await del_resp.json()
+        assert del_data["ok"] is True
+        assert del_data["deleted_panel_accounts"] == 1
+        remnawave.delete_user.assert_awaited_once_with(601)
+
+    async with session_factory() as verify_sess:
+        assert (await verify_sess.execute(select(User).where(User.telegram_id == 777001))).scalar_one_or_none() is None
+        assert (await verify_sess.execute(select(Wallet).where(Wallet.telegram_id == 777001))).scalar_one_or_none() is None
+        assert (await verify_sess.execute(select(Order).where(Order.telegram_id == 777001))).scalar_one_or_none() is None
+        log_row = (await verify_sess.execute(select(AdminLog).where(AdminLog.action == "delete_user", AdminLog.target_user_id == 777001))).scalar_one_or_none()
+        assert log_row is not None
+
+    # Security: no hashlib.sha1 anywhere under bot/
+    for py_path in Path("bot").rglob("*.py"):
+        assert "hashlib.sha1" not in py_path.read_text(encoding="utf-8"), f"Found sha1 in {py_path}"
+
+    # UI / Modal structural contracts
+    admin_html = Path("bot/web/templates/admin.html").read_text(encoding="utf-8")
+    settings_modals = Path("bot/web/templates/partials/admin/settings_ops_modals.html").read_text(encoding="utf-8")
+    users_modals = Path("bot/web/templates/partials/admin/users_modals.html").read_text(encoding="utf-8")
+
+    assert "(RBAC)" not in admin_html
+    assert 'id="adminSubAdminRoleModal"' in settings_modals
+    assert 'data-act="adminActions.openSubAdminRoleModal" data-arg="support"' in admin_html
+    assert 'data-act="adminActions.openSubAdminRoleModal" data-arg="finance"' in admin_html
+    assert 'data-act="adminActions.openSubAdminRoleModal" data-arg="superadmin"' in admin_html
+    assert 'placeholder="Backup password"' in settings_modals
+    assert 'bidi-isolate font-sans">.json</span>' in settings_modals
+    assert 'bidi-isolate font-sans">.zip</span>' in settings_modals
+    assert '<select id="auditLogActionFilter"' not in settings_modals
+    assert 'id="auditLogActionPickerModal"' in settings_modals
+    assert 'id="auditLogDetailModal"' in settings_modals
+    assert settings_modals.index('id="auditLogNextBtn"') < settings_modals.index('id="auditLogPrevBtn"')
+    assert 'id="auditLogsTotalBadge"' in settings_modals and ">در حال دریافت...<" not in settings_modals
+    assert admin_html.count("text-justify") >= 4
+    assert "بروزرسانی خودکار نرخ‌های کریپتو/تتر هر 30 دقیقه" in admin_html
+    assert "محافظ ضدجهش" not in admin_html
+    assert "(Anti-Spike Guard %)" not in admin_html
+    assert "سقف تغییر مجاز در هر چرخه</label>" in admin_html
+    assert 'id="flashSaleEndsAtTriggerBtn"' in admin_html and 'id="flashSaleExpiryModal"' in settings_modals
+    assert 'id="userProfModalDeleteBtn"' in users_modals
+
+
+@pytest.mark.anyio
+async def test_admin_dashboard_subtabs_user_sort_and_plans_bulk_toggle(session_factory) -> None:
+    """Verify user sorting (balance/usage/expiry), plans flash_sale+bulk-toggle, and Overview/Users/Services UX."""
+    from sqlalchemy import select
+
+    now_utc = datetime.now(timezone.utc)
+    async with session_factory() as session:
+        session.add_all([
+            User(telegram_id=999001, username="super", language="fa"),
+            User(telegram_id=888001, username="fin_admin", language="fa"),
+            User(telegram_id=888002, username="sup_admin", language="fa"),
+            User(telegram_id=777010, username="u_low_bal", language="fa"),
+            User(telegram_id=777020, username="u_high_bal", language="fa"),
+        ])
+        await session.flush()
+        session.add_all([
+            Wallet(telegram_id=777010, balance=40_000),
+            Wallet(telegram_id=777020, balance=300_000),
+            Service(id=21, name="Full 30G", price=80_000, duration_days=30, traffic_gb=30, is_active=True, badge="popular"),
+            Service(id=22, name="Time +15d", price=30_000, duration_days=15, traffic_gb=0, is_active=True, badge="time"),
+            Service(id=23, name="Traffic +10G", price=25_000, duration_days=0, traffic_gb=10, is_active=False, badge="traffic"),
+        ])
+        repo = AppSettingRepository(session)
+        await repo.set("admin_roles_json", json.dumps({"888001": "finance", "888002": "support"}))
+        await repo.set("flash_sale_enabled", "1")
+        await repo.set("flash_sale_discount_pct", "25")
+        await repo.set("flash_sale_title", "Autumn Flash")
+        await repo.set("flash_sale_min_gb", "20")
+        await repo.set("flash_sale_ends_at", (now_utc + timedelta(hours=6)).isoformat())
+        await session.commit()
+
+    remnawave = _make_remnawave()
+    panel_rows = [
+        {
+            "id": 910, "telegramId": 777010, "username": "panel_u10", "status": "ACTIVE",
+            "expireAt": (now_utc + timedelta(days=2)).isoformat(),
+            "trafficLimitBytes": 50 * (1024 ** 3), "usedTrafficBytes": 42 * (1024 ** 3),
+        },
+        {
+            "id": 920, "telegramId": 777020, "username": "panel_u20", "status": "ACTIVE",
+            "expireAt": (now_utc + timedelta(days=20)).isoformat(),
+            "trafficLimitBytes": 50 * (1024 ** 3), "usedTrafficBytes": 5 * (1024 ** 3),
+        },
+    ]
+    remnawave.get_all_panel_users = AsyncMock(return_value=panel_rows)
+
+    app = create_web_app(
+        bot=SimpleNamespace(_me=SimpleNamespace(username="remna_test_bot"), send_message=AsyncMock()),
+        session_factory=session_factory,
+        remnawave=remnawave,
+        settings=_make_settings(),
+        cache=FastCache(),
+    )
+    h_fin = {"X-Telegram-Init-Data": generate_valid_init_data(BOT_TOKEN, {"id": 888001, "first_name": "Fin"})}
+    h_sup = {"X-Telegram-Init-Data": generate_valid_init_data(BOT_TOKEN, {"id": 888002, "first_name": "Sup"})}
+
+    async with TestClient(TestServer(app)) as client:
+        # 1. Users sort=balance puts 777020 (300k) first + includes panel username
+        r_bal = await client.get("/api/admin/users?sort=balance", headers=h_sup)
+        assert r_bal.status == 200
+        u_bal = (await r_bal.json())["users"]
+        assert u_bal[0]["telegram_id"] == 777020
+        assert u_bal[0]["panel_account"]["username"] == "panel_u20"
+
+        # 2. Users sort=usage puts 777010 (42GB) first
+        r_use = await client.get("/api/admin/users?sort=usage", headers=h_sup)
+        assert r_use.status == 200
+        assert (await r_use.json())["users"][0]["telegram_id"] == 777010
+
+        # 3. Users sort=expiry puts 777010 (2 days left) first
+        r_exp = await client.get("/api/admin/users?sort=expiry", headers=h_sup)
+        assert r_exp.status == 200
+        assert (await r_exp.json())["users"][0]["telegram_id"] == 777010
+
+        # 4. GET /api/admin/plans carries active flash_sale summary
+        r_plans = await client.get("/api/admin/plans", headers=h_fin)
+        assert r_plans.status == 200
+        plans_json = await r_plans.json()
+        assert plans_json["flash_sale"]["discount_percent"] == 25
+        assert plans_json["flash_sale"]["title"] == "Autumn Flash"
+
+        # 5. POST /api/admin/plan/bulk-toggle enforces plans RBAC & toggles category
+        assert (await client.post("/api/admin/plan/bulk-toggle", json={"category": "full", "is_active": False}, headers=h_sup)).status == 403
+        r_bulk = await client.post("/api/admin/plan/bulk-toggle", json={"category": "full", "is_active": False}, headers=h_fin)
+        assert r_bulk.status == 200
+        assert (await r_bulk.json())["changed_count"] == 1
+
+    async with session_factory() as sess:
+        svc_full = (await sess.execute(select(Service).where(Service.id == 21))).scalar_one()
+        svc_time = (await sess.execute(select(Service).where(Service.id == 22))).scalar_one()
+        assert svc_full.is_active is False
+        assert svc_time.is_active is True
+
+    # 6. Admin HTML & Modals UI/UX contracts
+    admin_html = Path("bot/web/templates/admin.html").read_text(encoding="utf-8")
+    users_modals = Path("bot/web/templates/partials/admin/users_modals.html").read_text(encoding="utf-8")
+    overview_slice = admin_html[admin_html.index('id="tab-admin-overview"'):admin_html.index('id="tab-admin-users"')]
+
+    assert "bg-slate-800/80" not in overview_slice
+    assert 'id="overviewSubtabBtn_sales"' in overview_slice
+    assert 'id="overviewSubtabBtn_users"' in overview_slice
+    assert 'id="overviewSubtabBtn_traffic"' in overview_slice
+    assert 'id="overviewSubtabContent_sales"' in overview_slice
+    assert 'data-sort="usage"' in admin_html and 'data-sort="expiry"' in admin_html and 'data-sort="balance"' in admin_html
+    assert 'id="plansFlashSaleBanner"' in admin_html
+    assert 'id="planCountBadge_full"' in admin_html and 'id="adminPlansBulkBar"' in admin_html
+    assert 'id="userProfModalServiceCard"' in users_modals and 'openModifyFromProfile' in users_modals

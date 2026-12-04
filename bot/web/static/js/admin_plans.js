@@ -16,7 +16,60 @@
   window.adminCouponsData = window.adminCouponsData || [];
   let adminPlansData = window.adminPlansData;
   let adminCouponsData = window.adminCouponsData;
+  let adminFlashSaleData = null;
   let adminRemnawaveSquads = [];
+
+  function _syncPlansCategoryMetrics(cat = 'full') {
+    const counts = { full: 0, time: 0, traffic: 0 };
+    const visStats = { active: 0, inactive: 0 };
+    (adminPlansData || []).forEach(p => {
+      const pCat = getPlanCategory(p);
+      if (counts[pCat] !== undefined) counts[pCat] += 1;
+      if (cat === 'all' || pCat === cat) {
+        if (p.is_active) visStats.active += 1;
+        else visStats.inactive += 1;
+      }
+    });
+    ['full', 'time', 'traffic'].forEach(k => {
+      const badge = $(`planCountBadge_${k}`);
+      if (badge) badge.textContent = counts[k] > 0 ? `(${formatNumber(counts[k])})` : '';
+    });
+    const bulkBar = $('adminPlansBulkBar');
+    const summaryEl = $('adminPlansCategorySummary');
+    const visTotal = visStats.active + visStats.inactive;
+    if (bulkBar) bulkBar.classList.toggle('hidden', visTotal < 2);
+    if (summaryEl) {
+      summaryEl.textContent = `${formatNumber(visStats.active)} فعال • ${formatNumber(visStats.inactive)} غیرفعال`;
+    }
+  }
+
+  function _renderPlansFlashSaleBanner() {
+    const banner = $('plansFlashSaleBanner');
+    if (!banner) return;
+    if (!adminFlashSaleData || !adminFlashSaleData.active) {
+      banner.classList.add('hidden');
+      return;
+    }
+    const titleEl = $('plansFlashSaleTitle');
+    const badgeEl = $('plansFlashSaleBadge');
+    const metaEl = $('plansFlashSaleMeta');
+    if (titleEl) titleEl.textContent = adminFlashSaleData.title || 'فروش ویژه فعال در فروشگاه';
+    if (badgeEl) badgeEl.textContent = `${formatNumber(adminFlashSaleData.discount_percent || 0)}% تخفیف`;
+    if (metaEl) {
+      const parts = [];
+      if (Number(adminFlashSaleData.min_gb || 0) > 0) parts.push(`حداقل ${fmtTraffic(adminFlashSaleData.min_gb, { html: false })}`);
+      if (adminFlashSaleData.ends_at) {
+        const expText = typeof window.formatLocalizedDate === 'function'
+          ? window.formatLocalizedDate(adminFlashSaleData.ends_at, { withTime: true })
+          : adminFlashSaleData.ends_at;
+        parts.push(`تا ${expText}`);
+      } else {
+        parts.push('بدون محدودیت زمانی');
+      }
+      metaEl.textContent = parts.join(' • ');
+    }
+    banner.classList.remove('hidden');
+  }
 
   async function loadRemnawaveSquads() {
     try {
@@ -108,6 +161,7 @@
         card.style.display = show ? '' : 'none';
         if (show) visibleCards.push(card);
       });
+      _syncPlansCategoryMetrics(cat);
       visibleCards.forEach((card, idx) => {
         const upBtn = card.querySelector('[data-move-up]');
         const downBtn = card.querySelector('[data-move-down]');
@@ -129,9 +183,10 @@
     renderAdminPlansList() {
       const container = $('adminPlansList');
       if (!container) return;
+      _syncPlansCategoryMetrics(this.currentPlanFilter || 'full');
       if (!adminPlansData || adminPlansData.length === 0) {
         container.innerHTML = `
-          <div class="empty-state">
+          <div class="empty-state lg:col-span-2">
             <img src="/static/img/icons/package.svg?v=fl2" class="empty-state-icon" width="40" height="40" alt="" />
             <span class="empty-state-title">هیچ سرویس یا تعرفه‌ای هنوز ثبت نشده است</span>
             <span class="empty-state-desc">برای شروع فروش، اولین بسته اشتراک را تعریف فرمایید.</span>
@@ -329,7 +384,7 @@
       const container = $('adminPlansList');
       if (!container) return;
       if (!adminPlansData || adminPlansData.length === 0) {
-        container.innerHTML = '<div class="p-8 text-center text-xs text-slate-400">در حال دریافت تعرفه‌ها...</div>';
+        container.innerHTML = '<div class="p-8 text-center text-xs text-slate-400 lg:col-span-2">در حال دریافت تعرفه‌ها...</div>';
       }
       try {
         const squadsPromise = (!adminRemnawaveSquads || adminRemnawaveSquads.length === 0)
@@ -337,15 +392,60 @@
           : Promise.resolve();
         const [res] = await Promise.all([window.api.getAdminPlans(), squadsPromise]);
         if (!res || !res.ok) {
-          container.innerHTML = `<div class="p-6 text-center t-danger text-xs">${escapeHtml(res?.error || 'خطا در دریافت تعرفه‌ها')}</div>`;
+          container.innerHTML = `<div class="p-6 text-center t-danger text-xs lg:col-span-2">${escapeHtml(res?.error || 'خطا در دریافت تعرفه‌ها')}</div>`;
           return;
         }
         adminPlansData = res.plans || [];
+        adminFlashSaleData = res.flash_sale || null;
         window.adminPlansData = adminPlansData;
+        _renderPlansFlashSaleBanner();
         this.renderAdminPlansList();
       } catch (e) {
-        container.innerHTML = '<div class="p-6 text-center t-danger text-xs">خطای شبکه در دریافت تعرفه‌ها</div>';
+        container.innerHTML = '<div class="p-6 text-center t-danger text-xs lg:col-span-2">خطای شبکه در دریافت تعرفه‌ها</div>';
       }
+    },
+
+    async bulkToggleCategoryPlans(mode = 'enable') {
+      const targetActive = mode !== 'disable';
+      const cat = this.currentPlanFilter || 'full';
+      const catNames = { full: 'دوره کامل', time: 'افزایش زمان', traffic: 'افزایش حجم', all: 'همه سرویس‌ها' };
+      const confirmMsg = targetActive
+        ? `تمام سرویس‌های دسته «${catNames[cat] || cat}» در فروشگاه فعال شوند؟`
+        : `تمام سرویس‌های دسته «${catNames[cat] || cat}» در فروشگاه موقتاً غیرفعال شوند؟`;
+      const showConfirm = window.showConfirmModal || window.adminActions?.showConfirmModal;
+      if (typeof showConfirm === 'function') {
+        const ok = await showConfirm({
+          title: targetActive ? 'فعال‌سازی گروهی سرویس‌ها' : 'غیرفعال‌سازی گروهی سرویس‌ها',
+          message: confirmMsg,
+          confirmText: targetActive ? 'فعال‌سازی همه' : 'غیرفعال‌سازی همه',
+          isDanger: !targetActive,
+        });
+        if (!ok) return;
+      }
+      try {
+        const res = await window.api.bulkToggleAdminPlans(cat, targetActive);
+        if (res && res.ok) {
+          window.showToast?.(`✅ ${res.message || 'وضعیت سرویس‌ها به‌روزرسانی شد.'}`);
+          window.hapticFeedback?.('success');
+          await this.fetchAdminPlans();
+        } else {
+          window.showToast?.(`⚠️ ${res?.error || 'خطا در تغییر گروهی وضعیت سرویس‌ها'}`);
+        }
+      } catch (e) {
+        window.showToast?.('خطای شبکه در تغییر وضعیت سرویس‌ها');
+      }
+    },
+
+    jumpToFlashSaleSettings() {
+      document.querySelector('.admin-nav-btn[data-admin-tab="tab-admin-settings"]')?.click();
+      setTimeout(() => {
+        window.adminActions?.switchSettingsSubtab?.('growth');
+        const body = $('settingsBoxFreezeFlash');
+        if (body && body.classList.contains('hidden')) {
+          window.adminActions?.toggleSettingsBox?.('settingsBoxFreezeFlash');
+        }
+        body?.closest('.settings-box')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 60);
     },
 
     async movePlan(planId, direction = 'up') {
