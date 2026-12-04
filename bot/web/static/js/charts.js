@@ -78,7 +78,7 @@ const _barCountryFlagsPlugin = {
       if (!/^[A-Z]{2}$/.test(cc)) return;
 
       const barW = bar.width || 16;
-      const flagW = Math.min(18, Math.max(12, Math.round(barW * 0.85)));
+      const flagW = Math.min(18, Math.max(10, Math.round(barW * 0.85)));
       const flagH = Math.round(flagW * 0.68);
       const x = Math.round(bar.x - flagW / 2);
       const y = Math.round(Math.max(Math.max(2, chartTop - flagH - 4), bar.y - flagH - 4));
@@ -122,6 +122,7 @@ const _barCountryFlagsPlugin = {
 };
 
 window.chartInstances = window.chartInstances || {};
+window._barCountryFlagsPlugin = _barCountryFlagsPlugin;
 
 let chartLoadPromise = null;
 function ensureChart() {

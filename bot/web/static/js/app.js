@@ -1805,9 +1805,9 @@ function _bindMediaLightboxInteractions() {
     if (e.key === 'Escape') {
       closeMediaLightbox();
     } else if (e.key === 'ArrowRight') {
-      stepMediaLightbox(_appIsEn() ? 1 : -1);
+      stepMediaLightbox(1);
     } else if (e.key === 'ArrowLeft') {
-      stepMediaLightbox(_appIsEn() ? -1 : 1);
+      stepMediaLightbox(-1);
     }
   });
 }

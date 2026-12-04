@@ -320,13 +320,13 @@
           <img id="mediaLightboxImg" src="" alt="" data-act="cycleMediaLightboxZoom" class="media-lightbox-img" decoding="async" />
         </div>
         <div id="mediaLightboxNav" class="hidden flex items-center justify-center gap-2.5 pt-0.5" dir="rtl" data-stop="1">
-          <button type="button" id="mediaLightboxPrevBtn" data-act="stepMediaLightbox" data-arg="-1" class="btn-secondary px-3 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1 shadow-md disabled:opacity-35 disabled:pointer-events-none active:scale-95 transition" title="تصویر قبلی" aria-label="تصویر قبلی">
+          <button type="button" id="mediaLightboxNextBtn" data-act="stepMediaLightbox" data-arg="1" class="btn-secondary px-3 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1 shadow-md disabled:opacity-35 disabled:pointer-events-none active:scale-95 transition" title="تصویر بعدی" aria-label="تصویر بعدی">
             <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 5l7 7-7 7"/></svg>
-            <span data-i18n="lightbox_prev">قبلی</span>
+            <span data-i18n="lightbox_next">بعدی</span>
           </button>
           <span id="mediaLightboxCounter" class="text-[11px] font-sans font-bold t-main px-2.5 py-1 rounded-xl modal-card border border-card-border num-bidi shadow-sm" dir="ltr">1 / 1</span>
-          <button type="button" id="mediaLightboxNextBtn" data-act="stepMediaLightbox" data-arg="1" class="btn-secondary px-3 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1 shadow-md disabled:opacity-35 disabled:pointer-events-none active:scale-95 transition" title="تصویر بعدی" aria-label="تصویر بعدی">
-            <span data-i18n="lightbox_next">بعدی</span>
+          <button type="button" id="mediaLightboxPrevBtn" data-act="stepMediaLightbox" data-arg="-1" class="btn-secondary px-3 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1 shadow-md disabled:opacity-35 disabled:pointer-events-none active:scale-95 transition" title="تصویر قبلی" aria-label="تصویر قبلی">
+            <span data-i18n="lightbox_prev">قبلی</span>
             <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M15 19l-7-7 7-7"/></svg>
           </button>
         </div>

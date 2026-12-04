@@ -86,7 +86,9 @@ async def test_traffic_snapshot_captures_dominant_country_and_backup_spec(sessio
 
 
 @pytest.mark.anyio
-async def test_calc_usage_curves_and_bandwidth_stats_expose_bar_countries() -> None:
+async def test_calc_usage_curves_and_bandwidth_stats_expose_bar_countries(session_factory) -> None:
+    from bot.web.admin_overview_charts import _calc_hourly_distribution
+
     tz_name = "UTC"
     now_dt = datetime(2026, 12, 1, 15, 0, tzinfo=timezone.utc)
     snaps = [
@@ -101,7 +103,7 @@ async def test_calc_usage_curves_and_bandwidth_stats_expose_bar_countries() -> N
             top_country_code="NL",
         ),
         SimpleNamespace(
-            timestamp=datetime(2026, 11, 30, 20, 0, tzinfo=timezone.utc),
+            timestamp=datetime(2026, 11, 30, 16, 0, tzinfo=timezone.utc),
             delta_bytes=3 * (1024**3),
             top_country_code="FI",
         ),
@@ -121,13 +123,29 @@ async def test_calc_usage_curves_and_bandwidth_stats_expose_bar_countries() -> N
         yesterday_used_gb=3.0,
     )
 
+    # User profile strictly reflects user's OWN consumption (never cluster snapshot countries DE/NL/FI)
     h_today = curves["hourly_usage"]
-    assert h_today["countries"][5] == "DE"  # 10-12 slot
-    assert h_today["countries"][7] == "NL"  # 14-16 slot
+    assert h_today["countries"][5] == "TR"  # 10-12 slot
+    assert h_today["countries"][7] == "TR"  # 14-16 slot
     assert h_today["countries"][0] is None  # 0-byte bar has no flag
-    assert h_today["hourly_countries_24"][10] == "DE"
-    assert h_today["hourly_countries_24"][14] == "NL"
-    assert curves["yesterday_hourly_usage"]["countries"][10] == "FI"  # 20-22 slot
+    assert h_today["hourly_countries_24"][10] == "TR"
+    assert h_today["hourly_countries_24"][14] == "TR"
+    assert curves["yesterday_hourly_usage"]["countries"][8] == "TR"  # 16-18 UTC slot
+
+    # Admin hourly bar distribution carries cluster-wide dominant countries per clock hour
+    async with session_factory() as session:
+        repo = TrafficSnapshotRepository(session)
+        for s in snaps:
+            await repo.record_snapshot(
+                timestamp=s.timestamp,
+                total_bytes=s.delta_bytes,
+                delta_bytes=s.delta_bytes,
+                top_country_code=s.top_country_code,
+            )
+        await session.commit()
+        admin_hourly = await _calc_hourly_distribution(session, now_dt)
+    assert any(c in ("DE", "NL") for c in admin_hourly["today_countries"] if c)
+    assert "FI" in admin_hourly["yesterday_countries"]
 
     # Weekly & monthly per-day / per-week dominant countries from Remnawave node series
     mock_rm = AsyncMock()

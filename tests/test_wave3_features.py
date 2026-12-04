@@ -714,20 +714,25 @@ async def test_round4_disabled_filter_mobile_backup_and_openwrt_gatygo(session_f
     assert Path("bot/web/static/img/icons/router.svg").exists()
 
 
-def test_round5_hourly_country_budget_restart_modal_users_cards_lightbox_and_apps() -> None:
-    """Verify hourly country plausibility filter, neutral restart button/modal, 3x2 user cards, gallery lightbox, and new apps."""
+@pytest.mark.anyio
+async def test_round5_hourly_country_budget_restart_modal_users_cards_lightbox_and_apps(session_factory) -> None:
+    """Verify user vs admin hourly country attribution, neutral restart button/modal, 3x2 user cards, lightbox nav, and round 6 UI polish."""
     from datetime import datetime, timezone
     from zoneinfo import ZoneInfo
 
+    from bot.db.repositories.traffic_snapshot_repo import TrafficSnapshotRepository
     from bot.handlers.guide import APP_DISPLAY_NAMES, PLATFORMS
     from bot.web.admin_infra_ssl_releases import (
         APPSTORE_IDS,
         GITHUB_REPOS,
         _extract_github_downloads,
     )
+    from bot.web.admin_overview_charts import _calc_hourly_distribution
     from bot.web.user_subscription_detail import calc_usage_curves
 
-    # 1. Hourly country attribution must reject cluster-wide TR noise (60KB) on a 350MB slot when NL used 2.35GB
+    # 1. User panel country attribution uses strictly own consumption (never cluster TR/DE snapshots),
+    # while admin panel hourly bar chart tracks cluster-wide hourly dominant countries.
+
     tz = ZoneInfo("Asia/Tehran")
     now_local = datetime(2026, 12, 4, 15, 0, tzinfo=tz)
     snap_13 = SimpleNamespace(
@@ -758,11 +763,10 @@ def test_round5_hourly_country_budget_restart_modal_users_cards_lightbox_and_app
         tz_name="Asia/Tehran",
         today_breakdown=today_bd,
     )
-    # Slot 12-14 is index 6; TR only used 62KB today so it cannot dominate a ~0.35GB bar -> resolves to NL
     assert curves["hourly_usage"]["countries"][6] == "NL"
     assert curves["hourly_usage"]["hourly_countries_24"][13] == "NL"
 
-    # When two countries both had substantial traffic (>= 35% of bucket), hour-level transition is preserved
+    # Even when two countries had substantial own traffic, user profile resolves own dominant country (not cluster snapshot)
     de_nl_bd = [
         {"country_code": "NL", "total_bytes": int(1.5 * (1024**3)), "total_gb": 1.5},
         {"country_code": "DE", "total_bytes": int(0.8 * (1024**3)), "total_gb": 0.8},
@@ -785,8 +789,26 @@ def test_round5_hourly_country_budget_restart_modal_users_cards_lightbox_and_app
         now_dt=now_local,
         tz_name="Asia/Tehran",
         today_breakdown=de_nl_bd,
+        yesterday_used_gb=1.2,
+        yesterday_breakdown=[{"country_code": "DE", "total_bytes": int(1.2 * (1024**3))}],
     )
-    assert curves_multi["hourly_usage"]["countries"][6] == "DE"
+    assert curves_multi["hourly_usage"]["countries"][6] == "NL"
+    assert curves_multi["yesterday_hourly_usage"]["countries"][10] == "DE"
+
+    # Admin overview hourly distribution exposes cluster-wide today_countries & yesterday_countries
+    async with session_factory() as session:
+        t_repo = TrafficSnapshotRepository(session)
+        await t_repo.record_snapshot(
+            timestamp=datetime(2026, 12, 4, 13, 0, tzinfo=tz).astimezone(timezone.utc),
+            total_bytes=2 * (1024**3),
+            delta_bytes=2 * (1024**3),
+            top_country_code="TR",
+        )
+        await session.commit()
+        admin_hd = await _calc_hourly_distribution(session, now_local.astimezone(timezone.utc))
+    assert admin_hd["today_countries"][13] == "TR"
+    assert len(admin_hd["today_countries"]) == 24
+    assert len(admin_hd["yesterday_countries"]) == 24
 
     # 2. Restart modal hides "همه سرورهای خوشه" and #restartAllNodesBtn uses neutral card border
     tab_nodes = Path("bot/web/templates/partials/admin/tab_nodes.html").read_text(encoding="utf-8")
@@ -831,3 +853,39 @@ def test_round5_hourly_country_budget_restart_modal_users_cards_lightbox_and_app
     assert any(name == "Flowvy" for name, _ in PLATFORMS["linux"][1])
     assert any(name == "RabbitHole" for name, _ in PLATFORMS["macos"][1])
     assert any(name == "Anywhere" for name, _ in PLATFORMS["tv"][1])
+
+    # 5. Reversed lightbox prev/next order, GitHub sync scroll-right, Settings UI & Hosts card spacing, Admin hourly bar flags
+    lb_nav = acct_modals[acct_modals.find('id="mediaLightboxNav"'):acct_modals.find("</div>", acct_modals.find('id="mediaLightboxNav"'))]
+    assert lb_nav.find('id="mediaLightboxNextBtn"') < lb_nav.find('id="mediaLightboxCounter"') < lb_nav.find('id="mediaLightboxPrevBtn"')
+    assert "stepMediaLightbox(1)" in app_js and "stepMediaLightbox(-1)" in app_js
+
+    settings_ops = Path("bot/web/templates/partials/admin/settings_ops_modals.html").read_text(encoding="utf-8")
+    sync_line = settings_ops[settings_ops.find('id="githubAppSyncListContainer"'):settings_ops.find(">", settings_ops.find('id="githubAppSyncListContainer"'))]
+    assert "scroll-right" in sync_line
+
+    admin_html = Path("bot/web/templates/admin.html").read_text(encoding="utf-8")
+    sup_idx = admin_html.find("چت پشتیبانی درون ربات")
+    sup_wrap = admin_html[sup_idx - 160:sup_idx]
+    assert "border-t border-[var(--card-border)]" not in sup_wrap
+
+    pub_idx = admin_html.find('id="settingPublicStatusChannel"')
+    sec_idx = admin_html.find('id="settingSecondaryBackupChannel"')
+    pub_block = admin_html[pub_idx - 220:pub_idx + 120]
+    sec_block = admin_html[sec_idx - 160:sec_idx + 120]
+    assert '<span class="badge-optional">اختیاری</span>' in pub_block
+    assert "(اختیاری)" not in pub_block
+    assert 'placeholder="@StatusChannel / -100..."' in pub_block
+    assert 'placeholder="-100... / @BackupChannel"' in sec_block
+    assert " یا " not in pub_block and " یا " not in sec_block
+
+    admin_panel_js = Path("bot/web/static/js/admin_panel.js").read_text(encoding="utf-8")
+    host_card_start = admin_panel_js.find("panelHostsTotalBadge")
+    host_card = admin_panel_js[host_card_start:admin_panel_js.find("delegateClick", host_card_start)]
+    assert "rounded-2xl border border-card-border space-y-1" in host_card
+    assert "pt-1 border-t border-card-border space-y-1" in host_card
+
+    admin_charts_js = Path("bot/web/static/js/admin_charts.js").read_text(encoding="utf-8")
+    assert "type: 'bar'" in admin_charts_js
+    assert "barCountryFlags" in admin_charts_js
+    assert "کشور غالب:" in admin_charts_js
+    assert "window.renderAdminHourlyChart = renderAdminHourlyChart;" in admin_charts_js

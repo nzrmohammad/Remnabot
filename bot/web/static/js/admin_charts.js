@@ -115,9 +115,17 @@
     }
     if (hourlyChartInstance) {
       if (hourlyChartInstance.data?.datasets?.[0]) {
+        const vals = currentHourlyDay === 'today' ? (lastHourlyDist?.data || []) : (lastHourlyDist?.yesterday_data || []);
+        const curH = lastHourlyDist?.current_hour ?? 24;
+        hourlyChartInstance.data.datasets[0].backgroundColor = _hourlyBarColors(vals, currentHourlyDay, curH);
         hourlyChartInstance.data.datasets[0].borderColor = warn;
-        hourlyChartInstance.data.datasets[0].pointBackgroundColor = warn;
-        hourlyChartInstance.data.datasets[0].pointBorderColor = pointBorder;
+        hourlyChartInstance.data.datasets[0].hoverBackgroundColor = isDark ? 'rgba(251, 191, 36, 0.95)' : 'rgba(217, 119, 6, 0.95)';
+      }
+      if (hourlyChartInstance.options?.plugins?.tooltip) {
+        hourlyChartInstance.options.plugins.tooltip.backgroundColor = isDark ? '#0f172a' : '#ffffff';
+        hourlyChartInstance.options.plugins.tooltip.titleColor = isDark ? '#ffffff' : '#0f172a';
+        hourlyChartInstance.options.plugins.tooltip.bodyColor = isDark ? warn : '#b45309';
+        hourlyChartInstance.options.plugins.tooltip.borderColor = isDark ? '#334155' : '#e2e8f0';
       }
       updateScaleChart(hourlyChartInstance);
     }
@@ -671,6 +679,21 @@
     }
   }
 
+  function _hourlyBarCountries(dist, day) {
+    const raw = day === 'today' ? (dist?.today_countries || []) : (dist?.yesterday_countries || []);
+    return Array.isArray(raw) ? raw.map(c => (c ? String(c).trim().toUpperCase() : '')) : [];
+  }
+
+  function _hasValidBarCountries(countries) {
+    return Array.isArray(countries) && countries.some(c => /^[A-Z]{2}$/.test(c));
+  }
+
+  function _hourlyBarColors(values, day, curH) {
+    const activeBg = isDark ? 'rgba(245, 158, 11, 0.78)' : 'rgba(217, 119, 6, 0.80)';
+    const futureBg = isDark ? 'rgba(245, 158, 11, 0.20)' : 'rgba(217, 119, 6, 0.16)';
+    return (values || []).map((_, idx) => (day === 'today' && idx > curH ? futureBg : activeBg));
+  }
+
   function switchHourlyChartDay(day = 'today') {
     currentHourlyDay = day;
     const todayBtn = $('hourlyChartTodayBtn');
@@ -689,7 +712,17 @@
     updateHourlyBadge();
     if (!hourlyChartInstance || !lastHourlyDist) return;
     const vals = day === 'today' ? (lastHourlyDist.data || []) : (lastHourlyDist.yesterday_data || []);
+    const countries = _hourlyBarCountries(lastHourlyDist, day);
+    const showFlags = _hasValidBarCountries(countries);
+    const curH = lastHourlyDist.current_hour ?? 24;
     hourlyChartInstance.data.datasets[0].data = vals;
+    hourlyChartInstance.data.datasets[0].backgroundColor = _hourlyBarColors(vals, day, curH);
+    if (hourlyChartInstance.options?.layout?.padding) {
+      hourlyChartInstance.options.layout.padding.top = showFlags ? 20 : 4;
+    }
+    if (hourlyChartInstance.options?.plugins) {
+      hourlyChartInstance.options.plugins.barCountryFlags = showFlags ? { countries } : undefined;
+    }
     hourlyChartInstance.update();
     if (window.hapticFeedback) window.hapticFeedback('selection');
   }
@@ -704,66 +737,55 @@
     lastHourlyDist = hourlyDist;
     const labels = hourlyDist?.labels || [];
     const values = currentHourlyDay === 'today' ? (hourlyDist?.data || []) : (hourlyDist?.yesterday_data || []);
+    const countries = _hourlyBarCountries(hourlyDist, currentHourlyDay);
+    const showFlags = _hasValidBarCountries(countries);
+    const curH = hourlyDist?.current_hour ?? 24;
     updateHourlyBadge();
 
     if (hourlyChartInstance) {
       hourlyChartInstance.data.labels = labels;
       hourlyChartInstance.data.datasets[0].data = values;
+      hourlyChartInstance.data.datasets[0].backgroundColor = _hourlyBarColors(values, currentHourlyDay, curH);
+      if (hourlyChartInstance.options?.layout?.padding) {
+        hourlyChartInstance.options.layout.padding.top = showFlags ? 20 : 4;
+      }
+      if (hourlyChartInstance.options?.plugins) {
+        hourlyChartInstance.options.plugins.barCountryFlags = showFlags ? { countries } : undefined;
+      }
+      hourlyChartInstance.options.scales.y.suggestedMax = (values && values.some(v => v > 0)) ? undefined : 1;
       hourlyChartInstance.update();
       return;
     }
 
-    const gradient = ctx.createLinearGradient(0, 0, 0, 140);
-    gradient.addColorStop(0, 'rgba(245, 158, 11, 0.40)');
-    gradient.addColorStop(1, 'rgba(245, 158, 11, 0.0)');
-
     const tc = getThemeColors();
+    const flagPlugin = (typeof window._barCountryFlagsPlugin === 'object' && window._barCountryFlagsPlugin)
+      ? [window._barCountryFlagsPlugin]
+      : [];
     hourlyChartInstance = new Chart(ctx, {
-      type: 'line',
+      type: 'bar',
+      plugins: flagPlugin,
       data: {
         labels: labels,
         datasets: [{
           label: 'مصرف ساعتی (GB)',
           data: values,
+          backgroundColor: _hourlyBarColors(values, currentHourlyDay, curH),
+          hoverBackgroundColor: isDark ? 'rgba(251, 191, 36, 0.95)' : 'rgba(217, 119, 6, 0.95)',
           borderColor: tc.warn,
-          borderWidth: 2,
-          backgroundColor: gradient,
-          fill: true,
-          tension: 0.38,
-          pointRadius: (ctx) => {
-            if (currentHourlyDay === 'today') {
-              const curH = lastHourlyDist?.current_hour ?? 24;
-              return ctx.dataIndex > curH ? 0 : 2;
-            }
-            return 2;
-          },
-          pointHoverRadius: 4.5,
-          pointBackgroundColor: tc.warn,
-          pointBorderColor: tc.pointBorder,
-          segment: {
-            borderDash: (ctx) => {
-              if (currentHourlyDay === 'today') {
-                const curH = lastHourlyDist?.current_hour ?? 24;
-                return ctx.p0DataIndex >= curH ? [5, 5] : undefined;
-              }
-              return undefined;
-            },
-            borderColor: (ctx) => {
-              if (currentHourlyDay === 'today') {
-                const curH = lastHourlyDist?.current_hour ?? 24;
-                if (ctx.p0DataIndex >= curH) {
-                  return isDark ? 'rgba(245, 158, 11, 0.35)' : 'rgba(217, 119, 6, 0.35)';
-                }
-              }
-              return undefined;
-            }
-          }
+          borderWidth: 1,
+          borderRadius: 4,
+          borderSkipped: false,
+          maxBarThickness: 18,
         }]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        layout: {
+          padding: { top: showFlags ? 20 : 4 }
+        },
         plugins: {
+          barCountryFlags: showFlags ? { countries } : undefined,
           legend: { display: false },
           tooltip: {
             rtl: true,
@@ -774,7 +796,19 @@
             borderColor: isDark ? '#334155' : '#e2e8f0',
             borderWidth: 1,
             callbacks: {
-              label: (ctx) => `ساعت ${ctx.label}: ${fmtTraffic(ctx.raw, { html: false, isolate: true })}`
+              label: (ctx) => {
+                const val = ctx.raw != null ? ctx.raw : 0;
+                const usageLine = `ساعت ${ctx.label}: ${fmtTraffic(val, { html: false, isolate: true })}`;
+                const ccList = ctx.chart?.options?.plugins?.barCountryFlags?.countries || [];
+                const cc = String(ccList[ctx.dataIndex] || '').trim().toUpperCase();
+                if (Number(val) > 0 && /^[A-Z]{2}$/.test(cc)) {
+                  const info = typeof getCountryInfo === 'function' ? getCountryInfo(cc) : null;
+                  const cName = info ? info.nameFa : cc;
+                  const cFlag = typeof getFlagEmoji === 'function' ? getFlagEmoji(cc) : cc;
+                  return [usageLine, `کشور غالب: ${cFlag} ${cName}`];
+                }
+                return usageLine;
+              }
             }
           }
         },
@@ -801,6 +835,7 @@
       }
     });
   }
+  window.renderAdminHourlyChart = renderAdminHourlyChart;
 
   let retentionChartInstance = null;
   function renderAdminRetentionChart(retentionTrend) {

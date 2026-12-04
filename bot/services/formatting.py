@@ -308,3 +308,12 @@ def parse_iso(value: str | None) -> datetime | None:
         return dt
     except ValueError:
         return None
+
+
+def dominant_country_from_counts(counts: dict[str, int | float] | None) -> str | None:
+    """Return the uppercase 2-letter country code with the highest traffic weight."""
+    if not counts:
+        return None
+    best_cc = max(counts, key=lambda c: counts[c])
+    clean = str(best_cc or "").strip().upper()
+    return clean if len(clean) == 2 and clean.isalpha() else None

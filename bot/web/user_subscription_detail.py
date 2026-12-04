@@ -13,6 +13,7 @@ from bot.db.repositories.traffic_snapshot_repo import TrafficSnapshotRepository
 from bot.services.formatting import (
     country_flag,
     country_name,
+    dominant_country_from_counts,
     human_bytes,
     parse_iso,
     start_of_today,
@@ -34,13 +35,7 @@ _WEEKDAYS_SHORT_FA = ["ش", "ی", "د", "س", "چ", "پ", "ج"]
 _WEEKDAYS_SHORT_EN = ["Sat", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri"]
 
 
-def _dominant_country_from_counts(counts: dict[str, int]) -> str | None:
-    """Return the uppercase 2-letter country code with the highest traffic weight."""
-    if not counts:
-        return None
-    best_cc = max(counts, key=lambda c: counts[c])
-    clean = str(best_cc or "").strip().upper()
-    return clean if len(clean) == 2 and clean.isalpha() else None
+_dominant_country_from_counts = dominant_country_from_counts
 
 
 def _build_monthly_history(
@@ -444,10 +439,6 @@ def calc_usage_curves(
     yesterday_slot_bytes = [0] * 12
     today_hour_bytes = [0] * 24
     yesterday_hour_bytes = [0] * 24
-    today_slot_cc: list[dict[str, int]] = [{} for _ in range(12)]
-    yesterday_slot_cc: list[dict[str, int]] = [{} for _ in range(12)]
-    today_hour_cc: list[dict[str, int]] = [{} for _ in range(24)]
-    yesterday_hour_cc: list[dict[str, int]] = [{} for _ in range(24)]
 
     def _breakdown_cc_bytes(rows: list[dict[str, Any]] | None) -> dict[str, float]:
         cc_map: dict[str, float] = {}
@@ -472,8 +463,6 @@ def calc_usage_curves(
         for s in snapshots_24h:
             s_ts = getattr(s, "timestamp", None)
             s_delta = getattr(s, "delta_bytes", 0) or 0
-            s_cc = str(getattr(s, "top_country_code", None) or "").strip().upper()
-            valid_cc = len(s_cc) == 2 and s_cc.isalpha()
             if s_ts:
                 local_s_ts = s_ts.replace(tzinfo=timezone.utc).astimezone(tz) if s_ts.tzinfo is None else s_ts.astimezone(tz)
                 h2 = (local_s_ts.hour // 2) % 12
@@ -481,17 +470,9 @@ def calc_usage_curves(
                 if local_s_ts.date() == today_date:
                     today_slot_bytes[h2] += s_delta
                     today_hour_bytes[h24] += s_delta
-                    if valid_cc:
-                        w = max(1, int(s_delta))
-                        today_slot_cc[h2][s_cc] = today_slot_cc[h2].get(s_cc, 0) + w
-                        today_hour_cc[h24][s_cc] = today_hour_cc[h24].get(s_cc, 0) + w
                 elif local_s_ts.date() == yesterday_date:
                     yesterday_slot_bytes[h2] += s_delta
                     yesterday_hour_bytes[h24] += s_delta
-                    if valid_cc:
-                        w = max(1, int(s_delta))
-                        yesterday_slot_cc[h2][s_cc] = yesterday_slot_cc[h2].get(s_cc, 0) + w
-                        yesterday_hour_cc[h24][s_cc] = yesterday_hour_cc[h24].get(s_cc, 0) + w
 
     # 1. Today Hourly Usage
     total_today_snap = sum(today_slot_bytes)
@@ -572,32 +553,16 @@ def calc_usage_curves(
 
     def _resolve_bucket_countries(
         vals: list[float],
-        cc_buckets: list[dict[str, int]],
         cc_budget: dict[str, float],
     ) -> list[str | None]:
-        period_default_cc = (
-            max(cc_budget, key=lambda c: cc_budget[c]) if cc_budget else user_default_cc
-        )
-        budget_total = sum(cc_budget.values()) if cc_budget else 0.0
-        resolved: list[str | None] = []
-        for idx, val in enumerate(vals):
-            val_gb = float(val or 0)
-            if val_gb <= 0:
-                resolved.append(None)
-                continue
-            counts = cc_buckets[idx]
-            bucket_bytes = val_gb * (1024**3)
-            if cc_budget and budget_total >= bucket_bytes * 0.5:
-                # Only filter out implausible countries when period breakdown covers the bucket
-                min_plausible = bucket_bytes * 0.35
-                counts = {cc: w for cc, w in counts.items() if cc_budget.get(cc, 0.0) >= min_plausible}
-            resolved.append(_dominant_country_from_counts(counts) or period_default_cc)
-        return resolved
+        # User profile charts reflect strictly this user's own consumption, never cluster snapshot countries.
+        period_default_cc = _dominant_country_from_counts(cc_budget) or user_default_cc
+        return [period_default_cc if float(val or 0) > 0 else None for val in vals]
 
-    today_slot_countries = _resolve_bucket_countries(today_hourly_vals, today_slot_cc, today_cc_budget)
-    today_hour_countries = _resolve_bucket_countries(today_hourly_24, today_hour_cc, today_cc_budget)
-    yesterday_slot_countries = _resolve_bucket_countries(yesterday_hourly_vals, yesterday_slot_cc, yesterday_cc_budget)
-    yesterday_hour_countries = _resolve_bucket_countries(yesterday_hourly_24, yesterday_hour_cc, yesterday_cc_budget)
+    today_slot_countries = _resolve_bucket_countries(today_hourly_vals, today_cc_budget)
+    today_hour_countries = _resolve_bucket_countries(today_hourly_24, today_cc_budget)
+    yesterday_slot_countries = _resolve_bucket_countries(yesterday_hourly_vals, yesterday_cc_budget)
+    yesterday_hour_countries = _resolve_bucket_countries(yesterday_hourly_24, yesterday_cc_budget)
 
     return {
         "traffic_split": traffic_split,

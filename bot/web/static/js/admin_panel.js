@@ -254,7 +254,7 @@
         ? '<span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-rose-500/15 border border-rose-500/40 t-danger shrink-0" title="غیرفعال"><svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></span>'
         : '<span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-emerald-500/15 border border-emerald-500/40 t-success shrink-0" title="فعال"><svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span>';
       return `
-        <div class="card p-3 rounded-2xl border border-card-border space-y-2">
+        <div class="card px-3 py-2.5 rounded-2xl border border-card-border space-y-1">
           <div class="flex items-start justify-between gap-2">
             <div class="flex items-center gap-1 shrink-0 pt-0.5">
               <button type="button" data-action="host-clone" data-uuid="${escapeHtml(uuid)}" class="btn-panel-host-act p-1.5 rounded-xl border border-indigo-500/35 t-info hover:bg-indigo-500/10 transition active:scale-95" title="کپی / ساخت مشابه">
@@ -272,11 +272,11 @@
                 <b class="text-xs t-main truncate font-en">${escapeHtml(h.remark || 'Host')}</b>
                 ${statusIcon}
               </div>
-              <div class="text-[11px] t-accent font-sans num-bidi truncate mt-0.5">${escapeHtml(h.address || '—')}:${Number(h.port || 443)}</div>
+              <div class="text-[11px] t-accent font-sans num-bidi truncate">${escapeHtml(h.address || '—')}:${Number(h.port || 443)}</div>
             </div>
             <input type="checkbox" aria-label="انتخاب هاست" data-host-uuid="${escapeHtml(uuid)}" class="panel-host-chk w-4 h-4 mt-1 rounded accent-cyan-500 cursor-pointer shrink-0" ${checked ? 'checked' : ''} />
           </div>
-          <div class="pt-1.5 border-t border-card-border space-y-1.5 text-[10.5px] t-muted">
+          <div class="pt-1 border-t border-card-border space-y-1 text-[10.5px] t-muted">
             <div class="flex items-start justify-start gap-1 font-en text-left w-full" dir="ltr">
               <span class="shrink-0">SNI:</span>
               <b class="t-main break-all text-left min-w-0">${escapeHtml(h.sni || '—')}</b>

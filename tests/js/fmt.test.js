@@ -1743,6 +1743,84 @@ test('mediaLightbox supports multi-image prev/next navigation and updates counte
   assert.strictEqual(byId.get('mediaLightboxPrevBtn').disabled, true);
 });
 
+test('renderAdminHourlyChart builds hourly bar chart with cluster country flags and tooltip', async () => {
+  const vm = require('vm');
+  const fs = require('fs');
+  const path = require('path');
+  const mkClassList = (init = []) => {
+    const s = new Set(init);
+    return { add: (...a) => a.forEach(x => s.add(x)), remove: (...a) => a.forEach(x => s.delete(x)), contains: x => s.has(x), toggle: (x, f) => (f === undefined ? !s.has(x) : f) ? (s.add(x), true) : (s.delete(x), false) };
+  };
+  const mkNode = (id, cls = []) => ({
+    id, value: '', innerText: '', textContent: '', innerHTML: '', dataset: {}, style: {},
+    classList: mkClassList(cls), className: cls.join(' '),
+    getContext: () => ({}), setAttribute() {}, getAttribute() { return null; }, addEventListener() {}, querySelectorAll: () => [],
+  });
+  const byId = new Map();
+  const noop = () => {};
+  let createdCfg = null;
+  function MockChart(_ctx, cfg) {
+    createdCfg = cfg;
+    this.data = cfg.data;
+    this.options = cfg.options;
+    this.update = noop;
+    this.resize = noop;
+  }
+  MockChart.defaults = { font: {} };
+  const flagPlugin = { id: 'barCountryFlags' };
+  const ctx = vm.createContext({
+    document: {
+      documentElement: { classList: mkClassList(['dark']), dataset: {} },
+      getElementById: (id) => (byId.has(id) || byId.set(id, mkNode(id)), byId.get(id)),
+      querySelectorAll: () => [], addEventListener: noop,
+    },
+    localStorage: { getItem: () => 'dark', setItem: noop },
+    requestAnimationFrame: fn => fn(),
+    matchMedia: () => ({ matches: false }),
+    Chart: MockChart,
+    _barCountryFlagsPlugin: flagPlugin,
+    formatNumber: n => String(n),
+    fmtTraffic: v => `${v} GB`,
+    getCountryInfo: cc => (cc === 'DE' ? { nameFa: 'آلمان' } : { nameFa: 'هلند' }),
+    getFlagEmoji: cc => (cc === 'DE' ? '🇩🇪' : '🇳🇱'),
+    api: {}, adminActions: {}, hapticFeedback: noop,
+    Intl, Math, Number, String, Boolean, Array, Object, Date, JSON, RegExp, Error, Set,
+    setTimeout: () => 0, clearTimeout: noop,
+    console: { log: noop, warn: noop, error: noop, debug: noop },
+  });
+  ctx.window = ctx; ctx.globalThis = ctx; ctx.self = ctx;
+  vm.runInContext(fs.readFileSync(path.resolve(__dirname, '../..', 'bot/web/static/js/admin_charts.js'), 'utf8'), ctx);
+
+  ctx.renderAdminHourlyChart({
+    labels: ['00:00', '01:00'],
+    data: [1.5, 0],
+    yesterday_data: [0.5, 2.0],
+    today_countries: ['DE', null],
+    yesterday_countries: ['NL', 'DE'],
+    current_hour: 1,
+    peak_hour: '00:00',
+    yesterday_peak_hour: '01:00',
+  });
+  assert.strictEqual(createdCfg.type, 'bar');
+  assert.strictEqual(createdCfg.plugins.length, 1);
+  assert.strictEqual(createdCfg.plugins[0].id, 'barCountryFlags');
+  assert.strictEqual(JSON.stringify(createdCfg.options.plugins.barCountryFlags.countries), JSON.stringify(['DE', '']));
+  const lblFn = createdCfg.options.plugins.tooltip.callbacks.label;
+  const fakeChart = { options: createdCfg.options };
+  assert.strictEqual(
+    JSON.stringify(lblFn({ raw: 1.5, label: '00:00', dataIndex: 0, chart: fakeChart })),
+    JSON.stringify(['ساعت 00:00: 1.5 GB', 'کشور غالب: 🇩🇪 آلمان'])
+  );
+  assert.strictEqual(lblFn({ raw: 0, label: '01:00', dataIndex: 1, chart: fakeChart }), 'ساعت 01:00: 0 GB');
+
+  ctx.switchHourlyChartDay('yesterday');
+  assert.strictEqual(JSON.stringify(createdCfg.options.plugins.barCountryFlags.countries), JSON.stringify(['NL', 'DE']));
+  assert.strictEqual(
+    JSON.stringify(lblFn({ raw: 2.0, label: '01:00', dataIndex: 1, chart: fakeChart })),
+    JSON.stringify(['ساعت 01:00: 2 GB', 'کشور غالب: 🇩🇪 آلمان'])
+  );
+});
+
 (async () => {
   for (const t of testsQueue) {
     try {

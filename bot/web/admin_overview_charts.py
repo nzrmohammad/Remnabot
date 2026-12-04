@@ -11,7 +11,7 @@ from sqlalchemy import func, or_, select
 from bot.common.helpers import get_used_bytes
 from bot.db.models import CardAutoInvoice, CryptoInvoice, KnownDevice, Order, Service, Topup, User
 from bot.db.repositories.traffic_snapshot_repo import TrafficSnapshotRepository
-from bot.services.formatting import country_name, ltr_frag
+from bot.services.formatting import country_name, dominant_country_from_counts, ltr_frag
 from bot.web.admin_common import format_service_name_icon_first
 from bot.web.cache import FastCache
 
@@ -297,6 +297,8 @@ async def _calc_hourly_distribution(session, now_utc: datetime) -> dict[str, Any
 
     today_bytes = [0] * 24
     yesterday_bytes = [0] * 24
+    today_cc_counts: list[dict[str, int]] = [{} for _ in range(24)]
+    yesterday_cc_counts: list[dict[str, int]] = [{} for _ in range(24)]
 
     for s in snapshots:
         s_ts = s.timestamp
@@ -313,25 +315,46 @@ async def _calc_hourly_distribution(session, now_utc: datetime) -> dict[str, Any
             s_h = curr_h
         elif s_d == today_date and s_h > curr_h and s_local <= local_now:
             s_h = curr_h
+        s_cc = str(getattr(s, "top_country_code", None) or "").strip().upper()
+        valid_cc = len(s_cc) == 2 and s_cc.isalpha()
+        cc_weight = max(1, int(s.delta_bytes or 0))
         if 0 <= s_h < 24:
             if s_d == today_date:
                 today_bytes[s_h] = max(today_bytes[s_h], s.delta_bytes)
+                if valid_cc:
+                    today_cc_counts[s_h][s_cc] = today_cc_counts[s_h].get(s_cc, 0) + cc_weight
             elif s_d == yesterday_date:
                 yesterday_bytes[s_h] = max(yesterday_bytes[s_h], s.delta_bytes)
+                if valid_cc:
+                    yesterday_cc_counts[s_h][s_cc] = yesterday_cc_counts[s_h].get(s_cc, 0) + cc_weight
 
-    # Smooth short transient blips between active hours for today
+    # Smooth short transient blips between active hours and fill bridged country hints
     for idx in range(1, curr_h):
         if today_bytes[idx] == 0 and today_bytes[idx - 1] > 0 and today_bytes[idx + 1] > 0:
             today_bytes[idx] = (today_bytes[idx - 1] + today_bytes[idx + 1]) // 2
+            if not today_cc_counts[idx]:
+                src_idx = idx - 1 if today_bytes[idx - 1] >= today_bytes[idx + 1] else idx + 1
+                today_cc_counts[idx] = dict(today_cc_counts[src_idx] or today_cc_counts[idx - 1] or today_cc_counts[idx + 1])
 
     # Smooth yesterday's hours
     for idx in range(1, 23):
         if yesterday_bytes[idx] == 0 and yesterday_bytes[idx - 1] > 0 and yesterday_bytes[idx + 1] > 0:
             yesterday_bytes[idx] = (yesterday_bytes[idx - 1] + yesterday_bytes[idx + 1]) // 2
+            if not yesterday_cc_counts[idx]:
+                src_idx = idx - 1 if yesterday_bytes[idx - 1] >= yesterday_bytes[idx + 1] else idx + 1
+                yesterday_cc_counts[idx] = dict(yesterday_cc_counts[src_idx] or yesterday_cc_counts[idx - 1] or yesterday_cc_counts[idx + 1])
 
     # For today: hours up to curr_h have real/measured values, future hours (h > curr_h) remain 0.0
     today_data = [round(v / (1024 ** 3), 2) if i <= curr_h else 0.0 for i, v in enumerate(today_bytes)]
     yesterday_data = [round(v / (1024 ** 3), 2) for v in yesterday_bytes]
+    today_countries = [
+        dominant_country_from_counts(today_cc_counts[i]) if (i <= curr_h and today_data[i] > 0) else None
+        for i in range(24)
+    ]
+    yesterday_countries = [
+        dominant_country_from_counts(yesterday_cc_counts[i]) if yesterday_data[i] > 0 else None
+        for i in range(24)
+    ]
 
     # Peak hour for today (calculated only from elapsed hours up to curr_h)
     has_today_traffic = any(v > 0 for v in today_data[:curr_h + 1])
@@ -355,6 +378,8 @@ async def _calc_hourly_distribution(session, now_utc: datetime) -> dict[str, Any
         "labels": labels,
         "data": today_data,
         "yesterday_data": yesterday_data,
+        "today_countries": today_countries,
+        "yesterday_countries": yesterday_countries,
         "current_hour": curr_h,
         "peak_hour": peak_hour_str,
         "yesterday_peak_hour": y_peak_hour_str,

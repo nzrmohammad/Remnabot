@@ -987,7 +987,7 @@
             </div>
 
             <!-- Support & Channel Join Gate (Moved from Trial section for logical grouping) -->
-            <div class="pt-2.5 mt-1 border-t border-[var(--card-border)] space-y-2.5">
+            <div class="pt-1 space-y-2.5">
               <!-- Direct Support in Bot Switch -->
               <div class="flex items-center justify-between">
                 <div>
@@ -1733,13 +1733,16 @@
             </div>
             <!-- Public Live Node Status Channel + Backup Resilience Controls -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-[var(--card-border)]">
-              <div>
-                <label class="text-[11px] t-muted block mb-1 font-medium">کانال تابلوی وضعیت زنده سرورها (اختیاری)</label>
-                <input type="text" id="settingPublicStatusChannel" dir="ltr" placeholder="@StatusChannel یا -100..." class="input-base font-sans num-bidi text-[11px]" />
+              <div class="form-group">
+                <div class="form-label">
+                  <label for="settingPublicStatusChannel" class="text-[11px] t-muted font-medium">کانال تابلوی وضعیت زنده سرورها</label>
+                  <span class="badge-optional">اختیاری</span>
+                </div>
+                <input type="text" id="settingPublicStatusChannel" dir="ltr" placeholder="@StatusChannel / -100..." class="input-base text-left font-sans num-bidi text-[11px]" />
               </div>
               <div>
-                <label class="text-[11px] t-muted block mb-1 font-medium">کانال/چت بکاپ دوم تلگرام (آف‌سایت)</label>
-                <input type="text" id="settingSecondaryBackupChannel" dir="ltr" placeholder="-100... یا @BackupChannel" class="input-base font-sans num-bidi text-[11px]" />
+                <label for="settingSecondaryBackupChannel" class="text-[11px] t-muted block mb-1 font-medium">کانال/چت بکاپ دوم تلگرام (آف‌سایت)</label>
+                <input type="text" id="settingSecondaryBackupChannel" dir="ltr" placeholder="-100... / @BackupChannel" class="input-base text-left font-sans num-bidi text-[11px]" />
               </div>
               <div class="sm:col-span-2">
                 <label class="text-[11px] t-muted block mb-1 font-medium">تعداد نگهداری بکاپ چرخشی در تلگرام (1 تا 20)</label>
