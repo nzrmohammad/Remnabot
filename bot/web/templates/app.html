@@ -547,9 +547,9 @@
         <div id="shopSmartNotice" class="hidden p-2.5 rounded-xl text-[11px] leading-relaxed transition flex items-center gap-2 shadow-sm"></div>
 
         <!-- Custom Plan Builder Container (طراحی بسته اختصاصی) -->
-        <div id="customPlanBuilderContainer" class="card p-4 space-y-4 hidden shadow-md">
+        <div id="customPlanBuilderContainer" class="card p-4 hidden shadow-md">
           <!-- Disabled Notice (when custom plan is disabled by admin) -->
-          <div id="customPlanDisabledNotice" class="hidden card-inset p-5 rounded-xl text-center space-y-2.5">
+          <div id="customPlanDisabledNotice" hidden class="hidden card-inset p-5 rounded-xl text-center space-y-2.5">
             <span class="flex items-center justify-center"><img src="/static/img/icons/settings.svg?v=fl2" class="ui-icon-img w-10 h-10 shrink-0" width="40" height="40" alt="" /></span>
             <b class="text-sm font-bold t-main block" data-i18n="custom_disabled_title">امکان سفارش بسته دلخواه موقتاً غیرفعال است</b>
             <p class="text-xs t-muted leading-relaxed max-w-xs mx-auto" data-i18n="custom_disabled_desc">
@@ -558,7 +558,7 @@
           </div>
 
           <!-- Unauthorized Notice (when restricted to specific squad) -->
-          <div id="customPlanUnauthorizedNotice" class="hidden card-inset p-5 rounded-xl text-center space-y-2.5">
+          <div id="customPlanUnauthorizedNotice" hidden class="hidden card-inset p-5 rounded-xl text-center space-y-2.5">
             <span class="flex items-center justify-center"><img src="/static/img/icons/lock-shield.svg?v=fl2" class="ui-icon-img w-10 h-10 shrink-0" width="40" height="40" alt="" /></span>
             <b class="text-sm font-bold t-main block" data-i18n="custom_unauth_title">شما مجاز به دیدن این بخش نیستید</b>
             <p class="text-xs t-muted leading-relaxed max-w-xs mx-auto" data-i18n="custom_unauth_desc">
@@ -912,12 +912,6 @@
           </div>
           <div class="mt-2 flex justify-center">
             <span id="profileChampionBadge" class="hidden px-3 py-1 rounded-full text-[11px] font-black s-warn-soft border border-amber-500/40 shadow-sm"></span>
-          </div>
-          <div id="profileAdminShortcutWrap" class="hidden mt-3 pt-2.5 border-t border-card-border">
-            <button id="openAdminPanelShortcutBtn" type="button" data-act="openAdminWebPanel" class="w-full py-2 px-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 t-warn border border-amber-500/35 text-xs font-extrabold flex items-center justify-center gap-1.5 transition active:scale-[0.98]">
-              <img src="/static/img/icons/crown.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
-              <span id="openAdminPanelShortcutText" data-i18n="open_admin_panel_btn">ورود به پنل مدیریت</span>
-            </button>
           </div>
         </div>
 

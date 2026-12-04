@@ -224,16 +224,16 @@ function switchShopCategory(cat, shouldRender = true) {
     const unauthorizedNotice = document.getElementById('customPlanUnauthorizedNotice');
     const builderContent = document.getElementById('customPlanBuilderContent');
     if (customSettings.enabled === false) {
-      if (disabledNotice) disabledNotice.classList.remove('hidden');
-      if (unauthorizedNotice) unauthorizedNotice.classList.add('hidden');
+      if (disabledNotice) { disabledNotice.hidden = false; disabledNotice.classList.remove('hidden'); }
+      if (unauthorizedNotice) { unauthorizedNotice.hidden = true; unauthorizedNotice.classList.add('hidden'); }
       if (builderContent) builderContent.classList.add('hidden');
     } else if (customSettings.squad_authorized === false) {
-      if (disabledNotice) disabledNotice.classList.add('hidden');
-      if (unauthorizedNotice) unauthorizedNotice.classList.remove('hidden');
+      if (disabledNotice) { disabledNotice.hidden = true; disabledNotice.classList.add('hidden'); }
+      if (unauthorizedNotice) { unauthorizedNotice.hidden = false; unauthorizedNotice.classList.remove('hidden'); }
       if (builderContent) builderContent.classList.add('hidden');
     } else {
-      if (disabledNotice) disabledNotice.classList.add('hidden');
-      if (unauthorizedNotice) unauthorizedNotice.classList.add('hidden');
+      if (disabledNotice) { disabledNotice.hidden = true; disabledNotice.classList.add('hidden'); }
+      if (unauthorizedNotice) { unauthorizedNotice.hidden = true; unauthorizedNotice.classList.add('hidden'); }
       if (builderContent) builderContent.classList.remove('hidden');
       initCustomPlanBuilder();
     }
@@ -1517,7 +1517,7 @@ function setupBuyButtons() {
       );
       const planNameLow = String(planObj.name || '').toLowerCase();
       const isIranServerPlan = planBadge === 'iran' || planNameLow.includes('ایران') || planNameLow.includes('iran');
-      const safePlanTitle = escapeHtml(formatPlanTitle(planObj.name, { plainText: true, iconPosition: 'left' }));
+      const safePlanTitle = formatPlanTitle(planObj.name, { iconPosition: 'left' });
 
       const openCheckoutOrIran = () => {
         if (isIranServerPlan) {
@@ -1530,7 +1530,7 @@ function setupBuyButtons() {
               leadHtml: `
                 <div class="flex items-center justify-between gap-2 mb-1.5">
                   <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30 shrink-0">${_shopTr('IP ثابت ایران', 'Iran Static IP')}</span>
-                  <span class="font-extrabold t-main truncate" dir="auto">${safePlanTitle}</span>
+                  <span class="font-extrabold t-main truncate">${safePlanTitle}</span>
                 </div>
                 <p class="t-muted">${_shopTr('این سرویس دارای آی‌پی اختصاصی ایران است و ویژه دسترسی به سامانه‌های داخلی از خارج کشور طراحی شده است.', 'This service provides a dedicated Iranian IP built for accessing domestic Iranian services from abroad.')}</p>
               `,
@@ -1578,7 +1578,7 @@ function setupBuyButtons() {
               leadHtml: `
                 <div class="flex items-center justify-between gap-2 mb-1.5">
                   <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/30 shrink-0">${_shopTr('تغییر سرور', 'Cluster Switch')}</span>
-                  <span class="font-extrabold t-main truncate" dir="auto">${safePlanTitle}</span>
+                  <span class="font-extrabold t-main truncate">${safePlanTitle}</span>
                 </div>
                 <p class="t-muted">${_shopTr('بسته انتخابی روی دسته سروری متفاوت از اشتراک فعلی شما قرار دارد. پیش از تایید، نکات زیر را بررسی کنید:', 'The selected plan belongs to a different server category than your active subscription:')}</p>
               `,
@@ -1657,7 +1657,7 @@ function setupBuyButtons() {
               leadHtml: `
                 <div class="flex items-center justify-between gap-2 mb-1.5">
                   <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/15 text-sky-600 dark:text-sky-300 border border-sky-500/30 font-sans num-bidi shrink-0" dir="ltr">${safeDaysLeft}d · ${safePctRemaining}%</span>
-                  <span class="font-extrabold t-main truncate" dir="auto">${safePlanTitle}</span>
+                  <span class="font-extrabold t-main truncate">${safePlanTitle}</span>
                 </div>
                 <p class="t-muted">${_shopTr('هم‌اکنون یک سرویس فعال روی حساب شما روشن است. پیش از ثبت نهایی می‌توانید روش اعمال بسته را انتخاب کنید:', 'You currently have an active service. Review your purchase options below before confirming:')}</p>
               `,

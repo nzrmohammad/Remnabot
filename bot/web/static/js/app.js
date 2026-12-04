@@ -3564,12 +3564,6 @@ function hydrateUserInterface(data) {
         : `${toEnglishDigits(onlineCount)} دستگاه آنلاین`;
     }
 
-    const adminWrap = $('profileAdminShortcutWrap');
-    if (adminWrap) {
-      adminWrap.classList.toggle('hidden', !isAdmin);
-      const adminTextEl = $('openAdminPanelShortcutText');
-      if (adminTextEl) adminTextEl.textContent = _appTr('ورود به پنل مدیریت', 'Open Admin Panel');
-    }
     const profName = $('profileFullName');
     const profUser = $('profileUsername');
     const profAvatar = $('profileAvatarInitial');
@@ -5161,12 +5155,6 @@ function initApp() {
     setTimeout(() => switchTab(`tab-${reqTab}`), 40);
   }
 }
-window.openAdminWebPanel = function() {
-  window.hapticFeedback?.('selection');
-  const q = window.location.search || '';
-  const h = window.location.hash || '';
-  window.location.assign(`/admin${q}${h}`);
-};
 window.initApp = initApp;
 
 if (document.readyState === 'loading') {

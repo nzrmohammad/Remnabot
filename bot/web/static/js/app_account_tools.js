@@ -101,8 +101,8 @@
             <span class="w-7 h-7 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center shrink-0">
               <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5" width="14" height="14" alt="" />
             </span>
-            <div class="min-w-0 flex-1 text-left">
-              <span class="text-xs font-bold t-main truncate block config-name-label" title="${safeName}">${safeName}</span>
+            <div class="min-w-0 flex-1 text-left" dir="ltr">
+              <span class="text-xs font-bold t-main truncate block config-name-label" dir="ltr" title="${safeName}">${safeName}</span>
               <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
                 <span class="text-[10px] t-muted font-sans font-semibold">${protoBadge}</span>
                 ${opHint}

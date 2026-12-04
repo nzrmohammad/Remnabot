@@ -720,7 +720,6 @@
     transfer_submit_btn: 'Confirm & Send Now',
     weekly_quests_title: 'Weekly Quests',
     weekly_quests_subtitle: 'Complete quests to earn free Lucky Wheel spin tickets',
-    open_admin_panel_btn: 'Open Admin Panel',
   };
 
   // Automatic lookup for Persian notifications / alerts when user switches UI to English

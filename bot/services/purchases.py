@@ -28,6 +28,7 @@ from sqlalchemy import case, func, select, text, update
 from bot.db.models import Service, Wallet
 from bot.db.repositories.order_repo import OrderRepository
 from bot.services.app_settings import get_store_settings
+from bot.services.formatting import ltr_frag
 from bot.services.remnawave import RemnawaveClient
 
 logger = logging.getLogger(__name__)
@@ -953,7 +954,7 @@ async def maybe_reward_referrer(
         if should_give_gb:
             if traffic_rewarded:
                 ticket_note = (
-                    "\n\n🎫 <b>+1 شانس چرخش گردونه (تیکت اسپین)</b> نیز به حساب شما اضافه شد!"
+                    f"\n\n🎫 <b>{ltr_frag('+1')} شانس چرخش گردونه (تیکت اسپین)</b> نیز به حساب شما اضافه شد!"
                     if inv_lang == "fa"
                     else "\n\n🎫 <b>+1 Lucky Wheel spin ticket</b> has also been credited to your account!"
                 )
@@ -961,7 +962,7 @@ async def maybe_reward_referrer(
             elif not had_prior_attempt:
                 parts.append(
                     "🎉 یکی از دوستان شما با لینک دعوتتان خرید خود را تکمیل کرد!\n\n"
-                    "🎫 <b>+1 شانس چرخش گردونه (تیکت اسپین)</b> به حساب شما اضافه شد!"
+                    f"🎫 <b>{ltr_frag('+1')} شانس چرخش گردونه (تیکت اسپین)</b> به حساب شما اضافه شد!"
                     if inv_lang == "fa"
                     else "🎉 A friend you invited completed their purchase!\n\n🎫 <b>+1 Lucky Wheel spin ticket</b> has also been credited to your account!"
                 )

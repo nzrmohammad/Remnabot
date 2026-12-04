@@ -338,7 +338,8 @@
       const descText = localized?.desc || q.description;
       let actionHtml = '';
       if (q.is_claimed) {
-        actionHtml = `<span class="px-2 py-1 rounded-lg s-success-soft border border-emerald-500/30 text-[10px] font-bold shrink-0 inline-flex items-center gap-1">${typeof uiIcon === 'function' ? uiIcon('check', 'w-3 h-3 shrink-0') : '✓'}<span>${_isEn() ? 'Claimed' : 'دریافت شد'}</span></span>`;
+        const claimedTitle = _isEn() ? 'Claimed' : 'دریافت شد';
+        actionHtml = `<span class="w-7 h-7 rounded-lg s-success-soft border border-emerald-500/30 shrink-0 inline-flex items-center justify-center" title="${claimedTitle}" aria-label="${claimedTitle}">${typeof uiIcon === 'function' ? uiIcon('check', 'w-3.5 h-3.5 shrink-0') : '✓'}</span>`;
       } else if (q.can_claim) {
         actionHtml = `<button type="button" data-act="claimWeeklyQuest" data-arg="${_esc(q.id)}" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-[11px] shadow-sm active:scale-95 transition shrink-0 inline-flex items-center gap-1"><span dir="ltr" class="inline-block font-sans num-bidi font-black">+${_esc(q.reward_tickets)}</span>${typeof uiIcon === 'function' ? uiIcon('ticket', 'w-3.5 h-3.5 shrink-0') : '<span>🎟</span>'}</button>`;
       } else {

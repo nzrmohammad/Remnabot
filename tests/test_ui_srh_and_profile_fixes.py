@@ -1518,17 +1518,24 @@ def test_round11_ui_ux_fixes_markup_and_js():
     # 6. Shop guidance removes duplicate eyebrow badge & swaps plan title with days/percent badge
     assert 'id="shopGuidanceBadge"' not in app_html
     active_blk = shop_js[shop_js.find("Active Service Notice"):shop_js.find("Rule 3:")]
-    assert active_blk.index("safePctRemaining}%") < active_blk.index('dir="auto">${safePlanTitle}')
+    assert active_blk.index("safePctRemaining}%") < active_blk.index("${safePlanTitle}")
+    assert "formatPlanTitle(planObj.name, { iconPosition: 'left' })" in shop_js
+    assert ".scroll-right > [dir=\"ltr\"]" in Path("bot/web/static/css/components.css").read_text(encoding="utf-8")
+    assert 'id="customPlanBuilderContainer" class="card p-4 hidden shadow-md"' in app_html
+    assert 'id="customPlanDisabledNotice" hidden class="hidden' in app_html
+    assert 'id="customPlanUnauthorizedNotice" hidden class="hidden' in app_html
 
     # 7. RBAC list puts trash on right & category icon+role+ID on left; Prometheus omits (/metrics); TxID justify
     assert admin_settings_js.index('removeAdminRbacEntry') < admin_settings_js.index('openSubAdminRoleModal" data-arg="${esc(cleanRole)}"')
     assert "توکن دسترسی Prometheus (" not in admin_html
     assert "text-justify\">بررسی اصالت کد تراکنش" in admin_html
 
-    # 8. Personalization quest wired in engagement.js & Admin shortcut in app.html
+    # 8. Personalization quest wired in engagement.js; Profile admin shortcut removed; check-only claimed badge
     assert "weekly_personalize_1" in engagement_js
     assert "reportPersonalizationQuestAction" in engagement_js
-    assert 'id="profileAdminShortcutWrap"' in app_html
+    assert 'id="profileAdminShortcutWrap"' not in app_html
+    assert ">دریافت شد<" not in engagement_js
+    assert "${_isEn() ? 'Claimed' : 'دریافت شد'}</span>" not in engagement_js
 
 
 

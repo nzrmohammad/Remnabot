@@ -705,7 +705,7 @@ async def claim_weekly_quest_reward(
         "message": (
             f"Claimed +{tickets_reward} Lucky Wheel ticket!"
             if is_en
-            else f"+{tickets_reward} تیکت گردونه شانس به اکانت شما اضافه شد!"
+            else f"{ltr_frag(f'+{tickets_reward}')} تیکت گردونه شانس به اکانت شما اضافه شد!"
         ),
     }
 

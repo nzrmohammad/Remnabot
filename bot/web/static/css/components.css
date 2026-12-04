@@ -1481,6 +1481,9 @@ html.theme-light #customPlanDiscountDisplay {
 .scroll-right > * {
   direction: rtl;
 }
+.scroll-right > [dir="ltr"] {
+  direction: ltr;
+}
 html[dir="ltr"] .scroll-right > * {
   direction: ltr;
 }
