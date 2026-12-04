@@ -13,6 +13,18 @@
         </div>
 
         <div id="topupModalScrollBody" class="flex-1 min-h-0 overflow-y-auto custom-scroll scroll-right space-y-3.5 pt-3 pr-2 pl-0.5">
+        <!-- Shortage Checkout Context Banner -->
+        <div id="topupShortageContextBanner" class="hidden rounded-xl p-2.5 border border-cyan-500/35 bg-cyan-500/10 flex items-center justify-between gap-2 text-[11px]">
+          <div class="flex items-start gap-2 min-w-0">
+            <img src="/static/img/icons/cart.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 mt-0.5" width="16" height="16" alt="" aria-hidden="true" />
+            <div class="min-w-0 space-y-0.5 text-start">
+              <b id="topupShortagePlanTitle" class="t-accent block truncate font-bold">تکمیل خرید اشتراک</b>
+              <span id="topupShortagePlanDesc" class="t-main block text-[10.5px] leading-snug">پس از تایید واریز، پیش‌فاکتور خرید شما خودکار باز می‌شود.</span>
+            </div>
+          </div>
+          <button id="applyTopupShortageBtn" type="button" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 t-accent font-bold text-[10.5px] transition active:scale-95" data-i18n="topup_apply_shortage_btn">مبلغ کسری</button>
+        </div>
+
         <!-- Pre-Payment Active Gateways Verification Notice -->
         <div id="topupGatewayCheckWarning" class="rounded-xl p-2.5 border border-amber-500/35 bg-amber-500/10 flex items-start gap-2 text-[11px] leading-relaxed">
           <img src="/static/img/icons/warning.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 mt-0.5" width="16" height="16" alt="" aria-hidden="true" />
@@ -67,6 +79,35 @@
           </div>
           <input type="number" inputmode="decimal" step="any" id="topupAmountInput" placeholder="مبلغ دلخواه را وارد کنید (تومان)" class="input-base w-full px-3 py-2 rounded-xl outline-none text-xs mt-1 num-bidi font-sans" data-i18n-placeholder="topup_amt_placeholder" />
           <div id="topupAmountEquivHint" class="hidden text-[11px] t-muted text-start px-0.5 font-sans"></div>
+          <div id="topupAmountErrorHint" class="hidden flex items-center justify-between gap-2 text-[11px] t-danger bg-rose-500/10 border border-rose-500/30 rounded-xl px-2.5 py-1.5">
+            <span id="topupAmountErrorText" class="leading-snug font-medium"></span>
+            <button id="topupAmountQuickFixBtn" type="button" class="shrink-0 px-2 py-0.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-600 dark:text-rose-300 font-bold text-[10px] transition active:scale-95"></button>
+          </div>
+          <div id="topupPrecisionPreview" class="hidden rounded-xl card-inset border border-card-border px-2.5 py-2 text-[11px] space-y-1 text-start">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span id="topupRatePreviewText" class="t-muted font-sans"></span>
+              <span id="topupEstimatePreviewText" class="font-bold t-accent font-sans"></span>
+            </div>
+            <p id="topupSuffixClarifyText" class="hidden text-[10.5px] t-muted leading-snug"></p>
+          </div>
+        </div>
+
+        <!-- Shared Active Crypto Auto-Poll & Expiry Status Bar -->
+        <div id="cryptoAutoPollBar" class="hidden rounded-xl card-inset border border-emerald-500/30 px-2.5 py-2 text-[11px] space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="inline-flex items-center gap-1.5 font-bold t-success">
+              <span class="relative flex h-2 w-2 shrink-0">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+              </span>
+              <span id="cryptoAutoPollLabel" data-i18n="crypto_auto_poll_label">بررسی خودکار هر 20 ثانیه فعال است</span>
+            </span>
+            <span id="cryptoAutoPollTime" class="text-[10px] t-muted font-sans shrink-0">--</span>
+          </div>
+          <div id="cryptoLowTimeBanner" class="hidden flex items-center gap-1.5 text-[10.5px] t-warn font-semibold pt-1 border-t border-card-border">
+            <img src="/static/img/icons/warning.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" aria-hidden="true" />
+            <span data-i18n="crypto_low_time_warn">کمتر از 5 دقیقه تا انقضای نرخ و مهلت فاکتور باقی مانده است؛ در صورت عدم واریز، فاکتور جدید ایجاد کنید.</span>
+          </div>
         </div>
 
         <!-- All Methods Disabled State -->
@@ -466,18 +507,36 @@
             </div>
 
             <div class="space-y-2 pt-1">
+              <div id="tonConnectWalletTargetGroup" class="space-y-1">
+                <span class="block text-[10.5px] t-muted font-medium text-start" data-i18n="ton_wallet_target_label">انتخاب کیف پول اتصال مستقیم (TON Connect):</span>
+                <div class="grid grid-cols-3 gap-1.5 text-[10.5px]">
+                  <button type="button" data-tc-wallet="telegram" class="tc-wallet-chip py-1.5 px-2 rounded-lg font-bold bg-sky-600 text-white border border-sky-500 transition active:scale-95 truncate">Money / Sendgrams</button>
+                  <button type="button" data-tc-wallet="telegram-wallet" class="tc-wallet-chip py-1.5 px-2 rounded-lg font-medium card-inset t-muted hover:t-main border border-card-border transition active:scale-95 truncate">Walt (@walt)</button>
+                  <button type="button" data-tc-wallet="tonkeeper" class="tc-wallet-chip py-1.5 px-2 rounded-lg font-medium card-inset t-muted hover:t-main border border-card-border transition active:scale-95 truncate">Tonkeeper</button>
+                </div>
+              </div>
               <button id="tonConnectPayBtn" type="button" class="btn btn-primary w-full py-2.5 rounded-xl transition shadow active:scale-[0.98] flex items-center justify-center gap-2 text-xs font-bold">
                 <img src="/static/img/icons/ton.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
                 <span data-i18n="ton_pay_tg_btn">پرداخت مستقیم با ولت تلگرام</span>
               </button>
-              <div id="tonConnectDiagBox" class="hidden card-inset rounded-xl p-2.5 border border-rose-500/35 bg-rose-500/10 text-[11px] space-y-1.5 text-start">
+              <div id="tonConnectDiagBox" class="hidden card-inset rounded-xl p-2.5 border border-rose-500/35 bg-rose-500/10 text-[11px] space-y-2 text-start">
                 <div class="flex items-start gap-2">
-                  <img src="/static/img/icons/warning.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 mt-0.5" width="16" height="16" alt="" aria-hidden="true" />
+                  <img id="tonConnectDiagIcon" src="/static/img/icons/warning.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 mt-0.5" width="16" height="16" alt="" aria-hidden="true" />
                   <div class="min-w-0 flex-1 space-y-0.5">
                     <b id="tonConnectDiagTitle" class="block t-danger font-bold">خطا در اتصال به کیف پول تلگرام</b>
                     <p id="tonConnectDiagMsg" class="t-main leading-relaxed"></p>
                     <code id="tonConnectDiagDetail" class="hidden block text-[10px] t-muted font-sans break-all bg-transparent border-0 p-0" dir="ltr"></code>
                   </div>
+                </div>
+                <div id="tonConnectLiveLinkRow" class="hidden grid grid-cols-2 gap-1.5 pt-0.5">
+                  <a id="tonConnectDirectOpenBtn" href="#" class="btn btn-primary py-1.5 px-2.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1">
+                    <img src="/static/img/icons/link.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+                    <span data-i18n="ton_open_direct_btn">باز کردن مستقیم ولت</span>
+                  </a>
+                  <button id="tonConnectCopyUrlBtn" type="button" class="btn btn-secondary py-1.5 px-2.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1" title="کپی لینک اتصال" aria-label="کپی لینک اتصال TonConnect">
+                    <img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+                    <span data-i18n="copy_link_short">کپی لینک</span>
+                  </button>
                 </div>
                 <div class="grid grid-cols-2 gap-1.5 pt-0.5">
                   <button id="tonConnectRetryBtn" type="button" class="btn btn-primary py-1.5 px-2.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1">
@@ -548,6 +607,7 @@
               <div class="space-y-1 pt-1.5 border-t border-card-border">
                 <label class="text-[11px] t-muted font-bold block" data-i18n="txid_label">شناسه تراکنش (TxID):</label>
                 <input type="text" id="trxTxIdInput" placeholder="کد رهگیری یا TxID تراکنش پس از ارسال" data-i18n-placeholder="trx_txid_ph" class="input-base w-full p-2 rounded-xl font-sans num-bidi text-xs outline-none" />
+                <p id="trxTxIdValidationHint" class="hidden text-[10.5px] mt-1 leading-snug"></p>
               </div>
               <div class="card-inset rounded-xl p-2.5 space-y-1.5 border border-rose-500/20 text-[11px] leading-relaxed text-justify">
                 <div class="flex items-center gap-1.5 font-bold t-danger">
@@ -621,6 +681,7 @@
               <div class="space-y-1 pt-1.5 border-t border-card-border">
                 <label class="text-[11px] t-muted font-bold block" data-i18n="txhash_label">شناسه تراکنش یا هش (TxHash):</label>
                 <input type="text" id="polTxIdInput" placeholder="هش تراکنش (0x) پس از تراکنش" data-i18n-placeholder="pol_txhash_ph" class="input-base w-full p-2 rounded-xl font-sans num-bidi text-xs outline-none" />
+                <p id="polTxIdValidationHint" class="hidden text-[10.5px] mt-1 leading-snug"></p>
               </div>
               <div class="card-inset rounded-xl p-2.5 space-y-1.5 border border-purple-500/20 text-[11px] leading-relaxed text-justify">
                 <div class="flex items-center gap-1.5 font-bold text-purple-400">

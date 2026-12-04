@@ -224,9 +224,34 @@ async def test_ton_comment_boc_and_tonconnect_wallets_and_metamask(session_facto
             assert resp.status == 200
             wallets = await resp.json()
             assert isinstance(wallets, list) and len(wallets) >= 1
+            tg_money = next(w for w in wallets if w["app_name"] == "telegram")
+            assert tg_money["universal_url"] == "https://t.me/sendgrams"
+            assert tg_money["deepLink"] == "tg://sendgrams"
+            assert any(b.get("type") == "js" and b.get("key") == "telegram" for b in tg_money["bridge"])
+            assert any(b.get("type") == "sse" and b.get("url") == "https://tonbridge.telegram.org" for b in tg_money["bridge"])
+
             tg_wallet = next(w for w in wallets if w["app_name"] == "telegram-wallet")
             assert tg_wallet["universal_url"] == "https://t.me/walt?attach=wallet"
             assert tg_wallet["bridge"][0]["url"] == "https://walletbot.me/tonconnect-bridge/bridge"
+
+            # SVG store logos must fall back to tonconnect-icon.png for wallet manifest compatibility
+            async with session_factory() as sess:
+                srepo = AppSettingRepository(sess)
+                await srepo.set("store_logo_url", "/static/img/custom.svg")
+                await sess.commit()
+            try:
+                from bot.services.app_settings import invalidate_store_settings_cache
+                invalidate_store_settings_cache()
+            except Exception:
+                pass
+            svg_manifest = await client.get(
+                "/tonconnect-manifest.json",
+                headers={"X-Forwarded-Host": "panel.example.com"},
+            )
+            assert svg_manifest.status == 200
+            svg_json = await svg_manifest.json()
+            assert svg_json["url"] == "https://panel.example.com"
+            assert svg_json["iconUrl"] == "https://panel.example.com/static/img/tonconnect-icon.png"
 
 
 @pytest.mark.anyio

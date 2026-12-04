@@ -1218,6 +1218,399 @@ function updateTopupDisplays(amt) {
   if (typeof window.updateCardTopupSubmitState === 'function') {
     window.updateCardTopupSubmitState();
   }
+  _updateTopupAmountValidationHint(amt);
+  _updateTopupPrecisionPreview(amt);
+}
+
+const _TOPUP_PRECISION_CHAINS = {
+  crypto: { code: 'TON', rateField: 'ton_rate_toman', decimals: 4, memoBased: true },
+  trx: { code: 'TRX', rateField: 'trx_rate_toman', decimals: 2, uniqueSuffix: true },
+  pol: { code: 'POL', rateField: 'pol_rate_toman', decimals: 4, uniqueSuffix: true },
+  bnb: { code: 'BNB', rateField: 'bnb_rate_toman', decimals: 5, uniqueSuffix: true },
+  doge: { code: 'DOGE', rateField: 'doge_rate_toman', decimals: 4, uniqueSuffix: true },
+  sol: { code: 'SOL', rateField: 'sol_rate_toman', decimals: 5, uniqueSuffix: true },
+  xrp: { code: 'XRP', rateField: 'xrp_rate_toman', decimals: 4, uniqueSuffix: true },
+  xlm: { code: 'XLM', rateField: 'xlm_rate_toman', decimals: 4, uniqueSuffix: true },
+};
+
+function _updateTopupAmountValidationHint(amt) {
+  const errBox = document.getElementById('topupAmountErrorHint');
+  const errTxt = document.getElementById('topupAmountErrorText');
+  const fixBtn = document.getElementById('topupAmountQuickFixBtn');
+  if (!errBox || !errTxt) return;
+
+  const { minAmt, maxAmt } = getTopupLimits();
+  const tabCurr = getActiveTopupTabCurrency();
+  const fmtAmt = (val) => (typeof window.formatDisplayMoney === 'function'
+    ? window.formatDisplayMoney(val, { currency: tabCurr })
+    : `${Number(val).toLocaleString('en-US')} ${_wTr('تومان', 'Toman')}`);
+
+  let msg = '';
+  let fixTarget = null;
+  let fixLabel = '';
+  if (amt > 0 && amt < minAmt) {
+    msg = _wIsEn() ? `Minimum top-up is ${fmtAmt(minAmt)}.` : `حداقل مبلغ شارژ ${fmtAmt(minAmt)} است.`;
+    fixTarget = minAmt;
+    fixLabel = _wTr('تنظیم حداقل', 'Set Min');
+  } else if (maxAmt > 0 && amt > maxAmt) {
+    msg = _wIsEn() ? `Maximum top-up is ${fmtAmt(maxAmt)}.` : `حداکثر مبلغ شارژ ${fmtAmt(maxAmt)} است.`;
+    fixTarget = maxAmt;
+    fixLabel = _wTr('تنظیم حداکثر', 'Set Max');
+  }
+
+  if (!msg) {
+    errBox.classList.add('hidden');
+    return;
+  }
+  errTxt.innerText = msg;
+  if (fixBtn && fixTarget !== null) {
+    fixBtn.innerText = fixLabel;
+    fixBtn.classList.remove('hidden');
+    fixBtn.onclick = () => _applyTomanToTopupInput(fixTarget);
+  }
+  errBox.classList.remove('hidden');
+}
+
+function _applyTomanToTopupInput(tomanVal) {
+  const inputEl = document.getElementById('topupAmountInput');
+  if (!inputEl) return;
+  const tabCurr = getActiveTopupTabCurrency();
+  const nextVal = typeof window.convertTomanToDisplayNumber === 'function'
+    ? window.convertTomanToDisplayNumber(tomanVal, { currency: tabCurr, roundUp: true })
+    : Math.round(tomanVal);
+  inputEl.dataset.curCurrency = tabCurr;
+  inputEl.value = String(nextVal);
+  updateTopupDisplays(getTopupAmountToman());
+}
+
+function _updateTopupPrecisionPreview(amt) {
+  const box = document.getElementById('topupPrecisionPreview');
+  const rateEl = document.getElementById('topupRatePreviewText');
+  const estEl = document.getElementById('topupEstimatePreviewText');
+  const clarifyEl = document.getElementById('topupSuffixClarifyText');
+  if (!box || !rateEl || !estEl || !clarifyEl) return;
+
+  const activeInv = typeof getActiveInvoiceType === 'function' ? getActiveInvoiceType() : null;
+  if (activeInv) {
+    box.classList.add('hidden');
+    return;
+  }
+
+  const tab = window.currentTopupTab || 'card';
+  const s = window.storeSettings || {};
+  let rateText = '';
+  let estText = '';
+  let clarifyText = '';
+
+  if (tab === 'card') {
+    const isAuto = Boolean(s.card_auto_enabled);
+    rateText = isAuto
+      ? _wTr('کارت‌به‌کارت آنی • تایید زیر 10 ثانیه', 'Auto Card • Instant Credit (<10s)')
+      : _wTr('کارت‌به‌کارت دستی • بررسی توسط ادمین', 'Manual Card • Admin Review');
+    estText = amt > 0
+      ? _wTr(`مبلغ پایه: ${Math.round(amt).toLocaleString('en-US')} تومان`, `Base: ${Math.round(amt).toLocaleString('en-US')} IRT`)
+      : '';
+    if (isAuto) {
+      clarifyText = _wTr(
+        'برای تطبیق خودکار پیامک بانک، یک رقم جزئی یکتا به مبلغ پایه اضافه می‌شود و دقیقاً همان مبلغ رزرو به کیف‌پولتان اضافه می‌گردد.',
+        'A small unique Toman suffix is added to auto-match your bank transfer SMS and credit the exact reserved amount.'
+      );
+    }
+  } else if (tab === 'stars') {
+    const starsRate = Number(s.stars_rate_toman || 1650);
+    const starsCnt = amt > 0 ? Math.max(1, Math.ceil(amt / starsRate)) : 0;
+    rateText = _wTr(
+      `نرخ هر استار: ${Math.round(starsRate).toLocaleString('en-US')} تومان`,
+      `1 Star = ${Math.round(starsRate).toLocaleString('en-US')} IRT`
+    );
+    estText = starsCnt > 0 ? `${starsCnt} ⭐` : '';
+  } else if (_TOPUP_PRECISION_CHAINS[tab]) {
+    const meta = _TOPUP_PRECISION_CHAINS[tab];
+    const rate = Number(s[meta.rateField] || 0);
+    if (rate > 0) {
+      rateText = _wTr(
+        `نرخ لحظه‌ای: 1 ${meta.code} = ${Math.round(rate).toLocaleString('en-US')} تومان`,
+        `Live Rate: 1 ${meta.code} = ${Math.round(rate).toLocaleString('en-US')} IRT`
+      );
+      if (amt > 0) {
+        const estCoin = (amt / rate).toFixed(meta.decimals);
+        estText = `≈ ${estCoin} ${meta.code}`;
+      }
+    } else {
+      rateText = _wTr(`شبکه ${meta.code}`, `${meta.code} Network`);
+    }
+    clarifyText = meta.memoBased
+      ? _wTr(
+          'در فاکتور TON یک کد کامنت (Memo) اختصاصی صادر می‌شود تا واریزی بلافاصله به حساب شما ثبت گردد.',
+          'Your TON invoice includes a unique Memo/Comment for automatic matching.'
+        )
+      : _wTr(
+          'در فاکتور نهایی رقم جزئی اعشار یکتا برای تشخیص خودکار تراکنش بدون تداخل اعمال می‌شود.',
+          'Final invoice uses a unique fractional precision suffix so deposits match automatically.'
+        );
+  }
+
+  if (!rateText && !estText) {
+    box.classList.add('hidden');
+    return;
+  }
+  rateEl.innerText = rateText;
+  estEl.innerText = estText;
+  estEl.classList.toggle('hidden', !estText);
+  clarifyEl.innerText = clarifyText;
+  clarifyEl.classList.toggle('hidden', !clarifyText);
+  box.classList.remove('hidden');
+}
+
+function _syncTopupShortageBanner() {
+  const banner = document.getElementById('topupShortageContextBanner');
+  if (!banner) return;
+  const saved = window._pendingShortageCheckoutPlan;
+  const isFresh = Boolean(saved && saved.plan && (Date.now() - (saved.savedAt || 0)) < 30 * 60 * 1000 && Number(saved.shortageAmount) > 0);
+  if (!isFresh) {
+    banner.classList.add('hidden');
+    return;
+  }
+  const titleEl = document.getElementById('topupShortagePlanTitle');
+  const descEl = document.getElementById('topupShortagePlanDesc');
+  const applyBtn = document.getElementById('applyTopupShortageBtn');
+  if (titleEl) {
+    titleEl.innerText = _wTr(
+      `شارژ جهت تکمیل خرید: ${saved.planTitle || ''}`,
+      `Top up for plan: ${saved.planTitle || ''}`
+    );
+  }
+  if (descEl) {
+    const shortStr = `${Math.round(saved.shortageAmount).toLocaleString('en-US')} ${_wTr('تومان', 'Toman')}`;
+    descEl.innerText = _wTr(
+      `کمبود: ${shortStr} — پس از تایید، پیش‌فاکتور خرید خودکار باز می‌شود.`,
+      `Shortage: ${shortStr} — checkout reopens automatically once credited.`
+    );
+  }
+  if (applyBtn) {
+    applyBtn.onclick = () => {
+      _applyTomanToTopupInput(saved.shortageAmount);
+      if (typeof hapticFeedback === 'function') hapticFeedback('selection');
+    };
+  }
+  banner.classList.remove('hidden');
+}
+
+async function _handleTopupPaymentConfirmed() {
+  if (typeof syncUserDataWithApi === 'function') {
+    try { await syncUserDataWithApi(window.currentAccountId, { refresh: true }); } catch (_) {}
+  }
+  const saved = window._pendingShortageCheckoutPlan;
+  if (!saved || !saved.plan || (Date.now() - (saved.savedAt || 0)) >= 30 * 60 * 1000) return;
+  const newBalance = Number(window.lastUserData?.user?.wallet_balance || 0);
+  const planPrice = Number(saved.plan.price || 0);
+  if (newBalance >= planPrice && typeof window.openCheckoutConfirmModal === 'function') {
+    window._pendingShortageCheckoutPlan = null;
+    _syncTopupShortageBanner();
+    showToast(_wTr('✅ موجودی تامین شد! در حال بازگشت به پیش‌فاکتور خرید...', '✅ Balance ready! Reopening plan checkout...'), 'success', 3200);
+    setTimeout(() => window.openCheckoutConfirmModal(saved.plan), 350);
+  }
+}
+
+function _normalizeAndValidateTxHash(rawInput, currency) {
+  const raw = String(rawInput || '').trim();
+  const code = String(currency || '').trim().toUpperCase();
+  if (!raw) {
+    return { valid: false, txHash: '', extracted: false, reasonFa: '', reasonEn: '' };
+  }
+  let candidate = raw;
+  let extracted = false;
+
+  // Auto-extract transaction hash/signature from pasted explorer URLs
+  if (/^https?:\/\//i.test(raw) || raw.includes('/tx/') || raw.includes('/transaction/')) {
+    const hex64Match = raw.match(/(0x[a-fA-F0-9]{64}|[a-fA-F0-9]{64})(?:[/?#]|$)/i);
+    if (hex64Match) {
+      candidate = hex64Match[1];
+      extracted = true;
+    } else if (code === 'SOL') {
+      const solMatch = raw.match(/\/tx\/([1-9A-HJ-NP-Za-km-z]{64,96})(?:[/?#]|$)/);
+      if (solMatch) {
+        candidate = solMatch[1];
+        extracted = true;
+      }
+    }
+  }
+
+  candidate = candidate.replace(/\s+/g, '');
+
+  if (code === 'POL' || code === 'BNB') {
+    if (/^[a-fA-F0-9]{64}$/.test(candidate)) {
+      candidate = `0x${candidate}`;
+    }
+    if (/^0x[a-fA-F0-9]{40}$/.test(candidate)) {
+      return {
+        valid: false,
+        txHash: candidate,
+        extracted,
+        reasonFa: 'این آدرس کیف پول (42 کاراکتری) است؛ لطفاً هش تراکنش (0x و 64 کاراکتر) را وارد کنید.',
+        reasonEn: 'This looks like a wallet address (42 chars), not a 66-char 0x transaction hash.',
+      };
+    }
+    if (!/^0x[a-fA-F0-9]{64}$/.test(candidate)) {
+      return {
+        valid: false,
+        txHash: candidate,
+        extracted,
+        reasonFa: 'فرمت هش نامعتبر است (باید با 0x شروع شده و 66 کاراکتر هگز باشد).',
+        reasonEn: 'Invalid TxHash format (expected 0x followed by 64 hex characters).',
+      };
+    }
+    return { valid: true, txHash: candidate, extracted, reasonFa: '', reasonEn: '' };
+  }
+
+  if (code === 'TRX') {
+    if (/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(candidate)) {
+      return {
+        valid: false,
+        txHash: candidate,
+        extracted,
+        reasonFa: 'این آدرس کیف پول ترون است؛ لطفاً شناسه تراکنش 64 کاراکتری (TxID) را وارد کنید.',
+        reasonEn: 'This is a TRON wallet address, not a 64-char TxID.',
+      };
+    }
+    const cleanTrx = candidate.replace(/^0x/i, '');
+    if (/^[a-fA-F0-9]{64}$/.test(cleanTrx)) {
+      return { valid: true, txHash: cleanTrx, extracted: extracted || cleanTrx !== raw, reasonFa: '', reasonEn: '' };
+    }
+    return {
+      valid: false,
+      txHash: candidate,
+      extracted,
+      reasonFa: 'شناسه تراکنش ترون باید 64 کاراکتر هگز (یا لینک مستقیم Tronscan) باشد.',
+      reasonEn: 'TRON TxID must be a 64-char hex string (or Tronscan URL).',
+    };
+  }
+
+  if (code === 'SOL') {
+    if (!/^[1-9A-HJ-NP-Za-km-z]{64,96}$/.test(candidate)) {
+      return {
+        valid: false,
+        txHash: candidate,
+        extracted,
+        reasonFa: 'فرمت Signature سولانا معتبر نیست (یا آدرس ولت وارد شده است).',
+        reasonEn: 'Invalid Solana transaction Signature format.',
+      };
+    }
+    return { valid: true, txHash: candidate, extracted, reasonFa: '', reasonEn: '' };
+  }
+
+  if (code === 'DOGE' || code === 'XRP' || code === 'XLM') {
+    const cleanHex = candidate.replace(/^0x/i, '');
+    if (!/^[a-fA-F0-9]{64}$/.test(cleanHex)) {
+      return {
+        valid: false,
+        txHash: candidate,
+        extracted,
+        reasonFa: `شناسه تراکنش ${code} باید 64 کاراکتر هگز (یا لینک اکسپلورر) باشد.`,
+        reasonEn: `${code} TxID must be a 64-char hex string (or explorer link).`,
+      };
+    }
+    return { valid: true, txHash: cleanHex, extracted: extracted || cleanHex !== raw, reasonFa: '', reasonEn: '' };
+  }
+
+  return { valid: candidate.length >= 16, txHash: candidate, extracted, reasonFa: 'شناسه تراکنش کوتاه یا نامعتبر است.', reasonEn: 'Invalid transaction ID.' };
+}
+window.normalizeAndValidateCryptoTxHash = _normalizeAndValidateTxHash;
+
+function _bindTxHashSmartInput(inputEl, hintEl, currency) {
+  if (!inputEl || inputEl.dataset.smartTxBound === '1') return;
+  inputEl.dataset.smartTxBound = '1';
+  const evaluate = () => {
+    const val = inputEl.value.trim();
+    if (!val) {
+      if (hintEl) hintEl.classList.add('hidden');
+      return;
+    }
+    const res = _normalizeAndValidateTxHash(val, currency);
+    if (res.extracted && res.txHash && res.txHash !== val) {
+      inputEl.value = res.txHash;
+    }
+    if (!hintEl) return;
+    if (res.valid) {
+      if (res.extracted) {
+        hintEl.innerText = _wTr('✓ هش تراکنش به‌صورت خودکار از لینک استخراج شد.', '✓ TxHash extracted from explorer link.');
+        hintEl.className = 'text-[10.5px] mt-1 leading-snug t-success font-medium';
+        hintEl.classList.remove('hidden');
+      } else {
+        hintEl.classList.add('hidden');
+      }
+    } else {
+      hintEl.innerText = _wTr(res.reasonFa, res.reasonEn);
+      hintEl.className = 'text-[10.5px] mt-1 leading-snug t-danger font-medium';
+      hintEl.classList.remove('hidden');
+    }
+  };
+  inputEl.addEventListener('input', evaluate);
+  inputEl.addEventListener('blur', evaluate);
+}
+
+async function _runChainTxVerifyFlow({
+  code,
+  slug,
+  btnEl,
+  invoiceId,
+  needInvoiceFa,
+  needInvoiceEn,
+  needTxFa,
+  needTxEn,
+  verifyOkFa,
+  verifyOkEn,
+  verifyErrFa,
+  verifyErrEn,
+  verifyApi,
+  requireExplicitPaid = false,
+  onPaidClear,
+}) {
+  if (!invoiceId) {
+    showToast(_wTr(needInvoiceFa, needInvoiceEn));
+    return;
+  }
+  const txInputEl = document.getElementById(`${slug}TxIdInput`);
+  const rawTxId = txInputEl?.value?.trim();
+  if (!rawTxId) {
+    showToast(_wTr(needTxFa, needTxEn));
+    return;
+  }
+  const txCheck = _normalizeAndValidateTxHash(rawTxId, code);
+  if (!txCheck.valid) {
+    const hintEl = document.getElementById(`${slug}TxIdValidationHint`);
+    if (hintEl) {
+      hintEl.innerText = _wTr(txCheck.reasonFa, txCheck.reasonEn);
+      hintEl.className = 'text-[10.5px] mt-1 leading-snug t-danger font-medium';
+      hintEl.classList.remove('hidden');
+    }
+    showToast(`⚠️ ${_wTr(txCheck.reasonFa, txCheck.reasonEn)}`, 'warning');
+    return;
+  }
+  if (txInputEl && txCheck.txHash !== rawTxId) txInputEl.value = txCheck.txHash;
+  const txId = txCheck.txHash;
+
+  if (!btnEl) return;
+  btnEl.disabled = true;
+  btnEl.innerHTML = `<svg class="w-4 h-4 shrink-0 animate-spin" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg><span>${_wTr('در حال بررسی...', 'Checking...')}</span>`;
+  try {
+    const res = await verifyApi(invoiceId, txId);
+    const isPaid = Boolean(res?.ok && (requireExplicitPaid ? res.paid : res.paid !== false));
+    if (isPaid) {
+      showToast(_wTr(verifyOkFa, verifyOkEn));
+      if (typeof onPaidClear === 'function') onPaidClear();
+      closeModal('topupModal');
+      hapticFeedback('success');
+      await _handleTopupPaymentConfirmed();
+    } else {
+      showToast(`❌ ${res?.message || _wTr(verifyErrFa, verifyErrEn)}`);
+    }
+  } catch (e) {
+    showToast(_wTr('❌ خطا در بررسی تراکنش.', '❌ Failed to verify transaction.'));
+  } finally {
+    btnEl.disabled = false;
+    btnEl.innerHTML = `<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg><span>${_wTr('بررسی وضعیت', 'Check Status')}</span>`;
+  }
 }
 
 const _cardTopupGuardState = {
@@ -1657,6 +2050,8 @@ function updateTopupMutexUI() {
       if (el) el.classList.remove('opacity-40');
     });
   }
+  _updateTopupPrecisionPreview(getTopupAmountToman());
+  _syncCryptoPollBar();
 }
 
 function switchTopupTab(tab) {
@@ -1854,8 +2249,8 @@ function startCardAutoPolling(uuid) {
           window.hapticFeedback?.('success');
           resetCardAutoUI();
           applyManualCardLockState(res.manual_card_blocked ? res.manual_card_blocked_until : null, res.manual_card_block_remaining_seconds || 0);
-          if (typeof syncUserDataWithApi === 'function') syncUserDataWithApi(window.currentAccountId);
           if (typeof closeModal === 'function') closeModal('topupModal');
+          await _handleTopupPaymentConfirmed();
         } else if (res.status === 'expired' || res.status === 'cancelled') {
           stopCardAutoPolling();
           resetCardAutoUI();
@@ -2156,6 +2551,7 @@ function startCryptoCountdownTimer(seconds = 3600) {
     const timeStr = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
     if (timer) timer.innerText = timeStr;
     if (pendingTimer && window.activePendingInvoiceType === 'TON') pendingTimer.innerText = timeStr;
+    _syncCryptoPollBar(remaining);
   };
 
   updateDisplay();
@@ -2188,6 +2584,7 @@ function clearActiveCryptoInvoice() {
   } catch (e) {}
   currentTopupInvoice = null;
   stopCryptoCountdownTimer();
+  _syncCryptoPollBar(null);
 
   const detailsEl = document.getElementById('cryptoInvoiceDetails');
   const initialEl = document.getElementById('cryptoInvoiceInitial');
@@ -2232,18 +2629,49 @@ window.cancelCryptoInvoice = async function() {
 
 
 let _cryptoAutoPollInterval = null;
+let _cryptoLastPollAt = 0;
+
+function _syncCryptoPollBar(remainingSec = undefined) {
+  const bar = document.getElementById('cryptoAutoPollBar');
+  if (!bar) return;
+  const activeType = typeof getActiveInvoiceType === 'function' ? getActiveInvoiceType() : null;
+  const isCrypto = Boolean(activeType && activeType !== 'CARD');
+  bar.classList.toggle('hidden', !isCrypto);
+  if (!isCrypto) return;
+
+  const timeEl = document.getElementById('cryptoAutoPollTime');
+  if (timeEl) {
+    if (!_cryptoLastPollAt) {
+      timeEl.innerText = _wTr('فعال', 'Active');
+    } else {
+      const ago = Math.max(0, Math.floor((Date.now() - _cryptoLastPollAt) / 1000));
+      timeEl.innerText = ago <= 3
+        ? _wTr('هم‌اکنون', 'Just now')
+        : _wTr(`${ago} ثانیه پیش`, `${ago}s ago`);
+    }
+  }
+  if (remainingSec !== undefined) {
+    const lowEl = document.getElementById('cryptoLowTimeBanner');
+    if (lowEl) {
+      lowEl.classList.toggle('hidden', !(remainingSec !== null && remainingSec > 0 && remainingSec <= 300));
+    }
+  }
+}
 
 function _stopCryptoModalAutoSync() {
   if (_cryptoAutoPollInterval) {
     clearInterval(_cryptoAutoPollInterval);
     _cryptoAutoPollInterval = null;
   }
+  _syncCryptoPollBar(null);
 }
 
 function _startCryptoModalAutoSync() {
   _stopCryptoModalAutoSync();
   const activeType = typeof getActiveInvoiceType === 'function' ? getActiveInvoiceType() : null;
   if (!activeType || activeType === 'CARD') return;
+  if (!_cryptoLastPollAt) _cryptoLastPollAt = Date.now();
+  _syncCryptoPollBar();
   _cryptoAutoPollInterval = setInterval(() => {
     const modal = document.getElementById('topupModal');
     const curType = typeof getActiveInvoiceType === 'function' ? getActiveInvoiceType() : null;
@@ -2260,6 +2688,8 @@ async function syncActiveInvoicesWithServer() {
     if (!window.api || !window.api.getActiveCryptoInvoice) return;
     const prevType = window.activePendingInvoiceType;
     const res = await window.api.getActiveCryptoInvoice();
+    _cryptoLastPollAt = Date.now();
+    _syncCryptoPollBar();
     if (res && res.ok && res.has_active && res.invoice) {
       const inv = res.invoice;
       const currency = inv.currency || 'TON';
@@ -2283,6 +2713,7 @@ async function syncActiveInvoicesWithServer() {
         saveActiveCryptoInvoice(inv, remSec);
         restoreActiveCryptoInvoice();
       }
+      _syncCryptoPollBar(remSec);
       _startCryptoModalAutoSync();
     } else if (res && res.ok && !res.has_active) {
       const pType = prevType || window.activePendingInvoiceType;
@@ -2297,7 +2728,7 @@ async function syncActiveInvoicesWithServer() {
         showToast(_wTr('🎉 واریز شما به‌صورت خودکار تأیید شد و کیف پول شارژ گردید!', '🎉 Deposit automatically confirmed and wallet credited!'), 'success', 4500);
         const modal = document.getElementById('topupModal');
         if (modal && !modal.classList.contains('hidden')) closeModal('topupModal');
-        if (typeof syncUserDataWithApi === 'function') syncUserDataWithApi(window.currentAccountId);
+        await _handleTopupPaymentConfirmed();
       } else if (hadPending && res.last_closed_status === 'expired') {
         showToast(_wTr('⏰ مهلت فاکتور به پایان رسید و واریزی تأیید نشد. اگر ارسال کرده‌اید TxID را بررسی یا به پشتیبانی پیام دهید.', '⏰ Invoice expired unconfirmed. If you already sent funds, verify your TxID or contact support.'), 'warning', 5500);
       }
@@ -2469,22 +2900,114 @@ let _tonConnectSdkPromise = null;
 let _tonConnectorInstance = null;
 let _tonConnectFlowId = 0;
 let _tonConnectAbortFn = null;
+let _tonConnectLastUrl = '';
+let _selectedTonConnectWallet = (() => {
+  try {
+    const v = localStorage.getItem('remna_tc_wallet_target');
+    return ['telegram', 'telegram-wallet', 'tonkeeper'].includes(v) ? v : 'telegram';
+  } catch (_) {
+    return 'telegram';
+  }
+})();
 
-function _setTonConnectDiag(title = '', message = '', detail = '') {
+const _TC_CHIP_ACTIVE = 'tc-wallet-chip py-1.5 px-2 rounded-lg font-bold bg-sky-600 text-white border border-sky-500 transition active:scale-95 truncate';
+const _TC_CHIP_INACTIVE = 'tc-wallet-chip py-1.5 px-2 rounded-lg font-medium card-inset t-muted hover:t-main border border-card-border transition active:scale-95 truncate';
+
+const _TONCONNECT_DIAG_TONES = {
+  info: {
+    boxCls: 'card-inset rounded-xl p-2.5 border border-sky-500/35 bg-sky-500/10 text-[11px] space-y-2 text-start',
+    titleCls: 'block text-sky-600 dark:text-sky-300 font-bold',
+    iconSrc: '/static/img/icons/lightbulb.svg?v=fl2',
+  },
+  warning: {
+    boxCls: 'card-inset rounded-xl p-2.5 border border-amber-500/35 bg-amber-500/10 text-[11px] space-y-2 text-start',
+    titleCls: 'block t-warn font-bold',
+    iconSrc: '/static/img/icons/warning.svg?v=fl2',
+  },
+  error: {
+    boxCls: 'card-inset rounded-xl p-2.5 border border-rose-500/35 bg-rose-500/10 text-[11px] space-y-2 text-start',
+    titleCls: 'block t-danger font-bold',
+    iconSrc: '/static/img/icons/warning.svg?v=fl2',
+  },
+};
+
+const _TONCONNECT_FALLBACK_WALLETS = {
+  telegram: {
+    appName: 'telegram',
+    name: 'Telegram (Money)',
+    universalLink: 'https://t.me/sendgrams',
+    deepLink: 'tg://sendgrams',
+    bridgeUrl: 'https://tonbridge.telegram.org',
+    jsBridgeKey: 'telegram',
+  },
+  'telegram-wallet': {
+    appName: 'telegram-wallet',
+    name: 'Walt (@walt)',
+    universalLink: 'https://t.me/walt?attach=wallet',
+    deepLink: '',
+    bridgeUrl: 'https://walletbot.me/tonconnect-bridge/bridge',
+    jsBridgeKey: '',
+  },
+  tonkeeper: {
+    appName: 'tonkeeper',
+    name: 'Tonkeeper',
+    universalLink: 'https://app.tonkeeper.com/ton-connect',
+    deepLink: 'tonkeeper-tc://',
+    bridgeUrl: 'https://bridge.tonapi.io/bridge',
+    jsBridgeKey: 'tonkeeper',
+  },
+};
+
+function _syncTonConnectTargetChips() {
+  document.querySelectorAll('#tonConnectWalletTargetGroup .tc-wallet-chip').forEach((chip) => {
+    const val = chip.getAttribute('data-tc-wallet');
+    chip.className = val === _selectedTonConnectWallet ? _TC_CHIP_ACTIVE : _TC_CHIP_INACTIVE;
+  });
+}
+
+function _setTonConnectWalletTarget(target) {
+  if (!['telegram', 'telegram-wallet', 'tonkeeper'].includes(target)) return;
+  _selectedTonConnectWallet = target;
+  try { localStorage.setItem('remna_tc_wallet_target', target); } catch (_) {}
+  _syncTonConnectTargetChips();
+}
+
+function _setTonConnectDiag(title = '', message = '', detail = '', opts = {}) {
   const box = document.getElementById('tonConnectDiagBox');
   if (!box) return;
   if (!title && !message) {
+    _tonConnectLastUrl = '';
     box.classList.add('hidden');
+    document.getElementById('tonConnectLiveLinkRow')?.classList.add('hidden');
     return;
   }
+  const tone = _TONCONNECT_DIAG_TONES[opts?.tone || 'error'] || _TONCONNECT_DIAG_TONES.error;
+  box.className = tone.boxCls;
+  const iconEl = document.getElementById('tonConnectDiagIcon');
+  if (iconEl) iconEl.src = tone.iconSrc;
   const tEl = document.getElementById('tonConnectDiagTitle');
   const mEl = document.getElementById('tonConnectDiagMsg');
   const dEl = document.getElementById('tonConnectDiagDetail');
-  if (tEl) tEl.innerText = title;
+  if (tEl) {
+    tEl.className = tone.titleCls;
+    tEl.innerText = title;
+  }
   if (mEl) mEl.innerText = message;
   if (dEl) {
     dEl.innerText = detail || '';
     dEl.classList.toggle('hidden', !detail);
+  }
+  const liveRow = document.getElementById('tonConnectLiveLinkRow');
+  const directBtn = document.getElementById('tonConnectDirectOpenBtn');
+  if (opts?.connectUrl) {
+    _tonConnectLastUrl = opts.connectUrl;
+  }
+  if (liveRow) {
+    const hasUrl = Boolean(_tonConnectLastUrl);
+    liveRow.classList.toggle('hidden', !hasUrl);
+    if (hasUrl && directBtn) {
+      directBtn.href = _tonConnectLastUrl;
+    }
   }
   box.classList.remove('hidden');
 }
@@ -2563,33 +3086,53 @@ async function _getTonConnector() {
   return { sdk, connector: _tonConnectorInstance };
 }
 
-async function _connectTelegramWallet(connector, flowId) {
+function _resolveTonConnectWalletEntry(wallets, targetAppName) {
+  const fb = _TONCONNECT_FALLBACK_WALLETS[targetAppName] || _TONCONNECT_FALLBACK_WALLETS.telegram;
+  const list = Array.isArray(wallets) ? wallets : [];
+  const found = list.find((w) => w.appName === targetAppName)
+    || (targetAppName === 'telegram' ? list.find((w) => String(w.universalLink || '').includes('sendgrams')) : null)
+    || (targetAppName === 'telegram-wallet' ? list.find((w) => String(w.universalLink || '').includes('t.me/walt')) : null);
+  return {
+    ...fb,
+    ...(found || {}),
+    bridgeUrl: found?.bridgeUrl || fb.bridgeUrl,
+    universalLink: found?.universalLink || fb.universalLink,
+    deepLink: found?.deepLink || fb.deepLink,
+    jsBridgeKey: found?.jsBridgeKey || fb.jsBridgeKey,
+  };
+}
+
+async function _connectTelegramWallet(connector, flowId, targetAppName = _selectedTonConnectWallet) {
   await connector.restoreConnection().catch(() => {});
   if (flowId !== _tonConnectFlowId) {
     throw new Error('TonConnect flow superseded');
   }
   if (connector.connected && connector.wallet) {
     const appName = String(connector.wallet?.device?.appName || '').toLowerCase();
-    if (!appName || appName === 'telegram-wallet' || appName.includes('walt')) {
+    const matchesTarget = (targetAppName === 'telegram' && (appName === 'telegram' || appName === 'sendgrams'))
+      || (targetAppName === 'telegram-wallet' && (appName === 'telegram-wallet' || appName.includes('walt')))
+      || (targetAppName === 'tonkeeper' && appName.includes('tonkeeper'));
+    if (matchesTarget) {
       return connector.wallet;
     }
     await connector.disconnect().catch(() => {});
   }
 
-  let tgWallet = null;
   let walletLookupErr = '';
+  let wallets = [];
   try {
-    const wallets = await connector.getWallets();
-    tgWallet = (wallets || []).find((w) => w.appName === 'telegram-wallet' || String(w.universalLink || '').includes('t.me/walt'));
+    wallets = await connector.getWallets();
   } catch (err) {
     walletLookupErr = String(err?.message || err || '');
   }
-  if (!tgWallet) {
-    tgWallet = {
-      universalLink: 'https://t.me/walt?attach=wallet',
-      bridgeUrl: 'https://walletbot.me/tonconnect-bridge/bridge',
-    };
-  }
+  const tgWallet = _resolveTonConnectWalletEntry(wallets, targetAppName);
+  const isInjectedBridge = Boolean(
+    tgWallet.jsBridgeKey && (
+      tgWallet.injected
+      || tgWallet.embedded
+      || (window[tgWallet.jsBridgeKey] && window[tgWallet.jsBridgeKey].tonconnect)
+    )
+  );
 
   const walletInfo = await new Promise((resolve, reject) => {
     let unsub = null;
@@ -2605,7 +3148,7 @@ async function _connectTelegramWallet(connector, flowId) {
     const timer = setTimeout(() => {
       cleanup();
       reject(new Error(
-        `TonConnect handshake timeout (45s) via bridge ${tgWallet.bridgeUrl || 'default'}${walletLookupErr ? ` | walletsList: ${walletLookupErr}` : ''}`
+        `TonConnect handshake timeout (45s) [${tgWallet.appName}] via bridge ${tgWallet.bridgeUrl || tgWallet.jsBridgeKey || 'default'}${walletLookupErr ? ` | walletsList: ${walletLookupErr}` : ''}`
       ));
     }, 45000);
     _tonConnectAbortFn = abortHandler;
@@ -2620,11 +3163,30 @@ async function _connectTelegramWallet(connector, flowId) {
       reject(err || new Error('TonConnect connection rejected'));
     });
 
-    const connectUrl = connector.connect({
-      universalLink: tgWallet.universalLink,
-      bridgeUrl: tgWallet.bridgeUrl,
-    });
-    _openWalletUniversalUrl(connectUrl);
+    if (isInjectedBridge) {
+      _setTonConnectDiag(
+        _wTr(`اتصال مستقیم به ${tgWallet.name}`, `Connecting ${tgWallet.name}`),
+        _wTr('در حال درخواست تایید اتصال از طریق پل داخلی کیف پول...', 'Requesting approval via injected wallet JS bridge...'),
+        `[js_bridge] key=${tgWallet.jsBridgeKey}`,
+        { tone: 'info' }
+      );
+      connector.connect({ jsBridgeKey: tgWallet.jsBridgeKey });
+    } else {
+      const connectUrl = connector.connect({
+        universalLink: tgWallet.universalLink,
+        bridgeUrl: tgWallet.bridgeUrl,
+      });
+      _setTonConnectDiag(
+        _wTr(`در انتظار تایید در ${tgWallet.name}`, `Waiting for ${tgWallet.name} approval`),
+        _wTr(
+          'درخواست اتصال ارسال شد. اگر پنجره کیف پول خودکار باز نشد روی دکمه «باز کردن مستقیم ولت» کلیک کنید یا لینک را کپی نمایید.',
+          'Connection request generated. Tap "Open Wallet Direct" below if your wallet did not pop up automatically.'
+        ),
+        `[bridge] ${tgWallet.bridgeUrl}`,
+        { tone: 'info', connectUrl }
+      );
+      _openWalletUniversalUrl(connectUrl);
+    }
   });
 
   return walletInfo;
@@ -2647,7 +3209,7 @@ function _pollTonPaymentAfterSubmit(invoiceId, attempt = 0) {
         showToast(_wTr('🎉 پرداخت تایید شد و کیف پول شارژ گردید!', '🎉 Payment confirmed and wallet credited!'));
         clearActiveCryptoInvoice();
         closeModal('topupModal');
-        if (typeof syncUserDataWithApi === 'function') syncUserDataWithApi(window.currentAccountId);
+        await _handleTopupPaymentConfirmed();
         return;
       }
     } catch (_) {}
@@ -2674,11 +3236,18 @@ async function payTonWithTonConnect(btn) {
 
   _cancelPendingTonConnectFlow();
   const flowId = _tonConnectFlowId;
+  const targetApp = _selectedTonConnectWallet || 'telegram';
   let stage = 'sdk_init';
   if (btn) {
     btn.disabled = true;
-    btn.innerHTML = `<svg class="w-4 h-4 shrink-0 animate-spin" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg><span>${_wTr('در حال اتصال به کیف پول تلگرام...', 'Connecting Telegram Wallet...')}</span>`;
+    btn.innerHTML = `<svg class="w-4 h-4 shrink-0 animate-spin" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg><span>${_wTr('در حال آماده‌سازی ولت...', 'Preparing wallet...')}</span>`;
   }
+  _setTonConnectDiag(
+    _wTr('بررسی پیش‌نیازهای اتصال...', 'Checking SDK & manifest...'),
+    _wTr('در حال بارگذاری TonConnect SDK و اعتبارسنجی Manifest سرور...', 'Loading TonConnect SDK and validating server manifest...'),
+    `target=${targetApp}`,
+    { tone: 'info' }
+  );
 
   try {
     stage = 'manifest_and_sdk';
@@ -2686,12 +3255,18 @@ async function payTonWithTonConnect(btn) {
     if (flowId !== _tonConnectFlowId || currentTopupInvoice?.id !== inv.id) return;
 
     stage = 'bridge_handshake';
-    const walletInfo = await _connectTelegramWallet(connector, flowId);
+    const walletInfo = await _connectTelegramWallet(connector, flowId, targetApp);
     if (flowId !== _tonConnectFlowId || currentTopupInvoice?.id !== inv.id) return;
 
     if (btn) {
-      btn.innerHTML = `<svg class="w-4 h-4 shrink-0 animate-spin" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg><span>${_wTr('تایید تراکنش در ولت تلگرام...', 'Confirm transaction in Wallet...')}</span>`;
+      btn.innerHTML = `<svg class="w-4 h-4 shrink-0 animate-spin" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg><span>${_wTr('تایید تراکنش در کیف پول...', 'Confirm transaction in wallet...')}</span>`;
     }
+    _setTonConnectDiag(
+      _wTr('ارسال درخواست تراکنش به کیف پول', 'Sending transaction prompt'),
+      _wTr('کیف پول متصل شد؛ لطفاً انتقال را در پنجره کیف پول تایید کنید.', 'Wallet connected; please confirm the TON transfer prompt inside your wallet.'),
+      `wallet=${walletInfo?.device?.appName || targetApp}`,
+      { tone: 'info' }
+    );
 
     stage = 'send_transaction';
     const msg = {
@@ -2725,10 +3300,10 @@ async function payTonWithTonConnect(btn) {
       showToast(_wTr('⏳ تراکنش امضا شد! در حال بررسی و ثبت آنی در شبکه تون...', '⏳ Transaction signed! Verifying on TON network...'));
       const subRes = await window.api.submitTonConnectInvoice(inv.id, txResult.boc);
       if (subRes?.ok && subRes.paid) {
-        showToast(_wTr('🎉 پرداخت با والت رسمی تلگرام با موفقیت تایید شد!', '🎉 Payment confirmed via Telegram Wallet!'));
+        showToast(_wTr('🎉 پرداخت با موفقیت تایید شد و کیف پول شارژ گردید!', '🎉 Payment confirmed via Wallet!'));
         clearActiveCryptoInvoice();
         closeModal('topupModal');
-        if (typeof syncUserDataWithApi === 'function') syncUserDataWithApi(window.currentAccountId);
+        await _handleTopupPaymentConfirmed();
       } else {
         showToast(subRes?.message || _wTr('تراکنش ثبت شد و تا لحظاتی دیگر تأیید می‌شود.', 'Transaction submitted, confirming shortly.'));
         _pollTonPaymentAfterSubmit(inv.id);
@@ -2746,10 +3321,11 @@ async function payTonWithTonConnect(btn) {
     if (isCancelledByUser) {
       _setTonConnectDiag(
         _wTr('تراکنش لغو شد', 'Transaction Cancelled'),
-        _wTr('درخواست پرداخت در کیف پول تلگرام توسط شما لغو یا رد شد.', 'The transaction prompt was declined in Telegram Wallet.'),
-        `[${stage}] ${errMsg}`
+        _wTr('درخواست پرداخت در کیف پول توسط شما لغو یا رد شد.', 'The transaction prompt was declined inside your wallet.'),
+        `[${stage}] ${errMsg}`,
+        { tone: 'warning' }
       );
-      showToast(_wTr('❌ تراکنش در کیف پول تلگرام لغو شد.', '❌ Telegram Wallet transaction cancelled.'), 'warning');
+      showToast(_wTr('❌ تراکنش در کیف پول لغو شد.', '❌ Wallet transaction cancelled.'), 'warning');
       return;
     }
     if (/flow cancelled|superseded/i.test(errMsg)) return;
@@ -2759,25 +3335,26 @@ async function payTonWithTonConnect(btn) {
     }
     const isTimeout = /timeout/i.test(errMsg);
     const isHttpOrigin = window.location.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(window.location.hostname);
-    let hintFa = 'اتصال به بریج ولت تلگرام برقرار نشد (ممکن است سرویس Wallet/@walt روی حساب یا فیلترشبکه در دسترس نباشد).';
-    let hintEn = 'Could not complete TON Connect handshake with Telegram Wallet (Wallet/@walt may be unavailable in region/client or bridge unreachable).';
+    let hintFa = 'اتصال به پل ارتباطی کیف پول برقرار نشد. می‌توانید کیف پول دیگری (مثل Money / Walt / Tonkeeper) را انتخاب یا با لینک مستقیم پرداخت کنید.';
+    let hintEn = 'Could not complete TON Connect handshake. Switch wallet target above (Money / Walt / Tonkeeper) or use direct transfer.';
     if (isHttpOrigin) {
-      hintFa = 'دامنه این سرور روی HTTPS نیست؛ ولت تلگرام فقط به سایت‌های دارای گواهی HTTPS معتبر متصل می‌شود.';
+      hintFa = 'دامنه این سرور روی HTTPS نیست؛ کیف پول تلگرام فقط به دامنه‌های دارای گواهی HTTPS معتبر متصل می‌شود.';
       hintEn = 'Origin is not HTTPS; Telegram Wallet requires a valid public HTTPS manifest URL.';
     } else if (stage === 'manifest_and_sdk') {
       hintFa = 'دریافت فایل SDK یا Manifest از سرور ناموفق بود.';
       hintEn = 'Failed to load TonConnect SDK or /tonconnect-manifest.json.';
     } else if (isTimeout) {
-      hintFa = 'پاسخی از کیف پول تلگرام طی 45 ثانیه دریافت نشد. اگر ولت تلگرام در منطقه/حساب شما فعال نیست از «تون‌کیپر» یا «کپی آدرس» استفاده کنید.';
-      hintEn = 'No response from Telegram Wallet within 45s. Try Tonkeeper or manual address transfer if Wallet is unavailable.';
+      hintFa = 'پاسخی از کیف پول طی 45 ثانیه دریافت نشد. دکمه «باز کردن مستقیم ولت»، تعویض بین Money و Walt یا «لینک مستقیم (ton://)» را امتحان کنید.';
+      hintEn = 'No response within 45s. Try "Open Wallet Direct", switch between Money & Walt, or use ton:// transfer.';
     }
     console.error(`[TonConnect:${stage}]`, err);
     _setTonConnectDiag(
       _wTr(`خطا در مرحله ${stage}`, `TON Connect failed (${stage})`),
       _wTr(hintFa, hintEn),
-      `[${stage}] ${errMsg} | origin=${window.location.origin}`
+      `[${stage}] ${errMsg} | target=${targetApp} | origin=${window.location.origin}`,
+      { tone: 'error', connectUrl: _tonConnectLastUrl }
     );
-    showToast(_wTr(`❌ خطای ولت تلگرام (${stage}): ${hintFa}`, `❌ Wallet error (${stage}): ${hintEn}`), 'error', 5500);
+    showToast(_wTr(`❌ خطای اتصال کیف پول (${stage})`, `❌ Wallet connection error (${stage})`), 'error', 5000);
   } finally {
     if (flowId === _tonConnectFlowId) {
       _resetTonConnectPayBtn(btn);
@@ -2828,6 +3405,7 @@ function _startStandardChainTimer(code, seconds = 3600) {
     const timeStr = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
     if (timer) timer.innerText = timeStr;
     if (pendingTimer && window.activePendingInvoiceType === cfg.code) pendingTimer.innerText = timeStr;
+    _syncCryptoPollBar(remaining);
   };
   updateDisplay();
   st.interval = setInterval(updateDisplay, 1000);
@@ -2854,9 +3432,11 @@ function _clearStandardChainInvoice(code) {
   document.getElementById(`${cfg.slug}InvoiceInitial`)?.classList.remove('hidden');
   const input = document.getElementById(`${cfg.slug}TxIdInput`);
   if (input) input.value = '';
+  document.getElementById(`${cfg.slug}TxIdValidationHint`)?.classList.add('hidden');
   if (window.activePendingInvoiceType === cfg.code) {
     updatePendingCardUI(null);
   }
+  _syncCryptoPollBar(null);
   updateTopupMutexUI();
 }
 
@@ -2948,6 +3528,7 @@ function _startExtraChainCountdown(code, seconds = 3600) {
     const timeStr = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
     if (timer) timer.innerText = timeStr;
     if (pendingTimer && window.activePendingInvoiceType === cfg.code) pendingTimer.innerText = timeStr;
+    _syncCryptoPollBar(remaining);
   };
   updateDisplay();
   st.interval = setInterval(updateDisplay, 1000);
@@ -3121,6 +3702,7 @@ function _renderExtraChainShell(cfg) {
         <div class="space-y-1 pt-1.5 border-t border-card-border">
           <label class="text-[11px] t-muted font-bold block">${escapeHtml(_wTr(cfg.hashLabelFa, cfg.hashLabelEn))}</label>
           <input type="text" id="${s}TxIdInput" placeholder="${escapeHtml(_wTr(cfg.hashPlaceholderFa, cfg.hashPlaceholderEn))}" class="input-base w-full p-2 rounded-xl font-sans num-bidi text-xs outline-none" />
+          <p id="${s}TxIdValidationHint" class="hidden text-[10.5px] mt-1 leading-snug"></p>
         </div>
         <div class="card-inset rounded-xl p-2.5 space-y-1.5 border ${cfg.guideBorderCls} text-[11px] leading-relaxed text-justify">
           <div class="flex items-center gap-1.5 font-bold ${cfg.accentTextCls}">
@@ -3268,36 +3850,26 @@ function _bindExtraChainHandlers(cfg) {
     showToast(_wTr(`فاکتور ${cfg.nameFa} لغو شد.`, `${cfg.code} invoice cancelled.`));
   });
 
-  document.getElementById(`submit${cfg.code}TxIdBtn`)?.addEventListener('click', async () => {
-    if (!st.invoice?.id) {
-      showToast(_wTr(`⚠️ ابتدا فاکتور ${cfg.nameFa} را ایجاد فرمایید.`, `⚠️ Please create a ${cfg.code} invoice first.`));
-      return;
-    }
-    const txId = document.getElementById(`${s}TxIdInput`)?.value?.trim();
-    if (!txId) {
-      showToast(_wTr('⚠️ لطفاً شناسه/هش تراکنش را وارد فرمایید.', '⚠️ Please enter the transaction hash/signature.'));
-      return;
-    }
-    const btn = document.getElementById(`submit${cfg.code}TxIdBtn`);
-    btn.disabled = true;
-    btn.innerHTML = `<svg class="w-4 h-4 shrink-0 animate-spin" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg><span>${_wTr('در حال بررسی...', 'Checking...')}</span>`;
-    try {
-      const res = await cfg.verifyApi(st.invoice.id, txId);
-      if (res.ok && res.paid) {
-        showToast(_wTr(`🎉 واریز ${cfg.code} تأیید شد و کیف پول شارژ گردید!`, `🎉 ${cfg.code} deposit verified and wallet credited!`));
-        clearActiveExtraChainInvoice(cfg.code);
-        closeModal('topupModal');
-        hapticFeedback('success');
-        if (typeof syncUserDataWithApi === 'function') syncUserDataWithApi(window.currentAccountId);
-      } else {
-        showToast(`❌ ${res.message || _wTr(`تراکنش در شبکه ${cfg.nameEn} تأیید نشد`, `Transaction not confirmed on ${cfg.nameEn}`)}`);
-      }
-    } catch (e) {
-      showToast(_wTr('❌ خطا در بررسی تراکنش.', '❌ Failed to verify transaction.'));
-    } finally {
-      btn.disabled = false;
-      btn.innerHTML = `<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg><span>${_wTr('بررسی وضعیت', 'Check Status')}</span>`;
-    }
+  _bindTxHashSmartInput(document.getElementById(`${s}TxIdInput`), document.getElementById(`${s}TxIdValidationHint`), cfg.code);
+
+  document.getElementById(`submit${cfg.code}TxIdBtn`)?.addEventListener('click', () => {
+    _runChainTxVerifyFlow({
+      code: cfg.code,
+      slug: s,
+      btnEl: document.getElementById(`submit${cfg.code}TxIdBtn`),
+      invoiceId: st.invoice?.id,
+      needInvoiceFa: `⚠️ ابتدا فاکتور ${cfg.nameFa} را ایجاد فرمایید.`,
+      needInvoiceEn: `⚠️ Please create a ${cfg.code} invoice first.`,
+      needTxFa: '⚠️ لطفاً شناسه/هش تراکنش را وارد فرمایید.',
+      needTxEn: '⚠️ Please enter the transaction hash/signature.',
+      verifyOkFa: `🎉 واریز ${cfg.code} تأیید شد و کیف پول شارژ گردید!`,
+      verifyOkEn: `🎉 ${cfg.code} deposit verified and wallet credited!`,
+      verifyErrFa: `تراکنش در شبکه ${cfg.nameEn} تأیید نشد`,
+      verifyErrEn: `Transaction not confirmed on ${cfg.nameEn}`,
+      verifyApi: cfg.verifyApi,
+      requireExplicitPaid: true,
+      onPaidClear: () => clearActiveExtraChainInvoice(cfg.code),
+    });
   });
 
   if (cfg.code === 'BNB') {
@@ -3488,6 +4060,8 @@ async function openTopupModal(defaultAmt, forceCrypto = false) {
 
   // Apply cached storeSettings immediately if available
   _ensureExtraChainViewsRendered();
+  _syncTonConnectTargetChips();
+  _syncTopupShortageBanner();
   try {
     applyMethodTabs(window.storeSettings, true);
   } catch (e) {}
@@ -3500,6 +4074,7 @@ async function openTopupModal(defaultAmt, forceCrypto = false) {
   try {
     await loadTopupInfo({ refresh: true });
     applyMethodTabs(window.storeSettings, false);
+    _syncTopupShortageBanner();
   } catch (e) {}
 }
 
@@ -3583,13 +4158,26 @@ function setupWalletTopupModalListeners() {
   if (!modalEl || modalEl.dataset.topupModalBound === '1') return;
   modalEl.dataset.topupModalBound = '1';
   modalEl.addEventListener('click', (evt) => {
+    if (evt.target === modalEl) {
+      _cancelPendingTonConnectFlow();
+      _stopCryptoModalAutoSync();
+      return;
+    }
     const qrBtn = evt.target?.closest?.('[data-qr-toggle]');
     if (qrBtn) {
       evt.preventDefault();
       toggleChainQrPreview(qrBtn.getAttribute('data-qr-toggle'));
+      return;
+    }
+    const tcChip = evt.target?.closest?.('[data-tc-wallet]');
+    if (tcChip) {
+      evt.preventDefault();
+      _setTonConnectWalletTarget(tcChip.getAttribute('data-tc-wallet'));
+      if (typeof hapticFeedback === 'function') hapticFeedback('selection');
     }
   });
   _ensureExtraChainViewsRendered();
+  _syncTonConnectTargetChips();
 
   const topupAmountInput = document.getElementById('topupAmountInput');
   topupAmountInput?.addEventListener('input', () => {
@@ -3650,6 +4238,7 @@ function setupWalletTopupModalListeners() {
 
   document.getElementById('closeTopupModalBtn')?.addEventListener('click', () => {
     _cancelPendingTonConnectFlow();
+    _stopCryptoModalAutoSync();
     closeModal('topupModal');
   });
 
@@ -3853,15 +4442,14 @@ function setupWalletTopupModalListeners() {
       const res = await window.api.createStarsInvoice(amt);
       if (res && res.ok && res.invoice_link) {
         if (window.Telegram?.WebApp?.openInvoice) {
-          window.Telegram.WebApp.openInvoice(res.invoice_link, (status) => {
+          window.Telegram.WebApp.openInvoice(res.invoice_link, async (status) => {
             if (status === 'paid') {
               showToast(_wTr('🎉 پرداخت استارز با موفقیت تایید شد و کیف پول شارژ گردید!', '🎉 Stars payment confirmed and wallet credited!'));
               closeModal('topupModal');
-              const sync = () => {
+              await _handleTopupPaymentConfirmed();
+              setTimeout(() => {
                 if (typeof syncUserDataWithApi === 'function') syncUserDataWithApi(window.currentAccountId, { refresh: true });
-              };
-              sync();
-              setTimeout(sync, 1500);
+              }, 1500);
             } else if (status === 'cancelled') {
               showToast(_wTr('پرداخت استارز لغو شد.', 'Stars payment cancelled.'));
             } else if (status === 'failed') {
@@ -3968,7 +4556,7 @@ function setupWalletTopupModalListeners() {
         showToast(_wTr('🎉 پرداخت تایید شد و کیف پول شارژ گردید!', '🎉 Payment confirmed and wallet credited!'));
         clearActiveCryptoInvoice();
         closeModal('topupModal');
-        if (typeof syncUserDataWithApi === 'function') syncUserDataWithApi(window.currentAccountId);
+        await _handleTopupPaymentConfirmed();
       } else {
         showToast(res.message || _wTr('تراکنش هنوز تایید نشده است.', 'Transaction not confirmed yet.'));
       }
@@ -3989,9 +4577,29 @@ function setupWalletTopupModalListeners() {
   document.getElementById('tonConnectDeepLinkFallbackBtn')?.addEventListener('click', () => {
     if (currentTopupInvoice) _openTonDeepLinkFallback(currentTopupInvoice);
   });
+  document.getElementById('tonConnectDirectOpenBtn')?.addEventListener('click', (e) => {
+    if (!_tonConnectLastUrl) return;
+    e.preventDefault();
+    _openWalletUniversalUrl(_tonConnectLastUrl);
+  });
+  document.getElementById('tonConnectCopyUrlBtn')?.addEventListener('click', () => {
+    if (!_tonConnectLastUrl) return;
+    const copyBtn = document.getElementById('tonConnectCopyUrlBtn');
+    if (typeof copyToClipboard === 'function') {
+      copyToClipboard(_tonConnectLastUrl, _wTr('📋 لینک اتصال TonConnect کپی شد.', '📋 TonConnect link copied.'));
+    }
+    if (copyBtn && typeof window.flashCopyIconFeedback === 'function') {
+      window.flashCopyIconFeedback(copyBtn);
+    }
+  });
 
   Object.values(_STANDARD_CHAIN_GATEWAYS).forEach((cfg) => {
     const st = _standardChainState[cfg.code];
+    _bindTxHashSmartInput(
+      document.getElementById(`${cfg.slug}TxIdInput`),
+      document.getElementById(`${cfg.slug}TxIdValidationHint`),
+      cfg.code
+    );
     document.getElementById(cfg.generateBtnId)?.addEventListener('click', async () => {
       const amt = getTopupAmountToman();
       if (!validateTopupAmount(amt)) return;
@@ -4044,36 +4652,24 @@ function setupWalletTopupModalListeners() {
       showToast(_wTr(cfg.cancelledFa, cfg.cancelledEn));
     });
 
-    document.getElementById(cfg.submitBtnId)?.addEventListener('click', async () => {
-      if (!st.invoice?.id) {
-        showToast(_wTr(cfg.needInvoiceFa, cfg.needInvoiceEn));
-        return;
-      }
-      const txId = document.getElementById(`${cfg.slug}TxIdInput`)?.value?.trim();
-      if (!txId) {
-        showToast(_wTr(cfg.needTxFa, cfg.needTxEn));
-        return;
-      }
-      const btn = document.getElementById(cfg.submitBtnId);
-      btn.disabled = true;
-      btn.innerHTML = `<svg class="w-4 h-4 shrink-0 animate-spin" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg><span>${_wTr('در حال بررسی...', 'Checking...')}</span>`;
-      try {
-        const res = await cfg.verifyApi(st.invoice.id, txId);
-        if (res.ok && res.paid !== false) {
-          showToast(_wTr(cfg.verifyOkFa, cfg.verifyOkEn));
-          _clearStandardChainInvoice(cfg.code);
-          closeModal('topupModal');
-          hapticFeedback('success');
-          if (typeof syncUserDataWithApi === 'function') syncUserDataWithApi(window.currentAccountId);
-        } else {
-          showToast(`❌ ${res.message || _wTr(cfg.verifyErrFa, cfg.verifyErrEn)}`);
-        }
-      } catch (e) {
-        showToast(_wTr('❌ خطا در بررسی تراکنش.', '❌ Failed to verify transaction.'));
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = `<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg><span>${_wTr('بررسی وضعیت', 'Check Status')}</span>`;
-      }
+    document.getElementById(cfg.submitBtnId)?.addEventListener('click', () => {
+      _runChainTxVerifyFlow({
+        code: cfg.code,
+        slug: cfg.slug,
+        btnEl: document.getElementById(cfg.submitBtnId),
+        invoiceId: st.invoice?.id,
+        needInvoiceFa: cfg.needInvoiceFa,
+        needInvoiceEn: cfg.needInvoiceEn,
+        needTxFa: cfg.needTxFa,
+        needTxEn: cfg.needTxEn,
+        verifyOkFa: cfg.verifyOkFa,
+        verifyOkEn: cfg.verifyOkEn,
+        verifyErrFa: cfg.verifyErrFa,
+        verifyErrEn: cfg.verifyErrEn,
+        verifyApi: cfg.verifyApi,
+        requireExplicitPaid: false,
+        onPaidClear: () => _clearStandardChainInvoice(cfg.code),
+      });
     });
   });
 

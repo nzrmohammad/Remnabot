@@ -15,6 +15,36 @@ logger = logging.getLogger(__name__)
 
 _DEFAULT_TON_WALLETS: list[dict[str, object]] = [
     {
+        "app_name": "telegram",
+        "name": "Telegram",
+        "image": "https://telegram.org/img/t_logo_2x.png",
+        "about_url": "https://telegram.org",
+        "universal_url": "https://t.me/sendgrams",
+        "deepLink": "tg://sendgrams",
+        "bridge": [
+            {"type": "js", "key": "telegram"},
+            {"type": "sse", "url": "https://tonbridge.telegram.org"},
+        ],
+        "platforms": ["ios", "android", "chrome", "firefox", "macos", "windows", "linux"],
+        "features": [
+            {"name": "SendTransaction", "maxMessages": 255, "extraCurrencySupported": False},
+            {"name": "SignData", "types": ["text", "binary", "cell"]},
+        ],
+    },
+    {
+        "app_name": "gramwallet",
+        "name": "Gram Wallet",
+        "image": "https://config.ton.org/assets/gramwallet.png",
+        "about_url": "https://gramwallet.io",
+        "universal_url": "https://connect.gramwallet.io",
+        "deepLink": "gramwallet-tc://",
+        "bridge": [
+            {"type": "js", "key": "gramwallet"},
+            {"type": "sse", "url": "https://tonconnectbridge.mytonwallet.org/bridge/"},
+        ],
+        "platforms": ["ios", "android"],
+    },
+    {
         "app_name": "telegram-wallet",
         "name": "Wallet in Telegram",
         "image": "https://wallet.tg/images/logo-288.png",
@@ -399,8 +429,10 @@ async def post_user_topup_crypto_cancel(request: web.Request) -> web.Response:
 
 async def get_tonconnect_manifest(request: web.Request) -> web.Response:
     """Serve dynamic TON Connect 2.0 app manifest with permissive CORS for wallet apps."""
-    proto = (request.headers.get("X-Forwarded-Proto") or request.scheme or "https").split(",")[0].strip()
+    proto = (request.headers.get("X-Forwarded-Proto") or request.scheme or "https").split(",")[0].strip().lower()
     host = (request.headers.get("X-Forwarded-Host") or request.host or "localhost").split(",")[0].strip()
+    if proto != "https" and not host.startswith(("localhost", "127.0.0.1", "0.0.0.0", "[::1]")):
+        proto = "https"
     base_url = f"{proto}://{host}"
     app_name = "Remnabot Store"
     icon_url = f"{base_url}/static/img/tonconnect-icon.png"
@@ -417,9 +449,11 @@ async def get_tonconnect_manifest(request: web.Request) -> web.Response:
             if raw_name:
                 app_name = raw_name
             raw_logo = (getattr(store, "store_logo_url", "") or "").strip()
-            if raw_logo.startswith(("http://", "https://")):
-                icon_url = raw_logo
-            elif raw_logo.startswith("/"):
+            logo_clean = raw_logo.split("?", 1)[0].lower()
+            is_raster = logo_clean.endswith((".png", ".jpg", ".jpeg", ".webp", ".gif"))
+            if is_raster and raw_logo.startswith(("https://", "http://")):
+                icon_url = ("https://" + raw_logo[7:]) if (raw_logo.startswith("http://") and proto == "https") else raw_logo
+            elif is_raster and raw_logo.startswith("/"):
                 icon_url = f"{base_url}{raw_logo.split('?', 1)[0]}"
     except Exception:
         pass
@@ -436,7 +470,7 @@ async def get_tonconnect_manifest(request: web.Request) -> web.Response:
 async def get_user_topup_ton_wallets(request: web.Request) -> web.Response:
     """Serve TON Connect wallets registry from local origin with remote refresh and built-in fallback."""
     cache = request.app.get("cache") if getattr(request, "app", None) is not None else None
-    cache_key = "tonconnect:wallets_v2"
+    cache_key = "tonconnect:wallets_v3"
     if cache and hasattr(cache, "get"):
         try:
             cached = await cache.get(cache_key)

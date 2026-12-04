@@ -324,6 +324,8 @@ def test_recent_ui_polish_stars_freeze_and_depletion_guards() -> None:
     assert "data-qr-toggle" in wallet_js
     assert "flashCopyIconFeedback" in wallet_js
     assert "_setTonConnectDiag" in wallet_js and "_verifyTonConnectManifest" in wallet_js
+    assert "_resolveTonConnectWalletEntry" in wallet_js and "jsBridgeKey" in wallet_js
+    assert "normalizeAndValidateCryptoTxHash" in wallet_js and "_handleTopupPaymentConfirmed" in wallet_js
 
     shop_js = Path("bot/web/static/js/shop.js").read_text(encoding="utf-8")
     assert "تغییر دسته سرور" in shop_js
@@ -331,6 +333,7 @@ def test_recent_ui_polish_stars_freeze_and_depletion_guards() -> None:
     assert "ویژه هم‌وطنان خارج از کشور" in shop_js
     assert "صرفه‌جویی در هزینه" in shop_js and "تمدید سرویس کامل" in shop_js
     assert "_shopMoneyInlineHtml(shortageAmount)" in shop_js
+    assert "_pendingShortageCheckoutPlan" in shop_js
 
     commerce_html = Path("bot/web/templates/partials/app/commerce_modals.html").read_text(encoding="utf-8")
     shortage_line = next(ln for ln in commerce_html.splitlines() if 'id="checkoutShortageAmount"' in ln)
@@ -339,6 +342,14 @@ def test_recent_ui_polish_stars_freeze_and_depletion_guards() -> None:
     wallet_modals_html = Path("bot/web/templates/partials/app/wallet_modals.html").read_text(encoding="utf-8")
     assert 'id="tonConnectDiagBox"' in wallet_modals_html
     assert 'id="tonConnectRetryBtn"' in wallet_modals_html
+    assert 'id="tonConnectWalletTargetGroup"' in wallet_modals_html
+    assert 'id="tonConnectLiveLinkRow"' in wallet_modals_html
+    assert 'id="topupShortageContextBanner"' in wallet_modals_html
+    assert 'id="topupAmountErrorHint"' in wallet_modals_html
+    assert 'id="topupPrecisionPreview"' in wallet_modals_html
+    assert 'id="cryptoAutoPollBar"' in wallet_modals_html
+    assert 'id="trxTxIdValidationHint"' in wallet_modals_html
+    assert 'id="polTxIdValidationHint"' in wallet_modals_html
 
     tab_reports_html = Path("bot/web/templates/partials/app/tab_reports.html").read_text(encoding="utf-8")
     account_modals_html = Path("bot/web/templates/partials/app/account_modals.html").read_text(encoding="utf-8")

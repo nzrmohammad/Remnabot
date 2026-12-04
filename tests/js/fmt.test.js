@@ -1334,6 +1334,108 @@ test('flashCopyIconFeedback preserves original SVG HTML across rapid clicks and 
   assert.strictEqual(mockBtn.innerHTML, origSvg, 'Should restore exact original SVG HTML instead of blanking icon');
 });
 
+test('wallet.js normalizes explorer URLs, validates TxHashes, updates precision preview, and resolves Telegram Money', () => {
+  const mkClassList = (init = []) => {
+    const s = new Set(init);
+    return {
+      add: (...c) => c.forEach(x => s.add(x)),
+      remove: (...c) => c.forEach(x => s.delete(x)),
+      toggle: (x, force) => (force === undefined ? (s.has(x) ? (s.delete(x), false) : (s.add(x), true)) : (force ? (s.add(x), true) : (s.delete(x), false))),
+      contains: x => s.has(x),
+    };
+  };
+  const byId = new Map();
+  const makeNode = (id) => ({
+    id,
+    value: '',
+    innerText: '',
+    innerHTML: '',
+    textContent: '',
+    className: '',
+    dataset: {},
+    style: {},
+    classList: mkClassList(),
+    getAttribute() { return null; },
+    setAttribute() {},
+    addEventListener() {},
+    querySelector() { return null; },
+  });
+  const noop = () => {};
+  const ctx = vm.createContext({
+    location: { origin: 'https://tma.test', href: 'https://tma.test/app', search: '', pathname: '/app' },
+    localStorage: { getItem: () => null, setItem: noop, removeItem: noop },
+    storeSettings: {
+      ton_rate_toman: 500000,
+      trx_rate_toman: 20000,
+      pol_rate_toman: 40000,
+      stars_rate_toman: 2000,
+      topup_min_amount: 50000,
+      topup_max_amount: 10000000,
+      card_auto_enabled: true,
+    },
+    document: {
+      readyState: 'complete',
+      documentElement: { dir: 'rtl', lang: 'fa', dataset: {}, classList: mkClassList(), getAttribute: () => 'fa', setAttribute: noop },
+      body: makeNode('body'),
+      head: makeNode('head'),
+      getElementById: (id) => (byId.has(id) || byId.set(id, makeNode(id)), byId.get(id)),
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      addEventListener: noop,
+    },
+    Intl, Math, Number, String, Boolean, Array, Object, Date, JSON, RegExp, Error,
+    setTimeout: () => 0, clearTimeout: noop, setInterval: () => 0, clearInterval: noop,
+    addEventListener: noop, removeEventListener: noop,
+    console: { log: noop, warn: noop, error: noop, debug: noop },
+  });
+  ctx.window = ctx; ctx.globalThis = ctx; ctx.self = ctx;
+  vm.runInContext(fs.readFileSync(path.resolve(__dirname, '../..', 'bot/web/static/js/utils.js'), 'utf8'), ctx);
+  vm.runInContext(fs.readFileSync(path.resolve(__dirname, '../..', 'bot/web/static/js/wallet.js'), 'utf8'), ctx);
+
+  // 1. Explorer link extraction & wallet-address guard
+  const sampleHex = 'a1'.repeat(32);
+  const trxFromUrl = ctx.normalizeAndValidateCryptoTxHash(`https://tronscan.org/#/transaction/${sampleHex}`, 'TRX');
+  assert.strictEqual(trxFromUrl.valid, true);
+  assert.strictEqual(trxFromUrl.extracted, true);
+  assert.strictEqual(trxFromUrl.txHash, sampleHex);
+
+  const trxWalletAddr = ctx.normalizeAndValidateCryptoTxHash('T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb', 'TRX');
+  assert.strictEqual(trxWalletAddr.valid, false);
+  assert.ok(trxWalletAddr.reasonFa.includes('آدرس'));
+
+  const polFromUrl = ctx.normalizeAndValidateCryptoTxHash(`https://polygonscan.com/tx/0x${sampleHex}`, 'POL');
+  assert.strictEqual(polFromUrl.valid, true);
+  assert.strictEqual(polFromUrl.txHash, `0x${sampleHex}`);
+
+  const evmWalletAddr = ctx.normalizeAndValidateCryptoTxHash(`0x${'b2'.repeat(20)}`, 'POL');
+  assert.strictEqual(evmWalletAddr.valid, false);
+  assert.ok(evmWalletAddr.reasonFa.includes('آدرس کیف پول'));
+
+  const solSig = '5xK8vN2pQ9rT4mY7zW3cB6jH1gF8dS2aE9uR4nM7pK5vL3qW8zX2cB6nM9pQ4rT7m';
+  const solFromUrl = ctx.normalizeAndValidateCryptoTxHash(`https://solscan.io/tx/${solSig}`, 'SOL');
+  assert.strictEqual(solFromUrl.valid, true);
+  assert.strictEqual(solFromUrl.txHash, solSig);
+
+  // 2. Live precision preview & inline validation hint
+  ctx.currentTopupTab = 'crypto';
+  ctx.updateTopupDisplays(10000);
+  assert.strictEqual(byId.get('topupAmountErrorHint').classList.contains('hidden'), false);
+  assert.ok(byId.get('topupPrecisionPreview').classList.contains('hidden') === false);
+  assert.ok(byId.get('topupRatePreviewText').innerText.includes('500,000'));
+  assert.strictEqual(byId.get('topupEstimatePreviewText').innerText, '≈ 0.0200 TON');
+
+  ctx.updateTopupDisplays(500000);
+  assert.strictEqual(byId.get('topupAmountErrorHint').classList.contains('hidden'), true);
+  assert.strictEqual(byId.get('topupEstimatePreviewText').innerText, '≈ 1.0000 TON');
+
+  // 3. Telegram Money wallet entry resolution prioritizes t.me/sendgrams + tonbridge.telegram.org
+  const tgEntry = vm.runInContext(`_resolveTonConnectWalletEntry([], 'telegram')`, ctx);
+  assert.strictEqual(tgEntry.appName, 'telegram');
+  assert.strictEqual(tgEntry.universalLink, 'https://t.me/sendgrams');
+  assert.strictEqual(tgEntry.bridgeUrl, 'https://tonbridge.telegram.org');
+  assert.strictEqual(tgEntry.jsBridgeKey, 'telegram');
+});
+
 (async () => {
   for (const t of testsQueue) {
     try {

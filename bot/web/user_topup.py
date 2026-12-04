@@ -350,8 +350,14 @@ async def get_user_topup_info(request: web.Request) -> web.Response:
         from bot.services.bank_bins import resolve_iranian_bank
         card_bank_info = None if card_locked_reason else resolve_iranian_bank(store.card_number)
 
+        bot_obj = request.app.get("bot") if getattr(request, "app", None) is not None else None
+        settings_obj = request.app.get("settings") if getattr(request, "app", None) is not None else None
+        raw_bot_uname = getattr(getattr(bot_obj, "_me", None), "username", None) or getattr(settings_obj, "BOT_USERNAME", None)
+        bot_username = raw_bot_uname.strip() if isinstance(raw_bot_uname, str) else ""
+
         payload = {
             "ok": True,
+            "bot_username": bot_username,
             "min_amount": min_amount_val,
             "max_amount": max_amount_val,
             "topup_min_amount": min_amount_val,

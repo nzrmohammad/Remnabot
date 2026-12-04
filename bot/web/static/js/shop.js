@@ -1204,12 +1204,19 @@ async function openCheckoutConfirmModal(plan) {
     if (topupBtn) {
       topupBtn.classList.remove('hidden');
       topupBtn.onclick = () => {
+        window._pendingShortageCheckoutPlan = {
+          plan: { ...plan },
+          planTitle: formatPlanTitle(plan.name || '', { plainText: true, iconPosition: 'left' }),
+          shortageAmount,
+          savedAt: Date.now(),
+        };
         closeModal('checkoutConfirmModal');
         if (typeof openTopupModal === 'function') openTopupModal(shortageAmount);
       };
     }
     if (confirmBtn) confirmBtn.classList.add('hidden');
   } else {
+    window._pendingShortageCheckoutPlan = null;
     if (shortageBox) shortageBox.classList.add('hidden');
     if (topupBtn) topupBtn.classList.add('hidden');
     if (remRow) remRow.classList.remove('hidden');
@@ -1228,6 +1235,7 @@ async function openCheckoutConfirmModal(plan) {
 
   openModal('checkoutConfirmModal');
 }
+window.openCheckoutConfirmModal = openCheckoutConfirmModal;
 
 async function openShopGuidanceModal({ title, badgeText, badgeClass, heroIcon = null, tone = 'cyan', message, actionText, onAction, secondaryText = _shopTr('انصراف', 'Cancel'), onSecondary = null, allowHtml = false }) {
   if (typeof window.ensureHtmlPartial === 'function') {
