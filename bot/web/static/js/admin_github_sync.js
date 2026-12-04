@@ -104,6 +104,9 @@
     incy: { playStore: 'https://play.google.com/store/apps/details?id=com.incy.app', appStore: 'https://apps.apple.com/us/app/incy/id6756943388' },
     dodo: { appStore: 'https://apps.apple.com/us/app/dodo-app/id6759006686' },
     ghostlane: { playStore: 'https://play.google.com/store/apps/details?id=org.proofkit.app', appStore: 'https://apps.apple.com/app/id6795355210' },
+    anywhere: { appStore: 'https://apps.apple.com/us/app/anywhere-proxy/id6758235178' },
+    rabbithole: { appStore: 'https://apps.apple.com/us/app/rabbithole-vpn-client/id6683309629' },
+    stash: { appStore: 'https://apps.apple.com/us/app/stash-rule-based-proxy/id1596063349' },
   };
 
   const OS_ICON_MAP = {
@@ -294,7 +297,7 @@
         return `<span class="w-6 h-6 rounded-lg card-inset border border-card-border flex items-center justify-center p-1" title="${info.title}" aria-label="${info.title}"><img src="${info.icon}" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="${info.title}" /></span>`;
       }).join(' ');
 
-      const isIosOnly = (supportedOses.length === 1 && supportedOses[0] === 'ios') || ['shadowrocket', 'streisand', 'onexray'].includes(appId);
+      const isIosOnly = (supportedOses.length === 1 && supportedOses[0] === 'ios') || ['shadowrocket', 'streisand', 'onexray', 'rabbithole', 'stash', 'anywhere'].includes(appId);
       const applyIcon = isIosOnly ? '/static/img/icons/ios.svg?v=fl2' : '/static/img/icons/github.svg?v=fl2';
 
       let versionSectionHtml = '';

@@ -42,6 +42,10 @@ GITHUB_REPOS: dict[str, str] = {
     "rawline": "ttrroyy/RawlineMobile",
     "ghostlane": "ghostlane-project/ghostlane",
     "gatygo": "id-filatov/gatygo",
+    "anywhere": "NodePassProject/Anywhere",
+    "flowvy": "flowvy/desktop",
+    "rabbithole": "",
+    "stash": "",
 }
 
 APPSTORE_IDS: dict[str, str] = {
@@ -50,6 +54,9 @@ APPSTORE_IDS: dict[str, str] = {
     "v2box": "6446814690",
     "dodo": "6759006686",
     "ghostlane": "6795355210",
+    "anywhere": "6758235178",
+    "rabbithole": "6683309629",
+    "stash": "1596063349",
 }
 
 _ASSET_IGNORE_TOKENS = (

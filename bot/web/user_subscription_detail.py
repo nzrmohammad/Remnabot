@@ -384,6 +384,8 @@ def calc_usage_curves(
     tz_name: str = "Asia/Tehran",
     yesterday_used_gb: float = 0.0,
     lang: str = "fa",
+    today_breakdown: list[dict[str, Any]] | None = None,
+    yesterday_breakdown: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     if now_dt is None:
         try:
@@ -447,15 +449,24 @@ def calc_usage_curves(
     today_hour_cc: list[dict[str, int]] = [{} for _ in range(24)]
     yesterday_hour_cc: list[dict[str, int]] = [{} for _ in range(24)]
 
-    user_default_cc: str | None = None
-    if source_breakdown:
-        best_src = max(
-            source_breakdown,
-            key=lambda item: float(item.get("total_bytes") or item.get("total_gb") or 0),
-        )
-        raw_src_cc = str(best_src.get("country_code") or "").strip().upper()
-        if len(raw_src_cc) == 2 and raw_src_cc.isalpha():
-            user_default_cc = raw_src_cc
+    def _breakdown_cc_bytes(rows: list[dict[str, Any]] | None) -> dict[str, float]:
+        cc_map: dict[str, float] = {}
+        for item in rows or []:
+            raw_cc = str(item.get("country_code") or "").strip().upper()
+            if len(raw_cc) == 2 and raw_cc.isalpha():
+                b_val = float(item.get("total_bytes") or 0)
+                if b_val <= 0 and item.get("total_gb"):
+                    b_val = float(item.get("total_gb") or 0) * (1024**3)
+                if b_val > 0:
+                    cc_map[raw_cc] = cc_map.get(raw_cc, 0.0) + b_val
+        return cc_map
+
+    source_cc_bytes = _breakdown_cc_bytes(source_breakdown)
+    today_cc_budget = _breakdown_cc_bytes(today_breakdown)
+    yesterday_cc_budget = _breakdown_cc_bytes(yesterday_breakdown)
+    user_default_cc: str | None = (
+        max(source_cc_bytes, key=lambda c: source_cc_bytes[c]) if source_cc_bytes else None
+    )
 
     if snapshots_24h:
         for s in snapshots_24h:
@@ -559,18 +570,34 @@ def calc_usage_curves(
             p_key = "📱 Other" if lang == "en" else "📱 سایر"
         platform_counts[p_key] = platform_counts.get(p_key, 0) + 1
 
-    def _resolve_bucket_countries(vals: list[float], cc_buckets: list[dict[str, int]]) -> list[str | None]:
-        return [
-            (_dominant_country_from_counts(cc_buckets[idx]) or user_default_cc)
-            if float(val or 0) > 0
-            else None
-            for idx, val in enumerate(vals)
-        ]
+    def _resolve_bucket_countries(
+        vals: list[float],
+        cc_buckets: list[dict[str, int]],
+        cc_budget: dict[str, float],
+    ) -> list[str | None]:
+        period_default_cc = (
+            max(cc_budget, key=lambda c: cc_budget[c]) if cc_budget else user_default_cc
+        )
+        budget_total = sum(cc_budget.values()) if cc_budget else 0.0
+        resolved: list[str | None] = []
+        for idx, val in enumerate(vals):
+            val_gb = float(val or 0)
+            if val_gb <= 0:
+                resolved.append(None)
+                continue
+            counts = cc_buckets[idx]
+            bucket_bytes = val_gb * (1024**3)
+            if cc_budget and budget_total >= bucket_bytes * 0.5:
+                # Only filter out implausible countries when period breakdown covers the bucket
+                min_plausible = bucket_bytes * 0.35
+                counts = {cc: w for cc, w in counts.items() if cc_budget.get(cc, 0.0) >= min_plausible}
+            resolved.append(_dominant_country_from_counts(counts) or period_default_cc)
+        return resolved
 
-    today_slot_countries = _resolve_bucket_countries(today_hourly_vals, today_slot_cc)
-    today_hour_countries = _resolve_bucket_countries(today_hourly_24, today_hour_cc)
-    yesterday_slot_countries = _resolve_bucket_countries(yesterday_hourly_vals, yesterday_slot_cc)
-    yesterday_hour_countries = _resolve_bucket_countries(yesterday_hourly_24, yesterday_hour_cc)
+    today_slot_countries = _resolve_bucket_countries(today_hourly_vals, today_slot_cc, today_cc_budget)
+    today_hour_countries = _resolve_bucket_countries(today_hourly_24, today_hour_cc, today_cc_budget)
+    yesterday_slot_countries = _resolve_bucket_countries(yesterday_hourly_vals, yesterday_slot_cc, yesterday_cc_budget)
+    yesterday_hour_countries = _resolve_bucket_countries(yesterday_hourly_24, yesterday_hour_cc, yesterday_cc_budget)
 
     return {
         "traffic_split": traffic_split,
@@ -725,6 +752,8 @@ async def build_active_subscription(
         tz_name=tz_name,
         yesterday_used_gb=bw.get("yesterday_used_gb", 0.0),
         lang=lang,
+        today_breakdown=bw.get("today_breakdown"),
+        yesterday_breakdown=bw.get("yesterday_breakdown"),
     )
 
     # Calculate Burn-rate & Projected Expiry

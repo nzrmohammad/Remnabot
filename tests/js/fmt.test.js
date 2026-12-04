@@ -1683,6 +1683,66 @@ test('renderUserStatusBadge supports iconOnly mode and prioritizes DISABLED clea
   assert.ok(bDisabled.includes('badge-warn') && bDisabled.includes('pause.svg') && !bDisabled.includes('<span>'));
 });
 
+test('mediaLightbox supports multi-image prev/next navigation and updates counter/bounds cleanly', () => {
+  const mkClassList = (initial = []) => {
+    const s = new Set(initial);
+    return { add: (...xs) => xs.forEach(c => s.add(c)), remove: (...xs) => xs.forEach(c => s.delete(c)), toggle: (c, f) => (typeof f === 'boolean' ? (f ? s.add(c) : s.delete(c)) : (s.has(c) ? s.delete(c) : s.add(c))), contains: c => s.has(c) };
+  };
+  const mkEl = (id, cls = []) => ({
+    id, src: '', textContent: '', disabled: false, dataset: {},
+    classList: mkClassList(cls),
+    addEventListener() {}, setAttribute() {}, getAttribute() { return null; }, querySelectorAll: () => [],
+  });
+  const byId = new Map([
+    ['mediaLightboxModal', mkEl('mediaLightboxModal', ['hidden'])],
+    ['mediaLightboxImg', mkEl('mediaLightboxImg')],
+    ['mediaLightboxViewport', mkEl('mediaLightboxViewport')],
+    ['mediaLightboxZoomLabel', mkEl('mediaLightboxZoomLabel')],
+    ['mediaLightboxCaption', mkEl('mediaLightboxCaption', ['hidden'])],
+    ['mediaLightboxNav', mkEl('mediaLightboxNav', ['hidden'])],
+    ['mediaLightboxCounter', mkEl('mediaLightboxCounter')],
+    ['mediaLightboxPrevBtn', mkEl('mediaLightboxPrevBtn')],
+    ['mediaLightboxNextBtn', mkEl('mediaLightboxNextBtn')],
+  ]);
+  const appSrc = fs.readFileSync(path.resolve(__dirname, '../..', 'bot/web/static/js/app.js'), 'utf8');
+  const start = appSrc.indexOf('let _mediaLightboxZoomLevel = 0;');
+  const end = appSrc.indexOf('let _activeShowcaseCtx = null;');
+  const slice = appSrc.slice(start, end);
+  const noop = () => {};
+  const ctx = vm.createContext({
+    $: (id) => byId.get(id) || null,
+    document: { addEventListener: noop },
+    openModal: (id) => byId.get(id)?.classList.remove('hidden'),
+    closeModal: (id) => byId.get(id)?.classList.add('hidden'),
+    syncTelegramBackButton: noop,
+    hapticFeedback: noop,
+    _appIsEn: () => false,
+    Number, String, Array, Math,
+  });
+  ctx.window = ctx;
+  vm.runInContext(slice, ctx);
+
+  ctx.openMediaLightbox([
+    { url: '/img/1.webp', caption: 'Step 1' },
+    { url: '/img/2.webp', caption: 'Step 2' },
+    { url: '/img/3.webp', caption: 'Step 3' },
+  ], 1);
+  assert.strictEqual(byId.get('mediaLightboxNav').classList.contains('hidden'), false);
+  assert.strictEqual(byId.get('mediaLightboxCounter').textContent, '2 / 3');
+  assert.strictEqual(byId.get('mediaLightboxImg').src, '/img/2.webp');
+  assert.strictEqual(byId.get('mediaLightboxPrevBtn').disabled, false);
+  assert.strictEqual(byId.get('mediaLightboxNextBtn').disabled, false);
+
+  ctx.stepMediaLightbox(1);
+  assert.strictEqual(byId.get('mediaLightboxCounter').textContent, '3 / 3');
+  assert.strictEqual(byId.get('mediaLightboxImg').src, '/img/3.webp');
+  assert.strictEqual(byId.get('mediaLightboxNextBtn').disabled, true);
+
+  ctx.stepMediaLightbox(-2);
+  assert.strictEqual(byId.get('mediaLightboxCounter').textContent, '1 / 3');
+  assert.strictEqual(byId.get('mediaLightboxPrevBtn').disabled, true);
+});
+
 (async () => {
   for (const t of testsQueue) {
     try {

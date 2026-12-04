@@ -573,6 +573,8 @@
     showcase_tab_shots: 'Screenshots',
     showcase_tab_guide: 'Setup Guide',
     showcase_tab_download: 'Download',
+    lightbox_prev: 'Prev',
+    lightbox_next: 'Next',
     copy_sub_link_btn: 'Copy Subscription Link',
     speedtest_title: 'Internet Speed Test',
     speedtest_sub: 'Measure real-time download, upload & ping latency',

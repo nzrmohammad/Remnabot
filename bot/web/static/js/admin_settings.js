@@ -28,11 +28,11 @@
   ];
 
   const OS_APPS_MAP = {
-    ios: ['shadowrocket', 'streisand', 'v2box', 'incy', 'happ', 'onexray', 'hiddify', 'karing', 'v2raytun', 'dodo', 'ghostlane'],
+    ios: ['shadowrocket', 'streisand', 'v2box', 'incy', 'happ', 'onexray', 'hiddify', 'karing', 'v2raytun', 'dodo', 'ghostlane', 'anywhere', 'rabbithole', 'stash'],
     android: ['v2rayng', 'pattng', 'happ', 'hiddify', 'karing', 'zedsecure', 'incy', 'v2raytun', 'blackwall', 'flclash', 'dodo', 'rawline', 'ghostlane'],
     windows: ['v2rayn', 'pattn', 'hiddify', 'happ', 'karing', 'zedsecure', 'incy', 'v2raytun', 'blackwall', 'byp', 'flclash', 'dodo', 'tunray', 'ghostlane'],
-    macos: ['hiddify', 'karing', 'pattn', 'zedsecure', 'happ', 'incy', 'v2box', 'v2raytun', 'blackwall', 'flclash', 'ghostlane'],
-    linux: ['hiddify', 'karing', 'pattn', 'zedsecure', 'incy', 'nekoray', 'v2raya', 'blackwall', 'flclash', 'ghostlane'],
+    macos: ['hiddify', 'karing', 'pattn', 'zedsecure', 'happ', 'incy', 'v2box', 'v2raytun', 'blackwall', 'flclash', 'ghostlane', 'rabbithole'],
+    linux: ['hiddify', 'karing', 'pattn', 'zedsecure', 'incy', 'nekoray', 'v2raya', 'blackwall', 'flclash', 'ghostlane', 'flowvy'],
     openwrt: ['gatygo'],
   };
 
@@ -61,15 +61,19 @@
     rawline: { name: 'Rawline', icon: '⚡️', version: '1.1.8', hasGithub: true },
     ghostlane: { name: 'Ghostlane', icon: '👻', version: '1.0.514', hasGithub: true, hasPortable: true, hasStoreOnMac: true },
     gatygo: { name: 'gatygo', icon: '📡', iconImg: '/static/img/apps/gatygo.svg?v=fl2', version: '20261125.1231', hasGithub: true },
+    anywhere: { name: 'Anywhere', icon: '⚡', version: '2.7', hasGithub: true },
+    rabbithole: { name: 'RabbitHole', icon: '🐇', version: '1.7.2', hasGithub: true, hasStoreOnMac: true },
+    stash: { name: 'Stash', icon: '🧰', version: '5.0.0', hasGithub: true },
+    flowvy: { name: 'Flowvy', icon: '🌊', version: '0.3.6', hasGithub: true },
   };
 
   function renderAdminExtraAppCards() {
     const extraByOs = {
-      ios: ['karing', 'v2raytun', 'dodo', 'ghostlane'],
+      ios: ['karing', 'v2raytun', 'dodo', 'ghostlane', 'anywhere', 'rabbithole', 'stash'],
       android: ['pattng', 'karing', 'zedsecure', 'v2raytun', 'blackwall', 'flclash', 'dodo', 'rawline', 'ghostlane'],
       windows: ['pattn', 'karing', 'zedsecure', 'v2raytun', 'blackwall', 'byp', 'flclash', 'dodo', 'tunray', 'ghostlane'],
-      macos: ['karing', 'pattn', 'zedsecure', 'v2raytun', 'blackwall', 'flclash', 'ghostlane'],
-      linux: ['karing', 'pattn', 'zedsecure', 'blackwall', 'flclash', 'ghostlane'],
+      macos: ['karing', 'pattn', 'zedsecure', 'v2raytun', 'blackwall', 'flclash', 'ghostlane', 'rabbithole'],
+      linux: ['karing', 'pattn', 'zedsecure', 'blackwall', 'flclash', 'ghostlane', 'flowvy'],
       openwrt: ['gatygo'],
     };
     for (const [os, appIds] of Object.entries(extraByOs)) {

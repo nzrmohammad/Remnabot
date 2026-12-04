@@ -46,6 +46,10 @@ APP_DISPLAY_NAMES: dict[str, str] = {
     "rawline": "Rawline",
     "ghostlane": "Ghostlane",
     "gatygo": "gatygo",
+    "anywhere": "Anywhere",
+    "rabbithole": "RabbitHole",
+    "stash": "Stash",
+    "flowvy": "Flowvy",
 }
 
 
@@ -131,6 +135,9 @@ PLATFORMS: dict[str, tuple[str, list[tuple[str, str]]]] = {
             ("v2RayTun", "https://apps.apple.com/app/id6476628951"),
             ("DoDo APP", "https://apps.apple.com/us/app/dodo-app/id6759006686"),
             ("Ghostlane", "https://apps.apple.com/app/id6795355210"),
+            ("Anywhere", "https://apps.apple.com/us/app/anywhere-proxy/id6758235178"),
+            ("RabbitHole", "https://apps.apple.com/us/app/rabbithole-vpn-client/id6683309629"),
+            ("Stash", "https://apps.apple.com/us/app/stash-rule-based-proxy/id1596063349"),
         ],
     ),
     "windows": (
@@ -164,6 +171,7 @@ PLATFORMS: dict[str, tuple[str, list[tuple[str, str]]]] = {
             ("OneXray", "https://apps.apple.com/us/app/onexray/id6745748773"),
             ("v2RayTun", "https://apps.apple.com/app/id6476628951"),
             ("Ghostlane", "https://apps.apple.com/app/id6795355210"),
+            ("RabbitHole", "https://apps.apple.com/us/app/rabbithole-vpn-client/id6683309629"),
         ],
     ),
     "linux": (
@@ -176,6 +184,7 @@ PLATFORMS: dict[str, tuple[str, list[tuple[str, str]]]] = {
             ("v2rayN", "https://github.com/2dust/v2rayN/releases/latest"),
             ("OneXray", "https://apps.apple.com/us/app/onexray/id6745748773"),
             ("Ghostlane", "https://github.com/ghostlane-project/ghostlane/releases/latest"),
+            ("Flowvy", "https://github.com/flowvy/desktop/releases/latest"),
         ],
     ),
     "tv": (
@@ -184,6 +193,7 @@ PLATFORMS: dict[str, tuple[str, list[tuple[str, str]]]] = {
             ("Karing", "https://github.com/KaringX/karing/releases/latest"),
             ("Hiddify", "https://github.com/hiddify/hiddify-next/releases/latest"),
             ("Shadowrocket", "https://apps.apple.com/app/shadowrocket/id932747118"),
+            ("Anywhere", "https://apps.apple.com/us/app/anywhere-proxy/id6758235178"),
         ],
     ),
     "openwrt": (

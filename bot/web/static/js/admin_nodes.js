@@ -1539,8 +1539,13 @@ async openEditSslDomainModal(domain) {
       }
       const modal = $('restartNodeConfirmModal');
       if (!modal || !nodeUuid) return;
+      const isAllTarget = nodeUuid === '__ALL__' || !nodeName || nodeName === 'همه سرورهای خوشه';
       if ($('restartNodeTargetUuid')) $('restartNodeTargetUuid').value = nodeUuid;
-      if ($('restartNodeTargetName')) $('restartNodeTargetName').innerText = nodeName || nodeUuid;
+      if ($('restartNodeTargetSep')) $('restartNodeTargetSep').classList.toggle('hidden', isAllTarget);
+      if ($('restartNodeTargetName')) {
+        $('restartNodeTargetName').innerText = isAllTarget ? '' : (nodeName || nodeUuid);
+        $('restartNodeTargetName').classList.toggle('hidden', isAllTarget);
+      }
       this.setRestartNodeMode(false);
       modal.classList.remove('hidden');
       if (window.hapticFeedback) window.hapticFeedback('warning');

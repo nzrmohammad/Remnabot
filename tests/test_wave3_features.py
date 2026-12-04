@@ -698,8 +698,9 @@ async def test_round4_disabled_filter_mobile_backup_and_openwrt_gatygo(session_f
     assert 'data-filter="disabled"' in admin_html
     assert "بروزرسانی خودکار و مدیریت نسخه‌ها و لینک‌ها از GitHub" not in admin_html
     assert 'id="adminAppTab_openwrt"' in admin_html and 'id="adminAppsPane_openwrt"' in admin_html
-    assert users_modals.find('id="userProfModalFullName"') < users_modals.find('id="userProfModalAvatar"')
-    assert users_modals.find('id="userProfModalAvatar"') < users_modals.find('id="userProfModalOnlineDot"')
+    hero_slice = users_modals[users_modals.find("Hero Identity Box"):users_modals.find("<!-- Details Grid -->")]
+    assert 'dir="ltr"' in hero_slice
+    assert users_modals.find('id="userProfModalAvatar"') < users_modals.find('id="userProfModalOnlineDot"') < users_modals.find('id="userProfModalFullName"')
     assert "w-7 h-7 rounded-xl card-inset border border-card-border" not in admin_plans_js
     assert "squadBadge" not in admin_panel_js and "بجز" not in admin_panel_js
     assert admin_panel_js.find("SNI:") < admin_panel_js.find("${tags.length")
@@ -711,3 +712,122 @@ async def test_round4_disabled_filter_mobile_backup_and_openwrt_gatygo(session_f
     assert "openwrt:" in app_js and "gatygo" in app_js and "os_openwrt:" in i18n_js
     assert Path("bot/web/static/img/apps/gatygo.svg").exists()
     assert Path("bot/web/static/img/icons/router.svg").exists()
+
+
+def test_round5_hourly_country_budget_restart_modal_users_cards_lightbox_and_apps() -> None:
+    """Verify hourly country plausibility filter, neutral restart button/modal, 3x2 user cards, gallery lightbox, and new apps."""
+    from datetime import datetime, timezone
+    from zoneinfo import ZoneInfo
+
+    from bot.handlers.guide import APP_DISPLAY_NAMES, PLATFORMS
+    from bot.web.admin_infra_ssl_releases import (
+        APPSTORE_IDS,
+        GITHUB_REPOS,
+        _extract_github_downloads,
+    )
+    from bot.web.user_subscription_detail import calc_usage_curves
+
+    # 1. Hourly country attribution must reject cluster-wide TR noise (60KB) on a 350MB slot when NL used 2.35GB
+    tz = ZoneInfo("Asia/Tehran")
+    now_local = datetime(2026, 12, 4, 15, 0, tzinfo=tz)
+    snap_13 = SimpleNamespace(
+        timestamp=datetime(2026, 12, 4, 13, 0, tzinfo=tz).astimezone(timezone.utc),
+        delta_bytes=350 * (1024**2),
+        top_country_code="TR",
+    )
+    snap_11 = SimpleNamespace(
+        timestamp=datetime(2026, 12, 4, 11, 0, tzinfo=tz).astimezone(timezone.utc),
+        delta_bytes=200 * (1024**2),
+        top_country_code="NL",
+    )
+    today_bd = [
+        {"country_code": "NL", "total_bytes": int(2.35 * (1024**3)), "total_gb": 2.35},
+        {"country_code": "TR", "total_bytes": 62_115, "total_gb": 0.0},
+    ]
+    curves = calc_usage_curves(
+        primary={},
+        devices=[],
+        traffic={},
+        used_bytes=int(2.35 * (1024**3)),
+        today_used_gb=0.55,
+        week_used_gb=2.35,
+        panel_user_id=1,
+        source_breakdown=today_bd,
+        snapshots_24h=[snap_11, snap_13],
+        now_dt=now_local,
+        tz_name="Asia/Tehran",
+        today_breakdown=today_bd,
+    )
+    # Slot 12-14 is index 6; TR only used 62KB today so it cannot dominate a ~0.35GB bar -> resolves to NL
+    assert curves["hourly_usage"]["countries"][6] == "NL"
+    assert curves["hourly_usage"]["hourly_countries_24"][13] == "NL"
+
+    # When two countries both had substantial traffic (>= 35% of bucket), hour-level transition is preserved
+    de_nl_bd = [
+        {"country_code": "NL", "total_bytes": int(1.5 * (1024**3)), "total_gb": 1.5},
+        {"country_code": "DE", "total_bytes": int(0.8 * (1024**3)), "total_gb": 0.8},
+    ]
+    snap_de = SimpleNamespace(
+        timestamp=datetime(2026, 12, 4, 13, 0, tzinfo=tz).astimezone(timezone.utc),
+        delta_bytes=350 * (1024**2),
+        top_country_code="DE",
+    )
+    curves_multi = calc_usage_curves(
+        primary={},
+        devices=[],
+        traffic={},
+        used_bytes=int(2.3 * (1024**3)),
+        today_used_gb=0.55,
+        week_used_gb=2.3,
+        panel_user_id=1,
+        source_breakdown=de_nl_bd,
+        snapshots_24h=[snap_11, snap_de],
+        now_dt=now_local,
+        tz_name="Asia/Tehran",
+        today_breakdown=de_nl_bd,
+    )
+    assert curves_multi["hourly_usage"]["countries"][6] == "DE"
+
+    # 2. Restart modal hides "همه سرورهای خوشه" and #restartAllNodesBtn uses neutral card border
+    tab_nodes = Path("bot/web/templates/partials/admin/tab_nodes.html").read_text(encoding="utf-8")
+    nodes_modals = Path("bot/web/templates/partials/admin/nodes_infra_modals.html").read_text(encoding="utf-8")
+    admin_nodes_js = Path("bot/web/static/js/admin_nodes.js").read_text(encoding="utf-8")
+    restart_btn = tab_nodes[tab_nodes.find('id="restartAllNodesBtn"'):tab_nodes.find("</button>", tab_nodes.find('id="restartAllNodesBtn"'))]
+    assert "همه سرورهای خوشه" not in tab_nodes
+    assert "border-amber-500" not in restart_btn and "border-card-border" in restart_btn
+    assert 'id="restartNodeTargetSep"' in nodes_modals
+    assert "isAllTarget = nodeUuid === '__ALL__'" in admin_nodes_js
+
+    # 3. User card 3x2 grid order, named حذف button, and "تا" expiry label
+    admin_users_js = Path("bot/web/static/js/admin_users.js").read_text(encoding="utf-8")
+    assert "`تا ${expireJalali}`" in admin_users_js and "`انقضا: ${expireJalali}`" not in admin_users_js
+    btns_slice = admin_users_js[admin_users_js.find("Quick Action Buttons:"):admin_users_js.find("if (typeof window.hydrateAuthAvatars")]
+    assert btns_slice.count("grid grid-cols-3") == 2
+    assert btns_slice.find("لینک ساب") < btns_slice.find("حجم و تمدید") < btns_slice.find("موجودی")
+    assert btns_slice.find("دستگاه‌ها") < btns_slice.find("مسدود") < btns_slice.find(">حذف<")
+
+    # 4. Media lightbox prev/next gallery controls + Anywhere, RabbitHole, Stash, Flowvy assets & releases
+    acct_modals = Path("bot/web/templates/partials/app/account_modals.html").read_text(encoding="utf-8")
+    app_js = Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
+    admin_settings_js = Path("bot/web/static/js/admin_settings.js").read_text(encoding="utf-8")
+    assert 'id="mediaLightboxPrevBtn"' in acct_modals and 'id="mediaLightboxNextBtn"' in acct_modals and 'id="mediaLightboxCounter"' in acct_modals
+    assert "window.stepMediaLightbox = stepMediaLightbox" in app_js
+
+    assert GITHUB_REPOS.get("anywhere") == "NodePassProject/Anywhere"
+    assert GITHUB_REPOS.get("flowvy") == "flowvy/desktop"
+    for app_id, store_id in (("anywhere", "6758235178"), ("rabbithole", "6683309629"), ("stash", "1596063349")):
+        assert APPSTORE_IDS.get(app_id) == store_id
+    flowvy_dl = _extract_github_downloads(
+        "flowvy",
+        [{"name": "Flowvy_x64.deb", "browser_download_url": "https://example.com/Flowvy_x64.deb"}],
+    )
+    assert flowvy_dl["linux"]["url"] == "https://example.com/Flowvy_x64.deb"
+
+    for slug in ("anywhere", "rabbithole", "stash", "flowvy"):
+        assert Path(f"bot/web/static/img/apps/{slug}.png").exists()
+        assert Path(f"bot/web/static/img/apps/{slug}.webp").exists()
+        assert slug in APP_DISPLAY_NAMES
+        assert slug in app_js and slug in admin_settings_js
+    assert any(name == "Flowvy" for name, _ in PLATFORMS["linux"][1])
+    assert any(name == "RabbitHole" for name, _ in PLATFORMS["macos"][1])
+    assert any(name == "Anywhere" for name, _ in PLATFORMS["tv"][1])

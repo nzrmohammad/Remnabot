@@ -164,7 +164,7 @@
             timeBoxBg = 'bg-transparent';
           } else {
             timeText = 'منقضی شده';
-            timeSub = expireJalali ? `انقضا: ${expireJalali}` : 'پایان مهلت';
+            timeSub = expireJalali ? `تا ${expireJalali}` : 'پایان مهلت';
             timeColor = 't-danger';
             timeBoxBorder = 'border-rose-500/30';
             timeBoxBg = 'bg-transparent';
@@ -286,32 +286,33 @@
           <!-- Structured Service Metrics -->
           ${serviceLineHtml}
 
-          <!-- Quick Action Buttons: Unified Fluent Color Icons -->
+          <!-- Quick Action Buttons: 3x2 Symmetric Grid -->
           <div class="space-y-1.5 pt-1">
-            <div class="grid grid-cols-2 gap-1.5 text-center text-[11px]">
-              <button type="button" class="bg-transparent hover:bg-blue-500/10 text-blue-500 dark:text-blue-400 border border-blue-500/30 hover:border-blue-400/60 py-1.5 rounded-xl transition active:scale-95 font-medium flex items-center justify-center gap-1" data-action="modify" data-tgid="${u.telegram_id}" data-username="${escapeHtml(u.username || '')}" data-name="${escapeHtml(displayName)}" data-act="adminActions.openModifyUser" data-args="${escapeHtml(JSON.stringify([String(u.telegram_id), String(u.username || ''), displayName]))}" title="افزایش حجم یا تمدید زمان">
-                ${uiIcon('settings', 'w-3.5 h-3.5 shrink-0')}
-                <span>حجم و تمدید</span>
-              </button>
-              <button type="button" class="bg-transparent hover:bg-emerald-500/10 t-success border border-emerald-500/30 hover:border-emerald-400/60 py-1.5 rounded-xl transition active:scale-95 font-medium flex items-center justify-center gap-1" data-action="wallet" data-tgid="${u.telegram_id}" data-name="${escapeHtml(displayName)}" data-act="adminActions.openWalletModal" data-args="${escapeHtml(JSON.stringify([String(u.telegram_id), displayName]))}" title="شارژ یا کسر موجودی">
-                ${uiIcon('wallet', 'w-3.5 h-3.5 shrink-0')}
-                <span>موجودی</span>
-              </button>
-            </div>
-            <div class="flex items-center gap-1.5 text-center text-[11px]">
-              <button type="button" class="flex-1 min-w-0 bg-transparent hover:bg-cyan-500/10 t-accent border border-cyan-500/30 hover:border-cyan-400/60 py-1.5 px-1 rounded-xl transition active:scale-95 font-medium flex items-center justify-center gap-1" data-action="sub" data-tgid="${u.telegram_id}" data-name="${escapeHtml(displayName)}" data-suburl="${escapeHtml(p?.subscription_url || '')}" data-act="adminActions.openSubModal" data-args="${escapeHtml(JSON.stringify([String(u.telegram_id), displayName, String(p?.subscription_url || '')]))}" title="لینک سابسکریپشن">
+            <div class="grid grid-cols-3 gap-1.5 text-center text-[11px]">
+              <button type="button" class="bg-transparent hover:bg-cyan-500/10 t-accent border border-cyan-500/30 hover:border-cyan-400/60 py-1.5 px-1 rounded-xl transition active:scale-95 font-medium flex items-center justify-center gap-1 min-w-0" data-action="sub" data-tgid="${u.telegram_id}" data-name="${escapeHtml(displayName)}" data-suburl="${escapeHtml(p?.subscription_url || '')}" data-act="adminActions.openSubModal" data-args="${escapeHtml(JSON.stringify([String(u.telegram_id), displayName, String(p?.subscription_url || '')]))}" title="لینک سابسکریپشن">
                 ${uiIcon('link', 'w-3.5 h-3.5 shrink-0')}
                 <span class="truncate">لینک ساب</span>
               </button>
-              <button type="button" class="flex-1 min-w-0 bg-transparent hover:bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/30 hover:border-teal-400/60 py-1.5 px-1 rounded-xl transition active:scale-95 font-medium flex items-center justify-center gap-1" data-action="hwid" data-tgid="${u.telegram_id}" data-name="${escapeHtml(displayName)}" data-act="adminActions.openHwidModal" data-args="${escapeHtml(JSON.stringify([String(u.telegram_id), displayName]))}" title="دستگاه‌های فعال و نشست‌ها">
+              <button type="button" class="bg-transparent hover:bg-blue-500/10 text-blue-500 dark:text-blue-400 border border-blue-500/30 hover:border-blue-400/60 py-1.5 px-1 rounded-xl transition active:scale-95 font-medium flex items-center justify-center gap-1 min-w-0" data-action="modify" data-tgid="${u.telegram_id}" data-username="${escapeHtml(u.username || '')}" data-name="${escapeHtml(displayName)}" data-act="adminActions.openModifyUser" data-args="${escapeHtml(JSON.stringify([String(u.telegram_id), String(u.username || ''), displayName]))}" title="افزایش حجم یا تمدید زمان">
+                ${uiIcon('settings', 'w-3.5 h-3.5 shrink-0')}
+                <span class="truncate">حجم و تمدید</span>
+              </button>
+              <button type="button" class="bg-transparent hover:bg-emerald-500/10 t-success border border-emerald-500/30 hover:border-emerald-400/60 py-1.5 px-1 rounded-xl transition active:scale-95 font-medium flex items-center justify-center gap-1 min-w-0" data-action="wallet" data-tgid="${u.telegram_id}" data-name="${escapeHtml(displayName)}" data-act="adminActions.openWalletModal" data-args="${escapeHtml(JSON.stringify([String(u.telegram_id), displayName]))}" title="شارژ یا کسر موجودی">
+                ${uiIcon('wallet', 'w-3.5 h-3.5 shrink-0')}
+                <span class="truncate">موجودی</span>
+              </button>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 text-center text-[11px]">
+              <button type="button" class="bg-transparent hover:bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/30 hover:border-teal-400/60 py-1.5 px-1 rounded-xl transition active:scale-95 font-medium flex items-center justify-center gap-1 min-w-0" data-action="hwid" data-tgid="${u.telegram_id}" data-name="${escapeHtml(displayName)}" data-act="adminActions.openHwidModal" data-args="${escapeHtml(JSON.stringify([String(u.telegram_id), displayName]))}" title="دستگاه‌های فعال و نشست‌ها">
                 ${uiIcon('desktop', 'w-3.5 h-3.5 shrink-0')}
                 <span class="truncate">دستگاه‌ها</span>
               </button>
-              <button type="button" class="flex-1 min-w-0 ${u.is_banned ? 't-success border-emerald-500/30 hover:border-emerald-400/60 hover:bg-emerald-500/10' : 't-danger border-rose-500/30 hover:border-rose-400/60 hover:bg-rose-500/10'} bg-transparent border py-1.5 px-1 rounded-xl transition active:scale-95 font-medium flex items-center justify-center gap-1" data-act="adminActions.toggleBan" data-args="[${Number(u.telegram_id)}, ${Boolean(u.is_banned)}]">
+              <button type="button" class="${u.is_banned ? 't-success border-emerald-500/30 hover:border-emerald-400/60 hover:bg-emerald-500/10' : 't-danger border-rose-500/30 hover:border-rose-400/60 hover:bg-rose-500/10'} bg-transparent border py-1.5 px-1 rounded-xl transition active:scale-95 font-medium flex items-center justify-center gap-1 min-w-0" data-act="adminActions.toggleBan" data-args="[${Number(u.telegram_id)}, ${Boolean(u.is_banned)}]">
                 ${u.is_banned ? `${uiIcon('check', 'w-3.5 h-3.5 shrink-0')}<span class="truncate">آزاد</span>` : `${uiIcon('ban', 'w-3.5 h-3.5 shrink-0')}<span class="truncate">مسدود</span>`}
               </button>
-              <button type="button" class="w-9 py-1.5 shrink-0 bg-transparent hover:bg-rose-500/15 t-danger border border-rose-500/35 hover:border-rose-400/70 rounded-xl transition active:scale-95 flex items-center justify-center" data-act="adminActions.deleteSingleUser" data-args="${escapeHtml(JSON.stringify([String(u.telegram_id), displayName]))}" title="حذف کامل کاربر" aria-label="حذف کامل کاربر">
-                ${uiIcon('trash', 'w-3.5 h-3.5 t-danger')}
+              <button type="button" class="bg-transparent hover:bg-rose-500/15 t-danger border border-rose-500/35 hover:border-rose-400/70 py-1.5 px-1 rounded-xl transition active:scale-95 font-medium flex items-center justify-center gap-1 min-w-0" data-act="adminActions.deleteSingleUser" data-args="${escapeHtml(JSON.stringify([String(u.telegram_id), displayName]))}" title="حذف کامل کاربر">
+                ${uiIcon('trash', 'w-3.5 h-3.5 shrink-0')}
+                <span class="truncate">حذف</span>
               </button>
             </div>
           </div>

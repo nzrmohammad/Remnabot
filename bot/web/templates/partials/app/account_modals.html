@@ -308,7 +308,7 @@
     <!-- 11.6. MODAL: MEDIA LIGHTBOX (بزرگ‌نمایی تمام‌صفحه اسکرین‌شات‌ها) -->
     <div id="mediaLightboxModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeMediaLightbox" class="fixed inset-0 z-[60] flex items-center justify-center p-3 sm:p-5 media-lightbox-backdrop hidden">
       <div class="relative w-full max-w-[560px] flex flex-col items-center justify-center space-y-2.5">
-        <div class="w-full flex items-center justify-between gap-2" dir="rtl">
+        <div class="w-full flex items-center justify-between gap-2" dir="rtl" data-stop="1">
           <div class="inline-flex items-center gap-1 p-1 rounded-xl modal-card border border-card-border shadow-md" dir="ltr">
             <button type="button" data-act="setMediaLightboxZoom" data-arg="-1" class="btn-icon w-7 h-7 rounded-lg text-xs font-extrabold t-main" title="کوچک‌نمایی" aria-label="کوچک‌نمایی">−</button>
             <span id="mediaLightboxZoomLabel" class="text-[11px] font-sans font-bold t-accent px-1.5 num-bidi cursor-pointer" data-act="setMediaLightboxZoom" data-arg="0">100%</span>
@@ -316,10 +316,21 @@
           </div>
           <button type="button" data-act="closeMediaLightbox" class="modal-close-btn shadow-lg" title="بستن" aria-label="بستن پیش‌نمایش تصویر"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
         </div>
-        <div id="mediaLightboxViewport" class="media-lightbox-viewport custom-scroll">
+        <div id="mediaLightboxViewport" class="media-lightbox-viewport custom-scroll" data-stop="1">
           <img id="mediaLightboxImg" src="" alt="" data-act="cycleMediaLightboxZoom" class="media-lightbox-img" decoding="async" />
         </div>
-        <p id="mediaLightboxCaption" class="text-xs t-main text-center leading-relaxed px-3 py-1.5 rounded-xl modal-card border border-card-border hidden"></p>
+        <div id="mediaLightboxNav" class="hidden flex items-center justify-center gap-2.5 pt-0.5" dir="rtl" data-stop="1">
+          <button type="button" id="mediaLightboxPrevBtn" data-act="stepMediaLightbox" data-arg="-1" class="btn-secondary px-3 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1 shadow-md disabled:opacity-35 disabled:pointer-events-none active:scale-95 transition" title="تصویر قبلی" aria-label="تصویر قبلی">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 5l7 7-7 7"/></svg>
+            <span data-i18n="lightbox_prev">قبلی</span>
+          </button>
+          <span id="mediaLightboxCounter" class="text-[11px] font-sans font-bold t-main px-2.5 py-1 rounded-xl modal-card border border-card-border num-bidi shadow-sm" dir="ltr">1 / 1</span>
+          <button type="button" id="mediaLightboxNextBtn" data-act="stepMediaLightbox" data-arg="1" class="btn-secondary px-3 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1 shadow-md disabled:opacity-35 disabled:pointer-events-none active:scale-95 transition" title="تصویر بعدی" aria-label="تصویر بعدی">
+            <span data-i18n="lightbox_next">بعدی</span>
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M15 19l-7-7 7-7"/></svg>
+          </button>
+        </div>
+        <p id="mediaLightboxCaption" class="text-xs t-main text-center leading-relaxed px-3 py-1.5 rounded-xl modal-card border border-card-border hidden" data-stop="1"></p>
       </div>
     </div>
 

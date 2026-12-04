@@ -762,6 +762,34 @@ const CLIENT_APPS_DATA = {
       icon: '👻',
       scheme: null,
       defaultDownloadUrl: 'https://apps.apple.com/app/id6795355210'
+    },
+    {
+      id: 'anywhere',
+      name: 'Anywhere',
+      version: '2.7',
+      desc: 'کلاینت تماماً بومی iOS و Apple TV نوشته‌شده با Swift با هسته اختصاصی بدون سربار اضافه',
+      icon: '⚡',
+      badges: ['📺 Apple TV'],
+      scheme: null,
+      defaultDownloadUrl: 'https://apps.apple.com/us/app/anywhere-proxy/id6758235178'
+    },
+    {
+      id: 'rabbithole',
+      name: 'RabbitHole',
+      version: '1.7.2',
+      desc: 'کلاینت سریع و مدرن اپ‌استور برای آیفون، آیپد و مک با رابط کاربری ساده',
+      icon: '🐇',
+      scheme: null,
+      defaultDownloadUrl: 'https://apps.apple.com/us/app/rabbithole-vpn-client/id6683309629'
+    },
+    {
+      id: 'stash',
+      name: 'Stash',
+      version: '5.0.0',
+      desc: 'کلاینت پیشرفته مبتنی بر قوانین (Rule-Based) در اپ‌استور با پشتیبانی کامل از Clash و فرمت‌های مدرن',
+      icon: '🧰',
+      scheme: (url) => `stash://install-config?url=${encodeURIComponent(url)}&name=${encodeURIComponent(window.lastUserData?.bot_username || 'Subscription')}`,
+      defaultDownloadUrl: 'https://apps.apple.com/us/app/stash-rule-based-proxy/id1596063349'
     }
   ],
   android: [
@@ -1085,6 +1113,15 @@ const CLIENT_APPS_DATA = {
       scheme: null,
       defaultDownloadUrl: 'https://apps.apple.com/app/id6795355210',
       defaultExtraUrl: 'https://github.com/ghostlane-project/ghostlane/releases/download/v1.0.514/Ghostlane-1.0.514-macos-arm64.dmg'
+    },
+    {
+      id: 'rabbithole',
+      name: 'RabbitHole',
+      version: '1.7.2',
+      desc: 'نسخه بومی macOS اپلیکیشن RabbitHole در اپ‌استور با اتصال روان و سبک',
+      icon: '🐇',
+      scheme: null,
+      defaultDownloadUrl: 'https://apps.apple.com/us/app/rabbithole-vpn-client/id6683309629'
     }
   ],
   linux: [
@@ -1168,6 +1205,15 @@ const CLIENT_APPS_DATA = {
       icon: '👻',
       scheme: null,
       defaultDownloadUrl: 'https://github.com/ghostlane-project/ghostlane/releases/download/v1.0.514/Ghostlane-1.0.514-linux-amd64.AppImage'
+    },
+    {
+      id: 'flowvy',
+      name: 'Flowvy',
+      version: '0.3.6',
+      desc: 'کلاینت مدرن و سبک لینوکس (بسته .deb) مبتنی بر هسته mihomo و نوشته شده با Rust',
+      icon: '🌊',
+      scheme: null,
+      defaultDownloadUrl: 'https://github.com/flowvy/desktop/releases/latest'
     }
   ],
   tv: [
@@ -1215,6 +1261,15 @@ const CLIENT_APPS_DATA = {
       icon: '⚡',
       scheme: (url) => `incy://import/${url}`,
       badges: ['📺 Android TV']
+    },
+    {
+      id: 'anywhere',
+      name: 'Anywhere',
+      version: '2.7',
+      desc: 'کلاینت تماماً بومی tvOS برای اپل تی‌وی نوشته‌شده با Swift و عملکرد بهینه',
+      icon: '⚡',
+      scheme: null,
+      badges: ['📺 Apple TV']
     }
   ],
   openwrt: [
@@ -1624,7 +1679,15 @@ function _bindVisualTutorialAccordions(rootEl) {
   });
   rootEl.querySelectorAll('.btn-open-lightbox').forEach(btn => {
     btn.addEventListener('click', () => {
-      openMediaLightbox(btn.getAttribute('data-src'), btn.getAttribute('data-caption'));
+      const groupEl = btn.closest('.card-inset, .space-y-2') || rootEl;
+      const peers = Array.from(groupEl.querySelectorAll('.btn-open-lightbox'));
+      const gallery = peers.map(p => ({
+        url: p.getAttribute('data-src') || '',
+        caption: p.getAttribute('data-caption') || '',
+      })).filter(x => x.url);
+      const idx = Math.max(0, peers.indexOf(btn));
+      if (gallery.length > 1) openMediaLightbox(gallery, idx);
+      else openMediaLightbox(btn.getAttribute('data-src'), btn.getAttribute('data-caption'));
     });
   });
 }
@@ -1645,6 +1708,8 @@ function renderVisualGuidesTab() {
 }
 
 let _mediaLightboxZoomLevel = 0;
+let _mediaLightboxGallery = [];
+let _mediaLightboxIdx = 0;
 
 function _applyMediaLightboxZoom(level) {
   const img = $('mediaLightboxImg');
@@ -1667,6 +1732,39 @@ function _applyMediaLightboxZoom(level) {
   }
 }
 
+function _renderMediaLightboxSlide() {
+  const img = $('mediaLightboxImg');
+  const capEl = $('mediaLightboxCaption');
+  const navEl = $('mediaLightboxNav');
+  const counterEl = $('mediaLightboxCounter');
+  const prevBtn = $('mediaLightboxPrevBtn');
+  const nextBtn = $('mediaLightboxNextBtn');
+  const item = _mediaLightboxGallery[_mediaLightboxIdx];
+  if (!item || !img) return;
+  _applyMediaLightboxZoom(0);
+  img.src = item.url;
+  if (capEl) {
+    const cleanCap = String(item.caption || '').trim();
+    capEl.textContent = cleanCap;
+    capEl.classList.toggle('hidden', !cleanCap);
+  }
+  const count = _mediaLightboxGallery.length;
+  if (navEl) navEl.classList.toggle('hidden', count <= 1);
+  if (counterEl) counterEl.textContent = `${_mediaLightboxIdx + 1} / ${count}`;
+  if (prevBtn) prevBtn.disabled = _mediaLightboxIdx <= 0;
+  if (nextBtn) nextBtn.disabled = _mediaLightboxIdx >= count - 1;
+}
+
+function stepMediaLightbox(delta) {
+  const count = _mediaLightboxGallery.length;
+  if (count <= 1) return;
+  const next = _mediaLightboxIdx + (Number(delta) || 0);
+  if (next < 0 || next >= count) return;
+  _mediaLightboxIdx = next;
+  _renderMediaLightboxSlide();
+  hapticFeedback('selection');
+}
+
 function setMediaLightboxZoom(arg) {
   const step = Number(arg);
   if (step === 0) _applyMediaLightboxZoom(0);
@@ -1679,18 +1777,59 @@ function cycleMediaLightboxZoom() {
   hapticFeedback('selection');
 }
 
-function openMediaLightbox(src, caption) {
+function _bindMediaLightboxInteractions() {
   const modal = $('mediaLightboxModal');
-  const img = $('mediaLightboxImg');
-  const capEl = $('mediaLightboxCaption');
-  if (!modal || !img || !src) return;
-  _applyMediaLightboxZoom(0);
-  img.src = src;
-  if (capEl) {
-    const cleanCap = String(caption || '').trim();
-    capEl.textContent = cleanCap;
-    capEl.classList.toggle('hidden', !cleanCap);
+  if (!modal || modal.dataset.lbNavBound === '1') return;
+  modal.dataset.lbNavBound = '1';
+  let touchStartX = null;
+  const vp = $('mediaLightboxViewport');
+  vp?.addEventListener('touchstart', (e) => {
+    if (_mediaLightboxZoomLevel === 0 && e.touches?.length === 1) {
+      touchStartX = e.touches[0].clientX;
+    } else {
+      touchStartX = null;
+    }
+  }, { passive: true });
+  vp?.addEventListener('touchend', (e) => {
+    if (touchStartX === null || _mediaLightboxZoomLevel > 0) return;
+    const endX = e.changedTouches?.[0]?.clientX;
+    if (typeof endX !== 'number') return;
+    const dx = endX - touchStartX;
+    touchStartX = null;
+    if (Math.abs(dx) < 42) return;
+    stepMediaLightbox(dx < 0 ? 1 : -1);
+  }, { passive: true });
+  document.addEventListener('keydown', (e) => {
+    const m = $('mediaLightboxModal');
+    if (!m || m.classList.contains('hidden')) return;
+    if (e.key === 'Escape') {
+      closeMediaLightbox();
+    } else if (e.key === 'ArrowRight') {
+      stepMediaLightbox(_appIsEn() ? 1 : -1);
+    } else if (e.key === 'ArrowLeft') {
+      stepMediaLightbox(_appIsEn() ? -1 : 1);
+    }
+  });
+}
+
+function openMediaLightbox(srcOrGallery, captionOrIdx) {
+  const modal = $('mediaLightboxModal');
+  if (!modal || !srcOrGallery) return;
+  _bindMediaLightboxInteractions();
+  if (Array.isArray(srcOrGallery)) {
+    _mediaLightboxGallery = srcOrGallery
+      .map(it => ({ url: String(it?.url || '').trim(), caption: String(it?.caption || '').trim() }))
+      .filter(it => it.url);
+    if (!_mediaLightboxGallery.length) return;
+    const startIdx = Number(captionOrIdx) || 0;
+    _mediaLightboxIdx = Math.max(0, Math.min(_mediaLightboxGallery.length - 1, startIdx));
+  } else {
+    const singleUrl = String(srcOrGallery || '').trim();
+    if (!singleUrl) return;
+    _mediaLightboxGallery = [{ url: singleUrl, caption: String(captionOrIdx || '').trim() }];
+    _mediaLightboxIdx = 0;
   }
+  _renderMediaLightboxSlide();
   openModal('mediaLightboxModal');
   syncTelegramBackButton();
   hapticFeedback('impact');
@@ -1699,12 +1838,16 @@ function openMediaLightbox(src, caption) {
 function closeMediaLightbox() {
   closeModal('mediaLightboxModal');
   _applyMediaLightboxZoom(0);
+  _mediaLightboxGallery = [];
+  _mediaLightboxIdx = 0;
   const img = $('mediaLightboxImg');
   if (img) img.src = '';
+  $('mediaLightboxNav')?.classList.add('hidden');
   syncTelegramBackButton();
 }
 window.setMediaLightboxZoom = setMediaLightboxZoom;
 window.cycleMediaLightboxZoom = cycleMediaLightboxZoom;
+window.stepMediaLightbox = stepMediaLightbox;
 
 let _activeShowcaseCtx = null;
 
@@ -1748,16 +1891,20 @@ function _renderAppShowcaseBody() {
       bodyEl.innerHTML = `<div class="p-5 text-center rounded-xl card-inset border border-card-border space-y-1.5"><div class="text-2xl">📸</div><b class="text-xs t-main block">${_appTr('اسکرین‌شاتی ثبت نشده است', 'No screenshots available')}</b><span class="text-[11px] t-muted block">${_appTr('می‌توانید از تب «آموزش اتصال» یا «دانلود» استفاده کنید.', 'Use Setup Guide or Download tabs above.')}</span></div>`;
       return;
     }
+    const galleryItems = shots.map(it => ({ url: it.url, caption: it.caption || ctx.name }));
     bodyEl.innerHTML = `
       <div class="grid grid-cols-2 gap-2.5">
-        ${shots.map(s => `
-          <button type="button" class="btn-open-lightbox card-inset border border-card-border rounded-xl overflow-hidden flex flex-col text-start p-0 cursor-pointer active:scale-95 transition" data-src="${escapeHtml(s.url)}" data-caption="${escapeHtml(s.caption || ctx.name)}">
+        ${shots.map((s, sIdx) => `
+          <button type="button" class="btn-open-lightbox card-inset border border-card-border rounded-xl overflow-hidden flex flex-col text-start p-0 cursor-pointer active:scale-95 transition" data-idx="${sIdx}" data-src="${escapeHtml(s.url)}" data-caption="${escapeHtml(s.caption || ctx.name)}">
             <img src="${escapeHtml(s.url)}" alt="${escapeHtml(s.caption || ctx.name)}" class="app-showcase-thumb" loading="lazy" />
             ${s.caption ? `<span class="p-2 text-[10px] t-main leading-snug block w-full">${escapeHtml(s.caption)}</span>` : `<span class="p-1.5 text-[10px] t-accent font-bold text-center block w-full">${_appTr('🔍 بزرگ‌نمایی', '🔍 Zoom')}</span>`}
           </button>`).join('')}
       </div>`;
     bodyEl.querySelectorAll('.btn-open-lightbox').forEach(btn => {
-      btn.addEventListener('click', () => openMediaLightbox(btn.getAttribute('data-src'), btn.getAttribute('data-caption')));
+      btn.addEventListener('click', () => {
+        const clickedIdx = Number(btn.getAttribute('data-idx') || 0);
+        openMediaLightbox(galleryItems, clickedIdx);
+      });
     });
     return;
   }
@@ -2319,7 +2466,8 @@ function renderTutorialApps(osKey) {
           hiddify: 'https://github.com/hiddify/hiddify-next/releases',
           shadowrocket: 'https://apps.apple.com/app/shadowrocket/id932747118',
           happ: 'https://github.com/Happ-proxy/happ-desktop/releases/latest',
-          incy: 'https://play.google.com/store/apps/details?id=llc.itdev.incy'
+          incy: 'https://play.google.com/store/apps/details?id=llc.itdev.incy',
+          anywhere: 'https://apps.apple.com/us/app/anywhere-proxy/id6758235178'
         };
         appCfg = {
           enabled: true,
