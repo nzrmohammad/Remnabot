@@ -2,11 +2,11 @@
 from aiogram import Bot, F, Router
 from aiogram.types import CallbackQuery
 
-from bot.config import get_settings
 from bot.db.repositories.user_repo import UserRepository
 from bot.keyboards.inline import back_keyboard, main_menu_keyboard
 from bot.locales.texts import t
 from bot.services.menu import render_menu
+from bot.services.rbac import is_admin_or_subadmin
 from bot.services.remnawave import RemnawaveClient
 
 router = Router(name="auth")
@@ -35,6 +35,7 @@ async def login(
     bot: Bot,
     user_repo: UserRepository,
     remnawave: RemnawaveClient,
+    session=None,
 ):
     user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
     lang = user.language
@@ -50,7 +51,11 @@ async def login(
         )
     elif exists:
         await user_repo.set_verified(user, True)
-        is_admin = call.from_user.id in get_settings().ADMIN_IDS
+        is_admin = await is_admin_or_subadmin(
+            call.from_user.id,
+            session=session,
+            cache=getattr(bot, "cache", None),
+        )
         await render_menu(
             bot, user, user_repo,
             t(lang, "main_menu_title"),

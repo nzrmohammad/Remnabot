@@ -724,8 +724,8 @@
 
         <div class="card-inset p-3 rounded-2xl border border-[var(--card-border)] space-y-1">
           <div class="flex items-center justify-between gap-2 text-xs">
-            <b id="deleteUserModalName" class="t-main font-bold truncate">کاربر</b>
             <span id="deleteUserModalId" class="font-sans t-muted text-[11px] shrink-0" dir="ltr">#0</span>
+            <b id="deleteUserModalName" class="t-main font-bold truncate" dir="ltr">کاربر</b>
           </div>
           <p class="text-[11px] t-muted leading-relaxed">
             سابقه کاربری، موجودی، سفارش‌ها و وضعیت تست رایگان از دیتابیس ربات حذف می‌شود تا کاربر در صورت <code class="font-sans t-main" dir="ltr">/start</code> مجدد مانند کاربر جدید ثبت‌نام کند.
@@ -737,11 +737,17 @@
           <span class="t-muted leading-relaxed">حذف هم‌زمان اشتراک(های) کاربر از <b class="t-main">پنل رمناویو</b> (در صورت تیک‌نزدن، فقط اطلاعات ربات پاک می‌شود)</span>
         </label>
 
-        <div class="flex items-center gap-2 pt-1">
-          <button type="button" id="confirmDeleteUserBtn" data-act="adminActions.confirmDeleteSingleUser" class="flex-1 btn btn-danger py-2.5 rounded-xl text-xs font-bold transition active:scale-95">
-            تایید و حذف کاربر
+        <div class="space-y-2 pt-1">
+          <div class="flex items-center gap-2">
+            <button type="button" id="confirmDeleteUserBtn" data-act="adminActions.confirmDeleteSingleUser" class="flex-1 btn btn-danger py-2.5 rounded-xl text-xs font-bold transition active:scale-95">
+              تایید و حذف کاربر
+            </button>
+            <button type="button" data-act="adminActions.closeDeleteUserModal" class="btn btn-secondary px-4 py-2.5 rounded-xl text-xs font-bold">انصراف</button>
+          </div>
+          <button type="button" id="deleteUserQuickBanBtn" data-act="adminActions.toggleBanFromDeleteModal" class="w-full py-2 px-3 rounded-xl border border-rose-500/35 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-300 text-[11px] font-bold flex items-center justify-center gap-1.5 transition active:scale-[0.98]">
+            <img src="/static/img/icons/ban.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+            <span id="deleteUserQuickBanLabel">مسدود کردن کاربر به‌جای حذف</span>
           </button>
-          <button type="button" data-act="adminActions.closeDeleteUserModal" class="btn btn-secondary px-4 py-2.5 rounded-xl text-xs font-bold">انصراف</button>
         </div>
       </div>
     </div>

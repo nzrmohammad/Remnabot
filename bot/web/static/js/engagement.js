@@ -239,6 +239,7 @@
           window.lastUserData.card_themes = res.card_themes;
         }
         renderCardThemePicker(window.lastUserData);
+        reportPersonalizationQuestAction();
       } else if (res && res.message && typeof showToast === 'function') {
         showToast(res.message, 'warning');
       }
@@ -260,16 +261,54 @@
       fa: { title: '5 بار چرخش هفتگی گردونه', desc: '5 بار در این هفته گردونه شانس را بچرخانید' },
       en: { title: 'Spin the Wheel 5 Times', desc: 'Spin the Lucky Wheel 5 times this week' },
     },
+    weekly_personalize_1: {
+      fa: { title: 'شخصی‌سازی ظاهر و کارت', desc: 'فونت، تم یا سبک و رنگ کارت کیف پول را به سلیقه خود تغییر دهید' },
+      en: { title: 'Personalize App & Card', desc: 'Customize app font, theme, or wallet/loyalty card style' },
+    },
   };
 
-  function navigateToQuest(eventType) {
+  let _personalizeQuestInFlight = false;
+  async function reportPersonalizationQuestAction() {
+    const existing = window.lastUserData?.quests?.quests?.find(q => q.id === 'weekly_personalize_1');
+    if (existing && (existing.is_claimed || Number(existing.progress || 0) >= Number(existing.target || 1))) {
+      return;
+    }
+    if (_personalizeQuestInFlight || !window.api?.trackQuestEvent) return;
+    _personalizeQuestInFlight = true;
+    try {
+      const res = await window.api.trackQuestEvent('personalize');
+      if (res && res.ok && res.quests && window.lastUserData) {
+        window.lastUserData.quests = res.quests;
+        renderWeeklyQuests(window.lastUserData);
+        celebrateReadyQuestsIfAny(window.lastUserData);
+      }
+    } catch (_) {
+    } finally {
+      _personalizeQuestInFlight = false;
+    }
+  }
+  window.reportPersonalizationQuestAction = reportPersonalizationQuestAction;
+
+  async function navigateToQuest(eventType) {
     if (typeof window.closeModal === 'function') window.closeModal('weeklyQuestsModal');
     _haptic('selection');
     if (eventType === 'wallet_topup' || eventType === 'wallet_boost') {
-      if (typeof window.switchTab === 'function') window.switchTab('tab-wallet');
+      if (typeof window.switchTab === 'function') await window.switchTab('tab-wallet');
       if (typeof window.scrollTo === 'function') window.scrollTo({ top: 0, behavior: 'smooth' });
     } else if (eventType === 'spin') {
       if (typeof window.openLuckyWheel === 'function') window.openLuckyWheel();
+    } else if (eventType === 'personalize') {
+      if (typeof window.switchTab === 'function') await window.switchTab('tab-profile');
+      const box = document.getElementById('userBoxWalletSettings');
+      if (box && box.classList.contains('hidden')) {
+        box.classList.remove('hidden');
+        const chevron = box.previousElementSibling?.querySelector('.settings-box-chevron');
+        if (chevron) chevron.classList.add('rotate-180');
+      }
+      const targetEl = box || document.getElementById('profileLoyaltyCard');
+      if (targetEl && typeof targetEl.scrollIntoView === 'function') {
+        setTimeout(() => targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
+      }
     }
   }
 
@@ -338,7 +377,7 @@
     const wheelQuestsBadge = document.getElementById('wheelQuestsBadge');
 
     if (quests && countBadge) {
-      countBadge.innerText = `${Number(quests.completed_count || 0)} / ${Number(quests.total_count ?? 2)}`;
+      countBadge.innerText = `${Number(quests.completed_count || 0)} / ${Number(quests.total_count ?? 3)}`;
     }
     if (wheelQuestsBadge) {
       wheelQuestsBadge.innerText = _isEn() ? 'Quests' : 'مأموریت‌ها';

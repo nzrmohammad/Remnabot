@@ -112,11 +112,7 @@
               <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" aria-hidden="true" />
             </div>
             <div class="min-w-0">
-              <span id="shopGuidanceBadge" class="px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border border-cyan-500/35 inline-flex items-center gap-1 leading-none w-fit">
-                <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" />
-                <span data-i18n="guidance_badge">پیشنهاد هوشمند</span>
-              </span>
-              <h3 id="shopGuidanceTitle" class="text-sm font-extrabold t-main mt-1 leading-snug" data-i18n="guidance_title">راهنمای انتخاب بسته</h3>
+              <h3 id="shopGuidanceTitle" class="text-sm font-extrabold t-main leading-snug" data-i18n="guidance_title">راهنمای انتخاب بسته</h3>
             </div>
           </div>
           <button id="closeGuidanceModalBtn" class="modal-close-btn shrink-0" data-act="closeModal" data-arg="shopGuidanceModal" title="انصراف" aria-label="بستن پنجره راهنما"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
@@ -435,7 +431,7 @@
     <!-- 16. MODAL: DIGITAL INVOICE & OFFICIAL RECEIPT (فاکتور رسمی) -->
     <!-- ======================================================== -->
     <div id="invoiceModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeInvoiceModal" class="fixed inset-0 modal-backdrop z-[80] flex items-center justify-center p-3 sm:p-4 hidden animate-fadeIn overflow-y-auto">
-      <div class="modal-card invoice-modal-card border border-cyan-500/40 rounded-xl p-4 sm:p-5 w-full text-right space-y-3.5 shadow-2xl relative overflow-hidden max-w-[390px] my-auto">
+      <div class="modal-card invoice-modal-card border border-cyan-500/40 rounded-xl p-4 sm:p-5 w-full text-start space-y-3.5 shadow-2xl relative overflow-hidden max-w-[390px] my-auto">
         <img id="invWatermarkLogo" src="" alt="" aria-hidden="true" data-img-fallback="hide" class="inv-watermark-logo hidden" />
         <!-- Official Header -->
         <div class="relative z-10 border-b border-card-border pb-3 flex items-start justify-between gap-3 pt-1">
@@ -478,7 +474,7 @@
           </div>
           <div class="flex justify-between items-start pt-1">
             <div class="space-y-0.5">
-              <div class="flex items-center gap-1.5">
+              <div id="invItemHeaderRow" class="flex items-center gap-1.5">
                 <b id="invItemTitle" class="t-main text-xs">بسته اشتراک</b>
                 <span id="invItemIcon" class="text-xs shrink-0">📦</span>
               </div>

@@ -96,16 +96,8 @@
       const opHint = c.operator_hint ? `<span class="text-[9.5px] t-accent bg-cyan-500/10 border border-cyan-500/20 px-1.5 py-0.5 rounded-md truncate max-w-[140px]">${_escape(c.operator_hint)}</span>` : '';
 
       return `
-        <div class="config-row-item card-inset p-2.5 rounded-xl flex items-center justify-between gap-2.5 transition hover:border-slate-500 border border-card-border">
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button type="button" class="copy-single-cfg-btn w-8 h-8 rounded-xl card-inset border border-card-border flex items-center justify-center transition active:scale-90 hover:border-cyan-500/40 t-muted hover:t-accent" data-uri="${encodeURIComponent(c.uri)}" title="${_tr('کپی کانفیگ', 'Copy config')}">
-              <img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="${_tr('کپی', 'Copy')}" />
-            </button>
-            <button type="button" class="qr-single-cfg-btn w-8 h-8 rounded-xl card-inset border border-card-border flex items-center justify-center transition active:scale-90 hover:border-cyan-500/40 t-muted hover:t-accent" data-uri="${encodeURIComponent(c.uri)}" data-name="${encodeURIComponent(c.name)}" title="${_tr('نمایش کیوآرکد', 'Show QR Code')}">
-              <img src="/static/img/icons/qr.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="QR" />
-            </button>
-          </div>
-          <div class="flex items-center gap-2 overflow-hidden flex-1 min-w-0" dir="ltr">
+        <div class="config-row-item card-inset p-2.5 rounded-xl flex items-center justify-between gap-2.5 transition hover:border-slate-500 border border-card-border" dir="ltr">
+          <div class="flex items-center gap-2 overflow-hidden flex-1 min-w-0">
             <span class="w-7 h-7 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center shrink-0">
               <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5" width="14" height="14" alt="" />
             </span>
@@ -116,6 +108,14 @@
                 ${opHint}
               </div>
             </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" class="copy-single-cfg-btn w-8 h-8 rounded-xl card-inset border border-card-border flex items-center justify-center transition active:scale-90 hover:border-cyan-500/40 t-muted hover:t-accent" data-uri="${encodeURIComponent(c.uri)}" title="${_tr('کپی کانفیگ', 'Copy config')}">
+              <img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="${_tr('کپی', 'Copy')}" />
+            </button>
+            <button type="button" class="qr-single-cfg-btn w-8 h-8 rounded-xl card-inset border border-card-border flex items-center justify-center transition active:scale-90 hover:border-cyan-500/40 t-muted hover:t-accent" data-uri="${encodeURIComponent(c.uri)}" data-name="${encodeURIComponent(c.name)}" title="${_tr('نمایش کیوآرکد', 'Show QR Code')}">
+              <img src="/static/img/icons/qr.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="QR" />
+            </button>
           </div>
         </div>
       `;

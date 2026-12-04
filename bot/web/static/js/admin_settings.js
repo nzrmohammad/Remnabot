@@ -3866,15 +3866,16 @@
       const m = _SUBADMIN_ROLE_CATALOG[cleanRole];
       return `
         <div class="card-inset rounded-xl px-2.5 py-2 border border-[var(--card-border)] flex items-center justify-between gap-2 text-[11px]">
-          <div class="flex items-center gap-2 min-w-0">
-            <code class="font-sans num-bidi t-main font-bold" dir="ltr">${esc(tid)}</code>
-            <button type="button" data-act="adminActions.openSubAdminRoleModal" data-arg="${esc(cleanRole)}" class="badge ${m.badgeCls} text-[10px] font-bold hover:opacity-85 transition" title="مشاهده مجوزهای نقش">
-              ${esc(m.shortLabel)}
-            </button>
-          </div>
           <button type="button" data-act="adminActions.removeAdminRbacEntry" data-arg="${esc(tid)}" class="s-danger-soft border p-1.5 rounded-lg transition active:scale-95 shrink-0 flex items-center justify-center" title="حذف ادمین فرعی" aria-label="حذف ادمین فرعی">
             <img src="/static/img/icons/trash.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
           </button>
+          <div class="flex items-center gap-2 min-w-0">
+            <button type="button" data-act="adminActions.openSubAdminRoleModal" data-arg="${esc(cleanRole)}" class="badge ${m.badgeCls} text-[10px] font-bold hover:opacity-85 transition flex items-center gap-1 shrink-0" title="مشاهده مجوزهای نقش">
+              <img src="${m.icon}" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="${esc(m.shortLabel)}" />
+              <span>${esc(m.shortLabel)}</span>
+            </button>
+            <code class="font-sans num-bidi t-main font-bold" dir="ltr">${esc(tid)}</code>
+          </div>
         </div>
       `;
     }).join('');

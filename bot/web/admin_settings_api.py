@@ -1,4 +1,5 @@
 """Admin Settings and Exchange Rates API handlers for Telegram Mini App."""
+import asyncio
 import json
 import logging
 from typing import Any
@@ -14,6 +15,7 @@ from bot.web.admin_common import _check_admin as _default_check_admin
 from bot.web.admin_common import db_session
 
 logger = logging.getLogger(__name__)
+_BACKGROUND_FLASH_TASKS: set[asyncio.Task[Any]] = set()
 
 
 def _check_admin(request):
@@ -341,11 +343,36 @@ async def post_admin_settings(request: web.Request) -> web.Response:
         )
         await session.commit()
 
+        flash_sale_notified = False
+        prev_flash_enabled = bool(getattr(prev_store, "flash_sale_enabled", False))
+        if not prev_flash_enabled and bool(body.get("flash_sale_enabled")):
+            from bot.services.promotions import get_active_flash_sale, notify_flash_sale_to_users
+
+            updated_store = await get_store_settings(session)
+            flash_info = get_active_flash_sale(updated_store)
+            bot_instance = request.app.get("bot")
+            sf = request.app.get("session_factory")
+            if flash_info.get("active") and bot_instance is not None and sf is not None:
+                web_url = str(getattr(request.app.get("settings"), "WEB_APP_URL", "") or "").strip()
+                task = asyncio.create_task(
+                    notify_flash_sale_to_users(
+                        bot_instance,
+                        sf,
+                        flash_info,
+                        web_app_url=web_url,
+                        store_tz=str(getattr(updated_store, "timezone", "Asia/Tehran") or "Asia/Tehran"),
+                    )
+                )
+                _BACKGROUND_FLASH_TASKS.add(task)
+                task.add_done_callback(_BACKGROUND_FLASH_TASKS.discard)
+                flash_sale_notified = True
+
     return web.json_response({
         "ok": True,
         "message": "تنظیمات با موفقیت ذخیره شدند.",
         "warnings": warnings,
         "expired_stale_invoices": expired_stale,
+        "flash_sale_notified": flash_sale_notified,
     })
 
 

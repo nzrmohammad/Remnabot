@@ -27,7 +27,15 @@ from bot.db.repositories.wallet_repo import WalletRepository
 from bot.locales.texts import normalize_lang
 from bot.services.formatting import ltr_frag
 from bot.services.loyalty import LOYALTY_TIERS, get_user_loyalty
-from bot.web.cache import FastCache, invalidate_user_cache, user_action_lock
+
+
+async def invalidate_user_cache(cache: Any, telegram_id: int) -> None:
+    """Lazy-delegate user cache invalidation to avoid circular bot.web import at module load."""
+    if cache is None:
+        return
+    from bot.web.cache import invalidate_user_cache as _web_invalidate_user_cache
+
+    await _web_invalidate_user_cache(cache, telegram_id)
 
 _PACKET_LOCAL_LOCKS: dict[str, asyncio.Lock] = {}
 
@@ -157,13 +165,24 @@ WEEKLY_QUESTS: tuple[dict[str, Any], ...] = (
         "desc_fa": "5 بار در این هفته گردونه شانس را بچرخانید",
         "desc_en": "Spin the Lucky Wheel 5 times this week",
     },
+    {
+        "id": "weekly_personalize_1",
+        "event": "personalize",
+        "target": 1,
+        "reward_tickets": 1,
+        "icon": "sparkles",
+        "title_fa": "شخصی‌سازی ظاهر و کارت",
+        "title_en": "Personalize App & Card",
+        "desc_fa": "فونت، تم یا سبک و رنگ کارت کیف پول را به سلیقه خود تغییر دهید",
+        "desc_en": "Customize app font, theme, or wallet/loyalty card style",
+    },
 )
 _QUESTS_BY_ID: dict[str, dict[str, Any]] = {q["id"]: q for q in WEEKLY_QUESTS}
 _QUESTS_BY_EVENT: dict[str, list[dict[str, Any]]] = {}
 for _q in WEEKLY_QUESTS:
     _QUESTS_BY_EVENT.setdefault(_q["event"], []).append(_q)
 
-PUBLIC_QUEST_EVENTS: frozenset[str] = frozenset()
+PUBLIC_QUEST_EVENTS: frozenset[str] = frozenset({"personalize"})
 
 
 def current_iso_week_key(tz_name: str = "Asia/Tehran", now_utc: datetime | None = None) -> str:
@@ -352,7 +371,7 @@ async def set_user_card_theme(
     telegram_id: int,
     theme_id: str,
     *,
-    cache: FastCache | None = None,
+    cache: Any = None,
     lang: str = "fa",
 ) -> dict[str, Any]:
     """Persist user card theme after enforcing loyalty-tier unlock requirements."""
@@ -604,7 +623,7 @@ async def claim_weekly_quest_reward(
     quest_id: str,
     *,
     tz_name: str = "Asia/Tehran",
-    cache: FastCache | None = None,
+    cache: Any = None,
     lang: str = "fa",
 ) -> dict[str, Any]:
     """Atomically claim a completed weekly quest rewarding spin_tickets ONLY (no free GB or balance)."""
@@ -731,7 +750,7 @@ async def create_red_packet(
     split_mode: str = "RANDOM",
     message: str | None = None,
     bot_username: str = "",
-    cache: FastCache | None = None,
+    cache: Any = None,
     lang: str = "fa",
 ) -> dict[str, Any]:
     """Create a group Red Packet atomically deducting total_amount from sender's wallet."""
@@ -840,7 +859,7 @@ async def claim_red_packet(
     claimer_telegram_id: int,
     claimer_name: str | None = None,
     bot: Any = None,
-    cache: FastCache | None = None,
+    cache: Any = None,
     lang: str = "fa",
 ) -> dict[str, Any]:
     """Atomically claim one share of an active Red Packet (prevents double-claim, self-claim & race condition)."""
@@ -855,6 +874,8 @@ async def claim_red_packet(
             "status_code": 400,
             "message": "Invalid code." if is_en else "کد پاکت نامعتبر است.",
         }
+
+    from bot.web.cache import user_action_lock
 
     async with user_action_lock(cache, claimer_telegram_id, f"rp:{clean_code}", ttl_seconds=10) as locked:
         if not locked:
@@ -1035,7 +1056,7 @@ async def refund_red_packet(
     *,
     packet_id: int,
     sender_telegram_id: int,
-    cache: FastCache | None = None,
+    cache: Any = None,
     lang: str = "fa",
 ) -> dict[str, Any]:
     """Refund leftover balance from an expired Red Packet back to sender."""
@@ -1200,7 +1221,7 @@ async def transfer_wallet_balance(
     amount: Any,
     note: str | None = None,
     bot: Any = None,
-    cache: FastCache | None = None,
+    cache: Any = None,
     lang: str = "fa",
 ) -> dict[str, Any]:
     """Atomically transfer Toman balance between two registered Telegram users."""

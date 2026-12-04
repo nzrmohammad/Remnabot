@@ -240,45 +240,45 @@
       return `
         <div class="card rounded-2xl p-3.5 border ${isSelected ? 'border-teal-500/80 shadow-[0_0_12px_rgba(20,184,166,0.2)]' : 'border-card-border'} space-y-2.5 shadow transition relative">
           <div class="flex items-center justify-between gap-3">
-            <!-- Right: Checkbox + Avatar + Profile Name + Status Badge -->
-            <div class="flex items-center gap-2.5 min-w-0 cursor-pointer group select-none" data-act="_openUserOrSelect" data-arg="${escapeHtml(String(u.telegram_id))}" title="مشاهده شناسنامه و پروفایل کاربر">
-              ${checkboxHtml}
-              <!-- User Profile Avatar with Online/Offline indicator badge at bottom-left -->
-              <div class="relative flex-shrink-0">
-                <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center font-bold text-white text-xs shadow overflow-hidden transition">
-                  <img data-auth-avatar="${escapeHtml(avatarSrc)}" alt="Avatar" class="w-full h-full object-cover hidden" />
-                  <span class="font-bold">${escapeHtml(initial)}</span>
-                </div>
-                <!-- Online / Offline Badge at Bottom-Left of the Avatar (Radar Ping) -->
-                ${u.is_online ? `
-                  <span class="absolute bottom-0 left-0 w-3 h-3 flex items-center justify-center pointer-events-none" title="آنلاین (متصل به سرور)">
-                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                    <span class="relative inline-flex rounded-full w-2.5 h-2.5 bg-emerald-500 border-2 border-slate-900"></span>
-                  </span>
-                ` : `
-                  <span class="absolute bottom-0 left-0 w-3 h-3 rounded-full border-2 border-slate-900 bg-slate-500" title="آفلاین"></span>
-                `}
-              </div>
-
-              <!-- Name and Status Badge side-by-side on the same line -->
-              <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
-                  <span class="text-xs font-bold t-main truncate max-w-[120px] sm:max-w-[160px] group-hover:t-accent transition">
-                    ${(displayName || '').startsWith('@') ? `<span class="truncate inline-block font-sans bidi-isolate" dir="ltr">${escapeHtml(displayName)}</span>` : `<span class="truncate">${escapeHtml(displayName)}</span>`}
-                  </span>
-                  <div class="flex-shrink-0">${statusBadge}</div>
-                  ${expiringBadgeHtml}
-                </div>
-              </div>
-            </div>
-
-            <!-- Left: Wallet Balance (Number on top, small تومان underneath) -->
-            <div class="text-left flex-shrink-0">
+            <!-- Right: Wallet Balance (Number on top, small تومان underneath) -->
+            <div class="text-right flex-shrink-0">
               <div class="flex flex-col items-center justify-center text-center leading-tight min-w-[50px]" title="موجودی کیف پول کاربر">
                 <span class="text-xs font-sans font-bold text-emerald-600 dark:text-emerald-400 num-bidi" dir="ltr">
                   ${formatNumber(u.wallet_balance || 0)}
                 </span>
                 <span class="text-[11px] font-sans text-emerald-600/80 dark:text-emerald-400/80 -mt-0.5">تومان</span>
+              </div>
+            </div>
+
+            <!-- Left: Checkbox + Avatar + Profile Name + Status Badge -->
+            <div class="flex items-center gap-2.5 min-w-0 cursor-pointer group select-none" dir="ltr" data-act="_openUserOrSelect" data-arg="${escapeHtml(String(u.telegram_id))}" title="مشاهده شناسنامه و پروفایل کاربر">
+              ${checkboxHtml}
+              <!-- User Profile Avatar with Online/Offline indicator badge -->
+              <div class="relative flex-shrink-0">
+                <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center font-bold text-white text-xs shadow overflow-hidden transition">
+                  <img data-auth-avatar="${escapeHtml(avatarSrc)}" alt="Avatar" class="w-full h-full object-cover hidden" />
+                  <span class="font-bold">${escapeHtml(initial)}</span>
+                </div>
+                <!-- Online / Offline Badge -->
+                ${u.is_online ? `
+                  <span class="absolute bottom-0 right-0 w-3 h-3 flex items-center justify-center pointer-events-none" title="آنلاین (متصل به سرور)">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full w-2.5 h-2.5 bg-emerald-500 border-2 border-slate-900"></span>
+                  </span>
+                ` : `
+                  <span class="absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-slate-900 bg-slate-500" title="آفلاین"></span>
+                `}
+              </div>
+
+              <!-- Name and Status Badge side-by-side -->
+              <div class="min-w-0 flex-1 text-left">
+                <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
+                  <span class="text-xs font-bold t-main truncate max-w-[120px] sm:max-w-[160px] group-hover:t-accent transition font-sans bidi-isolate" dir="ltr">
+                    ${escapeHtml(displayName)}
+                  </span>
+                  <div class="flex-shrink-0" dir="rtl">${statusBadge}</div>
+                  <div class="flex-shrink-0" dir="rtl">${expiringBadgeHtml}</div>
+                </div>
               </div>
             </div>
           </div>
@@ -1376,16 +1376,35 @@ async applyUserModification() {
       if (typeof window.ensureHtmlPartial === 'function') {
         await window.ensureHtmlPartial('admin', 'users_modals');
       }
+      const matchedUser = (window.currentAdminUsersList || []).find(x => String(x.telegram_id) === String(targetTid));
+      const isBanned = Boolean(matchedUser?.is_banned);
       const displayLabel = name || `کاربر ${targetTid}`;
-      this._pendingDeleteUser = { telegram_id: targetTid, name: displayLabel };
+      this._pendingDeleteUser = { telegram_id: targetTid, name: displayLabel, isBanned };
       const nameEl = $('deleteUserModalName');
       const idEl = $('deleteUserModalId');
       const chkEl = $('deleteUserAlsoPanelChk');
+      const banBtn = $('deleteUserQuickBanBtn');
+      const banLabel = $('deleteUserQuickBanLabel');
       if (nameEl) nameEl.textContent = displayLabel;
       if (idEl) idEl.textContent = `#${targetTid}`;
       if (chkEl) chkEl.checked = false;
+      if (banBtn && banLabel) {
+        banLabel.textContent = isBanned ? 'رفع مسدودیت کاربر' : 'مسدود کردن کاربر به‌جای حذف';
+        banBtn.className = isBanned
+          ? 'w-full py-2 px-3 rounded-xl border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 text-[11px] font-bold flex items-center justify-center gap-1.5 transition active:scale-[0.98]'
+          : 'w-full py-2 px-3 rounded-xl border border-rose-500/35 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-300 text-[11px] font-bold flex items-center justify-center gap-1.5 transition active:scale-[0.98]';
+      }
       $('deleteUserModal')?.classList.remove('hidden');
       window.hapticFeedback?.('selection');
+    },
+
+    async toggleBanFromDeleteModal() {
+      const pending = this._pendingDeleteUser;
+      if (!pending || !pending.telegram_id) return;
+      const tid = Number(pending.telegram_id);
+      const isBanned = Boolean(pending.isBanned);
+      this.closeDeleteUserModal();
+      await this.toggleBan(tid, isBanned);
     },
 
     closeDeleteUserModal() {

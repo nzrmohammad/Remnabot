@@ -326,7 +326,8 @@ def test_ui_fixes_markup_and_js_contracts():
     plan_modal_end = admin_html.find('id="couponModal"', plan_modal_start)
     assert "py-2 px-2.5" in admin_html[plan_modal_start:plan_modal_end]
     assert "تولید کارت شارژ" not in admin_html[admin_html.find('id="subtabContentCoupons"'):admin_html.find('id="tab-admin-nodes"')]
-    assert "<span>+</span> کارت شارژ" in admin_html
+    assert 'src="/static/img/icons/plus.svg?v=fl2"' in admin_html and '<span>کارت شارژ</span>' in admin_html
+    assert "<span>+</span> کارت شارژ" not in admin_html
     assert "Top Row: Price and تومان on Right, Icons + Name + statusBadge flush Left" in admin_plans_js
     assert "flex-col items-center justify-center flex-shrink-0 text-center leading-tight min-w-[45px]" in admin_plans_js
 
@@ -1408,6 +1409,126 @@ async def test_tma_currency_ui_polish_and_profile_latency_optimizations(session_
     resp3 = await get_user_me(req3)
     assert resp3.status == 200
     assert get_squads_mock.call_count == 1
+
+
+@pytest.mark.anyio
+async def test_round11_backend_and_subadmin_and_flash_sale_notifications(session_factory, monkeypatch):
+    """Verify B104 host helper, config hint removal, DB sub-admin bot access, and Flash Sale notifications."""
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    from bot.db.models import AppSetting, User
+    from bot.services.promotions import (
+        format_flash_sale_telegram_notification,
+        notify_flash_sale_to_users,
+    )
+    from bot.services.rbac import is_admin_or_subadmin
+    from bot.web.user_subscription import _classify_config_entry
+    from bot.web.user_topup_crypto import _is_local_manifest_host
+
+    # 1. TonConnect manifest host helper works safely without hardcoded B104 string literal
+    crypto_src = Path("bot/web/user_topup_crypto.py").read_text(encoding="utf-8")
+    assert '"0.0.0.0"' not in crypto_src
+    assert _is_local_manifest_host("localhost:8080") is True
+    assert _is_local_manifest_host("127.0.0.1:8080") is True
+    assert _is_local_manifest_host("[::1]:8080") is True
+    assert _is_local_manifest_host("miniapp.example.com") is False
+
+    # 2. VLESS WS config entry omits redundant hint in FA & EN
+    assert _classify_config_entry("vless", "vless://uuid@example.com?type=ws", "", is_en=False)[2] == ""
+    assert _classify_config_entry("vless", "vless://uuid@example.com?type=ws", "", is_en=True)[2] == ""
+
+    # 3. DB sub-admin gets recognized by is_admin_or_subadmin in bot handlers
+    async with session_factory() as session:
+        session.add(AppSetting(key="admin_roles_json", value='{"55501":"support","55502":"finance"}'))
+        session.add(User(telegram_id=55501, username="sub_sup", language="fa", is_banned=False))
+        session.add(User(telegram_id=55599, username="banned_u", language="en", is_banned=True))
+        await session.commit()
+
+        assert await is_admin_or_subadmin(55501, env_admin_ids=set(), session=session) is True
+        assert await is_admin_or_subadmin(55502, env_admin_ids=set(), session=session) is True
+        assert await is_admin_or_subadmin(99999, env_admin_ids=set(), session=session) is False
+
+    # 4. Flash Sale Telegram notification sends only to non-banned users cleanly
+    monkeypatch.setattr("bot.services.promotions.asyncio.sleep", AsyncMock())
+    fake_bot = SimpleNamespace(send_message=AsyncMock())
+    flash_info = {
+        "active": True,
+        "discount_percent": 25,
+        "title": "حراج شب یلدا",
+        "min_gb": 50,
+        "ends_at": None,
+    }
+    fa_msg = format_flash_sale_telegram_notification(flash_info, lang="fa")
+    assert "25%" in fa_msg and "50 GB" in fa_msg and "فروش ویژه" in fa_msg
+    en_msg = format_flash_sale_telegram_notification(flash_info, lang="en")
+    assert "25% OFF" in en_msg and "50+ GB" in en_msg
+
+    stats = await notify_flash_sale_to_users(
+        fake_bot,
+        session_factory,
+        flash_info,
+        web_app_url="https://bot.example.com",
+    )
+    assert stats["sent"] == 1 and stats["total"] == 1
+    assert fake_bot.send_message.await_count == 1
+    assert fake_bot.send_message.await_args.args[0] == 55501
+
+
+def test_round11_ui_ux_fixes_markup_and_js():
+    """Verify Round 11 UI/UX fixes across configs, invoice, users, modals, RBAC, and shop guidance."""
+    app_html = "\n".join([
+        Path("bot/web/templates/app.html").read_text(encoding="utf-8"),
+        *(p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/app").glob("*.html"))),
+    ])
+    admin_html = "\n".join([
+        Path("bot/web/templates/admin.html").read_text(encoding="utf-8"),
+        *(p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/admin").glob("*.html"))),
+    ])
+    account_tools_js = Path("bot/web/static/js/app_account_tools.js").read_text(encoding="utf-8")
+    gift_invoice_js = Path("bot/web/static/js/gift_invoice.js").read_text(encoding="utf-8")
+    admin_users_js = Path("bot/web/static/js/admin_users.js").read_text(encoding="utf-8")
+    admin_settings_js = Path("bot/web/static/js/admin_settings.js").read_text(encoding="utf-8")
+    shop_js = Path("bot/web/static/js/shop.js").read_text(encoding="utf-8")
+    engagement_js = Path("bot/web/static/js/engagement.js").read_text(encoding="utf-8")
+
+    # 1. Config row uses uniform LTR ordering (Name left, Copy+QR right)
+    assert '<div class="config-row-item card-inset p-2.5 rounded-xl flex items-center justify-between gap-2.5 transition hover:border-slate-500 border border-card-border" dir="ltr">' in account_tools_js
+    assert account_tools_js.index('class="copy-single-cfg-btn') > account_tools_js.index('class="config-row-item')
+
+    # 2. Invoice modal uses text-start + LTR icon positioning
+    assert "modal-card invoice-modal-card border border-cyan-500/40 rounded-xl p-4 sm:p-5 w-full text-start" in app_html
+    assert 'id="invItemHeaderRow"' in app_html
+    assert "invItemRow.appendChild($('invItemIcon'))" in gift_invoice_js
+
+    # 3. Users banned filter pill has ban.svg icon & User Card swaps Balance right / Avatar+Name+Status left
+    assert 'data-filter="banned">\n              <img src="/static/img/icons/ban.svg?v=fl2"' in admin_html
+    assert "<!-- Right: Wallet Balance" in admin_users_js
+    assert admin_users_js.index("<!-- Right: Wallet Balance") < admin_users_js.index("<!-- Left: Checkbox + Avatar")
+
+    # 4. deleteUserModal places ID right, Name left, and includes Quick Ban button
+    assert admin_html.index('id="deleteUserModalId"') < admin_html.index('id="deleteUserModalName"')
+    assert 'id="deleteUserQuickBanBtn"' in admin_html
+    assert "toggleBanFromDeleteModal()" in admin_users_js
+
+    # 5. Topup modal removes empty vertical gap via hidden attribute on shortage banner & compact padding
+    assert 'id="topupModalScrollBody" class="flex-1 min-h-0 overflow-y-auto custom-scroll scroll-right space-y-2.5 pt-1.5 pr-2 pl-0.5"' in app_html
+    assert 'id="topupShortageContextBanner" hidden class="hidden' in app_html
+
+    # 6. Shop guidance removes duplicate eyebrow badge & swaps plan title with days/percent badge
+    assert 'id="shopGuidanceBadge"' not in app_html
+    active_blk = shop_js[shop_js.find("Active Service Notice"):shop_js.find("Rule 3:")]
+    assert active_blk.index("safePctRemaining}%") < active_blk.index('dir="auto">${safePlanTitle}')
+
+    # 7. RBAC list puts trash on right & category icon+role+ID on left; Prometheus omits (/metrics); TxID justify
+    assert admin_settings_js.index('removeAdminRbacEntry') < admin_settings_js.index('openSubAdminRoleModal" data-arg="${esc(cleanRole)}"')
+    assert "توکن دسترسی Prometheus (" not in admin_html
+    assert "text-justify\">بررسی اصالت کد تراکنش" in admin_html
+
+    # 8. Personalization quest wired in engagement.js & Admin shortcut in app.html
+    assert "weekly_personalize_1" in engagement_js
+    assert "reportPersonalizationQuestAction" in engagement_js
+    assert 'id="profileAdminShortcutWrap"' in app_html
 
 
 

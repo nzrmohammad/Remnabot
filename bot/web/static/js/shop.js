@@ -1258,7 +1258,6 @@ async function openShopGuidanceModal({ title, badgeText, badgeClass, heroIcon = 
   const cardEl = document.getElementById('shopGuidanceCard');
   const heroEl = document.getElementById('shopGuidanceHeroIcon');
   const tEl = document.getElementById('shopGuidanceTitle');
-  const bEl = document.getElementById('shopGuidanceBadge');
   const txtEl = document.getElementById('shopGuidanceText');
   const actBtn = document.getElementById('shopGuidanceActionBtn');
   const secBtn = document.getElementById('shopGuidanceSecondaryBtn');
@@ -1294,13 +1293,6 @@ async function openShopGuidanceModal({ title, badgeText, badgeClass, heroIcon = 
     heroEl.innerHTML = typeof uiEmojiIcon === 'function'
       ? uiEmojiIcon(resolvedHero, 'w-5 h-5 shrink-0')
       : _shopIcon('zap', 'w-5 h-5 shrink-0');
-  }
-  if (bEl) {
-    const cleanBadge = rawBadge.replace(emojiRegex, '').replace(/^[\s\uFE0F]+|[\s\uFE0F]+$/g, '').trim();
-    bEl.innerHTML = `${uiEmojiIcon(resolvedBadgeIcon, 'w-3.5 h-3.5 shrink-0')}<span>${escapeHtml(cleanBadge)}</span>`;
-    bEl.className = badgeClass
-      ? `${badgeClass} inline-flex items-center gap-1 w-fit leading-none`
-      : toneCfg.badge;
   }
   if (txtEl) {
     if (allowHtml) txtEl.innerHTML = message || '';
@@ -1537,8 +1529,8 @@ function setupBuyButtons() {
             message: _buildGuidanceCardContent({
               leadHtml: `
                 <div class="flex items-center justify-between gap-2 mb-1.5">
-                  <span class="font-extrabold t-main truncate">${safePlanTitle}</span>
                   <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30 shrink-0">${_shopTr('IP ثابت ایران', 'Iran Static IP')}</span>
+                  <span class="font-extrabold t-main truncate" dir="auto">${safePlanTitle}</span>
                 </div>
                 <p class="t-muted">${_shopTr('این سرویس دارای آی‌پی اختصاصی ایران است و ویژه دسترسی به سامانه‌های داخلی از خارج کشور طراحی شده است.', 'This service provides a dedicated Iranian IP built for accessing domestic Iranian services from abroad.')}</p>
               `,
@@ -1585,8 +1577,8 @@ function setupBuyButtons() {
             message: _buildGuidanceCardContent({
               leadHtml: `
                 <div class="flex items-center justify-between gap-2 mb-1.5">
-                  <span class="font-extrabold t-main truncate">${safePlanTitle}</span>
                   <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/30 shrink-0">${_shopTr('تغییر سرور', 'Cluster Switch')}</span>
+                  <span class="font-extrabold t-main truncate" dir="auto">${safePlanTitle}</span>
                 </div>
                 <p class="t-muted">${_shopTr('بسته انتخابی روی دسته سروری متفاوت از اشتراک فعلی شما قرار دارد. پیش از تایید، نکات زیر را بررسی کنید:', 'The selected plan belongs to a different server category than your active subscription:')}</p>
               `,
@@ -1664,8 +1656,8 @@ function setupBuyButtons() {
             message: _buildGuidanceCardContent({
               leadHtml: `
                 <div class="flex items-center justify-between gap-2 mb-1.5">
-                  <span class="font-extrabold t-main truncate">${safePlanTitle}</span>
                   <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/15 text-sky-600 dark:text-sky-300 border border-sky-500/30 font-sans num-bidi shrink-0" dir="ltr">${safeDaysLeft}d · ${safePctRemaining}%</span>
+                  <span class="font-extrabold t-main truncate" dir="auto">${safePlanTitle}</span>
                 </div>
                 <p class="t-muted">${_shopTr('هم‌اکنون یک سرویس فعال روی حساب شما روشن است. پیش از ثبت نهایی می‌توانید روش اعمال بسته را انتخاب کنید:', 'You currently have an active service. Review your purchase options below before confirming:')}</p>
               `,

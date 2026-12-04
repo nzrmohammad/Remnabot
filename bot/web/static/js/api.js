@@ -461,6 +461,10 @@ const api = {
     return this.post('/api/user/quests/claim', { quest_id: questId });
   },
 
+  async trackQuestEvent(eventName) {
+    return this.post('/api/user/quests/event', { event: eventName });
+  },
+
   async setCardTheme(themeId) {
     return this.post('/api/user/theme', { theme_id: themeId });
   },

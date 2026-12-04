@@ -7,15 +7,18 @@ from aiohttp import web
 
 from bot.locales.texts import t
 from bot.services.engagement_service import (
+    PUBLIC_QUEST_EVENTS,
     claim_red_packet,
     claim_weekly_quest_reward,
     create_red_packet,
     get_user_red_packets,
+    get_weekly_quests_state,
+    record_weekly_quest_event,
     refund_red_packet,
     set_user_card_theme,
     transfer_wallet_balance,
 )
-from bot.web.cache import FastCache, user_action_lock
+from bot.web.cache import FastCache, invalidate_user_cache, user_action_lock
 from bot.web.user_common import db_session, enforce_invite_only, require_user, resolve_tma_lang
 
 logger = logging.getLogger(__name__)
@@ -30,18 +33,51 @@ async def _parse_json_dict(request: web.Request) -> dict:
 
 
 async def post_user_quest_event(request: web.Request) -> web.Response:
-    """Reject client-submitted quest events (quests are server-verified only)."""
+    """Record explicitly allowlisted client-side quest events (e.g. UI personalization)."""
     user_auth, err = require_user(request)
     if err or not user_auth:
         return err
     req_lang = resolve_tma_lang(request)
-    return web.json_response(
-        {
-            "ok": False,
-            "message": "Client-reported quest events are disabled." if req_lang == "en" else "ثبت سمت کلاینت برای مأموریت‌ها غیرفعال شده است.",
-        },
-        status=400,
-    )
+    body = await _parse_json_dict(request)
+    event_name = str(body.get("event") or "").strip().lower()
+    if event_name not in PUBLIC_QUEST_EVENTS:
+        return web.json_response(
+            {
+                "ok": False,
+                "message": "Client-reported quest events are disabled." if req_lang == "en" else "ثبت سمت کلاینت برای مأموریت‌ها غیرفعال شده است.",
+            },
+            status=400,
+        )
+    if user_auth.get("is_preview"):
+        return web.json_response({"ok": False, "message": t(req_lang, "spin_preview_blocked")}, status=400)
+
+    telegram_id = int(user_auth["id"])
+    cache: FastCache | None = request.app.get("cache")
+    tz_name = getattr(request.app.get("settings"), "TIMEZONE", "Asia/Tehran")
+    async with user_action_lock(cache, telegram_id, f"quest_evt:{event_name}", ttl_seconds=5) as acquired:
+        if not acquired:
+            return web.json_response({"ok": False, "message": t(req_lang, "spin_rate_limited")}, status=429)
+        async with db_session(request) as session:
+            inv_err = await enforce_invite_only(session, telegram_id, user_auth, remnawave=request.app.get("remnawave"))
+            if inv_err:
+                return inv_err
+            updated = await record_weekly_quest_event(
+                session,
+                telegram_id,
+                event_name,
+                tz_name=tz_name,
+                increment=1,
+                commit=True,
+            )
+            quests = await get_weekly_quests_state(
+                session,
+                telegram_id,
+                tz_name=tz_name,
+                lang=req_lang,
+            )
+    if cache is not None:
+        await invalidate_user_cache(cache, telegram_id)
+    return web.json_response({"ok": True, "event": event_name, "updated_quests": updated, "quests": quests})
 
 
 async def post_user_quest_claim(request: web.Request) -> web.Response:

@@ -42,6 +42,7 @@ from bot.handlers.admin_services_mgmt import (
 )
 from bot.locales.texts import t
 from bot.services.menu import render_menu
+from bot.services.rbac import is_admin_or_subadmin
 
 logger = logging.getLogger(__name__)
 
@@ -75,9 +76,13 @@ def _resolve_admin_tma_url(clear_cache: bool = False) -> str:
 
 @router.callback_query(F.data == "menu:admin")
 async def admin_panel(
-    call: CallbackQuery, bot: Bot, user_repo: UserRepository, state: FSMContext
+    call: CallbackQuery, bot: Bot, user_repo: UserRepository, state: FSMContext, session=None
 ):
-    if not _is_admin(call.from_user.id):
+    if not await is_admin_or_subadmin(
+        call.from_user.id,
+        session=session,
+        cache=getattr(bot, "cache", None),
+    ):
         await call.answer(t(call.from_user.language_code, "not_authorized"), show_alert=True)
         return
     await state.clear()
@@ -140,9 +145,14 @@ async def admin_tma_nourl(
     bot: Bot,
     user_repo: UserRepository,
     state: FSMContext,
+    session=None,
 ):
     """Fallback handler: if URL is configured, send direct link & refresh menu."""
-    if not _is_admin(call.from_user.id):
+    if not await is_admin_or_subadmin(
+        call.from_user.id,
+        session=session,
+        cache=getattr(bot, "cache", None),
+    ):
         await call.answer()
         return
 

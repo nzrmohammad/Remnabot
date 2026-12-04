@@ -200,3 +200,67 @@ async def invalidate_admin_roles_cache(cache: Any = None) -> None:
             await cache.delete(_CACHE_KEY)
         except Exception:
             pass
+
+
+async def get_effective_admin_role(
+    telegram_id: int | str | None,
+    *,
+    env_admin_ids: Collection[int] | None = None,
+    session: Any = None,
+    session_factory: Any = None,
+    cache: Any = None,
+) -> str | None:
+    """Resolve effective admin role across .env ADMIN_IDS and DB delegated sub-admins."""
+    if env_admin_ids is None:
+        from bot.config import get_settings
+        env_admin_ids = get_settings().ADMIN_IDS
+
+    direct_role = resolve_admin_role(telegram_id, env_admin_ids=env_admin_ids)
+    if direct_role:
+        return direct_role
+
+    roles_map: dict[str, str] | None = None
+    if cache is not None and hasattr(cache, "get"):
+        try:
+            cached = await cache.get(_CACHE_KEY)
+            if isinstance(cached, dict):
+                roles_map = cached
+        except Exception:
+            pass
+
+    if roles_map is None and session is not None:
+        try:
+            from bot.db.repositories.app_setting_repo import AppSettingRepository
+            raw = await AppSettingRepository(session).get("admin_roles_json")
+            roles_map = parse_admin_roles_json(raw)
+            if cache is not None and hasattr(cache, "set"):
+                try:
+                    await cache.set(_CACHE_KEY, roles_map, ttl_seconds=60)
+                except Exception:
+                    pass
+        except Exception as exc:
+            logger.debug("Failed reading admin_roles_json from active session: %s", exc)
+            roles_map = {}
+    elif roles_map is None and session_factory is not None:
+        roles_map = await get_cached_admin_roles(session_factory, cache)
+
+    return resolve_admin_role(telegram_id, env_admin_ids=env_admin_ids, delegated_roles=roles_map)
+
+
+async def is_admin_or_subadmin(
+    telegram_id: int | str | None,
+    *,
+    env_admin_ids: Collection[int] | None = None,
+    session: Any = None,
+    session_factory: Any = None,
+    cache: Any = None,
+) -> bool:
+    """Return True if telegram_id is a .env superadmin OR an active delegated sub-admin."""
+    role = await get_effective_admin_role(
+        telegram_id,
+        env_admin_ids=env_admin_ids,
+        session=session,
+        session_factory=session_factory,
+        cache=cache,
+    )
+    return bool(role)

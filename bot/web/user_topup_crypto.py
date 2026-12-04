@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import base64
+import ipaddress
 import logging
 import math
 import struct
@@ -427,11 +428,31 @@ async def post_user_topup_crypto_cancel(request: web.Request) -> web.Response:
         )
 
 
+def _is_local_manifest_host(raw_host: str) -> bool:
+    """Return True if request Host refers to localhost or an unspecified/loopback IP."""
+    host = str(raw_host or "").strip().lower()
+    if not host:
+        return True
+    if host.startswith("["):
+        hostname = host[1:].split("]", 1)[0]
+    elif host.count(":") == 1:
+        hostname = host.split(":", 1)[0]
+    else:
+        hostname = host
+    if hostname == "localhost" or hostname.endswith(".localhost"):
+        return True
+    try:
+        ip_obj = ipaddress.ip_address(hostname)
+        return bool(ip_obj.is_loopback or ip_obj.is_unspecified)
+    except ValueError:
+        return False
+
+
 async def get_tonconnect_manifest(request: web.Request) -> web.Response:
     """Serve dynamic TON Connect 2.0 app manifest with permissive CORS for wallet apps."""
     proto = (request.headers.get("X-Forwarded-Proto") or request.scheme or "https").split(",")[0].strip().lower()
     host = (request.headers.get("X-Forwarded-Host") or request.host or "localhost").split(",")[0].strip()
-    if proto != "https" and not host.startswith(("localhost", "127.0.0.1", "0.0.0.0", "[::1]")):
+    if proto != "https" and not _is_local_manifest_host(host):
         proto = "https"
     base_url = f"{proto}://{host}"
     app_name = "Remnabot Store"

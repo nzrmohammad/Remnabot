@@ -154,7 +154,7 @@ async def test_weekly_quests_spin_tickets_only_and_single_claim(session_factory)
         # Partial top-up (100k < 300k target) keeps quest locked
         await record_weekly_quest_event(session, tid, "wallet_topup", increment=100_000)
         partial_state = await get_weekly_quests_state(session, tid, lang="fa")
-        assert [q["id"] for q in partial_state["quests"]] == ["weekly_topup_300k", "weekly_spin_5"]
+        assert [q["id"] for q in partial_state["quests"]] == ["weekly_topup_300k", "weekly_spin_5", "weekly_personalize_1"]
         partial_topup = next(q for q in partial_state["quests"] if q["id"] == "weekly_topup_300k")
         assert partial_topup["progress"] == 100_000
         assert partial_topup["target"] == 300_000
@@ -407,7 +407,7 @@ async def test_web_engagement_endpoints_integration(session_factory):
         assert me_res.status == 200
         me_data = (await me_res.json())["data"]
         assert "quests" in me_data
-        assert [q["id"] for q in me_data["quests"]["quests"]] == ["weekly_topup_300k", "weekly_spin_5"]
+        assert [q["id"] for q in me_data["quests"]["quests"]] == ["weekly_topup_300k", "weekly_spin_5", "weekly_personalize_1"]
         topup_q = next(q for q in me_data["quests"]["quests"] if q["id"] == "weekly_topup_300k")
         assert topup_q["can_claim"] is True
         assert topup_q["title"] == "شارژ 300 هزار تومانی کیف پول"
@@ -418,6 +418,16 @@ async def test_web_engagement_endpoints_integration(session_factory):
         assert claim_data["spin_tickets"] == 1
         assert "card_themes" in me_data
         assert me_data["user"]["card_theme"] == "ocean"
+
+        # Explicitly allowlisted client-side personalize quest progresses idempotently and claims +1 spin ticket
+        pers_evt = await client.post("/api/user/quests/event", json={"event": "personalize"}, headers=headers_alice)
+        assert pers_evt.status == 200
+        pers_json = await pers_evt.json()
+        assert pers_json["ok"] is True
+        assert any(q["id"] == "weekly_personalize_1" and q["can_claim"] is True for q in pers_json["quests"]["quests"])
+        pers_claim = await client.post("/api/user/quests/claim", json={"quest_id": "weekly_personalize_1"}, headers=headers_alice)
+        assert pers_claim.status == 200
+        assert (await pers_claim.json())["spin_tickets"] == 2
 
 
 def test_ui_engagement_and_admin_panel_polish_markup():

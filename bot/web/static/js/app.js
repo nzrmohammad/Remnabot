@@ -2880,6 +2880,7 @@ function setupThemeToggle() {
 
     if (window.hapticFeedback) window.hapticFeedback('impact');
     if (typeof window.playSubtleSound === 'function') window.playSubtleSound('light');
+    window.reportPersonalizationQuestAction?.();
   });
 }
 
@@ -3169,6 +3170,7 @@ window.setUserFont = function(fontName, showFeedback = true) {
         : _appTr('✅ فونت برنامه به «وزیرمتن» تغییر یافت.', '✅ Font changed to Vazirmatn.'),
       'success'
     );
+    window.reportPersonalizationQuestAction?.();
   }
 };
 
@@ -3185,6 +3187,7 @@ window.setUserChartFlagMode = function(mode, showFeedback = true) {
         : _appTr('✅ نمودارهای میله‌ای روی حالت ساده تنظیم شد.', '✅ Bar charts switched to simple mode.'),
       'success'
     );
+    window.reportPersonalizationQuestAction?.();
   }
 };
 
@@ -3561,6 +3564,12 @@ function hydrateUserInterface(data) {
         : `${toEnglishDigits(onlineCount)} دستگاه آنلاین`;
     }
 
+    const adminWrap = $('profileAdminShortcutWrap');
+    if (adminWrap) {
+      adminWrap.classList.toggle('hidden', !isAdmin);
+      const adminTextEl = $('openAdminPanelShortcutText');
+      if (adminTextEl) adminTextEl.textContent = _appTr('ورود به پنل مدیریت', 'Open Admin Panel');
+    }
     const profName = $('profileFullName');
     const profUser = $('profileUsername');
     const profAvatar = $('profileAvatarInitial');
@@ -5146,7 +5155,18 @@ function initApp() {
   });
 
   safeRun('syncUserDataWithApi', syncUserDataWithApi);
+
+  const reqTab = new URLSearchParams(window.location.search).get('tab');
+  if (reqTab && ['dashboard', 'reports', 'shop', 'wallet', 'profile'].includes(reqTab)) {
+    setTimeout(() => switchTab(`tab-${reqTab}`), 40);
+  }
 }
+window.openAdminWebPanel = function() {
+  window.hapticFeedback?.('selection');
+  const q = window.location.search || '';
+  const h = window.location.hash || '';
+  window.location.assign(`/admin${q}${h}`);
+};
 window.initApp = initApp;
 
 if (document.readyState === 'loading') {

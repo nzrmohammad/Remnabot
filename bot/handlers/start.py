@@ -22,6 +22,7 @@ from bot.keyboards.inline import (
 from bot.locales.texts import CHOOSE_LANGUAGE, INVITE_ONLY_NOTICE, MAINTENANCE_NOTICE, t
 from bot.services.app_settings import get_store_settings, is_maintenance
 from bot.services.menu import render_menu, reset_menu
+from bot.services.rbac import is_admin_or_subadmin
 from bot.web.user_common import format_support_link
 
 router = Router(name="start")
@@ -66,7 +67,11 @@ async def cmd_start(
 
     # Maintenance mode & Access mode checks:
     existing = await user_repo.get_by_telegram_id(message.from_user.id)
-    is_admin = message.from_user.id in get_settings().ADMIN_IDS
+    is_admin = await is_admin_or_subadmin(
+        message.from_user.id,
+        session=session,
+        cache=cache or getattr(bot, "cache", None),
+    )
 
     if not is_admin:
         if await is_maintenance(session):
@@ -253,7 +258,11 @@ async def cmd_start(
         await cleaner.delete()
 
     # fresh menu message at the bottom of the chat
-    is_admin = message.from_user.id in get_settings().ADMIN_IDS
+    is_admin = await is_admin_or_subadmin(
+        message.from_user.id,
+        session=session,
+        cache=cache or getattr(bot, "cache", None),
+    )
     if not user.language:
         await reset_menu(bot, user, user_repo, CHOOSE_LANGUAGE, language_keyboard())
     else:
@@ -264,7 +273,7 @@ async def cmd_start(
 
 @router.callback_query(F.data.startswith("lang:"))
 async def choose_language(
-    call: CallbackQuery, bot: Bot, user_repo: UserRepository, remnawave=None,
+    call: CallbackQuery, bot: Bot, user_repo: UserRepository, remnawave=None, session=None,
 ):
     lang = call.data.split(":", 1)[1]
     if lang not in ("fa", "en"):
@@ -274,7 +283,11 @@ async def choose_language(
     had_lang = bool(user.language)
     await user_repo.set_language(user, lang)
 
-    is_admin = call.from_user.id in get_settings().ADMIN_IDS
+    is_admin = await is_admin_or_subadmin(
+        call.from_user.id,
+        session=session,
+        cache=getattr(bot, "cache", None),
+    )
     await _render_verified_or_welcome(
         bot, user, user_repo, is_admin, remnawave=remnawave, use_reset=False,
     )
@@ -288,10 +301,15 @@ async def back_to_welcome(
     user_repo: UserRepository,
     state: FSMContext,
     remnawave=None,
+    session=None,
 ):
     await state.clear()
     user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
-    is_admin = call.from_user.id in get_settings().ADMIN_IDS
+    is_admin = await is_admin_or_subadmin(
+        call.from_user.id,
+        session=session,
+        cache=getattr(bot, "cache", None),
+    )
     await _render_verified_or_welcome(
         bot, user, user_repo, is_admin, remnawave=remnawave, use_reset=False,
     )

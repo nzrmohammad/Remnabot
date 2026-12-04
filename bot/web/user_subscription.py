@@ -68,7 +68,7 @@ def _classify_config_entry(proto: str, uri: str, name: str, *, is_en: bool = Fal
                 "WS/CDN",
                 "",
             )
-        return ("vless", "WS", "Fast general connection" if is_en else "اتصال سریع و استاندارد")
+        return ("vless", "WS", "")
     if p == "vmess":
         return (
             "vmess",

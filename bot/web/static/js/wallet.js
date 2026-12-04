@@ -433,6 +433,9 @@ window.toggleWalletCardView = function(isGraphic, showToastMsg = true) {
   if (showToastMsg && window.hapticFeedback) {
     window.hapticFeedback('selection');
   }
+  if (showToastMsg) {
+    window.reportPersonalizationQuestAction?.();
+  }
 };
 
 window.toggleSoundFx = function(enabled) {
@@ -520,6 +523,7 @@ window.setUserWalletCardColor = function(colorKey) {
   if (typeof window.playSubtleSound === 'function') {
     window.playSubtleSound('color_switch');
   }
+  window.reportPersonalizationQuestAction?.();
 };
 
 window.applyUserWalletCardColor = function(colorKey) {
@@ -1370,6 +1374,7 @@ function _syncTopupShortageBanner() {
   const saved = window._pendingShortageCheckoutPlan;
   const isFresh = Boolean(saved && saved.plan && (Date.now() - (saved.savedAt || 0)) < 30 * 60 * 1000 && Number(saved.shortageAmount) > 0);
   if (!isFresh) {
+    banner.hidden = true;
     banner.classList.add('hidden');
     return;
   }
@@ -1395,6 +1400,7 @@ function _syncTopupShortageBanner() {
       if (typeof hapticFeedback === 'function') hapticFeedback('selection');
     };
   }
+  banner.hidden = false;
   banner.classList.remove('hidden');
 }
 

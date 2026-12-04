@@ -721,6 +721,16 @@ function renderInvoiceModalFields(inv, orderId) {
   if ($('invItemIcon')) {
     $('invItemIcon').innerHTML = typeof uiEmojiIcon === 'function' ? uiEmojiIcon(itemIcon, 'w-5 h-5 inline-block') : itemIcon;
   }
+  const invItemRow = $('invItemHeaderRow');
+  if (invItemRow && $('invItemTitle') && $('invItemIcon')) {
+    if (_appIsEn()) {
+      invItemRow.appendChild($('invItemIcon'));
+      invItemRow.appendChild($('invItemTitle'));
+    } else {
+      invItemRow.appendChild($('invItemTitle'));
+      invItemRow.appendChild($('invItemIcon'));
+    }
+  }
   $('invItemSpecs').innerText = `${inv.item?.traffic_text || ''} | ${inv.item?.duration_text || ''}`;
   const invAmtRaw = Number(inv.payment?.amount_toman || 0);
   const invDisp = _appFmtMoney(invAmtRaw);
@@ -754,7 +764,10 @@ function renderInvoiceModalFields(inv, orderId) {
     }
     let icon = iconSvg;
     statusEl.className = 'inline-block';
-    statusEl.innerHTML = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border ${badgeClass} text-[11px] font-bold shadow-xs select-none"><span>${escapeHtml(statusText)}</span> <span>${icon}</span></span>`;
+    const badgeContent = _appIsEn()
+      ? `<span>${icon}</span> <span>${escapeHtml(statusText)}</span>`
+      : `<span>${escapeHtml(statusText)}</span> <span>${icon}</span>`;
+    statusEl.innerHTML = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border ${badgeClass} text-[11px] font-bold shadow-xs select-none">${badgeContent}</span>`;
   }
 
   const dedStatusEl = $('invWalletDeductionStatus');

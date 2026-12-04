@@ -1,11 +1,18 @@
 """Promotions engine: Flash Sale window pricing and Contextual Upgrade Upsell."""
 from __future__ import annotations
 
+import asyncio
+import contextlib
+import html
 import logging
 from datetime import datetime, timezone
 from typing import Any
 from zoneinfo import ZoneInfo
 
+import jdatetime
+from sqlalchemy import select
+
+from bot.db.models import User
 from bot.services.formatting import ltr_frag
 from bot.services.loyalty import apply_loyalty_discount
 
@@ -222,3 +229,146 @@ def format_flash_banner_text(flash_sale: dict[str, Any], lang: str = "fa") -> st
         return f"⚡ {title}: {pct}% extra off{cond}!"
     cond = f" برای بسته‌های بالای {ltr_frag(f'{min_gb} GB')}" if min_gb > 0 else ""
     return f"⚡ {title}: {pct}% تخفیف شگفت‌انگیز{cond}"
+
+
+def _format_flash_expiry_text(ends_at: str | None, *, lang: str = "fa", store_tz: str = "Asia/Tehran") -> str:
+    """Format Flash Sale expiration timestamp cleanly in Jalali (FA) or Gregorian (EN)."""
+    if not ends_at:
+        return ""
+    try:
+        dt = datetime.fromisoformat(str(ends_at).replace("Z", "+00:00"))
+        local_dt = dt.astimezone(ZoneInfo(store_tz or "Asia/Tehran"))
+    except Exception:
+        return ""
+    if lang == "en":
+        return local_dt.strftime("%Y-%m-%d %H:%M")
+    try:
+        jdt = jdatetime.datetime.fromgregorian(datetime=local_dt.replace(tzinfo=None))
+        return jdt.strftime("%Y/%m/%d - %H:%M")
+    except Exception:
+        return local_dt.strftime("%Y-%m-%d %H:%M")
+
+
+def format_flash_sale_telegram_notification(
+    flash_sale: dict[str, Any],
+    *,
+    lang: str = "fa",
+    store_tz: str = "Asia/Tehran",
+) -> str:
+    """Build localized Telegram HTML message announcing an activated Flash Sale."""
+    pct = min(80, max(0, int(flash_sale.get("discount_percent") or 0)))
+    min_gb = max(0, int(flash_sale.get("min_gb") or 0))
+    raw_title = str(flash_sale.get("title") or "").strip()
+    expiry_text = _format_flash_expiry_text(flash_sale.get("ends_at"), lang=lang, store_tz=store_tz)
+
+    if lang == "en":
+        safe_title = html.escape(raw_title or "Flash Sale")
+        lines = [
+            f"⚡ <b>{safe_title} Is Now Live!</b>",
+            "",
+            f"🔥 Extra Discount: <b>{pct}% OFF</b> in Shop",
+        ]
+        if min_gb > 0:
+            lines.append(f"📦 Eligible Plans: <code>{min_gb}+ GB</code>")
+        if expiry_text:
+            lines.append(f"⏳ Ends at: <code>{html.escape(expiry_text)}</code>")
+        lines.extend(["", "Tap the button below to view discounted plans and purchase instantly:"])
+        return "\n".join(lines)
+
+    title_part = f"«{html.escape(raw_title)}» " if raw_title else ""
+    lines = [
+        f"⚡ <b>فروش ویژه {title_part}فعال شد!</b>",
+        "",
+        f"🔥 تخفیف اضافه: <b>{pct}%</b> روی خرید از فروشگاه",
+    ]
+    if min_gb > 0:
+        lines.append(f"📦 حداقل حجم مجاز: بالای <code>{ltr_frag(f'{min_gb} GB')}</code>")
+    if expiry_text:
+        lines.append(f"⏳ مهلت استفاده: تا <code>{html.escape(expiry_text)}</code>")
+    lines.extend(["", "برای مشاهده قیمت‌های با تخفیف و خرید آنی، وارد فروشگاه شوید:"])
+    return "\n".join(lines)
+
+
+async def notify_flash_sale_to_users(
+    bot: Any,
+    session_factory: Any,
+    flash_sale: dict[str, Any],
+    *,
+    web_app_url: str = "",
+    store_tz: str = "Asia/Tehran",
+) -> dict[str, int]:
+    """Broadcast a Flash Sale activation notice in Telegram to non-banned users safely."""
+    stats = {"sent": 0, "failed": 0, "total": 0}
+    if not bot or not session_factory or not flash_sale or not flash_sale.get("active"):
+        return stats
+
+    try:
+        async with session_factory() as session:
+            rows = (
+                await session.execute(
+                    select(User.telegram_id, User.language).where(User.is_banned.is_(False))
+                )
+            ).all()
+    except Exception as exc:
+        logger.warning("Failed loading recipients for flash sale alert: %s", exc)
+        return stats
+
+    if not rows:
+        return stats
+
+    from aiogram.exceptions import TelegramForbiddenError, TelegramRetryAfter
+    from aiogram.types import WebAppInfo
+    from aiogram.utils.keyboard import InlineKeyboardBuilder
+
+    shop_tma_url = ""
+    if web_app_url:
+        with contextlib.suppress(Exception):
+            from bot.web.server import build_versioned_tma_url
+            base = build_versioned_tma_url(web_app_url, "/app")
+            if base:
+                shop_tma_url = f"{base}&tab=shop" if "?" in base else f"{base}?tab=shop"
+
+    markup_cache: dict[str, Any] = {}
+    text_cache: dict[str, str] = {}
+
+    def _msg_parts(user_lang: str) -> tuple[str, Any]:
+        norm = "en" if str(user_lang or "").lower() == "en" else "fa"
+        if norm not in text_cache:
+            text_cache[norm] = format_flash_sale_telegram_notification(flash_sale, lang=norm, store_tz=store_tz)
+            kb = InlineKeyboardBuilder()
+            btn_text = "🛍️ Open Shop & Claim Discount" if norm == "en" else "🛍️ ورود به فروشگاه و استفاده از تخفیف"
+            if shop_tma_url:
+                kb.button(text=btn_text, web_app=WebAppInfo(url=shop_tma_url))
+            else:
+                kb.button(text=btn_text, callback_data="menu:services")
+            markup_cache[norm] = kb.as_markup()
+        return text_cache[norm], markup_cache[norm]
+
+    stats["total"] = len(rows)
+    for tid, u_lang in rows:
+        try:
+            tg_id = int(tid)
+        except (TypeError, ValueError):
+            continue
+        if tg_id <= 0:
+            continue
+        msg_text, reply_kb = _msg_parts(u_lang)
+        try:
+            await bot.send_message(tg_id, msg_text, reply_markup=reply_kb, parse_mode="HTML")
+            stats["sent"] += 1
+        except TelegramRetryAfter as retry_exc:
+            wait_s = min(30.0, max(1.0, float(getattr(retry_exc, "retry_after", 2) or 2)))
+            await asyncio.sleep(wait_s)
+            try:
+                await bot.send_message(tg_id, msg_text, reply_markup=reply_kb, parse_mode="HTML")
+                stats["sent"] += 1
+            except Exception:
+                stats["failed"] += 1
+        except TelegramForbiddenError:
+            stats["failed"] += 1
+        except Exception:
+            stats["failed"] += 1
+        await asyncio.sleep(0.04)
+
+    logger.info("Flash sale Telegram notification completed: %s", stats)
+    return stats
