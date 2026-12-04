@@ -601,4 +601,4 @@ async def test_admin_dashboard_subtabs_user_sort_and_plans_bulk_toggle(session_f
     assert 'data-sort="usage"' in admin_html and 'data-sort="expiry"' in admin_html and 'data-sort="balance"' in admin_html
     assert 'id="plansFlashSaleBanner"' in admin_html
     assert 'id="planCountBadge_full"' in admin_html and 'id="adminPlansBulkBar"' in admin_html
-    assert 'id="userProfModalServiceCard"' in users_modals and 'openModifyFromProfile' in users_modals
+    assert 'id="userProfModalServiceCard"' in users_modals and 'openModifyFromProfile' not in users_modals

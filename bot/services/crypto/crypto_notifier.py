@@ -185,17 +185,18 @@ async def sync_crypto_rates_with_guard(
                 except Exception:
                     pass
 
-        if blocked and bot and settings.ADMIN_CHAT_ID:
+        admin_chat_id = getattr(settings, "ADMIN_CHAT_ID", None)
+        if blocked and bot and admin_chat_id:
             topic_id = (
                 store.topic_crypto
-                or settings.ADMIN_TOPIC_CRYPTO
+                or getattr(settings, "ADMIN_TOPIC_CRYPTO", None)
                 or store.topic_alerts
-                or settings.ADMIN_TOPIC_ALERTS
+                or getattr(settings, "ADMIN_TOPIC_ALERTS", None)
             )
             thread_kwargs = admin_thread_kwargs(topic_id=topic_id)
             try:
                 await bot.send_message(
-                    settings.ADMIN_CHAT_ID,
+                    admin_chat_id,
                     "🛡️ <b>محافظ ضدجهش نرخ ارز (Anti-Spike Guard)</b>\n\n"
                     f"تغییر نرخ‌های زیر بیش از سقف مجاز (<b>{max_delta_pct}%</b>) بود و اعمال نشدند:\n• "
                     + "\n• ".join(blocked),

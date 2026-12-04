@@ -288,7 +288,7 @@
 
           <!-- Quick Action Buttons: Unified Fluent Color Icons -->
           <div class="space-y-1.5 pt-1">
-            <div class="grid grid-cols-3 gap-1.5 text-center text-[11px]">
+            <div class="grid grid-cols-2 gap-1.5 text-center text-[11px]">
               <button type="button" class="bg-transparent hover:bg-blue-500/10 text-blue-500 dark:text-blue-400 border border-blue-500/30 hover:border-blue-400/60 py-1.5 rounded-xl transition active:scale-95 font-medium flex items-center justify-center gap-1" data-action="modify" data-tgid="${u.telegram_id}" data-username="${escapeHtml(u.username || '')}" data-name="${escapeHtml(displayName)}" data-act="adminActions.openModifyUser" data-args="${escapeHtml(JSON.stringify([String(u.telegram_id), String(u.username || ''), displayName]))}" title="افزایش حجم یا تمدید زمان">
                 ${uiIcon('settings', 'w-3.5 h-3.5 shrink-0')}
                 <span>حجم و تمدید</span>
@@ -296,10 +296,6 @@
               <button type="button" class="bg-transparent hover:bg-emerald-500/10 t-success border border-emerald-500/30 hover:border-emerald-400/60 py-1.5 rounded-xl transition active:scale-95 font-medium flex items-center justify-center gap-1" data-action="wallet" data-tgid="${u.telegram_id}" data-name="${escapeHtml(displayName)}" data-act="adminActions.openWalletModal" data-args="${escapeHtml(JSON.stringify([String(u.telegram_id), displayName]))}" title="شارژ یا کسر موجودی">
                 ${uiIcon('wallet', 'w-3.5 h-3.5 shrink-0')}
                 <span>موجودی</span>
-              </button>
-              <button type="button" class="bg-transparent hover:bg-purple-500/10 t-purple border border-purple-500/30 hover:border-purple-400/60 py-1.5 rounded-xl transition active:scale-95 font-medium flex items-center justify-center gap-1" data-action="trial" data-tgid="${u.telegram_id}" data-username="${escapeHtml(u.username || '')}" data-name="${escapeHtml(displayName)}" data-act="adminActions.openTrialModal" data-args="${escapeHtml(JSON.stringify([String(u.telegram_id), String(u.username || ''), displayName]))}" title="فعال‌سازی مجدد تست">
-                ${uiIcon('gift', 'w-3.5 h-3.5 shrink-0')}
-                <span>اکانت تست</span>
               </button>
             </div>
             <div class="flex items-center gap-1.5 text-center text-[11px]">
@@ -745,27 +741,6 @@ async applyUserModification() {
         if (typeof window.applyDataStyles === 'function') window.applyDataStyles(modal);
       }
       if (window.hapticFeedback) window.hapticFeedback('light');
-    },
-
-    openModifyFromProfile() {
-      if (!currentProfileTarget) return;
-      const t = currentProfileTarget;
-      this.closeUserProfileModal();
-      this.openModifyUser(String(t.telegram_id), String(t.username || ''), t.full_name || `کاربر ${t.telegram_id}`);
-    },
-
-    openSubFromProfile() {
-      if (!currentProfileTarget) return;
-      const t = currentProfileTarget;
-      this.closeUserProfileModal();
-      this.openSubModal(String(t.telegram_id), t.full_name || `کاربر ${t.telegram_id}`, String(t.panel_account?.subscription_url || ''));
-    },
-
-    openHwidFromProfile() {
-      if (!currentProfileTarget) return;
-      const t = currentProfileTarget;
-      this.closeUserProfileModal();
-      this.openHwidModal(String(t.telegram_id), t.full_name || `کاربر ${t.telegram_id}`);
     },
 
     toggleUserProfileEdit(forceEdit) {
@@ -1376,35 +1351,16 @@ async applyUserModification() {
       if (typeof window.ensureHtmlPartial === 'function') {
         await window.ensureHtmlPartial('admin', 'users_modals');
       }
-      const matchedUser = (window.currentAdminUsersList || []).find(x => String(x.telegram_id) === String(targetTid));
-      const isBanned = Boolean(matchedUser?.is_banned);
       const displayLabel = name || `کاربر ${targetTid}`;
-      this._pendingDeleteUser = { telegram_id: targetTid, name: displayLabel, isBanned };
+      this._pendingDeleteUser = { telegram_id: targetTid, name: displayLabel };
       const nameEl = $('deleteUserModalName');
       const idEl = $('deleteUserModalId');
       const chkEl = $('deleteUserAlsoPanelChk');
-      const banBtn = $('deleteUserQuickBanBtn');
-      const banLabel = $('deleteUserQuickBanLabel');
       if (nameEl) nameEl.textContent = displayLabel;
       if (idEl) idEl.textContent = `#${targetTid}`;
       if (chkEl) chkEl.checked = false;
-      if (banBtn && banLabel) {
-        banLabel.textContent = isBanned ? 'رفع مسدودیت کاربر' : 'مسدود کردن کاربر به‌جای حذف';
-        banBtn.className = isBanned
-          ? 'w-full py-2 px-3 rounded-xl border border-emerald-500/35 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 text-[11px] font-bold flex items-center justify-center gap-1.5 transition active:scale-[0.98]'
-          : 'w-full py-2 px-3 rounded-xl border border-rose-500/35 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-300 text-[11px] font-bold flex items-center justify-center gap-1.5 transition active:scale-[0.98]';
-      }
       $('deleteUserModal')?.classList.remove('hidden');
       window.hapticFeedback?.('selection');
-    },
-
-    async toggleBanFromDeleteModal() {
-      const pending = this._pendingDeleteUser;
-      if (!pending || !pending.telegram_id) return;
-      const tid = Number(pending.telegram_id);
-      const isBanned = Boolean(pending.isBanned);
-      this.closeDeleteUserModal();
-      await this.toggleBan(tid, isBanned);
     },
 
     closeDeleteUserModal() {

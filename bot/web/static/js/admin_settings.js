@@ -3870,11 +3870,11 @@
             <img src="/static/img/icons/trash.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
           </button>
           <div class="flex items-center gap-2 min-w-0">
-            <button type="button" data-act="adminActions.openSubAdminRoleModal" data-arg="${esc(cleanRole)}" class="badge ${m.badgeCls} text-[10px] font-bold hover:opacity-85 transition flex items-center gap-1 shrink-0" title="مشاهده مجوزهای نقش">
-              <img src="${m.icon}" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="${esc(m.shortLabel)}" />
-              <span>${esc(m.shortLabel)}</span>
+            <button type="button" data-act="adminActions.openSubAdminRoleModal" data-arg="${esc(cleanRole)}" class="badge ${m.badgeCls} text-[10px] font-bold hover:opacity-85 transition shrink-0" title="مشاهده مجوزهای نقش">
+              ${esc(m.shortLabel)}
             </button>
             <code class="font-sans num-bidi t-main font-bold" dir="ltr">${esc(tid)}</code>
+            <img src="${m.icon}" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="${esc(m.shortLabel)}" />
           </div>
         </div>
       `;

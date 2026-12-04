@@ -1506,10 +1506,14 @@ def test_round11_ui_ux_fixes_markup_and_js():
     assert "<!-- Right: Wallet Balance" in admin_users_js
     assert admin_users_js.index("<!-- Right: Wallet Balance") < admin_users_js.index("<!-- Left: Checkbox + Avatar")
 
-    # 4. deleteUserModal places ID right, Name left, and includes Quick Ban button
+    # 4. deleteUserModal places ID right, Name left, and excludes Quick Ban button; no trial btn on user card; hidden horizontal scrollbars
     assert admin_html.index('id="deleteUserModalId"') < admin_html.index('id="deleteUserModalName"')
-    assert 'id="deleteUserQuickBanBtn"' in admin_html
-    assert "toggleBanFromDeleteModal()" in admin_users_js
+    assert 'id="deleteUserQuickBanBtn"' not in admin_html
+    assert "toggleBanFromDeleteModal" not in admin_users_js
+    assert "<span>اکانت تست</span>" not in admin_users_js
+    assert "مرتب‌سازی:</span>" not in admin_html
+    assert "overflow-x-auto no-scrollbar" in admin_html
+    assert 'id="userProfModalScrollBody" class="flex-1 min-h-0 overflow-y-auto custom-scroll scroll-right' in admin_html
 
     # 5. Topup modal removes empty vertical gap via hidden attribute on shortage banner & compact padding
     assert 'id="topupModalScrollBody" class="flex-1 min-h-0 overflow-y-auto custom-scroll scroll-right space-y-2.5 pt-1.5 pr-2 pl-0.5"' in app_html
@@ -1525,8 +1529,13 @@ def test_round11_ui_ux_fixes_markup_and_js():
     assert 'id="customPlanDisabledNotice" hidden class="hidden' in app_html
     assert 'id="customPlanUnauthorizedNotice" hidden class="hidden' in app_html
 
-    # 7. RBAC list puts trash on right & category icon+role+ID on left; Prometheus omits (/metrics); TxID justify
+    # 7. RBAC list: trash right, text-only role pill before ID, role icon left of ID; flattened settings box; no Nobitex top divider
     assert admin_settings_js.index('removeAdminRbacEntry') < admin_settings_js.index('openSubAdminRoleModal" data-arg="${esc(cleanRole)}"')
+    assert admin_settings_js.index('${esc(tid)}</code>') < admin_settings_js.index('<img src="${m.icon}"')
+    rbac_box = admin_html[admin_html.index('id="settingsBoxRbacOps"'):admin_html.index('id="saveAllSettingsBtn"')]
+    assert '<div class="card rounded-2xl p-3' not in rbac_box
+    assert 'border-t border-[var(--card-border)] pt-2.5 form-group' not in rbac_box
+    assert '<!-- Auto-Sync Crypto Rates + Anti-Spike Guard -->\n            <div class="pt-1 space-y-2.5">' in admin_html
     assert "توکن دسترسی Prometheus (" not in admin_html
     assert "text-justify\">بررسی اصالت کد تراکنش" in admin_html
 
