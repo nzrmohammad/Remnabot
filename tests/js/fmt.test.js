@@ -1421,7 +1421,7 @@ test('wallet.js normalizes explorer URLs, validates TxHashes, updates precision 
   ctx.updateTopupDisplays(10000);
   assert.strictEqual(byId.get('topupAmountErrorHint').classList.contains('hidden'), false);
   assert.ok(byId.get('topupPrecisionPreview').classList.contains('hidden') === false);
-  assert.ok(byId.get('topupRatePreviewText').innerHTML.includes('<span dir="ltr" class="inline-block bidi-isolate num-bidi">1 TON = 500,000</span>'));
+  assert.ok(byId.get('topupRatePreviewText').innerHTML.includes('<span dir="ltr" class="inline-block bidi-isolate num-bidi">1 TON = 500,000 <span dir="rtl">تومان</span></span>'));
   assert.strictEqual(byId.get('topupEstimatePreviewText').innerText, '≈ 0.0200 TON');
 
   ctx.updateTopupDisplays(500000);
@@ -1819,6 +1819,99 @@ test('renderAdminHourlyChart builds hourly bar chart with cluster country flags 
     JSON.stringify(lblFn({ raw: 2.0, label: '01:00', dataIndex: 1, chart: fakeChart })),
     JSON.stringify(['ساعت 01:00: 2 GB', 'کشور غالب: 🇩🇪 آلمان'])
   );
+});
+
+test('toLocalizedMonthName uses Gregorian English names in EN and wallet rate places Toman on right of =', async () => {
+  const vm = require('vm');
+  const fs = require('fs');
+  const path = require('path');
+
+  // 1. Check reports_hub.js month localization & Gregorian leaderboard calendar source
+  const rSrc = fs.readFileSync(path.resolve(__dirname, '../..', 'bot/web/static/js/reports_hub.js'), 'utf8');
+  const noop = () => {};
+  let enMode = true;
+  const rById = new Map();
+  const mkRNode = (id) => ({
+    id, innerText: '', textContent: '', innerHTML: '', disabled: false, style: {},
+    classList: { add: noop, remove: noop, toggle: noop, contains: () => false },
+    getContext: () => ({}),
+  });
+  const rCtx = vm.createContext({
+    document: { getElementById: (id) => (rById.has(id) || rById.set(id, mkRNode(id)), rById.get(id)) },
+    _appIsEn: () => enMode,
+    _appTr: (fa, en) => (enMode ? en : fa),
+    isTabVisible: () => true,
+    uiIcon: () => '',
+    escapeHtml: (s) => String(s),
+    fmtTraffic: (v) => `${v} GB`,
+    Intl, Math, Number, String, Boolean, Array, Object, Date, JSON, RegExp, Error, Set, Map,
+    console: { log: noop, warn: noop, error: noop, debug: noop },
+  });
+  rCtx.window = rCtx; rCtx.globalThis = rCtx; rCtx.self = rCtx;
+  const lbStart = rSrc.indexOf('let currentUserLbMonthIndex = 0;');
+  const monthHelperStart = rSrc.indexOf('function _getUserLbCalendarSource()');
+  const weekFnStart = rSrc.indexOf('function renderUserLeaderboard(');
+  const monthSlice = rSrc.slice(monthHelperStart, rSrc.indexOf('let currentUserLbWeek ='));
+  vm.runInContext(`let currentUserLbMonthIndex = 0; let cachedUserLeaderboardData = null;\n${monthSlice}`, rCtx);
+
+  assert.strictEqual(rCtx.toLocalizedMonthName('آذر'), 'December');
+  assert.strictEqual(rCtx.toLocalizedMonthName('Azar'), 'December');
+  assert.strictEqual(rCtx.toLocalizedMonthName('آبان'), 'November');
+  assert.strictEqual(rCtx.toLocalizedMonthName('December'), 'December');
+  vm.runInContext(`cachedUserLeaderboardData = {
+    available_months: ['آذر', 'آبان'],
+    calendar_months: { آذر: {} },
+    gregorian_available_months: ['December', 'November'],
+    gregorian_months: { December: {}, November: {} },
+  };`, rCtx);
+  assert.strictEqual(JSON.stringify(rCtx._getUserLbCalendarSource().avail), JSON.stringify(['December', 'November']));
+  enMode = false;
+  assert.strictEqual(rCtx.toLocalizedMonthName('آذر'), 'آذر');
+  assert.strictEqual(JSON.stringify(rCtx._getUserLbCalendarSource().avail), JSON.stringify(['آذر', 'آبان']));
+  assert(lbStart === -1 || weekFnStart > monthHelperStart);
+
+  // 2. Check wallet.js live rate format puts Toman on the right side of "=" across TON, TRX, POL
+  const wSrc = fs.readFileSync(path.resolve(__dirname, '../..', 'bot/web/static/js/wallet.js'), 'utf8');
+  const wRateEl = { innerHTML: '' };
+  const wEstEl = { dir: '', innerText: '', classList: { toggle: noop } };
+  const wClarEl = { innerText: '', classList: { toggle: noop } };
+  const wBoxEl = { classList: { add: noop, remove: noop } };
+  let activeTab = 'crypto';
+  const wCtx = vm.createContext({
+    document: {
+      getElementById: (id) => ({
+        topupPrecisionPreview: wBoxEl,
+        topupRatePreviewText: wRateEl,
+        topupPrecisionEstAmount: wEstEl,
+        topupEstimatePreviewText: wEstEl,
+        topupPrecisionClarifyText: wClarEl,
+        topupSuffixClarifyText: wClarEl,
+      })[id] || null,
+    },
+    storeSettings: { ton_rate_toman: 287299, trx_rate_toman: 18500, pol_rate_toman: 32400 },
+    currentTopupTab: 'crypto',
+    getActiveTopupTabCurrency: () => activeTab,
+    _wIsEn: () => false,
+    _wTr: (fa) => fa,
+    escapeHtml: (s) => String(s),
+    Intl, Math, Number, String, Boolean, Array, Object,
+  });
+  wCtx.window = wCtx;
+  const chainsStart = wSrc.indexOf('const _TOPUP_PRECISION_CHAINS = {');
+  const previewStart = wSrc.indexOf('function _updateTopupPrecisionPreview(amt) {');
+  const previewEnd = wSrc.indexOf('}', wSrc.indexOf("box.classList.remove('hidden')", previewStart)) + 1;
+  const wSlice = `${wSrc.slice(chainsStart, wSrc.indexOf('function _updateTopupAmountValidationHint'))}\n${wSrc.slice(previewStart, previewEnd)}`;
+  vm.runInContext(wSlice, wCtx);
+
+  for (const [tab, code, rateStr] of [['crypto', 'TON', '287,299'], ['trx', 'TRX', '18,500'], ['pol', 'POL', '32,400']]) {
+    wCtx.currentTopupTab = tab;
+    activeTab = tab;
+    wCtx._updateTopupPrecisionPreview(500000);
+    assert(
+      wRateEl.innerHTML.includes(`<span dir="ltr" class="inline-block bidi-isolate num-bidi">1 ${code} = ${rateStr} <span dir="rtl">تومان</span></span>`),
+      `Rate HTML mismatch for ${code}: ${wRateEl.innerHTML}`
+    );
+  }
 });
 
 (async () => {

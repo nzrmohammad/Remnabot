@@ -774,8 +774,24 @@ function switchUserLeaderboardPeriod(period) {
 }
 window.switchUserLeaderboardPeriod = switchUserLeaderboardPeriod;
 
+function _getUserLbCalendarSource() {
+  const hasGregorian = _appIsEn()
+    && Array.isArray(cachedUserLeaderboardData?.gregorian_available_months)
+    && cachedUserLeaderboardData.gregorian_available_months.length > 0
+    && cachedUserLeaderboardData?.gregorian_months;
+  return hasGregorian
+    ? {
+        monthsMap: cachedUserLeaderboardData.gregorian_months,
+        avail: cachedUserLeaderboardData.gregorian_available_months,
+      }
+    : {
+        monthsMap: cachedUserLeaderboardData?.calendar_months || {},
+        avail: cachedUserLeaderboardData?.available_months || [],
+      };
+}
+
 function navigateUserLbMonth(dir) {
-  const avail = cachedUserLeaderboardData?.available_months || [];
+  const { avail } = _getUserLbCalendarSource();
   if (avail.length === 0) return;
   // dir = -1 (prev/older month) -> index increases
   // dir = 1 (next/newer month) -> index decreases
@@ -789,6 +805,12 @@ const JALALI_MONTHS_MAP = {
   'Tir': 'تیر', 'Mordad': 'مرداد', 'Shahrivar': 'شهریور',
   'Mehr': 'مهر', 'Aban': 'آبان', 'Azar': 'آذر',
   'Dey': 'دی', 'Bahman': 'بهمن', 'Esfand': 'اسفند'
+};
+const JALALI_TO_GREGORIAN_EN = {
+  'Farvardin': 'April', 'Ordibehesht': 'May', 'Khordad': 'June',
+  'Tir': 'July', 'Mordad': 'August', 'Shahrivar': 'September',
+  'Mehr': 'October', 'Aban': 'November', 'Azar': 'December',
+  'Dey': 'January', 'Bahman': 'February', 'Esfand': 'March'
 };
 const JALALI_MONTHS_FA_TO_EN = Object.assign(
   Object.fromEntries(Object.entries(JALALI_MONTHS_MAP).map(([en, fa]) => [fa, en])),
@@ -809,11 +831,14 @@ function toLocalizedMonthName(m) {
   if (!m) return '';
   const str = _normalizeFaMonthStr(m);
   if (_appIsEn()) {
-    const clean = str.replace(/^ماه\s+/, '');
-    if (JALALI_MONTHS_FA_TO_EN[clean]) return JALALI_MONTHS_FA_TO_EN[clean];
-    let out = clean;
+    let out = str.replace(/^ماه\s+/, '');
+    if (JALALI_MONTHS_FA_TO_EN[out]) out = JALALI_MONTHS_FA_TO_EN[out];
     for (const [fa, en] of Object.entries(JALALI_MONTHS_FA_TO_EN)) {
       if (out.includes(fa)) out = out.replace(fa, en);
+    }
+    if (JALALI_TO_GREGORIAN_EN[out]) return JALALI_TO_GREGORIAN_EN[out];
+    for (const [jEn, gEn] of Object.entries(JALALI_TO_GREGORIAN_EN)) {
+      if (out.includes(jEn)) out = out.replace(jEn, gEn);
     }
     return out;
   }
@@ -853,14 +878,14 @@ async function renderUserLeaderboard(leaderboardData, period = currentUserLbPeri
     return;
   }
 
-  const avail = cachedUserLeaderboardData?.available_months || [];
+  const { monthsMap, avail } = _getUserLbCalendarSource();
   let periodData = null;
   let activeMonthName = '';
   let hasWeeks = false;
 
   if (period === 'monthly') {
     activeMonthName = avail[currentUserLbMonthIndex] || avail[0] || '';
-    const fullMonthData = (activeMonthName && cachedUserLeaderboardData?.calendar_months?.[activeMonthName])
+    const fullMonthData = (activeMonthName && monthsMap?.[activeMonthName])
       || cachedUserLeaderboardData?.monthly
       || {};
     hasWeeks = Boolean(fullMonthData.weeks && Object.keys(fullMonthData.weeks).length > 0);

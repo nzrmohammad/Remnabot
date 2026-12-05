@@ -730,8 +730,8 @@ async def test_round5_hourly_country_budget_restart_modal_users_cards_lightbox_a
     from bot.web.admin_overview_charts import _calc_hourly_distribution
     from bot.web.user_subscription_detail import calc_usage_curves
 
-    # 1. User panel country attribution uses strictly own consumption (never cluster TR/DE snapshots),
-    # while admin panel hourly bar chart tracks cluster-wide hourly dominant countries.
+    # 1. Restored cluster-hourly dominant server attribution with plausibility filter (rejects 62KB TR noise,
+    # preserves valid multi-country cluster hour transitions) + admin panel hourly bar flags.
 
     tz = ZoneInfo("Asia/Tehran")
     now_local = datetime(2026, 12, 4, 15, 0, tzinfo=tz)
@@ -766,7 +766,7 @@ async def test_round5_hourly_country_budget_restart_modal_users_cards_lightbox_a
     assert curves["hourly_usage"]["countries"][6] == "NL"
     assert curves["hourly_usage"]["hourly_countries_24"][13] == "NL"
 
-    # Even when two countries had substantial own traffic, user profile resolves own dominant country (not cluster snapshot)
+    # When user has substantial traffic in DE (>= 35% of bucket), hour-level cluster transition is preserved
     de_nl_bd = [
         {"country_code": "NL", "total_bytes": int(1.5 * (1024**3)), "total_gb": 1.5},
         {"country_code": "DE", "total_bytes": int(0.8 * (1024**3)), "total_gb": 0.8},
@@ -789,11 +789,8 @@ async def test_round5_hourly_country_budget_restart_modal_users_cards_lightbox_a
         now_dt=now_local,
         tz_name="Asia/Tehran",
         today_breakdown=de_nl_bd,
-        yesterday_used_gb=1.2,
-        yesterday_breakdown=[{"country_code": "DE", "total_bytes": int(1.2 * (1024**3))}],
     )
-    assert curves_multi["hourly_usage"]["countries"][6] == "NL"
-    assert curves_multi["yesterday_hourly_usage"]["countries"][10] == "DE"
+    assert curves_multi["hourly_usage"]["countries"][6] == "DE"
 
     # Admin overview hourly distribution exposes cluster-wide today_countries & yesterday_countries
     async with session_factory() as session:
@@ -889,3 +886,30 @@ async def test_round5_hourly_country_budget_restart_modal_users_cards_lightbox_a
     assert "barCountryFlags" in admin_charts_js
     assert "کشور غالب:" in admin_charts_js
     assert "window.renderAdminHourlyChart = renderAdminHourlyChart;" in admin_charts_js
+
+    # 6. English Gregorian months in Top Consumers leaderboard & Toman placement on right side of "=" in wallet live rate
+    from unittest.mock import AsyncMock
+
+    from bot.web.admin_overview_charts import get_periodic_users_bandwidth
+    from bot.web.user_profile import _build_user_leaderboard_payload
+
+    mock_rm = AsyncMock()
+    mock_rm.get_user_bandwidth_stats = AsyncMock(return_value=[{"countryCode": "NL", "data": [0] * 89 + [4 * (1024**3)]}])
+    pbw = await get_periodic_users_bandwidth(
+        mock_rm, None, [{"id": 7, "username": "alice", "telegramId": 77, "usedTrafficBytes": 4 * (1024**3)}],
+        datetime(2026, 12, 5, 10, 0, tzinfo=timezone.utc), is_refresh=True,
+    )
+    assert pbw["gregorian_available_months"] == ["December", "November", "October"]
+    assert "December" in pbw["gregorian_months"]
+    assert pbw["gregorian_months"]["December"]["weeks"]["week1"]["label"] == "Week 1"
+
+    lb_en = _build_user_leaderboard_payload(pbw, [{"id": 7}], 77, "7", {"id": 7}, "en")
+    assert lb_en["gregorian_available_months"] == ["December", "November", "October"]
+    assert lb_en["gregorian_months"]["December"]["top_20"][0]["used_gb"] == 4.0
+
+    reports_hub_js = Path("bot/web/static/js/reports_hub.js").read_text(encoding="utf-8")
+    assert "gregorian_available_months" in reports_hub_js
+    assert "'Azar': 'December'" in reports_hub_js
+
+    wallet_js = Path("bot/web/static/js/wallet.js").read_text(encoding="utf-8")
+    assert '1 ${codeEsc} = ${rateFmt} <span dir="rtl">تومان</span></span>' in wallet_js

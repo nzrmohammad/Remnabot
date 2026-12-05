@@ -1,5 +1,6 @@
 """Sales, network traffic, and strategic analytics charts for admin overview."""
 import asyncio
+import calendar
 import logging
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
@@ -707,6 +708,16 @@ async def get_periodic_users_bandwidth(
     """Calculate daily, weekly, 30-day, and Jalali calendar monthly bandwidth for users."""
     tehran_tz = ZoneInfo("Asia/Tehran")
     now_tehran = now_utc.astimezone(tehran_tz) if now_utc.tzinfo else now_utc.replace(tzinfo=timezone.utc).astimezone(tehran_tz)
+    gregorian_specs: list[tuple[int, int, str]] = []
+    gy, gm = now_tehran.year, now_tehran.month
+    for _ in range(3):
+        gregorian_specs.append((gy, gm, calendar.month_name[gm]))
+        if gm > 1:
+            gm -= 1
+        else:
+            gm = 12
+            gy -= 1
+    g_month_keys = [(gy, gm) for gy, gm, _ in gregorian_specs]
     today_tehran_str = now_tehran.strftime("%Y-%m-%d")
     cache_key = get_periodic_bandwidth_cache_key(now_utc)
 
@@ -719,6 +730,7 @@ async def get_periodic_users_bandwidth(
             and "weekly" in cached
             and "daily" in cached
             and "nightly" in cached
+            and "gregorian_months" in cached
         ):
             return cached
 
@@ -735,6 +747,16 @@ async def get_periodic_users_bandwidth(
     }
     tehran_tz = ZoneInfo("Asia/Tehran")
     now_tehran = now_utc.astimezone(tehran_tz) if now_utc.tzinfo else now_utc.replace(tzinfo=timezone.utc).astimezone(tehran_tz)
+    gregorian_specs: list[tuple[int, int, str]] = []
+    gy, gm = now_tehran.year, now_tehran.month
+    for _ in range(3):
+        gregorian_specs.append((gy, gm, calendar.month_name[gm]))
+        if gm > 1:
+            gm -= 1
+        else:
+            gm = 12
+            gy -= 1
+    g_month_keys = [(gy, gm) for gy, gm, _ in gregorian_specs]
     current_j = jdatetime.date.fromgregorian(date=now_tehran.date()) if jdatetime else None
     curr_m_name = JALALI_MONTH_NAMES.get(current_j.month, current_j.strftime("%B")) if current_j else "جاری"
     if current_j:
@@ -795,6 +817,8 @@ async def get_periodic_users_bandwidth(
             prev2_j_w2_bytes = 0
             prev2_j_w3_bytes = 0
             prev2_j_w4_bytes = 0
+            g_bytes = {k: 0 for k in g_month_keys}
+            g_weeks = {k: {w: 0 for w in range(1, 5)} for k in g_month_keys}
 
             if raw_series and isinstance(raw_series, list):
                 for s in raw_series:
@@ -824,9 +848,15 @@ async def get_periodic_users_bandwidth(
                             if offset < 30:
                                 month_30d_bytes += day_val
 
+                            day_dt = now_tehran.date() - timedelta(days=offset)
+                            gk = (day_dt.year, day_dt.month)
+                            if gk in g_bytes:
+                                g_bytes[gk] += day_val
+                                w_num = min(4, ((day_dt.day - 1) // 7) + 1)
+                                g_weeks[gk][w_num] += day_val
+
                             # 4. Jalali calendar months
                             if current_j:
-                                day_dt = now_tehran.date() - timedelta(days=offset)
                                 day_jd = jdatetime.date.fromgregorian(date=day_dt)
                                 if day_jd.year == current_j.year and day_jd.month == current_j.month:
                                     curr_j_bytes += day_val
@@ -862,8 +892,11 @@ async def get_periodic_users_bandwidth(
                         tot = int(float(s.get("total") or 0))
                         month_30d_bytes += tot
                         curr_j_bytes += tot
+                        if gregorian_specs:
+                            curr_gk = (gregorian_specs[0][0], gregorian_specs[0][1])
+                            g_bytes[curr_gk] += tot
 
-            user_stats.append({
+            user_row: dict[str, Any] = {
                 "id": u.get("id"),
                 "username": u.get("username") or f"user_{u.get('id')}",
                 "telegram_id": u.get("telegramId"),
@@ -905,7 +938,15 @@ async def get_periodic_users_bandwidth(
                 "prev2_j_w2_gb": round(prev2_j_w2_bytes / (1024 ** 3), 2),
                 "prev2_j_w3_gb": round(prev2_j_w3_bytes / (1024 ** 3), 2),
                 "prev2_j_w4_gb": round(prev2_j_w4_bytes / (1024 ** 3), 2),
-            })
+            }
+            for idx, (gy, gm, _g_name) in enumerate(gregorian_specs):
+                gk = (gy, gm)
+                user_row[f"g_m{idx}_bytes"] = g_bytes[gk]
+                user_row[f"g_m{idx}_gb"] = round(g_bytes[gk] / (1024 ** 3), 2)
+                for w in range(1, 5):
+                    user_row[f"g_m{idx}_w{w}_bytes"] = g_weeks[gk][w]
+                    user_row[f"g_m{idx}_w{w}_gb"] = round(g_weeks[gk][w] / (1024 ** 3), 2)
+            user_stats.append(user_row)
 
     def _make_leaderboard(users_list, bytes_key, gb_key, label, month_name=None):
         sorted_users = sorted(users_list, key=lambda x: x.get(bytes_key, 0), reverse=True)
@@ -965,6 +1006,19 @@ async def get_periodic_users_bandwidth(
         "week4": _make_leaderboard(user_stats, "prev2_j_w4_bytes", "prev2_j_w4_gb", "هفته 4"),
     }
 
+    gregorian_months: dict[str, Any] = {}
+    gregorian_available_months: list[str] = []
+    for idx, (_gy, _gm, g_name) in enumerate(gregorian_specs):
+        g_lb = _make_leaderboard(user_stats, f"g_m{idx}_bytes", f"g_m{idx}_gb", g_name, g_name)
+        g_lb["weeks"] = {
+            f"week{w}": _make_leaderboard(
+                user_stats, f"g_m{idx}_w{w}_bytes", f"g_m{idx}_w{w}_gb", f"Week {w}"
+            )
+            for w in range(1, 5)
+        }
+        gregorian_months[g_name] = g_lb
+        gregorian_available_months.append(g_name)
+
     result = {
         "tehran_date": today_tehran_str,
         "daily": daily_lb,
@@ -977,6 +1031,8 @@ async def get_periodic_users_bandwidth(
             prev2_m_name: prev2_m_lb,
         },
         "available_months": [curr_m_name, prev_m_name, prev2_m_name],
+        "gregorian_months": gregorian_months,
+        "gregorian_available_months": gregorian_available_months,
         "monthly": curr_m_lb,
     }
 

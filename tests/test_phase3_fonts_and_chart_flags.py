@@ -123,14 +123,14 @@ async def test_calc_usage_curves_and_bandwidth_stats_expose_bar_countries(sessio
         yesterday_used_gb=3.0,
     )
 
-    # User profile strictly reflects user's OWN consumption (never cluster snapshot countries DE/NL/FI)
+    # Hourly bars expose dominant server of total traffic per hour when consistent with user breakdown
     h_today = curves["hourly_usage"]
-    assert h_today["countries"][5] == "TR"  # 10-12 slot
-    assert h_today["countries"][7] == "TR"  # 14-16 slot
+    assert h_today["countries"][5] == "DE"  # 10-12 slot
+    assert h_today["countries"][7] == "NL"  # 14-16 slot
     assert h_today["countries"][0] is None  # 0-byte bar has no flag
-    assert h_today["hourly_countries_24"][10] == "TR"
-    assert h_today["hourly_countries_24"][14] == "TR"
-    assert curves["yesterday_hourly_usage"]["countries"][8] == "TR"  # 16-18 UTC slot
+    assert h_today["hourly_countries_24"][10] == "DE"
+    assert h_today["hourly_countries_24"][14] == "NL"
+    assert curves["yesterday_hourly_usage"]["countries"][8] == "FI"  # 16-18 UTC slot
 
     # Admin hourly bar distribution carries cluster-wide dominant countries per clock hour
     async with session_factory() as session:

@@ -1335,8 +1335,8 @@ function _updateTopupPrecisionPreview(amt) {
       const rateFmt = escapeHtml(Math.round(rate).toLocaleString('en-US'));
       const codeEsc = escapeHtml(meta.code);
       rateHtml = _wIsEn()
-        ? `Live Rate: <span dir="ltr" class="inline-block bidi-isolate num-bidi">1 ${codeEsc} = ${rateFmt}</span> IRT`
-        : `نرخ لحظه‌ای: <span dir="ltr" class="inline-block bidi-isolate num-bidi">1 ${codeEsc} = ${rateFmt}</span> تومان`;
+        ? `Live Rate: <span dir="ltr" class="inline-block bidi-isolate num-bidi">1 ${codeEsc} = ${rateFmt} IRT</span>`
+        : `نرخ لحظه‌ای: <span dir="ltr" class="inline-block bidi-isolate num-bidi">1 ${codeEsc} = ${rateFmt} <span dir="rtl">تومان</span></span>`;
       if (amt > 0) {
         const estCoin = (amt / rate).toFixed(meta.decimals);
         estText = `≈ ${estCoin} ${meta.code}`;

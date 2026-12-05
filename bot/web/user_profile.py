@@ -270,16 +270,19 @@ def _build_user_leaderboard_payload(
         "weekly": _build_user_lb(periodic_bw.get("weekly", {}), "week_gb"),
         "monthly_30d": _build_user_lb(periodic_bw.get("monthly_30d", {}), "month_30d_gb"),
         "calendar_months": {},
+        "gregorian_months": {},
     }
-    cal_months = periodic_bw.get("calendar_months", {})
-    for m_name, m_lb in cal_months.items():
-        built_m = _build_user_lb(m_lb)
-        if isinstance(m_lb, dict) and "weeks" in m_lb:
-            built_m["weeks"] = {w_k: _build_user_lb(w_v) for w_k, w_v in m_lb["weeks"].items()}
-        out["calendar_months"][m_name] = built_m
+    for key in ("calendar_months", "gregorian_months"):
+        src_months = periodic_bw.get(key, {})
+        for m_name, m_lb in src_months.items():
+            built_m = _build_user_lb(m_lb)
+            if isinstance(m_lb, dict) and "weeks" in m_lb:
+                built_m["weeks"] = {w_k: _build_user_lb(w_v) for w_k, w_v in m_lb["weeks"].items()}
+            out[key][m_name] = built_m
 
     avail_months = periodic_bw.get("available_months", [])
     out["available_months"] = avail_months
+    out["gregorian_available_months"] = periodic_bw.get("gregorian_available_months", [])
     if avail_months and avail_months[0] in out["calendar_months"]:
         out["monthly"] = out["calendar_months"][avail_months[0]]
     else:
