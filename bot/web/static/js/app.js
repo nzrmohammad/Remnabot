@@ -1346,6 +1346,7 @@ const DEFAULT_TV_DNS_LIST = [
   { name: 'Shelter', primary: '87.107.206.15', secondary: '87.107.206.16', doh: '', dot: '' },
   { name: 'XoDNS', primary: '85.208.255.71', secondary: '85.208.255.182', doh: '', dot: '' },
   { name: 'TIC DNS', primary: '217.218.127.127', secondary: '217.218.155.155', doh: '', dot: '' },
+  { name: 'ZoneGate', primary: '92.114.24.24', secondary: '87.107.94.94', doh: '', dot: '' },
 
   // 2. Cloudflare
   { name: 'Cloudflare', primary: '1.1.1.1', secondary: '1.0.0.1', doh: 'https://1.1.1.1/dns-query', dot: 'one.one.one.one' },
@@ -2190,7 +2191,7 @@ function renderTutorialApps(osKey) {
       }
     });
 
-    const IRAN_DNS_NAMES = ['electro', 'shecan', 'radar plus', 'begzar', 'shelter', 'xodns', 'tic dns'];
+    const IRAN_DNS_NAMES = ['electro', 'shecan', 'radar plus', 'begzar', 'shelter', 'xodns', 'tic dns', 'zonegate'];
     const GLOBAL_DNS_NAMES = ['cloudflare', 'google', 'quad9', 'adguard', 'opendns', 'yandex', 'cleanbrowsing'];
 
     const categorizedList = tvDnsList.map((dns, idx) => {

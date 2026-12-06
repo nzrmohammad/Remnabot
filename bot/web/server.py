@@ -860,6 +860,11 @@ async def global_error_middleware(request: web.Request, handler):
                 logger.warning("Failed to dispatch HTTPException to topic: %s", rep_err)
         raise
     except Exception as exc:
+        if isinstance(exc, (ConnectionResetError, BrokenPipeError)) or (
+            isinstance(exc, ConnectionError) and "Connection lost" in str(exc)
+        ):
+            logger.debug("Client disconnected during %s %s: %s", request.method, request.path, exc)
+            return web.Response(status=499)
         logger.exception("Unhandled TMA web error on %s %s: %s", request.method, request.path, exc)
         if request.path.startswith("/api/"):
             await _track_5xx_spike(500)

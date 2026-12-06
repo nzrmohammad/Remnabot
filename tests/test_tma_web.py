@@ -1845,6 +1845,67 @@ async def test_global_error_middleware_reports_error(monkeypatch):
 
 
 @pytest.mark.anyio
+async def test_global_error_middleware_ignores_client_disconnect(monkeypatch):
+    from aiohttp import web
+    from aiohttp.test_utils import make_mocked_request
+
+    from bot.web.server import global_error_middleware
+
+    reported = []
+
+    async def mock_report_error(bot, session_factory=None, exc="", context="", user_id=None, **kwargs):
+        reported.append(str(exc))
+
+    monkeypatch.setattr("bot.services.error_reporter.report_error", mock_report_error)
+
+    async def disconnected_handler(request):
+        raise ConnectionError("Connection lost")
+
+    app = web.Application()
+    app["bot"] = AsyncMock()
+    app["session_factory"] = AsyncMock()
+    req = make_mocked_request("GET", "/api/user/speedtest/payload", app=app)
+
+    res = await global_error_middleware(req, disconnected_handler)
+    assert res.status == 499
+    assert reported == []
+
+
+@pytest.mark.anyio
+async def test_speedtest_payload_handles_client_disconnect(monkeypatch):
+    from aiohttp import web
+    from aiohttp.test_utils import make_mocked_request
+
+    from bot.web.user_speedtest import get_user_speedtest_payload
+
+    app = web.Application()
+    app["bot_token"] = "123:abc"
+    app["admin_ids"] = [12345]
+    app["is_dev"] = True
+    app["cache"] = FastCache(redis_client=None)
+    req = make_mocked_request("GET", "/api/user/speedtest/payload?user_id=12345&bytes=262144", app=app)
+
+    monkeypatch.setattr(web.StreamResponse, "prepare", AsyncMock())
+    monkeypatch.setattr(web.StreamResponse, "write", AsyncMock(side_effect=ConnectionError("Connection lost")))
+    monkeypatch.setattr(web.StreamResponse, "write_eof", AsyncMock())
+
+    resp = await get_user_speedtest_payload(req)
+    assert resp.status == 200
+
+
+def test_zonegate_dns_present_in_static_lists():
+    from pathlib import Path
+
+    for rel in ("bot/web/static/js/app.js", "bot/web/static/js/admin_settings.js"):
+        src = Path(rel).read_text(encoding="utf-8")
+        assert "ZoneGate" in src
+        assert "92.114.24.24" in src
+        assert "87.107.94.94" in src
+    app_src = Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
+    assert "'zonegate'" in app_src
+
+
+@pytest.mark.anyio
 async def test_remnawave_consecutive_errors(monkeypatch):
     from bot.services.remnawave_users import RemnawaveUsersMixin
 

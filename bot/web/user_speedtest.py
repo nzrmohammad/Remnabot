@@ -255,15 +255,16 @@ async def get_user_speedtest_payload(request: web.Request) -> web.StreamResponse
             "Cache-Control": "no-store, no-cache, no-transform, must-revalidate, max-age=0",
         },
     )
-    await resp.prepare(request)
 
     try:
+        await resp.prepare(request)
         for _ in range(full_chunks):
             await resp.write(chunk)
         if remainder > 0:
             await resp.write(chunk[:remainder])
         await resp.write_eof()
-    except (ConnectionResetError, asyncio.CancelledError):
+    except (ConnectionError, aiohttp.ClientError, asyncio.CancelledError):
+        # Client aborted download (speedtest timer elapsed or WebView closed) — normal disconnect.
         pass
 
     return resp
@@ -324,7 +325,7 @@ async def post_user_speedtest_upload(request: web.Request) -> web.Response:
         else:
             body = await request.read()
             total_bytes = min(len(body), _MAX_UPLOAD_CHUNK_BYTES)
-    except (asyncio.CancelledError, ConnectionResetError):
+    except (asyncio.CancelledError, ConnectionError, aiohttp.ClientError):
         pass
 
     return web.json_response(

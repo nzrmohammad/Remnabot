@@ -220,7 +220,7 @@ remnawave-bot/
 │   │   └── cache.py                # FastCache with SWR, Redis locks & cache invalidation
 │   ├── config.py                   # Strongly-typed Pydantic v2 application settings
 │   └── main.py                     # Bot entrypoint, router binding, & scheduler launcher
-├── tests/                          # Automated Python & Node.js test suites (829 Python + 41 JS tests)
+├── tests/                          # Automated Python & Node.js test suites (832 Python + 41 JS tests)
 ├── docker-compose.yml              # Production orchestration (Bot, Postgres 16, Redis 7 + persistent media/backups)
 ├── Dockerfile                      # Multi-stage Node 20 -> Python 3.12-slim image w/ auto-migrate
 ├── requirements.txt                # Pinned production dependencies
@@ -586,16 +586,19 @@ By default, `alerts_loop` (`180m`) and `expiry_loop` (`60m`) scan users periodic
    Open your Remnawave server `.env` and configure:
    ```env
    WEBHOOK_ENABLED=true
-   # Public HTTPS via Nginx port 443 (works on same server or remote panel):
-   WEBHOOK_URL=https://app.yourdomain.com/api/webhooks/remnawave
-   # Or, if Remnawave and Remnabot share the same Docker network (`remnawave-network`):
-   # WEBHOOK_URL=http://remnawave-bot:8080/api/webhooks/remnawave
+   # Recommended when Remnawave and Remnabot run on the same server/Docker network
+   # (zero SSL/DNS overhead and immune to VPS Hairpin NAT timeouts):
+   WEBHOOK_URL=http://remnawave-bot:8080/api/webhooks/remnawave
+   # Or, when Remnawave runs on a separate remote server, use your public HTTPS Nginx domain:
+   # WEBHOOK_URL=https://app.yourdomain.com/api/webhooks/remnawave
    WEBHOOK_SECRET_HEADER=<PASTE_YOUR_64_CHAR_HEX_SECRET>
 
-   # Recommended real-time user notifications in Remnawave:
+   # Recommended real-time user notifications in Remnawave (max 5 ascending ints 25-95, no trailing comma):
    BANDWIDTH_USAGE_NOTIFICATIONS_ENABLED=true
-   BANDWIDTH_USAGE_NOTIFICATIONS_THRESHOLD=[60, 80]
+   BANDWIDTH_USAGE_NOTIFICATIONS_THRESHOLD=[70, 75, 80, 90, 95]
    EXPIRATION_NOTIFICATIONS_ENABLED=true
+   # Optional: keep false unless an external tool consumes it (ignored harmlessly by Remnabot):
+   NOT_CONNECTED_USERS_NOTIFICATIONS_ENABLED=false
    ```
    Then recreate/restart the Remnawave panel container to apply the `.env` changes:
    ```bash
@@ -611,8 +614,11 @@ By default, `alerts_loop` (`180m`) and `expiry_loop` (`60m`) scan users periodic
    ```
    Restart the bot (`docker compose up -d`) and verify incoming signed events in logs:
    ```bash
-   docker compose logs -f bot | grep -i "webhook"
+   docker compose logs -f bot | grep -i -E "webhook|remnawave_webhook"
    ```
+
+> [!TIP]
+> **Cloudflare DNS Mode for `app.yourdomain.com`**: Keep the Mini App / Speedtest / Webhook subdomain on **DNS Only (grey cloud)** rather than Cloudflare Proxy (orange cloud) when possible. Direct TLS avoids Cloudflare edge buffering/throttling during live Speedtest benchmarks and prevents proxy-timeout issues on webhook deliveries.
 
 > [!TIP]
 > **Full Hybrid Safety**: Even with `REMNAWAVE_WEBHOOK_ENABLED=true`, periodic schedulers (`alerts_loop`, `expiry_loop`) remain active as a safety net and share the exact same PostgreSQL `alert_state` / `expiry_state` deduplication tables—so users receive alerts instantaneously via webhook with zero duplicate messages.
@@ -792,6 +798,43 @@ journalctl -u remnabot -f
 # View the latest 100 log lines without paging
 journalctl -u remnabot -n 100 --no-pager
 ```
+
+---
+
+## 🔍 Troubleshooting & Conflict Resolution
+
+### 1. Hairpin NAT / Same-Server Loopback Timeout (`Connection timed out` on Port 443)
+* **Symptom**: Browsers and Telegram servers reach `https://app.yourdomain.com` instantaneously from the internet, **but** running `curl -4 -i --max-time 8 -X POST https://app.yourdomain.com/api/webhooks/remnawave` (or firing Remnawave panel webhooks) from the **same VPS** hangs and fails with `Connection timed out`.
+* **Cause**: Many VPS providers and firewalls block or misroute **Hairpin NAT** packets sent from a server to its own public IPv4/IPv6 interface.
+* **Solution**:
+  - **Telegram Bot Webhook** (`BOT_UPDATE_MODE=webhook`) is unaffected because Telegram's external servers connect from the internet.
+  - For **Remnawave Panel ➔ Remnabot** on the same server, configure Remnawave's `.env` to use the internal `remnawave-network` Docker hostname instead of the public domain:
+    ```env
+    WEBHOOK_URL=http://remnawave-bot:8080/api/webhooks/remnawave
+    ```
+  - Similarly, keeping `REMNAWAVE_BASE_URL=http://remnawave:3000` avoids external Hairpin NAT and Cloudflare delays.
+  - Verify direct container connectivity (`401 Invalid X-Remnawave-Signature` confirms live routing):
+    ```bash
+    docker exec remnawave node -e "fetch('http://remnawave-bot:8080/api/webhooks/remnawave',{method:'POST',body:'{}'}).then(async r=>console.log(r.status, await r.text()))"
+    ```
+
+### 2. IPv6 Slow DNS Fallback or Unreachable `curl` Hangs
+* **Symptom**: Server-side `curl` commands hang on domains that advertise an IPv6 (`AAAA`) record when the VPS or Docker bridge lacks outbound IPv6 routing (often followed by timeouts or delayed IPv4 fallback).
+* **Diagnosis & Fix**:
+  - Test explicitly over IPv4 (`curl -4 -v --max-time 8 https://app.yourdomain.com/health`).
+  - Prefer internal Docker DNS (`http://remnawave-bot:8080`, `http://remnawave:3000`) for container-to-container webhooks and API calls, or ensure IPv6 connectivity matches your DNS `AAAA` record (remove stale `AAAA` records if the host does not route IPv6).
+
+### 3. `502 Bad Gateway` After Rebuilding or Restarting `remnawave-bot`
+* **Cause 1 (Stale Nginx Upstream IP Cache)**: Nginx resolves `upstream remnabot { server remnawave-bot:8080; }` once at startup. Recreating `remnawave-bot` assigns a new internal container IP while Nginx still points at the old IP.
+  ```bash
+  docker exec remnawave-nginx nginx -t && docker restart remnawave-nginx
+  ```
+* **Cause 2 (`WEB_HOST=127.0.0.1` in `.env`)**: Never set `WEB_HOST=127.0.0.1` when running inside Docker; it binds aiohttp strictly to the container loopback interface. Keep `WEB_HOST` unset (defaults to `0.0.0.0` in `Dockerfile`) and use `WEB_BIND_IP=127.0.0.1` in `docker-compose.yml` to restrict host port exposure safely.
+
+### 4. Webhook `405 Method Not Allowed` vs `404 Not Found` & Threshold Array Rules
+* **`405 Method Not Allowed` in browser**: Normal! Both `/webhook/telegram` and `/api/webhooks/remnawave` accept `POST` requests only; browsers send `GET`. Always verify with `POST`.
+* **`404 Not Found`**: Check that the latest code was pulled and the image rebuilt (`git pull && docker compose up -d --build`).
+* **Remnawave `BANDWIDTH_USAGE_NOTIFICATIONS_THRESHOLD`**: Must be a valid JSON array with **no trailing comma** and **at most 5 integers** in ascending order (`25`–`95`), e.g. `[70, 75, 80, 90, 95]`.
 
 ---
 
@@ -997,7 +1040,7 @@ Remnabot executes asynchronous automation routines using internal non-blocking s
 
 ## 🧪 Testing & Quality Assurance
 
-Remnabot includes **829 automated Python tests + 41 JavaScript tests (870 total)** covering database migrations, security guards, CSS specificity & `!important` budget (`tests/test_css_guard.py`), asset build integrity, REST APIs, and aiogram handlers:
+Remnabot includes **832 automated Python tests + 41 JavaScript tests (873 total)** covering database migrations, security guards, CSS specificity & `!important` budget (`tests/test_css_guard.py`), asset build integrity, REST APIs, and aiogram handlers:
 
 ```bash
 # Build production CSS & minified JS bundles (tailwind.min.css + dist/*.min.js)
