@@ -40,6 +40,7 @@ from bot.db.models import (
     SupportMessage,
     Topup,
     User,
+    UserHourlyTrafficSnapshot,
     Wallet,
     WalletTransfer,
     WeeklyQuestProgress,
@@ -166,6 +167,7 @@ _DECLARATIVE_EXPORT_SPECS: tuple[tuple[str, Any, tuple[str | tuple[str, Any, boo
         "created_at", "updated_at",
     ), False),
     ("traffic_snapshots", HourlyTrafficSnapshot, ("id", "timestamp", "total_bytes", "delta_bytes", ("top_country_code", None, False), "created_at"), True),
+    ("user_traffic_snapshots", UserHourlyTrafficSnapshot, ("id", "panel_user_id", "timestamp", "total_bytes", "delta_bytes", ("top_country_code", None, False), "created_at"), True),
     ("campaigns", Campaign, ("id", "code", "name", "cost", "created_at"), False),
     ("gift_cards", GiftCard, (
         "id", "code", "sender_telegram_id", "sender_name", "receiver_telegram_id",

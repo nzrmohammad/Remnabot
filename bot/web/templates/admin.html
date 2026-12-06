@@ -894,7 +894,7 @@
         </div>
 
         <!-- 1. Live System Switches Box -->
-        <div class="settings-box shadow transition-all" data-settings-group="general" data-settings-keywords="عمومی دسترسی تعمیرات زمان timezone تاریخچه اسکواد squad پشتیبانی support عضویت اجباری کانال channel join gate">
+        <div class="settings-box shadow transition-all" data-settings-group="general" data-settings-keywords="عمومی دسترسی تعمیرات زمان timezone تاریخچه اسکواد squad پشتیبانی support عضویت اجباری کانال channel join gate آمار کشور ساعتی ترافیک">
           <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none hover:bg-slate-750/40 transition" data-act="adminActions.toggleSettingsBox" data-arg="settingsBoxSwitches" data-target="settingsBoxSwitches">
             <div class="flex items-center gap-2.5">
               <div class="w-8 h-8 rounded-xl bg-blue-500/15 text-blue-400 border border-blue-500/30 flex items-center justify-center flex-shrink-0">
@@ -944,6 +944,25 @@
                 <span id="settingAppTimezoneDisplay" class="font-bold text-xs t-main">Asia/Tehran</span>
                 <span class="text-[11px] t-muted">▾</span>
               </button>
+            </div>
+
+            <!-- Per-User Hourly Country Tracking Switch -->
+            <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl card-inset">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-8 h-8 rounded-xl bg-cyan-500/15 border border-cyan-500/30 t-accent flex items-center justify-center text-sm flex-shrink-0">
+                  <img src="/static/img/icons/reports.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+                </div>
+                <div class="min-w-0">
+                  <span class="t-main font-semibold text-xs block">رصد ساعتی کشور مصرف هر کاربر</span>
+                  <span class="text-[11px] t-muted block mt-0.5 leading-relaxed">مناسب تا ~500 کاربر؛ در پنل‌های شلوغ خاموش کنید تا کشور هر ساعت طبق الگوی کل نمایش داده شود</span>
+                </div>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer flex-shrink-0">
+                <input type="checkbox" class="sr-only switch-checkbox" id="settingUserHourlyCountrySwitch">
+                <div class="switch-label w-11 h-6 bg-slate-700 rounded-full transition-colors duration-200 flex items-center px-0.5">
+                  <div class="switch-ball w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200"></div>
+                </div>
+              </label>
             </div>
 
             <!-- History Page Size -->

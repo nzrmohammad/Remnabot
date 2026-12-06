@@ -1,15 +1,21 @@
-"""Background worker: Hourly cluster traffic snapshot recorder."""
+"""Background worker: Hourly cluster and per-user traffic snapshot recorder."""
 import asyncio
 import logging
 from datetime import datetime, timezone
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from bot.common.helpers import get_used_bytes
-from bot.db.repositories.traffic_snapshot_repo import TrafficSnapshotRepository
+from bot.db.repositories.traffic_snapshot_repo import (
+    TrafficSnapshotRepository,
+    UserHourlyTrafficSnapshotRepository,
+)
+from bot.services.app_settings import get_store_settings
 from bot.services.remnawave import RemnawaveClient
 
 logger = logging.getLogger(__name__)
 _LAST_COUNTRY_TRAFFIC: dict[str, int] = {}
+_LAST_USER_COUNTRY_TRAFFIC: dict[int, tuple[str, dict[str, int]]] = {}
 
 
 def _detect_top_country_from_nodes(nodes: Any) -> str | None:
@@ -62,12 +68,94 @@ def _detect_top_country_from_nodes(nodes: Any) -> str | None:
     return best_cc
 
 
+async def _fetch_user_top_country(
+    remnawave: Any,
+    uid: int,
+    today_str: str,
+) -> str | None:
+    """Resolve one active user's dominant country over the last hour using Remnawave daily series."""
+    try:
+        raw_series = await remnawave.get_user_bandwidth_stats(uid, today_str, today_str)
+    except Exception:
+        return None
+    if not isinstance(raw_series, list) or not raw_series:
+        return None
+
+    curr_cc: dict[str, int] = {}
+    for row in raw_series:
+        if not isinstance(row, dict):
+            continue
+        cc = str(row.get("countryCode") or "").strip().upper()
+        if len(cc) != 2 or not cc.isalpha():
+            continue
+        data_arr = row.get("data")
+        val_raw = (
+            data_arr[-1]
+            if isinstance(data_arr, list) and data_arr
+            else (row.get("total") or row.get("totalBytes") or 0)
+        )
+        try:
+            val = int(float(val_raw or 0))
+        except (TypeError, ValueError):
+            val = 0
+        if val > 0:
+            curr_cc[cc] = curr_cc.get(cc, 0) + val
+
+    if not curr_cc:
+        return None
+
+    prev_entry = _LAST_USER_COUNTRY_TRAFFIC.get(uid)
+    best_cc: str | None = None
+    if prev_entry and prev_entry[0] == today_str:
+        delta_by_cc = {
+            cc: val - prev_entry[1].get(cc, 0)
+            for cc, val in curr_cc.items()
+            if val > prev_entry[1].get(cc, 0)
+        }
+        if delta_by_cc:
+            best_cc = max(delta_by_cc, key=lambda c: delta_by_cc[c])
+
+    _LAST_USER_COUNTRY_TRAFFIC[uid] = (today_str, curr_cc)
+    if not best_cc:
+        best_cc = max(curr_cc, key=lambda c: curr_cc[c])
+    return best_cc
+
+
+async def _collect_active_user_countries(
+    remnawave: Any,
+    active_uids: list[int],
+    today_str: str,
+) -> dict[int, str | None]:
+    """Fetch per-user dominant country concurrently only for users with traffic growth."""
+    if not active_uids or not hasattr(remnawave, "get_user_bandwidth_stats"):
+        return {}
+    sem = asyncio.Semaphore(8)
+
+    async def _probe(uid: int) -> tuple[int, str | None]:
+        async with sem:
+            return uid, await _fetch_user_top_country(remnawave, uid, today_str)
+
+    try:
+        pairs = await asyncio.wait_for(
+            asyncio.gather(*(_probe(uid) for uid in active_uids), return_exceptions=True),
+            timeout=15.0,
+        )
+    except Exception:
+        return {}
+
+    out: dict[int, str | None] = {}
+    for item in pairs:
+        if isinstance(item, tuple) and len(item) == 2 and isinstance(item[0], int):
+            out[item[0]] = item[1]
+    return out
+
+
 async def record_hourly_traffic_snapshot_once(
     session_factory: Any,
     remnawave: RemnawaveClient,
     now_utc: datetime | None = None,
 ) -> None:
-    """Record a single hourly snapshot of cluster-wide traffic consumption."""
+    """Record a single hourly snapshot for cluster-wide and per-user traffic consumption."""
     panel_users = []
     nodes: list[dict[str, Any]] | None = None
     try:
@@ -102,43 +190,106 @@ async def record_hourly_traffic_snapshot_once(
         now_utc.year, now_utc.month, now_utc.day, now_utc.hour, tzinfo=timezone.utc
     )
 
+    def _to_utc(dt: datetime) -> datetime:
+        return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt
+
+    track_user_countries = True
+    tz_name = "Asia/Tehran"
+    cluster_due = False
+    users_due = False
+    cluster_delta = 0
+    prev_user_totals: dict[int, int] = {}
+
     async with session_factory() as session:
         repo = TrafficSnapshotRepository(session)
+        user_repo = UserHourlyTrafficSnapshotRepository(session)
         latest = await repo.get_latest_snapshot()
+        latest_user_ts = await user_repo.get_latest_timestamp()
 
-        def _to_utc(dt: datetime) -> datetime:
-            return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt
+        try:
+            store = await get_store_settings(session)
+            track_user_countries = bool(getattr(store, "user_hourly_country_tracking", True))
+            tz_name = str(getattr(store, "timezone", "Asia/Tehran") or "Asia/Tehran").strip()
+        except Exception:
+            pass
 
-        if latest and _to_utc(latest.timestamp) >= current_hour_dt:
-            # Current hour already has a snapshot
+        cluster_due = not (latest and _to_utc(latest.timestamp) >= current_hour_dt)
+        users_due = bool(panel_users) and not (
+            latest_user_ts and _to_utc(latest_user_ts) >= current_hour_dt
+        )
+        if not cluster_due and not users_due:
             return
 
-        if latest and latest.total_bytes > 0:
-            delta_bytes = max(0, current_total_bytes - latest.total_bytes)
-        else:
-            delta_bytes = 0
+        if cluster_due:
+            if latest and latest.total_bytes > 0:
+                cluster_delta = max(0, current_total_bytes - latest.total_bytes)
+            await repo.record_snapshot(
+                timestamp=current_hour_dt,
+                total_bytes=current_total_bytes,
+                delta_bytes=cluster_delta,
+                top_country_code=top_country_code,
+            )
+            try:
+                await repo.cleanup_older_than(days=30)
+            except Exception as exc:
+                logger.warning("Failed to cleanup older traffic snapshots: %s", exc)
+            await session.commit()
+            logger.info(
+                "📊 Recorded hourly traffic snapshot for %s: Total=%d B, Delta=%d B",
+                current_hour_dt.strftime("%Y-%m-%d %H:00"),
+                current_total_bytes,
+                cluster_delta,
+            )
 
-        await repo.record_snapshot(
-            timestamp=current_hour_dt,
-            total_bytes=current_total_bytes,
-            delta_bytes=delta_bytes,
-            top_country_code=top_country_code,
-        )
-        await session.commit()
-        logger.info(
-            "📊 Recorded hourly traffic snapshot for %s: Total=%d B, Delta=%d B",
-            current_hour_dt.strftime("%Y-%m-%d %H:00"),
-            current_total_bytes,
-            delta_bytes,
-        )
+        if users_due:
+            prev_user_totals = await user_repo.get_latest_totals_map()
 
-        # Periodically cleanup snapshots older than 30 days
+    if not users_due:
+        return
+
+    pending_users: list[tuple[int, int, int]] = []
+    for u in panel_users:
         try:
-            await repo.cleanup_older_than(days=30)
-        except Exception as exc:
-            logger.warning("Failed to cleanup older traffic snapshots: %s", exc)
+            uid = int(u.get("id"))
+        except (TypeError, ValueError):
+            continue
+        tot = get_used_bytes(u)
+        if uid in prev_user_totals:
+            prev_tot = prev_user_totals[uid]
+            delta = (tot - prev_tot) if tot >= prev_tot else tot
+        else:
+            delta = 0
+        if delta > 0 or uid not in prev_user_totals or tot != prev_user_totals[uid]:
+            pending_users.append((uid, tot, delta))
 
-        await session.commit()
+    user_cc_map: dict[int, str | None] = {}
+    if track_user_countries:
+        active_uids = [uid for uid, _tot, delta in pending_users if delta > 0]
+        if active_uids:
+            try:
+                local_today = now_utc.astimezone(ZoneInfo(tz_name)).strftime("%Y-%m-%d")
+            except Exception:
+                local_today = now_utc.strftime("%Y-%m-%d")
+            user_cc_map = await _collect_active_user_countries(remnawave, active_uids, local_today)
+
+    if pending_users:
+        async with session_factory() as session:
+            user_repo = UserHourlyTrafficSnapshotRepository(session)
+            await user_repo.record_snapshots_batch([
+                {
+                    "panel_user_id": uid,
+                    "timestamp": current_hour_dt,
+                    "total_bytes": tot,
+                    "delta_bytes": delta,
+                    "top_country_code": user_cc_map.get(uid),
+                }
+                for uid, tot, delta in pending_users
+            ])
+            try:
+                await user_repo.cleanup_older_than(days=30)
+            except Exception as exc:
+                logger.warning("Failed to cleanup older user traffic snapshots: %s", exc)
+            await session.commit()
 
 
 async def traffic_monitor_loop(

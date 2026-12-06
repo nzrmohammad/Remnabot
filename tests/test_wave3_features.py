@@ -913,3 +913,113 @@ async def test_round5_hourly_country_budget_restart_modal_users_cards_lightbox_a
 
     wallet_js = Path("bot/web/static/js/wallet.js").read_text(encoding="utf-8")
     assert '1 ${codeEsc} = ${rateFmt} <span dir="rtl">تومان</span></span>' in wallet_js
+
+    # 7. Per-user hourly snapshots, selective active-user country tracking, and Admin Settings switch
+    from bot.db.repositories.app_setting_repo import AppSettingRepository
+    from bot.db.repositories.traffic_snapshot_repo import UserHourlyTrafficSnapshotRepository
+    from bot.services.app_settings import get_store_settings
+    from bot.services.backup_export import _DECLARATIVE_EXPORT_SPECS
+    from bot.services.traffic_monitor import (
+        _LAST_COUNTRY_TRAFFIC,
+        _LAST_USER_COUNTRY_TRAFFIC,
+        record_hourly_traffic_snapshot_once,
+    )
+    from bot.web.admin_settings_api import get_admin_settings, post_admin_settings
+
+    _LAST_COUNTRY_TRAFFIC.clear()
+    _LAST_USER_COUNTRY_TRAFFIC.clear()
+
+    mock_collector_rm = AsyncMock()
+    t0 = datetime(2026, 12, 5, 10, 0, tzinfo=timezone.utc)
+    t1 = datetime(2026, 12, 5, 11, 0, tzinfo=timezone.utc)
+    t2 = datetime(2026, 12, 5, 12, 0, tzinfo=timezone.utc)
+
+    # Hour t0: baseline recorded with delta=0, get_user_bandwidth_stats not called yet
+    mock_collector_rm.get_all_panel_users = AsyncMock(return_value=[
+        {"id": 101, "usedTrafficBytes": 5 * (1024**3)},
+        {"id": 102, "usedTrafficBytes": 2 * (1024**3)},
+    ])
+    mock_collector_rm.get_nodes = AsyncMock(return_value=[{"countryCode": "NL", "trafficUsedBytes": 7 * (1024**3)}])
+    mock_collector_rm.get_user_bandwidth_stats = AsyncMock(return_value=[])
+    await record_hourly_traffic_snapshot_once(session_factory, mock_collector_rm, now_utc=t0)
+    assert mock_collector_rm.get_user_bandwidth_stats.call_count == 0
+
+    # Hour t1: only uid 101 consumed (+1 GB on DE); idle uid 102 must NOT trigger get_user_bandwidth_stats
+    mock_collector_rm.get_all_panel_users.return_value = [
+        {"id": 101, "usedTrafficBytes": 6 * (1024**3)},
+        {"id": 102, "usedTrafficBytes": 2 * (1024**3)},
+    ]
+    mock_collector_rm.get_nodes.return_value = [{"countryCode": "NL", "trafficUsedBytes": 8 * (1024**3)}]
+    mock_collector_rm.get_user_bandwidth_stats.return_value = [
+        {"countryCode": "DE", "data": [1 * (1024**3)]},
+        {"countryCode": "NL", "data": [50_000_000]},
+    ]
+    await record_hourly_traffic_snapshot_once(session_factory, mock_collector_rm, now_utc=t1)
+    assert mock_collector_rm.get_user_bandwidth_stats.call_count == 1
+    assert mock_collector_rm.get_user_bandwidth_stats.call_args.args[0] == 101
+
+    async with session_factory() as session:
+        u_repo = UserHourlyTrafficSnapshotRepository(session)
+        rows_101 = await u_repo.get_last_hours(101, 48, now=t2)
+        rows_102 = await u_repo.get_last_hours(102, 48, now=t2)
+        assert [r.delta_bytes for r in rows_101] == [0, 1 * (1024**3)]
+        assert rows_101[-1].top_country_code == "DE"
+        assert [r.delta_bytes for r in rows_102] == [0]  # Idle user had no bloat row written
+
+        # Verify calc_usage_curves honors user snapshot deltas + per-user DE vs toggle OFF cluster NL fallback
+        c_rows = [SimpleNamespace(timestamp=t1, delta_bytes=1 * (1024**3), top_country_code="NL")]
+        u_curves_on = calc_usage_curves(
+            primary={}, devices=[], traffic={}, used_bytes=6 * (1024**3),
+            today_used_gb=1.0, week_used_gb=1.0, panel_user_id=101,
+            source_breakdown=[{"country_code": "NL", "total_bytes": 500_000_000}, {"country_code": "DE", "total_bytes": 500_000_000}],
+            snapshots_24h=c_rows, now_dt=t2, tz_name="UTC",
+            today_breakdown=[{"country_code": "NL", "total_bytes": 500_000_000}, {"country_code": "DE", "total_bytes": 500_000_000}],
+            user_snapshots_24h=rows_101, use_user_hourly_countries=True,
+        )
+        u_curves_off = calc_usage_curves(
+            primary={}, devices=[], traffic={}, used_bytes=6 * (1024**3),
+            today_used_gb=1.0, week_used_gb=1.0, panel_user_id=101,
+            source_breakdown=[{"country_code": "NL", "total_bytes": 500_000_000}, {"country_code": "DE", "total_bytes": 500_000_000}],
+            snapshots_24h=c_rows, now_dt=t2, tz_name="UTC",
+            today_breakdown=[{"country_code": "NL", "total_bytes": 500_000_000}, {"country_code": "DE", "total_bytes": 500_000_000}],
+            user_snapshots_24h=rows_101, use_user_hourly_countries=False,
+        )
+        assert u_curves_on["hourly_usage"]["countries"][5] == "DE"
+        assert u_curves_off["hourly_usage"]["countries"][5] == "NL"
+
+        # Toggle user_hourly_country_tracking OFF -> skips get_user_bandwidth_stats while still recording delta_bytes
+        await AppSettingRepository(session).set("user_hourly_country_tracking", "0")
+        await session.commit()
+        assert (await get_store_settings(session)).user_hourly_country_tracking is False
+
+    mock_collector_rm.get_user_bandwidth_stats.reset_mock()
+    mock_collector_rm.get_all_panel_users.return_value = [
+        {"id": 101, "usedTrafficBytes": 7 * (1024**3)},
+        {"id": 102, "usedTrafficBytes": 2 * (1024**3)},
+    ]
+    await record_hourly_traffic_snapshot_once(session_factory, mock_collector_rm, now_utc=t2)
+    assert mock_collector_rm.get_user_bandwidth_stats.call_count == 0
+    async with session_factory() as session:
+        rows_101_t2 = await UserHourlyTrafficSnapshotRepository(session).get_last_hours(101, 48, now=t2 + timedelta(hours=1))
+        assert rows_101_t2[-1].delta_bytes == 1 * (1024**3)
+        assert rows_101_t2[-1].top_country_code is None
+
+        # Cleanup keeps each user's single latest baseline even for rows older than retention
+        await UserHourlyTrafficSnapshotRepository(session).cleanup_older_than(days=0)
+        rem_102 = await UserHourlyTrafficSnapshotRepository(session).get_last_hours(102, 48, now=t2)
+        assert len(rem_102) == 1
+
+    # Admin Settings GET/POST + UI switch & backup spec verification
+    from aiohttp.test_utils import make_mocked_request
+    admin_app = {"session_factory": session_factory, "bot_token": "123:abc", "admin_ids": [111], "is_dev": True}
+    req_post = make_mocked_request("POST", "/api/admin/settings?user_id=111", app=admin_app)
+    req_post._payload = {"user_hourly_country_tracking": True}
+    req_post.json = AsyncMock(return_value={"user_hourly_country_tracking": True})
+    resp_post = await post_admin_settings(req_post)
+    assert resp_post.status == 200
+    resp_get = await get_admin_settings(make_mocked_request("GET", "/api/admin/settings?user_id=111", app=admin_app))
+    assert '"user_hourly_country_tracking": true' in resp_get.text
+
+    assert 'id="settingUserHourlyCountrySwitch"' in Path("bot/web/templates/admin.html").read_text(encoding="utf-8")
+    assert "user_hourly_country_tracking" in Path("bot/web/static/js/admin_settings.js").read_text(encoding="utf-8")
+    assert any(spec[0] == "user_traffic_snapshots" for spec in _DECLARATIVE_EXPORT_SPECS)

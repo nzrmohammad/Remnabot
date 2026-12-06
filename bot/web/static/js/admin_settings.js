@@ -2592,6 +2592,9 @@
       const autoCleanSwitch = $('settingAutoCleanReportsSwitch');
       if (autoCleanSwitch) autoCleanSwitch.checked = (s.auto_clean_reports !== false);
 
+      const userHourlyCountrySwitch = $('settingUserHourlyCountrySwitch');
+      if (userHourlyCountrySwitch) userHourlyCountrySwitch.checked = (s.user_hourly_country_tracking !== false);
+
       // Bank & Topup
       const cardNum = $('settingCardNumber');
       if (cardNum) cardNum.value = s.card_number || '';
@@ -3169,6 +3172,7 @@
       referral_enabled: $('settingRefSwitch')?.checked ?? true,
       referral_renew_commission_enabled: $('settingRefRenewCommission')?.checked ?? false,
       support_direct_enabled: $('settingSupportDirectSwitch')?.checked ?? true,
+      user_hourly_country_tracking: $('settingUserHourlyCountrySwitch')?.checked ?? true,
       card_number: $('settingCardNumber')?.value?.trim() || '',
       card_holder: $('settingCardHolder')?.value?.trim() || '',
       topup_min_amount: parseInt($('settingMinTopup')?.value || '20000', 10),

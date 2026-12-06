@@ -142,6 +142,7 @@ async def get_admin_settings(request: web.Request) -> web.Response:
             "flash_sale_min_gb": int(getattr(store_settings, "flash_sale_min_gb", 0) or 0),
             "metrics_token": str(getattr(store_settings, "metrics_token", "") or ""),
             "admin_roles_json": str(getattr(store_settings, "admin_roles_json", "") or ""),
+            "user_hourly_country_tracking": bool(getattr(store_settings, "user_hourly_country_tracking", True)),
         }
         bot = request.app.get("bot")
         settings_cfg = request.app.get("settings")
@@ -188,6 +189,7 @@ async def post_admin_settings(request: web.Request) -> web.Response:
             "join_gate_enabled", "auto_clean_reports", "custom_plan_enabled", "loyalty_enabled",
             "crypto_auto_rate_sync_enabled",
             "flash_sale_enabled",
+            "user_hourly_country_tracking",
         )
         for bk in bool_keys:
             if bk in body:

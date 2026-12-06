@@ -9,7 +9,10 @@ import jdatetime
 from sqlalchemy import select
 
 from bot.db.models import Order
-from bot.db.repositories.traffic_snapshot_repo import TrafficSnapshotRepository
+from bot.db.repositories.traffic_snapshot_repo import (
+    TrafficSnapshotRepository,
+    UserHourlyTrafficSnapshotRepository,
+)
 from bot.services.formatting import (
     country_flag,
     country_name,
@@ -381,6 +384,8 @@ def calc_usage_curves(
     lang: str = "fa",
     today_breakdown: list[dict[str, Any]] | None = None,
     yesterday_breakdown: list[dict[str, Any]] | None = None,
+    user_snapshots_24h: list[Any] | None = None,
+    use_user_hourly_countries: bool = True,
 ) -> dict[str, Any]:
     if now_dt is None:
         try:
@@ -435,15 +440,6 @@ def calc_usage_curves(
     today_date = now_local.date()
     yesterday_date = today_date - timedelta(days=1)
 
-    today_slot_bytes = [0] * 12
-    yesterday_slot_bytes = [0] * 12
-    today_hour_bytes = [0] * 24
-    yesterday_hour_bytes = [0] * 24
-    today_slot_cc: list[dict[str, int]] = [{} for _ in range(12)]
-    yesterday_slot_cc: list[dict[str, int]] = [{} for _ in range(12)]
-    today_hour_cc: list[dict[str, int]] = [{} for _ in range(24)]
-    yesterday_hour_cc: list[dict[str, int]] = [{} for _ in range(24)]
-
     def _breakdown_cc_bytes(rows: list[dict[str, Any]] | None) -> dict[str, float]:
         cc_map: dict[str, float] = {}
         for item in rows or []:
@@ -456,6 +452,46 @@ def calc_usage_curves(
                     cc_map[raw_cc] = cc_map.get(raw_cc, 0.0) + b_val
         return cc_map
 
+    def _accumulate_snapshot_buckets(
+        snaps: list[Any] | None,
+    ) -> tuple[
+        list[int], list[int], list[int], list[int],
+        list[dict[str, int]], list[dict[str, int]], list[dict[str, int]], list[dict[str, int]],
+    ]:
+        t_slot_b = [0] * 12
+        y_slot_b = [0] * 12
+        t_hour_b = [0] * 24
+        y_hour_b = [0] * 24
+        t_slot_cc: list[dict[str, int]] = [{} for _ in range(12)]
+        y_slot_cc: list[dict[str, int]] = [{} for _ in range(12)]
+        t_hour_cc: list[dict[str, int]] = [{} for _ in range(24)]
+        y_hour_cc: list[dict[str, int]] = [{} for _ in range(24)]
+        for s in snaps or []:
+            s_ts = getattr(s, "timestamp", None)
+            s_delta = getattr(s, "delta_bytes", 0) or 0
+            s_cc = str(getattr(s, "top_country_code", None) or "").strip().upper()
+            valid_cc = len(s_cc) == 2 and s_cc.isalpha()
+            if not s_ts:
+                continue
+            local_s_ts = s_ts.replace(tzinfo=timezone.utc).astimezone(tz) if s_ts.tzinfo is None else s_ts.astimezone(tz)
+            h2 = (local_s_ts.hour // 2) % 12
+            h24 = local_s_ts.hour % 24
+            if local_s_ts.date() == today_date:
+                t_slot_b[h2] += s_delta
+                t_hour_b[h24] += s_delta
+                if valid_cc:
+                    w = max(1, int(s_delta))
+                    t_slot_cc[h2][s_cc] = t_slot_cc[h2].get(s_cc, 0) + w
+                    t_hour_cc[h24][s_cc] = t_hour_cc[h24].get(s_cc, 0) + w
+            elif local_s_ts.date() == yesterday_date:
+                y_slot_b[h2] += s_delta
+                y_hour_b[h24] += s_delta
+                if valid_cc:
+                    w = max(1, int(s_delta))
+                    y_slot_cc[h2][s_cc] = y_slot_cc[h2].get(s_cc, 0) + w
+                    y_hour_cc[h24][s_cc] = y_hour_cc[h24].get(s_cc, 0) + w
+        return t_slot_b, y_slot_b, t_hour_b, y_hour_b, t_slot_cc, y_slot_cc, t_hour_cc, y_hour_cc
+
     source_cc_bytes = _breakdown_cc_bytes(source_breakdown)
     today_cc_budget = _breakdown_cc_bytes(today_breakdown)
     yesterday_cc_budget = _breakdown_cc_bytes(yesterday_breakdown)
@@ -463,30 +499,22 @@ def calc_usage_curves(
         max(source_cc_bytes, key=lambda c: source_cc_bytes[c]) if source_cc_bytes else None
     )
 
-    if snapshots_24h:
-        for s in snapshots_24h:
-            s_ts = getattr(s, "timestamp", None)
-            s_delta = getattr(s, "delta_bytes", 0) or 0
-            s_cc = str(getattr(s, "top_country_code", None) or "").strip().upper()
-            valid_cc = len(s_cc) == 2 and s_cc.isalpha()
-            if s_ts:
-                local_s_ts = s_ts.replace(tzinfo=timezone.utc).astimezone(tz) if s_ts.tzinfo is None else s_ts.astimezone(tz)
-                h2 = (local_s_ts.hour // 2) % 12
-                h24 = local_s_ts.hour % 24
-                if local_s_ts.date() == today_date:
-                    today_slot_bytes[h2] += s_delta
-                    today_hour_bytes[h24] += s_delta
-                    if valid_cc:
-                        w = max(1, int(s_delta))
-                        today_slot_cc[h2][s_cc] = today_slot_cc[h2].get(s_cc, 0) + w
-                        today_hour_cc[h24][s_cc] = today_hour_cc[h24].get(s_cc, 0) + w
-                elif local_s_ts.date() == yesterday_date:
-                    yesterday_slot_bytes[h2] += s_delta
-                    yesterday_hour_bytes[h24] += s_delta
-                    if valid_cc:
-                        w = max(1, int(s_delta))
-                        yesterday_slot_cc[h2][s_cc] = yesterday_slot_cc[h2].get(s_cc, 0) + w
-                        yesterday_hour_cc[h24][s_cc] = yesterday_hour_cc[h24].get(s_cc, 0) + w
+    u_t_slot_b, u_y_slot_b, u_t_hour_b, u_y_hour_b, u_t_slot_cc, u_y_slot_cc, u_t_hour_cc, u_y_hour_cc = (
+        _accumulate_snapshot_buckets(user_snapshots_24h)
+    )
+    c_t_slot_b, c_y_slot_b, c_t_hour_b, c_y_hour_b, c_t_slot_cc, c_y_slot_cc, c_t_hour_cc, c_y_hour_cc = (
+        _accumulate_snapshot_buckets(snapshots_24h)
+    )
+
+    # Prefer per-user hourly byte distribution when recorded, else fall back to cluster snapshots
+    today_slot_bytes = u_t_slot_b if sum(u_t_slot_b) > 0 else c_t_slot_b
+    today_hour_bytes = u_t_hour_b if sum(u_t_hour_b) > 0 else c_t_hour_b
+    yesterday_slot_bytes = u_y_slot_b if sum(u_y_slot_b) > 0 else c_y_slot_b
+    yesterday_hour_bytes = u_y_hour_b if sum(u_y_hour_b) > 0 else c_y_hour_b
+    today_slot_cc = c_t_slot_cc
+    today_hour_cc = c_t_hour_cc
+    yesterday_slot_cc = c_y_slot_cc
+    yesterday_hour_cc = c_y_hour_cc
 
     # 1. Today Hourly Usage
     total_today_snap = sum(today_slot_bytes)
@@ -569,6 +597,7 @@ def calc_usage_curves(
         vals: list[float],
         cc_buckets: list[dict[str, int]],
         cc_budget: dict[str, float],
+        user_cc_buckets: list[dict[str, int]] | None = None,
     ) -> list[str | None]:
         period_default_cc = _dominant_country_from_counts(cc_budget) or user_default_cc
         budget_total = sum(cc_budget.values()) if cc_budget else 0.0
@@ -578,6 +607,11 @@ def calc_usage_curves(
             if val_gb <= 0:
                 resolved.append(None)
                 continue
+            if use_user_hourly_countries and user_cc_buckets:
+                user_cc = _dominant_country_from_counts(user_cc_buckets[idx])
+                if user_cc:
+                    resolved.append(user_cc)
+                    continue
             counts = cc_buckets[idx]
             bucket_bytes = val_gb * (1024**3)
             if cc_budget and budget_total >= bucket_bytes * 0.5:
@@ -587,10 +621,10 @@ def calc_usage_curves(
             resolved.append(_dominant_country_from_counts(counts) or period_default_cc)
         return resolved
 
-    today_slot_countries = _resolve_bucket_countries(today_hourly_vals, today_slot_cc, today_cc_budget)
-    today_hour_countries = _resolve_bucket_countries(today_hourly_24, today_hour_cc, today_cc_budget)
-    yesterday_slot_countries = _resolve_bucket_countries(yesterday_hourly_vals, yesterday_slot_cc, yesterday_cc_budget)
-    yesterday_hour_countries = _resolve_bucket_countries(yesterday_hourly_24, yesterday_hour_cc, yesterday_cc_budget)
+    today_slot_countries = _resolve_bucket_countries(today_hourly_vals, today_slot_cc, today_cc_budget, u_t_slot_cc)
+    today_hour_countries = _resolve_bucket_countries(today_hourly_24, today_hour_cc, today_cc_budget, u_t_hour_cc)
+    yesterday_slot_countries = _resolve_bucket_countries(yesterday_hourly_vals, yesterday_slot_cc, yesterday_cc_budget, u_y_slot_cc)
+    yesterday_hour_countries = _resolve_bucket_countries(yesterday_hourly_24, yesterday_hour_cc, yesterday_cc_budget, u_y_hour_cc)
 
     return {
         "traffic_split": traffic_split,
@@ -633,6 +667,7 @@ async def build_active_subscription(
     now_dt: datetime,
     *,
     lang: str = "fa",
+    use_user_hourly_countries: bool = True,
 ) -> tuple[dict[str, Any] | None, bool, list[dict[str, Any]]]:
     """Parse panel users and construct active subscription data & multi-account list."""
     if not panel_users:
@@ -724,12 +759,18 @@ async def build_active_subscription(
         sub_url = order_res.scalar_one_or_none() or ""
 
     snapshots_24h = []
+    user_snapshots_24h = []
     if session:
         try:
             snapshot_repo = TrafficSnapshotRepository(session)
             snapshots_24h = await snapshot_repo.get_last_hours(54, now_dt)
         except Exception as e:
             logger.warning("Failed to fetch traffic snapshots for hourly curve: %s", e)
+        try:
+            user_snapshot_repo = UserHourlyTrafficSnapshotRepository(session)
+            user_snapshots_24h = await user_snapshot_repo.get_last_hours(panel_user_id, 54, now_dt)
+        except Exception as e:
+            logger.warning("Failed to fetch per-user hourly snapshots for %s: %s", panel_user_id, e)
 
     curves = calc_usage_curves(
         primary,
@@ -747,6 +788,8 @@ async def build_active_subscription(
         lang=lang,
         today_breakdown=bw.get("today_breakdown"),
         yesterday_breakdown=bw.get("yesterday_breakdown"),
+        user_snapshots_24h=user_snapshots_24h,
+        use_user_hourly_countries=use_user_hourly_countries,
     )
 
     # Calculate Burn-rate & Projected Expiry

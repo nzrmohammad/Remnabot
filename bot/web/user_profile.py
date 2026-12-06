@@ -722,7 +722,16 @@ async def _get_user_me_uncached(
                 _ = panel_users_task.exception() if not panel_users_task.cancelled() else None
 
         active_sub, has_active_sub, accounts_list = await _build_active_subscription(
-            remnawave, panel_users, req_account_id, telegram_id, user_auth, session, tz_name, now_dt, lang=user_lang
+            remnawave,
+            panel_users,
+            req_account_id,
+            telegram_id,
+            user_auth,
+            session,
+            tz_name,
+            now_dt,
+            lang=user_lang,
+            use_user_hourly_countries=bool(getattr(store_settings, "user_hourly_country_tracking", True)),
         )
         try:
             account_auto_map = await user_repo.get_account_auto_renew_map(telegram_id)

@@ -40,6 +40,7 @@ from bot.db.models import (
     Topup,
     TopupStatus,
     User,
+    UserHourlyTrafficSnapshot,
     Wallet,
     WalletTransfer,
     WeeklyQuestProgress,
@@ -50,7 +51,7 @@ logger = logging.getLogger(__name__)
 _SERIAL_ID_MODELS = (
     User, Service, Order, Topup, CryptoInvoice, Coupon, CouponUsage,
     ReferralReward, AdminLog, KnownDevice, CardAutoInvoice, BankSmsLog,
-    NodeCost, HourlyTrafficSnapshot, Campaign, GiftCard,
+    NodeCost, HourlyTrafficSnapshot, UserHourlyTrafficSnapshot, Campaign, GiftCard,
     RedPacket, RedPacketClaim, WalletTransfer, WeeklyQuestProgress, AccountAutoRenew,
 )
 
@@ -77,6 +78,7 @@ _BACKUP_SECTIONS: tuple[tuple[str, type], ...] = (
     ("account_auto_renews", AccountAutoRenew),
     ("node_costs", NodeCost),
     ("traffic_snapshots", HourlyTrafficSnapshot),
+    ("user_traffic_snapshots", UserHourlyTrafficSnapshot),
     ("campaigns", Campaign),
     ("gift_cards", GiftCard),
     ("card_auto_invoices", CardAutoInvoice),

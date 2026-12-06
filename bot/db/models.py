@@ -633,6 +633,26 @@ class HourlyTrafficSnapshot(Base):
     )
 
 
+class UserHourlyTrafficSnapshot(Base):
+    """Hourly traffic consumption snapshot recorded per Remnawave user."""
+
+    __tablename__ = "user_hourly_traffic_snapshots"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    panel_user_id: Mapped[int] = mapped_column(Integer, index=True)
+    timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    total_bytes: Mapped[int] = mapped_column(BigInteger, default=0)
+    delta_bytes: Mapped[int] = mapped_column(BigInteger, default=0)
+    top_country_code: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+    __table_args__ = (
+        UniqueConstraint("panel_user_id", "timestamp", name="uq_user_hourly_snapshot_user_ts"),
+    )
+
+
 class Campaign(Base):
     """Ad / marketing campaign tracking deep links."""
 

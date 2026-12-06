@@ -118,6 +118,7 @@ class StoreSettings:
     flash_sale_min_gb: int = 0
     metrics_token: str = ""
     admin_roles_json: str = ""
+    user_hourly_country_tracking: bool = True
 
 
 
@@ -252,6 +253,7 @@ async def get_store_settings(session: AsyncSession) -> StoreSettings:
         flash_sale_min_gb=min(max(_int(values.get("flash_sale_min_gb"), 0), 0), 5000),
         metrics_token=str(values.get("metrics_token") or "").strip(),
         admin_roles_json=str(values.get("admin_roles_json") or "").strip(),
+        user_hourly_country_tracking=_bool(values.get("user_hourly_country_tracking"), True),
     )
 
 
