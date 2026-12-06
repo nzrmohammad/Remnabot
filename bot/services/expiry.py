@@ -163,6 +163,158 @@ async def _confirm_still_expired_before_disable(
     return True, False
 
 
+async def process_panel_account_expiry(
+    bot: Bot,
+    session,
+    remnawave: RemnawaveClient,
+    user,
+    account: dict,
+    store,
+    grace: int,
+    remind_days: set[int],
+    now: datetime,
+    snapshot_started_at: datetime,
+    *,
+    tz: str,
+    web_app_url: str = "",
+    clean_enabled: bool = True,
+    cache=None,
+    force_expired_event: bool = False,
+) -> bool:
+    """Evaluate pre-expiry reminders, grace notices, and post-grace disable for one account."""
+    account_id = account.get("id")
+    if account_id is None:
+        return False
+    expire_at = parse_iso(account.get("expireAt"))
+    if expire_at is None:
+        return False  # unlimited — nothing to do
+
+    diff_sec = (expire_at - now).total_seconds()
+    days_left = int(diff_sec // 86400)
+    status = str(account.get("status", "")).upper()
+    if force_expired_event or (status == "EXPIRED" and 0 <= diff_sec <= 120):
+        days_left = min(days_left, -1)
+
+    effective_grace = grace
+    if days_left < -grace and store.loyalty_enabled:
+        try:
+            from bot.services.loyalty import get_user_loyalty
+            loy = await get_user_loyalty(session, user.telegram_id, cache=cache)
+            extra_days = int((loy.get("perks") or {}).get("extra_grace_days") or 0)
+            effective_grace = grace + max(0, extra_days)
+        except Exception:
+            effective_grace = grace
+
+    username = escape(str(account.get("username", "—")))
+    date_str = format_date(expire_at.astimezone(now.tzinfo), user.language or "fa")
+    lang = user.language or "fa"
+    state = await _get_state(session, str(account_id), user.telegram_id)
+
+    # Renewed -> re-arm disabled notice.
+    if days_left >= 0 and state.disabled_notified:
+        state.disabled_notified = False
+
+    # --- auto-disable after grace ---------------------- #
+    if days_left < -effective_grace:
+        if status not in ("DISABLED", "EXPIRED"):
+            async with user_action_lock(
+                cache, user.telegram_id, "purchase", ttl_seconds=30
+            ) as lock_ok:
+                if not lock_ok:
+                    logger.info("expiry: purchase in progress for user %s; deferring disable of %s", user.telegram_id, account_id)
+                    return False
+                if await _has_recent_renewal_order(session, int(account_id), snapshot_started_at):
+                    logger.info("expiry: recent renewal order found for account %s; skipping disable", account_id)
+                    return False
+                should_disable, already_off = await _confirm_still_expired_before_disable(
+                    remnawave, user.telegram_id, int(account_id), effective_grace, tz
+                )
+                if not should_disable:
+                    if not already_off:
+                        state.disabled_notified = False
+                        return False
+                else:
+                    updated = await remnawave.set_user_status(
+                        int(account_id), "DISABLED"
+                    )
+                    if updated is None:
+                        return False  # panel error — retry next round
+        if not state.disabled_notified:
+            try:
+                await send_clean_user_notice(
+                    bot,
+                    user.telegram_id,
+                    t(lang, "expiry_disabled", username=username),
+                    reply_markup=_renew_keyboard(lang, account_id, web_app_url),
+                    cache=cache,
+                    cache_key=f"clean:expiry:{user.telegram_id}:{account_id}",
+                    clean_enabled=clean_enabled,
+                )
+                state.disabled_notified = True
+                state.last_days_left = days_left
+                return True
+            except TelegramAPIError:
+                logger.warning(
+                    "expiry disabled notice failed for %s", user.telegram_id
+                )
+        return False
+
+    # --- grace period notice --------------------------- #
+    if days_left < 0:
+        if status == "DISABLED":
+            return False
+        if state.last_days_left != days_left:
+            try:
+                await send_clean_user_notice(
+                    bot,
+                    user.telegram_id,
+                    t(
+                        lang, "expiry_expired_grace",
+                        username=username, date=date_str,
+                        grace=(days_left + effective_grace + 1),
+                    ),
+                    reply_markup=_renew_keyboard(lang, account_id, web_app_url),
+                    cache=cache,
+                    cache_key=f"clean:expiry:{user.telegram_id}:{account_id}",
+                    clean_enabled=clean_enabled,
+                )
+                state.last_days_left = days_left
+                return True
+            except TelegramAPIError:
+                logger.warning(
+                    "expiry grace notice failed for %s", user.telegram_id
+                )
+        return False
+
+    # --- pre-expiry reminders -------------------------- #
+    if days_left in remind_days and state.last_days_left != days_left:
+        try:
+            await send_clean_user_notice(
+                bot,
+                user.telegram_id,
+                t(
+                    lang, "expiry_reminder",
+                    days=days_left, username=username, date=date_str,
+                ),
+                reply_markup=_renew_keyboard(lang, account_id, web_app_url),
+                cache=cache,
+                cache_key=f"clean:expiry:{user.telegram_id}:{account_id}",
+                clean_enabled=clean_enabled,
+            )
+            state.last_days_left = days_left
+            return True
+        except TelegramAPIError:
+            logger.warning(
+                "expiry reminder failed for %s", user.telegram_id
+            )
+    elif days_left not in remind_days and state.last_days_left != days_left:
+        # Keep last_days_left fresh so a later crossing fires.
+        # Only move forward (renewal pushes days_left up).
+        if state.last_days_left is None or days_left > state.last_days_left:
+            state.last_days_left = days_left
+    return False
+
+
 async def run_expiry_check(
     bot: Bot,
     session_factory: async_sessionmaker,
@@ -199,131 +351,23 @@ async def run_expiry_check(
             clean_enabled = bool(getattr(prefs_map.get(int(user.telegram_id)), "clean_reports", True))
             try:
                 accounts = panel_by_tid.get(user.telegram_id) or []
-                lang = user.language or "fa"
                 for account in accounts:
-                    account_id = account.get("id")
-                    if account_id is None:
-                        continue
-                    expire_at = parse_iso(account.get("expireAt"))
-                    if expire_at is None:
-                        continue  # unlimited — nothing to do
-                    diff_sec = (expire_at - now).total_seconds()
-                    days_left = int(diff_sec // 86400)
-                    effective_grace = grace
-                    if days_left < -grace and store.loyalty_enabled:
-                        try:
-                            from bot.services.loyalty import get_user_loyalty
-                            loy = await get_user_loyalty(session, user.telegram_id, cache=effective_cache)
-                            extra_days = int((loy.get("perks") or {}).get("extra_grace_days") or 0)
-                            effective_grace = grace + max(0, extra_days)
-                        except Exception:
-                            effective_grace = grace
-                    username = escape(str(account.get("username", "—")))
-                    date_str = format_date(expire_at.astimezone(now.tzinfo), lang)
-                    state = await _get_state(session, str(account_id), user.telegram_id)
-
-                    # Renewed -> re-arm disabled notice.
-                    if days_left >= 0:
-                        if state.disabled_notified:
-                            state.disabled_notified = False
-
-                    # --- auto-disable after grace ---------------------- #
-                    if days_left < -effective_grace:
-                        status = str(account.get("status", "")).upper()
-                        if status not in ("DISABLED", "EXPIRED"):
-                            async with user_action_lock(
-                                effective_cache, user.telegram_id, "purchase", ttl_seconds=30
-                            ) as lock_ok:
-                                if not lock_ok:
-                                    logger.info("expiry: purchase in progress for user %s; deferring disable of %s", user.telegram_id, account_id)
-                                    continue
-                                if await _has_recent_renewal_order(session, int(account_id), snapshot_started_at):
-                                    logger.info("expiry: recent renewal order found for account %s; skipping disable", account_id)
-                                    continue
-                                should_disable, already_off = await _confirm_still_expired_before_disable(
-                                    remnawave, user.telegram_id, int(account_id), effective_grace, tz
-                                )
-                                if not should_disable:
-                                    if not already_off:
-                                        state.disabled_notified = False
-                                        continue
-                                else:
-                                    updated = await remnawave.set_user_status(
-                                        int(account_id), "DISABLED"
-                                    )
-                                    if updated is None:
-                                        continue  # panel error — retry next round
-                        if not state.disabled_notified:
-                            try:
-                                await send_clean_user_notice(
-                                    bot,
-                                    user.telegram_id,
-                                    t(lang, "expiry_disabled", username=username),
-                                    reply_markup=_renew_keyboard(lang, account_id, web_app_url),
-                                    cache=effective_cache,
-                                    cache_key=f"clean:expiry:{user.telegram_id}:{account_id}",
-                                    clean_enabled=clean_enabled,
-                                )
-                                state.disabled_notified = True
-                                state.last_days_left = days_left
-                            except TelegramAPIError:
-                                logger.warning(
-                                    "expiry disabled notice failed for %s", user.telegram_id
-                                )
-                        continue
-
-                    # --- grace period notice --------------------------- #
-                    if days_left < 0:
-                        if str(account.get("status", "")).upper() == "DISABLED":
-                            continue
-                        eff_grace_notice = effective_grace if "effective_grace" in locals() else grace
-                        if state.last_days_left != days_left:
-                            try:
-                                await send_clean_user_notice(
-                                    bot,
-                                    user.telegram_id,
-                                    t(
-                                        lang, "expiry_expired_grace",
-                                        username=username, date=date_str,
-                                        grace=(days_left + eff_grace_notice + 1),
-                                    ),
-                                    reply_markup=_renew_keyboard(lang, account_id, web_app_url),
-                                    cache=effective_cache,
-                                    cache_key=f"clean:expiry:{user.telegram_id}:{account_id}",
-                                    clean_enabled=clean_enabled,
-                                )
-                                state.last_days_left = days_left
-                            except TelegramAPIError:
-                                logger.warning(
-                                    "expiry grace notice failed for %s", user.telegram_id
-                                )
-                        continue
-
-                    # --- pre-expiry reminders -------------------------- #
-                    if days_left in remind_days and state.last_days_left != days_left:
-                        try:
-                            await send_clean_user_notice(
-                                bot,
-                                user.telegram_id,
-                                t(
-                                    lang, "expiry_reminder",
-                                    days=days_left, username=username, date=date_str,
-                                ),
-                                reply_markup=_renew_keyboard(lang, account_id, web_app_url),
-                                cache=effective_cache,
-                                cache_key=f"clean:expiry:{user.telegram_id}:{account_id}",
-                                clean_enabled=clean_enabled,
-                            )
-                            state.last_days_left = days_left
-                        except TelegramAPIError:
-                            logger.warning(
-                                "expiry reminder failed for %s", user.telegram_id
-                            )
-                    elif days_left not in remind_days and state.last_days_left != days_left:
-                        # Keep last_days_left fresh so a later crossing fires.
-                        # Only move forward (renewal pushes days_left up).
-                        if state.last_days_left is None or days_left > state.last_days_left:
-                            state.last_days_left = days_left
+                    await process_panel_account_expiry(
+                        bot,
+                        session,
+                        remnawave,
+                        user,
+                        account,
+                        store,
+                        grace,
+                        remind_days,
+                        now,
+                        snapshot_started_at,
+                        tz=tz,
+                        web_app_url=web_app_url,
+                        clean_enabled=clean_enabled,
+                        cache=effective_cache,
+                    )
             except Exception as exc:  # noqa: BLE001 — one bad user must not stop the sweep
                 logger.exception("expiry check failed for user %s: %s", user.telegram_id, exc)
         await session.commit()

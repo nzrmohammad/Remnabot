@@ -65,6 +65,9 @@ server {
         expires 7d;
     }
 
+    # Proxies Mini App (/app, /admin), Telegram Bot Webhook (/webhook/telegram),
+    # Remnawave Panel Webhook (/api/webhooks/remnawave), and SMS Webhook (/api/webhooks/sms)
+    # on the same TLS port 443.
     location / {
         proxy_pass http://127.0.0.1:8080;
         proxy_http_version 1.1;

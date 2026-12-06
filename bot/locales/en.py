@@ -164,6 +164,12 @@ EN_TEXTS: dict[str, str] = {
             "📥 Remaining : <b>{remaining}</b>\n\n"
             "Renew or upgrade now to avoid disconnection 👇"
         ),
+        "alert_traffic_depleted": (
+            "🚫 <b>Your service volume is depleted</b>\n\n"
+            "👤 Account : <code>{username}</code>\n"
+            "📊 Status : <b>100% of volume has been used</b>\n\n"
+            "Renew or upgrade now to restore your connection 👇"
+        ),
         "alert_expire": (
             "⏰ <b>Expiry alert</b>\n\n"
             "👤 Account : <code>{username}</code>\n"

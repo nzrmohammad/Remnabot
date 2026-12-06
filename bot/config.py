@@ -1,6 +1,7 @@
 """Application configuration loaded from .env via pydantic-settings."""
+import hashlib
 from functools import lru_cache
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -15,6 +16,11 @@ class Settings(BaseSettings):
 
     # --- Telegram ---
     BOT_TOKEN: str
+    BOT_UPDATE_MODE: Literal["polling", "webhook"] = "polling"
+    TELEGRAM_WEBHOOK_PATH: str = "/webhook/telegram"
+    TELEGRAM_WEBHOOK_URL: str = ""     # Optional override; defaults to WEB_APP_URL + TELEGRAM_WEBHOOK_PATH
+    TELEGRAM_WEBHOOK_SECRET: str = ""  # Optional X-Telegram-Bot-Api-Secret-Token
+    TELEGRAM_WEBHOOK_DROP_PENDING: bool = False
     ADMIN_IDS: list[int] = []          # e.g. [111,222] or "111, 222"
     ADMIN_CHAT_ID: int                 # supergroup/channel that receives alerts
 
@@ -70,6 +76,9 @@ class Settings(BaseSettings):
     # --- Remnawave panel ---
     REMNAWAVE_BASE_URL: str            # e.g. https://panel.example.com
     REMNAWAVE_TOKEN: str               # API token created in the panel
+    REMNAWAVE_WEBHOOK_ENABLED: bool = False
+    REMNAWAVE_WEBHOOK_PATH: str = "/api/webhooks/remnawave"
+    REMNAWAVE_WEBHOOK_SECRET: str = "" # Matches Remnawave WEBHOOK_SECRET_HEADER (HMAC-SHA256)
 
     # --- Misc ---
     TIMEZONE: str = "Asia/Tehran"      # used for "today's usage" and report dates
@@ -154,6 +163,22 @@ class Settings(BaseSettings):
     def strip_trailing_slash(cls, v: str) -> str:
         return v.rstrip("/")
 
+    @field_validator("BOT_UPDATE_MODE", mode="before")
+    @classmethod
+    def normalize_update_mode(cls, v: Any) -> str:
+        raw = str(v or "polling").strip().lower()
+        return raw or "polling"
+
+    @field_validator("TELEGRAM_WEBHOOK_PATH", "REMNAWAVE_WEBHOOK_PATH", mode="before")
+    @classmethod
+    def normalize_webhook_path(cls, v: Any) -> str:
+        raw = str(v or "").strip()
+        if not raw:
+            return "/"
+        if not raw.startswith("/"):
+            raw = "/" + raw
+        return raw.rstrip("/") or "/"
+
     @field_validator("TIMEZONE")
     @classmethod
     def validate_timezone(cls, v: str) -> str:
@@ -165,6 +190,23 @@ class Settings(BaseSettings):
             raise ValueError(f"Invalid TIMEZONE: {v!r} (e.g. Asia/Tehran)") from err
         return v
 
+    @property
+    def resolved_telegram_webhook_url(self) -> str:
+        explicit = (self.TELEGRAM_WEBHOOK_URL or "").strip()
+        if explicit:
+            return explicit
+        base = (self.WEB_APP_URL or "").strip().rstrip("/")
+        if not base:
+            return ""
+        return f"{base}{self.TELEGRAM_WEBHOOK_PATH}"
+
+    @property
+    def resolved_telegram_webhook_secret(self) -> str:
+        explicit = (self.TELEGRAM_WEBHOOK_SECRET or "").strip()
+        if explicit:
+            return explicit
+        return hashlib.sha256(f"remnabot:tg_webhook:{self.BOT_TOKEN}".encode()).hexdigest()[:48]
+
     @model_validator(mode="after")
     def validate_cross_field_settings(self) -> "Settings":
         if self.CARD_AUTO_ENABLED and not (self.CARD_NUMBER and self.CARD_NUMBER.strip()):
@@ -173,6 +215,14 @@ class Settings(BaseSettings):
                 "CARD_AUTO_ENABLED is True but CARD_NUMBER is empty. Auto card-to-card top-up disabled."
             )
             self.CARD_AUTO_ENABLED = False
+        if self.BOT_UPDATE_MODE == "webhook":
+            if not self.WEB_ENABLED:
+                raise ValueError("BOT_UPDATE_MODE='webhook' requires WEB_ENABLED=true")
+            webhook_url = self.resolved_telegram_webhook_url
+            if not webhook_url.lower().startswith("https://"):
+                raise ValueError(
+                    "BOT_UPDATE_MODE='webhook' requires TELEGRAM_WEBHOOK_URL or WEB_APP_URL starting with https://"
+                )
         return self
 
 

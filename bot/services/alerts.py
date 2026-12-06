@@ -81,6 +81,154 @@ async def _send_alert(
         return False
 
 
+def extract_account_traffic_bytes(account: dict) -> tuple[int, int]:
+    """Extract normalized (used_bytes, limit_bytes) from a Remnawave user payload."""
+    limit = int(account.get("trafficLimitBytes") or account.get("trafficLimit") or 0)
+    traffic = account.get("userTraffic") or {}
+    used = int(
+        traffic.get("usedTrafficBytes")
+        or account.get("usedTrafficBytes")
+        or account.get("trafficUsedBytes")
+        or account.get("trafficUsed")
+        or 0
+    )
+    return used, limit
+
+
+async def process_panel_account_alerts(
+    bot: Bot,
+    telegram_id: int,
+    lang: str,
+    prefs,
+    account: dict,
+    alert_repo: AlertRepository,
+    now: datetime,
+    *,
+    web_app_url: str = "",
+    clean_enabled: bool = True,
+    is_depleted_event: bool = False,
+    cache=None,
+) -> bool:
+    """Evaluate traffic and expiry alerts for one Remnawave account (shared by poller and webhook)."""
+    account_id = account.get("id")
+    if account_id is None:
+        return False
+    status_upper = str(account.get("status") or "").upper()
+    if status_upper == "DISABLED":
+        return False
+
+    state = await alert_repo.get_state(str(account_id), telegram_id)
+    username = escape(str(account.get("username", "—")))
+    effective_cache = cache if cache is not None else getattr(bot, "cache", None)
+    sent_any = False
+
+    # ---- traffic ------------------------------------------------- #
+    used, limit = extract_account_traffic_bytes(account)
+    depleted_cache_key = f"alerts:depleted:{account_id}"
+    is_fully_used = is_depleted_event or (status_upper == "LIMITED") or (limit > 0 and used >= limit)
+
+    if is_fully_used and limit > 0:
+        already_depleted = False
+        if effective_cache and hasattr(effective_cache, "get"):
+            try:
+                already_depleted = bool(await effective_cache.get(depleted_cache_key))
+            except Exception:
+                already_depleted = False
+        if not already_depleted and (not state.traffic_alerted or is_depleted_event or status_upper == "LIMITED"):
+            text = t(lang, "alert_traffic_depleted", username=username)
+            if await _send_alert(
+                bot,
+                telegram_id,
+                lang,
+                text,
+                account_id=account_id,
+                web_app_url=web_app_url,
+                clean_enabled=clean_enabled,
+            ):
+                state.traffic_alerted = True
+                sent_any = True
+                if effective_cache and hasattr(effective_cache, "set"):
+                    try:
+                        await effective_cache.set(depleted_cache_key, 1, ttl_seconds=86400 * 7)
+                    except Exception:
+                        pass
+    elif prefs.traffic_percent > 0 and limit > 0:
+        percent = used / limit * 100
+        if percent >= prefs.traffic_percent:
+            if not state.traffic_alerted:
+                text = t(
+                    lang,
+                    "alert_traffic",
+                    username=username,
+                    percent=f"{min(100.0, percent):.0f}",
+                    remaining=human_bytes(max(0, limit - used)),
+                )
+                if await _send_alert(
+                    bot,
+                    telegram_id,
+                    lang,
+                    text,
+                    account_id=account_id,
+                    web_app_url=web_app_url,
+                    clean_enabled=clean_enabled,
+                ):
+                    state.traffic_alerted = True
+                    sent_any = True
+        else:
+            # renewed / traffic reset → re-arm
+            state.traffic_alerted = False
+            if effective_cache and hasattr(effective_cache, "delete"):
+                try:
+                    await effective_cache.delete(depleted_cache_key)
+                except Exception:
+                    pass
+    elif limit > 0 and used < limit and effective_cache and hasattr(effective_cache, "delete"):
+        try:
+            await effective_cache.delete(depleted_cache_key)
+        except Exception:
+            pass
+
+    # ---- expiry --------------------------------------------------- #
+    expire_at = parse_iso(account.get("expireAt"))
+    if prefs.expire_days > 0 and expire_at is not None:
+        diff_sec = (expire_at - now).total_seconds()
+        days_left = int(diff_sec // 86400) if diff_sec >= 0 else int(diff_sec / 86400)
+        if 0 <= days_left <= prefs.expire_days:
+            if not state.expire_alerted:
+                date_str = format_date(expire_at.astimezone(now.tzinfo), lang)
+                if days_left >= 1:
+                    text = t(
+                        lang,
+                        "alert_expire",
+                        username=username,
+                        days=days_left,
+                        date=date_str,
+                    )
+                else:
+                    text = t(
+                        lang,
+                        "alert_expire_now",
+                        username=username,
+                        date=date_str,
+                    )
+                if await _send_alert(
+                    bot,
+                    telegram_id,
+                    lang,
+                    text,
+                    account_id=account_id,
+                    web_app_url=web_app_url,
+                    clean_enabled=clean_enabled,
+                ):
+                    state.expire_alerted = True
+                    sent_any = True
+        elif days_left > prefs.expire_days:
+            # renewed → re-arm
+            state.expire_alerted = False
+
+    return sent_any
+
+
 async def _check_user(
     bot: Bot,
     user: User,
@@ -103,64 +251,17 @@ async def _check_user(
     lang = user.language or "fa"
 
     for account in accounts:
-        account_id = account.get("id")
-        if account_id is None:
-            continue
-        if str(account.get("status") or "").upper() == "DISABLED":
-            continue
-        state = await alert_repo.get_state(str(account_id), user.telegram_id)
-        username = escape(str(account.get("username", "—")))
-
-        # ---- traffic ------------------------------------------------- #
-        limit = int(account.get("trafficLimitBytes") or 0)
-        traffic = account.get("userTraffic") or {}
-        used = int(traffic.get("usedTrafficBytes") or account.get("usedTrafficBytes") or 0)
-
-        if prefs.traffic_percent > 0 and limit > 0:
-            percent = used / limit * 100
-            if percent >= prefs.traffic_percent:
-                if not state.traffic_alerted:
-                    text = t(
-                        lang, "alert_traffic",
-                        username=username,
-                        percent=f"{min(100.0, percent):.0f}",
-                        remaining=human_bytes(max(0, limit - used)),
-                    )
-                    if await _send_alert(
-                        bot, user.telegram_id, lang, text, account_id=account_id,
-                        web_app_url=web_app_url, clean_enabled=clean_enabled,
-                    ):
-                        state.traffic_alerted = True
-            else:
-                # renewed / traffic reset → re-arm
-                state.traffic_alerted = False
-
-        # ---- expiry --------------------------------------------------- #
-        expire_at = parse_iso(account.get("expireAt"))
-        if prefs.expire_days > 0 and expire_at is not None:
-            diff_sec = (expire_at - now).total_seconds()
-            days_left = int(diff_sec // 86400) if diff_sec >= 0 else int(diff_sec / 86400)
-            if 0 <= days_left <= prefs.expire_days:
-                if not state.expire_alerted:
-                    date_str = format_date(expire_at.astimezone(now.tzinfo), lang)
-                    if days_left >= 1:
-                        text = t(
-                            lang, "alert_expire",
-                            username=username, days=days_left, date=date_str,
-                        )
-                    else:
-                        text = t(
-                            lang, "alert_expire_now",
-                            username=username, date=date_str,
-                        )
-                    if await _send_alert(
-                        bot, user.telegram_id, lang, text, account_id=account_id,
-                        web_app_url=web_app_url, clean_enabled=clean_enabled,
-                    ):
-                        state.expire_alerted = True
-            elif days_left > prefs.expire_days:
-                # renewed → re-arm
-                state.expire_alerted = False
+        await process_panel_account_alerts(
+            bot,
+            user.telegram_id,
+            lang,
+            prefs,
+            account,
+            alert_repo,
+            now,
+            web_app_url=web_app_url,
+            clean_enabled=clean_enabled,
+        )
 
 
 async def run_alert_check(

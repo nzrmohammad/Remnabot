@@ -32,6 +32,7 @@
   - [Stage 3: Remnawave v3 Panel Connection](#stage-3-remnawave-v3-panel-connection)
   - [Stage 4: Clone Repository & Configure Environment (`.env`)](#stage-4-clone-repository--configure-environment-env)
   - [Stage 5: Telegram Mini App (TMA) & Nginx Reverse Proxy](#stage-5-telegram-mini-app-tma--nginx-reverse-proxy)
+  - [Stage 5b: Dual Update Mode & Real-Time Webhooks (Optional)](#-stage-5b-dual-update-mode--real-time-webhooks-optional)
   - [Stage 6: Orchestration Launch & Verification](#stage-6-orchestration-launch--verification)
   - [Stage 7: Telegram Menu Button Registration](#stage-7-telegram-menu-button-registration)
 - [🔄 Updating Guide](#-updating-guide)
@@ -67,8 +68,8 @@ Remnabot provides a production-grade Telegram client portal and administrative o
   - **Telegram Stars (XTR)**: Native Telegram Stars invoices directly in the Mini App and bot.
   - **Multi-Source Rate Engine**: Real-time rates from domestic exchanges (Nobitex, Bitpin, Wallex, Tetherland, Ramzinex) and Binance benchmarks, with optional anti-spike auto-rate synchronization.
 - **👑 Multi-Admin RBAC, Audit Trail, Dry-Run Restore & Prometheus Observability**: Delegated sub-admin role scoping (`superadmin`, `finance`, `support` via `admin_roles_json` enforced across both the Admin Mini App and Telegram bot handlers), filterable **Admin Audit Log Explorer** (`/api/admin/logs`), in-app **Dry-Run Backup Restore Preview** (`/api/admin/backup/preview` & `/api/admin/backup/restore` with pre-restore safety snapshots), Internal & External Squad operations, daily/weekly/monthly executive reports, optional IP-free public status channel, checkpointed Redis broadcast queue (`task_queue.py`), readiness probe (`/health`), and Prometheus OpenMetrics telemetry (`/metrics`).
-- **🤖 Intelligent Lifecycle Engine**: Autonomous workers handling pre-expiry warnings (`3,1,0` days), per-account auto-renewals with discounted shortfall top-up shortcuts, VIP grace periods, quota threshold alerts, and 2-stage user-bound win-back retention offers.
-- **🐳 Zero-Conflict Production Architecture**: Outbound-only long-polling, isolated PostgreSQL 16 and Redis 7 containers, multi-stage Node 20 ➔ Python 3.12-slim container builds, rolling 5-backup Telegram rotation + pre-restore safety snapshots (`secondary_backup_channel`), and automated Alembic startup migrations (`0001`–`0010` via `bot/db/migrate.py`).
+- **🤖 Intelligent Lifecycle Engine**: Autonomous workers handling pre-expiry warnings (`3,1,0` days), per-account auto-renewals with discounted shortfall top-up shortcuts, VIP grace periods, quota threshold alerts, 2-stage user-bound win-back retention offers, and **optional real-time Remnawave panel webhooks** (`user.*` & `node.*`).
+- **🐳 Zero-Conflict & Dual-Mode Production Architecture**: Supports both **outbound Long-Polling** (default) and **HTTPS Telegram Webhooks** (`BOT_UPDATE_MODE=polling|webhook`) sharing Nginx port `443` with the Mini App, isolated PostgreSQL 16 and Redis 7 containers, multi-stage Node 20 ➔ Python 3.12-slim container builds, rolling 5-backup Telegram rotation + pre-restore safety snapshots (`secondary_backup_channel`), and automated Alembic startup migrations (`0001`–`0010` via `bot/db/migrate.py`).
 
 ---
 
@@ -201,6 +202,7 @@ remnawave-bot/
 │   │   ├── payment/                # Card-to-card auto SMS verification & micro-deposit router
 │   │   ├── reports/                # Nightly, weekly, & monthly executive summary generators
 │   │   ├── remnawave.py            # Remnawave v3+ REST API client & cluster adapter
+│   │   ├── remnawave_webhook.py    # HMAC-SHA256 verified real-time Remnawave panel webhook dispatcher
 │   │   ├── backup.py               # Encrypted snapshot creation, Telegram dispatch, & JSON restore
 │   │   ├── configs.py              # Subscription URI decoder & node parser
 │   │   ├── engagement_service.py   # Lucky wheel, weekly missions, group red packets & P2P transfers
@@ -218,7 +220,7 @@ remnawave-bot/
 │   │   └── cache.py                # FastCache with SWR, Redis locks & cache invalidation
 │   ├── config.py                   # Strongly-typed Pydantic v2 application settings
 │   └── main.py                     # Bot entrypoint, router binding, & scheduler launcher
-├── tests/                          # Automated Python & Node.js test suites (824 Python + 41 JS tests)
+├── tests/                          # Automated Python & Node.js test suites (829 Python + 41 JS tests)
 ├── docker-compose.yml              # Production orchestration (Bot, Postgres 16, Redis 7 + persistent media/backups)
 ├── Dockerfile                      # Multi-stage Node 20 -> Python 3.12-slim image w/ auto-migrate
 ├── requirements.txt                # Pinned production dependencies
@@ -266,7 +268,7 @@ When hosting the bot on the same virtual server as **Remnawave v3**, Remnabot el
 ```
 
 ### Key Co-existence Safeguards:
-- **Zero Ingress Host Ports**: The bot connects to Telegram using outbound HTTPS long-polling. No host ports (including `80` and `443`) are required or bound, leaving your web reverse proxy untouched.
+- **Dual Telegram Delivery (`polling` & `webhook`)**: Defaults to outbound HTTPS long-polling with zero open host ports; when `BOT_UPDATE_MODE=webhook` is enabled, it reuses the existing embedded aiohttp server (`WEB_PORT=8080`) and Nginx HTTPS port `443` without spinning up extra containers or ports.
 - **Completely Isolated Storage**: PostgreSQL 16 and Redis 7 services live in an isolated internal bridge network with **no host port mappings**. They will never collide with existing PostgreSQL or Redis instances used by Remnawave v3.
 - **Local Loopback Resolution**: Connects to your local Remnawave v3 container via `http://host.docker.internal:3000` or via your external domain URL with full TLS validation.
 
@@ -543,6 +545,77 @@ server {
     ...
 }
 ```
+
+---
+
+### ⚡ Stage 5b: Dual Update Mode & Real-Time Webhooks (Optional)
+
+Remnabot supports **both** traditional polling and event-driven HTTPS webhooks cleanly, sharing the existing `aiohttp` server (`8080`) and Nginx TLS port `443`:
+
+#### Option A: Telegram Bot Update Mode (`polling` vs `webhook`)
+Choose how the bot receives user messages and callbacks from Telegram:
+
+1. **Long-Polling (Default — `BOT_UPDATE_MODE=polling`)**:
+   - No domain or public HTTPS URL required (`bot.delete_webhook(drop_pending_updates=False)` runs automatically on startup).
+2. **Telegram Webhook (`BOT_UPDATE_MODE=webhook`)**:
+   - Eliminates constant outbound `getUpdates` polling, reuses the Mini App's Nginx `443` `location /` proxy, and validates every incoming update with `X-Telegram-Bot-Api-Secret-Token`.
+   - Add to `remnawave-bot/.env`:
+     ```env
+     BOT_UPDATE_MODE=webhook
+     WEB_ENABLED=true
+     WEB_APP_URL=https://app.yourdomain.com
+     # Optional overrides:
+     TELEGRAM_WEBHOOK_PATH=/webhook/telegram
+     # TELEGRAM_WEBHOOK_URL=https://app.yourdomain.com/webhook/telegram
+     # TELEGRAM_WEBHOOK_SECRET=custom_secret_token_here   # auto-derived securely from BOT_TOKEN if left blank
+     # TELEGRAM_WEBHOOK_DROP_PENDING=false
+     ```
+   - Switching back to `BOT_UPDATE_MODE=polling` automatically removes the webhook on Telegram (`drop_pending_updates=False`) without losing queued user messages.
+
+---
+
+#### Option B: Real-Time Remnawave Panel Webhooks (Instant Quota, Expiry & Node Alerts)
+By default, `alerts_loop` (`180m`) and `expiry_loop` (`60m`) scan users periodically. Enabling **Remnawave Webhooks** gives you **instant (real-time)** Telegram notifications when a user's traffic finishes (`user.limited`), reaches thresholds (`bandwidth_usage_threshold_reached`), resets (`user.traffic_reset`), expires (`user.expired` / `user.expiration`), or when a cluster node disconnects/recovers (`node.connection_lost` / `node.connection_restored`), while also refreshing Mini App caches immediately and keeping existing PostgreSQL alert/expiry state deduplicated against duplicate messages.
+
+1. **Generate a 64-character alphanumeric secret** (Remnawave requires `a-zA-Z0-9` only in `WEBHOOK_SECRET_HEADER`):
+   ```bash
+   openssl rand -hex 32
+   ```
+
+2. **Enable Webhooks inside Remnawave Panel (`/opt/remnawave/.env`)**:
+   Open your Remnawave server `.env` and configure:
+   ```env
+   WEBHOOK_ENABLED=true
+   # Public HTTPS via Nginx port 443 (works on same server or remote panel):
+   WEBHOOK_URL=https://app.yourdomain.com/api/webhooks/remnawave
+   # Or, if Remnawave and Remnabot share the same Docker network (`remnawave-network`):
+   # WEBHOOK_URL=http://remnawave-bot:8080/api/webhooks/remnawave
+   WEBHOOK_SECRET_HEADER=<PASTE_YOUR_64_CHAR_HEX_SECRET>
+
+   # Recommended real-time user notifications in Remnawave:
+   BANDWIDTH_USAGE_NOTIFICATIONS_ENABLED=true
+   BANDWIDTH_USAGE_NOTIFICATIONS_THRESHOLD=[60, 80]
+   EXPIRATION_NOTIFICATIONS_ENABLED=true
+   ```
+   Then recreate/restart the Remnawave panel container to apply the `.env` changes:
+   ```bash
+   cd /opt/remnawave && docker compose up -d
+   ```
+
+3. **Enable the Listener inside Remnabot (`remnawave-bot/.env`)**:
+   ```env
+   WEB_ENABLED=true
+   REMNAWAVE_WEBHOOK_ENABLED=true
+   REMNAWAVE_WEBHOOK_PATH=/api/webhooks/remnawave
+   REMNAWAVE_WEBHOOK_SECRET=<PASTE_THE_EXACT_SAME_SECRET>
+   ```
+   Restart the bot (`docker compose up -d`) and verify incoming signed events in logs:
+   ```bash
+   docker compose logs -f bot | grep -i "webhook"
+   ```
+
+> [!TIP]
+> **Full Hybrid Safety**: Even with `REMNAWAVE_WEBHOOK_ENABLED=true`, periodic schedulers (`alerts_loop`, `expiry_loop`) remain active as a safety net and share the exact same PostgreSQL `alert_state` / `expiry_state` deduplication tables—so users receive alerts instantaneously via webhook with zero duplicate messages.
 
 ---
 
@@ -829,10 +902,18 @@ All primary credentials are configuration-driven via `.env` (see `.env.example`)
 | Variable | Required | Default | Description |
 | :--- | :---: | :---: | :--- |
 | `BOT_TOKEN` | **Yes** | — | Telegram Bot API token obtained from [@BotFather](https://t.me/BotFather). |
+| `BOT_UPDATE_MODE` | No | `polling` | Telegram update delivery mode: `polling` (outbound) or `webhook` (HTTPS behind Nginx `443`). |
+| `TELEGRAM_WEBHOOK_PATH` | No | `/webhook/telegram` | Local HTTP route path registered on aiohttp when `BOT_UPDATE_MODE=webhook`. |
+| `TELEGRAM_WEBHOOK_URL` | No | *(auto)* | Optional full public HTTPS URL; automatically defaults to `WEB_APP_URL + TELEGRAM_WEBHOOK_PATH`. |
+| `TELEGRAM_WEBHOOK_SECRET` | No | *(auto)* | Optional `X-Telegram-Bot-Api-Secret-Token`; auto-derived from `BOT_TOKEN` if empty. |
+| `TELEGRAM_WEBHOOK_DROP_PENDING` | No | `false` | Set `true` to discard queued Telegram updates when registering the webhook on boot. |
 | `ADMIN_IDS` | **Yes** | — | Numeric Telegram IDs of super-administrators (e.g. `123456789` or `[111,222]`). |
 | `ADMIN_CHAT_ID` | **Yes** | — | Target Admin Supergroup or Channel ID for receipts, logs, and backups (e.g. `-1001234567890`). |
 | `REMNAWAVE_BASE_URL` | **Yes** | — | Base URL of your Remnawave v3+ Panel (e.g. `http://host.docker.internal:3000`). |
 | `REMNAWAVE_TOKEN` | **Yes** | — | API Token generated in Remnawave Panel (`Admin ➔ API Tokens`). |
+| `REMNAWAVE_WEBHOOK_ENABLED` | No | `false` | Enables real-time signed webhook ingestion from Remnawave Panel (`user.*` / `node.*`). |
+| `REMNAWAVE_WEBHOOK_PATH` | No | `/api/webhooks/remnawave` | Webhook listener route path registered on the aiohttp server. |
+| `REMNAWAVE_WEBHOOK_SECRET` | No | *(empty)* | HMAC-SHA256 shared secret matching Remnawave Panel's `WEBHOOK_SECRET_HEADER`. |
 | `POSTGRES_USER` | **Yes** (Docker) | `remnabot` | PostgreSQL database role used by `docker-compose.yml`. |
 | `POSTGRES_PASSWORD` | **Yes** | — | Required strong password for the isolated PostgreSQL 16 container. |
 | `POSTGRES_DB` | **Yes** (Docker) | `remnabot` | PostgreSQL database name created on initial startup. |
@@ -916,7 +997,7 @@ Remnabot executes asynchronous automation routines using internal non-blocking s
 
 ## 🧪 Testing & Quality Assurance
 
-Remnabot includes **824 automated Python tests + 41 JavaScript tests (865 total)** covering database migrations, security guards, CSS specificity & `!important` budget (`tests/test_css_guard.py`), asset build integrity, REST APIs, and aiogram handlers:
+Remnabot includes **829 automated Python tests + 41 JavaScript tests (870 total)** covering database migrations, security guards, CSS specificity & `!important` budget (`tests/test_css_guard.py`), asset build integrity, REST APIs, and aiogram handlers:
 
 ```bash
 # Build production CSS & minified JS bundles (tailwind.min.css + dist/*.min.js)

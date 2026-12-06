@@ -60,6 +60,111 @@ async def _notify_admins(bot: Bot, text: str, session_factory: Any = None) -> bo
     return msg is not None
 
 
+def _format_node_offline_msg(flag: str, safe_name: str, safe_address: str, online_users: int, timestamp: str) -> str:
+    return (
+        f"🚨 <b>هشدار قطعی سرور (Node Offline)</b>\n\n"
+        f"سرور: <b>{flag} {safe_name}</b>\n"
+        f"آدرس: <code>{safe_address}</code>\n"
+        f"وضعیت: ❌ <b>آفلاین / قطع اتصال</b>\n"
+        f"کاربران متأثر: <b>{online_users} نفر</b>\n"
+        f"زمان بررسی: <code>{timestamp}</code>"
+    )
+
+
+def _format_node_recovered_msg(flag: str, safe_name: str, safe_address: str, timestamp: str) -> str:
+    return (
+        f"✅ <b>اتصال سرور برقرار شد (Node Recovered)</b>\n\n"
+        f"سرور: <b>{flag} {safe_name}</b>\n"
+        f"آدرس: <code>{safe_address}</code>\n"
+        f"وضعیت: 🟢 <b>آنلاین</b>\n"
+        f"زمان بازیابی: <code>{timestamp}</code>"
+    )
+
+
+def _format_node_traffic_msg(
+    flag: str, safe_name: str, used_bytes: int, limit_bytes: int, notify_pct: int, timestamp: str
+) -> str:
+    used_pct = (used_bytes / limit_bytes * 100.0) if limit_bytes > 0 else float(notify_pct or 0)
+    used_gb = used_bytes / (1024 ** 3)
+    limit_gb = limit_bytes / (1024 ** 3)
+    usage_str = ltr_frag(f"{used_gb:.1f} / {limit_gb:.1f} GB ({used_pct:.1f}%)") if limit_bytes > 0 else f"{used_pct:.1f}%"
+    lines = [
+        "📊 <b>هشدار مصرف ترافیک سرور (Node Traffic Alert)</b>\n",
+        f"سرور: <b>{flag} {safe_name}</b>",
+        f"مصرف فعلی: <b>{usage_str}</b>",
+    ]
+    if notify_pct > 0:
+        lines.append(f"آستانه هشدار تنظیم‌شده: <b>{notify_pct}%</b>")
+    lines.append(f"زمان بررسی: <code>{timestamp}</code>\n")
+    lines.append("توصیه: برای جلوگیری از محدودیت ترافیک سرور، وضعیت مصرف یا پلن هاست را بررسی کنید.")
+    return "\n".join(lines)
+
+
+async def handle_node_webhook_event(
+    bot: Bot,
+    event: str,
+    node_data: dict[str, Any],
+    *,
+    session_factory: Any = None,
+    cache: Any = None,
+) -> bool:
+    """Handle real-time Remnawave node.* webhooks using shared node monitor state & formatting."""
+    if not isinstance(node_data, dict):
+        return False
+    eff_cache = cache or getattr(bot, "cache", None)
+    await _load_cached_json(eff_cache, "node_monitor:states", _NODE_STATES)
+
+    settings = get_settings()
+    now_ts = datetime.now(timezone.utc).timestamp()
+    shamsi_time = format_datetime(now_tz(settings.TIMEZONE), "fa")
+
+    node_id = str(node_data.get("id") or node_data.get("uuid") or node_data.get("name") or "unknown")
+    raw_name = str(node_data.get("name") or "Node")
+    safe_name = html.escape(raw_name)
+    country_code = node_data.get("countryCode") or node_data.get("country_code")
+    flag = country_flag(country_code) if country_code else "🌐"
+    safe_address = html.escape(str(node_data.get("address") or "—"))
+    online_users = int(node_data.get("usersOnline") or node_data.get("connectionCount") or 0)
+    state = _NODE_STATES.setdefault(node_id, {"is_offline": False, "last_alert_ts": 0.0})
+
+    ev = (event or "").strip().lower()
+    sent = False
+
+    if ev in ("node.connection_lost", "node.disabled"):
+        if not state.get("is_offline") or (now_ts - float(state.get("last_alert_ts") or 0.0) > min(300.0, COOLDOWN_SECONDS)):
+            state["is_offline"] = True
+            state["last_alert_ts"] = now_ts
+            msg = _format_node_offline_msg(flag, safe_name, safe_address, online_users, shamsi_time)
+            sent = await _notify_admins(bot, msg, session_factory=session_factory)
+    elif ev in ("node.connection_restored", "node.enabled"):
+        if state.get("is_offline") or ev == "node.connection_restored":
+            state["is_offline"] = False
+            state["last_alert_ts"] = now_ts
+            msg = _format_node_recovered_msg(flag, safe_name, safe_address, shamsi_time)
+            sent = await _notify_admins(bot, msg, session_factory=session_factory)
+    elif ev == "node.traffic_notify":
+        try:
+            limit_bytes = int(node_data.get("trafficLimitBytes") or 0)
+            used_bytes = int(node_data.get("trafficUsedBytes") or node_data.get("usedTrafficBytes") or 0)
+            notify_pct = int(node_data.get("notifyPercent") or 0)
+        except (TypeError, ValueError):
+            limit_bytes, used_bytes, notify_pct = 0, 0, 0
+        last_traffic_ts = float(state.get("last_traffic_alert_ts") or 0.0)
+        if now_ts - last_traffic_ts > COOLDOWN_SECONDS * 6:
+            state["last_traffic_alert_ts"] = now_ts
+            msg = _format_node_traffic_msg(flag, safe_name, used_bytes, limit_bytes, notify_pct, shamsi_time)
+            sent = await _notify_admins(bot, msg, session_factory=session_factory)
+
+    await _save_cached_json(eff_cache, "node_monitor:states", _NODE_STATES)
+    if eff_cache and hasattr(eff_cache, "delete"):
+        try:
+            from bot.services.panel_snapshot import SNAPSHOT_CLUSTER_KEY
+            await eff_cache.delete(SNAPSHOT_CLUSTER_KEY)
+        except Exception:
+            pass
+    return sent
+
+
 async def check_nodes_health_once(
     bot: Bot, remnawave: RemnawaveClient, session_factory: Any = None, cache: Any = None
 ) -> None:
@@ -111,14 +216,7 @@ async def check_nodes_health_once(
             if (not state["is_offline"] and time_since_alert > min(300.0, COOLDOWN_SECONDS)) or (time_since_alert > COOLDOWN_SECONDS):
                 state["is_offline"] = True
                 state["last_alert_ts"] = now_ts
-                msg = (
-                    f"🚨 <b>هشدار قطعی سرور (Node Offline)</b>\n\n"
-                    f"سرور: <b>{flag} {safe_name}</b>\n"
-                    f"آدرس: <code>{safe_address}</code>\n"
-                    f"وضعیت: ❌ <b>آفلاین / قطع اتصال</b>\n"
-                    f"کاربران متأثر: <b>{online_users} نفر</b>\n"
-                    f"زمان بررسی: <code>{shamsi_time}</code>"
-                )
+                msg = _format_node_offline_msg(flag, safe_name, safe_address, online_users, shamsi_time)
                 await _notify_admins(bot, msg, session_factory=session_factory)
         else:
             # Node is connected
@@ -126,13 +224,7 @@ async def check_nodes_health_once(
                 # Was offline before, now recovered!
                 state["is_offline"] = False
                 state["last_alert_ts"] = now_ts
-                msg = (
-                    f"✅ <b>اتصال سرور برقرار شد (Node Recovered)</b>\n\n"
-                    f"سرور: <b>{flag} {safe_name}</b>\n"
-                    f"آدرس: <code>{safe_address}</code>\n"
-                    f"وضعیت: 🟢 <b>آنلاین</b>\n"
-                    f"زمان بازیابی: <code>{shamsi_time}</code>"
-                )
+                msg = _format_node_recovered_msg(flag, safe_name, safe_address, shamsi_time)
                 await _notify_admins(bot, msg, session_factory=session_factory)
 
             # --- 2. Resource Overload Check (RAM / CPU > 90%) ---
@@ -170,17 +262,7 @@ async def check_nodes_health_once(
                 last_traffic_ts = float(state.get("last_traffic_alert_ts") or 0.0)
                 if used_pct >= notify_pct and (now_ts - last_traffic_ts > COOLDOWN_SECONDS * 6):
                     state["last_traffic_alert_ts"] = now_ts
-                    used_gb = used_bytes / (1024 ** 3)
-                    limit_gb = limit_bytes / (1024 ** 3)
-                    usage_str = ltr_frag(f"{used_gb:.1f} / {limit_gb:.1f} GB ({used_pct:.1f}%)")
-                    msg = (
-                        f"📊 <b>هشدار مصرف ترافیک سرور (Node Traffic Alert)</b>\n\n"
-                        f"سرور: <b>{flag} {safe_name}</b>\n"
-                        f"مصرف فعلی: <b>{usage_str}</b>\n"
-                        f"آستانه هشدار تنظیم‌شده: <b>{notify_pct}%</b>\n"
-                        f"زمان بررسی: <code>{shamsi_time}</code>\n\n"
-                        f"توصیه: برای جلوگیری از محدودیت ترافیک سرور، وضعیت مصرف یا پلن هاست را بررسی کنید."
-                    )
+                    msg = _format_node_traffic_msg(flag, safe_name, used_bytes, limit_bytes, notify_pct, shamsi_time)
                     await _notify_admins(bot, msg, session_factory=session_factory)
 
     for stale_id in list(_NODE_STATES.keys()):

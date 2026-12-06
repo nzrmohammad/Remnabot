@@ -387,9 +387,17 @@ async def cors_and_security_middleware(request: web.Request, handler):
             if isinstance(response, web.FileResponse):
                 response.enable_compression()
                 response.headers["Vary"] = "Accept-Encoding"
-            elif isinstance(response, web.Response) and response.body and len(response.body) > 512:
+            elif isinstance(response, web.Response) and response.body is not None:
+                body_len = (
+                    len(response.body)
+                    if isinstance(response.body, (bytes, bytearray, memoryview))
+                    else (getattr(response.body, "size", 0) or 0)
+                )
                 ctype = (response.content_type or "").lower()
-                if ctype.startswith("text/") or ctype in ("application/json", "application/javascript", "application/x-javascript"):
+                if body_len > 512 and (
+                    ctype.startswith("text/")
+                    or ctype in ("application/json", "application/javascript", "application/x-javascript")
+                ):
                     response.enable_compression()
                     response.headers["Vary"] = "Accept-Encoding"
 
@@ -893,6 +901,7 @@ def create_web_app(
     redis_client=None,
     is_dev: bool = False,
     cache=None,
+    dp=None,
 ) -> web.Application:
     app = web.Application(
         middlewares=[cors_and_security_middleware, global_error_middleware, api_rate_limit_middleware, api_ban_check_middleware, api_rbac_middleware],
@@ -938,6 +947,37 @@ def create_web_app(
     app.router.add_get("/api/user/topup/card-auto/status", routes_user.get_user_topup_card_auto_status)
     app.router.add_post("/api/user/topup/card-auto/cancel", routes_user.post_user_topup_card_auto_cancel)
     app.router.add_post("/api/webhooks/sms", routes_user.post_webhook_sms)
+    from bot.services.remnawave_webhook import post_webhook_remnawave
+    raw_rw_path = getattr(settings, "REMNAWAVE_WEBHOOK_PATH", None)
+    rw_webhook_path = (
+        raw_rw_path.strip()
+        if isinstance(raw_rw_path, str) and raw_rw_path.strip()
+        else "/api/webhooks/remnawave"
+    )
+    if not rw_webhook_path.startswith("/"):
+        rw_webhook_path = "/" + rw_webhook_path
+    app.router.add_post(rw_webhook_path, post_webhook_remnawave)
+    raw_update_mode = getattr(settings, "BOT_UPDATE_MODE", "polling")
+    if dp is not None and isinstance(raw_update_mode, str) and raw_update_mode.strip().lower() == "webhook":
+        from aiogram.webhook.aiohttp_server import SimpleRequestHandler
+
+        raw_tg_path = getattr(settings, "TELEGRAM_WEBHOOK_PATH", None)
+        tg_webhook_path = (
+            raw_tg_path.strip()
+            if isinstance(raw_tg_path, str) and raw_tg_path.strip()
+            else "/webhook/telegram"
+        )
+        if not tg_webhook_path.startswith("/"):
+            tg_webhook_path = "/" + tg_webhook_path
+        raw_tg_secret = getattr(settings, "resolved_telegram_webhook_secret", None)
+        tg_webhook_secret = raw_tg_secret if isinstance(raw_tg_secret, str) and raw_tg_secret else None
+        SimpleRequestHandler(
+            dispatcher=dp,
+            bot=bot,
+            handle_in_background=True,
+            secret_token=tg_webhook_secret,
+        ).register(app, path=tg_webhook_path)
+        logger.info("Registered Telegram Bot Webhook route at %s", tg_webhook_path)
     app.router.add_get("/api/user/topup/crypto/active", routes_user.get_user_topup_crypto_active)
     app.router.add_post("/api/user/topup/crypto", routes_user.post_user_topup_crypto)
     app.router.add_post("/api/user/topup/crypto/cancel", routes_user.post_user_topup_crypto_cancel)

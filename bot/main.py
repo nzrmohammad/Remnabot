@@ -3,6 +3,7 @@ import asyncio
 import hashlib
 import logging
 import os
+import signal
 import sys
 import tempfile
 import time
@@ -256,14 +257,15 @@ async def main() -> None:
 
     # 2. Redis Distributed Lock (Prevents multiple containers/nodes with same token)
     lock_lost = False
+    webhook_stop_event = asyncio.Event()
     if redis_client:
         try:
             acquired = await redis_client.set(lock_key, lock_val, nx=True, ex=30)
             if not acquired:
                 holder = await redis_client.get(lock_key)
                 logger.critical(
-                    "STARTUP ABORTED: Another bot instance is holding the active polling lock (%s)! "
-                    "Ensure only ONE bot instance is running to prevent TelegramConflictError and split updates.",
+                    "STARTUP ABORTED: Another bot instance is holding the active instance lock (%s)! "
+                    "Ensure only ONE bot instance is running to prevent split updates and duplicate jobs.",
                     holder,
                 )
                 if file_lock_fd:
@@ -282,7 +284,12 @@ async def main() -> None:
                 async def _handle_loss():
                     nonlocal lock_lost
                     lock_lost = True
-                    await dp.stop_polling()
+                    webhook_stop_event.set()
+                    if settings.BOT_UPDATE_MODE == "polling":
+                        try:
+                            await dp.stop_polling()
+                        except RuntimeError:
+                            pass
 
                 await _monitor_instance_lock(
                     redis_client,
@@ -387,6 +394,7 @@ async def main() -> None:
                     settings=settings,
                     redis_client=redis_client,
                     cache=fast_cache,
+                    dp=dp,
                 )
                 web_runner = await start_web_server(
                     web_app, host=settings.WEB_HOST, port=settings.WEB_PORT
@@ -395,11 +403,44 @@ async def main() -> None:
                 logger.critical("Failed to start TMA web server; aborting startup")
                 raise
 
-        logger.info("Bot started.")
-        # Keep pending updates: dropping them would silently lose top-up
-        # receipts / support messages sent while the bot was restarting.
-        await bot.delete_webhook(drop_pending_updates=False)
-        await dp.start_polling(bot)
+        if settings.BOT_UPDATE_MODE == "webhook":
+            webhook_url = settings.resolved_telegram_webhook_url
+            webhook_secret = settings.resolved_telegram_webhook_secret
+            loop = asyncio.get_running_loop()
+            for sig in (signal.SIGTERM, signal.SIGINT):
+                try:
+                    loop.add_signal_handler(sig, webhook_stop_event.set)
+                except NotImplementedError:
+                    pass
+            workflow_data = {"dispatcher": dp, "bots": (bot,), **dp.workflow_data}
+            await dp.emit_startup(bot=bot, **workflow_data)
+            try:
+                await bot.set_webhook(
+                    url=webhook_url,
+                    secret_token=webhook_secret,
+                    drop_pending_updates=settings.TELEGRAM_WEBHOOK_DROP_PENDING,
+                    allowed_updates=dp.resolve_used_update_types(),
+                )
+                logger.info(
+                    "Bot started in WEBHOOK mode (url=%s, path=%s).",
+                    webhook_url,
+                    settings.TELEGRAM_WEBHOOK_PATH,
+                )
+                await webhook_stop_event.wait()
+            finally:
+                try:
+                    wait_tasks = getattr(dp, "_wait_for_handle_update_tasks", None)
+                    if callable(wait_tasks):
+                        await wait_tasks(timeout=10.0)
+                except Exception:
+                    pass
+                await dp.emit_shutdown(bot=bot, **workflow_data)
+        else:
+            logger.info("Bot started in POLLING mode.")
+            # Keep pending updates: dropping them would silently lose top-up
+            # receipts / support messages sent while the bot was restarting.
+            await bot.delete_webhook(drop_pending_updates=False)
+            await dp.start_polling(bot)
     finally:
         if file_lock_fd:
             try:
