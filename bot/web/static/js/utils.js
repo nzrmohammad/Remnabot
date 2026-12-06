@@ -1455,7 +1455,7 @@ function initModalAccessibility() {
     for (const m of mutations) {
       const target = m.target;
       if (!target || target.nodeType !== 1) continue;
-      if (target.getAttribute('role') !== 'dialog' && !String(target.id || '').endsWith('Modal')) continue;
+      if (!String(target.id || '').endsWith('Modal') && target.getAttribute('role') !== 'dialog') continue;
       const hadHidden = /\bhidden\b/.test(m.oldValue || '');
       const hasHidden = target.classList.contains('hidden');
       if (hadHidden && !hasHidden) {
@@ -1465,12 +1465,32 @@ function initModalAccessibility() {
       }
     }
   });
-  observer.observe(document.body, {
-    attributes: true,
-    attributeFilter: ['class'],
-    attributeOldValue: true,
-    subtree: true,
-  });
+  const modalMounts = ['appModalsMount', 'adminModalsMount', 'adminModalsContainer']
+    .map(id => (typeof document.getElementById === 'function' ? document.getElementById(id) : null))
+    .filter(Boolean);
+  if (modalMounts.length > 0) {
+    modalMounts.forEach(mount => {
+      observer.observe(mount, {
+        attributes: true,
+        attributeFilter: ['class'],
+        attributeOldValue: true,
+        subtree: true,
+      });
+    });
+    observer.observe(document.body, {
+      attributes: true,
+      attributeFilter: ['class'],
+      attributeOldValue: true,
+      subtree: false,
+    });
+  } else {
+    observer.observe(document.body, {
+      attributes: true,
+      attributeFilter: ['class'],
+      attributeOldValue: true,
+      subtree: true,
+    });
+  }
 }
 
 // SSOT Display Currency Helper (shared across Wallet, Shop, Loyalty, Commission & Gift views)

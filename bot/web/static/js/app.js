@@ -213,6 +213,9 @@ async function hydrateLazyUserSection(section, { force = false } = {}) {
 }
 
 async function _syncWalletTabIfDirty(force = false) {
+  if (typeof window.ensureHtmlPartial === 'function') {
+    await window.ensureHtmlPartial('app', 'tab_wallet', 'tab-wallet');
+  }
   if (!_lazyHydrated.transactions) {
     await hydrateLazyUserSection('transactions');
   }
@@ -409,18 +412,20 @@ async function switchTab(targetId) {
   } else if (targetId === 'tab-reports') {
     await _syncReportsTabIfDirty();
   } else if (targetId === 'tab-wallet') {
-    if (typeof window.ensureFeatureScript === 'function') {
-      await window.ensureFeatureScript('wallet');
-    }
+    await Promise.all([
+      typeof window.ensureFeatureScript === 'function' ? window.ensureFeatureScript('wallet') : Promise.resolve(),
+      typeof window.ensureHtmlPartial === 'function' ? window.ensureHtmlPartial('app', 'tab_wallet', 'tab-wallet') : Promise.resolve(),
+    ]);
     if (currentSeq !== _lastSwitchSeq) return;
     _initWalletModuleOnce();
     await _syncWalletTabIfDirty();
   } else if (targetId === 'tab-profile') {
-    if (typeof window.ensureFeatureScript === 'function') {
-      window.ensureFeatureScript('app_account_tools')
-        .then(() => { if (window.lastUserData) window.renderProfileBadges?.(window.lastUserData); })
-        .catch(() => {});
-    }
+    await Promise.all([
+      typeof window.ensureFeatureScript === 'function' ? window.ensureFeatureScript('app_account_tools') : Promise.resolve(),
+      typeof window.ensureHtmlPartial === 'function' ? window.ensureHtmlPartial('app', 'tab_profile', 'tab-profile') : Promise.resolve(),
+    ]);
+    if (currentSeq !== _lastSwitchSeq) return;
+    if (window.lastUserData) window.renderProfileBadges?.(window.lastUserData);
   }
 }
 window.switchTab = switchTab;
@@ -617,8 +622,16 @@ function setupRevokeAndKill() {
     }
     window.openRevokeModalTool?.();
   };
-  $('openRevokeModalBtn')?.addEventListener('click', launchRevoke);
-  $('revokeSubBtnTop')?.addEventListener('click', launchRevoke);
+  const openBtn = $('openRevokeModalBtn');
+  if (openBtn && !openBtn.dataset.revokeBound) {
+    openBtn.dataset.revokeBound = '1';
+    openBtn.addEventListener('click', launchRevoke);
+  }
+  const topBtn = $('revokeSubBtnTop');
+  if (topBtn && !topBtn.dataset.revokeBound) {
+    topBtn.dataset.revokeBound = '1';
+    topBtn.addEventListener('click', launchRevoke);
+  }
 }
 
 // 7. 1-Click Client Importers & Tutorial Guide System
@@ -1607,6 +1620,86 @@ function _syncTutorialTabHighlight(targetOs) {
   });
 }
 
+function _buildTutorialCodeBlockHtml(codeText, langLabel = 'JSON / Code') {
+  const cleanCode = String(codeText || '').replace(/^\n+|\n+$/g, '');
+  if (!cleanCode) return '';
+  const safeLbl = escapeHtml(String(langLabel || 'JSON / Code').toUpperCase());
+  return `
+    <div class="mt-1.5 rounded-xl border border-card-border card overflow-hidden" dir="ltr">
+      <div class="flex items-center justify-between px-2.5 py-1.5 border-b border-card-border card-inset text-[10px]">
+        <span class="font-mono font-bold t-accent tracking-wide">${safeLbl}</span>
+        <button type="button" class="btn-copy-tut-code inline-flex items-center gap-1 px-2 py-0.5 rounded-lg card border border-card-border t-main hover:border-cyan-500/40 font-bold text-[10px] transition active:scale-95" data-code="${escapeHtml(encodeURIComponent(cleanCode))}">
+          ${uiIcon('copy', 'w-3 h-3 shrink-0')}
+          <span>${_appTr('کپی کد', 'Copy code')}</span>
+        </button>
+      </div>
+      <pre class="p-2.5 text-[11px] font-mono t-main overflow-x-auto custom-scroll whitespace-pre leading-relaxed text-left"><code>${escapeHtml(cleanCode)}</code></pre>
+    </div>`;
+}
+
+function _buildTutorialLinkChipHtml(rawUrl, customLabel = '') {
+  const safeUrl = typeof window.safeHttpUrl === 'function'
+    ? window.safeHttpUrl(rawUrl)
+    : (/^https?:\/\//i.test(String(rawUrl || '').trim()) ? String(rawUrl).trim() : '');
+  if (!safeUrl) return '';
+  const displayLbl = String(customLabel || '').trim() || safeUrl.replace(/^https?:\/\//i, '');
+  return `
+    <div class="mt-1.5 flex items-center gap-1.5" dir="ltr">
+      <button type="button" class="btn-open-tut-link flex-1 min-w-0 px-2.5 py-1.5 rounded-xl s-info-soft border text-[11px] font-bold flex items-center justify-between gap-2 transition active:scale-[0.99] text-left" data-url="${escapeHtml(safeUrl)}" title="${escapeHtml(safeUrl)}">
+        <span class="flex items-center gap-1.5 min-w-0">
+          ${uiIcon('link', 'w-3.5 h-3.5 shrink-0')}
+          <span class="truncate font-sans">${escapeHtml(displayLbl)}</span>
+        </span>
+        <span class="text-[10px] opacity-80 shrink-0">${_appTr('باز کردن', 'Open')}</span>
+      </button>
+      <button type="button" class="btn-copy-tut-link w-8 h-8 rounded-xl card border border-card-border flex items-center justify-center t-muted hover:t-accent hover:border-cyan-500/40 transition active:scale-95 shrink-0" data-url="${escapeHtml(safeUrl)}" title="${_appTr('کپی لینک', 'Copy link')}">
+        ${uiIcon('copy', 'w-3.5 h-3.5 shrink-0')}
+      </button>
+    </div>`;
+}
+
+function _renderTutorialTextWithLinksHtml(textPart) {
+  const raw = String(textPart || '').trim();
+  if (!raw) return '';
+  const extractedUrls = [];
+  const cleanedText = raw.replace(/https?:\/\/[^\s<>"')]+/gi, (m) => {
+    const safeU = typeof window.safeHttpUrl === 'function' ? window.safeHttpUrl(m) : m;
+    if (safeU && !extractedUrls.includes(safeU)) extractedUrls.push(safeU);
+    return m;
+  });
+  const paraHtml = `<p class="text-[11px] t-muted leading-relaxed whitespace-pre-line">${escapeHtml(cleanedText)}</p>`;
+  const linksHtml = extractedUrls.map(u => _buildTutorialLinkChipHtml(u)).join('');
+  return paraHtml + linksHtml;
+}
+
+function _renderTutorialStepRichContent(st) {
+  const rawDesc = String(st?.desc || '');
+  let html = '';
+  if (rawDesc.trim()) {
+    const fenceRe = /```([A-Za-z0-9_-]*)[ \t]*\r?\n?([\s\S]*?)```/g;
+    let lastIdx = 0;
+    let match;
+    while ((match = fenceRe.exec(rawDesc)) !== null) {
+      if (match.index > lastIdx) {
+        html += _renderTutorialTextWithLinksHtml(rawDesc.slice(lastIdx, match.index));
+      }
+      const fenceLang = (match[1] || 'JSON').toUpperCase();
+      html += _buildTutorialCodeBlockHtml(match[2], fenceLang);
+      lastIdx = fenceRe.lastIndex;
+    }
+    if (lastIdx < rawDesc.length) {
+      html += _renderTutorialTextWithLinksHtml(rawDesc.slice(lastIdx));
+    }
+  }
+  if (st?.code && String(st.code).trim()) {
+    html += _buildTutorialCodeBlockHtml(st.code, 'JSON / Code');
+  }
+  if (st?.link && String(st.link).trim()) {
+    html += _buildTutorialLinkChipHtml(st.link, st.link_label || '');
+  }
+  return html;
+}
+
 function _renderVisualTutorialAccordionsHtml(tutorials, compact) {
   if (!tutorials.length) return '';
   const dirAttr = _appIsEn() ? 'ltr' : 'rtl';
@@ -1626,23 +1719,24 @@ function _renderVisualTutorialAccordionsHtml(tutorials, compact) {
       const imgHtml = stepImgs.length === 1
         ? `<button type="button" class="btn-open-lightbox mt-2 w-full rounded-xl overflow-hidden border border-card-border block card-inset p-1.5 cursor-pointer group" data-src="${escapeHtml(stepImgs[0])}" data-caption="${escapeHtml(st.title || tut.title || '')}">
              <img src="${escapeHtml(stepImgs[0])}" alt="${escapeHtml(st.title || '')}" class="tutorial-step-thumb" loading="lazy" />
-             <span class="block pt-1.5 pb-0.5 px-2 text-[10px] t-accent font-bold text-center">${_appTr('🔍 برای بزرگ‌نمایی لمس کنید', '🔍 Tap to zoom')}</span>
+             <span class="pt-1.5 pb-0.5 px-2 text-[10px] t-accent font-bold inline-flex items-center justify-center gap-1 w-full">${uiIcon('search', 'w-3 h-3 shrink-0')}<span>${_appTr('برای بزرگ‌نمایی لمس کنید', 'Tap to zoom')}</span></span>
            </button>`
         : (stepImgs.length > 1
           ? `<div class="grid grid-cols-2 gap-2 mt-2">${stepImgs.map((imgUrl, iIdx) => `
               <button type="button" class="btn-open-lightbox rounded-xl overflow-hidden border border-card-border block card-inset p-1 cursor-pointer group" data-src="${escapeHtml(imgUrl)}" data-caption="${escapeHtml((st.title || tut.title || '') + ' (' + (iIdx + 1) + ')')}">
                 <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(st.title || '')}" class="app-showcase-thumb" loading="lazy" />
-                <span class="block pt-1 pb-0.5 text-[10px] t-accent font-bold text-center">${_appTr('🔍 بزرگ‌نمایی', '🔍 Zoom')}</span>
+                <span class="pt-1 pb-0.5 text-[10px] t-accent font-bold inline-flex items-center justify-center gap-1 w-full">${uiIcon('search', 'w-3 h-3 shrink-0')}<span>${_appTr('بزرگ‌نمایی', 'Zoom')}</span></span>
               </button>`).join('')}
             </div>`
           : '');
+      const richStepHtml = _renderTutorialStepRichContent(st);
       return `
         <div class="p-2.5 rounded-xl card-inset border border-card-border space-y-1">
           <div class="flex items-center gap-2">
             <span class="step-num-badge bg-cyan-500/20 border border-cyan-500/40 t-accent">${sIdx + 1}</span>
             <b class="text-xs t-main font-bold">${escapeHtml(st.title || _appTr(`مرحله ${sIdx + 1}`, `Step ${sIdx + 1}`))}</b>
           </div>
-          ${st.desc ? `<p class="text-[11px] t-muted leading-relaxed whitespace-pre-line">${escapeHtml(st.desc)}</p>` : ''}
+          ${richStepHtml}
           ${imgHtml}
         </div>`;
     }).join('');
@@ -1707,6 +1801,39 @@ function _bindVisualTutorialAccordions(rootEl) {
       const idx = Math.max(0, peers.indexOf(btn));
       if (gallery.length > 1) openMediaLightbox(gallery, idx);
       else openMediaLightbox(btn.getAttribute('data-src'), btn.getAttribute('data-caption'));
+    });
+  });
+  rootEl.querySelectorAll('.btn-copy-tut-code').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      let codeVal = '';
+      try { codeVal = decodeURIComponent(btn.getAttribute('data-code') || ''); } catch (_) { codeVal = btn.getAttribute('data-code') || ''; }
+      if (!codeVal) return;
+      await copyToClipboard(codeVal, _appTr('📋 کد با موفقیت کپی شد.', '📋 Code copied to clipboard.'));
+      hapticFeedback('success');
+      if (typeof window.flashCopyIconFeedback === 'function') window.flashCopyIconFeedback(btn);
+    });
+  });
+  rootEl.querySelectorAll('.btn-copy-tut-link').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const linkVal = btn.getAttribute('data-url') || '';
+      if (!linkVal) return;
+      await copyToClipboard(linkVal, _appTr('📋 لینک با موفقیت کپی شد.', '📋 Link copied to clipboard.'));
+      hapticFeedback('success');
+      if (typeof window.flashCopyIconFeedback === 'function') window.flashCopyIconFeedback(btn);
+    });
+  });
+  rootEl.querySelectorAll('.btn-open-tut-link').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const linkVal = btn.getAttribute('data-url') || '';
+      if (!linkVal) return;
+      try {
+        if (window.Telegram?.WebApp?.openLink) window.Telegram.WebApp.openLink(linkVal);
+        else if (window.openExternalUrl) window.openExternalUrl(linkVal);
+        else window.open(linkVal, '_blank', 'noopener,noreferrer');
+      } catch (_) {
+        if (window.openExternalUrl) window.openExternalUrl(linkVal);
+      }
+      hapticFeedback('impact');
     });
   });
 }
@@ -3383,8 +3510,13 @@ window.isChartBarFlagsEnabled = isChartBarFlagsEnabled;
 
 // 13. Profile Switches & Actions
 function setupProfileHandlers() {
-  $('langFaBtn')?.addEventListener('click', () => changeAppLanguage('fa'));
-  $('langEnBtn')?.addEventListener('click', () => changeAppLanguage('en'));
+  const _bindClickOnce = (el, fn) => {
+    if (!el || el.dataset.profBound === '1') return;
+    el.dataset.profBound = '1';
+    el.addEventListener('click', fn);
+  };
+  _bindClickOnce($('langFaBtn'), () => changeAppLanguage('fa'));
+  _bindClickOnce($('langEnBtn'), () => changeAppLanguage('en'));
 
   async function changeAppLanguage(lang) {
     try {
@@ -3452,27 +3584,27 @@ function setupProfileHandlers() {
     }
   }
 
-  $('copyProfileIdBtn')?.addEventListener('click', () => {
+  _bindClickOnce($('copyProfileIdBtn'), () => {
     const idVal = $('profileTelegramId')?.innerText;
     if (idVal && idVal !== '--') {
       copyToClipboard(idVal, _appTr('📋 شناسه عددی تلگرام در کلیپ‌بورد کپی شد.', '📋 Telegram ID copied to clipboard.'));
     }
   });
 
-  $('copyProfileRefBtn')?.addEventListener('click', () => {
+  _bindClickOnce($('copyProfileRefBtn'), () => {
     const refVal = $('profileRefCode')?.innerText;
     if (refVal && refVal !== '--') {
       copyToClipboard(refVal, _appTr('📋 کد معرف در کلیپ‌بورد کپی شد.', '📋 Referral code copied to clipboard.'));
     }
   });
 
-  $('gotoShopFromWallet')?.addEventListener('click', () => {
+  _bindClickOnce($('gotoShopFromWallet'), () => {
     const shopNav = document.querySelector('.nav-btn[data-tab="tab-shop"]');
     shopNav?.click();
   });
 
   // Referral Link Copy & Share Actions
-  $('copyReferralLinkBtn')?.addEventListener('click', async () => {
+  _bindClickOnce($('copyReferralLinkBtn'), async () => {
     const link = $('profileReferralLinkInput')?.value || '';
     if (link && !link.includes('در حال') && !link.includes('Loading')) {
       await copyToClipboard(link, _appTr('📋 لینک اختصاصی دعوت با موفقیت کپی شد.', '📋 Referral link copied to clipboard.'));
@@ -3480,7 +3612,7 @@ function setupProfileHandlers() {
     }
   });
 
-  $('shareReferralLinkBtn')?.addEventListener('click', () => {
+  _bindClickOnce($('shareReferralLinkBtn'), () => {
     const link = $('profileReferralLinkInput')?.value || '';
     const lastData = window.lastUserData || {};
     const botName = lastData.bot_username ? `@${lastData.bot_username}` : '';
@@ -5067,6 +5199,8 @@ function _scheduleSecondaryTabWarmup() {
         try {
           hydrateLazyUserSection('transactions')?.catch?.(() => {});
           hydrateLazyUserSection('leaderboard')?.catch?.(() => {});
+          window.ensureHtmlPartial?.('app', 'tab_wallet', 'tab-wallet')?.catch?.(() => {});
+          window.ensureHtmlPartial?.('app', 'tab_profile', 'tab-profile')?.catch?.(() => {});
         } catch (_) {}
       }, 450);
     } catch (_) {}
@@ -5233,6 +5367,31 @@ function initApp() {
     }
   };
 
+  function _applyTgProfileDefaults() {
+    const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
+    if (!tgUser) return;
+    const name = tgUser.first_name || tgUser.username || '';
+    if (name) {
+      const profName = $('profileFullName');
+      if (profName && (profName.innerText === 'کاربر گرامی' || profName.innerText === 'Valued User')) {
+        profName.innerText = tgUser.first_name ? `${tgUser.first_name} ${tgUser.last_name || ''}`.trim() : name;
+      }
+      const profUser = $('profileUsername');
+      if (profUser && tgUser.username && profUser.innerText === '@user') {
+        profUser.innerText = `@${tgUser.username}`;
+      }
+      const profAvatar = $('profileAvatarInitial');
+      if (profAvatar && (profAvatar.innerText === 'U' || !profAvatar.innerText)) {
+        profAvatar.innerText = name[0].toUpperCase();
+      }
+    }
+    const profId = $('profileTelegramId');
+    if (profId && (profId.innerText === '--' || !profId.innerText) && tgUser.id) {
+      profId.innerText = String(tgUser.id);
+    }
+    loadAvatarWithFallback($('profileAvatarImg'), $('profileAvatarInitial'), tgUser?.photo_url || '', tgUser.id);
+  }
+
   safeRun('initImmediateUserIdentity', () => {
     const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
     if (tgUser) {
@@ -5246,28 +5405,10 @@ function initApp() {
         if (avatarEl && (avatarEl.innerText === 'U' || !avatarEl.innerText)) {
           avatarEl.innerText = name[0].toUpperCase();
         }
-        const profName = $('profileFullName');
-        if (profName && (profName.innerText === 'کاربر گرامی' || profName.innerText === 'Valued User')) {
-          profName.innerText = tgUser.first_name ? `${tgUser.first_name} ${tgUser.last_name || ''}`.trim() : name;
-        }
-        const profUser = $('profileUsername');
-        if (profUser && tgUser.username && profUser.innerText === '@user') {
-          profUser.innerText = `@${tgUser.username}`;
-        }
-        const profAvatar = $('profileAvatarInitial');
-        if (profAvatar && (profAvatar.innerText === 'U' || !profAvatar.innerText)) {
-          profAvatar.innerText = name[0].toUpperCase();
-        }
       }
-
-      const profId = $('profileTelegramId');
-      if (profId && (profId.innerText === '--' || !profId.innerText) && tgUser.id) {
-        profId.innerText = String(tgUser.id);
-      }
-
       const directPhoto = tgUser?.photo_url || '';
       loadAvatarWithFallback($('headerUserAvatarImg'), $('headerUserAvatarInitial'), directPhoto, tgUser.id);
-      loadAvatarWithFallback($('profileAvatarImg'), $('profileAvatarInitial'), directPhoto, tgUser.id);
+      _applyTgProfileDefaults();
     }
   });
 
@@ -5342,6 +5483,30 @@ function initApp() {
       _dirtyTabs.reports = true;
       if (!_syncReportsInFlight && isTabVisible('tab-reports')) {
         _syncReportsTabIfDirty(true);
+      }
+    });
+    window.registerPartialOnLoad('app/tab_wallet', () => {
+      window.applyAppLocale?.();
+      window.bindWalletTabListeners?.();
+      if (window.lastUserData) {
+        window.renderUserWalletCard?.(window.lastUserData.user || window.lastUserData);
+        window.applyUserWalletCardColor?.();
+        window.syncWalletCurrencySelectorUi?.();
+        window.renderWalletAndShopCurrency?.(window.lastUserData);
+        if (window.lastUserData.transactions_loaded !== false && typeof window.renderWalletTransactions === 'function') {
+          window.renderWalletTransactions(window.lastUserData.transactions || []);
+        }
+      }
+    });
+    window.registerPartialOnLoad('app/tab_profile', () => {
+      window.applyAppLocale?.();
+      setupProfileHandlers();
+      setupRevokeAndKill();
+      setupAccordion('toggleProfileBadgesBtn', 'profileBadgesBody', null);
+      _applyTgProfileDefaults();
+      if (window.lastUserData) {
+        hydrateUserInterface(window.lastUserData);
+        window.renderProfileBadges?.(window.lastUserData);
       }
     });
     window.registerPartialOnLoad('app/account_modals', () => {

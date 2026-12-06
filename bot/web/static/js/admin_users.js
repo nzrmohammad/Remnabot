@@ -667,6 +667,29 @@ async applyUserModification() {
         if (copyPhoneBtn) copyPhoneBtn.classList.add('hidden');
       }
 
+      // Email
+      const emailElem = $('userProfModalEmail');
+      const copyEmailBtn = $('userProfModalCopyEmailBtn');
+      const cleanEmail = String(user.email || '').trim();
+      if (cleanEmail) {
+        if (emailElem) {
+          emailElem.innerText = cleanEmail;
+          emailElem.classList.add('t-accent');
+          emailElem.classList.remove('t-muted');
+        }
+        if (copyEmailBtn) {
+          copyEmailBtn.classList.remove('hidden');
+          copyEmailBtn.onclick = () => window.adminActions.quickCopy(cleanEmail, 'ایمیل');
+        }
+      } else {
+        if (emailElem) {
+          emailElem.innerText = 'ثبت نشده';
+          emailElem.classList.remove('t-accent');
+          emailElem.classList.add('t-muted');
+        }
+        if (copyEmailBtn) copyEmailBtn.classList.add('hidden');
+      }
+
       // Birthday
       const bdayElem = $('userProfModalBirthday');
       if (bdayElem) bdayElem.innerText = user.birth_date ? toEnglishDigits(user.birth_date) : 'ثبت نشده';

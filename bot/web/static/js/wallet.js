@@ -4091,7 +4091,7 @@ async function openTopupModal(defaultAmt, forceCrypto = false) {
   } catch (e) {}
 }
 
-function setupWalletListeners() {
+function bindWalletTabListeners() {
   // Initialize wallet card graphic/classic view state from localStorage
   const isGraphic = localStorage.getItem('user_wallet_card_view') !== 'classic';
   if (window.toggleWalletCardView) {
@@ -4103,28 +4103,33 @@ function setupWalletListeners() {
     soundToggle.checked = localStorage.getItem('user_sound_fx_disabled') !== '1';
   }
 
-  document.getElementById('openActiveCryptoBtn')?.addEventListener('click', async () => {
-    const pType = window.activePendingInvoiceType;
-    if (pType === 'TRX') {
-      await openTopupModal(50000);
-      switchTopupTab('trx');
-    } else if (pType === 'POL') {
-      await openTopupModal(50000);
-      switchTopupTab('pol');
-    } else if (_EXTRA_CHAIN_CONFIGS[pType]) {
-      await openTopupModal(50000);
-      switchTopupTab(_EXTRA_CHAIN_CONFIGS[pType].tab);
-    } else if (pType === 'CARD') {
-      await openTopupModal(50000);
-      switchTopupTab('card');
-    } else {
-      await openTopupModal(50000, true);
-    }
-  });
+  const activeCryptoBtn = document.getElementById('openActiveCryptoBtn');
+  if (activeCryptoBtn && !activeCryptoBtn.dataset.walletBound) {
+    activeCryptoBtn.dataset.walletBound = '1';
+    activeCryptoBtn.addEventListener('click', async () => {
+      const pType = window.activePendingInvoiceType;
+      if (pType === 'TRX') {
+        await openTopupModal(50000);
+        switchTopupTab('trx');
+      } else if (pType === 'POL') {
+        await openTopupModal(50000);
+        switchTopupTab('pol');
+      } else if (_EXTRA_CHAIN_CONFIGS[pType]) {
+        await openTopupModal(50000);
+        switchTopupTab(_EXTRA_CHAIN_CONFIGS[pType].tab);
+      } else if (pType === 'CARD') {
+        await openTopupModal(50000);
+        switchTopupTab('card');
+      } else {
+        await openTopupModal(50000, true);
+      }
+    });
+  }
 
   const redeemBtn = document.getElementById('redeemVoucherBtn');
   const voucherInput = document.getElementById('voucherCodeInput');
-  if (redeemBtn && voucherInput) {
+  if (redeemBtn && voucherInput && !redeemBtn.dataset.walletBound) {
+    redeemBtn.dataset.walletBound = '1';
     redeemBtn.addEventListener('click', async () => {
       const code = voucherInput.value.trim();
       if (!code) {
@@ -4157,12 +4162,18 @@ function setupWalletListeners() {
   restoreActiveTrxInvoice();
   restoreActivePolInvoice();
   Object.keys(_EXTRA_CHAIN_CONFIGS).forEach(restoreActiveExtraChainInvoice);
+}
+window.bindWalletTabListeners = bindWalletTabListeners;
+
+function setupWalletListeners() {
+  bindWalletTabListeners();
   // Pre-fetch topup settings in background for instant modal responsiveness
   loadTopupInfo().catch(() => {});
 
   setupWalletTopupModalListeners();
   if (typeof window.registerPartialOnLoad === 'function') {
     window.registerPartialOnLoad('app/wallet_modals', setupWalletTopupModalListeners);
+    window.registerPartialOnLoad('app/tab_wallet', bindWalletTabListeners);
   }
 }
 

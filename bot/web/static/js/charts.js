@@ -218,6 +218,7 @@ async function renderBarChart(containerId, totals, labels, isMonthly = false, co
   const cleanCountries = Array.isArray(countries) ? countries.map(c => (c ? String(c).trim().toUpperCase() : '')) : [];
   const showFlags = flagsSettingOn && cleanCountries.some(c => /^[A-Z]{2}$/.test(c));
 
+  const allZeroBars = cleanData.length > 0 && cleanData.every(v => Number(v) <= 0);
   const ctx = canvas.getContext('2d');
   window.chartInstances[chartKey] = new Chart(ctx, {
     type: 'bar',
@@ -226,11 +227,12 @@ async function renderBarChart(containerId, totals, labels, isMonthly = false, co
       labels: cleanLabels,
       datasets: [{
         data: cleanData,
-        backgroundColor: mainColor,
-        borderColor: borderColor,
+        backgroundColor: allZeroBars ? 'rgba(148, 163, 184, 0.25)' : mainColor,
+        borderColor: allZeroBars ? 'rgba(148, 163, 184, 0.55)' : borderColor,
         borderWidth: 1.5,
         borderRadius: 6,
         borderSkipped: false,
+        minBarLength: allZeroBars ? 3 : 0,
         maxBarThickness: isMonthly ? 32 : 22,
       }]
     },
@@ -241,7 +243,7 @@ async function renderBarChart(containerId, totals, labels, isMonthly = false, co
         padding: { top: showFlags ? 20 : 0 }
       },
       animation: {
-        duration: 600,
+        duration: 320,
         easing: 'easeOutQuart'
       },
       plugins: {

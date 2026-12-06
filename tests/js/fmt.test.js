@@ -2054,6 +2054,31 @@ test('applyStaggerReveal sets progressive 25ms delays up to limit without touchi
   assert.strictEqual(nodes[3].style.animationDelay, undefined);
 });
 
+test('visual tutorial rich step renderer parses fenced JSON, inline links, and structured code/link', () => {
+  const appSrc = fs.readFileSync(path.resolve(__dirname, '../..', 'bot/web/static/js/app.js'), 'utf8');
+  const start = appSrc.indexOf('function _buildTutorialCodeBlockHtml(');
+  const end = appSrc.indexOf('function _renderVisualTutorialAccordionsHtml(', start);
+  assert(start !== -1 && end !== -1, 'tutorial rich helpers should exist in app.js');
+  const ctx = vm.createContext({
+    escapeHtml,
+    uiIcon: (n) => `<i class="${n}"></i>`,
+    _appTr: (fa) => fa,
+    window: { safeHttpUrl: (u) => (/^https?:\/\//i.test(String(u || '').trim()) ? String(u).trim() : '') },
+  });
+  vm.runInContext(appSrc.slice(start, end), ctx);
+  const html = ctx._renderTutorialStepRichContent({
+    desc: 'این لینک را باز کنید https://dns.quad9.net/dns-query\n```json\n{"mtu": 1400}\n```',
+    code: '{"dns": "1.1.1.1"}',
+    link: 'https://github.com/hiddify/hiddify-app',
+    link_label: 'دانلود کلاینت',
+  });
+  assert(html.includes('btn-copy-tut-code'), 'should include code copy button');
+  assert(html.includes(encodeURIComponent('{"mtu": 1400}')), 'should encode fenced json block');
+  assert(html.includes(encodeURIComponent('{"dns": "1.1.1.1"}')), 'should encode structured code field');
+  assert(html.includes('btn-open-tut-link') && html.includes('btn-copy-tut-link'), 'should include link open & copy buttons');
+  assert(html.includes('https://dns.quad9.net/dns-query') && html.includes('دانلود کلاینت'), 'should render inline and structured links');
+});
+
 (async () => {
   for (const t of testsQueue) {
     try {

@@ -123,7 +123,10 @@ async def test_wallet_history_and_miniapp_language_api_localization(session_fact
 def test_frontend_i18n_runtime_and_bundle_integration():
     """Verify frontend i18n module, HTML hooks, wallet renderer, and build order stay wired."""
     i18n_js = Path("bot/web/static/js/i18n.js").read_text(encoding="utf-8")
-    app_html = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
+    app_html = "\n".join([
+        Path("bot/web/templates/app.html").read_text(encoding="utf-8"),
+        *(p.read_text(encoding="utf-8") for p in sorted(Path("bot/web/templates/partials/app").glob("*.html"))),
+    ])
     app_js = Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
     wallet_js = Path("bot/web/static/js/wallet.js").read_text(encoding="utf-8")
     build_mjs = Path("scripts/build_assets.mjs").read_text(encoding="utf-8")
@@ -247,7 +250,7 @@ def test_bilingual_ui_regression_fixes():
     assert "settings_section_sub" not in i18n_js
 
     # 3. Settings rows use logical flex gap instead of directional ml-1.5, grouped cleanly in 4 cohesive boxes + quick language bar
-    settings_slice = app_html[app_html.find('data-i18n="settings_section_title"'):app_html.find('id="navBottom"')]
+    settings_slice = app_html[app_html.find('data-i18n="settings_section_title"'):]
     assert "ml-1.5" not in settings_slice
     assert 'id="userBoxPreferences"' not in app_html
     assert 'id="userBoxWalletSettings"' in settings_slice

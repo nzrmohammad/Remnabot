@@ -50,7 +50,10 @@ def test_shop_purchase_timeout_inflight_lock_and_celebration_toast() -> None:
 
 def test_expiry_icon_contrast_pending_rial_and_rtl_placeholders() -> None:
     account_modals = Path("bot/web/templates/partials/app/account_modals.html").read_text(encoding="utf-8")
-    app_html = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
+    app_html = "\n".join([
+        Path("bot/web/templates/app.html").read_text(encoding="utf-8"),
+        Path("bot/web/templates/partials/app/tab_wallet.html").read_text(encoding="utf-8"),
+    ])
     wallet_modals = Path("bot/web/templates/partials/app/wallet_modals.html").read_text(encoding="utf-8")
     wallet_js = Path("bot/web/static/js/wallet.js").read_text(encoding="utf-8")
     components_css = Path("bot/web/static/css/components.css").read_text(encoding="utf-8")

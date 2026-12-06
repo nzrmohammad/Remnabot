@@ -271,9 +271,9 @@ def test_template_ui_guards_for_user_feedback_items() -> None:
     account_html = Path("bot/web/templates/partials/app/account_modals.html").read_text(encoding="utf-8")
     assert 'id="appShowcaseVersion" class="hidden text-[11px]' in account_html
 
-    app_html = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
-    ref_idx = app_html.index('id="profileReferralNoteText"')
-    assert "lightbulb.svg" in app_html[max(0, ref_idx - 260):ref_idx]
+    tab_profile_html = Path("bot/web/templates/partials/app/tab_profile.html").read_text(encoding="utf-8")
+    ref_idx = tab_profile_html.index('id="profileReferralNoteText"')
+    assert "lightbulb.svg" in tab_profile_html[max(0, ref_idx - 260):ref_idx]
 
 
 def test_recent_ui_polish_stars_freeze_and_depletion_guards() -> None:

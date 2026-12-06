@@ -605,6 +605,9 @@
             return {
               title: String(st?.title || '').trim(),
               desc: String(st?.desc || '').trim(),
+              code: String(st?.code || ''),
+              link: String(st?.link || '').trim(),
+              link_label: String(st?.link_label || '').trim(),
               image: imgs[0] || '',
               images: imgs,
               _collapsed: true,
@@ -638,6 +641,9 @@
         steps.push({
           title: row.querySelector('.tut-step-title')?.value?.trim() || '',
           desc: row.querySelector('.tut-step-desc')?.value?.trim() || '',
+          code: row.querySelector('.tut-step-code')?.value || '',
+          link: row.querySelector('.tut-step-link')?.value?.trim() || '',
+          link_label: row.querySelector('.tut-step-link-label')?.value?.trim() || '',
           image: imgs[0] || '',
           images: imgs,
           _collapsed: row.querySelector('.visual-tut-step-body')?.classList.contains('hidden') ?? true,
@@ -668,6 +674,9 @@
         return {
           title: st.title || '',
           desc: st.desc || '',
+          code: st.code || '',
+          link: st.link || '',
+          link_label: st.link_label || '',
           image: imgs[0] || '',
           images: imgs,
         };
@@ -733,7 +742,12 @@
             </div>
             <div class="visual-tut-step-body space-y-2 pt-2 border-t border-[var(--card-border)]${isStepCollapsed ? ' hidden' : ''}">
               <input type="text" value="${escapeHtml(st.title || '')}" placeholder="عنوان مرحله (مثال: باز کردن تنظیمات شبکه)" class="tut-step-title input-base input-compact text-xs font-bold" />
-              <textarea rows="2" placeholder="توضیحات گام‌به‌گام برای کاربر..." class="tut-step-desc input-base text-xs leading-relaxed">${escapeHtml(st.desc || '')}</textarea>
+              <textarea rows="2" placeholder="توضیحات گام‌به‌گام (پشتیبانی از \`\`\`json ... \`\`\` و لینک https://)" class="tut-step-desc input-base text-xs leading-relaxed">${escapeHtml(st.desc || '')}</textarea>
+              <textarea rows="3" dir="ltr" placeholder="کد JSON یا دستور اختیاری برای کپی سریع کاربر..." class="tut-step-code input-base text-[11px] font-mono leading-relaxed text-left">${escapeHtml(st.code || '')}</textarea>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                <input type="url" dir="ltr" value="${escapeHtml(st.link || '')}" placeholder="لینک اختیاری (https://...)" class="tut-step-link input-base input-compact text-[11px] font-sans text-left" />
+                <input type="text" value="${escapeHtml(st.link_label || '')}" placeholder="عنوان دکمه لینک (اختیاری)" class="tut-step-link-label input-base input-compact text-[11px]" />
+              </div>
               <input type="hidden" value="${escapeHtml(stepImgs[0] || '')}" class="tut-step-img" />
               <input type="hidden" value="${escapeHtml(JSON.stringify(stepImgs))}" class="tut-step-images" />
               ${stepImgBlock}

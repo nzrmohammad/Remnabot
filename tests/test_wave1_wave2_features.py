@@ -61,10 +61,11 @@ def test_ui_wave_markup_scrollbar_and_modular_bundles() -> None:
         assert f'id="{el_id}"' in wallet_modals
 
     app_html = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
+    tab_wallet_html = Path("bot/web/templates/partials/app/tab_wallet.html").read_text(encoding="utf-8")
     acc_modals = Path("bot/web/templates/partials/app/account_modals.html").read_text(encoding="utf-8")
     assert 'id="dashboardQuickRenewBar"' in app_html
-    assert 'id="userWalletCardTomanEquiv"' in app_html
-    assert 'id="classicWalletTomanEquiv"' in app_html
+    assert 'id="userWalletCardTomanEquiv"' in tab_wallet_html
+    assert 'id="classicWalletTomanEquiv"' in tab_wallet_html
     assert 'id="configsProtoFilterBar"' in acc_modals
 
     admin_html = Path("bot/web/templates/admin.html").read_text(encoding="utf-8")

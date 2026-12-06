@@ -440,15 +440,17 @@ function updateUserPeakHoursView(sub) {
     if (hasModeTraffic) {
       renderBarChart('repPeakHoursBarCanvas', barData, barLabels, false, barCountries);
     }
+    const dCanvas = $('repDailyChartCanvas');
+    const dEmpty = $('repDailyEmptyState');
+    if (dCanvas) dCanvas.classList.remove('hidden');
+    if (dEmpty) dEmpty.classList.add('hidden');
     renderBarChart('repDailyChartCanvas', today12, labels12, false, todayCountries12);
-    const hasY = Boolean((sub.yesterday_used_gb && Number(sub.yesterday_used_gb) > 0) || yest12.some(v => Number(v) > 0));
+
     const nCanvas = $('repNightlyChartCanvas');
     const nEmpty = $('repNightlyEmptyState');
-    if (nCanvas) nCanvas.classList.toggle('hidden', !hasY);
-    if (nEmpty) nEmpty.classList.toggle('hidden', hasY);
-    if (hasY) {
-      renderBarChart('repNightlyChartCanvas', yest12, labels12, false, yestCountries12);
-    }
+    if (nCanvas) nCanvas.classList.remove('hidden');
+    if (nEmpty) nEmpty.classList.add('hidden');
+    renderBarChart('repNightlyChartCanvas', yest12, labels12, false, yestCountries12);
   }
 
   try {

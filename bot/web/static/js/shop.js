@@ -844,28 +844,6 @@ function renderFilteredShopPlans() {
   const isEn = _shopIsEn();
   const moneyUnit = _shopTr('تومان', 'Toman');
 
-  const _pickRecommendedPlanId = () => {
-    if (currentShopCategory !== 'full' || plans.length <= 1) return null;
-    const uData = window.lastUserData || {};
-    const upsellId = uData?.upsell?.plan?.id;
-    if (upsellId && plans.some(pl => pl.id === upsellId)) return upsellId;
-    const subInfo = uData?.active_sub || uData?.active_subscription;
-    if (!subInfo) return null;
-    const usedMonthly = Math.max(
-      Number(subInfo.month_used_gb || subInfo.traffic_used_gb || 0),
-      Number(subInfo.today_used_gb || 0) * 15
-    );
-    const totalSubGb = Number(subInfo.traffic_total_gb || 0);
-    const remPct = Number(subInfo.percent_remaining ?? 100);
-    const targetGb = (remPct <= 25 && totalSubGb > 0) ? Math.max(usedMonthly, totalSubGb * 1.35) : usedMonthly;
-    if (!Number.isFinite(targetGb) || targetGb <= 0) return null;
-    const finiteFull = plans.filter(pl => Number(pl.traffic_gb) > 0).sort((a, b) => Number(a.traffic_gb) - Number(b.traffic_gb));
-    if (finiteFull.length === 0) return null;
-    const geMatch = finiteFull.find(pl => Number(pl.traffic_gb) >= targetGb);
-    return (geMatch || finiteFull[finiteFull.length - 1]).id;
-  };
-  const recommendedPlanId = _pickRecommendedPlanId();
-
   shopContainer.innerHTML = plans.map(p => {
     const planText = `${p.name || ''} ${p.description || ''}`.toLowerCase();
     const planBadgeKey = (p.badge || '').toLowerCase().trim();
@@ -1092,16 +1070,10 @@ function renderFilteredShopPlans() {
             <h4 class="font-bold text-xs sm:text-sm t-main truncate text-left">${formatPlanTitle(p.name)}</h4>
           </div>
         </div>`;
-    const recBadgeHtml = (recommendedPlanId && p.id === recommendedPlanId) ? `
-          <div class="mb-1.5 inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full s-success-soft border border-emerald-500/35" data-recommended-plan="1">
-            ${_shopIcon('sparkles', 'w-3 h-3 shrink-0')}
-            <span>${_shopTr('مناسب مصرف شما', 'Best fit for your usage')}</span>
-          </div>` : '';
     return `
       <div class="shop-plan-card card p-3 border ${badgeBorderClass} relative overflow-hidden group">
         ${planBadge}
         ${cardHeaderHtml}
-        ${recBadgeHtml}
         ${limitedStockBlock}
         ${hasDiscountBadges ? `
           <div class="plan-discounts-box hidden flex items-center justify-start gap-1.5 flex-wrap my-2 -ml-2" dir="ltr">

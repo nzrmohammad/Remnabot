@@ -28,7 +28,6 @@ def test_dastkhat_font_asset_css_and_switcher_ui() -> None:
     base_css = Path("bot/web/static/css/base.css").read_text(encoding="utf-8")
     comp_css = Path("bot/web/static/css/components.css").read_text(encoding="utf-8")
     bootstrap_js = Path("bot/web/static/js/bootstrap.js").read_text(encoding="utf-8")
-    app_html = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
     app_js = Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
     i18n_js = Path("bot/web/static/js/i18n.js").read_text(encoding="utf-8")
 
@@ -39,8 +38,9 @@ def test_dastkhat_font_asset_css_and_switcher_ui() -> None:
     assert "font-family: var(--font-sans);" in comp_css
     assert "remna_user_font" in bootstrap_js and "font-dastkhat" in bootstrap_js
 
+    tab_profile_html = Path("bot/web/templates/partials/app/tab_profile.html").read_text(encoding="utf-8")
     for btn_id in ("fontVazirBtn", "fontDastkhatBtn", "chartFlagModeFlagsBtn", "chartFlagModeSimpleBtn"):
-        assert f'id="{btn_id}"' in app_html
+        assert f'id="{btn_id}"' in tab_profile_html
 
     for key in (
         "font_setting_t", "font_setting_d", "font_vazir_btn", "font_dastkhat_btn",

@@ -301,7 +301,8 @@ def test_admin_settings_ux_upgrades_subtabs_search_sticky_and_validation():
     assert "پیاپی: 1 روز" in wheel_modals
     assert 'leading-relaxed text-justify" data-i18n="topup_gateway_warn_desc"' in wallet_modals
     assert "کارت‌به‌کارت آنی و خودکار" not in wallet_modals and "تایید هوشمند پیامکی" not in wallet_modals
-    assert "تعداد دعوت‌های موفق" not in app_html and "دعوت‌های موفق" in app_html
+    tab_profile_html = Path("bot/web/templates/partials/app/tab_profile.html").read_text(encoding="utf-8")
+    assert "تعداد دعوت‌های موفق" not in tab_profile_html and "دعوت‌های موفق" in tab_profile_html
     assert "همه تعرفه‌های ربات" not in nodes_modals and "panelExtSquadUserUuids" not in nodes_modals
     assert "panelSquadPlanFilterSelect" not in admin_panel_js and "panelExtSquadUserUuids" not in admin_panel_js
     assert "(Subscription Settings)" not in tab_nodes and "تنظیمات سابسکریپشن پنل</b>" in tab_nodes
