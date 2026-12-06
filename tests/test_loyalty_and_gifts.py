@@ -1,8 +1,9 @@
 """Unit and integration tests for Loyalty Tiers, Gifts System, and Custom Plan Builder."""
 import pytest
+
 from bot.db.models import Order, OrderStatus, Service, User, Wallet
-from bot.services.loyalty import LOYALTY_TIERS, apply_loyalty_discount, get_user_loyalty
-from bot.services.gift_service import create_gift, claim_gift, get_user_gifts
+from bot.services.gift_service import claim_gift, create_gift, get_user_gifts
+from bot.services.loyalty import apply_loyalty_discount, get_user_loyalty
 
 
 @pytest.mark.anyio
@@ -209,10 +210,8 @@ async def test_gift_direct_send(session_factory):
 async def test_custom_plan_calculation(session_factory):
     async with session_factory() as session:
         from bot.services.app_settings import get_store_settings
-        store_settings = await get_store_settings(session)
+        await get_store_settings(session)
         # default settings: price_per_gb=2500, price_per_day=500, base_price=10000
-        gb = 40
-        days = 30
         expected_base = (40 * 2500) + (30 * 500) + 10000  # 100k + 15k + 10k = 125,000
         assert expected_base == 125000
 

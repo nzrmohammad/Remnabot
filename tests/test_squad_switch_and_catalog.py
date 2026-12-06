@@ -1,5 +1,6 @@
 import json
 from unittest.mock import AsyncMock, MagicMock, patch
+
 import pytest
 
 from bot.db.models import Service, User, Wallet
@@ -198,9 +199,11 @@ async def test_resolve_squad_name():
 async def test_squad_switch_warning_screen_before_invoice(session_factory):
     """Test that selecting a service with a different squad renders the warning screen first, and confirming renders invoice."""
     from aiogram.fsm.context import FSMContext
-    from aiogram.fsm.storage.memory import MemoryStorage
     from aiogram.fsm.storage.base import StorageKey
-    from aiogram.types import CallbackQuery, User as TgUser
+    from aiogram.fsm.storage.memory import MemoryStorage
+    from aiogram.types import CallbackQuery
+    from aiogram.types import User as TgUser
+
     from bot.db.repositories.user_repo import UserRepository
     from bot.handlers.shop_renew import buy_for_account
 

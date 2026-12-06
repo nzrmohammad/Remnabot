@@ -1,12 +1,10 @@
 """Tests for hourly traffic snapshot tracking and performance optimizations."""
 import datetime
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock
 
 import pytest
 from aiohttp.test_utils import make_mocked_request
-from sqlalchemy.ext.asyncio import async_sessionmaker
 
-from bot.db.models import Base, HourlyTrafficSnapshot
 from bot.db.repositories.traffic_snapshot_repo import TrafficSnapshotRepository
 from bot.services.traffic_monitor import record_hourly_traffic_snapshot_once
 from bot.web.cache import FastCache
@@ -94,7 +92,6 @@ async def test_record_hourly_traffic_snapshot_once(session_factory):
 @pytest.mark.anyio
 async def test_admin_overview_uses_real_hourly_snapshots(session_factory):
     now_utc = datetime.datetime.now(datetime.timezone.utc)
-    target_hour = now_utc.hour
 
     # Insert a real snapshot for current hour
     async with session_factory() as session:

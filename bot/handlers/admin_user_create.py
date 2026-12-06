@@ -10,7 +10,7 @@ from aiogram.types import CallbackQuery, Message
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from bot.common import is_admin, parse_int
+from bot.common import authorize_callback, is_admin, parse_int
 from bot.db.repositories.admin_log_repo import AdminLogRepository
 from bot.db.repositories.user_repo import UserRepository
 from bot.locales.texts import t
@@ -30,9 +30,9 @@ _parse_int = parse_int
 @router.callback_query(F.data == "adm:user:create")
 async def user_create_start(
     call: CallbackQuery, bot: Bot, user_repo: UserRepository, state: FSMContext,
+    session: AsyncSession | None = None,
 ):
-    if not _is_admin(call.from_user.id):
-        await call.answer(t("fa", "not_authorized"), show_alert=True)
+    if not await authorize_callback(call, "users", session=session, bot=bot, sync_check=_is_admin):
         return
     user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
     lang = user.language

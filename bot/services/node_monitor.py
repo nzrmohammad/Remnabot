@@ -80,9 +80,11 @@ async def check_nodes_health_once(
     now_ts = datetime.now(timezone.utc).timestamp()
     now_dt = now_tz(settings.TIMEZONE)
     shamsi_time = format_datetime(now_dt, "fa")
+    seen_node_ids: set[str] = set()
 
     for n in nodes:
         node_id = str(n.get("id") or n.get("uuid") or n.get("name") or "unknown")
+        seen_node_ids.add(node_id)
         raw_name = str(n.get("name") or "Node")
         safe_name = html.escape(raw_name)
         country_code = n.get("countryCode") or n.get("country_code")
@@ -180,6 +182,13 @@ async def check_nodes_health_once(
                         f"توصیه: برای جلوگیری از محدودیت ترافیک سرور، وضعیت مصرف یا پلن هاست را بررسی کنید."
                     )
                     await _notify_admins(bot, msg, session_factory=session_factory)
+
+    for stale_id in list(_NODE_STATES.keys()):
+        if stale_id not in seen_node_ids:
+            _NODE_STATES.pop(stale_id, None)
+    for stale_id in list(_NODE_UPTIME_SAMPLES.keys()):
+        if stale_id not in seen_node_ids:
+            _NODE_UPTIME_SAMPLES.pop(stale_id, None)
 
     await _save_cached_json(eff_cache, "node_monitor:states", _NODE_STATES)
     await _save_cached_json(eff_cache, "node_monitor:uptime_24h", _NODE_UPTIME_SAMPLES)
@@ -309,6 +318,8 @@ async def check_nodes_billing_due_dates(
                 )
                 if await _notify_admins(bot, msg, session_factory=session_factory):
                     _PANEL_BILLING_ALERTED[nuuid] = due_date_str
+                    if len(_PANEL_BILLING_ALERTED) > 256:
+                        _PANEL_BILLING_ALERTED.pop(next(iter(_PANEL_BILLING_ALERTED)), None)
 
             await session.commit()
     except Exception as exc:
@@ -378,6 +389,8 @@ async def check_ssl_certificates_due_dates(
                 )
                 await _notify_admins(bot, msg, session_factory=session_factory)
                 _SSL_ALERTED[domain] = now_ts
+                if len(_SSL_ALERTED) > 256:
+                    _SSL_ALERTED.pop(next(iter(_SSL_ALERTED)), None)
         await _save_cached_json(eff_cache, "node_monitor:ssl_alerted", _SSL_ALERTED)
     except Exception as exc:
         logger.warning("Error checking SSL certificates due dates: %s", exc)

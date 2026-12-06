@@ -8,7 +8,7 @@ from aiogram.types import CallbackQuery
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from bot.common import SEPARATOR, is_admin, parse_int
+from bot.common import SEPARATOR, authorize_callback, is_admin, parse_int
 from bot.db.repositories.service_repo import ServiceRepository
 from bot.db.repositories.user_repo import UserRepository
 from bot.handlers.admin_services_wizard import (
@@ -177,8 +177,7 @@ async def admin_services(
     call: CallbackQuery, bot: Bot, user_repo: UserRepository,
     session: AsyncSession, state: FSMContext,
 ):
-    if not _is_admin(call.from_user.id):
-        await call.answer(t("fa", "not_authorized"), show_alert=True)
+    if not await authorize_callback(call, "plans", session=session, bot=bot, sync_check=_is_admin):
         return
     await state.clear()
     user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
@@ -191,8 +190,7 @@ async def service_view_detail(
     call: CallbackQuery, bot: Bot, user_repo: UserRepository,
     session: AsyncSession, state: FSMContext,
 ):
-    if not _is_admin(call.from_user.id):
-        await call.answer(t("fa", "not_authorized"), show_alert=True)
+    if not await authorize_callback(call, "plans", session=session, bot=bot, sync_check=_is_admin):
         return
     await state.clear()
     try:
@@ -210,8 +208,7 @@ async def admin_cancel(
     call: CallbackQuery, bot: Bot, user_repo: UserRepository,
     session: AsyncSession, state: FSMContext,
 ):
-    if not _is_admin(call.from_user.id):
-        await call.answer(t("fa", "not_authorized"), show_alert=True)
+    if not await authorize_callback(call, "plans", session=session, bot=bot, sync_check=_is_admin):
         return
 
     data = await state.get_data()
@@ -231,8 +228,7 @@ async def toggle_service(
     call: CallbackQuery, bot: Bot, user_repo: UserRepository,
     session: AsyncSession,
 ):
-    if not _is_admin(call.from_user.id):
-        await call.answer(t("fa", "not_authorized"), show_alert=True)
+    if not await authorize_callback(call, "plans", session=session, bot=bot, sync_check=_is_admin):
         return
     try:
         service_id = int(call.data.rsplit(":", 1)[1])
@@ -258,8 +254,7 @@ async def delete_service_confirm(
     call: CallbackQuery, bot: Bot, user_repo: UserRepository,
     session: AsyncSession, state: FSMContext,
 ):
-    if not _is_admin(call.from_user.id):
-        await call.answer(t("fa", "not_authorized"), show_alert=True)
+    if not await authorize_callback(call, "plans", session=session, bot=bot, sync_check=_is_admin):
         return
     try:
         service_id = int(call.data.rsplit(":", 1)[1])
@@ -295,8 +290,7 @@ async def delete_service_confirm(
 async def delete_service_do(
     call: CallbackQuery, bot: Bot, user_repo: UserRepository, session: AsyncSession,
 ):
-    if not _is_admin(call.from_user.id):
-        await call.answer(t("fa", "not_authorized"), show_alert=True)
+    if not await authorize_callback(call, "plans", session=session, bot=bot, sync_check=_is_admin):
         return
     try:
         service_id = int(call.data.rsplit(":", 1)[1])

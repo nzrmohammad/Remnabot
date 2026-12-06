@@ -4,14 +4,14 @@
 3. Access Modes (Invite-Only, Open, Closed)
 4. Smart Broadcast with cancellation & message revocation
 """
-import pytest
 from unittest.mock import AsyncMock, patch
-from sqlalchemy.ext.asyncio import async_sessionmaker
 
-from bot.db.models import Base, User, Order, Campaign
+import pytest
+
+from bot.db.models import Order
+from bot.db.repositories.app_setting_repo import AppSettingRepository
 from bot.db.repositories.campaign_repo import CampaignRepository
 from bot.db.repositories.user_repo import UserRepository
-from bot.db.repositories.app_setting_repo import AppSettingRepository
 from bot.services.app_settings import is_maintenance
 
 
@@ -94,7 +94,11 @@ async def test_access_mode_logic(session_factory):
 @pytest.mark.anyio
 async def test_smart_broadcast_cancel_and_delete():
     """Test smart broadcast cancellation and message revocation tracking."""
-    from bot.handlers.admin_broadcast import ACTIVE_BROADCASTS, broadcast_stop_handler, broadcast_revoke_handler
+    from bot.handlers.admin_broadcast import (
+        ACTIVE_BROADCASTS,
+        broadcast_revoke_handler,
+        broadcast_stop_handler,
+    )
 
     bcast_id = "test_bcast_123"
     ACTIVE_BROADCASTS[bcast_id] = {

@@ -8,14 +8,15 @@
 """
 import math
 from unittest.mock import AsyncMock, MagicMock
+
 import pytest
 from sqlalchemy import select
 
 from bot.db.models import AdminLog, Topup
+from bot.db.repositories.service_repo import ServiceRepository
 from bot.handlers.admin_broadcast import ACTIVE_BROADCASTS, _prune_active_broadcasts
 from bot.handlers.payment_stars import stars_successful_payment_handler
-from bot.db.repositories.service_repo import ServiceRepository
-from bot.web.user_topup import _resolve_topup_max, DEFAULT_MAX_TOPUP_TOMAN
+from bot.web.user_topup import DEFAULT_MAX_TOPUP_TOMAN, _resolve_topup_max
 
 
 @pytest.fixture

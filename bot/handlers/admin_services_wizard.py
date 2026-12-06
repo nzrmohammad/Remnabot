@@ -7,7 +7,7 @@ from aiogram.types import CallbackQuery, Message
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from bot.common import is_admin, parse_int
+from bot.common import authorize_callback, is_admin, parse_int
 from bot.db.repositories.service_repo import ServiceRepository
 from bot.db.repositories.user_repo import UserRepository
 from bot.locales.texts import t
@@ -61,10 +61,10 @@ def _cancel_kb(lang: str, target: str = "adm:svc:cancel") -> InlineKeyboardBuild
 
 @wizard_router.callback_query(F.data == "adm:svc:add")
 async def add_service_start(
-    call: CallbackQuery, bot: Bot, user_repo: UserRepository, state: FSMContext
+    call: CallbackQuery, bot: Bot, user_repo: UserRepository, state: FSMContext,
+    session: AsyncSession | None = None,
 ):
-    if not _is_admin(call.from_user.id):
-        await call.answer(t("fa", "not_authorized"), show_alert=True)
+    if not await authorize_callback(call, "plans", session=session, bot=bot, sync_check=_is_admin):
         return
     user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
     lang = user.language
@@ -171,10 +171,10 @@ async def create_traffic(
 
 @wizard_router.callback_query(ServiceAdminStates.create_strategy, F.data.startswith("adm:stgy:"))
 async def create_strategy_pick(
-    call: CallbackQuery, bot: Bot, user_repo: UserRepository, state: FSMContext
+    call: CallbackQuery, bot: Bot, user_repo: UserRepository, state: FSMContext,
+    session: AsyncSession | None = None,
 ):
-    if not _is_admin(call.from_user.id):
-        await call.answer(t("fa", "not_authorized"), show_alert=True)
+    if not await authorize_callback(call, "plans", session=session, bot=bot, sync_check=_is_admin):
         return
     user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
     lang = user.language
@@ -279,8 +279,7 @@ async def edit_service_pick(
 ):
     import bot.handlers.admin_services_mgmt as mgmt
 
-    if not _is_admin(call.from_user.id):
-        await call.answer(t("fa", "not_authorized"), show_alert=True)
+    if not await authorize_callback(call, "plans", session=session, bot=bot, sync_check=_is_admin):
         return
     try:
         service_id = int(call.data.rsplit(":", 1)[1])
@@ -342,8 +341,7 @@ async def edit_service_field(
     call: CallbackQuery, bot: Bot, user_repo: UserRepository,
     session: AsyncSession, state: FSMContext,
 ):
-    if not _is_admin(call.from_user.id):
-        await call.answer(t("fa", "not_authorized"), show_alert=True)
+    if not await authorize_callback(call, "plans", session=session, bot=bot, sync_check=_is_admin):
         return
     try:
         _, _, _, service_id_s, field = call.data.split(":", 4)

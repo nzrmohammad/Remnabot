@@ -56,7 +56,7 @@ jobs:
 
       - name: Lint Python Code with Ruff
         run: |
-          ruff check bot/
+          ruff check bot/ alembic/ tests/
 
       - name: Security Scan with Bandit
         run: |

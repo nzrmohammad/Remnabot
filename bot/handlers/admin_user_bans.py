@@ -1,5 +1,6 @@
 """Admin Telegram User Details, Ban, Unban, and Banned List."""
 import logging
+from html import escape
 from typing import Any
 
 from aiogram import Bot, F, Router
@@ -8,7 +9,7 @@ from aiogram.types import CallbackQuery
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from bot.common import SEPARATOR, fmt, is_admin
+from bot.common import SEPARATOR, authorize_callback, fmt, is_admin
 from bot.db.repositories.admin_log_repo import AdminLogRepository
 from bot.db.repositories.user_repo import UserRepository
 from bot.db.repositories.wallet_repo import WalletRepository
@@ -35,8 +36,7 @@ async def telegram_user_detail(
         await state.clear()
     if call.data in ("adm:user:search", "adm:user:create"):
         return
-    if not _is_admin(call.from_user.id):
-        await call.answer(t("fa", "not_authorized"), show_alert=True)
+    if not await authorize_callback(call, "users_read", session=session, bot=bot, sync_check=_is_admin):
         return
     if target_telegram_id is not None:
         telegram_id = target_telegram_id
@@ -65,7 +65,7 @@ async def telegram_user_detail(
     lines = [
         t(lang, "user_detail_title"),
         SEPARATOR,
-        f"👤 {target.username or '—'}",
+        f"👤 {escape(target.username) if target.username else '—'}",
         f"🆔 <code>{target.telegram_id}</code>",
         f"🔘 وضعیت دسترسی: <b>{ban_badge}</b>" if lang == "fa" else f"🔘 Status: <b>{ban_badge}</b>",
         f"👛 {t(lang, 'user_balance')} : <b>{fmt(wallet.balance)}</b> {t(lang, 'svc_currency')}",
@@ -102,8 +102,7 @@ async def admin_ban_user(
     session: AsyncSession, remnawave: RemnawaveClient,
     cache: Any = None,
 ):
-    if not _is_admin(call.from_user.id):
-        await call.answer(t("fa", "not_authorized"), show_alert=True)
+    if not await authorize_callback(call, "users", session=session, bot=bot, cache=cache, sync_check=_is_admin):
         return
 
     telegram_id = int(call.data.rsplit(":", 1)[1])
@@ -125,8 +124,7 @@ async def admin_unban_user(
     session: AsyncSession, remnawave: RemnawaveClient,
     cache: Any = None,
 ):
-    if not _is_admin(call.from_user.id):
-        await call.answer(t("fa", "not_authorized"), show_alert=True)
+    if not await authorize_callback(call, "users", session=session, bot=bot, cache=cache, sync_check=_is_admin):
         return
 
     telegram_id = int(call.data.rsplit(":", 1)[1])
@@ -147,8 +145,7 @@ async def admin_banned_list(
     call: CallbackQuery, bot: Bot, user_repo: UserRepository,
     session: AsyncSession,
 ):
-    if not _is_admin(call.from_user.id):
-        await call.answer(t("fa", "not_authorized"), show_alert=True)
+    if not await authorize_callback(call, "users_read", session=session, bot=bot, sync_check=_is_admin):
         return
 
     user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
@@ -162,7 +159,7 @@ async def admin_banned_list(
         lines.append(t(lang, "banned_list_empty"))
     else:
         for u in banned_users:
-            uname = f"@{u.username}" if u.username else "بدون نام کاربری"
+            uname = f"@{escape(u.username)}" if u.username else "بدون نام کاربری"
             lines.append(f"⛔️ <b>{uname}</b> (<code>{u.telegram_id}</code>)")
 
     kb = InlineKeyboardBuilder()

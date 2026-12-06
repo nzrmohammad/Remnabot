@@ -9,7 +9,7 @@ from aiogram.types import CallbackQuery
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from bot.common import SEPARATOR, fmt, is_admin
+from bot.common import SEPARATOR, authorize_callback, fmt, is_admin
 from bot.config import get_settings
 from bot.db.repositories.user_repo import UserRepository
 from bot.locales.texts import t
@@ -87,8 +87,7 @@ async def _render_reports_hub(
 async def trigger_admin_report_handler(
     call: CallbackQuery, bot: Bot, session: AsyncSession, remnawave: RemnawaveClient,
 ):
-    if not _is_admin(call.from_user.id):
-        await call.answer(t("fa", "not_authorized"), show_alert=True)
+    if not await authorize_callback(call, "topups", session=session, bot=bot, sync_check=_is_admin):
         return
     kind = call.data.split(":")[3]
     from bot.config import get_settings
@@ -407,8 +406,7 @@ async def reports_hub_entry(
     state: FSMContext,
     remnawave: RemnawaveClient,
 ):
-    if not _is_admin(call.from_user.id):
-        await call.answer(t("fa", "not_authorized"), show_alert=True)
+    if not await authorize_callback(call, "topups", session=session, bot=bot, sync_check=_is_admin):
         return
     user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
     await state.clear()
@@ -422,9 +420,9 @@ async def report_hwid_inspector_handler(
     bot: Bot,
     user_repo: UserRepository,
     remnawave: RemnawaveClient,
+    session: AsyncSession | None = None,
 ):
-    if not _is_admin(call.from_user.id):
-        await call.answer(t("fa", "not_authorized"), show_alert=True)
+    if not await authorize_callback(call, "users_read", session=session, bot=bot, sync_check=_is_admin):
         return
     user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
     await _render_hwid_inspector(bot, user, user_repo, remnawave)
@@ -437,9 +435,9 @@ async def report_srh_inspector_handler(
     bot: Bot,
     user_repo: UserRepository,
     remnawave: RemnawaveClient,
+    session: AsyncSession | None = None,
 ):
-    if not _is_admin(call.from_user.id):
-        await call.answer(t("fa", "not_authorized"), show_alert=True)
+    if not await authorize_callback(call, "users_read", session=session, bot=bot, sync_check=_is_admin):
         return
     user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
     await _render_srh_inspector(bot, user, user_repo, remnawave)
@@ -452,9 +450,9 @@ async def report_sessions_explorer_handler(
     bot: Bot,
     user_repo: UserRepository,
     remnawave: RemnawaveClient,
+    session: AsyncSession | None = None,
 ):
-    if not _is_admin(call.from_user.id):
-        await call.answer(t("fa", "not_authorized"), show_alert=True)
+    if not await authorize_callback(call, "users_read", session=session, bot=bot, sync_check=_is_admin):
         return
     page = 0
     parts = call.data.split(":")

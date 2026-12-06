@@ -181,7 +181,8 @@ async def api_rate_limit_middleware(request: web.Request, handler):
 
     is_admin_path = request.path.startswith("/api/admin/")
     is_user_path = request.path.startswith("/api/user/") or request.path == "/api/qr"
-    if not (is_admin_path or is_user_path):
+    is_metrics_path = request.path == "/metrics"
+    if not (is_admin_path or is_user_path or is_metrics_path):
         return await handler(request)
 
     from bot.web.auth import get_client_ip, resolve_cached_auth
@@ -200,6 +201,10 @@ async def api_rate_limit_middleware(request: web.Request, handler):
         is_sensitive = request.path in admin_sensitive_paths and request.method == "POST"
         max_reqs = 30 if is_sensitive else 150
         bucket_suffix = "sens" if is_sensitive else "gen"
+    elif is_metrics_path:
+        is_sensitive = False
+        max_reqs = 60
+        bucket_suffix = "metrics"
     elif request.path == "/api/user/validate_coupon" and request.method == "POST":
         is_sensitive = False
         max_reqs = _API_MAX_COUPON
@@ -235,6 +240,10 @@ async def api_rate_limit_middleware(request: web.Request, handler):
             "/api/user/topup/doge/verify",
             "/api/user/topup/sol",
             "/api/user/topup/sol/verify",
+            "/api/user/topup/xrp",
+            "/api/user/topup/xrp/verify",
+            "/api/user/topup/xlm",
+            "/api/user/topup/xlm/verify",
             "/api/user/topup/stars",
         }
         is_sensitive = request.path in sensitive_paths and request.method == "POST"
@@ -594,7 +603,13 @@ async def metrics_endpoint(request: web.Request) -> web.Response:
     async with db_session(request) as session:
         store_settings = await get_store_settings(session)
         expected_token = str(getattr(store_settings, "metrics_token", "") or "").strip()
-        if expected_token:
+        if not expected_token:
+            if not request.app.get("is_dev", False):
+                return web.json_response(
+                    {"ok": False, "error": "Forbidden: metrics_token is not configured"},
+                    status=403,
+                )
+        else:
             auth_hdr = str(request.headers.get("Authorization") or "").strip()
             bearer_token = auth_hdr[7:].strip() if auth_hdr.lower().startswith("bearer ") else ""
             query_token = str(request.query.get("token") or "").strip()

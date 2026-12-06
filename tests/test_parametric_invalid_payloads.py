@@ -12,10 +12,7 @@ from aiohttp.test_utils import make_mocked_request
 from bot.web.admin_infra_api import get_admin_tools_check_host
 from bot.web.user_shop import (
     post_user_claim_gift,
-    post_user_create_gift,
     post_user_kill_device,
-    post_user_purchase,
-    post_user_revoke_sub,
     post_user_spin,
     post_user_validate_coupon,
 )

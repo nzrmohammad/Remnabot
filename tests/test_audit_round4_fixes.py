@@ -8,14 +8,15 @@
 7. Broadcast banned users exclusion
 8. Admin settings crypto message edit deduplication
 """
-import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
-from pathlib import Path
-from aiogram.types import CallbackQuery, Message, User as TgUser
 
-from bot.db.models import User, Wallet, Order, Coupon
-from bot.db.repositories.user_repo import UserRepository
+import pytest
+from aiogram.types import Message
+from aiogram.types import User as TgUser
+
+from bot.db.models import User, Wallet
 from bot.db.repositories.coupon_repo import CouponRepository
+from bot.db.repositories.user_repo import UserRepository
 from bot.services.backup import create_database_backup
 from bot.services.broadcast import resolve_broadcast_recipients
 
@@ -123,6 +124,5 @@ def test_admin_orders_detail_short_parts_does_not_crash():
     if len(parts) >= 4 and parts[2] in ("ref", "refyes"):
         order_id = _safe_int(parts[3])
     else:
-        action = "view"
         order_id = _safe_int(parts[2]) if len(parts) > 2 else None
     assert order_id is None

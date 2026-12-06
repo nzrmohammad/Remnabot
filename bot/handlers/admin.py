@@ -42,7 +42,7 @@ from bot.handlers.admin_services_mgmt import (
 )
 from bot.locales.texts import t
 from bot.services.menu import render_menu
-from bot.services.rbac import is_admin_or_subadmin
+from bot.services.rbac import get_effective_admin_role, has_admin_permission, is_admin_or_subadmin
 
 logger = logging.getLogger(__name__)
 
@@ -78,47 +78,42 @@ def _resolve_admin_tma_url(clear_cache: bool = False) -> str:
 async def admin_panel(
     call: CallbackQuery, bot: Bot, user_repo: UserRepository, state: FSMContext, session=None
 ):
-    if not await is_admin_or_subadmin(
-        call.from_user.id,
-        session=session,
-        cache=getattr(bot, "cache", None),
-    ):
+    cache = getattr(bot, "cache", None)
+    role = await get_effective_admin_role(call.from_user.id, session=session, cache=cache)
+    if not role:
         await call.answer(t(call.from_user.language_code, "not_authorized"), show_alert=True)
         return
     await state.clear()
     user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
     lang = user.language
 
+    # (right_btn_in_fa, left_btn_in_fa) pairs filtered dynamically by RBAC role
+    button_rows = [
+        (("btn_dashboard", "adm:dash", "overview"), ("btn_manage_users", "adm:users", "users_read")),
+        (("btn_sales_report", "adm:sales", "topups"), ("btn_manage_services", "adm:services", "plans")),
+        (("btn_store_settings", "adm:settings", "superadmin_only"), ("btn_broadcast", "adm:broadcast", "campaigns")),
+        (("btn_backup_db", "adm:backup", "superadmin_only"), ("btn_nodes_monitor", "adm:nodes", "superadmin_only")),
+    ]
     kb = InlineKeyboardBuilder()
-    if lang == "fa":
-        # Persian RTL: first added button appears on LEFT, second on RIGHT
-        # Row 1: Left = User Management, Right = Dashboard
-        kb.button(text=t(lang, "btn_manage_users"), callback_data="adm:users")
-        kb.button(text=t(lang, "btn_dashboard"), callback_data="adm:dash")
-        # Row 2: Left = Manage Services, Right = Sales Report
-        kb.button(text=t(lang, "btn_manage_services"), callback_data="adm:services")
-        kb.button(text=t(lang, "btn_sales_report"), callback_data="adm:sales")
-        # Row 3: Left = Broadcast, Right = Store Settings
-        kb.button(text=t(lang, "btn_broadcast"), callback_data="adm:broadcast")
-        kb.button(text=t(lang, "btn_store_settings"), callback_data="adm:settings")
-        # Row 4: Left = Node Monitor, Right = Database Backup
-        kb.button(text=t(lang, "btn_nodes_monitor"), callback_data="adm:nodes")
-        kb.button(text=t(lang, "btn_backup_db"), callback_data="adm:backup")
-    else:
-        # LTR: Row 1: Left = Dashboard, Right = User Management
-        kb.button(text=t(lang, "btn_dashboard"), callback_data="adm:dash")
-        kb.button(text=t(lang, "btn_manage_users"), callback_data="adm:users")
-        # Row 2: Left = Sales Report, Right = Manage Services
-        kb.button(text=t(lang, "btn_sales_report"), callback_data="adm:sales")
-        kb.button(text=t(lang, "btn_manage_services"), callback_data="adm:services")
-        # Row 3: Left = Store Settings, Right = Broadcast
-        kb.button(text=t(lang, "btn_store_settings"), callback_data="adm:settings")
-        kb.button(text=t(lang, "btn_broadcast"), callback_data="adm:broadcast")
-        # Row 4: Left = Database Backup, Right = Node Monitor
-        kb.button(text=t(lang, "btn_backup_db"), callback_data="adm:backup")
-        kb.button(text=t(lang, "btn_nodes_monitor"), callback_data="adm:nodes")
+    grid_counts: list[int] = []
+    visible_buttons: list[tuple[str, str]] = []
+    for right_spec, left_spec in button_rows:
+        row_items: list[tuple[str, str]] = []
+        ordered = (left_spec, right_spec) if lang == "fa" else (right_spec, left_spec)
+        for text_key, cb_data, scope in ordered:
+            if has_admin_permission(role, scope):
+                row_items.append((t(lang, text_key), cb_data))
+        if row_items:
+            visible_buttons.extend(row_items)
 
-    # Row 5: Admin Web Panel
+    # Pack into 2-column rows for clean layout
+    for i in range(0, len(visible_buttons), 2):
+        chunk = visible_buttons[i : i + 2]
+        for label, cb_data in chunk:
+            kb.button(text=label, callback_data=cb_data)
+        grid_counts.append(len(chunk))
+
+    # Admin Web Panel
     admin_tma_url = _resolve_admin_tma_url()
     tma_btn_text = "👑 پنل مدیریت" if lang == "fa" else "👑 Admin Panel"
 
@@ -126,10 +121,12 @@ async def admin_panel(
         kb.button(text=tma_btn_text, web_app=WebAppInfo(url=admin_tma_url))
     else:
         kb.button(text=tma_btn_text, callback_data="adm:tma:nourl")
+    grid_counts.append(1)
 
-    # Row 6: Main Menu
+    # Main Menu
     kb.button(text=t(lang, "btn_back_to_menu"), callback_data="nav:main_menu")
-    kb.adjust(2, 2, 2, 2, 1, 1)
+    grid_counts.append(1)
+    kb.adjust(*grid_counts)
 
     await render_menu(
         bot, user, user_repo,

@@ -116,6 +116,10 @@ async def _fetch_user_top_country(
             best_cc = max(delta_by_cc, key=lambda c: delta_by_cc[c])
 
     _LAST_USER_COUNTRY_TRAFFIC[uid] = (today_str, curr_cc)
+    if len(_LAST_USER_COUNTRY_TRAFFIC) > 20000:
+        oldest_key = next(iter(_LAST_USER_COUNTRY_TRAFFIC))
+        if oldest_key != uid:
+            _LAST_USER_COUNTRY_TRAFFIC.pop(oldest_key, None)
     if not best_cc:
         best_cc = max(curr_cc, key=lambda c: curr_cc[c])
     return best_cc
@@ -248,11 +252,13 @@ async def record_hourly_traffic_snapshot_once(
         return
 
     pending_users: list[tuple[int, int, int]] = []
+    active_panel_ids: set[int] = set()
     for u in panel_users:
         try:
             uid = int(u.get("id"))
         except (TypeError, ValueError):
             continue
+        active_panel_ids.add(uid)
         tot = get_used_bytes(u)
         if uid in prev_user_totals:
             prev_tot = prev_user_totals[uid]
@@ -261,6 +267,11 @@ async def record_hourly_traffic_snapshot_once(
             delta = 0
         if delta > 0 or uid not in prev_user_totals or tot != prev_user_totals[uid]:
             pending_users.append((uid, tot, delta))
+
+    if active_panel_ids and _LAST_USER_COUNTRY_TRAFFIC:
+        for stale_uid in list(_LAST_USER_COUNTRY_TRAFFIC.keys()):
+            if stale_uid not in active_panel_ids:
+                _LAST_USER_COUNTRY_TRAFFIC.pop(stale_uid, None)
 
     user_cc_map: dict[int, str | None] = {}
     if track_user_countries:

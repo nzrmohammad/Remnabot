@@ -17,6 +17,21 @@ from bot.services.http_client import shared_http_session
 logger = logging.getLogger(__name__)
 
 
+def resolve_rpc_list(setting_name: str, fallback_rpcs: list[str]) -> list[str]:
+    """Combine comma-separated RPC URLs from Settings with default public RPCs (preserving test mocks)."""
+    try:
+        from bot.config import get_settings
+
+        raw = str(getattr(get_settings(), setting_name, "") or "").strip()
+    except Exception:
+        raw = ""
+    if not raw:
+        return list(fallback_rpcs)
+    custom = [u.strip().rstrip("/") for u in raw.split(",") if u.strip()]
+    seen = set(custom)
+    return custom + [u for u in fallback_rpcs if u not in seen]
+
+
 @dataclass(frozen=True)
 class ChainGatewaySpec:
     code: str

@@ -11,7 +11,7 @@ import aiohttp
 from bot.db.repositories.crypto_repo import CryptoRepository
 from bot.services.app_settings import get_store_settings
 from bot.services.crypto.bnb import BSC_RPCS, verify_and_credit_bnb_invoice
-from bot.services.crypto.chains import CHAIN_GATEWAY_SPECS, CHAIN_ORDER
+from bot.services.crypto.chains import CHAIN_GATEWAY_SPECS, CHAIN_ORDER, resolve_rpc_list
 from bot.services.crypto.doge import verify_and_credit_doge_invoice
 from bot.services.crypto.pol import POLYGON_RPCS, verify_and_credit_pol_invoice
 from bot.services.crypto.sol import (
@@ -199,7 +199,7 @@ async def _discover_incoming_sol(address: str) -> list[dict[str, Any]]:
     timeout = aiohttp.ClientTimeout(total=8)
     sigs: list[dict[str, Any]] = []
     async with shared_http_session(timeout=timeout) as session:
-        for rpc_url in SOLANA_RPCS:
+        for rpc_url in resolve_rpc_list("SOLANA_RPC_URLS", SOLANA_RPCS):
             try:
                 async with session.post(rpc_url, json=payload, headers=_JSON_HEADERS) as resp:
                     if resp.status != 200:
@@ -216,6 +216,9 @@ async def _discover_incoming_sol(address: str) -> list[dict[str, Any]]:
     # Prune old cached signatures (>1h)
     for k, ts in list(_SEEN_SOL_SIGS.items()):
         if now_ts - ts > 3600:
+            _SEEN_SOL_SIGS.pop(k, None)
+    if len(_SEEN_SOL_SIGS) > 2000:
+        for k in list(_SEEN_SOL_SIGS.keys())[: len(_SEEN_SOL_SIGS) - 1000]:
             _SEEN_SOL_SIGS.pop(k, None)
 
     out: list[dict[str, Any]] = []
@@ -307,6 +310,8 @@ async def _discover_incoming_evm(currency: str, address: str, rpcs: list[str]) -
                             if val_wei > 0 and tx_hash:
                                 out.append({"tx_hash": tx_hash, "units": val_wei, "timestamp_ms": blk_ts_ms})
                 _LAST_EVM_BLOCK[currency] = head_num
+                if len(_LAST_EVM_BLOCK) > 32:
+                    _LAST_EVM_BLOCK.pop(next(iter(_LAST_EVM_BLOCK)), None)
                 return out
             except Exception as exc:
                 logger.debug("%s EVM block scan error (%s): %s", currency, rpc_url, exc)
@@ -317,9 +322,9 @@ async def _discover_transfers_for_chain(currency: str, address: str) -> list[dic
     if currency == "TRX":
         return await _discover_incoming_trx(address)
     if currency == "POL":
-        return await _discover_incoming_evm("POL", address, POLYGON_RPCS)
+        return await _discover_incoming_evm("POL", address, resolve_rpc_list("POLYGON_RPC_URLS", POLYGON_RPCS))
     if currency == "BNB":
-        return await _discover_incoming_evm("BNB", address, BSC_RPCS)
+        return await _discover_incoming_evm("BNB", address, resolve_rpc_list("BSC_RPC_URLS", BSC_RPCS))
     if currency == "DOGE":
         return await _discover_incoming_doge(address)
     if currency == "SOL":

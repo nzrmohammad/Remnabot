@@ -11,7 +11,7 @@ from aiogram.types import CallbackQuery, Message
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from bot.common import _back_admin, is_admin
+from bot.common import _back_admin, authorize_callback, is_admin
 from bot.db.repositories.admin_log_repo import AdminLogRepository
 from bot.db.repositories.user_repo import UserRepository
 from bot.locales.texts import t
@@ -33,9 +33,9 @@ BROADCAST_CONFIRM_KEY = "bcast:draft"
 @router.callback_query(F.data == "adm:broadcast")
 async def broadcast_audience_select(
     call: CallbackQuery, bot: Bot, user_repo: UserRepository, state: FSMContext,
+    session: AsyncSession | None = None,
 ):
-    if not _is_admin(call.from_user.id):
-        await call.answer(t("fa", "not_authorized"), show_alert=True)
+    if not await authorize_callback(call, "campaigns", session=session, bot=bot, sync_check=_is_admin):
         return
     await state.clear()
     user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
@@ -69,9 +69,9 @@ async def broadcast_audience_select(
 @router.callback_query(F.data.startswith("adm:bcast:target:"))
 async def broadcast_target_picked(
     call: CallbackQuery, bot: Bot, user_repo: UserRepository, state: FSMContext,
+    session: AsyncSession | None = None,
 ):
-    if not _is_admin(call.from_user.id):
-        await call.answer(t("fa", "not_authorized"), show_alert=True)
+    if not await authorize_callback(call, "campaigns", session=session, bot=bot, sync_check=_is_admin):
         return
     user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
     lang = user.language
@@ -352,8 +352,7 @@ async def broadcast_send(
     call: CallbackQuery, bot: Bot, user_repo: UserRepository,
     session: AsyncSession, state: FSMContext, session_factory=None,
 ):
-    if not _is_admin(call.from_user.id):
-        await call.answer(t("fa", "not_authorized"), show_alert=True)
+    if not await authorize_callback(call, "campaigns", session=session, bot=bot, sync_check=_is_admin):
         return
     user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
     lang = user.language
@@ -426,9 +425,9 @@ async def broadcast_send(
 @router.callback_query(F.data.startswith("adm:bcast:stop:"))
 async def broadcast_stop_handler(
     call: CallbackQuery, bot: Bot, user_repo: UserRepository,
+    session: AsyncSession | None = None,
 ):
-    if not _is_admin(call.from_user.id):
-        await call.answer(t("fa", "not_authorized"), show_alert=True)
+    if not await authorize_callback(call, "campaigns", session=session, bot=bot, sync_check=_is_admin):
         return
     bcast_id = call.data.removeprefix("adm:bcast:stop:")
     task = await _load_broadcast_state(bot, bcast_id)
@@ -444,9 +443,9 @@ async def broadcast_stop_handler(
 @router.callback_query(F.data.startswith("adm:bcast:del:"))
 async def broadcast_revoke_handler(
     call: CallbackQuery, bot: Bot, user_repo: UserRepository,
+    session: AsyncSession | None = None,
 ):
-    if not _is_admin(call.from_user.id):
-        await call.answer(t("fa", "not_authorized"), show_alert=True)
+    if not await authorize_callback(call, "campaigns", session=session, bot=bot, sync_check=_is_admin):
         return
     bcast_id = call.data.removeprefix("adm:bcast:del:")
     task = await _load_broadcast_state(bot, bcast_id)

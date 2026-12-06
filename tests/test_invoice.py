@@ -1,11 +1,15 @@
 """Unit and integration tests for Digital Invoice & Official Receipt System."""
 from __future__ import annotations
 
-import pytest
 from unittest.mock import AsyncMock
 
+import pytest
+
 from bot.db.models import Order, OrderStatus, Service, User
-from bot.services.invoice_service import generate_invoice_number, get_order_invoice_data, send_invoice_to_telegram
+from bot.services.invoice_service import (
+    get_order_invoice_data,
+    send_invoice_to_telegram,
+)
 
 
 @pytest.mark.anyio

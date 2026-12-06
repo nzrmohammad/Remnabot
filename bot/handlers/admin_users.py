@@ -40,7 +40,7 @@ from bot.db.repositories.wallet_repo import WalletRepository
 from bot.locales.texts import t
 from bot.services.formatting import format_date, format_datetime, human_bytes
 from bot.services.menu import delete_message_silently, render_menu
-from bot.common import SEPARATOR, fmt, get_limit_bytes, get_online_at, get_used_bytes, is_admin, parse_int
+from bot.common import SEPARATOR, authorize_callback, fmt, get_limit_bytes, get_online_at, get_used_bytes, is_admin, parse_int
 from bot.services.remnawave import RemnawaveClient
 from bot.states.admin import UserManagementStates
 
@@ -146,9 +146,9 @@ def _filter_panel_users(users: list[dict[str, Any]], category: str) -> list[dict
 @router.callback_query(F.data == "adm:users")
 async def users_menu(
     call: CallbackQuery, bot: Bot, user_repo: UserRepository, state: FSMContext,
+    session: AsyncSession | None = None,
 ):
-    if not _is_admin(call.from_user.id):
-        await call.answer(t("fa", "not_authorized"), show_alert=True)
+    if not await authorize_callback(call, "users_read", session=session, bot=bot, sync_check=_is_admin):
         return
     await state.clear()
     user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
@@ -206,9 +206,9 @@ router.include_router(_user_create_router)
 @router.callback_query(F.data == "adm:user:search")
 async def user_search_start(
     call: CallbackQuery, bot: Bot, user_repo: UserRepository, state: FSMContext,
+    session: AsyncSession | None = None,
 ):
-    if not _is_admin(call.from_user.id):
-        await call.answer(t("fa", "not_authorized"), show_alert=True)
+    if not await authorize_callback(call, "users_read", session=session, bot=bot, sync_check=_is_admin):
         return
     user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
     lang = user.language
@@ -386,9 +386,9 @@ async def _render_panel_users_list(
 @router.callback_query(F.data.startswith("adm:ulist:"))
 async def users_list_callback(
     call: CallbackQuery, bot: Bot, user_repo: UserRepository, remnawave: RemnawaveClient,
+    session: AsyncSession | None = None,
 ):
-    if not _is_admin(call.from_user.id):
-        await call.answer(t("fa", "not_authorized"), show_alert=True)
+    if not await authorize_callback(call, "users_read", session=session, bot=bot, sync_check=_is_admin):
         return
     parts = call.data.split(":")
     category = parts[2] if len(parts) > 2 else "all"

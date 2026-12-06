@@ -4,8 +4,6 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from bot.db.models import Topup, Order
-from bot.locales.texts import t
 from bot.services.app_settings import StoreSettings
 from bot.services.formatting import format_date, format_datetime
 from bot.services.service_display import service_block
@@ -229,8 +227,8 @@ async def test_account_configs_header_and_verify():
 
 def test_service_title_badge_and_config_flag_formatting():
     """Verify badges and flags are formatted to the left in RTL with proper unicode markers."""
-    from bot.handlers.wallet import _format_service_title_with_badge
     from bot.handlers.configs import _format_config_title
+    from bot.handlers.wallet import _format_service_title_with_badge
 
     # Medals / Badges
     assert _format_service_title_with_badge("🥇 سرویس طلایی") == "\u200e🥇 سرویس طلایی\u200e"

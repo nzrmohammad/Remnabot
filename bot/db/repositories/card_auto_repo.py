@@ -228,11 +228,13 @@ class CardAutoRepository:
         self,
         amount_toman: int,
         sms_log_id: int | None = None,
+        *,
+        expired_grace_minutes: int = 30,
     ) -> CardAutoInvoice | None:
-        """Atomically find the pending invoice matching exact_amount and mark paid."""
+        """Atomically find the pending (or uniquely recently expired) invoice matching exact_amount and mark paid."""
         await self.expire_overdue_invoices()
         now = datetime.now(timezone.utc)
-        # Find matching pending invoice with row lock if possible
+        # 1. Active pending invoice takes top priority
         stmt = (
             select(CardAutoInvoice)
             .where(
@@ -246,11 +248,37 @@ class CardAutoRepository:
             .limit(1)
         )
         bind = self.session.get_bind()
-        if not (bind and bind.dialect.name == "sqlite"):
+        is_sqlite = bool(bind and bind.dialect.name == "sqlite")
+        if not is_sqlite:
             stmt = stmt.with_for_update()
 
         res = await self.session.execute(stmt)
         invoice = res.scalar_one_or_none()
+        allowed_statuses: tuple[str, ...] = ("pending",)
+
+        # 2. Grace window for late bank SMS: match only if uniquely 1 invoice expired within cutoff
+        if not invoice and expired_grace_minutes > 0:
+            cutoff = now - timedelta(minutes=max(0, int(expired_grace_minutes)))
+            grace_stmt = (
+                select(CardAutoInvoice)
+                .where(
+                    and_(
+                        CardAutoInvoice.exact_amount == amount_toman,
+                        CardAutoInvoice.status == "expired",
+                        CardAutoInvoice.expires_at >= cutoff,
+                    )
+                )
+                .order_by(CardAutoInvoice.id.desc())
+                .limit(2)
+            )
+            if not is_sqlite:
+                grace_stmt = grace_stmt.with_for_update()
+            grace_res = await self.session.execute(grace_stmt)
+            grace_matches = list(grace_res.scalars().all())
+            if len(grace_matches) == 1:
+                invoice = grace_matches[0]
+                allowed_statuses = ("pending", "expired")
+
         if not invoice:
             return None
 
@@ -259,7 +287,7 @@ class CardAutoRepository:
             update(CardAutoInvoice)
             .where(
                 CardAutoInvoice.id == invoice.id,
-                CardAutoInvoice.status == "pending",
+                CardAutoInvoice.status.in_(allowed_statuses),
             )
             .values(
                 status="paid",

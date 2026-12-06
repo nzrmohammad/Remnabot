@@ -8,6 +8,7 @@ from bot.db.repositories.wallet_repo import WalletRepository
 from bot.services.crypto.chains import (
     CHAIN_GATEWAY_SPECS,
     resolve_coin_toman_rate,
+    resolve_rpc_list,
     verify_and_credit_chain_invoice,
 )
 from bot.services.crypto.evm import normalize_evm_tx_hash, verify_evm_transaction
@@ -43,7 +44,7 @@ async def verify_bnb_transaction(
         tx_hash=tx_hash,
         expected_address=expected_address,
         min_wei=min_wei,
-        rpcs=BSC_RPCS,
+        rpcs=resolve_rpc_list("BSC_RPC_URLS", BSC_RPCS),
         coin_symbol="BNB",
         chain_name_fa="بایننس اسمارت چین (BSC)",
         dust_cap_wei=4_000_000_000_000,

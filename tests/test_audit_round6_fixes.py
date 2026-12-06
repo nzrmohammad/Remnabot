@@ -13,15 +13,13 @@ Covers:
 10. FastCache L1 backfill guard & atomic incr method
 11. CryptoInvoice partial unique index
 """
-import asyncio
 import time
-from unittest.mock import AsyncMock, MagicMock, patch
 from pathlib import Path
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from sqlalchemy import select
 
-from bot.db.models import Coupon, CouponUsage, CryptoInvoice, Order, OrderStatus, Service, Topup, User
+from bot.db.models import Coupon, Order, OrderStatus, Service, Topup, User
 from bot.db.repositories.coupon_repo import CouponRepository
 from bot.services.crypto.nobitex import get_crypto_rates_summary
 from bot.services.invoice_service import get_order_invoice_data, send_invoice_to_telegram

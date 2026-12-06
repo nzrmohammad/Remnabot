@@ -48,6 +48,12 @@ async def fetch_ton_transactions(address: str, limit: int = 100, max_pages: int 
 
     clean_addr = address.strip()
     headers = {"User-Agent": "Remnabot/1.0"}
+    try:
+        api_key = str(getattr(get_settings(), "TONCENTER_API_KEY", "") or "").strip()
+        if api_key:
+            headers["X-API-Key"] = api_key
+    except Exception:
+        pass
     timeout = aiohttp.ClientTimeout(total=10)
     parsed: list[dict] = []
     seen_hashes: set[str] = set()

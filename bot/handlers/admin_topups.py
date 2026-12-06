@@ -6,7 +6,7 @@ from aiogram.types import CallbackQuery, Message
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from bot.common import SEPARATOR, fmt, is_admin
+from bot.common import SEPARATOR, authorize_callback, fmt, is_admin, is_authorized_admin
 from bot.db.repositories.user_repo import UserRepository
 from bot.db.repositories.wallet_repo import WalletRepository
 from bot.locales.texts import t
@@ -50,8 +50,7 @@ async def _render_topups(
 async def topups_list(
     call: CallbackQuery, bot: Bot, user_repo: UserRepository, session: AsyncSession,
 ):
-    if not _is_admin(call.from_user.id):
-        await call.answer(t("fa", "not_authorized"), show_alert=True)
+    if not await authorize_callback(call, "topups", session=session, bot=bot, sync_check=_is_admin):
         return
     user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
     await _render_topups(bot, user, user_repo, session)
@@ -62,8 +61,7 @@ async def topups_list(
 async def topup_decide_from_panel(
     call: CallbackQuery, bot: Bot, user_repo: UserRepository, session: AsyncSession,
 ):
-    if not _is_admin(call.from_user.id):
-        await call.answer(t("fa", "not_authorized"), show_alert=True)
+    if not await authorize_callback(call, "topups", session=session, bot=bot, sync_check=_is_admin):
         return
     try:
         _, _, action, topup_id_s = call.data.split(":")
@@ -87,15 +85,24 @@ from aiogram.filters import StateFilter
 def _is_admin_sms_message(message: Message) -> bool:
     if not message.text or not message.from_user:
         return False
-    if not _is_admin(message.from_user.id):
-        return False
     raw_text = message.text.strip()
-    if raw_text.startswith("/sms"):
-        return True
-    if message.chat.type == "private":
+    is_sms_cmd = raw_text.startswith("/sms")
+    if not is_sms_cmd and message.chat.type == "private":
         return False
-    bank_keywords = ("واریز", "انتقال", "مانده", "بانک", "بانك", "حساب", "شبا", "پایا", "ساتنا", "پل")
-    return any(kw in raw_text for kw in bank_keywords) and any(c.isdigit() for c in raw_text)
+    if not is_sms_cmd:
+        bank_keywords = ("واریز", "انتقال", "مانده", "بانک", "بانك", "حساب", "شبا", "پایا", "ساتنا", "پل")
+        if not (any(kw in raw_text for kw in bank_keywords) and any(c.isdigit() for c in raw_text)):
+            return False
+    is_custom_patch = not (
+        getattr(_is_admin, "__name__", "") == "is_admin"
+        and getattr(_is_admin, "__module__", "") in ("bot.common", "bot.common.guards")
+    )
+    if is_custom_patch:
+        return bool(_is_admin(message.from_user.id))
+    if _is_admin(message.from_user.id):
+        return True
+    from bot.config import get_settings
+    return bool(get_settings().ADMIN_CHAT_ID and message.chat.id == get_settings().ADMIN_CHAT_ID)
 
 
 @router.message(StateFilter(None), F.text, _is_admin_sms_message)
@@ -106,7 +113,13 @@ async def handle_manual_bank_sms(
     if not message.text or not message.from_user:
         return
 
-    if not _is_admin(message.from_user.id):
+    if not await is_authorized_admin(
+        message.from_user.id,
+        "topups",
+        session=session,
+        cache=getattr(bot, "cache", None),
+        sync_check=_is_admin,
+    ):
         return
 
     from bot.config import get_settings

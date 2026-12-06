@@ -10,6 +10,7 @@ from bot.db.repositories.wallet_repo import WalletRepository
 from bot.services.crypto.chains import (
     CHAIN_GATEWAY_SPECS,
     resolve_coin_toman_rate,
+    resolve_rpc_list,
     verify_and_credit_chain_invoice,
 )
 from bot.services.crypto.evm import normalize_evm_tx_hash, verify_evm_transaction
@@ -45,7 +46,7 @@ async def verify_polygon_transaction(
         tx_hash=tx_hash,
         expected_address=expected_address,
         min_wei=min_wei,
-        rpcs=POLYGON_RPCS,
+        rpcs=resolve_rpc_list("POLYGON_RPC_URLS", POLYGON_RPCS),
         coin_symbol="POL",
         chain_name_fa="پالیگان",
         dust_cap_wei=40_000_000_000_000,

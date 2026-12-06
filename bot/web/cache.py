@@ -139,6 +139,33 @@ class FastCache:
             except Exception as exc:
                 logger.debug("Redis cache delete error for %s: %s", key, exc)
 
+    async def clear(self) -> None:
+        """Clear L1 memory cache and invalidate L2 Redis app/cache keys cleanly."""
+        async with self._lock:
+            self._memory.clear()
+
+        if self._redis:
+            prefixes = ("tma:*", "loyalty:*", "snapshot:*", "health:*", "ban:*", "user:ban:*", "wheel:*", "bcast:*")
+            try:
+                keys_to_del: list[Any] = []
+                for pattern in prefixes:
+                    if hasattr(self._redis, "scan_iter"):
+                        async for k in self._redis.scan_iter(match=pattern):
+                            keys_to_del.append(k)
+                    elif hasattr(self._redis, "keys"):
+                        matched = await self._redis.keys(pattern)
+                        if matched:
+                            keys_to_del.extend(matched)
+                filtered = []
+                for k in keys_to_del:
+                    k_str = k.decode("utf-8", errors="ignore") if isinstance(k, (bytes, bytearray)) else str(k)
+                    if not k_str.startswith("tma:rl:"):
+                        filtered.append(k)
+                if filtered:
+                    await self._redis.delete(*filtered)
+            except Exception as exc:
+                logger.debug("Redis cache clear error: %s", exc)
+
     async def invalidate_user(self, telegram_id: int | str) -> None:
         """Invalidate all cached data for a user across dashboard, profile, loyalty, and topup info."""
         await self.delete(f"tma:user:{telegram_id}")

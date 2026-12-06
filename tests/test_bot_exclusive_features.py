@@ -7,23 +7,24 @@
 """
 from __future__ import annotations
 
-import pytest
+from datetime import datetime
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
-from datetime import datetime, timedelta, timezone
 
-from aiogram.types import CallbackQuery, Message, User as TgUser
+import pytest
+from aiogram.types import CallbackQuery, Message
+from aiogram.types import User as TgUser
 
-from bot.db.models import User, Wallet, Service
+from bot.db.models import User, Wallet
 from bot.db.repositories.user_repo import UserRepository
 from bot.services.birthday import days_until_jalali_birthday, parse_and_validate_jalali_birthdate
+from bot.services.gift_service import create_gift, get_user_gifts
 from bot.services.wheel_service import (
     execute_lucky_wheel_spin,
     get_wheel_status,
 )
-from bot.services.gift_service import create_gift, get_user_gifts
 from bot.web.cache import FastCache
 from bot.web.user_shop import compute_custom_plan_price
-from types import SimpleNamespace
 
 
 # -------------------------------------------------------------------------
@@ -216,8 +217,9 @@ def test_parse_and_validate_jalali_birthdate():
 
 
 def test_days_until_jalali_birthday():
-    import jdatetime
     from zoneinfo import ZoneInfo
+
+    import jdatetime
     now_tehran = datetime.now(ZoneInfo("Asia/Tehran"))
     today_j = jdatetime.date.fromgregorian(date=now_tehran.date())
 
@@ -354,7 +356,7 @@ async def test_bot_menu_devices_entry(session_factory):
 # -------------------------------------------------------------------------
 @pytest.mark.anyio
 async def test_bot_wheel_handlers(session_factory):
-    from bot.handlers.wheel import wheel_hub, wheel_prizes_list, wheel_my_coupons
+    from bot.handlers.wheel import wheel_hub, wheel_my_coupons, wheel_prizes_list
 
     async with session_factory() as session:
         u_repo = UserRepository(session)
@@ -388,8 +390,9 @@ async def test_bot_wheel_handlers(session_factory):
 
 @pytest.mark.anyio
 async def test_bot_birthday_registration_flow(session_factory):
-    from bot.handlers.profile import start_set_birthday, process_birthday_input
     from aiogram.fsm.context import FSMContext
+
+    from bot.handlers.profile import process_birthday_input, start_set_birthday
 
     async with session_factory() as session:
         u_repo = UserRepository(session)
@@ -437,8 +440,8 @@ async def test_bot_birthday_registration_flow(session_factory):
 
 @pytest.mark.anyio
 async def test_bot_custom_plan_purchase_flow(session_factory):
-    from bot.handlers.custom_plan import custom_plan_entry, custom_plan_execute_purchase
     from bot.db.models import AppSetting
+    from bot.handlers.custom_plan import custom_plan_entry, custom_plan_execute_purchase
 
     async with session_factory() as session:
         u_repo = UserRepository(session)

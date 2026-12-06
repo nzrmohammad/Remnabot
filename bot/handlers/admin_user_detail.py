@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from bot.common import (
     SEPARATOR,
+    authorize_callback,
     get_limit_bytes,
     get_online_at,
     get_used_bytes,
@@ -240,15 +241,18 @@ async def panel_user_callback_dispatch(
     call: CallbackQuery, bot: Bot, user_repo: UserRepository,
     session: AsyncSession, remnawave: RemnawaveClient, state: FSMContext,
 ):
-    if not _is_admin(call.from_user.id):
-        await call.answer(t("fa", "not_authorized"), show_alert=True)
+    parts = call.data.split(":")
+    sub_action = parts[2] if len(parts) > 2 else ""
+    req_scope = (
+        "users"
+        if sub_action in ("toggle", "reset", "revoke", "ext", "strat", "edittid", "desc")
+        else "users_read"
+    )
+    if not await authorize_callback(call, req_scope, session=session, bot=bot, sync_check=_is_admin):
         return
 
-    parts = call.data.split(":")
     user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
     lang = user.language
-
-    sub_action = parts[2]
     if sub_action in ("toggle", "reset", "revoke", "ext", "strat", "edittid", "desc"):
         ctx = _parse_puser_ctx(parts, 3)
         if not ctx:

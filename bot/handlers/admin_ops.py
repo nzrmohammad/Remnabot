@@ -35,7 +35,7 @@ from bot.services.formatting import (
     human_bytes,
 )
 from bot.services.menu import delete_message_silently, render_menu
-from bot.common import SEPARATOR, _back_admin, fmt, is_admin, parse_int
+from bot.common import SEPARATOR, _back_admin, authorize_callback, fmt, is_admin, parse_int
 from bot.services.remnawave import RemnawaveClient
 from bot.services.topups import decide_topup
 from bot.states.admin import (
@@ -90,8 +90,7 @@ async def dashboard(
     session: AsyncSession,
     remnawave: RemnawaveClient,
 ):
-    if not _is_admin(call.from_user.id):
-        await call.answer(t("fa", "not_authorized"), show_alert=True)
+    if not await authorize_callback(call, "overview", session=session, bot=bot, sync_check=_is_admin):
         return
     user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
     lang = user.language or "fa"
@@ -303,8 +302,7 @@ router.include_router(_admin_broadcast_router)
 async def admin_logs(
     call: CallbackQuery, bot: Bot, user_repo: UserRepository, session: AsyncSession,
 ):
-    if not _is_admin(call.from_user.id):
-        await call.answer(t("fa", "not_authorized"), show_alert=True)
+    if not await authorize_callback(call, "logs", session=session, bot=bot, sync_check=_is_admin):
         return
     user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
     lang = user.language
@@ -384,8 +382,7 @@ async def admin_database_backup(
     call: CallbackQuery, bot: Bot, user_repo: UserRepository,
     session: AsyncSession,
 ):
-    if not _is_admin(call.from_user.id):
-        await call.answer(t("fa", "not_authorized"), show_alert=True)
+    if not await authorize_callback(call, "superadmin_only", session=session, bot=bot, sync_check=_is_admin):
         return
     user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
     lang = user.language or "fa"

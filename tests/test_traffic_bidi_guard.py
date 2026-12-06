@@ -50,7 +50,7 @@ def test_no_raw_traffic_concatenation_in_js():
                 violations.append(f"{filename}:{line_num} (concatenation) -> {stripped}")
 
     assert not violations, (
-        f"Found raw traffic string concatenation! Use fmtTraffic(...) instead:\n"
+        "Found raw traffic string concatenation! Use fmtTraffic(...) instead:\n"
         + "\n".join(violations)
     )
 
@@ -71,6 +71,6 @@ def test_no_invisible_lrm_in_frontend_js():
                 violations.append(f"{filename}:{line_num} -> {stripped}")
 
     assert not violations, (
-        f"Found invisible \\u200E LRM character! Use proper BiDi isolation (fmtTraffic/num-bidi):\n"
+        "Found invisible \\u200E LRM character! Use proper BiDi isolation (fmtTraffic/num-bidi):\n"
         + "\n".join(violations)
     )

@@ -17,8 +17,6 @@
 16. App.js and admin_settings.js version synchronization for Karing and Zedsecure.
 """
 from pathlib import Path
-import pytest
-from bot.services.app_settings import StoreSettings
 
 
 def test_stars_nonce_released_on_error():
@@ -130,7 +128,6 @@ def test_tokens_css_defines_required_tokens():
 
 def test_store_settings_pricing_ssot():
     """Verify StoreSettings default prices match between dataclass and get_store_settings."""
-    from bot.services.app_settings import get_store_settings
     code = Path("bot/services/app_settings.py").read_text(encoding="utf-8")
     assert "StoreSettings.custom_plan_price_per_gb" in code
     assert "StoreSettings.custom_plan_price_per_day" in code

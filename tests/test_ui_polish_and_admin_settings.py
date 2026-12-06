@@ -1,9 +1,10 @@
 import pytest
 from aiohttp import web
-from bot.services.app_settings import StoreSettings, get_store_settings
+
+from bot.services.app_settings import StoreSettings
 from bot.services.loyalty import DEFAULT_LOYALTY_TIERS
-from bot.web.user_shop import compute_custom_plan_price
 from bot.web.admin_infra_api import get_admin_tools_check_host
+from bot.web.user_shop import compute_custom_plan_price
 
 
 def test_app_html_profile_card_order_and_arrow():
@@ -83,7 +84,6 @@ async def test_admin_check_host_guarantees_iran_node():
     import asyncio
     import json
     from unittest.mock import AsyncMock, MagicMock
-    from bot.web.admin_infra_api import get_admin_tools_check_host
 
     app = web.Application()
     app["admin_id"] = 12345
@@ -153,9 +153,10 @@ async def test_admin_check_host_guarantees_iran_node():
 
 def test_custom_plan_extra_device_settings_and_layout():
     """Verify custom plan extra device percent setting, 2x2 rate grid, and bank card side-by-side layout."""
+    from pathlib import Path
+
     from bot.services.app_settings import StoreSettings
     from bot.web.user_shop import compute_custom_plan_price
-    from pathlib import Path
 
     settings = StoreSettings(
         card_number="",
@@ -311,6 +312,7 @@ def test_admin_settings_ux_upgrades_subtabs_search_sticky_and_validation():
 def test_english_gregorian_dates_helper_and_monthly_history():
     """Verify Gregorian months & expiry/invoice date fields are populated cleanly for English mode."""
     from datetime import datetime, timezone
+
     from bot.web.user_subscription_detail import _build_monthly_history
 
     now_dt = datetime(2026, 12, 2, 12, 0, tzinfo=timezone.utc)

@@ -9,7 +9,7 @@ from aiogram.types import CallbackQuery
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from bot.common import SEPARATOR, _back_admin, fmt, is_admin, parse_int
+from bot.common import SEPARATOR, _back_admin, authorize_callback, fmt, is_admin, parse_int
 from bot.db.repositories.admin_log_repo import AdminLogRepository
 from bot.db.repositories.order_repo import OrderRepository
 from bot.db.repositories.user_repo import UserRepository
@@ -144,12 +144,6 @@ async def order_view_or_refund(
     cache=None,
 ):
     """Dispatches: adm:ord:{id} | adm:ord:ref:{id} | adm:ord:refyes:{id}."""
-    if not _is_admin(call.from_user.id):
-        await call.answer(t("fa", "not_authorized"), show_alert=True)
-        return
-    user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
-    lang = user.language
-
     parts = call.data.split(":")
     if len(parts) >= 4 and parts[2] in ("ref", "refyes"):
         action = parts[2]
@@ -161,6 +155,13 @@ async def order_view_or_refund(
         order_id = _safe_int(parts[2])
         status = parts[3] if len(parts) > 3 else "all"
         page = _safe_int(parts[4]) if len(parts) > 4 else 0
+
+    req_scope = "wallet" if action in ("ref", "refyes") else "users_read"
+    if not await authorize_callback(call, req_scope, session=session, bot=bot, cache=cache, sync_check=_is_admin):
+        return
+
+    user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
+    lang = user.language
 
     if order_id is None:
         await call.answer(t("fa", "acc_error"), show_alert=True)

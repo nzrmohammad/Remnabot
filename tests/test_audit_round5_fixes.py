@@ -12,21 +12,18 @@
 11. AdminNotifier fallback to ADMIN_IDS when ADMIN_CHAT_ID delivery fails
 12. Expiry username HTML escaping
 """
-import asyncio
 import time
 from html import escape
 from unittest.mock import AsyncMock, MagicMock, patch
-from pathlib import Path
 
 import pytest
-from aiogram.types import Message
 
 from bot.db.models import User, Wallet
 from bot.db.repositories.card_auto_repo import CardAutoRepository
-from bot.services.payment.bank_sms_parser import parse_bank_sms
+from bot.services.admin_notifier import send_admin_topic_notification
 from bot.services.backup import create_database_backup, restore_database_backup
 from bot.services.broadcast import resolve_broadcast_recipients
-from bot.services.admin_notifier import send_admin_topic_notification
+from bot.services.payment.bank_sms_parser import parse_bank_sms
 
 
 @pytest.fixture
@@ -97,8 +94,9 @@ def test_card_auto_repo_sms_hash_includes_tracking_and_ignores_idemp():
 @pytest.mark.anyio
 async def test_forapp_amount_fallback_applied():
     """Verify that ForApp external amount fallback is applied when deposit keywords are present but amount unit was missing."""
-    from bot.services.payment.card_auto_service import process_incoming_sms
     from unittest.mock import MagicMock
+
+    from bot.services.payment.card_auto_service import process_incoming_sms
 
     session = AsyncMock()
     mock_repo = MagicMock()

@@ -1,10 +1,11 @@
 """Tests for Remnawave connection-keys endpoint integration and Custom Plan Tiered Volume Pricing."""
 import json
-import pytest
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
-from bot.web.user_shop import compute_custom_plan_price, post_user_custom_plan_calculate
+import pytest
+
+from bot.web.user_shop import compute_custom_plan_price
 
 
 def test_compute_custom_plan_price_default_tiers():

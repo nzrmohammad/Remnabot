@@ -185,7 +185,14 @@ async def admin_support_reply(
     settings = get_settings()
     if message.chat.id != settings.ADMIN_CHAT_ID:
         return
-    if message.from_user.id not in settings.ADMIN_IDS:
+    from bot.common import is_authorized_admin
+
+    if not await is_authorized_admin(
+        message.from_user.id,
+        "tickets",
+        session=session,
+        cache=getattr(bot, "cache", None),
+    ):
         return
 
     replied_id = message.reply_to_message.message_id

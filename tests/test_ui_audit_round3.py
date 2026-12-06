@@ -628,9 +628,10 @@ def test_latest_ui_and_font_polish_batch():
 def test_latest_requested_ui_features_and_english_digits():
     """Verify gifts/achievements, no Persian digits anywhere in display strings, 3-mode hourly curve, no custom diamond, LTR invoice buyer, 4 new apps, and magenta BluBank card."""
     import re
-    from bot.web.user_subscription_detail import calc_usage_curves
+
     from bot.handlers.guide import APP_DISPLAY_NAMES, PLATFORMS
     from bot.web.admin_infra_api import GITHUB_REPOS
+    from bot.web.user_subscription_detail import calc_usage_curves
 
     app_html = "\n".join(
         [Path("bot/web/templates/app.html").read_text(encoding="utf-8")]

@@ -7,7 +7,7 @@ from aiogram.types import CallbackQuery, Message
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from bot.common import SEPARATOR, fmt, is_admin, parse_int
+from bot.common import SEPARATOR, authorize_callback, fmt, is_admin, is_authorized_admin, parse_int
 from bot.db.repositories.admin_log_repo import AdminLogRepository
 from bot.db.repositories.coupon_repo import CouponRepository
 from bot.db.repositories.user_repo import UserRepository
@@ -37,8 +37,7 @@ async def admin_coupons_list(
     call: CallbackQuery, bot: Bot, user_repo: UserRepository,
     session: AsyncSession, state: FSMContext,
 ):
-    if not _is_admin(call.from_user.id):
-        await call.answer(t("fa", "not_authorized"), show_alert=True)
+    if not await authorize_callback(call, "coupons", session=session, bot=bot, sync_check=_is_admin):
         return
     await state.clear()
     user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
@@ -81,8 +80,7 @@ async def admin_coupon_detail(
     call: CallbackQuery, bot: Bot, user_repo: UserRepository,
     session: AsyncSession, coupon_id: int | None = None,
 ):
-    if not _is_admin(call.from_user.id):
-        await call.answer(t("fa", "not_authorized"), show_alert=True)
+    if not await authorize_callback(call, "coupons", session=session, bot=bot, sync_check=_is_admin):
         return
     if coupon_id is None:
         try:
@@ -127,8 +125,7 @@ async def admin_coupon_detail(
 async def admin_coupon_toggle(
     call: CallbackQuery, bot: Bot, user_repo: UserRepository, session: AsyncSession,
 ):
-    if not _is_admin(call.from_user.id):
-        await call.answer(t("fa", "not_authorized"), show_alert=True)
+    if not await authorize_callback(call, "coupons", session=session, bot=bot, sync_check=_is_admin):
         return
     raw_id = call.data.rsplit(":", 1)[1] if ":" in call.data else ""
     coupon_id = _parse_int(raw_id)
@@ -144,8 +141,7 @@ async def admin_coupon_toggle(
 async def admin_coupon_delete(
     call: CallbackQuery, bot: Bot, user_repo: UserRepository, session: AsyncSession, state: FSMContext,
 ):
-    if not _is_admin(call.from_user.id):
-        await call.answer(t("fa", "not_authorized"), show_alert=True)
+    if not await authorize_callback(call, "coupons", session=session, bot=bot, sync_check=_is_admin):
         return
     raw_id = call.data.rsplit(":", 1)[1] if ":" in call.data else ""
     coupon_id = _parse_int(raw_id)
@@ -161,9 +157,9 @@ async def admin_coupon_delete(
 @router.callback_query(F.data == "adm:cpn:add")
 async def admin_coupon_add_start(
     call: CallbackQuery, bot: Bot, user_repo: UserRepository, state: FSMContext,
+    session: AsyncSession | None = None,
 ):
-    if not _is_admin(call.from_user.id):
-        await call.answer(t("fa", "not_authorized"), show_alert=True)
+    if not await authorize_callback(call, "coupons", session=session, bot=bot, sync_check=_is_admin):
         return
     user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
     lang = user.language or "fa"
@@ -181,8 +177,11 @@ async def admin_coupon_add_start(
 @router.message(CouponManagementStates.waiting_code, F.text)
 async def admin_coupon_add_code(
     message: Message, bot: Bot, user_repo: UserRepository, state: FSMContext,
+    session: AsyncSession | None = None,
 ):
-    if not _is_admin(message.from_user.id):
+    if not await is_authorized_admin(
+        message.from_user.id, "coupons", session=session, cache=getattr(bot, "cache", None), sync_check=_is_admin,
+    ):
         return
     user = await user_repo.get_or_create(message.from_user.id, message.from_user.username)
     lang = user.language or "fa"
@@ -216,8 +215,11 @@ async def admin_coupon_add_code(
 @router.message(CouponManagementStates.waiting_discount, F.text)
 async def admin_coupon_add_discount(
     message: Message, bot: Bot, user_repo: UserRepository, state: FSMContext,
+    session: AsyncSession | None = None,
 ):
-    if not _is_admin(message.from_user.id):
+    if not await is_authorized_admin(
+        message.from_user.id, "coupons", session=session, cache=getattr(bot, "cache", None), sync_check=_is_admin,
+    ):
         return
     user = await user_repo.get_or_create(message.from_user.id, message.from_user.username)
     lang = user.language or "fa"
@@ -257,7 +259,9 @@ async def admin_coupon_add_discount(
 async def admin_coupon_add_max_uses(
     message: Message, bot: Bot, user_repo: UserRepository, session: AsyncSession, state: FSMContext,
 ):
-    if not _is_admin(message.from_user.id):
+    if not await is_authorized_admin(
+        message.from_user.id, "coupons", session=session, cache=getattr(bot, "cache", None), sync_check=_is_admin,
+    ):
         return
     user = await user_repo.get_or_create(message.from_user.id, message.from_user.username)
     lang = user.language or "fa"

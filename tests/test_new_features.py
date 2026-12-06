@@ -14,10 +14,9 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from aiogram.types import CallbackQuery, Message
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from bot.db.models import (
-    Base,
     Order,
     Service,
     User,
@@ -862,6 +861,7 @@ def test_chunk_text():
 async def test_backup_and_restore_json(async_session: AsyncSession):
     import tempfile
     from pathlib import Path
+
     from bot.db.models import AppSetting, User, Wallet
     from bot.services.backup import create_database_backup, restore_database_backup
 
@@ -989,6 +989,7 @@ async def test_nightly_reports_formatting(async_session: AsyncSession):
 @pytest.mark.anyio
 async def test_admin_monthly_summary(async_session: AsyncSession):
     from unittest.mock import patch
+
     from bot.services.reports import _send_admin_monthly_summary
 
     bot = MagicMock()
@@ -1028,7 +1029,6 @@ async def test_user_weekly_report_formatting_and_alignment():
 
     # 7 days: offsets 0..4 = 0, offset 5 (Thursday) = 6.35 GB, offset 6 (Friday) = 4 GB
     gb = 1024**3
-    mb = 1024**2
     thursday_bytes = int(4.35 * gb)
     remnawave.get_user_bandwidth_stats = AsyncMock(side_effect=[
         # current week
@@ -1110,7 +1110,6 @@ async def test_report_settings_auto_clean_reports(async_session: AsyncSession):
     from bot.db.repositories.report_repo import ReportRepository
     from bot.services.reports.nightly import _send_nightly_for_user
     from bot.services.reports.weekly import _send_weekly_for_user
-    from bot.services.reports.monthly import _send_monthly_for_user
 
     repo = ReportRepository(async_session)
     prefs = await repo.get_settings(555444)
@@ -1171,6 +1170,7 @@ async def test_report_settings_auto_clean_reports(async_session: AsyncSession):
 @pytest.mark.anyio
 async def test_wheel_repo_reminder_helpers(async_session: AsyncSession):
     from datetime import timedelta
+
     from bot.db.repositories.report_repo import ReportRepository
 
     repo = ReportRepository(async_session)
@@ -1203,11 +1203,13 @@ async def test_wheel_repo_reminder_helpers(async_session: AsyncSession):
 @pytest.mark.anyio
 async def test_post_user_set_birthday_and_countdown(session_factory):
     import json
+
     from aiohttp.test_utils import make_mocked_request
+
     from bot.db.models import User
-    from bot.web.user_profile import post_user_set_birthday
-    from bot.web.routes_user import get_user_me
     from bot.web.cache import FastCache
+    from bot.web.routes_user import get_user_me
+    from bot.web.user_profile import post_user_set_birthday
 
     async with session_factory() as session:
         session.add(User(telegram_id=98765, username="bday_user"))
@@ -1253,9 +1255,11 @@ async def test_card_topup_phone_verification_gating(session_factory):
     import base64
     import json
     from unittest.mock import patch
+
     from aiohttp.test_utils import make_mocked_request
+
     from bot.db.models import User
-    from bot.web.user_topup import post_user_topup_card, get_user_topup_info
+    from bot.web.user_topup import get_user_topup_info, post_user_topup_card
 
     async with session_factory() as session:
         # User 1: No phone
@@ -1326,9 +1330,10 @@ async def test_card_topup_phone_verification_gating(session_factory):
 async def test_card_phone_iran_only_validation(async_session: AsyncSession):
     """Test contact handler rejecting non-Iran phone numbers when card_phone_iran_only is enabled."""
     from unittest.mock import AsyncMock, MagicMock
-    from bot.handlers.start import handle_user_contact
-    from bot.db.repositories.user_repo import UserRepository
+
     from bot.db.repositories.app_setting_repo import AppSettingRepository
+    from bot.db.repositories.user_repo import UserRepository
+    from bot.handlers.start import handle_user_contact
 
     app_repo = AppSettingRepository(async_session)
     await app_repo.set("card_phone_iran_only", "1")

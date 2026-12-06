@@ -45,8 +45,9 @@ async def request_done_notify(
 ):
     """Admin pressed «سرویس ساخته شد» under a service request → tell the
     user their account is ready and they can hit «ورود» in the bot."""
-    if call.from_user.id not in get_settings().ADMIN_IDS:
-        await call.answer(t("fa", "not_authorized"), show_alert=True)
+    from bot.common import authorize_callback
+
+    if not await authorize_callback(call, "users", session=session, bot=bot):
         return
 
     telegram_id = _safe_int(call.data.rsplit(":", 1)[1])

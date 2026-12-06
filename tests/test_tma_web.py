@@ -573,9 +573,11 @@ async def test_lucky_wheel_prize_application_traffic_and_days():
 
 @pytest.mark.anyio
 async def test_lucky_wheel_streak_and_referral_tickets(session_factory):
-    from datetime import datetime, timezone, timedelta
+    from datetime import datetime, timedelta, timezone
     from unittest.mock import patch
+
     from aiohttp.test_utils import make_mocked_request
+
     from bot.db.models import User
     from bot.web.user_shop import post_user_spin
 
@@ -1882,9 +1884,11 @@ async def test_remnawave_consecutive_errors(monkeypatch):
 
 @pytest.mark.anyio
 async def test_admin_crypto_rates_endpoint(monkeypatch):
-    from bot.web.admin_settings_api import get_admin_crypto_rates
-    from aiohttp.test_utils import make_mocked_request
     import json
+
+    from aiohttp.test_utils import make_mocked_request
+
+    from bot.web.admin_settings_api import get_admin_crypto_rates
 
     # Mock _check_admin to allow access
     monkeypatch.setattr("bot.web.admin_settings_api._check_admin", lambda req: {"id": 1, "username": "admin"})
@@ -1917,19 +1921,20 @@ async def test_admin_crypto_rates_endpoint(monkeypatch):
 
 @pytest.mark.anyio
 async def test_coupon_repo_expired_filter(session_factory):
+    from datetime import datetime, timedelta, timezone
+
     from bot.db.repositories.coupon_repo import CouponRepository
-    from datetime import datetime, timezone, timedelta
 
     async with session_factory() as session:
         repo = CouponRepository(session)
         now = datetime.now(timezone.utc)
 
         # Active valid coupon
-        c_valid = await repo.create(code="VALID10", expires_at=now + timedelta(days=5))
+        await repo.create(code="VALID10", expires_at=now + timedelta(days=5))
         # Expired coupon
-        c_expired = await repo.create(code="EXPIRED10", expires_at=now - timedelta(days=2))
+        await repo.create(code="EXPIRED10", expires_at=now - timedelta(days=2))
         # Permanent coupon
-        c_permanent = await repo.create(code="PERM10", expires_at=None)
+        await repo.create(code="PERM10", expires_at=None)
         await session.commit()
 
         # list_all with include_expired=False (default)
@@ -1950,11 +1955,12 @@ async def test_serve_versioned_html_assets():
     """Verify that user and admin HTML endpoints serve dynamic asset cache-busting tokens and strict no-store headers."""
     from aiohttp import web
     from aiohttp.test_utils import make_mocked_request
+
     from bot.web.server import (
-        serve_app_html,
-        serve_admin_html,
-        get_static_asset_version,
         build_versioned_tma_url,
+        get_static_asset_version,
+        serve_admin_html,
+        serve_app_html,
     )
 
     v = get_static_asset_version()

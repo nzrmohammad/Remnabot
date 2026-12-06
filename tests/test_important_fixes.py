@@ -3,11 +3,16 @@ from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from bot.config import Settings
-from bot.db.models import CardAutoInvoice, Coupon, CouponUsage, CryptoInvoice, GiftCard, Order, Service, User, Wallet
+from bot.db.models import (
+    Coupon,
+    GiftCard,
+    Order,
+    Service,
+    User,
+    Wallet,
+)
 from bot.db.repositories.campaign_repo import CampaignRepository
 from bot.db.repositories.coupon_repo import CouponRepository
 from bot.db.repositories.crypto_repo import CryptoRepository
@@ -317,8 +322,8 @@ async def test_item23_campaign_stats_batch_aggregation(session_factory):
     """Test Item 23: get_campaigns_with_stats aggregates stats without N+1 queries."""
     async with session_factory() as session:
         repo = CampaignRepository(session)
-        c1 = await repo.create(code="camp_alpha", name="Alpha Ads", cost=50000)
-        c2 = await repo.create(code="camp_beta", name="Beta Ads", cost=20000)
+        await repo.create(code="camp_alpha", name="Alpha Ads", cost=50000)
+        await repo.create(code="camp_beta", name="Beta Ads", cost=20000)
 
         # Add users
         u1 = User(telegram_id=6001, campaign_code="camp_alpha")

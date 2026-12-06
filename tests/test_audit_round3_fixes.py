@@ -6,17 +6,17 @@
 5. Lucky Wheel float streak weighting and ticket delivery protection
 6. Custom plan volume discount amount consistency
 """
-import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
-from datetime import datetime, timezone
+
+import pytest
 from sqlalchemy import select
 
-from bot.db.models import Coupon, GiftCard, User, Wallet
+from bot.db.models import GiftCard, User, Wallet
 from bot.db.repositories.coupon_repo import CouponRepository
 from bot.db.repositories.wallet_repo import WalletRepository
-from bot.services.gift_service import redeem_code_to_wallet
 from bot.services.configs import _is_internal_host, _mask_url
-from bot.services.remnawave import RemnawaveClient, panel_retry
+from bot.services.gift_service import redeem_code_to_wallet
+from bot.services.remnawave import RemnawaveClient
 
 
 @pytest.fixture
@@ -87,8 +87,10 @@ async def test_gift_card_routing_friend_gift(session_factory):
 @pytest.mark.anyio
 async def test_admin_revoke_calls_revoke_user_subscription():
     """Verify admin_user_detail calls revoke_user_subscription instead of non-existent revoke_user_sub."""
+    from aiogram.types import CallbackQuery
+    from aiogram.types import User as TgUser
+
     from bot.handlers.admin_user_detail import panel_user_callback_dispatch
-    from aiogram.types import CallbackQuery, User as TgUser
 
     call = AsyncMock(spec=CallbackQuery)
     call.data = "adm:puser:revoke:10:all:0"

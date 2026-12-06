@@ -12,6 +12,7 @@ from bot.db.repositories.wallet_repo import WalletRepository
 from bot.services.crypto.chains import (
     CHAIN_GATEWAY_SPECS,
     resolve_coin_toman_rate,
+    resolve_rpc_list,
     verify_and_credit_chain_invoice,
 )
 from bot.services.http_client import shared_http_session
@@ -107,7 +108,7 @@ async def fetch_sol_tx_details(clean_sig: str) -> dict[str, Any] | None:
             {"encoding": "jsonParsed", "maxSupportedTransactionVersion": 0, "commitment": "confirmed"},
         ],
     }
-    for rpc_url in SOLANA_RPCS:
+    for rpc_url in resolve_rpc_list("SOLANA_RPC_URLS", SOLANA_RPCS):
         try:
             async with shared_http_session(timeout=timeout) as session:
                 async with session.post(rpc_url, json=payload, headers=_HEADERS) as resp:

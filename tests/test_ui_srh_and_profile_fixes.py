@@ -351,6 +351,7 @@ async def test_srh_incy_no_duplicate_os_and_v2raytun_detection():
 async def test_payment_methods_chart_includes_all_gateways(session_factory):
     """Verify payment distribution includes manual card, auto card, TON, TRX, POL, and Stars."""
     from datetime import datetime, timezone
+
     from bot.db.models import CardAutoInvoice, CryptoInvoice, Topup, TopupStatus, User
     from bot.web.admin_overview_charts import _calc_retention_and_payments
 
@@ -382,7 +383,7 @@ async def test_payment_methods_chart_includes_all_gateways(session_factory):
         await session.commit()
 
         p_dist, _ = await _calc_retention_and_payments(session, datetime.now(timezone.utc))
-        stats = dict(zip(p_dist["labels"], zip(p_dist["counts"], p_dist["volumes"])))
+        stats = dict(zip(p_dist["labels"], zip(p_dist["counts"], p_dist["volumes"], strict=True), strict=True))
         assert stats["کارت به کارت (دستی)"] == (1, 100_000)
         assert stats["کارت به کارت (خودکار)"] == (1, 200_000)
         assert stats["تون‌کوین (TON)"] == (1, 300_000)
@@ -432,6 +433,7 @@ async def test_manual_card_blocked_for_1h_after_card_auto_invoice_and_clears_on_
     from contextlib import asynccontextmanager
     from datetime import datetime, timedelta, timezone
     from types import SimpleNamespace
+
     from bot.db.models import CardAutoInvoice
     from bot.db.repositories.card_auto_repo import MANUAL_CARD_COOLDOWN_HOURS, CardAutoRepository
     from bot.handlers.wallet import c2c_cancel_callback, c2c_manual_receipt_callback
@@ -631,7 +633,9 @@ async def test_manual_card_blocked_for_1h_after_card_auto_invoice_and_clears_on_
 async def test_node_billing_inline_rows_due_date_ui_plan_align_and_due_alert(session_factory):
     """Verify inline node revenue/profit rows, per-GB label, polished date input & fonts, left-aligned plan icons, and immediate/retryable 3-day node alerts."""
     from datetime import datetime, timedelta, timezone
+
     from aiohttp.test_utils import make_mocked_request
+
     from bot.db.repositories.node_cost_repo import NodeCostRepository
     from bot.services.node_monitor import check_nodes_billing_due_dates
     from bot.web.admin_infra_api import post_admin_node_cost

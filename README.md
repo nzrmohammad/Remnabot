@@ -51,14 +51,14 @@
 
 Remnabot provides a production-grade Telegram client portal and administrative operations suite:
 
-- **👤 Unified Client Hub & Reseller Mode**: Multi-subscription management under a single Telegram ID with per-account auto-renew overrides, **Subscription Freeze / Pause** (`SubscriptionFreeze` preserving remaining days + configurable monthly quota & auto-resume ceiling), one-step free trial provisioning, HWID device monitoring with 1-tap panic revoke, smart protocol config filtering, custom username creation, persistent bilingual localization (Persian & English), and integrated **Reseller Mode** (wholesale discounts & custom white-label receipt branding).
+- **👤 Unified Client Hub & Reseller Mode**: Multi-subscription management under a single Telegram ID with per-account auto-renew overrides, one-step free trial provisioning, HWID device monitoring with 1-tap panic revoke, smart protocol config filtering, custom username creation, persistent bilingual localization (Persian & English), and integrated **Reseller Mode** (wholesale discounts & custom white-label receipt branding).
 - **📱 Next-Gen Telegram Mini App (TMA)**: High-performance, mobile-native client web application with lazy endpoint hydration (`/api/user/me?mode=fast` + `/api/user/transactions` + `/api/user/leaderboard`), FastCache (in-memory + Redis cache-aside), native haptics, tokenized dark/light themes (`tokens.css`), Toman equivalent sub-labels, contextual 1-tap **Upgrade / Add-on Upsell** recommendations, offline **Iranian Shetab Card BIN Lookup** badges, and adaptive bilingual dates (**Jalali** in FA / **Gregorian** in EN).
 - **🚀 Real-Time Speedtest Engine**: Zero-bloat client-server benchmark streaming non-compressible binary chunks with adaptive chunk sizing for slow & fast links, RFC 3550 Jitter, and median Ping.
 - **⚡ Flash Sale Engine, Gamified Lucky Wheel & VIP Perks**: Scheduled countdown **Flash Sales** with optional minimum-GB qualification across Shop, Custom Plans, and Telegram Bot checkout, daily bilingual wheel spins with streak bonuses, VIP tier perks (extra grace days, monthly free wheel tickets, VIP priority support), and **Weekly Missions** (`300,000` Toman top-up & `5x` weekly spins).
 - **🎁 Group Red Packets, P2P Wallet Transfers & Gifts**: Share group Red Packets (پاکت شانس گروهی) with claimer breakdown, transfer wallet credits, or gift prepaid plans with personalized cards.
-- **📚 Visual Connection Guides CMS & App Showcase**: Admin media uploader (`/app/data/media/uploads/`), step-by-step OS visual guides (`Android`, `iOS`, `Windows`, `macOS`, `Linux`) with interactive zoom lightbox, app download versions, and `/open-client` smart OS launcher (`Streisand`, `v2rayNG`, `Hiddify`, `Happ`, etc.).
+- **📚 Visual Connection Guides CMS & App Showcase**: Admin media uploader (`/app/data/uploads/` served at `/media/uploads/`), step-by-step OS visual guides (`Android`, `iOS`, `Windows`, `macOS`, `Linux`) with interactive zoom lightbox, app download versions, and `/open-client` smart OS launcher (`Streisand`, `v2rayNG`, `Hiddify`, `Happ`, etc.).
 - **🎂 Birthday Rewards & Smart Renewal Advisor**: Jalali birthday picker, automated VIP discount codes, and AI-free data-driven burn-rate custom plan recommendations.
-- **📊 Deep Analytics & Interactive Visualizations**: Country/node donut charts, download vs. upload splits, 24-hour diurnal peak usage curves, and OS/device platform breakdowns.
+- **📊 Deep Analytics & Interactive Visualizations**: Country/node donut charts, per-user hourly country traffic tracking (`UserHourlyTrafficSnapshot`), download vs. upload splits, 24-hour diurnal peak usage curves, and OS/device platform breakdowns.
 - **🎛️ Dynamic Custom Plan Builder**: Two-way slider allowing customers to design custom volume (GB) and duration (Days) plans with real-time tiered volume & loyalty discounts.
 - **💬 Persistent Support Desk**: Bidirectional user-to-admin support chat backed by **PostgreSQL** (`support_chat_messages`) with Redis fast-cache warm-up and backup/restore inclusion.
 - **💳 Automated Card-to-Card SMS & Wallet Integrity**: Dedicated **ForApp** & **SMS Forwarder** webhook matching (`SMS_WEBHOOK_SECRET`), unique micro-deposit verification, Blubank & Minimalist templates, SHA-256 duplicate slip prevention, and Telegram Supergroup Forum Topic routing.
@@ -66,9 +66,9 @@ Remnabot provides a production-grade Telegram client portal and administrative o
   - **8 Supported Chains**: **TON**, **TRX (Tron)**, **POL (Polygon)**, **BNB (BSC BEP-20)**, **DOGE (Dogecoin)**, **SOL (Solana)**, **XRP (Ripple XRPL)**, and **XLM (Stellar Lumens)** with autonomous background chain watching (`multi_chain_watcher_loop`), destination-change stale invoice auto-expiry, XRPL 1 XRP reserve pre-checks, invoice conversion funnel diagnostics, and dedicated Admin **TxID Inspector**.
   - **Telegram Stars (XTR)**: Native Telegram Stars invoices directly in the Mini App and bot.
   - **Multi-Source Rate Engine**: Real-time rates from domestic exchanges (Nobitex, Bitpin, Wallex, Tetherland, Ramzinex) and Binance benchmarks, with optional anti-spike auto-rate synchronization.
-- **👑 Multi-Admin RBAC, Audit Trail, Dry-Run Restore & Prometheus Observability**: Delegated sub-admin role scoping (`superadmin`, `finance`, `support` via `admin_roles_json`), filterable **Admin Audit Log Explorer** (`/api/admin/logs`), in-app **Dry-Run Backup Restore Preview** (`/api/admin/backup/preview` & `/api/admin/backup/restore` with pre-restore safety snapshots), Internal & External Squad operations, daily/weekly/monthly executive reports, optional IP-free public status channel, checkpointed Redis broadcast queue (`task_queue.py`), readiness probe (`/health`), and Prometheus OpenMetrics telemetry (`/metrics`).
+- **👑 Multi-Admin RBAC, Audit Trail, Dry-Run Restore & Prometheus Observability**: Delegated sub-admin role scoping (`superadmin`, `finance`, `support` via `admin_roles_json` enforced across both the Admin Mini App and Telegram bot handlers), filterable **Admin Audit Log Explorer** (`/api/admin/logs`), in-app **Dry-Run Backup Restore Preview** (`/api/admin/backup/preview` & `/api/admin/backup/restore` with pre-restore safety snapshots), Internal & External Squad operations, daily/weekly/monthly executive reports, optional IP-free public status channel, checkpointed Redis broadcast queue (`task_queue.py`), readiness probe (`/health`), and Prometheus OpenMetrics telemetry (`/metrics`).
 - **🤖 Intelligent Lifecycle Engine**: Autonomous workers handling pre-expiry warnings (`3,1,0` days), per-account auto-renewals with discounted shortfall top-up shortcuts, VIP grace periods, quota threshold alerts, and 2-stage user-bound win-back retention offers.
-- **🐳 Zero-Conflict Production Architecture**: Outbound-only long-polling, isolated PostgreSQL 16 and Redis 7 containers, multi-stage Node 20 ➔ Python 3.12-slim container builds, rolling 5-backup Telegram rotation + pre-restore safety snapshots (`secondary_backup_channel`), and automated Alembic startup migrations (`0001`–`0007` via `bot/db/migrate.py`).
+- **🐳 Zero-Conflict Production Architecture**: Outbound-only long-polling, isolated PostgreSQL 16 and Redis 7 containers, multi-stage Node 20 ➔ Python 3.12-slim container builds, rolling 5-backup Telegram rotation + pre-restore safety snapshots (`secondary_backup_channel`), and automated Alembic startup migrations (`0001`–`0010` via `bot/db/migrate.py`).
 
 ---
 
@@ -170,7 +170,7 @@ Remnabot is engineered with a clean, decoupled layer architecture ensuring high 
 
 ```text
 remnawave-bot/
-├── alembic/                        # Incremental DB migrations (0001_baseline .. 0006_hourly_snapshot_country)
+├── alembic/                        # Incremental DB migrations (0001_baseline .. 0010_user_hourly_snapshots)
 ├── alembic.ini                     # Alembic CLI configuration
 ├── deploy/
 │   └── nginx.conf.example          # Production Nginx TLS proxy (gzip, fonts/media caching & 16m upload limit)
@@ -218,7 +218,7 @@ remnawave-bot/
 │   │   └── cache.py                # FastCache with SWR, Redis locks & cache invalidation
 │   ├── config.py                   # Strongly-typed Pydantic v2 application settings
 │   └── main.py                     # Bot entrypoint, router binding, & scheduler launcher
-├── tests/                          # Automated Python & Node.js test suites (799 Python + 31 JS tests)
+├── tests/                          # Automated Python & Node.js test suites (819 Python + 41 JS tests)
 ├── docker-compose.yml              # Production orchestration (Bot, Postgres 16, Redis 7 + persistent media/backups)
 ├── Dockerfile                      # Multi-stage Node 20 -> Python 3.12-slim image w/ auto-migrate
 ├── requirements.txt                # Pinned production dependencies
@@ -245,7 +245,7 @@ When hosting the bot on the same virtual server as **Remnawave v3**, Remnabot el
  │   │                                                                                │   │
  │   │   ┌────────────────────────────────────────────────────────────────────────┐   │   │
  │   │   │                     remnawave-bot (Main Service)                       │   │   │
- │   │   │   • AsyncIO / aiogram 3.31+ Long-Polling Engine (Portless)             │   │   │
+ │   │   │   • AsyncIO / aiogram 3.33+ Long-Polling Engine (Portless)             │   │   │
  │   │   │   • Embedded Aiohttp Web Server (Port 8080 - Mini App & REST APIs)     │   │   │
  │   │   │   • Autonomous Background Schedulers & Telemetry Workers               │   │   │
  │   │   └──────────────────────┬──────────────────────────┬──────────────────────┘   │   │
@@ -401,6 +401,7 @@ BACKUP_PASSWORD=your_strong_backup_password
 WEB_ENABLED=true
 WEB_PORT=8080
 WEB_APP_URL=https://app.yourdomain.com
+TIMEZONE=Asia/Tehran
 
 # Bind 127.0.0.1 for local host Nginx, or 0.0.0.0 if proxied via host.docker.internal:8080
 WEB_BIND_IP=127.0.0.1
@@ -411,7 +412,7 @@ WEB_BIND_IP=127.0.0.1
 ```
 
 > [!TIP]
-> **Persistent Clean-Install Volumes**: `docker-compose.yml` creates four persistent named volumes automatically (`pgdata`, `redisdata`, `botbackups`, and `botdata`). Uploaded visual guide screenshots reside in `/app/data/media/uploads` inside `botdata`, keeping all media safe across rebuilds.
+> **Persistent Clean-Install Volumes**: `docker-compose.yml` creates four persistent named volumes automatically (`pgdata`, `redisdata`, `botbackups`, and `botdata`). Uploaded visual guide screenshots and store logos reside in `/app/data/uploads` (and manual card receipt backups in `/app/data/receipts`) inside `botdata`, keeping all media safe across rebuilds.
 
 ---
 
@@ -467,14 +468,15 @@ server {
     # Allow receipt & visual tutorial screenshot uploads up to 16 MB
     client_max_body_size 16m;
 
-    # Essential: Grants permission for Telegram WebApp iframe rendering
-    add_header Content-Security-Policy "frame-ancestors 'self' https://web.telegram.org https://*.telegram.org telegram:;" always;
+    # Security headers (Content-Security-Policy with frame-ancestors is managed by aiohttp for Telegram WebView)
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
     add_header X-Content-Type-Options "nosniff" always;
     add_header Referrer-Policy "no-referrer-when-downgrade" always;
 
     location /static/fonts/ {
         proxy_pass http://remnabot;
         proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
         expires 30d;
         add_header Cache-Control "public, max-age=2592000, immutable";
     }
@@ -482,6 +484,7 @@ server {
     location /media/uploads/ {
         proxy_pass http://remnabot;
         proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
         expires 7d;
     }
 
@@ -563,7 +566,7 @@ docker compose logs -f bot
 ```
 
 > [!NOTE]
-> **Automated Alembic Startup Migrations**: On every container boot, `python -m bot.db.migrate` runs automatically before `bot.main`, provisioning fresh schemas cleanly from scratch or advancing existing databases through all revisions (`0001_baseline` ➔ `0008_wave3_features`) with zero manual SQL steps.
+> **Automated Alembic Startup Migrations**: On every container boot, `python -m bot.db.migrate` runs automatically before `bot.main`, provisioning fresh schemas cleanly from scratch or advancing existing databases through all revisions (`0001_baseline` ➔ `0010_user_hourly_snapshots`) with zero manual SQL steps.
 
 #### Verify Healthcheck & Prometheus Metrics Endpoints:
 Run on your server:
@@ -572,6 +575,9 @@ curl -s https://app.yourdomain.com/health
 curl -s -H "Authorization: Bearer <metrics_token>" https://app.yourdomain.com/metrics
 ```
 `/health` probes PostgreSQL, Redis, and cached watcher heartbeats (`HTTP 200` with `"status": "ok"`, or `503` with `"status": "degraded"` when a critical dependency fails), while `/metrics` exposes OpenMetrics gauges (`remnabot_db_up`, `remnabot_panel_nodes_online`, `remnabot_invoice_funnel_total`, `remnabot_watcher_up`, etc.).
+
+> [!IMPORTANT]
+> **Protect `/metrics` in Production**: `/metrics` fails closed (`HTTP 403`) in production until you configure a strong `metrics_token` inside **Admin Mini App ➔ System Settings** (you can also restrict `/metrics` to internal/VPN IPs in Nginx).
 
 ---
 
@@ -720,27 +726,41 @@ journalctl -u remnabot -n 100 --no-pager
 
 To migrate Remnabot and all user balances, orders, and configurations to a new server, choose either the **Native JSON Backup (Recommended)** or the **PostgreSQL SQL Dump**.
 
-### Method 1: Native JSON Database Backup (Recommended)
+### Method 1: Native JSON / Encrypted ZIP Backup (Recommended)
 
-Remnabot includes an integrated JSON backup engine (`bot/services/backup.py`) that exports all operational data (users, wallets, services, coupons, orders, settings, and logs) into a schema-agnostic, portable JSON format with atomic integrity.
+Remnabot includes an integrated backup engine (`bot/services/backup.py`) that exports all operational data (users, wallets, services, coupons, orders, settings, and logs) into a schema-agnostic, portable JSON format — compressed into an **AES-256 encrypted `.zip`** archive when `BACKUP_PASSWORD` is configured.
 
-#### Step 1: Generate JSON Backup on Current Server
+#### Step 1: Generate Backup on Current Server
 You can generate a backup in two ways:
-- **Via Telegram Bot**: Go to Admin Dashboard ➔ System Settings ➔ Tap **"💾 Backup Database"**. The bot will immediately send the `.json` file to your Telegram chat.
+- **Via Telegram Bot**: Go to Admin Dashboard ➔ System Settings ➔ Tap **"💾 Backup Database"**. The bot will immediately send the encrypted `.zip` file to your Telegram chat.
 - **Via Server CLI**:
   ```bash
-  # Generate database backup inside the container
-  docker compose exec bot python -c "import asyncio; from bot.db.base import async_session_factory; from bot.services.backup import create_database_backup; asyncio.run(create_database_backup(async_session_factory()))"
+  # Generate encrypted database backup inside the container
+  docker compose exec bot python -c "
+  import asyncio
+  from bot.config import get_settings
+  from bot.db.base import create_engine_and_sessionmaker
+  from bot.services.backup import create_database_backup
+  async def main():
+      engine, sf = create_engine_and_sessionmaker()
+      try:
+          async with sf() as s:
+              p = await create_database_backup(s, password=get_settings().BACKUP_PASSWORD, require_password=True)
+              print('Created:', p)
+      finally:
+          await engine.dispose()
+  asyncio.run(main())
+  "
 
   # Copy generated backup from the container volume to host ./backups
   mkdir -p backups
   docker compose cp bot:/app/backups/. ./backups/
   ```
-  The generated file is saved under `./backups/remnabot_backup_YYYYMMDD_HHMMSS.json`.
+  The generated file is saved under `./backups/remnabot_backup_YYYYMMDD_HHMMSS.zip` (or `.json` if created without a password).
 
 #### Step 2: Transfer Backup & Environment to New Server
 ```bash
-scp backups/remnabot_backup_*.json .env root@NEW_SERVER_IP:/root/
+scp backups/remnabot_backup_* .env root@NEW_SERVER_IP:/root/
 ```
 
 #### Step 3: Setup & Restore on New Server
@@ -753,16 +773,29 @@ cd remnawave-bot
 # 2. Move your .env and backup file into place
 mv /root/.env .env
 mkdir -p backups
-mv /root/remnabot_backup_*.json backups/
+mv /root/remnabot_backup_* backups/
 
 # 3. Start the containers (PostgreSQL schema is automatically provisioned on boot)
 docker compose up -d
 
-# 4. Copy the backup file into the container and restore
-BACKUP_FILE=$(ls backups/remnabot_backup_*.json | tail -n 1)
+# 4. Copy the backup file into the container and restore (auto-uses BACKUP_PASSWORD from .env for .zip)
+BACKUP_FILE=$(ls -t backups/remnabot_backup_* | head -n 1)
 docker compose cp "$BACKUP_FILE" bot:/app/backups/
 CONTAINER_BACKUP="/app/backups/$(basename "$BACKUP_FILE")"
-docker compose exec bot python -c "import asyncio; from bot.db.base import async_session_factory; from bot.services.backup import restore_database_backup; asyncio.run(restore_database_backup(async_session_factory(), '${CONTAINER_BACKUP}'))"
+docker compose exec -e CONTAINER_BACKUP="$CONTAINER_BACKUP" bot python -c "
+import asyncio, os
+from bot.config import get_settings
+from bot.db.base import create_engine_and_sessionmaker
+from bot.services.backup import restore_database_backup
+async def main():
+    engine, sf = create_engine_and_sessionmaker()
+    try:
+        async with sf() as s:
+            await restore_database_backup(s, os.environ['CONTAINER_BACKUP'], password=get_settings().BACKUP_PASSWORD, replace_existing=True)
+    finally:
+        await engine.dispose()
+asyncio.run(main())
+"
 
 # 5. Restart the bot container to refresh caches
 docker compose restart bot
@@ -824,6 +857,8 @@ All primary credentials are configuration-driven via `.env` (see `.env.example`)
 | `XLM_ENABLED` / `XLM_*` | No | `false` | Enable Stellar (`XLM_WALLET_ADDRESS`, `XLM_RATE_TOMAN`). |
 | `USDT_RATE_TOMAN` / `EUR_RATE_TOMAN` | No | `0` | Reference USDT & EUR prices in Toman used for rate conversions & fallback pricing. |
 | `IRAN_PROXY` | No | *(empty)* | Optional HTTP/SOCKS5 proxy for querying Iranian crypto exchanges from a foreign VPS. |
+| `TONCENTER_API_KEY` | No | *(empty)* | Optional TonCenter v2 API key sent via `X-API-Key` to prevent public rate limiting. |
+| `POLYGON_RPC_URLS` / `BSC_RPC_URLS` / `SOLANA_RPC_URLS` | No | *(empty)* | Optional comma-separated custom RPC endpoints prioritized ahead of public RPC fallbacks. |
 | `CARD_NUMBER` / `CARD_HOLDER` | No | *(empty)* | Bank card number and holder name for card-to-card top-ups. |
 | `CARD_AUTO_ENABLED` | No | `false` | Enables automated SMS forwarder card-to-card approval (`SMS_WEBHOOK_SECRET`, `SMS_FORWARDER_APP=auto\|forapp\|sms_forwarder`). |
 | `TOPUP_MIN_AMOUNT` / `TOPUP_MAX_AMOUNT` | No | `10000` / `50000000` | Minimum & maximum wallet top-up bounds in Toman. |
@@ -881,7 +916,7 @@ Remnabot executes asynchronous automation routines using internal non-blocking s
 
 ## 🧪 Testing & Quality Assurance
 
-Remnabot includes **799 automated Python tests + 31 JavaScript tests (830 total)** covering database migrations, security guards, CSS specificity & `!important` budget (`tests/test_css_guard.py`), asset build integrity, REST APIs, and aiogram handlers:
+Remnabot includes **819 automated Python tests + 41 JavaScript tests (860 total)** covering database migrations, security guards, CSS specificity & `!important` budget (`tests/test_css_guard.py`), asset build integrity, REST APIs, and aiogram handlers:
 
 ```bash
 # Build production CSS & minified JS bundles (tailwind.min.css + dist/*.min.js)
@@ -890,8 +925,14 @@ npm run build:assets
 # Run Node.js frontend helper & regression tests
 npm run test:js
 
-# Perform Python lint & import checks
+# Verify JavaScript syntax across all static modules
+for f in bot/web/static/js/*.js; do node --check "$f"; done
+
+# Perform Python lint & import checks (matches CI)
 ruff check bot/ alembic/ tests/
+
+# Run static security scan (matches CI)
+bandit -r bot/ -ll -q -x bot/web/static/
 
 # Execute full pytest suite
 pytest tests/ -q

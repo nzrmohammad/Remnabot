@@ -111,7 +111,8 @@ async def test_security_header_nosniff():
 @pytest.mark.anyio
 async def test_admin_sms_private_chat_requires_command():
     """Verify admin SMS handling requires /sms in private chat."""
-    from aiogram.types import Chat, Message, User as TgUser
+    from aiogram.types import Chat, Message
+    from aiogram.types import User as TgUser
 
     from bot.handlers.admin_topups import _is_admin_sms_message
 
@@ -189,7 +190,6 @@ async def test_reports_daily_and_nightly_breakdown():
 @pytest.mark.anyio
 async def test_support_link_resolution_in_start_invite_only(memory_db):
     """Verify support link is resolved from support_contact in invite_only mode."""
-    from aiogram.types import Chat, Message, User as TgUser
 
     from bot.handlers.start import cmd_start
 
@@ -300,8 +300,8 @@ def test_custom_plan_disabled_card_stripe_and_reports_polish():
 async def test_wallet_transaction_history_and_invoice_status_ssot(session_factory):
     """Verify order status in wallet transaction history matches DB status and invoice service."""
     from bot.db.models import Order, OrderStatus, User
-    from bot.web.user_profile import _fetch_transaction_history
     from bot.services.invoice_service import get_order_invoice_data
+    from bot.web.user_profile import _fetch_transaction_history
 
     async with session_factory() as session:
         u = User(telegram_id=987654321, username="status_tester", full_name="Tester")

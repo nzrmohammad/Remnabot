@@ -1,9 +1,11 @@
-import pytest
 from unittest.mock import AsyncMock, MagicMock
+
+import pytest
 from aiohttp import web
-from bot.web.admin_users_actions import post_admin_create_user
-from bot.db.models import User, AdminLog
 from sqlalchemy import select
+
+from bot.db.models import AdminLog, User
+from bot.web.admin_users_actions import post_admin_create_user
 
 
 @pytest.mark.anyio
@@ -93,8 +95,9 @@ async def test_admin_create_user_endpoint(session_factory):
 
 @pytest.mark.anyio
 async def test_admin_check_username_and_squads():
-    from bot.web.admin_users_actions import get_admin_check_username, get_admin_internal_squads
     import json
+
+    from bot.web.admin_users_actions import get_admin_check_username, get_admin_internal_squads
 
     mock_remnawave = MagicMock()
     mock_remnawave.get_user_by_username = AsyncMock(return_value=None)

@@ -1157,6 +1157,7 @@ async def test_guide_platform_incy_and_no_main_menu():
 async def test_guide_platform_dynamic_client_apps_override():
     """Verify guide_platform uses client_apps_json from StoreSettings when available."""
     import json
+
     from bot.handlers.guide import guide_platform
 
     bot = MagicMock()
@@ -1834,9 +1835,9 @@ async def test_receipt_and_admin_order_notification_fixes():
 @pytest.mark.anyio
 async def test_settings_buttons_icons_and_topics_errors():
     """Verify that all buttons in _render_settings have emoji icons and topic_errors is supported."""
+    from bot.config import Settings
     from bot.handlers.admin_ops import _render_settings, _render_topics_settings
     from bot.services.app_settings import StoreSettings
-    from bot.config import Settings
 
     # Test Settings validator with ADMIN_TOPIC_ERRORS
     cfg = Settings(
@@ -2008,6 +2009,7 @@ async def test_telegram_error_log_handler():
     """Verify TelegramErrorLogHandler catches logger.error/exception and reports it."""
     import asyncio
     import logging
+
     from bot.services.error_reporter import TelegramErrorLogHandler
 
     bot = MagicMock()
@@ -2061,9 +2063,9 @@ async def test_send_test_error_report():
 @pytest.mark.anyio
 async def test_recent_ui_and_reports_fixes():
     """Verify آموزش rename, services button format (name - traffic - price), colon removal in settings, and no leading spaces in report country lines."""
-    from bot.locales.texts import TEXTS, t
-    from bot.handlers.service_request import _render_services
     from bot.db.models import Service
+    from bot.handlers.service_request import _render_services
+    from bot.locales.texts import TEXTS
 
     # 1. Connection guide labels
     assert TEXTS["fa"]["btn_connection_guide"] == "📚 آموزش"
@@ -2121,6 +2123,7 @@ async def test_recent_ui_and_reports_fixes():
 async def test_admin_report_auto_clean_previous_messages(session_factory):
     """Verify _deliver_admin_report cleans up previous report messages by kind before sending new ones."""
     import json
+
     from bot.db.repositories.app_setting_repo import AppSettingRepository
     from bot.services.reports.delivery import _deliver_admin_report
 
@@ -2162,8 +2165,8 @@ async def test_admin_report_auto_clean_previous_messages(session_factory):
 async def test_coupon_html_escaping_and_regex_validation():
     """Verify coupon code is escaped in HTML receipts/admin logs and validated by regex."""
     import re
-    from html import escape
-    from bot.services.purchases import receipt_price_lines, notify_admin
+
+    from bot.services.purchases import notify_admin, receipt_price_lines
 
     # 1. receipt_price_lines escapes special characters
     dangerous_code = "<DISCOUNT&2026>"
@@ -2205,7 +2208,6 @@ async def test_coupon_html_escaping_and_regex_validation():
 async def test_referral_reward_idempotency_and_failure_resilience():
     """Verify referral reward is saved before external API and handles failure cleanly."""
     from bot.services.purchases import maybe_reward_referrer
-    from bot.services.app_settings import StoreSettings
 
     bot = MagicMock()
     bot.send_message = AsyncMock()
@@ -2321,8 +2323,8 @@ async def test_remnawave_update_user_subscription_expire_at_iso():
 
 @pytest.mark.anyio
 async def test_rate_limit_middleware_no_duplicate_execution_on_error():
-    from aiohttp import web
     from aiohttp.test_utils import make_mocked_request
+
     from bot.web.server import api_rate_limit_middleware
 
     app = {"cache": None}
@@ -2344,6 +2346,7 @@ async def test_rate_limit_middleware_no_duplicate_execution_on_error():
 async def test_coupon_bound_to_service():
     from aiogram.fsm.context import FSMContext
     from aiogram.fsm.storage.memory import MemoryStorage
+
     from bot.handlers.shop_purchase_views import _extract_coupon_from_state
 
     storage = MemoryStorage()
@@ -2371,6 +2374,7 @@ async def test_coupon_bound_to_service():
 def test_remnawave_client_signature_contract():
     """Contract Guard: Ensure RemnawaveClient method signatures never lose vital parameters."""
     import inspect
+
     from bot.services.remnawave import RemnawaveClient
 
     # 1. create_user contract
@@ -2428,6 +2432,7 @@ async def test_get_users_by_telegram_id_fallback_and_404():
 
 def test_parse_subscription_text_enhanced():
     import json
+
     from bot.services.configs import parse_subscription_text
 
     # 1. Sing-box JSON with outbounds
@@ -2593,6 +2598,7 @@ def test_backup_permissions_and_invite_and_chart_empty_states():
 
 def test_admin_plans_filter_and_birthday_ux_enhancements():
     from pathlib import Path
+
     import jdatetime
     html_text = _read_app_composite_html()
     admin_html = _read_admin_composite_html()
@@ -2654,11 +2660,10 @@ def test_admin_plans_filter_and_birthday_ux_enhancements():
 
 
 def test_maintenance_invite_overlays_and_traffic_split_fix():
-    from pathlib import Path
     import re
+    from pathlib import Path
     html_text = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
     app_js = Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
-    charts_js = Path("bot/web/static/js/charts.js").read_text(encoding="utf-8")
     profile_py = Path("bot/web/user_profile.py").read_text(encoding="utf-8")
     usd_py = Path("bot/web/user_subscription_detail.py").read_text(encoding="utf-8")
 
@@ -2758,8 +2763,9 @@ async def test_new_7_features_and_fixes():
 
 def test_backup_json_serializer_handles_datetimes_and_uuids():
     import json
-    from datetime import datetime, date, timezone
+    from datetime import date, datetime, timezone
     from uuid import uuid4
+
     from bot.services.backup import _json_serializer
 
     data = {
@@ -2774,9 +2780,11 @@ def test_backup_json_serializer_handles_datetimes_and_uuids():
 @pytest.mark.anyio
 async def test_admin_toggle_ban_persistence_and_cache_invalidation():
     from unittest.mock import AsyncMock, MagicMock
+
     from aiohttp import web
-    from bot.web.admin_users_actions import post_admin_toggle_ban
+
     from bot.db.models import User
+    from bot.web.admin_users_actions import post_admin_toggle_ban
 
     # Mock DB session and repository
     mock_session = AsyncMock()
@@ -2855,9 +2863,9 @@ def test_safe_html_truncate_balanced_tags():
 async def test_cached_topic_errors_resilience():
     """Verify report_error uses in-memory cached topic ID during database outages."""
     from bot.services.error_reporter import (
+        get_cached_topic_errors,
         report_error,
         update_cached_topic_errors,
-        get_cached_topic_errors,
     )
 
     update_cached_topic_errors(68)
@@ -2893,6 +2901,7 @@ async def test_cached_topic_errors_resilience():
 async def test_telegram_error_log_handler_filtering_and_loop_guard():
     """Verify TelegramErrorLogHandler captures dispatcher/server errors but prevents loops via contextvar."""
     import logging
+
     from bot.services.error_reporter import TelegramErrorLogHandler, _is_reporting_var
 
     bot = AsyncMock()
@@ -2956,6 +2965,7 @@ async def test_admin_user_srh_resolves_uuid_and_non_tg_id():
 async def test_bulk_delete_security_protections():
     """Verify that bulk deletion requires explicit target and confirmation, rejecting dangerous all_panel."""
     import json
+
     from bot.web.admin_users_list import post_admin_users_bulk_action
 
     # 1. Reject delete without target
@@ -2991,6 +3001,7 @@ async def test_bulk_delete_security_protections():
 async def test_card_auto_amount_mismatch_returns_400():
     import json
     from datetime import datetime, timedelta, timezone
+
     from bot.web.user_topup import post_user_topup_card_auto_create
 
     req = MagicMock()
@@ -3039,6 +3050,7 @@ async def test_card_auto_amount_mismatch_returns_400():
 @pytest.mark.anyio
 async def test_user_topup_info_returns_limits():
     import json
+
     from bot.web.user_topup import get_user_topup_info
 
     req = MagicMock()
@@ -3149,8 +3161,8 @@ async def test_fastcache_invalidate_user():
 async def test_user_gift_endpoints_bad_json():
     import json
     from unittest.mock import MagicMock
-    from aiohttp import web
-    from bot.web.user_shop import post_user_create_gift, post_user_claim_gift
+
+    from bot.web.user_shop import post_user_claim_gift, post_user_create_gift
 
     req = MagicMock()
     user_auth = {"id": 12345, "username": "buyer"}
@@ -3172,6 +3184,7 @@ async def test_user_gift_endpoints_bad_json():
 @pytest.mark.anyio
 async def test_periodic_users_bandwidth_daily_fallback():
     from datetime import datetime, timezone
+
     from bot.web.admin_overview_charts import get_periodic_users_bandwidth
 
     mock_remnawave = AsyncMock()

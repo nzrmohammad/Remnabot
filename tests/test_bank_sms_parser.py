@@ -1,6 +1,5 @@
 """Unit tests for Iranian Bank SMS Parser."""
-import pytest
-from bot.services.payment.bank_sms_parser import parse_bank_sms, normalize_sms_digits
+from bot.services.payment.bank_sms_parser import normalize_sms_digits, parse_bank_sms
 
 
 def test_normalize_sms_digits():

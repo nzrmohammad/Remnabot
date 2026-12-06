@@ -1,7 +1,9 @@
-import pytest
 from unittest.mock import AsyncMock, MagicMock
-from bot.handlers.start import cmd_start
+
+import pytest
+
 from bot.db.repositories.user_repo import UserRepository
+from bot.handlers.start import cmd_start
 
 
 @pytest.mark.anyio
@@ -39,6 +41,7 @@ async def test_cmd_start_auto_verifies_existing_panel_user_and_hides_login_butto
     """If Telegram ID exists in panel, /start silently verifies user and opens main menu directly;
     otherwise welcome keyboard offers only trial service (no login button)."""
     from types import SimpleNamespace
+
     from bot.db.models import AppSetting
     from bot.handlers.start import on_channel_member_updated
     from bot.keyboards.inline import welcome_keyboard

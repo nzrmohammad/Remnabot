@@ -58,7 +58,7 @@ def test_app_css_banned_id_overrides():
         if m:
             violations.extend(m)
     assert not violations, (
-        f"Found banned ID overrides in app.css! Use component classes (.modal-close-btn, .btn, etc.):\n"
+        "Found banned ID overrides in app.css! Use component classes (.modal-close-btn, .btn, etc.):\n"
         + "\n".join(violations)
     )
 

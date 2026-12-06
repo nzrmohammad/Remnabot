@@ -203,11 +203,14 @@ async def get_admin_tools_check_host(request: web.Request) -> web.Response:
         except OSError:
             pass
 
+    resolved_ip: str | None = None
     if not is_ip:
         try:
             addr_info = await asyncio.get_running_loop().getaddrinfo(clean_host, None)
-            if any(_is_internal_host(str(entry[4][0])) for entry in addr_info if entry and entry[4]):
+            ips = [str(entry[4][0]) for entry in addr_info if entry and entry[4]]
+            if any(_is_internal_host(ip) for ip in ips):
                 return web.json_response({"ok": False, "error": "دامنه به آدرس داخلی یا خصوصی اشاره دارد و مجاز نیست."}, status=400)
+            resolved_ip = ips[0] if ips else None
         except Exception:
             return web.json_response({
                 "ok": True,
@@ -215,6 +218,8 @@ async def get_admin_tools_check_host(request: web.Request) -> web.Response:
                 "host": clean_host,
                 "results": [{"node_name": "وضعیت دامنه / DNS", "flag": "❌", "ok": False, "ping_ms": None, "status": "دامنه نامعتبر (عدم پاسخ DNS)"}],
             })
+    else:
+        resolved_ip = clean_host
 
     port = int(port_val) if port_val is not None and str(port_val).isdigit() else (443 if check_type == "tcp" else None)
     results: list[dict[str, Any]] = []
@@ -261,22 +266,24 @@ async def get_admin_tools_check_host(request: web.Request) -> web.Response:
     except Exception as check_exc:
         logger.warning("Check-Host external API request failed, falling back to local diagnostics: %s", check_exc)
 
+    fallback_target = resolved_ip or clean_host
     fallback_port = port if port is not None else (80 if check_type == "http" and not is_https else 443)
     if not results:
         if check_type == "dns":
             try:
-                addr_info = await asyncio.get_event_loop().getaddrinfo(clean_host, None)
+                addr_info = await asyncio.get_running_loop().getaddrinfo(clean_host, None)
                 for ip in sorted({info[4][0] for info in addr_info})[:6]:
                     results.append({"node_name": f"DNS IP: {ip}", "flag": "🔍", "ok": True, "ping_ms": None, "status": "Resolved"})
             except Exception as exc:
-                results.append({"node_name": "تحلیل DNS", "flag": "❌", "ok": False, "ping_ms": None, "status": f"خطا: {exc}"})
+                logger.warning("Local DNS probe failed for %s: %s", clean_host, exc)
+                results.append({"node_name": "تحلیل DNS", "flag": "❌", "ok": False, "ping_ms": None, "status": "خطا در تحلیل DNS"})
         else:
-            results.append(await _measure_tcp_latency(clean_host, fallback_port, node_name=f"سرور اصلی (پورت {fallback_port})"))
+            results.append(await _measure_tcp_latency(fallback_target, fallback_port, node_name=f"سرور اصلی (پورت {fallback_port})"))
 
     if check_type != "dns":
         iran_nodes = [r for r in results if _is_iran_probe_result(r)]
         if not iran_nodes:
-            results.insert(0, await _measure_tcp_latency(clean_host, fallback_port, node_name="ایران (تهران)", timeout_sec=2.5, ok_status="OK", fail_status="Timeout"))
+            results.insert(0, await _measure_tcp_latency(fallback_target, fallback_port, node_name="ایران (تهران)", timeout_sec=2.5, ok_status="OK", fail_status="Timeout"))
         else:
             results = iran_nodes + [r for r in results if not _is_iran_probe_result(r)]
 
@@ -323,4 +330,4 @@ async def get_admin_tools_asn_prefixes(request: web.Request) -> web.Response:
         return web.json_response({"ok": False, "error": "پایگاه RIPE در زمان مقرر پاسخ نداد (Timeout)."}, status=504)
     except Exception as exc:
         logger.exception("ASN lookup error: %s", exc)
-        return web.json_response({"ok": False, "error": str(exc)}, status=500)
+        return web.json_response({"ok": False, "error": "خطا در دریافت اطلاعات از پایگاه داده RIPE."}, status=500)

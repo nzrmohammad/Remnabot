@@ -1,14 +1,12 @@
 """Tests verifying atomic concurrency boundaries and race condition protections."""
 import asyncio
-from unittest.mock import AsyncMock
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
-from bot.db.models import Base, GiftCard, Topup, TopupStatus, User, Wallet
+from bot.db.models import Base, Topup, TopupStatus, User, Wallet
 from bot.db.repositories.wallet_repo import WalletRepository
 from bot.services.gift_service import _claim_gift_core, create_gift
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 
 @pytest.mark.anyio

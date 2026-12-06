@@ -10,14 +10,15 @@ Covers:
 - Node monitor flapping dampening
 - JS XSS escaping verification
 """
-import time
-from unittest.mock import AsyncMock, MagicMock
 from pathlib import Path
-import pytest
-from aiogram.types import CallbackQuery, Message, Update, User as TgUser
+from unittest.mock import AsyncMock, MagicMock
 
-from bot.middlewares.rate_limit import RateLimitMiddleware, _extract_user_and_inner, _buckets
+import pytest
+from aiogram.types import CallbackQuery, Message, Update
+from aiogram.types import User as TgUser
+
 from bot.handlers.admin_user_detail import _is_panel_user_detail_callback
+from bot.middlewares.rate_limit import RateLimitMiddleware, _buckets, _extract_user_and_inner
 
 
 def test_rate_limit_middleware_unwraps_update():

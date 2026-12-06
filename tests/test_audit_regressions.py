@@ -1000,8 +1000,9 @@ async def test_sms_webhook_urlencoded_token_and_message_parsed(session_factory):
 @pytest.mark.anyio
 async def test_spin_wheel_db_cooldown_without_redis_cache(session_factory):
     """Verify spin wheel rejects spins if user spun <24h ago in DB, even on Redis cache miss."""
-    from bot.web.user_shop import _do_user_spin
     import json
+
+    from bot.web.user_shop import _do_user_spin
 
     tid = 987654
     recent_spin = datetime.now(timezone.utc) - timedelta(hours=2)
@@ -1036,9 +1037,11 @@ async def test_spin_wheel_db_cooldown_without_redis_cache(session_factory):
 async def test_birthday_sweep_loop_db_dedup_without_redis(session_factory):
     """Verify birthday_sweep_loop does not grant rewards twice if Coupon already exists in DB."""
     import asyncio
-    from bot.services.birthday import birthday_sweep_loop
     from zoneinfo import ZoneInfo
+
     import jdatetime
+
+    from bot.services.birthday import birthday_sweep_loop
 
     tid = 112233
     now_tehran = datetime.now(ZoneInfo("Asia/Tehran"))
@@ -1106,8 +1109,9 @@ async def test_run_expiry_check_skips_when_panel_unreachable(session_factory):
 @pytest.mark.anyio
 async def test_user_leaderboard_zero_traffic_unranked(session_factory):
     """Verify user with 0 GB traffic is never ranked or marked in_top_20 in empty weeks."""
-    from bot.web.user_profile import get_user_me
     import json
+
+    from bot.web.user_profile import get_user_me
 
     tid = 887766
     async with session_factory() as s:

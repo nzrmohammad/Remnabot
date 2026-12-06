@@ -1,9 +1,7 @@
 """Tests for TRX and TON Connect payment gateways."""
-from datetime import datetime, timezone
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
-from aiohttp import web
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from bot.db.repositories.crypto_repo import CryptoRepository

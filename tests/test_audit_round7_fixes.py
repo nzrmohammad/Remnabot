@@ -8,7 +8,7 @@ import pytest
 from bot.config import Settings
 from bot.services.birthday import days_until_jalali_birthday, parse_and_validate_jalali_birthdate
 from bot.services.configs import _mask_url
-from bot.services.formatting import _human_bytes_plain, format_datetime, ltr_frag
+from bot.services.formatting import _human_bytes_plain
 
 
 @pytest.fixture

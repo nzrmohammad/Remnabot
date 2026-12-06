@@ -6,7 +6,7 @@ from aiogram.types import CallbackQuery
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from bot.common import SEPARATOR, is_admin, safe_split_cb
+from bot.common import SEPARATOR, authorize_callback, is_admin, safe_split_cb
 from bot.db.repositories.admin_log_repo import AdminLogRepository
 from bot.db.repositories.user_repo import UserRepository
 from bot.locales.texts import t
@@ -22,9 +22,12 @@ _is_admin = is_admin
 @router.callback_query(F.data.startswith("adm:puser:hwidlim:"))
 async def panel_user_hwid_limit_picker(
     call: CallbackQuery, bot: Bot, user_repo: UserRepository,
+    session: AsyncSession | None = None,
 ):
-    if not _is_admin(call.from_user.id):
-        await call.answer(t(getattr(call.from_user, "language_code", None), "not_authorized"), show_alert=True)
+    if not await authorize_callback(
+        call, "users", session=session, bot=bot, sync_check=_is_admin,
+        lang=getattr(call.from_user, "language_code", None) or "fa",
+    ):
         return
 
     parts = safe_split_cb(call.data, 6)
@@ -56,8 +59,10 @@ async def panel_user_hwid_limit_set(
     call: CallbackQuery, bot: Bot, user_repo: UserRepository,
     session: AsyncSession, remnawave: RemnawaveClient,
 ):
-    if not _is_admin(call.from_user.id):
-        await call.answer(t(getattr(call.from_user, "language_code", None), "not_authorized"), show_alert=True)
+    if not await authorize_callback(
+        call, "users", session=session, bot=bot, sync_check=_is_admin,
+        lang=getattr(call.from_user, "language_code", None) or "fa",
+    ):
         return
 
     from bot.handlers.admin_user_detail import _render_panel_user_detail
@@ -87,9 +92,12 @@ async def panel_user_hwid_limit_set(
 async def panel_user_devices_list(
     call: CallbackQuery, bot: Bot, user_repo: UserRepository,
     remnawave: RemnawaveClient,
+    session: AsyncSession | None = None,
 ):
-    if not _is_admin(call.from_user.id):
-        await call.answer(t(getattr(call.from_user, "language_code", None), "not_authorized"), show_alert=True)
+    if not await authorize_callback(
+        call, "users_read", session=session, bot=bot, sync_check=_is_admin,
+        lang=getattr(call.from_user, "language_code", None) or "fa",
+    ):
         return
 
     parts = safe_split_cb(call.data, 6)
@@ -128,8 +136,10 @@ async def panel_user_device_delete(
     call: CallbackQuery, bot: Bot, user_repo: UserRepository,
     session: AsyncSession, remnawave: RemnawaveClient,
 ):
-    if not _is_admin(call.from_user.id):
-        await call.answer(t(getattr(call.from_user, "language_code", None), "not_authorized"), show_alert=True)
+    if not await authorize_callback(
+        call, "users", session=session, bot=bot, sync_check=_is_admin,
+        lang=getattr(call.from_user, "language_code", None) or "fa",
+    ):
         return
 
     parts = safe_split_cb(call.data, 7)

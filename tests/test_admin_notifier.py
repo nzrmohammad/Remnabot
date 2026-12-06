@@ -1,6 +1,7 @@
 """Tests for centralized admin_notifier service and DRY notification delivery."""
-import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
 
 from bot.services.admin_notifier import resolve_admin_topic_id, send_admin_topic_notification
 

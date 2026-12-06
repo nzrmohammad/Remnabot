@@ -8,7 +8,7 @@ from aiogram.types import CallbackQuery, Message
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from bot.common import SEPARATOR, fmt, is_admin, parse_int
+from bot.common import SEPARATOR, authorize_callback, fmt, is_admin, is_authorized_admin, parse_int
 from bot.db.repositories.order_repo import OrderRepository
 from bot.db.repositories.user_repo import UserRepository
 from bot.locales.texts import t
@@ -173,9 +173,9 @@ async def orders_search_prompt(
     bot: Bot,
     user_repo: UserRepository,
     state: FSMContext,
+    session: AsyncSession | None = None,
 ):
-    if not _is_admin(call.from_user.id):
-        await call.answer(t("fa", "not_authorized"), show_alert=True)
+    if not await authorize_callback(call, "users_read", session=session, bot=bot, sync_check=_is_admin):
         return
     user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
     lang = user.language
@@ -197,8 +197,7 @@ async def orders_clear_search(
     session: AsyncSession,
     state: FSMContext,
 ):
-    if not _is_admin(call.from_user.id):
-        await call.answer(t("fa", "not_authorized"), show_alert=True)
+    if not await authorize_callback(call, "users_read", session=session, bot=bot, sync_check=_is_admin):
         return
     user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
     status = call.data.rsplit(":", 1)[1]
@@ -215,8 +214,7 @@ async def orders_filtered_view(
     session: AsyncSession,
     state: FSMContext,
 ):
-    if not _is_admin(call.from_user.id):
-        await call.answer(t("fa", "not_authorized"), show_alert=True)
+    if not await authorize_callback(call, "users_read", session=session, bot=bot, sync_check=_is_admin):
         return
     user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
 
@@ -244,7 +242,9 @@ async def orders_search_submit(
     session: AsyncSession,
     state: FSMContext,
 ):
-    if not _is_admin(message.from_user.id):
+    if not await is_authorized_admin(
+        message.from_user.id, "users_read", session=session, cache=getattr(bot, "cache", None), sync_check=_is_admin,
+    ):
         return
 
     user = await user_repo.get_or_create(message.from_user.id, message.from_user.username)

@@ -1,11 +1,10 @@
 """Integration tests for Automated Card-to-Card (SMS Forwarder) payment system."""
-import pytest
 from datetime import datetime, timezone
 from unittest.mock import AsyncMock, MagicMock, patch
-from aiohttp import web
+
+import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from bot.db.models import CardAutoInvoice, User
 from bot.db.repositories.card_auto_repo import CardAutoRepository
 from bot.db.repositories.user_repo import UserRepository
 from bot.db.repositories.wallet_repo import WalletRepository
@@ -177,9 +176,8 @@ async def test_process_incoming_sms_unmatched_alert(async_session: AsyncSession)
 
 @pytest.mark.anyio
 async def test_webhook_sms_authorization(session_factory):
-    from bot.web.server import create_web_app
-    from bot.web.user_topup import post_webhook_sms
     from bot.db.repositories.app_setting_repo import AppSettingRepository
+    from bot.web.user_topup import post_webhook_sms
 
     # Configure secret token in db
     async with session_factory() as s:
@@ -311,7 +309,8 @@ async def test_card_auto_messages_history_and_duplicate_guards(async_session: As
     """Verify user/admin card-auto message polish, wallet transaction history inclusion, and topup_info duplicate guards."""
     import json
     from types import SimpleNamespace
-    from bot.db.models import CryptoInvoice, User
+
+    from bot.db.models import CryptoInvoice
     from bot.web.user_profile import _fetch_transaction_history
     from bot.web.user_topup import get_user_topup_info
 
@@ -436,7 +435,9 @@ async def test_manual_receipt_placeholder_and_rejected_reupload(async_session: A
     from contextlib import asynccontextmanager
     from types import SimpleNamespace
     from unittest.mock import AsyncMock, patch
+
     from aiohttp.test_utils import make_mocked_request
+
     from bot.db.repositories.wallet_repo import WalletRepository
     from bot.web.user_topup import _collect_user_topup_guards, post_user_topup_card
 
@@ -478,6 +479,7 @@ async def test_manual_receipt_placeholder_and_rejected_reupload(async_session: A
     # Rejecting the first top-up releases its image hash so it can be re-submitted cleanly
     repo = WalletRepository(async_session)
     from sqlalchemy import select
+
     from bot.db.models import Topup
     first_tp = (await async_session.execute(select(Topup).order_by(Topup.id.asc()).limit(1))).scalar_one()
     raw_img_hash = first_tp.receipt_hash

@@ -47,7 +47,7 @@ def test_no_dynamic_color_interpolation_in_js():
                 violations.append(f"{js_file.name}:{line_no} -> {stripped}")
 
     assert not violations, (
-        f"Found dynamic Tailwind class construction in JS! Use a static lookup map instead:\n"
+        "Found dynamic Tailwind class construction in JS! Use a static lookup map instead:\n"
         + "\n".join(violations)
     )
 

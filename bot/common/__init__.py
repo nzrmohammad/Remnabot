@@ -3,6 +3,50 @@ def is_admin(user_id: int) -> bool:
     return guards.is_admin(user_id)
 
 
+async def is_authorized_admin(
+    user_id: int | None,
+    scope: str = "superadmin_only",
+    *,
+    session=None,
+    session_factory=None,
+    cache=None,
+    sync_check=None,
+) -> bool:
+    from bot.common import guards
+    return await guards.is_authorized_admin(
+        user_id,
+        scope,
+        session=session,
+        session_factory=session_factory,
+        cache=cache,
+        sync_check=sync_check,
+    )
+
+
+async def authorize_callback(
+    call,
+    scope: str = "superadmin_only",
+    *,
+    session=None,
+    session_factory=None,
+    bot=None,
+    cache=None,
+    sync_check=None,
+    lang: str = "fa",
+) -> bool:
+    from bot.common import guards
+    return await guards.authorize_callback(
+        call,
+        scope,
+        session=session,
+        session_factory=session_factory,
+        bot=bot,
+        cache=cache,
+        sync_check=sync_check,
+        lang=lang,
+    )
+
+
 def safe_split_cb(data: str | None, min_parts: int, separator: str = ":") -> list[str] | None:
     from bot.common import guards
     return guards.safe_split_cb(data, min_parts, separator)
@@ -20,6 +64,8 @@ from bot.common.ui import (
 
 __all__ = [
     "is_admin",
+    "is_authorized_admin",
+    "authorize_callback",
     "safe_split_cb",
     "SEPARATOR",
     "parse_int",

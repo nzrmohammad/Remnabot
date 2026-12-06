@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 from unittest.mock import AsyncMock, MagicMock
-from zoneinfo import ZoneInfo
+
 import pytest
 
 from bot.db.repositories.user_repo import UserRepository
@@ -34,7 +34,7 @@ def test_format_date_tehran_tz_localization():
 async def test_inline_query_returns_rich_cards(session_factory):
     async with session_factory() as session:
         user_repo = UserRepository(session)
-        user = await user_repo.get_or_create(telegram_id=777888, username="test_inline_user")
+        await user_repo.get_or_create(telegram_id=777888, username="test_inline_user")
 
         query = MagicMock()
         query.from_user = MagicMock(id=777888)
@@ -95,7 +95,7 @@ async def test_inline_query_returns_rich_cards(session_factory):
 async def test_inline_query_keyword_filtering(session_factory):
     async with session_factory() as session:
         user_repo = UserRepository(session)
-        user = await user_repo.get_or_create(telegram_id=999111, username="filter_user")
+        await user_repo.get_or_create(telegram_id=999111, username="filter_user")
 
         query = MagicMock()
         query.from_user = MagicMock(id=999111)

@@ -120,6 +120,42 @@ async def get_wheel_status(
         except Exception:
             pass
 
+    # Fallback to DB for bound wheel coupons when cache/Redis is empty or restarted
+    if not user_coupons and session is not None:
+        try:
+            from bot.db.models import Coupon
+
+            c_rows = await session.execute(
+                select(Coupon)
+                .where(
+                    Coupon.bound_telegram_id == telegram_id,
+                    Coupon.is_active.is_(True),
+                    Coupon.code.like("WHEEL%"),
+                    (Coupon.max_uses.is_(None) | (Coupon.used_count < Coupon.max_uses)),
+                    (Coupon.expires_at.is_(None) | (Coupon.expires_at > now_utc)),
+                )
+                .order_by(Coupon.id.desc())
+                .limit(10)
+            )
+            db_coupons = c_rows.scalars().all()
+            if db_coupons:
+                user_coupons = [
+                    {
+                        "code": c.code,
+                        "discount_percent": int(c.discount_percent or 0),
+                        "expires_at": c.expires_at.isoformat() if c.expires_at else None,
+                    }
+                    for c in db_coupons
+                ]
+                if cache and hasattr(cache, "set"):
+                    await cache.set(
+                        f"wheel:user_coupons:{telegram_id}",
+                        user_coupons,
+                        ttl_seconds=86400 * 8,
+                    )
+        except Exception:
+            pass
+
     return {
         "can_spin": not is_cooldown or spin_tickets > 0,
         "is_cooldown": is_cooldown,

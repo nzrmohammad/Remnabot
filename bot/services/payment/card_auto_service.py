@@ -51,6 +51,10 @@ async def _send_admin_message_with_retry(
             next_allowed = _ADMIN_CHAT_THROTTLE.get(loop_key, 0.0)
             wait_sec = next_allowed - now
             _ADMIN_CHAT_THROTTLE[loop_key] = max(now, next_allowed) + min_interval_sec
+            if len(_ADMIN_CHAT_THROTTLE) > 256:
+                stale_keys = [k for k, ts in _ADMIN_CHAT_THROTTLE.items() if ts < now]
+                for k in stale_keys:
+                    _ADMIN_CHAT_THROTTLE.pop(k, None)
             if wait_sec > 0:
                 await asyncio.sleep(wait_sec)
         except RuntimeError:

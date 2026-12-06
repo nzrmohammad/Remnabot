@@ -250,8 +250,9 @@ async def topup_receipt(
 
 @router.callback_query(F.data.startswith("topup:"))
 async def topup_decide(call: CallbackQuery, bot: Bot, session: AsyncSession):
-    if call.from_user.id not in get_settings().ADMIN_IDS:
-        await call.answer(t("fa", "not_authorized"), show_alert=True)
+    from bot.common import authorize_callback
+
+    if not await authorize_callback(call, "topups", session=session, bot=bot):
         return
 
     try:

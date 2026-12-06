@@ -1,6 +1,7 @@
 """Tests for Reports and Telemetry SSOT Alignment between Bot and Web Mini App."""
 from datetime import datetime, timezone
 from unittest.mock import AsyncMock
+
 import pytest
 
 from bot.common.helpers import get_node_daily_bytes

@@ -954,7 +954,9 @@ async def test_infra_node_sync_dto_validation_and_provider_switch():
 async def test_post_admin_node_cost_syncs_due_date_when_provider_unchanged(session_factory):
     """Editing only due_date must sync nextBillingAt to panel without calling update_node."""
     import json
+
     from aiohttp.test_utils import make_mocked_request
+
     from bot.web.admin_infra_api import post_admin_node_cost
     from bot.web.cache import FastCache
 
@@ -993,7 +995,9 @@ async def test_post_admin_node_cost_syncs_due_date_when_provider_unchanged(sessi
 async def test_post_admin_infra_bill_create_with_auto_extend_preserves_costs(session_factory):
     """Creating a bill record with extend_days extends due_date in DB & panel without zeroing costs."""
     import json
+
     from aiohttp.test_utils import make_mocked_request
+
     from bot.web.admin_panel_api import post_admin_infra_bill_create
     from bot.web.cache import FastCache
 
@@ -1085,7 +1089,9 @@ async def test_node_traffic_quota_alert_respects_threshold_and_cooldown():
 async def test_node_crud_keygen_config_profile_and_squad_endpoints(session_factory):
     """Test node create/delete/keygen, config profiles CRUD, external/internal squad CRUD, user search, and provider URLs."""
     import json
+
     from aiohttp.test_utils import make_mocked_request
+
     from bot.services.remnawave import RemnawaveClient
     from bot.web.admin_infra_api import (
         get_admin_node_keygen,

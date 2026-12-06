@@ -59,6 +59,10 @@ class Settings(BaseSettings):
     USDT_RATE_TOMAN: int = 0
     EUR_RATE_TOMAN: int = 0
     IRAN_PROXY: str = ""
+    TONCENTER_API_KEY: str = ""
+    POLYGON_RPC_URLS: str = ""
+    BSC_RPC_URLS: str = ""
+    SOLANA_RPC_URLS: str = ""
 
     # --- Database ---
     DATABASE_URL: str                  # postgresql+asyncpg://user:pass@host:5432/dbname
