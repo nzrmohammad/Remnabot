@@ -141,27 +141,36 @@ Remnabot features a dynamic client app recommendation and sync engine. Administr
 
 ### Supported Operating Systems & Client Applications Matrix
 
-| Client Application | Primary Core | Android | iOS | Windows | macOS | Linux | Highlights & Primary Use Case |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| **Hiddify** | Sing-box | ✅ | ✅ | ✅ | ✅ | ✅ | Full cross-platform client with an ultra-modern UI, multi-protocol support, and automatic smart routing |
-| **Karing** | Sing-box | ✅ | ✅ | ✅ | ✅ | ❌ | High-speed, lightweight client with advanced routing rules, Apple TV & Android TV remote support |
-| **Happ** | Sing-box | ✅ | ✅ | ✅ | ✅ | ✅ | Next-generation client optimized for strict censorship environments with dual mobile & desktop releases |
-| **V2RayNG** | Xray-core | ✅ | ❌ | ❌ | ❌ | ❌ | Veteran, rock-solid Android client with proven stability across legacy and modern devices |
-| **v2rayN** | Xray / Sing-box | ❌ | ❌ | ✅ | ❌ | ❌ | The most popular and feature-packed Windows GUI client with multi-core support and setup/portable builds |
-| **Nekoray** | Xray / Sing-box | ❌ | ❌ | ✅ | ❌ | ✅ | High-performance TUN mode client for Windows and Linux power users |
-| **Shadowrocket** | Custom / Xray | ❌ | ✅ | ❌ | ❌ | ❌ | Comprehensive iOS & Apple TV rule-based proxy client with full packet rewriting and MITM capabilities |
-| **Streisand** | Sing-box | ❌ | ✅ | ❌ | ❌ | ❌ | Sleek, minimalist, and user-friendly client designed specifically for iPhone and iPad |
-| **OneXray** | Xray-core | ❌ | ✅ | ❌ | ❌ | ❌ | Modern Xray-core client crafted natively for Apple ecosystem devices |
-| **V2Box** | V2Ray / Xray | ✅ | ✅ | ❌ | ✅ | ❌ | Elegant user interface with native support for iOS, macOS, and Android |
-| **Sing-box** | Sing-box | ✅ | ✅ | ✅ | ✅ | ✅ | Official reference Sing-box client with minimal battery drain and maximum throughput |
-| **Clash Meta / Verge** | Mihomo | ✅ | ❌ | ✅ | ✅ | ✅ | Premier Clash rule-based proxy manager with seamless node grouping and switching |
-| **Flclash** | Mihomo | ✅ | ❌ | ✅ | ✅ | ✅ | Modern Flutter-based cross-platform UI for Mihomo (Clash Meta) core |
-| **v2rayTun** | Sing-box | ✅ | ✅ | ❌ | ❌ | ❌ | Smooth and intuitive mobile client with swift single-tap connectivity |
-| **Incy** | Sing-box | ✅ | ✅ | ❌ | ❌ | ❌ | Streamlined, user-friendly client optimized for fast single-click connections |
-| **Byp** | Xray-core | ❌ | ❌ | ✅ | ❌ | ❌ | Ultra-lightweight Windows client featuring per-process split tunneling and ultra-low gaming latency |
-| **Blackwall** | Sing-box | ✅ | ❌ | ✅ | ✅ | ✅ | Modern, minimalist desktop client for Windows, macOS, and Linux |
-| **MahsaNG** | Xray-core | ✅ | ❌ | ❌ | ❌ | ❌ | Specialized Android client engineered to circumvent severe censorship and traffic throttling |
-| **DoDo APP** | Xray-core | ✅ | ✅ | ✅ | ❌ | ❌ | Modern cross-platform client ([dodoproxy.app](https://dodoproxy.app)) with App Store iOS & [GitHub releases](https://github.com/Jaman003/dodo_program) |
+| Client Application | Primary Core | Android | iOS | Windows | macOS | Linux | Apple TV / TV | OpenWrt | Highlights & Primary Use Case |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
+| **Hiddify** | Sing-box | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | Full cross-platform client with an ultra-modern UI, multi-protocol support, and automatic smart routing |
+| **Karing** | Sing-box | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | High-speed, lightweight client with advanced routing rules and Apple TV / Android TV remote support |
+| **Happ** | Sing-box | ✅ | ✅ | ✅ | ✅ | ❌ | ✅ | ❌ | Next-generation client optimized for strict censorship environments with mobile, desktop & TV support |
+| **INCY** | Sing-box | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | Streamlined cross-platform client optimized for fast single-tap connections and TV setups |
+| **Ghostlane** | Sing-box | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | Cross-platform censorship-resistant client covering mobile and all major desktop OSes |
+| **Zedsecure** | Sing-box / Xray | ✅ | ❌ | ✅ | ✅ | ✅ | ❌ | ❌ | Multi-platform desktop and Android client with modern routing & split-tunnel profiles |
+| **v2RayTun** | Sing-box | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | Smooth and intuitive client for mobile & desktop with instant deep-link subscription import |
+| **OneXray** | Xray-core | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | Modern native Xray-core client across mobile & desktop platforms |
+| **PattNG / PattN** | Xray / Sing-box | ✅ | ❌ | ✅ | ✅ | ✅ | ❌ | ❌ | Lightweight open-source family (`PattNG` on Android, `PattN` on Windows/macOS/Linux) |
+| **DoDo APP** | Xray-core | ✅ | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ | Modern cross-platform client ([dodoproxy.app](https://dodoproxy.app)) with App Store iOS & [GitHub releases](https://github.com/Jaman003/dodo_program) |
+| **v2rayNG** | Xray-core | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | Veteran, rock-solid Android client with proven stability across legacy and modern devices |
+| **v2rayN** | Xray / Sing-box | ❌ | ❌ | ✅ | ❌ | ✅ | ❌ | ❌ | Feature-packed Windows & Linux GUI client with multi-core support and portable builds |
+| **V2Box** | V2Ray / Xray | ✅ | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ | Elegant user interface with native support for iOS, macOS, and Android |
+| **Shadowrocket** | Custom / Xray | ❌ | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ | Comprehensive iOS & Apple TV rule-based proxy client with full packet rewriting capabilities |
+| **Streisand** | Sing-box | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | Sleek, minimalist, and user-friendly client designed specifically for iPhone and iPad |
+| **Stash** | Mihomo | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | Powerful Clash/Mihomo-compatible rule-based iOS proxy client |
+| **Anywhere** | Xray / Sing-box | ❌ | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ | Clean iOS and Apple TV proxy client with instant subscription import |
+| **RabbitHole** | Xray / Sing-box | ❌ | ✅ | ❌ | ✅ | ❌ | ❌ | ❌ | Native Apple ecosystem client for iOS and macOS |
+| **FlClash** | Mihomo | ✅ | ❌ | ✅ | ✅ | ✅ | ❌ | ❌ | Modern Flutter-based cross-platform UI for Mihomo (Clash Meta) core |
+| **Blackwall** | Sing-box | ✅ | ❌ | ✅ | ✅ | ✅ | ❌ | ❌ | Modern, minimalist client for Android, Windows, macOS, and Linux |
+| **Byp** | Xray-core | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | Ultra-lightweight Windows client featuring per-process split tunneling and low gaming latency |
+| **TunRay** | Xray / TUN | ❌ | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ | Dedicated Windows TUN-mode desktop client for system-wide routing |
+| **Rawline** | Xray / Sing-box | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | Focused Android client built for reliable mobile tunneling |
+| **Nekoray / v2rayA** | Xray / Sing-box | ❌ | ❌ | ✅ | ❌ | ✅ | ❌ | ❌ | Power-user desktop & web-UI Linux/Windows proxy clients |
+| **Flowvy** | Sing-box | ❌ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ | Clean desktop Linux proxy client with automated subscription syncing |
+| **Sing-box** | Sing-box | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | Official reference Sing-box client with minimal battery drain and maximum throughput |
+| **MahsaNG** | Xray-core | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | Specialized Android client engineered to circumvent severe censorship and traffic throttling |
+| **gatygo** | OpenWrt | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | Dedicated OpenWrt router client for whole-network gateway routing |
 
 ---
 
@@ -379,18 +388,19 @@ cp .env.example .env
 nano .env
 ```
 
-Set your core production variables:
+Set your complete production variables in `.env` (for the full reference table of all optional crypto, SMS, and tuning flags see [Configuration Guide (`.env`)](#-configuration-guide-env)):
 ```env
-# --- 1. Telegram Credentials ---
+# --- 1. Telegram Credentials (Required) ---
 BOT_TOKEN=123456789:ABCDefghIJKlmnoPQRstuvWXyz
 ADMIN_IDS=123456789
 ADMIN_CHAT_ID=-1001234567890
 
-# --- 2. Remnawave v3 Connection ---
-REMNAWAVE_BASE_URL=http://host.docker.internal:3000
+# --- 2. Remnawave Panel Connection (Required) ---
+# Use your panel's HTTPS domain (recommended) or direct internal URL if unproxied HTTP is accepted:
+REMNAWAVE_BASE_URL=https://panel.yourdomain.com
 REMNAWAVE_TOKEN=your_remnawave_api_token_here
 
-# --- 3. Database, Redis & Backup Security ---
+# --- 3. Database, Redis & Backup Security (Required) ---
 POSTGRES_USER=remnabot
 POSTGRES_PASSWORD=your_strong_postgres_password
 POSTGRES_DB=remnabot
@@ -399,16 +409,35 @@ REDIS_PASSWORD=your_strong_redis_password
 REDIS_URL=redis://:your_strong_redis_password@redis:6379/0
 BACKUP_PASSWORD=your_strong_backup_password
 
-# --- 4. Mini App & Web Configuration ---
+# --- 4. Mini App & Web Server Configuration ---
 WEB_ENABLED=true
 WEB_PORT=8080
 WEB_APP_URL=https://app.yourdomain.com
 TIMEZONE=Asia/Tehran
 
-# Bind 127.0.0.1 for local host Nginx, or 0.0.0.0 if proxied via host.docker.internal:8080
+# Restrict host binding (keep WEB_HOST unset in Docker so Dockerfile uses 0.0.0.0 internally)
 WEB_BIND_IP=127.0.0.1
 
-# --- 5. Optional Domestic Rate Proxy & External Docker Network ---
+# --- 5. Dual Bot Delivery & Real-Time Panel Webhooks (Optional) ---
+# Outbound "polling" (default) or HTTPS "webhook" sharing port 443 with the Mini App:
+BOT_UPDATE_MODE=polling
+TELEGRAM_WEBHOOK_PATH=/webhook/telegram
+# TELEGRAM_WEBHOOK_URL=https://app.yourdomain.com/webhook/telegram
+# TELEGRAM_WEBHOOK_SECRET=                # auto-derived securely from BOT_TOKEN if omitted
+TELEGRAM_WEBHOOK_DROP_PENDING=false
+
+# Real-time Remnawave Panel webhooks (instant quota, expiry, and node alerts):
+REMNAWAVE_WEBHOOK_ENABLED=false
+REMNAWAVE_WEBHOOK_PATH=/api/webhooks/remnawave
+REMNAWAVE_WEBHOOK_SECRET=your_64_char_alphanumeric_secret
+
+# --- 6. Lifecycle Defaults, Optional Domestic Proxy & Docker Network ---
+# ALERT_CHECK_INTERVAL_MINUTES=180
+# EXPIRY_CHECK_INTERVAL_MINUTES=60
+# EXPIRY_GRACE_DAYS=3
+# EXPIRY_REMIND_DAYS=3,1,0
+# LOG_LEVEL=INFO
+# LOG_FILE=data/bot.log
 # IRAN_PROXY=http://user:pass@proxy-host:port
 # REMNAWAVE_DOCKER_NETWORK=remnawave-network
 ```
@@ -439,24 +468,24 @@ http {
 ```
 
 #### 2. Nginx Upstream & Server Block:
-Add the upstream and server block to your Nginx configuration (e.g. `/etc/nginx/conf.d/remnabot.conf` or inside your Remnawave Nginx volume):
+Add the upstream and server block to your Nginx configuration (e.g. `/etc/nginx/conf.d/remnabot.conf` or inside `/opt/remnawave/nginx/nginx.conf`):
 
 ```nginx
 # --- Remnabot Web Upstream ---
 upstream remnabot {
     # 1. Recommended (Zero-Exposure): Direct internal Docker network connection
     server remnawave-bot:8080;
-    
+
     # 2. Alternative (via host gateway; requires WEB_BIND_IP=0.0.0.0 in .env):
     # server host.docker.internal:8080;
-    
+
     # 3. If Nginx is installed directly on Host OS (outside Docker):
     # server 127.0.0.1:8080;
 
     keepalive 32;
 }
 
-# --- Telegram Mini App (Remnabot Telegram Mini App) ---
+# --- Telegram Mini App & Webhooks (Remnabot) ---
 server {
     server_name app.yourdomain.com;
     listen 443 ssl;
@@ -467,29 +496,65 @@ server {
     ssl_certificate_key "/etc/nginx/ssl/app.yourdomain.com_privkey.key";
     ssl_trusted_certificate "/etc/nginx/ssl/app.yourdomain.com_fullchain.pem";
 
+    # Omit SSL protocol/gzip blocks below if already configured globally inside your http {} block
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers on;
+    ssl_session_cache shared:SSL:10m;
+    ssl_session_timeout 1d;
+
     # Allow receipt & visual tutorial screenshot uploads up to 16 MB
     client_max_body_size 16m;
 
-    # Security headers (Content-Security-Policy with frame-ancestors is managed by aiohttp for Telegram WebView)
+    # Compression for HTML/JS/CSS/JSON/SVG
+    gzip on;
+    gzip_vary on;
+    gzip_min_length 512;
+    gzip_proxied any;
+    gzip_types text/plain text/css text/javascript application/javascript application/json application/xml image/svg+xml;
+
+    # Security headers (Content-Security-Policy with frame-ancestors is managed exclusively by aiohttp)
     add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
     add_header X-Content-Type-Options "nosniff" always;
     add_header Referrer-Policy "no-referrer-when-downgrade" always;
 
+    # Cache Persian fonts & icons immutably
     location /static/fonts/ {
         proxy_pass http://remnabot;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-Proto $scheme;
         expires 30d;
         add_header Cache-Control "public, max-age=2592000, immutable";
+        add_header X-Content-Type-Options "nosniff" always;
     }
 
+    # Cache uploaded connection-guide & logo media
     location /media/uploads/ {
         proxy_pass http://remnabot;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-Proto $scheme;
         expires 7d;
     }
 
+    # Disable Nginx buffering on /api/user/speedtest/ for accurate bandwidth benchmarks
+    location /api/user/speedtest/ {
+        proxy_pass http://remnabot;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_buffering off;
+        proxy_request_buffering off;
+        proxy_read_timeout 60s;
+    }
+
+    # Serves Mini App (/app, /admin), REST APIs, and Webhooks:
+    # /webhook/telegram  |  /api/webhooks/remnawave  |  /api/webhooks/sms
     location / {
         proxy_pass http://remnabot;
         proxy_http_version 1.1;
@@ -499,7 +564,7 @@ server {
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
-        
+
         proxy_connect_timeout 15s;
         proxy_send_timeout 60s;
         proxy_read_timeout 60s;
@@ -812,7 +877,7 @@ journalctl -u remnabot -n 100 --no-pager
     ```env
     WEBHOOK_URL=http://remnawave-bot:8080/api/webhooks/remnawave
     ```
-  - Similarly, keeping `REMNAWAVE_BASE_URL=http://remnawave:3000` avoids external Hairpin NAT and Cloudflare delays.
+  - Keep `REMNAWAVE_BASE_URL` on your working panel HTTPS domain (`https://panel.yourdomain.com`) if hitting `http://remnawave:3000` directly disconnects without a response (some panel configs enforce Nginx-injected `Host` / `X-Forwarded-Proto` headers or TLS validation). Only switch `REMNAWAVE_BASE_URL` to `http://remnawave:3000` if direct container HTTP requests return `HTTP 200` in your environment.
   - Verify direct container connectivity (`401 Invalid X-Remnawave-Signature` confirms live routing):
     ```bash
     docker exec remnawave node -e "fetch('http://remnawave-bot:8080/api/webhooks/remnawave',{method:'POST',body:'{}'}).then(async r=>console.log(r.status, await r.text()))"
