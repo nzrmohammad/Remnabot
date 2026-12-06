@@ -1858,11 +1858,7 @@ html.vkb-open #adminContentArea {
 .user-wallet-sparkle[data-sp="b5"] { top: 58%; right: 18%; }
 .user-wallet-sparkle[data-sp="b6"] { bottom: 18%; right: 34%; }
 
-/* Invoice modal centered store logo watermark */
-.invoice-modal-card > :not(.inv-watermark-logo) { position: relative; z-index: 1; }
-.inv-watermark-logo { position: absolute; top: 50%; left: 50%; width: 128px; height: 128px; object-fit: contain; border-radius: 1.375rem; transform: translate(-50%, -50%); opacity: 0.14; filter: contrast(1.18) saturate(1.12); z-index: 0; pointer-events: none; user-select: none; }
-html.theme-light .invoice-modal-card .card-inset { background-color: rgba(248, 250, 252, 0.68); }
-html.theme-light .inv-watermark-logo { opacity: 0.18; }
+html.theme-light .invoice-modal-card .card-inset { background-color: rgba(248, 250, 252, 0.78); }
 
 /* Interactive client app icon glow halo & media badge + lightbox preview */
 @keyframes appMediaRingPulse {
@@ -2016,12 +2012,30 @@ html.theme-light .skeleton-line {
 .copy-ripple {
   animation: copyRippleRing 460ms ease-out;
 }
+@keyframes modalBottomSheet {
+  0% { opacity: 0; transform: translateY(22px) scale(0.985); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (max-width: 639px) {
+  .modal-card {
+    animation: modalBottomSheet 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+@keyframes staggerCardIn {
+  0% { opacity: 0; transform: translateY(8px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+.stagger-reveal {
+  animation: staggerCardIn 210ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
 @media (prefers-reduced-motion: reduce) {
   .skeleton-line,
   .tab-pane:not(.hidden),
   [id^="viewRep"]:not(.hidden),
   .value-pop,
-  .copy-ripple {
+  .copy-ripple,
+  .modal-card,
+  .stagger-reveal {
     animation: none;
   }
 }

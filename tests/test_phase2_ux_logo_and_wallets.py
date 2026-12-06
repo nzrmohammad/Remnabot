@@ -164,11 +164,11 @@ async def test_store_logo_resolution_watermark_and_user_me(session_factory, tmp_
     proj_root = Path(__file__).resolve().parent.parent
     commerce_modals = (proj_root / "bot/web/templates/partials/app/commerce_modals.html").read_text(encoding="utf-8")
     gift_invoice_js = (proj_root / "bot/web/static/js/gift_invoice.js").read_text(encoding="utf-8")
-    assert 'id="invWatermarkLogo"' in commerce_modals
+    assert 'id="invWatermarkLogo"' not in commerce_modals
     assert 'id="invSellerLogoImg"' in commerce_modals
     assert "_loadCanvasLogoImage" in gift_invoice_js
     assert "_prepareWatermarkCanvas" in gift_invoice_js
-    assert "ctx.globalAlpha = wmCanvas ? 0.22 : 0.14;" in gift_invoice_js
+    assert "ctx.globalAlpha = wmCanvas ? 0.30 : 0.18;" in gift_invoice_js
 
     app = create_web_app(
         bot=bot_mock,

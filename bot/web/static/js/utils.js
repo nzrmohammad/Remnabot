@@ -825,6 +825,19 @@ function renderSkeletonCards(count = 3) {
   return out;
 }
 
+function applyStaggerReveal(container, selector = '.stagger-item', limit = 8) {
+  if (!container || typeof container.querySelectorAll !== 'function') return;
+  if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) return;
+  const items = container.querySelectorAll(selector);
+  const maxItems = Math.min(items.length, Math.max(1, Number(limit) || 8));
+  for (let i = 0; i < maxItems; i++) {
+    const el = items[i];
+    if (!el || !el.classList) continue;
+    el.style.animationDelay = `${i * 25}ms`;
+    el.classList.add('stagger-reveal');
+  }
+}
+
 // Centralized Celebration Confetti Particles Engine
 function launchCelebrationConfetti(targetContainer = null) {
   if (typeof document === 'undefined') return;
@@ -2684,11 +2697,95 @@ function initDesktopScrollEnhancers() {
   }, true);
 }
 
+function initModalSwipeToDismiss() {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  if (window.__remnaModalSwipeBound) return;
+  window.__remnaModalSwipeBound = true;
+
+  let swipe = null;
+
+  document.addEventListener('touchstart', (e) => {
+    if (window.innerWidth > 640 || !e.touches || e.touches.length !== 1) return;
+    const card = e.target?.closest?.('.modal-card');
+    if (!card) return;
+    const backdrop = card.closest('.modal-backdrop');
+    if (!backdrop || backdrop.classList.contains('hidden')) return;
+    if (e.target.closest('button, a, input, select, textarea, [data-act]')) return;
+    const touch = e.touches[0];
+    const rect = card.getBoundingClientRect();
+    if (touch.clientY - rect.top > 84) return;
+    const scrollArea = e.target.closest('.overflow-y-auto') || card.querySelector('.overflow-y-auto');
+    if (scrollArea && scrollArea.scrollTop > 4) return;
+    if (backdrop.scrollTop > 4) return;
+
+    swipe = {
+      card,
+      backdrop,
+      startY: touch.clientY,
+      startX: touch.clientX,
+      dy: 0,
+      active: false,
+    };
+  }, { passive: true });
+
+  document.addEventListener('touchmove', (e) => {
+    if (!swipe || !e.touches || e.touches.length !== 1) return;
+    const touch = e.touches[0];
+    const dy = touch.clientY - swipe.startY;
+    const dx = Math.abs(touch.clientX - swipe.startX);
+    if (!swipe.active) {
+      if (dx > 18 && dx > dy) { swipe = null; return; }
+      if (dy < 10) return;
+      swipe.active = true;
+      swipe.card.style.transition = 'none';
+    }
+    if (dy > 0) {
+      swipe.dy = dy;
+      const damp = Math.min(220, dy * 0.85);
+      swipe.card.style.transform = `translateY(${damp}px)`;
+      swipe.card.style.opacity = String(Math.max(0.55, 1 - damp / 360));
+    }
+  }, { passive: true });
+
+  const finishSwipe = () => {
+    if (!swipe) return;
+    const { card, backdrop, dy, active } = swipe;
+    swipe = null;
+    if (!active) return;
+    card.style.transition = 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease';
+    if (dy > 85) {
+      card.style.transform = 'translateY(64px)';
+      card.style.opacity = '0';
+      setTimeout(() => {
+        card.style.transition = '';
+        card.style.transform = '';
+        card.style.opacity = '';
+        const closeBtn = card.querySelector('.modal-close-btn, [id^="close"][id$="Btn"]');
+        if (closeBtn) {
+          closeBtn.click();
+        } else if (backdrop.id) {
+          closeModal(backdrop.id);
+        } else {
+          backdrop.classList.add('hidden');
+        }
+        window.Telegram?.WebApp?.HapticFeedback?.impactOccurred?.('light');
+      }, 150);
+    } else {
+      card.style.transform = '';
+      card.style.opacity = '';
+      setTimeout(() => { card.style.transition = ''; }, 190);
+    }
+  };
+  document.addEventListener('touchend', finishSwipe, { passive: true });
+  document.addEventListener('touchcancel', finishSwipe, { passive: true });
+}
+
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   const _bootA11yAndViewport = () => {
     initModalAccessibility();
     initViewportKeyboardAdapter();
     initDesktopScrollEnhancers();
+    initModalSwipeToDismiss();
   };
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', _bootA11yAndViewport, { once: true });
@@ -3341,6 +3438,8 @@ if (typeof window !== 'undefined') {
   window.syncTelegramThemeParams = syncTelegramThemeParams;
   window.initViewportKeyboardAdapter = initViewportKeyboardAdapter;
   window.initDesktopScrollEnhancers = initDesktopScrollEnhancers;
+  window.initModalSwipeToDismiss = initModalSwipeToDismiss;
+  window.applyStaggerReveal = applyStaggerReveal;
   window.nativeConfirm = nativeConfirm;
   window.delegateClick = delegateClick;
   window.renderModalPickerRow = renderModalPickerRow;
@@ -3408,6 +3507,7 @@ if (typeof module !== 'undefined' && module.exports) {
     animateCountUpOnce,
     triggerMicroAnim,
     renderSkeletonCards,
+    applyStaggerReveal,
     initDeclarativeActions,
     _invokeDeclarativeAction,
     _lookupActionTarget,
@@ -3417,6 +3517,7 @@ if (typeof module !== 'undefined' && module.exports) {
     registerPartialOnLoad,
     renderFinancialDiagnosticsHtml,
     initDesktopScrollEnhancers,
+    initModalSwipeToDismiss,
     resolveIranianBankFromCard,
     flashCopyIconFeedback,
     GREGORIAN_MONTHS,

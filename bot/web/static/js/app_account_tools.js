@@ -90,6 +90,7 @@
     }
     if (!configsModalList) return;
 
+    configsModalList.removeAttribute?.('aria-busy');
     configsModalList.innerHTML = filteredConfigs.map(c => {
       const safeName = _escape(c.name || _tr('کانفیگ سرور', 'Server Config'));
       const protoBadge = _escape(c.badge || (c.protocol || 'vpn').toUpperCase());
@@ -120,6 +121,7 @@
         </div>
       `;
     }).join('');
+    window.applyStaggerReveal?.(configsModalList, '.config-row-item', 10);
 
     configsModalList.querySelectorAll('.copy-single-cfg-btn').forEach(btn => {
       btn.addEventListener('click', () => {

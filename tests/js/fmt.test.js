@@ -31,6 +31,7 @@ const {
   animateCountUpOnce,
   triggerMicroAnim,
   renderSkeletonCards,
+  applyStaggerReveal,
 } = require('../../bot/web/static/js/utils.js');
 const {
   normalizeAppLang,
@@ -2028,6 +2029,29 @@ test('renderSkeletonCards outputs exact requested shimmer card count', () => {
   const matches = html.match(/class="skeleton-card/g) || [];
   assert.strictEqual(matches.length, 3);
   assert(html.includes('skeleton-line'));
+});
+
+test('applyStaggerReveal sets progressive 25ms delays up to limit without touching overflow items', () => {
+  const mkNode = () => {
+    const classes = new Set();
+    return {
+      style: {},
+      classList: {
+        add: (c) => classes.add(c),
+        contains: (c) => classes.has(c),
+      },
+    };
+  };
+  const nodes = [mkNode(), mkNode(), mkNode(), mkNode()];
+  const container = { querySelectorAll: () => nodes };
+  applyStaggerReveal(container, '.stagger-item', 3);
+  assert.strictEqual(nodes[0].style.animationDelay, '0ms');
+  assert.strictEqual(nodes[1].style.animationDelay, '25ms');
+  assert.strictEqual(nodes[2].style.animationDelay, '50ms');
+  assert.strictEqual(nodes[0].classList.contains('stagger-reveal'), true);
+  assert.strictEqual(nodes[2].classList.contains('stagger-reveal'), true);
+  assert.strictEqual(nodes[3].classList.contains('stagger-reveal'), false);
+  assert.strictEqual(nodes[3].style.animationDelay, undefined);
 });
 
 (async () => {

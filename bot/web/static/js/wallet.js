@@ -870,6 +870,7 @@ function renderWalletTransactions(transactions) {
   }
 
   const txList = allWalletTransactions || [];
+  txContainer.removeAttribute?.('aria-busy');
   if (txList.length === 0) {
     txContainer.innerHTML = `
       <div class="empty-state">
@@ -939,7 +940,7 @@ function renderWalletTransactions(transactions) {
       ? window.translateUiPhrase(rawStatus)
       : rawStatus;
     return `
-    <div class="card-inset rounded-xl p-4 sm:p-4.5 flex items-center justify-between text-xs sm:text-[13px] gap-3 min-h-[72px] ${isOrder ? 'cursor-pointer hover:border-cyan-500/40 transition active:scale-[0.99]' : ''}" ${isOrder ? `data-act="openInvoiceModal" data-args="${escapeHtml(JSON.stringify([tx.id, tx.type || 'order']))}"` : ''}>
+    <div class="tx-row-item card-inset rounded-xl p-4 sm:p-4.5 flex items-center justify-between text-xs sm:text-[13px] gap-3 min-h-[72px] ${isOrder ? 'cursor-pointer hover:border-cyan-500/40 transition active:scale-[0.99]' : ''}" ${isOrder ? `data-act="openInvoiceModal" data-args="${escapeHtml(JSON.stringify([tx.id, tx.type || 'order']))}"` : ''}>
       <div class="flex items-center gap-2.5 min-w-0 flex-1">
         <span class="w-8 h-8 rounded-xl card-inset border border-card-border inline-flex items-center justify-center shrink-0">${txIconHtml}</span>
         <div class="min-w-0 flex-1 space-y-1">
@@ -962,6 +963,7 @@ function renderWalletTransactions(transactions) {
     </div>
   `;
   }).join('');
+  window.applyStaggerReveal?.(txContainer, '.tx-row-item', 8);
 
   // Pagination Controls
   let pagEl = document.getElementById('walletTxPagination');

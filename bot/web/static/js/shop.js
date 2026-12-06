@@ -409,28 +409,41 @@ async function updateCustomPlanCalculation() {
   const pctEl = document.getElementById('customPlanLoyaltyPct');
   const submitBtn = document.getElementById('submitCustomPlanBtn');
 
-  if (isConfigured) {
-    let volPct = 0;
-    let vTiers = null;
-    try {
-      if (settings.volume_tiers_json) vTiers = JSON.parse(settings.volume_tiers_json);
-      else if (Array.isArray(settings.volume_tiers)) vTiers = settings.volume_tiers;
-    } catch (_) {}
+  const perGbHintEl = document.getElementById('customPlanPerGbHint');
+  const nextTierHintEl = document.getElementById('customPlanNextTierHint');
 
-    if (Array.isArray(vTiers) && vTiers.length > 0) {
-      for (const t of vTiers) {
-        const minG = Number(t.min_gb || 0);
-        const maxG = Number(t.max_gb || 999999);
-        if (gb >= minG && gb <= maxG) {
-          volPct = Math.max(0, Math.min(100, Number(t.discount_percent || 0)));
-          break;
-        }
-      }
-    } else {
-      if (gb >= 51 && gb <= 100) volPct = 10;
-      else if (gb >= 101 && gb <= 200) volPct = 20;
-      else if (gb > 200) volPct = 30;
+  function _resolveVolumeTierInfo(targetGb, cfg) {
+    let rawTiers = null;
+    try {
+      if (cfg?.volume_tiers_json) rawTiers = JSON.parse(cfg.volume_tiers_json);
+      else if (Array.isArray(cfg?.volume_tiers)) rawTiers = cfg.volume_tiers;
+    } catch (_) {}
+    const tiers = (Array.isArray(rawTiers) && rawTiers.length > 0)
+      ? rawTiers.map(t => ({
+          minGb: Number(t.min_gb || 0),
+          maxGb: Number(t.max_gb || 999999),
+          pct: Math.max(0, Math.min(100, Number(t.discount_percent || 0))),
+        })).sort((a, b) => a.minGb - b.minGb)
+      : [
+          { minGb: 51, maxGb: 100, pct: 10 },
+          { minGb: 101, maxGb: 200, pct: 20 },
+          { minGb: 201, maxGb: 999999, pct: 30 },
+        ];
+    let curPct = 0;
+    let upcoming = null;
+    for (const t of tiers) {
+      if (targetGb >= t.minGb && targetGb <= t.maxGb) curPct = t.pct;
+      if (!upcoming && t.minGb > targetGb && t.pct > curPct) upcoming = t;
     }
+    return {
+      volPct: curPct,
+      nextTierMinGb: upcoming ? upcoming.minGb : 0,
+      nextTierPct: upcoming ? upcoming.pct : 0,
+    };
+  }
+
+  if (isConfigured) {
+    const { volPct, nextTierMinGb, nextTierPct } = _resolveVolumeTierInfo(gb, settings);
 
     const extraDevicePercent = Math.max(0, Number(settings.extra_device_percent ?? 15) || 0);
     const extraUserPct = Math.max(0, hwid - 1) * extraDevicePercent;
@@ -513,7 +526,29 @@ async function updateCustomPlanCalculation() {
         ? `Buy Custom Plan (${finalDisp.fullText})`
         : `خرید بسته دلخواه (${finalDisp.fullText})`;
     }
+    if (perGbHintEl) {
+      const perGbVal = Math.round(localFinal / Math.max(1, gb));
+      const perGbDisp = _shopMoneyParts(perGbVal);
+      perGbHintEl.innerHTML = _shopIsEn()
+        ? `<span>Effective cost per GB:</span><span class="font-sans font-bold t-main num-bidi" dir="ltr">${perGbDisp.fullText} / GB</span>`
+        : `<span>قیمت تمام‌شده هر گیگ:</span><span class="font-sans font-bold t-main"><bdi dir="ltr" class="num-bidi">${perGbDisp.valueText}</bdi> ${perGbDisp.unit}</span>`;
+      perGbHintEl.classList.remove('hidden');
+    }
+    if (nextTierHintEl) {
+      if (nextTierMinGb > gb && nextTierPct > volPct) {
+        const needGb = nextTierMinGb - gb;
+        const needTraffic = typeof fmtTraffic === 'function' ? fmtTraffic(needGb, { html: false }) : `${toEnglishDigits(needGb)}`;
+        nextTierHintEl.innerHTML = _shopIsEn()
+          ? `💡 Add <b class="num-bidi font-sans" dir="ltr">${escapeHtml(needTraffic)}</b> more to unlock <b class="num-bidi font-sans" dir="ltr">${toEnglishDigits(nextTierPct)}%</b> volume discount!`
+          : `💡 با افزودن <b class="num-bidi font-sans" dir="ltr">${toEnglishDigits(needGb)} گیگ</b> دیگر، شامل پله <b class="num-bidi font-sans" dir="ltr">${toEnglishDigits(nextTierPct)}%</b> تخفیف حجمی می‌شوید!`;
+        nextTierHintEl.classList.remove('hidden');
+      } else {
+        nextTierHintEl.classList.add('hidden');
+      }
+    }
   } else {
+    if (perGbHintEl) perGbHintEl.classList.add('hidden');
+    if (nextTierHintEl) nextTierHintEl.classList.add('hidden');
     if (submitBtn) {
       submitBtn.disabled = true;
       submitBtn.classList.add('opacity-50', 'cursor-not-allowed');
@@ -809,6 +844,28 @@ function renderFilteredShopPlans() {
   const isEn = _shopIsEn();
   const moneyUnit = _shopTr('تومان', 'Toman');
 
+  const _pickRecommendedPlanId = () => {
+    if (currentShopCategory !== 'full' || plans.length <= 1) return null;
+    const uData = window.lastUserData || {};
+    const upsellId = uData?.upsell?.plan?.id;
+    if (upsellId && plans.some(pl => pl.id === upsellId)) return upsellId;
+    const subInfo = uData?.active_sub || uData?.active_subscription;
+    if (!subInfo) return null;
+    const usedMonthly = Math.max(
+      Number(subInfo.month_used_gb || subInfo.traffic_used_gb || 0),
+      Number(subInfo.today_used_gb || 0) * 15
+    );
+    const totalSubGb = Number(subInfo.traffic_total_gb || 0);
+    const remPct = Number(subInfo.percent_remaining ?? 100);
+    const targetGb = (remPct <= 25 && totalSubGb > 0) ? Math.max(usedMonthly, totalSubGb * 1.35) : usedMonthly;
+    if (!Number.isFinite(targetGb) || targetGb <= 0) return null;
+    const finiteFull = plans.filter(pl => Number(pl.traffic_gb) > 0).sort((a, b) => Number(a.traffic_gb) - Number(b.traffic_gb));
+    if (finiteFull.length === 0) return null;
+    const geMatch = finiteFull.find(pl => Number(pl.traffic_gb) >= targetGb);
+    return (geMatch || finiteFull[finiteFull.length - 1]).id;
+  };
+  const recommendedPlanId = _pickRecommendedPlanId();
+
   shopContainer.innerHTML = plans.map(p => {
     const planText = `${p.name || ''} ${p.description || ''}`.toLowerCase();
     const planBadgeKey = (p.badge || '').toLowerCase().trim();
@@ -1035,10 +1092,16 @@ function renderFilteredShopPlans() {
             <h4 class="font-bold text-xs sm:text-sm t-main truncate text-left">${formatPlanTitle(p.name)}</h4>
           </div>
         </div>`;
+    const recBadgeHtml = (recommendedPlanId && p.id === recommendedPlanId) ? `
+          <div class="mb-1.5 inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full s-success-soft border border-emerald-500/35" data-recommended-plan="1">
+            ${_shopIcon('sparkles', 'w-3 h-3 shrink-0')}
+            <span>${_shopTr('مناسب مصرف شما', 'Best fit for your usage')}</span>
+          </div>` : '';
     return `
       <div class="shop-plan-card card p-3 border ${badgeBorderClass} relative overflow-hidden group">
         ${planBadge}
         ${cardHeaderHtml}
+        ${recBadgeHtml}
         ${limitedStockBlock}
         ${hasDiscountBadges ? `
           <div class="plan-discounts-box hidden flex items-center justify-start gap-1.5 flex-wrap my-2 -ml-2" dir="ltr">
@@ -1069,6 +1132,7 @@ function renderFilteredShopPlans() {
     `;
   }).join('');
 
+  window.applyStaggerReveal?.(shopContainer, '.shop-plan-card', 8);
   setupBuyButtons();
 }
 

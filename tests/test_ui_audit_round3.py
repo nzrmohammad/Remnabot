@@ -843,15 +843,16 @@ def test_ui_polish_round7_scroll_solana_shop_and_docs():
 def test_invoice_watermark_email_profile_and_daily_nightly_12_ticks():
     """Verify compact crisp invoice watermark, User email row below phone, and 12 X-axis ticks on Daily/Nightly charts."""
     gift_js = Path("bot/web/static/js/gift_invoice.js").read_text(encoding="utf-8")
-    comp_css = Path("bot/web/static/css/components.css").read_text(encoding="utf-8")
     charts_js = Path("bot/web/static/js/charts.js").read_text(encoding="utf-8")
     app_html = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
     app_js = Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
 
-    # 1. Invoice watermark compact size & backdrop removal helper
+    # 1. Invoice watermark compact size & chroma-preserving PNG-only backdrop cleanup
+    commerce_html = Path("bot/web/templates/partials/app/commerce_modals.html").read_text(encoding="utf-8")
     assert "function _prepareWatermarkCanvas(" in gift_js
     assert "const maxWm = 128;" in gift_js
-    assert "width: 128px; height: 128px;" in comp_css
+    assert "chroma < 22" in gift_js
+    assert 'id="invWatermarkLogo"' not in commerce_html
 
     # 2. Daily & Nightly bar charts show all 12 two-hour intervals
     assert "chartKey === 'repDailyChartCanvas' || chartKey === 'repNightlyChartCanvas'" in charts_js
@@ -905,3 +906,35 @@ def test_user_panel_animations_skeletons_and_render_guards():
     assert "countryList.dataset.renderSig !== countrySig" in app_js
     assert "_lastFullApiSyncAt" in app_js
     assert "setTimeout(() => {" in app_js[app_js.find("function _scheduleSecondaryTabWarmup"):app_js.find("function _scheduleSecondaryTabWarmup") + 550]
+
+
+def test_wave2_animations_smart_shop_and_invoice_png_only_watermark():
+    """Verify staggered list reveal, mobile bottom-sheet & swipe-to-dismiss, gauge smooth fill, and smart shop hints."""
+    comp_css = Path("bot/web/static/css/components.css").read_text(encoding="utf-8")
+    utils_js = Path("bot/web/static/js/utils.js").read_text(encoding="utf-8")
+    shop_js = Path("bot/web/static/js/shop.js").read_text(encoding="utf-8")
+    wallet_js = Path("bot/web/static/js/wallet.js").read_text(encoding="utf-8")
+    tools_js = Path("bot/web/static/js/app_account_tools.js").read_text(encoding="utf-8")
+    app_js = Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
+    app_html = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
+
+    # 1. Mobile bottom-sheet & staggered card reveal CSS + JS
+    assert "@keyframes modalBottomSheet" in comp_css
+    assert "@keyframes staggerCardIn" in comp_css
+    assert ".stagger-reveal" in comp_css
+    assert "function applyStaggerReveal(" in utils_js
+    assert "function initModalSwipeToDismiss(" in utils_js
+    assert "applyStaggerReveal?.(shopContainer, '.shop-plan-card'" in shop_js
+    assert "applyStaggerReveal?.(txContainer, '.tx-row-item'" in wallet_js
+    assert "applyStaggerReveal?.(configsModalList, '.config-row-item'" in tools_js
+
+    # 2. Dashboard gauge fills cleanly from 0% (stroke-dashoffset="314.15") via rAF
+    assert 'id="gaugeProgress"' in app_html and 'stroke-dashoffset="314.15"' in app_html
+    assert "gaugeProgress.dataset.gaugePainted" in app_js
+
+    # 3. Smart Shop recommendation badge + Custom plan per-GB price & next volume tier hint
+    assert "const _pickRecommendedPlanId =" in shop_js
+    assert 'data-recommended-plan="1"' in shop_js
+    assert "function _resolveVolumeTierInfo(" in shop_js
+    assert 'id="customPlanPerGbHint"' in app_html and 'id="customPlanNextTierHint"' in app_html
+    assert "customPlanPerGbHint" in shop_js and "customPlanNextTierHint" in shop_js

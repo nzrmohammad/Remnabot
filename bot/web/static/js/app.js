@@ -4476,7 +4476,19 @@ function hydrateUserInterface(data) {
         const circumference = 314.15;
         const pct = Math.max(0, Math.min(100, sub.percent_remaining ?? 100));
         const offset = circumference - (circumference * (pct / 100));
-        gaugeProgress.style.strokeDashoffset = offset;
+        const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+        if (!gaugeProgress.dataset.gaugePainted && !reduced && typeof requestAnimationFrame === 'function') {
+          gaugeProgress.style.strokeDashoffset = circumference;
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              gaugeProgress.style.strokeDashoffset = offset;
+              gaugeProgress.dataset.gaugePainted = '1';
+            });
+          });
+        } else {
+          gaugeProgress.style.strokeDashoffset = offset;
+          gaugeProgress.dataset.gaugePainted = '1';
+        }
 
         // Dynamic color transition as remaining traffic decreases
         if (pct <= 15) {
@@ -4570,7 +4582,7 @@ function hydrateUserInterface(data) {
 
     function renderDeviceList(container) {
       if (!container) return;
-      container.removeAttribute('aria-busy');
+      container.removeAttribute?.('aria-busy');
       const devSig = `${isEn ? 'en' : 'fa'}|${devices.length
         ? devices.map(d => `${d.hwid || ''}:${d.updatedAt || d.updated_at || d.requestIp || d.ip || ''}:${d.userAgent || d.user_agent || ''}`).join(',')
         : 'empty'}`;
