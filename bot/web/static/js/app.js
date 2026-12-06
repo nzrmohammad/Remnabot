@@ -347,18 +347,23 @@ function renderReportsCharts(sub) {
 }
 window.renderReportsCharts = renderReportsCharts;
 
+let _lastSwitchSeq = 0;
 async function switchTab(targetId) {
   if (!targetId || window.isSystemBlocked) return;
+  const currentSeq = ++_lastSwitchSeq;
   const navButtons = document.querySelectorAll('.nav-btn');
   const tabPanes = document.querySelectorAll('.tab-pane');
+  const alreadyVisible = Array.from(tabPanes).some(p => p.id === targetId && !p.classList.contains('hidden'));
 
-  tabPanes.forEach(pane => {
-    if (pane.id === targetId) {
-      pane.classList.remove('hidden');
-    } else {
-      pane.classList.add('hidden');
-    }
-  });
+  if (!alreadyVisible) {
+    tabPanes.forEach(pane => {
+      if (pane.id === targetId) {
+        pane.classList.remove('hidden');
+      } else {
+        pane.classList.add('hidden');
+      }
+    });
+  }
 
   if (targetId !== 'tab-shop' && typeof window.dismissToast === 'function') {
     window.dismissToast();
@@ -372,13 +377,23 @@ async function switchTab(targetId) {
   if (typeof syncTelegramBackButton === 'function') {
     syncTelegramBackButton();
   }
-  document.getElementById('contentArea')?.scrollTo({ top: 0, behavior: 'instant' });
+
+  const nextFrame = () => new Promise(resolve => {
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => resolve());
+    else resolve();
+  });
+  if (!alreadyVisible) {
+    await nextFrame();
+    if (currentSeq !== _lastSwitchSeq) return;
+    document.getElementById('contentArea')?.scrollTo({ top: 0, behavior: 'instant' });
+  }
 
   if (targetId === 'tab-shop') {
     const firstShopLoad = typeof window.showShopGuidanceToast !== 'function';
     if (typeof window.ensureFeatureScript === 'function') {
       await window.ensureFeatureScript('shop');
     }
+    if (currentSeq !== _lastSwitchSeq) return;
     _initShopModuleOnce();
     _syncShopTabIfDirty();
     if (typeof window.showShopGuidanceToast === 'function') {
@@ -397,6 +412,7 @@ async function switchTab(targetId) {
     if (typeof window.ensureFeatureScript === 'function') {
       await window.ensureFeatureScript('wallet');
     }
+    if (currentSeq !== _lastSwitchSeq) return;
     _initWalletModuleOnce();
     await _syncWalletTabIfDirty();
   } else if (targetId === 'tab-profile') {
@@ -1703,7 +1719,7 @@ function renderVisualGuidesTab() {
   const tutorials = _getVisualTutorialsList();
   if (!tutorials.length) {
     const dirAttr = _appIsEn() ? 'ltr' : 'rtl';
-    listContainer.innerHTML = `<div class="p-6 text-center space-y-2 card-inset rounded-xl border border-card-border" dir="${dirAttr}"><div class="text-2xl">📚</div><b class="text-xs t-main block">${_appTr('هنوز آموزش تصویری ثبت نشده است', 'No visual guides yet')}</b><span class="text-[11px] t-muted block">${_appTr('آموزش‌های فعال مثل تنظیم IPv6 به محض ثبت در این بخش نمایش داده می‌شوند.', 'Step-by-step guides published by admin will appear here.')}</span></div>`;
+    listContainer.innerHTML = `<div class="p-6 text-center space-y-2 card-inset rounded-xl border border-card-border" dir="${dirAttr}"><div class="flex justify-center t-accent">${uiIcon('tutorial', 'w-7 h-7')}</div><b class="text-xs t-main block">${_appTr('هنوز آموزش تصویری ثبت نشده است', 'No visual guides yet')}</b><span class="text-[11px] t-muted block">${_appTr('آموزش‌های فعال مثل تنظیم IPv6 به محض ثبت در این بخش نمایش داده می‌شوند.', 'Step-by-step guides published by admin will appear here.')}</span></div>`;
     return;
   }
   listContainer.innerHTML = _renderVisualTutorialAccordionsHtml(tutorials, false);
@@ -1891,7 +1907,7 @@ function _renderAppShowcaseBody() {
   if (ctx.activeTab === 'screenshots') {
     const shots = ctx.mediaEntry.screenshots || [];
     if (!shots.length) {
-      bodyEl.innerHTML = `<div class="p-5 text-center rounded-xl card-inset border border-card-border space-y-1.5"><div class="text-2xl">📸</div><b class="text-xs t-main block">${_appTr('اسکرین‌شاتی ثبت نشده است', 'No screenshots available')}</b><span class="text-[11px] t-muted block">${_appTr('می‌توانید از تب «آموزش اتصال» یا «دانلود» استفاده کنید.', 'Use Setup Guide or Download tabs above.')}</span></div>`;
+      bodyEl.innerHTML = `<div class="p-5 text-center rounded-xl card-inset border border-card-border space-y-1.5"><div class="flex justify-center t-accent">${uiIcon('photo', 'w-7 h-7')}</div><b class="text-xs t-main block">${_appTr('اسکرین‌شاتی ثبت نشده است', 'No screenshots available')}</b><span class="text-[11px] t-muted block">${_appTr('می‌توانید از تب «آموزش اتصال» یا «دانلود» استفاده کنید.', 'Use Setup Guide or Download tabs above.')}</span></div>`;
       return;
     }
     const galleryItems = shots.map(it => ({ url: it.url, caption: it.caption || ctx.name }));
@@ -1900,7 +1916,7 @@ function _renderAppShowcaseBody() {
         ${shots.map((s, sIdx) => `
           <button type="button" class="btn-open-lightbox card-inset border border-card-border rounded-xl overflow-hidden flex flex-col text-start p-0 cursor-pointer active:scale-95 transition" data-idx="${sIdx}" data-src="${escapeHtml(s.url)}" data-caption="${escapeHtml(s.caption || ctx.name)}">
             <img src="${escapeHtml(s.url)}" alt="${escapeHtml(s.caption || ctx.name)}" class="app-showcase-thumb" loading="lazy" />
-            ${s.caption ? `<span class="p-2 text-[10px] t-main leading-snug block w-full">${escapeHtml(s.caption)}</span>` : `<span class="p-1.5 text-[10px] t-accent font-bold text-center block w-full">${_appTr('🔍 بزرگ‌نمایی', '🔍 Zoom')}</span>`}
+            ${s.caption ? `<span class="p-2 text-[10px] t-main leading-snug block w-full">${escapeHtml(s.caption)}</span>` : `<span class="p-1.5 text-[10px] t-accent font-bold inline-flex items-center justify-center gap-1 w-full">${uiIcon('search', 'w-3 h-3 shrink-0')}<span>${_appTr('بزرگ‌نمایی', 'Zoom')}</span></span>`}
           </button>`).join('')}
       </div>`;
     bodyEl.querySelectorAll('.btn-open-lightbox').forEach(btn => {
@@ -2021,7 +2037,7 @@ async function openAppShowcaseModal(os, appId) {
       } else {
         iconEl.classList.add('hidden');
         if (fallbackEl) {
-          fallbackEl.textContent = appDef?.icon || '📱';
+          fallbackEl.innerHTML = uiIcon('phone', 'w-6 h-6 shrink-0');
           fallbackEl.classList.remove('hidden');
         }
       }
@@ -2032,7 +2048,7 @@ async function openAppShowcaseModal(os, appId) {
   const footerEl = $('appShowcaseFooter');
   if (footerEl) {
     footerEl.innerHTML = `
-      ${_activeShowcaseCtx.scheme ? `<button type="button" id="appShowcaseAutoBtn" class="flex-1 btn btn-primary text-xs py-2.5 rounded-xl font-bold flex items-center justify-center gap-1.5 active:scale-95 transition">⚡ <span>${_appTr('اتصال خودکار', 'Auto Connect')}</span></button>` : ''}
+      ${_activeShowcaseCtx.scheme ? `<button type="button" id="appShowcaseAutoBtn" class="flex-1 btn btn-primary text-xs py-2.5 rounded-xl font-bold flex items-center justify-center gap-1.5 active:scale-95 transition">${uiIcon('zap', 'w-3.5 h-3.5 shrink-0')} <span>${_appTr('اتصال خودکار', 'Auto Connect')}</span></button>` : ''}
       <button type="button" id="appShowcaseCopySubBtn" class="${_activeShowcaseCtx.scheme ? 'flex-1' : 'w-full'} btn btn-secondary t-accent text-xs py-2.5 rounded-xl border border-cyan-500/30 font-bold flex items-center justify-center gap-1.5 active:scale-95 transition">
         <img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
         <span>${_appTr('کپی لینک اشتراک', 'Copy Sub Link')}</span>
@@ -2324,13 +2340,14 @@ function renderTutorialApps(osKey) {
     }).join('');
 
     const isEn = _appIsEn();
+    const dnsIrFlag = typeof renderFlagHtml === 'function' ? renderFlagHtml('IR', 'w-3.5 h-2.5 inline-block rounded-[2px] object-cover shrink-0') : '';
     const dnsFilterTabsHtml = `
       <div class="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar" dir="${isEn ? 'ltr' : 'rtl'}">
-        <button type="button" data-act="setDnsCategory" data-arg="all" class="px-2.5 py-1 rounded-xl text-[11px] font-bold transition active:scale-95 whitespace-nowrap ${_currentDnsCategory === 'all' ? 'bg-cyan-600 text-white shadow-xs' : 'card-inset t-muted hover:t-main border border-card-border'}">${_appTr('همه', 'All')} (${totalCount})</button>
-        <button type="button" data-act="setDnsCategory" data-arg="antisanction" class="px-2.5 py-1 rounded-xl text-[11px] font-bold transition active:scale-95 whitespace-nowrap ${_currentDnsCategory === 'antisanction' ? 'bg-cyan-600 text-white shadow-xs' : 'card-inset t-muted hover:t-main border border-card-border'}">${_appTr('ضدتحریم', 'Anti-Sanction')} 🇮🇷 (${iranCount})</button>
-        <button type="button" data-act="setDnsCategory" data-arg="global" class="px-2.5 py-1 rounded-xl text-[11px] font-bold transition active:scale-95 whitespace-nowrap ${_currentDnsCategory === 'global' ? 'bg-cyan-600 text-white shadow-xs' : 'card-inset t-muted hover:t-main border border-card-border'}">${_appTr('بین‌المللی', 'Global')} 🌐 (${globalCount})</button>
-        <button type="button" data-act="setDnsCategory" data-arg="family" class="px-2.5 py-1 rounded-xl text-[11px] font-bold transition active:scale-95 whitespace-nowrap ${_currentDnsCategory === 'family' ? 'bg-cyan-600 text-white shadow-xs' : 'card-inset t-muted hover:t-main border border-card-border'}">${_appTr('خانواده', 'Family')} 👨‍👩‍👧 (${familyCount})</button>
-        <button type="button" data-act="setDnsCategory" data-arg="secure" class="px-2.5 py-1 rounded-xl text-[11px] font-bold transition active:scale-95 whitespace-nowrap ${_currentDnsCategory === 'secure' ? 'bg-cyan-600 text-white shadow-xs' : 'card-inset t-muted hover:t-main border border-card-border'}">DoH / DoT 🔒 (${secureCount})</button>
+        <button type="button" data-act="setDnsCategory" data-arg="all" class="px-2.5 py-1 rounded-xl text-[11px] font-bold transition active:scale-95 whitespace-nowrap inline-flex items-center gap-1 ${_currentDnsCategory === 'all' ? 'bg-cyan-600 text-white shadow-xs' : 'card-inset t-muted hover:t-main border border-card-border'}">${_appTr('همه', 'All')} (${totalCount})</button>
+        <button type="button" data-act="setDnsCategory" data-arg="antisanction" class="px-2.5 py-1 rounded-xl text-[11px] font-bold transition active:scale-95 whitespace-nowrap inline-flex items-center gap-1 ${_currentDnsCategory === 'antisanction' ? 'bg-cyan-600 text-white shadow-xs' : 'card-inset t-muted hover:t-main border border-card-border'}">${dnsIrFlag}<span>${_appTr('ضدتحریم', 'Anti-Sanction')}</span> (${iranCount})</button>
+        <button type="button" data-act="setDnsCategory" data-arg="global" class="px-2.5 py-1 rounded-xl text-[11px] font-bold transition active:scale-95 whitespace-nowrap inline-flex items-center gap-1 ${_currentDnsCategory === 'global' ? 'bg-cyan-600 text-white shadow-xs' : 'card-inset t-muted hover:t-main border border-card-border'}">${uiIcon('globe', 'w-3 h-3 shrink-0')}<span>${_appTr('بین‌المللی', 'Global')}</span> (${globalCount})</button>
+        <button type="button" data-act="setDnsCategory" data-arg="family" class="px-2.5 py-1 rounded-xl text-[11px] font-bold transition active:scale-95 whitespace-nowrap inline-flex items-center gap-1 ${_currentDnsCategory === 'family' ? 'bg-cyan-600 text-white shadow-xs' : 'card-inset t-muted hover:t-main border border-card-border'}">${uiIcon('users', 'w-3 h-3 shrink-0')}<span>${_appTr('خانواده', 'Family')}</span> (${familyCount})</button>
+        <button type="button" data-act="setDnsCategory" data-arg="secure" class="px-2.5 py-1 rounded-xl text-[11px] font-bold transition active:scale-95 whitespace-nowrap inline-flex items-center gap-1 ${_currentDnsCategory === 'secure' ? 'bg-cyan-600 text-white shadow-xs' : 'card-inset t-muted hover:t-main border border-card-border'}">${uiIcon('lock-shield', 'w-3 h-3 shrink-0')}<span>DoH / DoT</span> (${secureCount})</button>
       </div>
     `;
 
@@ -2506,8 +2523,8 @@ function renderTutorialApps(osKey) {
   if (activeApps.length === 0) {
     listContainer.innerHTML = `
       <div class="py-8 px-4 text-center space-y-2.5">
-        <div class="w-12 h-12 rounded-xl card-inset mx-auto flex items-center justify-center text-2xl">
-          📱
+        <div class="w-12 h-12 rounded-xl card-inset mx-auto flex items-center justify-center t-accent">
+          ${uiIcon('phone', 'w-6 h-6')}
         </div>
         <b class="text-xs t-main block">${_appTr('برنامه‌ای برای نمایش یافت نشد', 'No apps available')}</b>
         <p class="text-[11px] t-muted max-w-[260px] mx-auto leading-relaxed">
@@ -2542,7 +2559,7 @@ function renderTutorialApps(osKey) {
 
     const tutorialBtnHtml = app.tutorialUrl ? `
       <button type="button" class="btn-tutorial-app s-info-soft border text-[11px] font-bold py-1 px-2 rounded-xl transition flex items-center justify-center gap-1 active:scale-95 shadow-sm" data-url="${escapeHtml(app.tutorialUrl)}">
-        <span>📖</span> ${_appTr('آموزش', 'Guide')}
+        ${uiIcon('tutorial', 'w-3.5 h-3.5 shrink-0')} <span>${_appTr('آموزش', 'Guide')}</span>
       </button>
     ` : '';
 
@@ -2556,7 +2573,7 @@ function renderTutorialApps(osKey) {
             <span>${d.icon}</span> <span class="truncate">${d.label}</span>
           </button>
           <button type="button" class="btn-autoconnect-app text-xs font-bold py-1.5 px-2 rounded-xl transition flex items-center justify-center gap-1 active:scale-95 shadow-sm" data-id="${app.id}" data-name="${escapeHtml(app.name)}">
-            <span>⚡️</span> ${_appTr('اتصال خودکار', 'Auto Connect')}
+            ${uiIcon('zap', 'w-3.5 h-3.5 shrink-0')} <span>${_appTr('اتصال خودکار', 'Auto Connect')}</span>
           </button>
         </div>
       `;
@@ -2573,7 +2590,7 @@ function renderTutorialApps(osKey) {
           </div>
           <div>
             <button type="button" class="btn-autoconnect-app w-full text-xs font-bold py-1.5 px-2 rounded-xl transition flex items-center justify-center gap-1 active:scale-95 shadow-sm" data-id="${app.id}" data-name="${escapeHtml(app.name)}">
-              <span>⚡️</span> ${_appTr('اتصال خودکار', 'Auto Connect')}
+              ${uiIcon('zap', 'w-3.5 h-3.5 shrink-0')} <span>${_appTr('اتصال خودکار', 'Auto Connect')}</span>
             </button>
           </div>
         </div>
@@ -2598,9 +2615,9 @@ function renderTutorialApps(osKey) {
             <button type="button" class="btn-app-showcase relative w-10 h-10 rounded-xl shrink-0 cursor-pointer bg-transparent border-0 p-0 transition active:scale-95 ${hasAppMedia ? 'app-icon-has-media' : 'hover:opacity-90'}" data-id="${escapeHtml(app.id)}" data-os="${escapeHtml(currentTutorialOS)}" title="${_appTr('مشاهده محیط برنامه و آموزش', 'App preview & guide')}" aria-label="${escapeHtml(app.name)}">
               <span class="w-full h-full rounded-xl flex items-center justify-center shadow-sm overflow-hidden">
                 <img src="${escapeHtml(app.iconImg || `/static/img/apps/${app.id}.webp?v=fl4`)}" alt="${escapeHtml(app.name)}" class="w-full h-full object-cover rounded-2xl" data-img-fallback="src" data-fallback-src="${escapeHtml(app.iconImg || `/static/img/apps/${app.id}.png?v=fl4`)}" data-fallback-next="flex" />
-                <span class="text-xl items-center justify-center hidden">${app.icon || '📱'}</span>
+                <span class="items-center justify-center hidden t-accent">${uiIcon('phone', 'w-5 h-5')}</span>
               </span>
-              ${hasAppMedia ? '<span class="app-media-badge" aria-hidden="true">📸</span>' : ''}
+              ${hasAppMedia ? `<span class="app-media-badge inline-flex items-center justify-center" aria-hidden="true">${uiIcon('photo', 'w-2.5 h-2.5 shrink-0')}</span>` : ''}
             </button>
             <div class="min-w-0 flex-1 text-left">
               <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
@@ -2609,16 +2626,20 @@ function renderTutorialApps(osKey) {
               </div>
               ${app.badges && app.badges.length > 0 ? `
                 <div class="flex items-center gap-1 flex-wrap mt-0.5">
-                  ${app.badges.map(b => `<span class="text-[9px] px-1.5 py-0.5 rounded-md s-accent-soft border border-cyan-500/30 text-cyan-700 dark:text-cyan-300 font-medium inline-flex items-center gap-0.5">${escapeHtml(b)}</span>`).join('')}
+                  ${app.badges.map(b => {
+                    const hasTv = /📺|\btv\b/i.test(String(b));
+                    const cleanBadge = String(b || '').replace(/[\u{1F300}-\u{1FAFF}]/gu, '').trim();
+                    return `<span class="text-[9px] px-1.5 py-0.5 rounded-md s-accent-soft border border-cyan-500/30 text-cyan-700 dark:text-cyan-300 font-medium inline-flex items-center gap-1">${hasTv ? uiIcon('desktop', 'w-2.5 h-2.5 shrink-0') : ''}${escapeHtml(cleanBadge || b)}</span>`;
+                  }).join('')}
                 </div>
               ` : ''}
             </div>
           </div>
           <!-- Right side: Recommended/Alternative/Third badge + Tutorial button -->
           <div class="flex items-center gap-1.5 flex-shrink-0">
-            ${app.isRecommended ? `<span class="medal-pulse-gold inline-flex items-center justify-center text-2xl leading-none bg-transparent border-0 shadow-none flex-shrink-0" title="${_appTr('پیشنهادی', 'Recommended')}">🥇</span>` : ''}
-            ${app.isAlternative ? `<span class="medal-pulse-silver inline-flex items-center justify-center text-2xl leading-none bg-transparent border-0 shadow-none flex-shrink-0" title="${_appTr('جایگزین', 'Alternative')}">🥈</span>` : ''}
-            ${app.isThird ? `<span class="medal-pulse-bronze inline-flex items-center justify-center text-2xl leading-none bg-transparent border-0 shadow-none flex-shrink-0" title="${_appTr('رتبه سوم', '3rd Choice')}">🥉</span>` : ''}
+            ${app.isRecommended ? `<span class="medal-pulse-gold inline-flex items-center justify-center leading-none bg-transparent border-0 shadow-none flex-shrink-0" title="${_appTr('پیشنهادی', 'Recommended')}"><img src="/static/img/icons/medal-gold.svg?v=fl2" class="w-6 h-6 shrink-0" width="24" height="24" alt="${_appTr('پیشنهادی', 'Recommended')}" /></span>` : ''}
+            ${app.isAlternative ? `<span class="medal-pulse-silver inline-flex items-center justify-center leading-none bg-transparent border-0 shadow-none flex-shrink-0" title="${_appTr('جایگزین', 'Alternative')}"><img src="/static/img/icons/medal-silver.svg?v=fl2" class="w-6 h-6 shrink-0" width="24" height="24" alt="${_appTr('جایگزین', 'Alternative')}" /></span>` : ''}
+            ${app.isThird ? `<span class="medal-pulse-bronze inline-flex items-center justify-center leading-none bg-transparent border-0 shadow-none flex-shrink-0" title="${_appTr('رتبه سوم', '3rd Choice')}"><img src="/static/img/icons/medal-bronze.svg?v=fl2" class="w-6 h-6 shrink-0" width="24" height="24" alt="${_appTr('رتبه سوم', '3rd Choice')}" /></span>` : ''}
             ${tutorialBtnHtml}
           </div>
         </div>
@@ -5450,17 +5471,38 @@ function toggleEmailEditor(mode) {
 }
 window.toggleEmailEditor = toggleEmailEditor;
 
+const _ALLOWED_EMAIL_DOMAINS = new Set([
+  'gmail.com', 'googlemail.com',
+  'outlook.com', 'hotmail.com', 'live.com', 'msn.com', 'outlook.de', 'outlook.fr', 'outlook.co.uk', 'hotmail.co.uk',
+  'yahoo.com', 'yahoo.co.uk', 'yahoo.de', 'yahoo.fr', 'ymail.com', 'rocketmail.com',
+  'icloud.com', 'me.com', 'mac.com',
+  'proton.me', 'protonmail.com', 'pm.me', 'protonmail.ch',
+  'yandex.com', 'yandex.ru', 'ya.ru', 'mail.ru', 'inbox.ru', 'bk.ru', 'list.ru',
+  'aol.com', 'zoho.com', 'zohomail.com', 'gmx.com', 'gmx.de', 'gmx.net',
+  'fastmail.com', 'fastmail.fm', 'tuta.com', 'tutanota.com', 'tutanota.de',
+]);
+
 async function saveUserEmail() {
   const input = $('profileEmailInput');
   const saveBtn = $('saveProfileEmailBtn');
   if (!input || !window.api?.setEmail) return;
   const raw = String(input.value || '').trim().toLowerCase();
-  if (raw && !/^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/.test(raw)) {
-    if (typeof showToast === 'function') {
-      showToast(_appTr('⚠️ فرمت ایمیل نامعتبر است (مثال: name@example.com).', '⚠️ Invalid email format (e.g. name@example.com).'), 'error');
+  if (raw) {
+    const emailOk = /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/.test(raw);
+    const domain = raw.split('@')[1] || '';
+    if (!emailOk || !_ALLOWED_EMAIL_DOMAINS.has(domain)) {
+      if (typeof showToast === 'function') {
+        showToast(
+          _appTr(
+            '⚠️ تنها ایمیل سرویس‌دهنده‌های معتبر (مانند Gmail، Outlook، Yahoo، iCloud و Proton) مجاز است.',
+            '⚠️ Only trusted email providers (Gmail, Outlook, Yahoo, iCloud, Proton, etc.) are allowed.'
+          ),
+          'error'
+        );
+      }
+      try { input.focus(); } catch (_) {}
+      return;
     }
-    try { input.focus(); } catch (_) {}
-    return;
   }
   const origText = saveBtn ? saveBtn.innerText : '';
   if (saveBtn) {

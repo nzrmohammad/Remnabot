@@ -847,11 +847,11 @@ def test_invoice_watermark_email_profile_and_daily_nightly_12_ticks():
     app_html = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
     app_js = Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
 
-    # 1. Invoice watermark compact size & chroma-preserving PNG-only backdrop cleanup
+    # 1. Invoice watermark compact size & edge-preserving PNG-only backdrop cleanup
     commerce_html = Path("bot/web/templates/partials/app/commerce_modals.html").read_text(encoding="utf-8")
     assert "function _prepareWatermarkCanvas(" in gift_js
     assert "const maxWm = 128;" in gift_js
-    assert "chroma < 22" in gift_js
+    assert "dist < 46 || lum < 64" in gift_js
     assert 'id="invWatermarkLogo"' not in commerce_html
 
     # 2. Daily & Nightly bar charts show all 12 two-hour intervals
@@ -934,6 +934,13 @@ def test_wave2_animations_smart_shop_and_invoice_png_only_watermark():
 
     # 3. Smart Shop recommendation badge + Custom plan per-GB price & next volume tier hint
     assert "const _pickRecommendedPlanId =" in shop_js
+    # 4. Connection guide SVG icons (no medal/button emojis), trusted email domains & no hint, improved badge texts
+    user_repo_py = Path("bot/db/repositories/user_repo.py").read_text(encoding="utf-8")
+    assert "ALLOWED_EMAIL_DOMAINS" in user_repo_py
+    assert "_ALLOWED_EMAIL_DOMAINS" in app_js
+    assert "prof_email_hint" not in app_html
+    assert "استریک" not in tools_js
+    assert "medal-gold.svg" in app_js and "medal-silver.svg" in app_js and "medal-bronze.svg" in app_js
     assert 'data-recommended-plan="1"' in shop_js
     assert "function _resolveVolumeTierInfo(" in shop_js
     assert 'id="customPlanPerGbHint"' in app_html and 'id="customPlanNextTierHint"' in app_html

@@ -1310,9 +1310,9 @@ async def post_user_set_email(request: web.Request) -> web.Response:
             {
                 "ok": False,
                 "error": (
-                    "Invalid email address format (e.g. name@example.com)."
+                    "Only trusted email providers (Gmail, Outlook, Yahoo, iCloud, Proton, etc.) are allowed."
                     if is_en
-                    else "فرمت ایمیل نامعتبر است (مثال: name@example.com)."
+                    else "تنها ایمیل سرویس‌دهنده‌های معتبر (مانند Gmail، Outlook، Yahoo، iCloud و Proton) مجاز است."
                 ),
             },
             status=400,

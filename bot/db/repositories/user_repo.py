@@ -13,9 +13,61 @@ ONLINE_WINDOW = timedelta(minutes=30)
 
 _EMAIL_RE = re.compile(r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$")
 
+ALLOWED_EMAIL_DOMAINS: frozenset[str] = frozenset(
+    {
+        # Google
+        "gmail.com",
+        "googlemail.com",
+        # Microsoft
+        "outlook.com",
+        "hotmail.com",
+        "live.com",
+        "msn.com",
+        "outlook.de",
+        "outlook.fr",
+        "outlook.co.uk",
+        "hotmail.co.uk",
+        # Yahoo
+        "yahoo.com",
+        "yahoo.co.uk",
+        "yahoo.de",
+        "yahoo.fr",
+        "ymail.com",
+        "rocketmail.com",
+        # Apple
+        "icloud.com",
+        "me.com",
+        "mac.com",
+        # Proton
+        "proton.me",
+        "protonmail.com",
+        "pm.me",
+        "protonmail.ch",
+        # Other trusted major providers
+        "yandex.com",
+        "yandex.ru",
+        "ya.ru",
+        "mail.ru",
+        "inbox.ru",
+        "bk.ru",
+        "list.ru",
+        "aol.com",
+        "zoho.com",
+        "zohomail.com",
+        "gmx.com",
+        "gmx.de",
+        "gmx.net",
+        "fastmail.com",
+        "fastmail.fm",
+        "tuta.com",
+        "tutanota.com",
+        "tutanota.de",
+    }
+)
+
 
 def normalize_email_address(raw: object) -> tuple[str | None, bool]:
-    """Validate and normalize an optional user email address.
+    """Validate and normalize an optional user email from major trusted providers.
 
     Returns `(normalized_email_or_none, is_valid)`. Empty input returns `(None, True)`.
     """
@@ -25,7 +77,7 @@ def normalize_email_address(raw: object) -> tuple[str | None, bool]:
     if len(text_val) > 254 or ".." in text_val or not _EMAIL_RE.match(text_val):
         return None, False
     local, _, domain = text_val.partition("@")
-    if len(local) > 64 or len(domain) > 253:
+    if len(local) > 64 or len(domain) > 253 or domain not in ALLOWED_EMAIL_DOMAINS:
         return None, False
     return text_val, True
 

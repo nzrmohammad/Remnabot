@@ -1989,12 +1989,13 @@ html.theme-light .skeleton-line {
   background-size: 200% 100%;
 }
 @keyframes tabPaneEnter {
-  0% { opacity: 0; transform: translateY(6px); }
-  100% { opacity: 1; transform: translateY(0); }
+  0% { opacity: 0; transform: translate3d(0, 6px, 0) scale(0.992); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 .tab-pane:not(.hidden),
 [id^="viewRep"]:not(.hidden) {
-  animation: tabPaneEnter 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: tabPaneEnter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: opacity, transform;
 }
 @keyframes valuePop {
   0% { transform: scale(1); }

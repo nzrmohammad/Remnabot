@@ -369,7 +369,7 @@ async def test_xrp_xlm_tma_endpoints_and_ui_guards(session_factory) -> None:
     assert "نرخ پیشنهادی استارز تلگرام" not in crypto_rates_py
 
     tab_reports = (root / "bot/web/templates/partials/app/tab_reports.html").read_text(encoding="utf-8")
-    assert "توالی چرخش:" in tab_reports
+    assert "تداوم چرخش:" in tab_reports
     assert "حجم هدیه<" in tab_reports
 
     gift_invoice_js = (root / "bot/web/static/js/gift_invoice.js").read_text(encoding="utf-8")
@@ -378,7 +378,7 @@ async def test_xrp_xlm_tma_endpoints_and_ui_guards(session_factory) -> None:
     assert "حجم بسته" in gift_invoice_js and "مدت اعتبار" in gift_invoice_js
     assert "_drawReceiptIcon(ctx, 'bolt'" not in gift_invoice_js
     assert "_prepareWatermarkCanvas" in gift_invoice_js
-    assert "ctx.globalAlpha = wmCanvas ? 0.30 : 0.18;" in gift_invoice_js
+    assert "ctx.globalAlpha = wmCanvas ? 0.26 : 0.16;" in gift_invoice_js
 
     readme = (root / "README.md").read_text(encoding="utf-8")
     assert "Xaman" in readme and "LOBSTR" in readme and "XRP" in readme and "XLM" in readme

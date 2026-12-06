@@ -682,26 +682,29 @@ function _prepareWatermarkCanvas(logoImg, wmW, wmH) {
     const bgLum = 0.2126 * bgR + 0.7152 * bgG + 0.0722 * bgB;
 
     if (isOpaque && bgLum < 120) {
-      // Remove only neutral dark corner backdrop pixels while preserving colorful edges & brand glow
+      // Remove dark backdrop box cleanly like original soft imprint, while keeping side edges & glow visible
       for (let i = 0; i < d.length; i += 4) {
         const r = d[i], g = d[i + 1], b = d[i + 2], a = d[i + 3];
         if (a === 0) continue;
         const dist = Math.abs(r - bgR) + Math.abs(g - bgG) + Math.abs(b - bgB);
         const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-        const chroma = Math.max(r, g, b) - Math.min(r, g, b);
-        if (dist < 32 && lum < 48 && chroma < 22) {
+        if (dist < 46 || lum < 64) {
           d[i + 3] = 0;
           continue;
         }
-        if (lum < 72 && chroma < 24) {
-          d[i + 3] = Math.round(a * Math.max(0, (lum - 42) / 30));
+        if (lum < 78) {
+          d[i + 3] = Math.round(a * ((lum - 64) / 14));
         }
-        // Shift near-white highlights toward deep slate/cyan brand ink so white details read sharply on white paper
-        if (lum > 182) {
-          const t = Math.min(1, (lum - 182) / 73);
+        // Deepen highlights and bright border strokes into slate/cyan ink so edges stay sharp on white paper
+        if (lum > 180) {
+          const t = Math.min(1, (lum - 180) / 75);
           d[i] = Math.round(r * (1 - t * 0.78) + 3 * t * 0.78);
           d[i + 1] = Math.round(g * (1 - t * 0.68) + 105 * t * 0.68);
           d[i + 2] = Math.round(b * (1 - t * 0.35) + 161 * t * 0.35);
+        } else {
+          d[i] = Math.max(0, Math.round(r * 0.86));
+          d[i + 1] = Math.max(0, Math.round(g * 0.86));
+          d[i + 2] = Math.max(0, Math.round(b * 0.92));
         }
       }
       octx.putImageData(imgData, 0, 0);
@@ -1241,7 +1244,7 @@ async function generateInvoiceShareCard(invData) {
     ctx.save();
     _canvasRoundRectPath(ctx, wmX, wmY, wmW, wmH, Math.round(wmW * 0.24));
     ctx.clip();
-    ctx.globalAlpha = wmCanvas ? 0.30 : 0.18;
+    ctx.globalAlpha = wmCanvas ? 0.26 : 0.16;
     if ('filter' in ctx) ctx.filter = 'contrast(1.22) saturate(1.18)';
     ctx.drawImage(wmCanvas || logoImg, wmX, wmY, wmW, wmH);
     ctx.restore();
