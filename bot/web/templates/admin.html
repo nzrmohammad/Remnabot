@@ -3194,10 +3194,18 @@
 
             <div class="form-group pt-0.5">
               <div class="form-label">
-                <label class="text-[11px] t-muted font-medium">توکن دسترسی <span dir="ltr" class="font-sans">Prometheus</span>:</label>
-                <span class="badge-optional">اختیاری</span>
+                <label for="settingMetricsToken" class="text-[11px] t-muted font-medium">توکن دسترسی <span dir="ltr" class="font-sans">Prometheus</span>:</label>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" data-act="generateRandomMetricsToken" class="p-1 rounded-lg hover:bg-indigo-500/15 text-indigo-400 hover:text-indigo-300 transition inline-flex items-center justify-center active:scale-95" title="تولید توکن تصادفی" aria-label="تولید توکن تصادفی">
+                    <img src="/static/img/icons/sync.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+                  </button>
+                  <button type="button" data-act="copyMetricsToken" class="p-1 rounded-lg hover:bg-indigo-500/15 text-indigo-400 hover:text-indigo-300 transition inline-flex items-center justify-center active:scale-95" title="کپی توکن" aria-label="کپی توکن">
+                    <img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+                  </button>
+                  <span class="badge-optional">اختیاری</span>
+                </div>
               </div>
-              <input type="text" id="settingMetricsToken" dir="ltr" placeholder="Bearer token یا خالی برای شبکه داخلی" class="input-base font-sans num-bidi text-[11px]" />
+              <input type="text" id="settingMetricsToken" dir="ltr" placeholder="Bearer token جهت احراز هویت /metrics" class="input-base font-sans num-bidi text-[11px]" />
               <p class="text-[10.5px] t-muted">مسیر مانیتورینگ: <code dir="ltr" class="t-accent">/metrics</code> و وضعیت سلامت زنده: <code dir="ltr" class="t-success">/health</code></p>
             </div>
 

@@ -173,8 +173,8 @@ EN_TEXTS: dict[str, str] = {
         "alert_expire_now": (
             "⏰ <b>Expiry alert</b>\n\n"
             "👤 Account : <code>{username}</code>\n"
-            "📅 Your service <b>expires today or has already expired</b> ({date}).\n\n"
-            "Renew now to get reconnected 👇"
+            "📅 Your service <b>expires today</b> ({date}).\n\n"
+            "Renew now to avoid disconnection 👇"
         ),
         # --- wallet ---
         "wallet_title": "👛 <b>Wallet</b>",
@@ -691,7 +691,7 @@ EN_TEXTS: dict[str, str] = {
             "⚠️ <b>Your service has expired</b>\n\n"
             "👤 Account : <code>{username}</code>\n"
             "📅 Expired : {date}\n"
-            "You have <b>{grace} days</b> of grace period left. "
+            "You have <b>{grace} days</b> left to renew. "
             "Renew now to keep your connection 👇"
         ),
         "expiry_disabled": (
@@ -735,7 +735,7 @@ EN_TEXTS: dict[str, str] = {
         "receipt_footer_hint": "Tap the subscription link above to copy, or tap «Get Configs» below to view individual configs.",
         "btn_copy_sub_link": "📋 Copy Subscription Link",
         "btn_smart_install": "🚀 Smart Install on This Device",
-        "renquick_no_plan": "No prior paid plan found for 1-click renewal; please choose a plan below.",
+        "renquick_no_plan": "No prior paid plan found for quick renewal; please choose a plan below.",
         # --- smart retention ---
         "retention_title": "We miss you!",
         "retention_body": "It has been {days} days since your service expired. To welcome you back, we have prepared a special 20% discount for you:",

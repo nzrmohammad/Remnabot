@@ -2475,26 +2475,51 @@
     }
   };
 
-  window.generateRandomSmsSecret = function () {
+  window._generateRandomTokenValue = function (len = 24) {
     const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_';
     let res = '';
-    const array = new Uint8Array(24);
+    const array = new Uint8Array(len);
     if (window.crypto && window.crypto.getRandomValues) {
       window.crypto.getRandomValues(array);
       for (let i = 0; i < array.length; i++) {
         res += chars[array[i] % chars.length];
       }
     } else {
-      for (let i = 0; i < 24; i++) {
+      for (let i = 0; i < len; i++) {
         res += chars.charAt(Math.floor(Math.random() * chars.length));
       }
     }
+    return res;
+  };
+
+  window.generateRandomSmsSecret = function () {
     const el = $('settingSmsWebhookSecret');
     if (el) {
-      el.value = res;
+      el.value = window._generateRandomTokenValue(24);
       _markSettingsDirty();
       if (typeof showToast === 'function') showToast('🎲 کلید امنیتی تصادفی جدید تولید شد.');
       if (window.hapticFeedback) window.hapticFeedback('selection');
+    }
+  };
+
+  window.generateRandomMetricsToken = function () {
+    const el = $('settingMetricsToken');
+    if (el) {
+      el.value = window._generateRandomTokenValue(32);
+      _markSettingsDirty();
+      if (typeof showToast === 'function') showToast('🎲 توکن تصادفی Prometheus تولید شد.');
+      if (window.hapticFeedback) window.hapticFeedback('selection');
+    }
+  };
+
+  window.copyMetricsToken = function () {
+    const val = $('settingMetricsToken')?.value?.trim() || '';
+    if (!val) return;
+    const copyFn = typeof copyToClipboard === 'function' ? copyToClipboard : window.copyToClipboard;
+    if (copyFn) {
+      copyFn(val, '📋 توکن Prometheus در کلیپ‌بورد کپی شد.');
+    } else if (typeof showToast === 'function') {
+      showToast('🔑 توکن Prometheus: ' + val, 'info', 5000);
     }
   };
 

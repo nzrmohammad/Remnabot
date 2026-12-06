@@ -464,7 +464,8 @@ def build_versioned_tma_url(base_url: str, path: str = "/admin") -> str:
     if not clean.startswith(("http://", "https://")):
         clean = f"https://{clean}"
     clean_path = path if path.startswith("/") else f"/{path}"
-    return f"{clean.rstrip('/')}{clean_path}?v={get_static_asset_version()}"
+    sep = "&" if "?" in clean_path else "?"
+    return f"{clean.rstrip('/')}{clean_path}{sep}v={get_static_asset_version()}"
 
 
 def get_versioned_html(html_path: Path, is_dev: bool = False) -> str:

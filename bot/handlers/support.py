@@ -44,6 +44,10 @@ async def support_entry(
     store = await get_store_settings(user_repo.session)
 
     kb = InlineKeyboardBuilder()
+    kb.button(
+        text="🩺 عیب‌یابی خودکار اتصال" if lang == "fa" else "🩺 Auto Connection Check",
+        callback_data="support:diagnose",
+    )
     if store.support_direct_enabled and store.support_contact:
         contact = store.support_contact.strip()
         url = contact if contact.startswith("http") else f"https://t.me/{contact.lstrip('@')}"
@@ -65,6 +69,67 @@ async def support_entry(
 
     await render_menu(bot, user, user_repo, prompt_text, kb.as_markup())
     await call.answer()
+
+
+@router.callback_query(F.data == "support:diagnose")
+async def support_diagnose_connection(
+    call: CallbackQuery,
+    bot: Bot,
+    user_repo: UserRepository,
+    state: FSMContext,
+    remnawave=None,
+):
+    """Run instant connection troubleshooting before user writes a support ticket."""
+    await state.clear()
+    user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
+    lang = user.language or "fa"
+    if remnawave is None:
+        remnawave = getattr(bot, "remnawave", None)
+
+    await call.answer("🔎 در حال بررسی..." if lang == "fa" else "🔎 Checking...")
+
+    if remnawave is None:
+        kb = InlineKeyboardBuilder()
+        kb.button(text="💬 ارسال پیام به پشتیبانی" if lang == "fa" else "💬 Message Support", callback_data="menu:support")
+        kb.button(text=t(lang, "btn_back_to_menu"), callback_data="nav:main_menu")
+        kb.adjust(1)
+        await render_menu(bot, user, user_repo, t(lang, "acc_error"), kb.as_markup())
+        return
+
+    from bot.services.connection_check import diagnose_user_connection
+
+    diag = await diagnose_user_connection(
+        remnawave,
+        user.telegram_id,
+        lang=lang,
+        tz_name=getattr(get_settings(), "TIMEZONE", "Asia/Tehran"),
+    )
+
+    kb = InlineKeyboardBuilder()
+    if diag.get("needs_renew"):
+        ren_id = diag.get("renew_account_id")
+        if ren_id is not None:
+            kb.button(text=t(lang, "btn_renew_now"), callback_data=f"svc:renacc:{ren_id}")
+        else:
+            kb.button(text=t(lang, "btn_services"), callback_data="menu:services")
+    if diag.get("needs_devices"):
+        dev_id = diag.get("device_account_id")
+        cb = f"acc:devices:{dev_id}" if dev_id is not None else "menu:devices"
+        kb.button(text=t(lang, "btn_devices"), callback_data=cb)
+    if diag.get("has_account"):
+        kb.button(text=t(lang, "btn_single_configs"), callback_data="menu:single_configs")
+        if not diag.get("needs_renew") and diag.get("primary_account_id") is not None:
+            kb.button(text=t(lang, "btn_revoke"), callback_data=f"acc:revoke:{diag['primary_account_id']}")
+        kb.button(text=t(lang, "btn_connection_guide"), callback_data="menu:guide")
+
+    kb.button(
+        text="💬 مشکل حل نشد — پیام به پشتیبانی" if lang == "fa" else "💬 Still need help — Message Support",
+        callback_data="menu:support",
+    )
+    kb.button(text=t(lang, "btn_back_to_menu"), callback_data="nav:main_menu")
+    kb.adjust(1)
+
+    await render_menu(bot, user, user_repo, diag["text"], kb.as_markup())
 
 
 @router.message(SupportStates.waiting_message)

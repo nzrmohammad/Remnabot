@@ -17,25 +17,40 @@ from html import escape
 
 from aiogram import Bot
 from aiogram.exceptions import TelegramAPIError
+from aiogram.types import WebAppInfo
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from bot.config import get_settings
 from bot.db.models import User
 from bot.db.repositories.alert_repo import AlertRepository
+from bot.db.repositories.report_repo import ReportRepository
 from bot.db.repositories.user_repo import UserRepository
 from bot.locales.texts import t
 from bot.services.formatting import format_date, human_bytes, now_tz, parse_iso
+from bot.services.menu import send_clean_user_notice
 from bot.services.remnawave import RemnawaveClient
 
 logger = logging.getLogger(__name__)
 
 
-def _alert_keyboard(lang: str, account_id: int | str | None = None):
-    """سرویس‌ها | کیف پول."""
+def _alert_keyboard(lang: str, account_id: int | str | None = None, web_app_url: str = ""):
+    """سرویس‌ها | کیف پول (+ مینی‌اپ در صورت تنظیم)."""
     kb = InlineKeyboardBuilder()
     kb.button(text=t(lang, "btn_services"), callback_data="alert:goto:services")
     kb.button(text=t(lang, "btn_wallet"), callback_data="alert:goto:wallet")
+    clean_base = str(web_app_url or "").strip()
+    if clean_base:
+        from bot.web.server import build_versioned_tma_url
+
+        tma_url = build_versioned_tma_url(clean_base, "/app?tab=shop")
+        if tma_url:
+            kb.button(
+                text="🚀 مشاهده در مینی‌اپ" if lang == "fa" else "🚀 Open Mini App",
+                web_app=WebAppInfo(url=tma_url),
+            )
+            kb.adjust(2, 1)
+            return kb.as_markup()
     kb.adjust(2)
     return kb.as_markup()
 
@@ -43,10 +58,21 @@ def _alert_keyboard(lang: str, account_id: int | str | None = None):
 async def _send_alert(
     bot: Bot, telegram_id: int, lang: str, text: str,
     account_id: int | str | None = None,
+    *,
+    web_app_url: str = "",
+    clean_enabled: bool = True,
 ) -> bool:
     try:
-        await bot.send_message(
-            telegram_id, text, reply_markup=_alert_keyboard(lang, account_id)
+        cache = getattr(bot, "cache", None)
+        cache_key = f"clean:alert:{telegram_id}:{account_id}" if account_id is not None else None
+        await send_clean_user_notice(
+            bot,
+            telegram_id,
+            text,
+            reply_markup=_alert_keyboard(lang, account_id, web_app_url=web_app_url),
+            cache=cache,
+            cache_key=cache_key,
+            clean_enabled=clean_enabled,
         )
         return True
     except TelegramAPIError as exc:
@@ -62,6 +88,9 @@ async def _check_user(
     remnawave: RemnawaveClient,
     now: datetime,
     accounts: list[dict] | None = None,
+    *,
+    web_app_url: str = "",
+    clean_enabled: bool = True,
 ) -> None:
     prefs = await alert_repo.get_settings(user.telegram_id)
     if prefs.traffic_percent <= 0 and prefs.expire_days <= 0:
@@ -76,6 +105,8 @@ async def _check_user(
     for account in accounts:
         account_id = account.get("id")
         if account_id is None:
+            continue
+        if str(account.get("status") or "").upper() == "DISABLED":
             continue
         state = await alert_repo.get_state(str(account_id), user.telegram_id)
         username = escape(str(account.get("username", "—")))
@@ -95,7 +126,10 @@ async def _check_user(
                         percent=f"{min(100.0, percent):.0f}",
                         remaining=human_bytes(max(0, limit - used)),
                     )
-                    if await _send_alert(bot, user.telegram_id, lang, text, account_id=account_id):
+                    if await _send_alert(
+                        bot, user.telegram_id, lang, text, account_id=account_id,
+                        web_app_url=web_app_url, clean_enabled=clean_enabled,
+                    ):
                         state.traffic_alerted = True
             else:
                 # renewed / traffic reset → re-arm
@@ -106,7 +140,7 @@ async def _check_user(
         if prefs.expire_days > 0 and expire_at is not None:
             diff_sec = (expire_at - now).total_seconds()
             days_left = int(diff_sec // 86400) if diff_sec >= 0 else int(diff_sec / 86400)
-            if days_left <= prefs.expire_days:
+            if 0 <= days_left <= prefs.expire_days:
                 if not state.expire_alerted:
                     date_str = format_date(expire_at.astimezone(now.tzinfo), lang)
                     if days_left >= 1:
@@ -119,9 +153,12 @@ async def _check_user(
                             lang, "alert_expire_now",
                             username=username, date=date_str,
                         )
-                    if await _send_alert(bot, user.telegram_id, lang, text, account_id=account_id):
+                    if await _send_alert(
+                        bot, user.telegram_id, lang, text, account_id=account_id,
+                        web_app_url=web_app_url, clean_enabled=clean_enabled,
+                    ):
                         state.expire_alerted = True
-            else:
+            elif days_left > prefs.expire_days:
                 # renewed → re-arm
                 state.expire_alerted = False
 
@@ -147,10 +184,16 @@ async def run_alert_check(
         user_repo = UserRepository(session)
         alert_repo = AlertRepository(session)
         users = await user_repo.all_users()
+        prefs_map = await ReportRepository(session).get_or_create_settings_map([u.telegram_id for u in users])
+        web_app_url = str(getattr(get_settings(), "WEB_APP_URL", "") or "").strip()
         for user in users:
             try:
                 user_accounts = panel_by_tid.get(user.telegram_id) if panel_users is not None else None
-                await _check_user(bot, user, alert_repo, remnawave, now, accounts=user_accounts)
+                clean_enabled = bool(getattr(prefs_map.get(int(user.telegram_id)), "clean_reports", True))
+                await _check_user(
+                    bot, user, alert_repo, remnawave, now,
+                    accounts=user_accounts, web_app_url=web_app_url, clean_enabled=clean_enabled,
+                )
             except Exception as exc:  # noqa: BLE001 — one bad user must not stop the sweep
                 logger.exception("alert check failed for user %s: %s", user.telegram_id, exc)
         await session.commit()

@@ -286,9 +286,11 @@ async def wheel_reminder_loop(
 
                             kb = InlineKeyboardBuilder()
                             if web_app_url:
-                                kb.button(text="🎡 چرخاندن گردونه شانس", web_app=WebAppInfo(url=web_app_url))
+                                wheel_btn = "🎡 Spin Lucky Wheel" if lang == "en" else "🎡 چرخاندن گردونه شانس"
+                                kb.button(text=wheel_btn, web_app=WebAppInfo(url=web_app_url))
                             else:
-                                kb.button(text="🏠 منوی اصلی", callback_data="nav:main_menu")
+                                menu_btn = "🏠 Main Menu" if lang == "en" else "🏠 منوی اصلی"
+                                kb.button(text=menu_btn, callback_data="nav:main_menu")
 
                             if getattr(prefs, "clean_reports", True) and prefs.last_wheel_message_id:
                                 try:

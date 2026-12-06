@@ -218,7 +218,7 @@ remnawave-bot/
 │   │   └── cache.py                # FastCache with SWR, Redis locks & cache invalidation
 │   ├── config.py                   # Strongly-typed Pydantic v2 application settings
 │   └── main.py                     # Bot entrypoint, router binding, & scheduler launcher
-├── tests/                          # Automated Python & Node.js test suites (819 Python + 41 JS tests)
+├── tests/                          # Automated Python & Node.js test suites (824 Python + 41 JS tests)
 ├── docker-compose.yml              # Production orchestration (Bot, Postgres 16, Redis 7 + persistent media/backups)
 ├── Dockerfile                      # Multi-stage Node 20 -> Python 3.12-slim image w/ auto-migrate
 ├── requirements.txt                # Pinned production dependencies
@@ -916,7 +916,7 @@ Remnabot executes asynchronous automation routines using internal non-blocking s
 
 ## 🧪 Testing & Quality Assurance
 
-Remnabot includes **819 automated Python tests + 41 JavaScript tests (860 total)** covering database migrations, security guards, CSS specificity & `!important` budget (`tests/test_css_guard.py`), asset build integrity, REST APIs, and aiogram handlers:
+Remnabot includes **824 automated Python tests + 41 JavaScript tests (865 total)** covering database migrations, security guards, CSS specificity & `!important` budget (`tests/test_css_guard.py`), asset build integrity, REST APIs, and aiogram handlers:
 
 ```bash
 # Build production CSS & minified JS bundles (tailwind.min.css + dist/*.min.js)

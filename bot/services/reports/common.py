@@ -2,9 +2,9 @@ from typing import Any
 
 """Common constants and formatting helpers for reports."""
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 
-from bot.services.formatting import country_flag, human_bytes
+from bot.services.formatting import country_flag, human_bytes, parse_iso
 
 logger = logging.getLogger(__name__)
 
@@ -59,6 +59,41 @@ def make_node_flag_map(nodes_or_series: list[dict]) -> dict[str, str]:
         for idx, name in enumerate(names):
             label_map[name] = flag if idx == 0 else f"{flag} {idx + 1}"
     return label_map
+
+
+def is_nightly_account_eligible(account: dict, now: datetime) -> bool:
+    """Exclude disabled accounts and any account expired >= 24h ago from nightly reports."""
+    status = str(account.get("status") or "").upper()
+    if status == "DISABLED":
+        return False
+    expire_at = parse_iso(account.get("expireAt"))
+    if expire_at is None:
+        return True
+    if expire_at.tzinfo is None:
+        expire_at = expire_at.replace(tzinfo=now.tzinfo or timezone.utc)
+    if (now - expire_at).total_seconds() >= 86400:
+        return False
+    return True
+
+
+def is_periodic_account_relevant(
+    account: dict,
+    period_start: datetime,
+    period_total: int,
+) -> bool:
+    """Keep active/non-disabled accounts, or expired/disabled ones only if they had traffic in-period."""
+    if period_total > 0:
+        return True
+    status = str(account.get("status") or "").upper()
+    if status == "DISABLED":
+        return False
+    expire_at = parse_iso(account.get("expireAt"))
+    if expire_at is not None:
+        if expire_at.tzinfo is None:
+            expire_at = expire_at.replace(tzinfo=period_start.tzinfo or timezone.utc)
+        if expire_at < period_start:
+            return False
+    return True
 
 
 def _series_rows(series: list[dict]) -> list[dict]:

@@ -356,3 +356,199 @@ async def test_crypto_rpc_and_toncenter_api_key_settings():
     ):
         await fetch_ton_transactions("EQTEST")
     assert captured_headers.get("X-API-Key") == "ton-secret-key"
+
+
+def test_expiry_grace_wording_and_quick_renew_button_clean():
+    """Expiry grace text has no '(grace)' jargon and quick renew button drops '(یک کلیک)'/'(1-Click)'."""
+    from bot.locales.texts import t
+    from bot.services.expiry import _renew_keyboard
+
+    fa_msg = t("fa", "expiry_expired_grace", username="Test2", date="1405/09/13", grace=2)
+    assert "(grace)" not in fa_msg and "grace" not in fa_msg.lower()
+    assert "2 روز" in fa_msg
+
+    en_msg = t("en", "expiry_expired_grace", username="Test2", date="2026-12-04", grace=2)
+    assert "grace" not in en_msg.lower()
+
+    kb_fa = _renew_keyboard("fa", 42)
+    btns_fa = [b.text for row in kb_fa.inline_keyboard for b in row]
+    assert btns_fa[0] == "⚡ تمدید سریع"
+    assert "یک کلیک" not in " ".join(btns_fa)
+
+    kb_en = _renew_keyboard("en", 42)
+    btns_en = [b.text for row in kb_en.inline_keyboard for b in row]
+    assert btns_en[0] == "⚡ Quick Renew"
+    assert "1-Click" not in " ".join(btns_en)
+
+
+@pytest.mark.anyio
+async def test_nightly_report_skips_expired_and_disabled_accounts():
+    """Nightly report never sends for DISABLED accounts, >=24h expired, or <24h expired with 0 usage today."""
+    from bot.services.reports.nightly import _send_nightly_for_user
+
+    now = datetime(2026, 12, 6, 23, 59, tzinfo=timezone.utc)
+    user = User(telegram_id=777001, username="exp_user", language="fa")
+    bot = MagicMock(send_message=AsyncMock(), delete_message=AsyncMock())
+    remnawave = MagicMock()
+    remnawave.get_user_bandwidth_stats = AsyncMock(return_value=[])
+
+    # 1. Expired > 24h ago -> skipped completely
+    await _send_nightly_for_user(
+        bot, user, remnawave, now,
+        accounts=[{"id": 1, "username": "Test2", "status": "EXPIRED", "expireAt": (now - timedelta(hours=25)).isoformat()}],
+    )
+    bot.send_message.assert_not_called()
+
+    # 2. DISABLED -> skipped completely
+    await _send_nightly_for_user(
+        bot, user, remnawave, now,
+        accounts=[{"id": 2, "username": "DisAcc", "status": "DISABLED", "expireAt": (now + timedelta(days=5)).isoformat()}],
+    )
+    bot.send_message.assert_not_called()
+
+    # 3. Expired < 24h ago with 0 today usage -> skipped
+    await _send_nightly_for_user(
+        bot, user, remnawave, now,
+        accounts=[{"id": 3, "username": "ZeroExp", "status": "EXPIRED", "expireAt": (now - timedelta(hours=4)).isoformat()}],
+    )
+    bot.send_message.assert_not_called()
+
+    # 4. Expired < 24h ago WITH traffic today -> sent one last time
+    remnawave.get_user_bandwidth_stats = AsyncMock(return_value=[{"name": "DE", "countryCode": "DE", "total": 5 * 1024**2, "data": [5 * 1024**2]}])
+    await _send_nightly_for_user(
+        bot, user, remnawave, now,
+        accounts=[{"id": 4, "username": "UsedToday", "status": "EXPIRED", "expireAt": (now - timedelta(hours=4)).isoformat()}],
+    )
+    bot.send_message.assert_awaited_once()
+    assert "UsedToday" in bot.send_message.call_args[0][1]
+
+
+@pytest.mark.anyio
+async def test_weekly_and_alerts_ignore_disabled_or_long_expired_zero_accounts(session_factory):
+    """Weekly report omits zero-usage disabled/stale accounts and alerts skip DISABLED or post-expiry accounts."""
+    from bot.db.repositories.alert_repo import AlertRepository
+    from bot.services.alerts import _check_user
+    from bot.services.reports.weekly import _weekly_text_for_user
+
+    now = datetime(2026, 12, 6, 23, 59, tzinfo=timezone.utc)
+    user = User(telegram_id=777002, username="wk_user", language="fa")
+    remnawave = MagicMock()
+    remnawave.get_user_bandwidth_stats = AsyncMock(return_value=[])
+
+    wk_txt = await _weekly_text_for_user(
+        user, remnawave, now,
+        accounts=[{"id": 10, "username": "Dead", "status": "DISABLED", "expireAt": (now - timedelta(days=10)).isoformat()}],
+    )
+    assert wk_txt is None
+
+    async with session_factory() as s:
+        arepo = AlertRepository(s)
+        prefs = await arepo.get_settings(777002)
+        prefs.expire_days = 3
+        prefs.traffic_percent = 80
+        bot = MagicMock(send_message=AsyncMock())
+        await _check_user(
+            bot, user, arepo, remnawave, now,
+            accounts=[
+                {"id": 11, "username": "DisAcc", "status": "DISABLED", "trafficLimitBytes": 1000, "usedTrafficBytes": 999, "expireAt": (now + timedelta(days=1)).isoformat()},
+                {"id": 12, "username": "ExpAcc", "status": "EXPIRED", "trafficLimitBytes": 1000, "usedTrafficBytes": 100, "expireAt": (now - timedelta(days=2)).isoformat()},
+            ],
+        )
+        bot.send_message.assert_not_called()
+
+
+@pytest.mark.anyio
+async def test_support_diagnose_connection_troubleshooter(session_factory):
+    """Support entry exposes auto-troubleshooter and support:diagnose detects quota/device/node issues."""
+    from bot.db.repositories.user_repo import UserRepository
+    from bot.handlers.support import support_diagnose_connection, support_entry
+    from bot.services.connection_check import diagnose_user_connection
+
+    now = datetime(2026, 12, 6, 12, 0, tzinfo=timezone.utc)
+    remna = MagicMock()
+    remna.get_users_by_telegram_id = AsyncMock(return_value=[
+        {
+            "id": 77,
+            "username": "diag_acc",
+            "status": "ACTIVE",
+            "trafficLimitBytes": 10 * 1024**3,
+            "usedTrafficBytes": 10 * 1024**3,
+            "expireAt": (now + timedelta(days=10)).isoformat(),
+            "hwidDeviceLimit": 2,
+        }
+    ])
+    remna.get_user_hwid_devices = AsyncMock(return_value=[{"hwid": "d1"}, {"hwid": "d2"}])
+    remna.get_nodes = AsyncMock(return_value=[{"name": "DE", "isConnected": True}])
+
+    diag = await diagnose_user_connection(remna, 9911, lang="fa", now=now)
+    assert diag["ok"] is True
+    assert diag["needs_renew"] is True
+    assert diag["needs_devices"] is True
+    assert "سقف دستگاه‌ها" in diag["text"]
+    assert "حجم ترافیک تمام شده" in diag["text"]
+
+    async with session_factory() as s:
+        urepo = UserRepository(s)
+        call = MagicMock()
+        call.from_user = MagicMock(id=9911, username="diag_u")
+        call.answer = AsyncMock()
+        state = MagicMock(clear=AsyncMock(), set_state=AsyncMock())
+        bot = MagicMock()
+
+        with patch("bot.handlers.support.render_menu", AsyncMock()) as mock_render:
+            await support_entry(call, bot, urepo, state)
+            entry_markup = mock_render.call_args[0][4]
+            entry_cbs = [b.callback_data for row in entry_markup.inline_keyboard for b in row if b.callback_data]
+            assert "support:diagnose" in entry_cbs
+
+            await support_diagnose_connection(call, bot, urepo, state, remnawave=remna)
+            diag_markup = mock_render.call_args[0][4]
+            diag_cbs = [b.callback_data for row in diag_markup.inline_keyboard for b in row if b.callback_data]
+            assert "svc:renacc:77" in diag_cbs
+            assert "acc:devices:77" in diag_cbs
+            assert "menu:single_configs" in diag_cbs
+            assert "menu:support" in diag_cbs
+
+
+@pytest.mark.anyio
+async def test_tma_deeplink_keyboards_clean_lifecycle_and_metrics_ui():
+    """Expiry/alert keyboards build clean ?tab=shop&v= URLs, clean lifecycle notices delete previous msg, and UI files match."""
+    from pathlib import Path
+
+    from bot.services.alerts import _alert_keyboard
+    from bot.services.expiry import _renew_keyboard
+    from bot.services.menu import send_clean_user_notice
+    from bot.web.cache import FastCache
+    from bot.web.server import build_versioned_tma_url
+
+    url = build_versioned_tma_url("https://app.example.com", "/app?tab=shop")
+    assert url.startswith("https://app.example.com/app?tab=shop&v=")
+    assert url.count("?") == 1
+
+    kb_exp = _renew_keyboard("fa", 42, web_app_url="https://app.example.com")
+    web_btns_exp = [b for row in kb_exp.inline_keyboard for b in row if getattr(b, "web_app", None)]
+    assert len(web_btns_exp) == 1 and "tab=shop" in web_btns_exp[0].web_app.url
+
+    kb_al = _alert_keyboard("fa", 42, web_app_url="https://app.example.com")
+    web_btns_al = [b for row in kb_al.inline_keyboard for b in row if getattr(b, "web_app", None)]
+    assert len(web_btns_al) == 1 and "tab=shop" in web_btns_al[0].web_app.url
+
+    cache = FastCache()
+    bot = MagicMock()
+    bot.delete_message = AsyncMock()
+    bot.send_message = AsyncMock(side_effect=[SimpleNamespace(message_id=101), SimpleNamespace(message_id=202)])
+    await send_clean_user_notice(bot, 555, "msg1", cache=cache, cache_key="clean:expiry:555:42", clean_enabled=True)
+    await send_clean_user_notice(bot, 555, "msg2", cache=cache, cache_key="clean:expiry:555:42", clean_enabled=True)
+    bot.delete_message.assert_awaited_once_with(chat_id=555, message_id=101)
+    assert await cache.get("clean:expiry:555:42") == 202
+
+    admin_html = Path("bot/web/templates/admin.html").read_text(encoding="utf-8")
+    settings_js = Path("bot/web/static/js/admin_settings.js").read_text(encoding="utf-8")
+    assert 'data-act="generateRandomMetricsToken"' in admin_html
+    assert 'data-act="copyMetricsToken"' in admin_html
+    assert "window.generateRandomMetricsToken" in settings_js
+    assert Path("deploy/prometheus.yml.example").is_file()
+    assert Path("CHANGELOG.md").is_file()
+    assert Path("CONTRIBUTING.md").is_file()
+    assert Path(".github/ISSUE_TEMPLATE/bug_report.yml").is_file()
+

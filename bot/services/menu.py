@@ -8,6 +8,7 @@ import contextlib
 import logging
 import re
 from html.parser import HTMLParser
+from typing import Any
 
 from aiogram import Bot
 from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError, TelegramRetryAfter
@@ -140,6 +141,38 @@ async def reset_menu(
         await user_repo.set_menu_message_id(user, msg.message_id)
     except TelegramForbiddenError:
         logger.debug("Cannot reset menu for %s: user blocked bot", user.telegram_id)
+
+
+async def send_clean_user_notice(
+    bot: Bot,
+    chat_id: int,
+    text: str,
+    *,
+    reply_markup: InlineKeyboardMarkup | None = None,
+    cache: Any = None,
+    cache_key: str | None = None,
+    clean_enabled: bool = True,
+    ttl_seconds: int = 86400 * 30,
+) -> Message | None:
+    """Send a user notification, deleting the prior lifecycle notice first when clean_reports is enabled."""
+    text = _truncate_telegram_html(text, limit=4000)
+    if clean_enabled and cache and cache_key and hasattr(cache, "get"):
+        try:
+            prev_id = await cache.get(cache_key)
+            if isinstance(prev_id, int) or (isinstance(prev_id, str) and prev_id.isdigit()):
+                await delete_message_silently(bot, chat_id, int(prev_id))
+        except Exception:
+            pass
+
+    msg = await bot.send_message(chat_id=chat_id, text=text, reply_markup=reply_markup)
+    if clean_enabled and cache and cache_key and msg and hasattr(cache, "set"):
+        msg_id = getattr(msg, "message_id", None)
+        if type(msg_id) is int:
+            try:
+                await cache.set(cache_key, msg_id, ttl_seconds=ttl_seconds)
+            except Exception:
+                pass
+    return msg
 
 
 async def show(

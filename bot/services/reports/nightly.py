@@ -16,14 +16,20 @@ from bot.services.reports.common import (
     _breakdown_lines,
     _node_label,
     _series_rows,
+    is_nightly_account_eligible,
 )
 
 logger = logging.getLogger(__name__)
 
 
 async def _nightly_account_block(
-    remnawave: RemnawaveClient, account: dict, now: datetime, lang: str
-) -> str:
+    remnawave: RemnawaveClient,
+    account: dict,
+    now: datetime,
+    lang: str,
+    *,
+    skip_expired_zero_today: bool = False,
+) -> str | None:
     username = escape(str(account.get("username", "—")))
     limit = int(account.get("trafficLimitBytes") or 0)
     traffic = account.get("userTraffic") or {}
@@ -80,6 +86,10 @@ async def _nightly_account_block(
 
     # expiry
     expire_at = parse_iso(account.get("expireAt"))
+    if expire_at is not None and skip_expired_zero_today:
+        exp_cmp = expire_at.replace(tzinfo=now.tzinfo) if expire_at.tzinfo is None else expire_at
+        if exp_cmp <= now and today_total <= 0:
+            return None
     if expire_at is None:
         lines.append(f"{t(lang, 'stats_expire')} : {t(lang, 'stats_no_expire')}")
     else:
@@ -108,11 +118,20 @@ async def _send_nightly_for_user(
         accounts = await remnawave.get_users_by_telegram_id(user.telegram_id)
     if not accounts:
         return
+    eligible_accounts = [a for a in accounts if is_nightly_account_eligible(a, now)]
+    if not eligible_accounts:
+        return
     lang = user.language or "fa"
 
     blocks = []
-    for account in accounts:
-        blocks.append(await _nightly_account_block(remnawave, account, now, lang))
+    for account in eligible_accounts:
+        blk = await _nightly_account_block(
+            remnawave, account, now, lang, skip_expired_zero_today=True
+        )
+        if blk:
+            blocks.append(blk)
+    if not blocks:
+        return
 
     text = (
         f"{t(lang, 'nightly_title')} - {format_datetime(now, lang)}\n"

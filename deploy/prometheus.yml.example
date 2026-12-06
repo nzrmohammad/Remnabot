@@ -1,0 +1,14 @@
+# Prometheus scrape configuration example for Remnabot
+# 1. Configure a strong Bearer token inside Admin Mini App -> System Settings -> Prometheus Token
+# 2. Place this scrape job in your prometheus.yml
+
+scrape_configs:
+  - job_name: 'remnabot'
+    metrics_path: '/metrics'
+    scheme: 'https'
+    scrape_interval: 30s
+    authorization:
+      type: Bearer
+      credentials: 'REPLACE_WITH_YOUR_METRICS_TOKEN'
+    static_configs:
+      - targets: ['app.yourdomain.com']

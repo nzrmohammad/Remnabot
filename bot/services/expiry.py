@@ -23,16 +23,19 @@ from html import escape
 
 from aiogram import Bot
 from aiogram.exceptions import TelegramAPIError
+from aiogram.types import WebAppInfo
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from bot.config import get_settings
 from bot.db.models import ExpiryState, Order
+from bot.db.repositories.report_repo import ReportRepository
 from bot.db.repositories.user_repo import UserRepository
 from bot.locales.texts import t
 from bot.services.app_settings import get_store_settings
 from bot.services.formatting import format_date, now_tz, parse_iso
+from bot.services.menu import send_clean_user_notice
 from bot.services.remnawave import RemnawaveClient
 from bot.web.cache import user_action_lock
 
@@ -51,13 +54,25 @@ def _parse_remind_days(raw: str) -> set[int]:
     return out or {3, 1, 0}
 
 
-def _renew_keyboard(lang: str, account_id: int | str):
+def _renew_keyboard(lang: str, account_id: int | str, web_app_url: str = ""):
     kb = InlineKeyboardBuilder()
-    quick_label = "⚡ تمدید سریع (یک کلیک)" if lang == "fa" else "⚡ Quick Renew (1-Click)"
+    quick_label = "⚡ تمدید سریع" if lang == "fa" else "⚡ Quick Renew"
     kb.button(text=quick_label, callback_data=f"renquick:{account_id}")
     kb.button(text=t(lang, "btn_renew_now"), callback_data=f"svc:renacc:{account_id}")
     kb.button(text=t(lang, "btn_services"), callback_data="alert:goto:services")
     kb.button(text=t(lang, "btn_wallet"), callback_data="alert:goto:wallet")
+    clean_base = str(web_app_url or "").strip()
+    if clean_base:
+        from bot.web.server import build_versioned_tma_url
+
+        tma_url = build_versioned_tma_url(clean_base, "/app?tab=shop")
+        if tma_url:
+            kb.button(
+                text="🛒 تمدید در مینی‌اپ" if lang == "fa" else "🛒 Renew in Mini App",
+                web_app=WebAppInfo(url=tma_url),
+            )
+            kb.adjust(1, 1, 2, 1)
+            return kb.as_markup()
     kb.adjust(1, 1, 2)
     return kb.as_markup()
 
@@ -178,7 +193,10 @@ async def run_expiry_check(
         remind_days = _parse_remind_days(store.expiry_remind_days)
 
         users = await UserRepository(session).all_users()
+        prefs_map = await ReportRepository(session).get_or_create_settings_map([u.telegram_id for u in users])
+        web_app_url = str(getattr(settings, "WEB_APP_URL", "") or "").strip()
         for user in users:
+            clean_enabled = bool(getattr(prefs_map.get(int(user.telegram_id)), "clean_reports", True))
             try:
                 accounts = panel_by_tid.get(user.telegram_id) or []
                 lang = user.language or "fa"
@@ -237,10 +255,14 @@ async def run_expiry_check(
                                         continue  # panel error — retry next round
                         if not state.disabled_notified:
                             try:
-                                await bot.send_message(
+                                await send_clean_user_notice(
+                                    bot,
                                     user.telegram_id,
                                     t(lang, "expiry_disabled", username=username),
-                                    reply_markup=_renew_keyboard(lang, account_id),
+                                    reply_markup=_renew_keyboard(lang, account_id, web_app_url),
+                                    cache=effective_cache,
+                                    cache_key=f"clean:expiry:{user.telegram_id}:{account_id}",
+                                    clean_enabled=clean_enabled,
                                 )
                                 state.disabled_notified = True
                                 state.last_days_left = days_left
@@ -252,17 +274,23 @@ async def run_expiry_check(
 
                     # --- grace period notice --------------------------- #
                     if days_left < 0:
+                        if str(account.get("status", "")).upper() == "DISABLED":
+                            continue
                         eff_grace_notice = effective_grace if "effective_grace" in locals() else grace
                         if state.last_days_left != days_left:
                             try:
-                                await bot.send_message(
+                                await send_clean_user_notice(
+                                    bot,
                                     user.telegram_id,
                                     t(
                                         lang, "expiry_expired_grace",
                                         username=username, date=date_str,
                                         grace=(days_left + eff_grace_notice + 1),
                                     ),
-                                    reply_markup=_renew_keyboard(lang, account_id),
+                                    reply_markup=_renew_keyboard(lang, account_id, web_app_url),
+                                    cache=effective_cache,
+                                    cache_key=f"clean:expiry:{user.telegram_id}:{account_id}",
+                                    clean_enabled=clean_enabled,
                                 )
                                 state.last_days_left = days_left
                             except TelegramAPIError:
@@ -274,13 +302,17 @@ async def run_expiry_check(
                     # --- pre-expiry reminders -------------------------- #
                     if days_left in remind_days and state.last_days_left != days_left:
                         try:
-                            await bot.send_message(
+                            await send_clean_user_notice(
+                                bot,
                                 user.telegram_id,
                                 t(
                                     lang, "expiry_reminder",
                                     days=days_left, username=username, date=date_str,
                                 ),
-                                reply_markup=_renew_keyboard(lang, account_id),
+                                reply_markup=_renew_keyboard(lang, account_id, web_app_url),
+                                cache=effective_cache,
+                                cache_key=f"clean:expiry:{user.telegram_id}:{account_id}",
+                                clean_enabled=clean_enabled,
                             )
                             state.last_days_left = days_left
                         except TelegramAPIError:

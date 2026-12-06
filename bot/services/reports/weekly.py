@@ -13,6 +13,7 @@ from bot.services.formatting import country_flag, format_date, format_datetime, 
 from bot.services.remnawave import RemnawaveClient
 from bot.services.reports.common import (
     _weekday_name,
+    is_periodic_account_relevant,
     make_node_flag_map,
 )
 
@@ -98,6 +99,8 @@ async def _weekly_text_for_user(
                 day_rows.setdefault(day, []).append((lbl, value))
 
         acc_week_total = sum(day_totals.values())
+        if not is_periodic_account_relevant(account, week_start, acc_week_total):
+            continue
         grand_week_total += acc_week_total
 
         acc_lines = []
@@ -127,6 +130,9 @@ async def _weekly_text_for_user(
             acc_lines.append("")
             acc_lines.append(t(lang, "weekly_total", total=human_bytes(acc_week_total)))
         blocks.append("\n".join(acc_lines))
+
+    if not blocks:
+        return None
 
     lines = [
         f"{t(lang, 'weekly_title')} - {format_datetime(now, lang)}",

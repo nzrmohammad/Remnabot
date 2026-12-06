@@ -14,6 +14,7 @@ from bot.services.remnawave import RemnawaveClient
 from bot.services.reports.common import (
     _node_label,
     _weekday_name,
+    is_periodic_account_relevant,
 )
 from bot.services.reports.jalali import (
     jalali_month_range,
@@ -101,6 +102,8 @@ async def _monthly_text_for_user(
                 day_rows.setdefault(day, []).append((label, value))
 
         acc_month_total = sum(day_totals.values())
+        if not is_periodic_account_relevant(account, month_start, acc_month_total):
+            continue
         grand_month_total += acc_month_total
 
         acc_lines = []
@@ -129,6 +132,9 @@ async def _monthly_text_for_user(
         acc_lines.append("")
         acc_lines.append(t(lang, "monthly_total", total=human_bytes(acc_month_total)))
         blocks.append("\n".join(acc_lines))
+
+    if not blocks:
+        return None
 
     month = month_name(now, lang)
     lines = [
