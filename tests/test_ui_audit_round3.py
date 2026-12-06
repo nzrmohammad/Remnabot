@@ -831,3 +831,10 @@ def test_ui_polish_round7_scroll_solana_shop_and_docs():
 
     # 6. README Client Applications matrix wrapped in collapsed <details>
     assert "<summary><b>📱 Click to expand Supported Client Applications &amp; OS Matrix" in readme
+
+    # 7. Active tab buttons preserve full-color SVG icon detail (never flattened with brightness(0) invert(1))
+    app_css = Path("bot/web/static/css/app.css").read_text(encoding="utf-8")
+    assert "#shopCategoryBtn-full.bg-blue-600 img" in app_css
+    assert "brightness(0) invert(1)" not in app_css
+    subtab_icon_block = comp_css[comp_css.find(".admin-subtab-btn.is-active .ui-icon-img"):comp_css.find("/* Admin Top Consumers")]
+    assert "brightness(0) invert(1)" not in subtab_icon_block

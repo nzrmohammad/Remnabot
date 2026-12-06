@@ -37,7 +37,7 @@ html.theme-light .speedtest-entry-btn {
   border-color: var(--card-border);
 }
 
-/* Active blue button icons appear pure crisp white */
+/* Active blue button icons keep full-color artwork with subtle contrast shadow */
 #shopCategoryBtn-full.bg-blue-600 img,
 #shopCategoryBtn-traffic.bg-blue-600 img,
 #shopCategoryBtn-time.bg-blue-600 img,
@@ -50,7 +50,7 @@ html.theme-light .speedtest-entry-btn {
 #appShowcaseTab_screenshots.bg-blue-600 img,
 #appShowcaseTab_guide.bg-blue-600 img,
 #appShowcaseTab_download.bg-blue-600 img {
-  filter: brightness(0) invert(1);
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
 }
 html.theme-light .speedtest-title,
 html.theme-light .speedtest-entry-btn:hover .speedtest-title {
