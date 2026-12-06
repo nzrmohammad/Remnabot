@@ -24,6 +24,7 @@ _is_reporting_var: contextvars.ContextVar[bool] = contextvars.ContextVar("_is_re
 
 # In-memory resilient cache for topic_errors (persists across transient DB connection drops)
 _cached_topic_errors: int | None = None
+_cached_auto_clean_reports: bool = True
 _SENTRY_ACTIVE: bool = False
 
 
@@ -92,6 +93,8 @@ def safe_html_truncate(html_text: str, max_chars: int = 3900) -> str:
 
 # Error throttle: error_signature -> last_sent_epoch
 _recent_errors: dict[str, float] = {}
+# Tracks last Telegram message(s) per error signature so repeated errors replace previous alert
+_last_error_msgs: dict[str, list[tuple[int, int]]] = {}
 THROTTLE_SECONDS = 30.0
 
 
@@ -100,6 +103,40 @@ def _clean_cache() -> None:
     for sig, ts in list(_recent_errors.items()):
         if now - ts > 300:
             _recent_errors.pop(sig, None)
+    while len(_last_error_msgs) > 250:
+        _last_error_msgs.pop(next(iter(_last_error_msgs)), None)
+
+
+def _error_msg_cache_key(sig: str) -> str:
+    import hashlib
+    return f"err_reporter:last_msg:{hashlib.sha256(sig.encode()).hexdigest()[:24]}"
+
+
+async def _load_previous_error_messages(bot: Bot, sig: str) -> list[tuple[int, int]]:
+    recs = _last_error_msgs.get(sig)
+    if recs:
+        return list(recs)
+    cache = getattr(bot, "cache", None)
+    if cache and hasattr(cache, "get"):
+        try:
+            raw = await cache.get(_error_msg_cache_key(sig))
+            if isinstance(raw, list):
+                return [(int(pair[0]), int(pair[1])) for pair in raw if isinstance(pair, (list, tuple)) and len(pair) == 2]
+        except Exception:
+            pass
+    return []
+
+
+async def _save_previous_error_messages(bot: Bot, sig: str, recs: list[tuple[int, int]]) -> None:
+    if not recs:
+        return
+    _last_error_msgs[sig] = recs
+    cache = getattr(bot, "cache", None)
+    if cache and hasattr(cache, "set"):
+        try:
+            await cache.set(_error_msg_cache_key(sig), [[c, m] for c, m in recs], ttl_seconds=86400 * 7)
+        except Exception:
+            pass
 
 
 async def report_error(
@@ -198,21 +235,29 @@ async def report_error(
     _recent_errors[sig] = now_epoch
     _clean_cache()
 
+    global _cached_auto_clean_reports
     topic_id = None
+    auto_clean = _cached_auto_clean_reports
     try:
         if session is not None:
             store = await get_store_settings(session)
             update_cached_topic_errors(store.topic_errors)
+            auto_clean = bool(getattr(store, "auto_clean_reports", True))
+            _cached_auto_clean_reports = auto_clean
             topic_id = store.topic_errors if store.topic_errors is not None else settings.ADMIN_TOPIC_ERRORS
         elif session_factory is not None:
             if hasattr(session_factory, "execute") and not callable(session_factory):
                 store = await get_store_settings(session_factory)
                 update_cached_topic_errors(store.topic_errors)
+                auto_clean = bool(getattr(store, "auto_clean_reports", True))
+                _cached_auto_clean_reports = auto_clean
                 topic_id = store.topic_errors if store.topic_errors is not None else settings.ADMIN_TOPIC_ERRORS
             else:
                 async with session_factory() as sess:
                     store = await get_store_settings(sess)
                     update_cached_topic_errors(store.topic_errors)
+                    auto_clean = bool(getattr(store, "auto_clean_reports", True))
+                    _cached_auto_clean_reports = auto_clean
                     topic_id = store.topic_errors if store.topic_errors is not None else settings.ADMIN_TOPIC_ERRORS
         else:
             topic_id = _cached_topic_errors or settings.ADMIN_TOPIC_ERRORS
@@ -279,11 +324,21 @@ async def report_error(
 
     token = _is_reporting_var.set(True)
     try:
+        if auto_clean:
+            prev_records = await _load_previous_error_messages(bot, sig)
+            for prev_cid, prev_mid in prev_records:
+                try:
+                    await bot.delete_message(chat_id=prev_cid, message_id=prev_mid)
+                except Exception:
+                    pass
+
         thread_kwargs = admin_thread_kwargs(topic_id=topic_id)
+        new_records: list[tuple[int, int]] = []
 
         if settings.ADMIN_CHAT_ID:
+            sent_msg = None
             try:
-                await bot.send_message(settings.ADMIN_CHAT_ID, text, **thread_kwargs)
+                sent_msg = await bot.send_message(settings.ADMIN_CHAT_ID, text, **thread_kwargs)
             except Exception as send_exc:
                 logger.warning(
                     "Failed sending HTML error alert to admin chat %s (topic %s): %s",
@@ -293,7 +348,7 @@ async def report_error(
                 )
                 # Retry plain text with the exact same thread_kwargs (preserving topic)
                 try:
-                    await bot.send_message(settings.ADMIN_CHAT_ID, plain_text, parse_mode=None, **thread_kwargs)
+                    sent_msg = await bot.send_message(settings.ADMIN_CHAT_ID, plain_text, parse_mode=None, **thread_kwargs)
                 except Exception as retry_exc:
                     logger.warning("Failed retry with thread to admin chat %s (topic %s): %s", settings.ADMIN_CHAT_ID, topic_id, retry_exc)
                     # NOTE: Do NOT retry without thread_kwargs if topic_id is set!
@@ -301,21 +356,29 @@ async def report_error(
                     # into the General topic (Topic #1), which corrupts forum topic organization.
                     if not topic_id:
                         try:
-                            await bot.send_message(settings.ADMIN_CHAT_ID, plain_text, parse_mode=None)
+                            sent_msg = await bot.send_message(settings.ADMIN_CHAT_ID, plain_text, parse_mode=None)
                         except Exception:
                             pass
+            if sent_msg and getattr(sent_msg, "message_id", None):
+                new_records.append((int(settings.ADMIN_CHAT_ID), int(sent_msg.message_id)))
 
         # Only fall back to direct admin messaging (ADMIN_IDS) if no ADMIN_CHAT_ID group is configured.
         # When an admin group is configured, errors must stay isolated to the group/topic and not spam private chats.
         elif settings.ADMIN_IDS:
             for aid in settings.ADMIN_IDS:
+                sent_msg = None
                 try:
-                    await bot.send_message(aid, text)
+                    sent_msg = await bot.send_message(aid, text)
                 except Exception:
                     try:
-                        await bot.send_message(aid, plain_text, parse_mode=None)
+                        sent_msg = await bot.send_message(aid, plain_text, parse_mode=None)
                     except Exception as exc_fallback:
                         logger.warning("Failed to send error fallback to admin %s: %s", aid, exc_fallback)
+                if sent_msg and getattr(sent_msg, "message_id", None):
+                    new_records.append((int(aid), int(sent_msg.message_id)))
+
+        if new_records:
+            await _save_previous_error_messages(bot, sig, new_records)
     finally:
         _is_reporting_var.reset(token)
 

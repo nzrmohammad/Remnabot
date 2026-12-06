@@ -1209,31 +1209,32 @@
                 </div>
               </div>
 
-              <!-- Main Content: Name, Avatar & Price on right, Username & ID on top-left -->
+              <!-- Main Content: Username & ID on right, Name, Discount & Avatar on left -->
               <div class="flex items-center justify-between gap-3">
-                <div class="flex items-center gap-2.5 min-w-0">
-                  <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-pink-600 to-purple-600 text-white font-bold text-xs flex items-center justify-center flex-shrink-0 shadow-sm overflow-hidden relative">
-                    <img data-auth-avatar="${escapeHtml(avatarSrc)}" alt="Avatar" class="w-full h-full object-cover hidden" />
-                    <span class="font-bold">${escapeHtml(initial)}</span>
+                <!-- Right column: Username & Numeric ID -->
+                <div class="flex flex-col items-start justify-center gap-0.5 font-sans text-[11px] t-muted flex-shrink-0">
+                  ${hasUsername ? `
+                    <div class="text-[11px] t-pink font-sans cursor-pointer hover:underline truncate max-w-[130px] leading-tight" dir="ltr" data-copy="@${escapeHtml(u.username)}" data-act="adminActions.quickCopy" data-args="${escapeHtml(JSON.stringify(['@' + u.username, 'نام کاربری']))}" title="@${escapeHtml(u.username)}">
+                      @${escapeHtml(u.username)}
+                    </div>
+                  ` : ''}
+                  <div class="cursor-pointer hover:text-cyan-500 dark:hover:text-cyan-300 t-muted font-sans leading-tight" dir="ltr" data-act="adminActions.quickCopy" data-args="${escapeHtml(JSON.stringify([String(u.telegram_id), 'شناسه عددی']))}" title="شناسه عددی">
+                    ${u.telegram_id}
                   </div>
-                  <div class="min-w-0 space-y-0.5">
+                </div>
+
+                <!-- Left column: Name, Discount & Avatar -->
+                <div class="flex items-center gap-2.5 min-w-0 justify-end">
+                  <div class="min-w-0 space-y-0.5 text-left">
                     <b class="t-main text-xs font-bold block truncate max-w-[130px] sm:max-w-[160px] cursor-pointer hover:t-pink" data-copy="${escapeHtml(displayName)}" data-act="adminActions.quickCopy" data-args="${escapeHtml(JSON.stringify([displayName, 'نام کاربر']))}" title="${escapeHtml(displayName)}">${escapeHtml(displayName)}</b>
-                    <div class="flex items-baseline gap-1 t-success font-bold" dir="rtl">
+                    <div class="flex items-baseline justify-end gap-1 t-success font-bold" dir="rtl">
                       <span class="text-xs font-black font-sans leading-none">${formatNumber(u.discount_applied || 0)}</span>
                       <span class="text-[11px] text-emerald-600/90 dark:text-emerald-500/90 font-sans">تومان</span>
                     </div>
                   </div>
-                </div>
-
-                <!-- Left column: Username on line 1, Numeric ID on line 2 (سمت چپ‌ترین نقطه، بالا و بدون ID:) -->
-                <div class="flex flex-col items-start justify-center gap-0.5 font-sans text-[11px] t-muted flex-shrink-0 text-left" dir="ltr">
-                  ${hasUsername ? `
-                    <div class="text-[11px] t-pink font-sans cursor-pointer hover:underline truncate max-w-[130px] leading-tight" data-copy="@${escapeHtml(u.username)}" data-act="adminActions.quickCopy" data-args="${escapeHtml(JSON.stringify(['@' + u.username, 'نام کاربری']))}" title="@${escapeHtml(u.username)}">
-                      @${escapeHtml(u.username)}
-                    </div>
-                  ` : ''}
-                  <div class="cursor-pointer hover:text-cyan-500 dark:hover:text-cyan-300 t-muted font-sans leading-tight" data-act="adminActions.quickCopy" data-args="${escapeHtml(JSON.stringify([String(u.telegram_id), 'شناسه عددی']))}" title="شناسه عددی">
-                    ${u.telegram_id}
+                  <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-pink-600 to-purple-600 text-white font-bold text-xs flex items-center justify-center flex-shrink-0 shadow-sm overflow-hidden relative">
+                    <img data-auth-avatar="${escapeHtml(avatarSrc)}" alt="Avatar" class="w-full h-full object-cover hidden" />
+                    <span class="font-bold">${escapeHtml(initial)}</span>
                   </div>
                 </div>
               </div>

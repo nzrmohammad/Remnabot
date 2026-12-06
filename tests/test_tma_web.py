@@ -1906,6 +1906,76 @@ def test_zonegate_dns_present_in_static_lists():
 
 
 @pytest.mark.anyio
+async def test_error_reporter_auto_cleans_recurring_error(session_factory, monkeypatch):
+    from types import SimpleNamespace
+
+    from bot.db.repositories.app_setting_repo import AppSettingRepository
+    from bot.services import error_reporter
+
+    error_reporter._recent_errors.clear()
+    error_reporter._last_error_msgs.clear()
+
+    async with session_factory() as session:
+        repo = AppSettingRepository(session)
+        await repo.set("auto_clean_reports", "1")
+        await repo.set("topic_errors", "99")
+        await session.commit()
+
+    monkeypatch.setattr(
+        error_reporter,
+        "get_settings",
+        lambda: SimpleNamespace(
+            ADMIN_CHAT_ID=-100123456,
+            ADMIN_IDS=[111],
+            ADMIN_TOPIC_ERRORS=99,
+            TIMEZONE="Asia/Tehran",
+            SENTRY_DSN="",
+        ),
+    )
+
+    msg_counter = iter([MagicMock(message_id=501), MagicMock(message_id=502), MagicMock(message_id=503)])
+    bot = MagicMock()
+    bot.cache = None
+    bot.send_message = AsyncMock(side_effect=lambda *a, **kw: next(msg_counter))
+    bot.delete_message = AsyncMock()
+
+    await error_reporter.report_error(bot, session_factory=session_factory, exc=RuntimeError("Repeat Boom"), context="loop")
+    assert bot.send_message.await_count == 1
+    assert bot.delete_message.await_count == 0
+
+    # Simulate cooldown expiry (> 30s) for identical recurring error
+    error_reporter._recent_errors["RuntimeError:Repeat Boom"] = 0.0
+    await error_reporter.report_error(bot, session_factory=session_factory, exc=RuntimeError("Repeat Boom"), context="loop")
+    assert bot.send_message.await_count == 2
+    bot.delete_message.assert_awaited_once_with(chat_id=-100123456, message_id=501)
+
+    # Disabling auto_clean_reports keeps previous messages intact
+    async with session_factory() as session:
+        await AppSettingRepository(session).set("auto_clean_reports", "0")
+        await session.commit()
+    error_reporter._recent_errors["RuntimeError:Repeat Boom"] = 0.0
+    await error_reporter.report_error(bot, session_factory=session_factory, exc=RuntimeError("Repeat Boom"), context="loop")
+    assert bot.send_message.await_count == 3
+    assert bot.delete_message.await_count == 1
+
+
+def test_admin_settings_and_modal_ui_fixes():
+    from pathlib import Path
+
+    admin_html = Path("bot/web/templates/admin.html").read_text(encoding="utf-8")
+    assert "(آف‌سایت)" not in admin_html
+    assert "کانال/چت بکاپ دوم تلگرام" in admin_html
+    assert 'dir="ltr" class="inline-block font-sans">~500<' in admin_html
+    assert '<code dir="ltr">/metrics</code>' in admin_html
+    assert 'id="openCryptoRatesModalBtn" type="button" data-act="adminActions.openCryptoRatesModal"' in admin_html
+    assert "پرداخت خودکار و تایید آنی بلاکچین TON" not in admin_html
+
+    utils_js = Path("bot/web/static/js/utils.js").read_text(encoding="utf-8")
+    assert "openCryptoRatesModal: 'admin_finance'" in utils_js
+    assert "badge-icon-only" in utils_js
+
+
+@pytest.mark.anyio
 async def test_remnawave_consecutive_errors(monkeypatch):
     from bot.services.remnawave_users import RemnawaveUsersMixin
 

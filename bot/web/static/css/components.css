@@ -357,11 +357,17 @@ html.theme-light .textarea-base:focus {
   padding-inline-end: 2.25rem;
 }
 
-/* Keep RTL placeholders aligned with trailing ellipsis on the left */
-html[dir="rtl"] input::placeholder,
-html[dir="rtl"] textarea::placeholder {
+/* Keep RTL placeholders RTL while preserving strict LTR for dir="ltr" inputs */
+html[dir="rtl"] input:not([dir="ltr"])::placeholder,
+html[dir="rtl"] textarea:not([dir="ltr"])::placeholder {
   direction: rtl;
   unicode-bidi: plaintext;
+}
+html[dir="rtl"] input[dir="ltr"]::placeholder,
+html[dir="rtl"] textarea[dir="ltr"]::placeholder {
+  direction: ltr;
+  unicode-bidi: plaintext;
+  text-align: left;
 }
 html[dir="rtl"] input[dir="auto"]:placeholder-shown {
   direction: rtl;
@@ -387,7 +393,6 @@ html[dir="rtl"] input[dir="auto"]:placeholder-shown {
   font-size: 0.6875rem;
   font-weight: 600;
   color: var(--text-muted);
-  user-select: none;
 }
 
 .form-label-title {
@@ -427,6 +432,7 @@ html[dir="rtl"] input[dir="auto"]:placeholder-shown {
 .badge-purple  { background-color: var(--c-purple-soft); color: var(--c-purple); border-color: var(--c-purple-border); }
 .badge-pink    { background-color: var(--c-pink-soft); color: var(--c-pink); border-color: var(--c-pink-border); }
 .badge-neutral { background-color: var(--c-neutral-soft); color: var(--text-muted); border-color: var(--c-neutral-border); }
+.badge.badge-icon-only { background-color: transparent; border-color: transparent; padding: 0; }
 .badge-plan-type {
   border: 1px solid var(--card-border);
   background-color: var(--inset-bg);

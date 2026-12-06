@@ -127,6 +127,11 @@ button, a, .tab-btn, .nav-item, [role="button"] {
   -webkit-tap-highlight-color: transparent;
 }
 
+input, textarea {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
 /* Prevent iOS Safari 16px auto-zoom on input focus (excluding readonly/display inputs) */
 @media screen and (max-width: 768px) {
   html body input:not([type="checkbox"]):not([type="radio"]):not([readonly]),

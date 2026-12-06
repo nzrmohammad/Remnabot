@@ -97,7 +97,7 @@
 
       const isExpiring = u.is_expiring || (p && p.exists && !u.is_disabled && !u.is_expired && ((p.days_left !== null && p.days_left > 0 && p.days_left <= 3) || (p.remaining_traffic_gb >= 0 && p.remaining_traffic_gb <= 2.0 && p.limit_traffic_gb > 0)));
       const expiringBadgeHtml = isExpiring
-        ? `<span class="badge badge-warn !px-1.5 !py-1 inline-flex items-center justify-center animate-pulse flex-shrink-0" title="هشدار: حجم یا زمان رو به اتمام است" aria-label="رو به اتمام">${uiIcon('warning', 'w-3 h-3 shrink-0')}</span>`
+        ? `<span class="badge badge-warn badge-icon-only inline-flex items-center justify-center animate-pulse flex-shrink-0" title="هشدار: حجم یا زمان رو به اتمام است" aria-label="رو به اتمام">${uiIcon('warning', 'w-3 h-3 shrink-0')}</span>`
         : '';
 
       let serviceLineHtml = `

@@ -3408,10 +3408,7 @@
 
   // Settings Accordion Boxes toggle handled by window.adminActions.toggleSettingsBox
 
-  // Crypto rates modal trigger in settings
-  $('openCryptoRatesModalBtn')?.addEventListener('click', () => {
-    window.adminActions.openCryptoRatesModal();
-  });
+  // Crypto rates modal trigger in settings handled declaratively via data-act="adminActions.openCryptoRatesModal"
 
 
   // --- 9. Broadcast Modal & Live Report Modal ---

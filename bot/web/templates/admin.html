@@ -911,7 +911,7 @@
             <input type="checkbox" id="settingMaintSwitch" hidden class="hidden sr-only">
 
             <!-- Access Mode (حالت دسترسی ربات) -->
-            <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl card-inset">
+            <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2.5 min-w-0">
                 <div id="accessModeIconBox" class="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/30 t-success flex items-center justify-center text-sm flex-shrink-0">
                   <img src="/static/img/icons/globe.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
@@ -929,7 +929,7 @@
             </div>
 
             <!-- Timezone Selector (منطقه زمانی سامانه) -->
-            <div class="flex items-center justify-between p-2.5 rounded-xl card-inset">
+            <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2.5">
                 <div class="w-8 h-8 rounded-xl bg-indigo-500/15 border border-indigo-500/30 text-indigo-400 flex items-center justify-center text-sm flex-shrink-0">
                   <img src="/static/img/icons/clock.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
@@ -947,14 +947,14 @@
             </div>
 
             <!-- Per-User Hourly Country Tracking Switch -->
-            <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl card-inset">
+            <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2.5 min-w-0">
                 <div class="w-8 h-8 rounded-xl bg-cyan-500/15 border border-cyan-500/30 t-accent flex items-center justify-center text-sm flex-shrink-0">
                   <img src="/static/img/icons/reports.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
                 </div>
                 <div class="min-w-0">
                   <span class="t-main font-semibold text-xs block">رصد ساعتی کشور مصرف هر کاربر</span>
-                  <span class="text-[11px] t-muted block mt-0.5 leading-relaxed">مناسب تا ~500 کاربر؛ در پنل‌های شلوغ خاموش کنید تا کشور هر ساعت طبق الگوی کل نمایش داده شود</span>
+                  <span class="text-[11px] t-muted block mt-0.5 leading-relaxed">مناسب تا <span dir="ltr" class="inline-block font-sans">~500</span> کاربر؛ در پنل‌های شلوغ خاموش کنید تا کشور هر ساعت طبق الگوی کل نمایش داده شود</span>
                 </div>
               </div>
               <label class="relative inline-flex items-center cursor-pointer flex-shrink-0">
@@ -1407,7 +1407,6 @@
             <div class="flex items-center justify-between">
               <div>
                 <span class="t-main font-semibold block text-xs">درگاه TON</span>
-                <span class="text-[11px] t-muted">پرداخت خودکار و تایید آنی بلاکچین TON</span>
               </div>
               <label class="relative inline-flex items-center cursor-pointer">
                 <input type="checkbox" class="sr-only switch-checkbox" id="settingCryptoSwitch">
@@ -1421,7 +1420,6 @@
             <div class="flex items-center justify-between">
               <div>
                 <span class="t-main font-semibold block text-xs">درگاه ترون (TRX - شبکه Tron)</span>
-                <span class="text-[11px] t-muted">پرداخت مستقیم با آدرس متمرکز و استعلام آن‌چین TxID</span>
               </div>
               <label class="relative inline-flex items-center cursor-pointer">
                 <input type="checkbox" class="sr-only switch-checkbox" id="settingTrxSwitch">
@@ -1435,7 +1433,6 @@
             <div class="flex items-center justify-between">
               <div>
                 <span class="t-main font-semibold block text-xs">درگاه پلیگان (POL - شبکه Polygon)</span>
-                <span class="text-[11px] t-muted">پرداخت مستقیم با آدرس متمرکز و استعلام آن‌چین TxHash</span>
               </div>
               <label class="relative inline-flex items-center cursor-pointer">
                 <input type="checkbox" class="sr-only switch-checkbox" id="settingPolSwitch">
@@ -1449,7 +1446,6 @@
             <div class="flex items-center justify-between">
               <div>
                 <span class="t-main font-semibold block text-xs">درگاه بایننس کوین (BNB - شبکه BSC BEP-20)</span>
-                <span class="text-[11px] t-muted">پرداخت مستقیم با متامسک / والت و استعلام خودکار شبکه BSC</span>
               </div>
               <label class="relative inline-flex items-center cursor-pointer">
                 <input type="checkbox" class="sr-only switch-checkbox" id="settingBnbSwitch">
@@ -1463,7 +1459,6 @@
             <div class="flex items-center justify-between">
               <div>
                 <span class="t-main font-semibold block text-xs">درگاه دوج‌کوین (DOGE - شبکه Dogecoin)</span>
-                <span class="text-[11px] t-muted">پرداخت مستقیم دوج‌کوین و تایید خودکار با TxID</span>
               </div>
               <label class="relative inline-flex items-center cursor-pointer">
                 <input type="checkbox" class="sr-only switch-checkbox" id="settingDogeSwitch">
@@ -1477,7 +1472,6 @@
             <div class="flex items-center justify-between">
               <div>
                 <span class="t-main font-semibold block text-xs">درگاه سولانا (SOL - شبکه Solana)</span>
-                <span class="text-[11px] t-muted">پرداخت مستقیم با Phantom / Solana Pay و استعلام Signature</span>
               </div>
               <label class="relative inline-flex items-center cursor-pointer">
                 <input type="checkbox" class="sr-only switch-checkbox" id="settingSolSwitch">
@@ -1491,7 +1485,6 @@
             <div class="flex items-center justify-between">
               <div>
                 <span class="t-main font-semibold block text-xs">درگاه ریپل (XRP - شبکه XRPL)</span>
-                <span class="text-[11px] t-muted">پرداخت مستقیم XRP روی لجر ریپل و تایید خودکار TxID</span>
               </div>
               <label class="relative inline-flex items-center cursor-pointer">
                 <input type="checkbox" class="sr-only switch-checkbox" id="settingXrpSwitch">
@@ -1505,7 +1498,6 @@
             <div class="flex items-center justify-between">
               <div>
                 <span class="t-main font-semibold block text-xs">درگاه استلار (XLM - شبکه Stellar)</span>
-                <span class="text-[11px] t-muted">پرداخت سریع XLM بدون نیاز به Memo و استعلام Horizon</span>
               </div>
               <label class="relative inline-flex items-center cursor-pointer">
                 <input type="checkbox" class="sr-only switch-checkbox" id="settingXlmSwitch">
@@ -1519,7 +1511,6 @@
             <div class="flex items-center justify-between">
               <div>
                 <span class="t-main font-semibold block text-xs">درگاه استارز تلگرام (Stars)</span>
-                <span class="text-[11px] t-muted">پرداخت رسمی درون‌برنامه‌ای تلگرام</span>
               </div>
               <label class="relative inline-flex items-center cursor-pointer">
                 <input type="checkbox" class="sr-only switch-checkbox" id="settingStarsSwitch">
@@ -1550,7 +1541,7 @@
             </div>
 
             <!-- Live Rates Online Modal Trigger Button -->
-            <button id="openCryptoRatesModalBtn" type="button" class="w-full bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-2.5 px-3 rounded-xl transition flex items-center justify-center gap-2 active:scale-95 text-xs shadow-sm">
+            <button id="openCryptoRatesModalBtn" type="button" data-act="adminActions.openCryptoRatesModal" class="w-full bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-2.5 px-3 rounded-xl transition flex items-center justify-center gap-2 active:scale-95 text-xs shadow-sm">
               <img src="/static/img/icons/sync.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 brightness-0 invert shrink-0" width="14" height="14" alt="" />
               <span>استعلام آنلاین</span>
             </button>
@@ -1759,8 +1750,11 @@
                 </div>
                 <input type="text" id="settingPublicStatusChannel" dir="ltr" placeholder="@StatusChannel / -100..." class="input-base text-left font-sans num-bidi text-[11px]" />
               </div>
-              <div>
-                <label for="settingSecondaryBackupChannel" class="text-[11px] t-muted block mb-1 font-medium">کانال/چت بکاپ دوم تلگرام (آف‌سایت)</label>
+              <div class="form-group">
+                <div class="form-label">
+                  <label for="settingSecondaryBackupChannel" class="text-[11px] t-muted font-medium">کانال/چت بکاپ دوم تلگرام</label>
+                  <span class="badge-optional">اختیاری</span>
+                </div>
                 <input type="text" id="settingSecondaryBackupChannel" dir="ltr" placeholder="-100... / @BackupChannel" class="input-base text-left font-sans num-bidi text-[11px]" />
               </div>
               <div class="sm:col-span-2">
@@ -3161,7 +3155,7 @@
               </div>
               <div>
                 <b class="text-xs t-main block">تیم ادمین‌ها، متریک و بازیابی بکاپ</b>
-                <span class="text-[11px] t-muted block mt-0.5">تفکیک دسترسی مالی/پشتیبانی، توکن /metrics و بازیابی امن دیتابیس</span>
+                <span class="text-[11px] t-muted block mt-0.5">تفکیک دسترسی مالی/پشتیبانی، توکن <code dir="ltr">/metrics</code> و بازیابی امن دیتابیس</span>
               </div>
             </div>
             <svg class="settings-box-chevron w-4 h-4 t-muted transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
@@ -3205,7 +3199,7 @@
                   <span class="badge-optional">اختیاری</span>
                 </div>
               </div>
-              <input type="text" id="settingMetricsToken" dir="ltr" placeholder="Bearer token جهت احراز هویت /metrics" class="input-base font-sans num-bidi text-[11px]" />
+              <input type="text" id="settingMetricsToken" dir="ltr" placeholder="Bearer token (/metrics auth)" class="input-base font-sans num-bidi text-[11px]" />
               <p class="text-[10.5px] t-muted">مسیر مانیتورینگ: <code dir="ltr" class="t-accent">/metrics</code> و وضعیت سلامت زنده: <code dir="ltr" class="t-success">/health</code></p>
             </div>
 

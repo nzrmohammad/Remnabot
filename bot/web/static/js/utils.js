@@ -125,6 +125,7 @@ const _ADMIN_ACTIONS_LAZY_MODULES = {
   applyLiveCryptoRates: 'admin_finance',
   applyWalletModification: 'admin_finance',
   closeCryptoRatesModal: 'admin_finance',
+  openCryptoRatesModal: 'admin_finance',
   closeReceiptPhotoModal: 'admin_finance',
   closeWalletModal: 'admin_finance',
   openWalletModal: 'admin_finance',
@@ -532,7 +533,7 @@ function renderUserStatusBadge(u, options = {}) {
       ? '<span class="w-2 h-2 rounded-full bg-slate-400 inline-block shrink-0"></span>'
       : uiIcon(iconName, 'w-3 h-3 shrink-0');
     if (iconOnly) {
-      return `<span class="badge ${cls} !px-1.5 !py-1 inline-flex items-center justify-center shrink-0" title="${label}" aria-label="${label}">${iconHtml}</span>`;
+      return `<span class="badge ${cls} badge-icon-only inline-flex items-center justify-center shrink-0" title="${label}" aria-label="${label}">${iconHtml}</span>`;
     }
     return `<span class="badge ${cls}">${iconHtml}<span>${label}</span></span>`;
   };
@@ -552,7 +553,7 @@ function renderUserStatusBadge(u, options = {}) {
   if (rawStatus) {
     if (iconOnly) {
       const safeRaw = escapeHtml(rawStatus);
-      return `<span class="badge badge-info !px-1.5 !py-1 inline-flex items-center justify-center shrink-0" title="${safeRaw}" aria-label="${safeRaw}">${uiIcon('profile', 'w-3 h-3 shrink-0')}</span>`;
+      return `<span class="badge badge-info badge-icon-only inline-flex items-center justify-center shrink-0" title="${safeRaw}" aria-label="${safeRaw}">${uiIcon('profile', 'w-3 h-3 shrink-0')}</span>`;
     }
     return `<span class="badge badge-info"><span>${escapeHtml(rawStatus)}</span></span>`;
   }

@@ -1679,8 +1679,8 @@ test('renderUserStatusBadge supports iconOnly mode and prioritizes DISABLED clea
   vm.runInContext(fs.readFileSync(path.resolve(__dirname, '../..', 'bot/web/static/js/utils.js'), 'utf8'), badgeCtx);
   const bActive = badgeCtx.renderUserStatusBadge({ panel_account: { exists: true, status: 'ACTIVE' } }, { iconOnly: true });
   const bDisabled = badgeCtx.renderUserStatusBadge({ is_disabled: true, panel_account: { exists: true, status: 'DISABLED', remaining_traffic_gb: 0, limit_traffic_gb: 10 } }, { iconOnly: true });
-  assert.ok(bActive.includes('badge-success') && !bActive.includes('pause') && !bActive.includes('<span>'));
-  assert.ok(bDisabled.includes('badge-warn') && bDisabled.includes('pause.svg') && !bDisabled.includes('<span>'));
+  assert.ok(bActive.includes('badge-success') && bActive.includes('badge-icon-only') && !bActive.includes('pause') && !bActive.includes('<span>'));
+  assert.ok(bDisabled.includes('badge-warn') && bDisabled.includes('badge-icon-only') && bDisabled.includes('pause.svg') && !bDisabled.includes('<span>'));
 });
 
 test('mediaLightbox supports multi-image prev/next navigation and updates counter/bounds cleanly', () => {
