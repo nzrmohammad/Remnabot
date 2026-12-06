@@ -794,3 +794,40 @@ def test_ui_polish_round6_layout_and_rtl_fixes():
     tut_modal = app_html[app_html.find('id="tutorialModal"'):app_html.find('id="tutorialOsTabsBar"')]
     assert 'id="closeTutorialModalBtn" type="button" class="modal-close-btn shrink-0"' in tut_modal
     assert "absolute top-3.5 end-3.5" not in tut_modal
+
+
+def test_ui_polish_round7_scroll_solana_shop_and_docs():
+    """Verify Solana pay button class, shop discount toggle beside desc, DNS no-scrollbar, desktop scroll helper, invoice right scrollbar, and README details."""
+    comp_css = Path("bot/web/static/css/components.css").read_text(encoding="utf-8")
+    wallet_js = Path("bot/web/static/js/wallet.js").read_text(encoding="utf-8")
+    shop_js = Path("bot/web/static/js/shop.js").read_text(encoding="utf-8")
+    app_js = Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
+    utils_js = Path("bot/web/static/js/utils.js").read_text(encoding="utf-8")
+    app_html = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
+    commerce_html = Path("bot/web/templates/partials/app/commerce_modals.html").read_text(encoding="utf-8")
+    admin_html = Path("bot/web/templates/admin.html").read_text(encoding="utf-8")
+    readme = Path("README.md").read_text(encoding="utf-8")
+
+    # 1. Solana pay button styling
+    assert ".btn-solana {" in comp_css
+    assert 'id="openSolanaPayBtn" type="button" class="btn btn-solana w-full px-3 py-2.5' in wallet_js
+
+    # 2. Shop discount toggle sits beside shop-plan-desc, and category tabs stay single-line
+    assert '<p class="shop-plan-desc' in shop_js
+    assert "${discountToggleBtnHtml}" in shop_js[shop_js.find("const descRowHtml"):shop_js.find("const cardHeaderHtml")]
+    assert "overflow-x-auto no-scrollbar" in app_html[app_html.find("shopCategoryBtn-full") - 150:app_html.find("shopCategoryBtn-full")]
+    assert "whitespace-nowrap shrink-0" in shop_js[shop_js.find("function switchShopCategory"):shop_js.find("function switchShopCategory") + 450]
+
+    # 3. DNS filter tabs hide scrollbar cleanly
+    assert 'class="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar"' in app_js
+
+    # 4. Universal desktop mouse-wheel & drag horizontal scroller + modal backdrop scroll-right CSS
+    assert "function initDesktopScrollEnhancers()" in utils_js
+    assert "html[dir=\"rtl\"] .modal-backdrop" in comp_css
+    assert 'id="invoiceModal"' in commerce_html and "overflow-y-auto custom-scroll scroll-right" in commerce_html[commerce_html.find('id="invoiceModal"'):commerce_html.find('id="invoiceModal"') + 260]
+
+    # 5. Secondary backup channel placeholder shows @BackupChannel first
+    assert 'id="settingSecondaryBackupChannel" dir="ltr" placeholder="@BackupChannel / -100..."' in admin_html
+
+    # 6. README Client Applications matrix wrapped in collapsed <details>
+    assert "<summary><b>📱 Click to expand Supported Client Applications &amp; OS Matrix" in readme

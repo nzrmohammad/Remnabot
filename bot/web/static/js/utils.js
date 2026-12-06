@@ -2549,10 +2549,90 @@ function nativeConfirm(message) {
   return Promise.resolve(typeof window !== 'undefined' && typeof window.confirm === 'function' ? window.confirm(text) : false);
 }
 
+function _findHorizontalScrollTarget(startEl) {
+  if (typeof window === 'undefined' || typeof getComputedStyle !== 'function') return null;
+  let el = startEl && startEl.nodeType === 1 ? startEl : startEl?.parentElement;
+  while (el && el !== document.documentElement && el !== document.body) {
+    if (el.classList?.contains('media-lightbox-viewport')) return null;
+    const style = getComputedStyle(el);
+    const ox = style?.overflowX || '';
+    const isScrollableX = ox === 'auto' || ox === 'scroll' || el.classList?.contains('overflow-x-auto');
+    if (isScrollableX && (el.scrollWidth - el.clientWidth) > 1) {
+      const hasVerticalOverflow = (el.scrollHeight - el.clientHeight) > 2 && (style.overflowY === 'auto' || style.overflowY === 'scroll');
+      if (!hasVerticalOverflow) return el;
+    }
+    el = el.parentElement;
+  }
+  return null;
+}
+
+function initDesktopScrollEnhancers() {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  if (window.__remnaDesktopScrollBound || !document.documentElement) return;
+  window.__remnaDesktopScrollBound = true;
+
+  document.addEventListener('wheel', (e) => {
+    if (!e || e.ctrlKey || !e.deltaY) return;
+    if (Math.abs(e.deltaY) <= Math.abs(e.deltaX || 0)) return;
+    const hEl = _findHorizontalScrollTarget(e.target);
+    if (!hEl) return;
+    const stepPx = e.deltaMode === 1 ? e.deltaY * 32 : e.deltaY;
+    const isRtl = typeof getComputedStyle === 'function' && getComputedStyle(hEl).direction === 'rtl';
+    const prev = hEl.scrollLeft;
+    hEl.scrollLeft = prev + (isRtl ? -stepPx : stepPx);
+    if (hEl.scrollLeft !== prev && typeof e.preventDefault === 'function') {
+      e.preventDefault();
+    }
+  }, { passive: false });
+
+  let dragState = null;
+  let suppressNextClick = false;
+
+  document.addEventListener('pointerdown', (e) => {
+    if (!e || e.pointerType !== 'mouse' || e.button !== 0) return;
+    if (e.target?.closest?.('input, textarea, select, option')) return;
+    const hEl = _findHorizontalScrollTarget(e.target);
+    if (!hEl) return;
+    dragState = {
+      el: hEl,
+      startX: e.clientX,
+      startScrollLeft: hEl.scrollLeft,
+      moved: false,
+    };
+  });
+
+  document.addEventListener('pointermove', (e) => {
+    if (!dragState) return;
+    const dx = e.clientX - dragState.startX;
+    if (!dragState.moved && Math.abs(dx) < 5) return;
+    dragState.moved = true;
+    dragState.el.scrollLeft = dragState.startScrollLeft - dx;
+  });
+
+  const endDrag = () => {
+    if (!dragState) return;
+    if (dragState.moved) {
+      suppressNextClick = true;
+      setTimeout(() => { suppressNextClick = false; }, 0);
+    }
+    dragState = null;
+  };
+  document.addEventListener('pointerup', endDrag);
+  document.addEventListener('pointercancel', endDrag);
+
+  document.addEventListener('click', (e) => {
+    if (!suppressNextClick) return;
+    suppressNextClick = false;
+    if (typeof e.preventDefault === 'function') e.preventDefault();
+    if (typeof e.stopPropagation === 'function') e.stopPropagation();
+  }, true);
+}
+
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   const _bootA11yAndViewport = () => {
     initModalAccessibility();
     initViewportKeyboardAdapter();
+    initDesktopScrollEnhancers();
   };
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', _bootA11yAndViewport, { once: true });
@@ -3204,6 +3284,7 @@ if (typeof window !== 'undefined') {
   window.syncTelegramChromeColors = syncTelegramChromeColors;
   window.syncTelegramThemeParams = syncTelegramThemeParams;
   window.initViewportKeyboardAdapter = initViewportKeyboardAdapter;
+  window.initDesktopScrollEnhancers = initDesktopScrollEnhancers;
   window.nativeConfirm = nativeConfirm;
   window.delegateClick = delegateClick;
   window.renderModalPickerRow = renderModalPickerRow;
@@ -3275,6 +3356,7 @@ if (typeof module !== 'undefined' && module.exports) {
     registerModalPartials,
     registerPartialOnLoad,
     renderFinancialDiagnosticsHtml,
+    initDesktopScrollEnhancers,
     resolveIranianBankFromCard,
     flashCopyIconFeedback,
     GREGORIAN_MONTHS,

@@ -1914,6 +1914,72 @@ test('toLocalizedMonthName uses Gregorian English names in EN and wallet rate pl
   }
 });
 
+test('initDesktopScrollEnhancers translates vertical wheel to horizontal scroll in RTL and LTR', () => {
+  const listeners = {};
+  let prevented = false;
+  const hStrip = {
+    nodeType: 1,
+    scrollWidth: 500,
+    clientWidth: 250,
+    scrollHeight: 36,
+    clientHeight: 36,
+    _left: 0,
+    get scrollLeft() { return this._left; },
+    set scrollLeft(v) {
+      this._left = Math.max(-250, Math.min(250, Number(v)));
+    },
+    classList: { contains: (c) => c === 'overflow-x-auto' },
+    parentElement: null,
+  };
+  let dirVal = 'rtl';
+  const ctx = vm.createContext({
+    window: {
+      __remnaDesktopScrollBound: false,
+      getComputedStyle: () => ({ overflowX: 'auto', overflowY: 'visible', direction: dirVal }),
+    },
+    document: {
+      documentElement: {},
+      addEventListener: (ev, fn) => { listeners[ev] = fn; },
+    },
+    getComputedStyle: () => ({ overflowX: 'auto', overflowY: 'visible', direction: dirVal }),
+    setTimeout,
+  });
+  const utilsSrc = fs.readFileSync(path.resolve(__dirname, '../..', 'bot/web/static/js/utils.js'), 'utf8');
+  const start = utilsSrc.indexOf('function _findHorizontalScrollTarget(');
+  const end = utilsSrc.indexOf('if (typeof window !== \'undefined\' && typeof document !== \'undefined\') {', start);
+  vm.runInContext(utilsSrc.slice(start, end), ctx);
+  ctx.initDesktopScrollEnhancers();
+  assert(typeof listeners.wheel === 'function', 'wheel listener should be registered');
+
+  // RTL: scrolling mouse wheel down moves scrollLeft toward negative end
+  prevented = false;
+  listeners.wheel({
+    ctrlKey: false,
+    deltaY: 60,
+    deltaX: 0,
+    deltaMode: 0,
+    target: hStrip,
+    preventDefault: () => { prevented = true; },
+  });
+  assert.strictEqual(hStrip.scrollLeft, -60);
+  assert.strictEqual(prevented, true);
+
+  // LTR: scrolling mouse wheel down moves scrollLeft toward positive end
+  dirVal = 'ltr';
+  hStrip._left = 0;
+  prevented = false;
+  listeners.wheel({
+    ctrlKey: false,
+    deltaY: 80,
+    deltaX: 0,
+    deltaMode: 0,
+    target: hStrip,
+    preventDefault: () => { prevented = true; },
+  });
+  assert.strictEqual(hStrip.scrollLeft, 80);
+  assert.strictEqual(prevented, true);
+});
+
 (async () => {
   for (const t of testsQueue) {
     try {

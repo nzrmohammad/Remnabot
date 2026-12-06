@@ -187,8 +187,8 @@ function switchShopCategory(cat, shouldRender = true) {
     if (shouldRender) window._shopCategoryManuallyChanged = true;
     currentShopCategory = cat;
   }
-  const activeClass = 'flex-1 py-1.5 px-2 rounded-lg font-bold transition flex items-center justify-center gap-1 bg-blue-600 text-white shadow';
-  const inactiveClass = 'flex-1 py-1.5 px-2 rounded-lg font-medium transition flex items-center justify-center gap-1 t-muted hover:t-main';
+  const activeClass = 'flex-1 py-1.5 px-2.5 rounded-lg font-bold transition flex items-center justify-center gap-1 whitespace-nowrap shrink-0 bg-blue-600 text-white shadow';
+  const inactiveClass = 'flex-1 py-1.5 px-2.5 rounded-lg font-medium transition flex items-center justify-center gap-1 whitespace-nowrap shrink-0 t-muted hover:t-main';
   ['full', 'traffic', 'time', 'custom'].forEach(c => {
     const btn = document.getElementById(`shopCategoryBtn-${c}`);
     if (btn) {
@@ -1003,16 +1003,19 @@ function renderFilteredShopPlans() {
               ${hasAnyDiscount ? `
                 <span class="price-slash-strike t-main text-base font-black leading-tight num-bidi" dir="ltr">${formattedOriginal}</span>
                 <span class="text-[11px] t-muted font-sans leading-none">${origDisp.unit}</span>
-                ${hasDiscountBadges ? `
-                  <button type="button" class="plan-discount-toggle-btn inline-flex items-center justify-center text-xs transition active:scale-90 cursor-pointer p-0.5 mr-0.5 shrink-0 bg-transparent border-0" title="${_shopTr('مشاهده جزئیات تخفیف', 'View discount breakdown')}" data-act="_toggleClosestHidden" data-args='["$this", ".shop-plan-card", ".plan-discounts-box"]'>
-                    ${_shopIcon('ticket', 'w-3.5 h-3.5 shrink-0 text-amber-500')}
-                  </button>
-                ` : ''}
               ` : `
                 <span class="text-base font-black t-main leading-tight num-bidi" dir="ltr">${formattedOriginal}</span>
                 <span class="text-[11px] t-muted font-sans leading-none">${planMoneyUnit}</span>
               `}
             </div>`;
+    const discountToggleBtnHtml = (hasAnyDiscount && hasDiscountBadges) ? `
+                  <button type="button" class="plan-discount-toggle-btn inline-flex items-center justify-center text-xs transition active:scale-90 cursor-pointer p-0.5 shrink-0 bg-transparent border-0" title="${_shopTr('مشاهده جزئیات تخفیف', 'View discount breakdown')}" data-act="_toggleClosestHidden" data-args='["$this", ".shop-plan-card", ".plan-discounts-box"]'>
+                    ${_shopIcon('ticket', 'w-3.5 h-3.5 shrink-0 text-amber-500')}
+                  </button>` : '';
+    const descRowHtml = `
+        <div class="flex items-center justify-start gap-1.5 mt-1.5" dir="${isEn ? 'ltr' : 'rtl'}">
+          <p class="shop-plan-desc min-w-0 text-[10.5px] leading-snug t-muted ${isEn ? 'text-left' : 'text-right'} line-clamp-2 tracking-tight">${safeDesc}</p>${discountToggleBtnHtml}
+        </div>`;
     const cardHeaderHtml = isEn ? `
         <div class="flex items-start justify-between gap-2">
           <div class="min-w-0 flex-1 text-left ${planBadge ? 'mt-4' : ''}">
@@ -1022,14 +1025,14 @@ function renderFilteredShopPlans() {
             ${priceRowHtml}
           </div>
         </div>
-        <p class="shop-plan-desc text-[10.5px] leading-snug t-muted text-left line-clamp-2 tracking-tight mt-1.5">${safeDesc}</p>` : `
+        ${descRowHtml}` : `
         <div class="flex items-start justify-between gap-2">
-          <div class="min-w-0 flex-1 ${isEn ? 'text-left' : 'text-right'}">
+          <div class="min-w-0 flex-1 text-right">
             ${priceRowHtml}
-            <p class="shop-plan-desc text-[10.5px] leading-snug t-muted ${isEn ? 'text-left' : 'text-right'} line-clamp-2 tracking-tight mt-1.5">${safeDesc}</p>
+            ${descRowHtml}
           </div>
-          <div class="flex flex-col ${isEn ? 'items-end' : 'items-start'} min-w-0 shrink-0 max-w-[46%] ${planBadge ? 'mt-4' : ''}" dir="ltr">
-            <h4 class="font-bold text-xs sm:text-sm t-main truncate ${isEn ? 'text-right' : 'text-left'}">${formatPlanTitle(p.name)}</h4>
+          <div class="flex flex-col items-start min-w-0 shrink-0 max-w-[46%] ${planBadge ? 'mt-4' : ''}" dir="ltr">
+            <h4 class="font-bold text-xs sm:text-sm t-main truncate text-left">${formatPlanTitle(p.name)}</h4>
           </div>
         </div>`;
     return `

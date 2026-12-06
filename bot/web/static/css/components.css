@@ -62,6 +62,23 @@
   background-color: var(--surface-overlay);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.modal-backdrop > .modal-card {
+  margin-block: auto;
+}
+.modal-card.flex-col .overflow-y-auto {
+  min-height: 0;
+}
+html[dir="rtl"] .modal-backdrop {
+  direction: ltr;
+}
+html[dir="rtl"] .modal-backdrop > * {
+  direction: rtl;
+}
+html[dir="rtl"] .modal-backdrop > [dir="ltr"] {
+  direction: ltr;
 }
 
 /* --- Symmetrical Data & Key-Value Rows --- */
@@ -598,10 +615,15 @@ html[dir="ltr"] :is(#contentArea, #adminContentArea, body) input.num-bidi:not([d
 html[dir="rtl"] #contentArea,
 html[dir="rtl"] #adminContentArea {
   direction: ltr;
+  min-height: 0;
 }
 html[dir="rtl"] #contentArea > *,
 html[dir="rtl"] #adminContentArea > * {
   direction: rtl;
+}
+#contentArea,
+#adminContentArea {
+  min-height: 0;
 }
 
 /* Button SVG Icon Color Inheritance (Never diverge from text) */
@@ -1236,6 +1258,7 @@ html.theme-light .shop-plan-card .shop-plan-badge.badge-iran {
   background: linear-gradient(135deg, #ea580c 0%, #d97706 40%, #7c3aed 100%);
   color: #ffffff;
   border: 1.5px solid rgba(245, 158, 11, 0.6);
+  border-radius: var(--radius-xl);
   box-shadow: 0 4px 14px rgba(234, 88, 12, 0.3);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
 }
@@ -1248,6 +1271,26 @@ html.theme-light .btn-metamask {
   border-color: rgba(180, 83, 9, 0.7);
   box-shadow: 0 4px 14px rgba(194, 65, 12, 0.35);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+.btn-solana {
+  background: linear-gradient(135deg, #4c1d95 0%, #6d28d9 48%, #0f766e 100%);
+  color: #ffffff;
+  border: 1.5px solid rgba(139, 92, 246, 0.55);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 4px 14px rgba(109, 40, 217, 0.32);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+.btn-solana:hover {
+  background: linear-gradient(135deg, #5b21b6 0%, #7c3aed 48%, #0d9488 100%);
+  border-color: rgba(45, 212, 191, 0.65);
+}
+html.theme-light .btn-solana {
+  background: linear-gradient(135deg, #5b21b6 0%, #6d28d9 48%, #0f766e 100%);
+  color: #ffffff;
+  border-color: rgba(109, 40, 217, 0.65);
+  box-shadow: 0 4px 14px rgba(91, 33, 182, 0.28);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 
 /* --- 17. Wallet Hero Card --- */

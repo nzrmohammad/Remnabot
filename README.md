@@ -139,7 +139,8 @@ Remnabot provides a production-grade Telegram client portal and administrative o
 
 Remnabot features a dynamic client app recommendation and sync engine. Administrators can set 🥇 **Recommended**, 🥈 **Alternative**, and 🥉 **3rd-Tier** applications per operating system, with automatic live version and download link extraction from official GitHub repositories and pre-linked Google Play and Apple App Store shortcuts.
 
-### Supported Operating Systems & Client Applications Matrix
+<details>
+<summary><b>📱 Click to expand Supported Client Applications &amp; OS Matrix (28 Clients)</b></summary>
 
 | Client Application | Primary Core | Android | iOS | Windows | macOS | Linux | Apple TV / TV | OpenWrt | Highlights & Primary Use Case |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
@@ -171,6 +172,8 @@ Remnabot features a dynamic client app recommendation and sync engine. Administr
 | **Sing-box** | Sing-box | ✅ | ✅ | ✅ | ✅ | ✅ | ❌ | ❌ | Official reference Sing-box client with minimal battery drain and maximum throughput |
 | **MahsaNG** | Xray-core | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | Specialized Android client engineered to circumvent severe censorship and traffic throttling |
 | **gatygo** | OpenWrt | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ | Dedicated OpenWrt router client for whole-network gateway routing |
+
+</details>
 
 ---
 

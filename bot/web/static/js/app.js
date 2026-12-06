@@ -2323,7 +2323,7 @@ function renderTutorialApps(osKey) {
 
     const isEn = _appIsEn();
     const dnsFilterTabsHtml = `
-      <div class="flex items-center gap-1.5 overflow-x-auto pb-1 custom-scroll" dir="${isEn ? 'ltr' : 'rtl'}">
+      <div class="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar" dir="${isEn ? 'ltr' : 'rtl'}">
         <button type="button" data-act="setDnsCategory" data-arg="all" class="px-2.5 py-1 rounded-xl text-[11px] font-bold transition active:scale-95 whitespace-nowrap ${_currentDnsCategory === 'all' ? 'bg-cyan-600 text-white shadow-xs' : 'card-inset t-muted hover:t-main border border-card-border'}">${_appTr('همه', 'All')} (${totalCount})</button>
         <button type="button" data-act="setDnsCategory" data-arg="antisanction" class="px-2.5 py-1 rounded-xl text-[11px] font-bold transition active:scale-95 whitespace-nowrap ${_currentDnsCategory === 'antisanction' ? 'bg-cyan-600 text-white shadow-xs' : 'card-inset t-muted hover:t-main border border-card-border'}">${_appTr('ضدتحریم', 'Anti-Sanction')} 🇮🇷 (${iranCount})</button>
         <button type="button" data-act="setDnsCategory" data-arg="global" class="px-2.5 py-1 rounded-xl text-[11px] font-bold transition active:scale-95 whitespace-nowrap ${_currentDnsCategory === 'global' ? 'bg-cyan-600 text-white shadow-xs' : 'card-inset t-muted hover:t-main border border-card-border'}">${_appTr('بین‌المللی', 'Global')} 🌐 (${globalCount})</button>

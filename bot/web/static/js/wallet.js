@@ -3659,13 +3659,13 @@ function _renderExtraChainShell(cfg) {
   let directPayHtml = '';
   if (cfg.directPayType === 'metamask_bsc') {
     directPayHtml = `
-      <button id="openBscMetaMaskBtn" type="button" class="btn btn-secondary w-full py-2.5 rounded-xl transition active:scale-[0.98] flex items-center justify-center gap-2 text-xs font-bold">
+      <button id="openBscMetaMaskBtn" type="button" class="btn btn-metamask w-full px-3 py-2.5 min-h-[40px] rounded-xl transition active:scale-[0.98] flex items-center justify-center gap-2 text-xs font-bold text-center leading-snug">
         <img src="${cfg.icon}" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" />
         <span>${escapeHtml(_wTr(cfg.directBtnFa, cfg.directBtnEn))}</span>
       </button>`;
   } else if (cfg.directPayType === 'solana_pay') {
     directPayHtml = `
-      <button id="openSolanaPayBtn" type="button" class="btn btn-secondary w-full py-2.5 rounded-xl transition active:scale-[0.98] flex items-center justify-center gap-2 text-xs font-bold">
+      <button id="openSolanaPayBtn" type="button" class="btn btn-solana w-full px-3 py-2.5 min-h-[40px] rounded-xl transition active:scale-[0.98] flex items-center justify-center gap-2 text-xs font-bold text-center leading-snug">
         <img src="${cfg.icon}" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" />
         <span>${escapeHtml(_wTr(cfg.directBtnFa, cfg.directBtnEn))}</span>
       </button>`;

@@ -25,8 +25,8 @@ def test_app_html_profile_card_order_and_arrow():
     # 2. Inward arrow ▶ in loyalty card CTA
     assert "▶</span>" in html
 
-    # 3. Loyalty tiers list container padding
-    assert 'id="loyaltyModalTiersList" class="space-y-2 max-h-72 overflow-y-auto px-1.5 py-1"' in html
+    # 3. Loyalty tiers list container padding & right scrollbar
+    assert 'id="loyaltyModalTiersList" class="space-y-2 max-h-72 overflow-y-auto custom-scroll scroll-right px-1.5 py-1"' in html
 
     # 4. Diamond tier light theme contrast
     assert 'id="loyaltyTierCard_diamond"' in html

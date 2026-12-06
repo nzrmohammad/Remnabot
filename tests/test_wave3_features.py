@@ -872,7 +872,7 @@ async def test_round5_hourly_country_budget_restart_modal_users_cards_lightbox_a
     assert '<span class="badge-optional">اختیاری</span>' in pub_block
     assert "(اختیاری)" not in pub_block
     assert 'placeholder="@StatusChannel / -100..."' in pub_block
-    assert 'placeholder="-100... / @BackupChannel"' in sec_block
+    assert 'placeholder="@BackupChannel / -100..."' in sec_block
     assert " یا " not in pub_block and " یا " not in sec_block
 
     admin_panel_js = Path("bot/web/static/js/admin_panel.js").read_text(encoding="utf-8")
