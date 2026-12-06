@@ -205,12 +205,9 @@
       if (configsModalCount) configsModalCount.innerText = _tr('0 کانفیگ', '0 configs');
       return;
     }
-    configsModalList.innerHTML = `
-      <div class="text-center py-6 text-slate-400 text-xs space-y-2">
-        <img src="/static/img/icons/sync.svg?v=fl2" class="ui-icon-img w-8 h-8 mx-auto animate-spin" width="32" height="32" alt="" />
-        <div>${_tr('در حال دریافت کانفیگ‌ها از پنل...', 'Fetching configs from panel...')}</div>
-      </div>
-    `;
+    configsModalList.innerHTML = typeof window.renderSkeletonCards === 'function'
+      ? window.renderSkeletonCards(4)
+      : `<div class="skeleton-card space-y-2"><div class="skeleton-line h-3.5 w-3/4"></div><div class="skeleton-line h-2.5 w-1/2"></div></div>`;
 
     try {
       const targetAccId = window.currentAccountId || window.lastUserData?.active_sub?.account_id || window.lastUserData?.active_sub?.id;

@@ -322,7 +322,7 @@ async function renderBarChart(containerId, totals, labels, isMonthly = false, co
         x: {
           grid: { display: false },
           border: { display: false },
-          ticks: chartKey === 'repPeakHoursBarCanvas' ? {
+          ticks: (chartKey === 'repPeakHoursBarCanvas' || chartKey === 'repDailyChartCanvas' || chartKey === 'repNightlyChartCanvas') ? {
             color: textColor,
             autoSkip: false,
             maxTicksLimit: 12,

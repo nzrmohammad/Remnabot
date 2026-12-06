@@ -377,7 +377,8 @@ async def test_xrp_xlm_tma_endpoints_and_ui_guards(session_factory) -> None:
     assert "font-dastkhat" in gift_invoice_js
     assert "حجم بسته" in gift_invoice_js and "مدت اعتبار" in gift_invoice_js
     assert "_drawReceiptIcon(ctx, 'bolt'" not in gift_invoice_js
-    assert "ctx.globalAlpha = 0.085" in gift_invoice_js
+    assert "_prepareWatermarkCanvas" in gift_invoice_js
+    assert "ctx.globalAlpha = wmCanvas ? 0.22 : 0.14;" in gift_invoice_js
 
     readme = (root / "README.md").read_text(encoding="utf-8")
     assert "Xaman" in readme and "LOBSTR" in readme and "XRP" in readme and "XLM" in readme

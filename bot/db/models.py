@@ -85,6 +85,9 @@ class User(Base):
     # Phone number (if verified/entered by user)
     phone_number: Mapped[str | None] = mapped_column(String(32), nullable=True, unique=True, index=True)
 
+    # Optional email address (reserved for off-Telegram web login & notifications)
+    email: Mapped[str | None] = mapped_column(String(254), nullable=True, unique=True, index=True)
+
     # Birth date (YYYY/MM/DD or user-specified date string)
     birth_date: Mapped[str | None] = mapped_column(String(32), nullable=True)
 

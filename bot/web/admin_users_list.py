@@ -303,6 +303,7 @@ def _serialize_user_item(
         "is_disabled": is_disabled,
         "avatar_url": f"/api/user/avatar?user_id={u.telegram_id}",
         "phone_number": u.phone_number if getattr(u, "phone_number", None) else "",
+        "email": u.email if isinstance(getattr(u, "email", None), str) else "",
         "birth_date": u.birth_date if getattr(u, "birth_date", None) else "",
         "is_reseller": bool(getattr(u, "is_reseller", False)),
         "reseller_discount_pct": int(getattr(u, "reseller_discount_pct", 0) or 0),

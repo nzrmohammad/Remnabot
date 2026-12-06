@@ -543,4 +543,7 @@ html.theme-light .system-status-card .status-pill-invite {
 .medal-pulse-gold { animation: medalPulseGold 2.2s ease-in-out infinite; transform-origin: center; will-change: transform, filter; }
 .medal-pulse-silver { animation: medalPulseSilver 2.4s ease-in-out infinite; transform-origin: center; will-change: transform, filter; }
 .medal-pulse-bronze { animation: medalPulseBronze 2.6s ease-in-out infinite; transform-origin: center; will-change: transform, filter; }
-@media (prefers-reduced-motion: reduce) { .medal-pulse-gold, .medal-pulse-silver, .medal-pulse-bronze { animation: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .medal-pulse-gold, .medal-pulse-silver, .medal-pulse-bronze, .shimmer-bar::after { animation: none; }
+}

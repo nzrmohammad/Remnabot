@@ -1,4 +1,5 @@
 """Repository layer: all DB queries for the User model live here."""
+import re
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import func, or_, select, text, update
@@ -10,6 +11,24 @@ from bot.db.models import AccountAutoRenew, User, Wallet
 # Users active within this window are considered "online".
 ONLINE_WINDOW = timedelta(minutes=30)
 
+_EMAIL_RE = re.compile(r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$")
+
+
+def normalize_email_address(raw: object) -> tuple[str | None, bool]:
+    """Validate and normalize an optional user email address.
+
+    Returns `(normalized_email_or_none, is_valid)`. Empty input returns `(None, True)`.
+    """
+    text_val = str(raw or "").strip().lower()
+    if not text_val:
+        return None, True
+    if len(text_val) > 254 or ".." in text_val or not _EMAIL_RE.match(text_val):
+        return None, False
+    local, _, domain = text_val.partition("@")
+    if len(local) > 64 or len(domain) > 253:
+        return None, False
+    return text_val, True
+
 
 class UserRepository:
     def __init__(self, session: AsyncSession):
@@ -18,6 +37,15 @@ class UserRepository:
     async def get_by_telegram_id(self, telegram_id: int) -> User | None:
         result = await self.session.execute(
             select(User).where(User.telegram_id == telegram_id)
+        )
+        return result.scalar_one_or_none()
+
+    async def get_by_email(self, email: str) -> User | None:
+        normalized, is_valid = normalize_email_address(email)
+        if not normalized or not is_valid:
+            return None
+        result = await self.session.execute(
+            select(User).where(func.lower(User.email) == normalized)
         )
         return result.scalar_one_or_none()
 

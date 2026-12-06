@@ -6,7 +6,7 @@ from html import escape
 
 import jdatetime
 from aiohttp import web
-from sqlalchemy import delete, or_, select, update
+from sqlalchemy import delete, func, or_, select, update
 
 from bot.common.helpers import get_limit_bytes
 from bot.db.models import (
@@ -36,7 +36,7 @@ from bot.db.models import (
     WalletTransfer,
     WeeklyQuestProgress,
 )
-from bot.db.repositories.user_repo import UserRepository
+from bot.db.repositories.user_repo import UserRepository, normalize_email_address
 from bot.db.repositories.wallet_repo import WalletRepository
 from bot.services.formatting import ltr_frag
 from bot.web.admin_common import _check_admin, db_session
@@ -646,6 +646,16 @@ async def post_admin_update_user_profile(request: web.Request) -> web.Response:
                 )
             new_birth_date = f"{year:04d}/{month:02d}/{day:02d}"
 
+    new_email: str | None = None
+    has_email = "email" in body
+    if has_email:
+        new_email, email_valid = normalize_email_address(body.get("email"))
+        if not email_valid:
+            return web.json_response(
+                {"ok": False, "error": "فرمت ایمیل نامعتبر است (مثال: name@example.com)."},
+                status=400,
+            )
+
     async with db_session(request) as session:
         user_repo = UserRepository(session)
         user = await user_repo.get_by_telegram_id(target_id)
@@ -667,10 +677,27 @@ async def post_admin_update_user_profile(request: web.Request) -> web.Response:
                     status=409,
                 )
 
+        if has_email and new_email:
+            dup_email = (
+                await session.execute(
+                    select(User.telegram_id).where(
+                        func.lower(User.email) == new_email,
+                        User.telegram_id != target_id,
+                    )
+                )
+            ).scalar_one_or_none()
+            if dup_email is not None:
+                return web.json_response(
+                    {"ok": False, "error": "این ایمیل قبلاً برای کاربر دیگری ثبت شده است."},
+                    status=409,
+                )
+
         if has_full_name:
             user.full_name = new_full_name
         if has_phone:
             user.phone_number = new_phone
+        if has_email:
+            user.email = new_email
         if has_birth_date:
             user.birth_date = new_birth_date
         if "is_reseller" in body:
@@ -699,6 +726,7 @@ async def post_admin_update_user_profile(request: web.Request) -> web.Response:
             "full_name": user.full_name or f"کاربر {target_id}",
             "raw_full_name": user.full_name or "",
             "phone_number": user.phone_number or "",
+            "email": getattr(user, "email", None) or "",
             "birth_date": user.birth_date or "",
             "is_reseller": bool(getattr(user, "is_reseller", False)),
             "reseller_discount_pct": int(getattr(user, "reseller_discount_pct", 0) or 0),

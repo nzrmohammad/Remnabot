@@ -20,20 +20,22 @@ from zoneinfo import ZoneInfo
 
 import jdatetime
 from aiohttp import web
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
+from sqlalchemy.exc import IntegrityError
 
 from bot.common.links import ref_link as build_ref_link
 from bot.db.models import (
     Coupon,
     CouponUsage,
     Service,
+    User,
     Wallet,
 )
 from bot.db.repositories.alert_repo import AlertRepository
 from bot.db.repositories.referral_repo import ReferralRepository
 from bot.db.repositories.report_repo import ReportRepository
 from bot.db.repositories.service_repo import SERVICE_ORDER_BY
-from bot.db.repositories.user_repo import UserRepository
+from bot.db.repositories.user_repo import UserRepository, normalize_email_address
 from bot.locales.texts import normalize_lang
 from bot.services.app_settings import (
     extract_account_squad_uuids,
@@ -1132,6 +1134,7 @@ async def _get_user_me_uncached(
                 "referral_earned_commission": referral_earned_commission,
                 "phone_number": db_user.phone_number if isinstance(getattr(db_user, "phone_number", None), str) else "",
                 "is_phone_verified": bool(isinstance(getattr(db_user, "phone_number", None), str) and db_user.phone_number.strip()),
+                "email": db_user.email if isinstance(getattr(db_user, "email", None), str) else "",
                 "birth_date": db_user.birth_date if isinstance(getattr(db_user, "birth_date", None), str) else "",
                 "days_until_birthday": days_until_birthday,
                 "is_birthday_today": is_birthday_today,
@@ -1285,6 +1288,101 @@ async def post_user_set_birthday(request: web.Request) -> web.Response:
         await invalidate_user_cache(cache, telegram_id)
 
         return web.json_response({"ok": True, "birth_date": formatted_date})
+
+
+async def post_user_set_email(request: web.Request) -> web.Response:
+    """Set, update, or clear the user's optional email address."""
+    user_auth, err = require_user(request)
+    if err:
+        return err
+
+    is_en = resolve_tma_lang(request) == "en"
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    if not isinstance(body, dict):
+        body = {}
+
+    clean_email, is_valid = normalize_email_address(body.get("email"))
+    if not is_valid:
+        return web.json_response(
+            {
+                "ok": False,
+                "error": (
+                    "Invalid email address format (e.g. name@example.com)."
+                    if is_en
+                    else "فرمت ایمیل نامعتبر است (مثال: name@example.com)."
+                ),
+            },
+            status=400,
+        )
+
+    telegram_id = int(user_auth["id"])
+    async with db_session(request) as session:
+        from bot.web.user_common import enforce_invite_only
+
+        inv_err = await enforce_invite_only(session, telegram_id, user_auth, remnawave=request.app.get("remnawave"))
+        if inv_err:
+            return inv_err
+
+        user_repo = UserRepository(session)
+        user = await user_repo.get_by_telegram_id(telegram_id)
+        if not user:
+            return web.json_response({"ok": False, "error": "User not found." if is_en else "کاربر یافت نشد."}, status=404)
+
+        is_en_user = resolve_tma_lang(request, user) == "en"
+        if clean_email:
+            dup_id = (
+                await session.execute(
+                    select(User.telegram_id).where(
+                        func.lower(User.email) == clean_email,
+                        User.telegram_id != telegram_id,
+                    )
+                )
+            ).scalar_one_or_none()
+            if dup_id is not None:
+                return web.json_response(
+                    {
+                        "ok": False,
+                        "error": (
+                            "This email is already registered to another account."
+                            if is_en_user
+                            else "این ایمیل قبلاً برای حساب دیگری ثبت شده است."
+                        ),
+                    },
+                    status=409,
+                )
+
+        user.email = clean_email
+        try:
+            if hasattr(session, "commit"):
+                commit_res = session.commit()
+                if inspect.isawaitable(commit_res):
+                    await commit_res
+        except IntegrityError:
+            if hasattr(session, "rollback"):
+                rb_res = session.rollback()
+                if inspect.isawaitable(rb_res):
+                    await rb_res
+            return web.json_response(
+                {
+                    "ok": False,
+                    "error": (
+                        "This email is already registered to another account."
+                        if is_en_user
+                        else "این ایمیل قبلاً برای حساب دیگری ثبت شده است."
+                    ),
+                },
+                status=409,
+            )
+
+        from bot.web.cache import invalidate_user_cache
+
+        cache: FastCache = request.app.get("cache")
+        await invalidate_user_cache(cache, telegram_id)
+
+        return web.json_response({"ok": True, "email": clean_email or ""})
 
 
 async def get_user_transactions(request: web.Request) -> web.Response:

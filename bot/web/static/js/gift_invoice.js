@@ -652,6 +652,65 @@ function _loadCanvasLogoImage(url) {
   });
 }
 
+function _prepareWatermarkCanvas(logoImg, wmW, wmH) {
+  try {
+    const w = Math.max(1, Math.round(wmW));
+    const h = Math.max(1, Math.round(wmH));
+    const off = document.createElement('canvas');
+    off.width = w;
+    off.height = h;
+    const octx = off.getContext('2d');
+    if (!octx) return null;
+    octx.drawImage(logoImg, 0, 0, w, h);
+    const imgData = octx.getImageData(0, 0, w, h);
+    const d = imgData.data;
+
+    // Sample corner pixels to detect opaque square backgrounds
+    const corners = [0, (w - 1) * 4, ((h - 1) * w) * 4, ((h - 1) * w + (w - 1)) * 4];
+    let cAlpha = 0, bgR = 0, bgG = 0, bgB = 0;
+    for (const idx of corners) {
+      cAlpha += d[idx + 3];
+      bgR += d[idx];
+      bgG += d[idx + 1];
+      bgB += d[idx + 2];
+    }
+    cAlpha /= corners.length;
+    bgR /= corners.length;
+    bgG /= corners.length;
+    bgB /= corners.length;
+    const isOpaque = cAlpha >= 230;
+    const bgLum = 0.2126 * bgR + 0.7152 * bgG + 0.0722 * bgB;
+
+    if (isOpaque && bgLum < 120) {
+      // Remove dark backdrop box and tint bright foreground highlights into rich ink so watermark stays crisp on white
+      for (let i = 0; i < d.length; i += 4) {
+        const r = d[i], g = d[i + 1], b = d[i + 2], a = d[i + 3];
+        if (a === 0) continue;
+        const dist = Math.abs(r - bgR) + Math.abs(g - bgG) + Math.abs(b - bgB);
+        const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        if (dist < 48 || lum < 68) {
+          d[i + 3] = 0;
+          continue;
+        }
+        if (lum < 115) {
+          d[i + 3] = Math.round(a * ((lum - 68) / 47));
+        }
+        // Shift near-white highlights toward deep slate/cyan brand ink so white shapes read sharply on light receipt
+        if (lum > 180) {
+          const t = Math.min(1, (lum - 180) / 75);
+          d[i] = Math.round(r * (1 - t * 0.75) + 3 * t * 0.75);
+          d[i + 1] = Math.round(g * (1 - t * 0.65) + 105 * t * 0.65);
+          d[i + 2] = Math.round(b * (1 - t * 0.35) + 161 * t * 0.35);
+        }
+      }
+      octx.putImageData(imgData, 0, 0);
+    }
+    return off;
+  } catch (_) {
+    return null;
+  }
+}
+
 function _pickInvoiceDateText(inv) {
   if (!inv) return '—';
   const datePart = _appIsEn()
@@ -1178,18 +1237,22 @@ async function generateInvoiceShareCard(invData) {
   ctx.fillRect(20, 20, 600, 5);
   ctx.restore();
 
-  // 2. Store Logo Watermark (centered subtle imprint directly over unified light background)
+  // 2. Store Logo Watermark (compact, crisp centered imprint without murky square box)
   const logoImg = await _loadCanvasLogoImage(_resolveInvoiceLogoUrl(inv));
   if (logoImg && logoImg.naturalWidth > 0 && logoImg.naturalHeight > 0) {
-    const maxWm = 250;
+    const maxWm = 128;
     const wmScale = Math.min(maxWm / logoImg.naturalWidth, maxWm / logoImg.naturalHeight);
     const wmW = logoImg.naturalWidth * wmScale;
     const wmH = logoImg.naturalHeight * wmScale;
+    const wmX = (640 - wmW) / 2;
+    const wmY = 246 + (274 - wmH) / 2;
+    const wmCanvas = _prepareWatermarkCanvas(logoImg, wmW, wmH);
     ctx.save();
-    _canvasRoundRectPath(ctx, 22, 22, 596, 676, 22);
+    _canvasRoundRectPath(ctx, wmX, wmY, wmW, wmH, Math.round(wmW * 0.24));
     ctx.clip();
-    ctx.globalAlpha = 0.085;
-    ctx.drawImage(logoImg, (640 - wmW) / 2, (720 - wmH) / 2, wmW, wmH);
+    ctx.globalAlpha = wmCanvas ? 0.22 : 0.14;
+    if ('filter' in ctx) ctx.filter = 'contrast(1.18) saturate(1.15)';
+    ctx.drawImage(wmCanvas || logoImg, wmX, wmY, wmW, wmH);
     ctx.restore();
   }
 

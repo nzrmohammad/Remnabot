@@ -445,6 +445,10 @@ const api = {
     return this.post('/api/user/set_birthday', { birth_date });
   },
 
+  async setEmail(email) {
+    return this.post('/api/user/set_email', { email });
+  },
+
   async changeLanguage(language) {
     return this.post('/api/user/settings', { language });
   },

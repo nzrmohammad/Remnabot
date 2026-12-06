@@ -747,29 +747,82 @@ function playSubtleSound(type = 'click') {
   } catch (e) {}
 }
 
-// Silky Smooth Number Ticker (Odometer Ease-Out)
-function animateNumber(element, startVal, endVal, duration = 650, formatter = (n) => n.toLocaleString('en-US')) {
+const _activeNumFrames = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
+
+// Silky Smooth Number Ticker (Odometer Ease-Out, frame-safe & reduced-motion aware)
+function animateNumber(element, startVal, endVal, duration = 650, formatter = (n) => n.toLocaleString('en-US'), opts = {}) {
   if (!element) return;
+  if (_activeNumFrames && _activeNumFrames.has(element)) {
+    cancelAnimationFrame(_activeNumFrames.get(element));
+    _activeNumFrames.delete(element);
+  }
   const start = Number(String(startVal).replace(/[^0-9.-]/g, '')) || 0;
   const end = Number(String(endVal).replace(/[^0-9.-]/g, '')) || 0;
-  if (start === end || isNaN(start) || isNaN(end)) {
+  const decimals = Number.isInteger(opts?.decimals) ? Math.max(0, opts.decimals) : 0;
+  const reducedMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  if (reducedMotion || Number(duration) <= 0 || start === end || isNaN(start) || isNaN(end) || typeof requestAnimationFrame !== 'function') {
     element.textContent = formatter(end);
     return;
   }
-  const startTime = performance.now();
+  const startTime = typeof performance !== 'undefined' ? performance.now() : Date.now();
   function update(currentTime) {
-    const elapsed = currentTime - startTime;
-    const progress = Math.min(elapsed / duration, 1);
+    const elapsed = (currentTime || Date.now()) - startTime;
+    const progress = Math.min(elapsed / Math.max(1, duration), 1);
     const easeProgress = 1 - Math.pow(1 - progress, 3);
-    const current = Math.round(start + (end - start) * easeProgress);
+    const rawCurrent = start + (end - start) * easeProgress;
+    const current = decimals > 0 ? Number(rawCurrent.toFixed(decimals)) : Math.round(rawCurrent);
     element.textContent = formatter(current);
     if (progress < 1) {
-      requestAnimationFrame(update);
+      const rafId = requestAnimationFrame(update);
+      if (_activeNumFrames) _activeNumFrames.set(element, rafId);
     } else {
+      if (_activeNumFrames) _activeNumFrames.delete(element);
       element.textContent = formatter(end);
     }
   }
-  requestAnimationFrame(update);
+  const firstId = requestAnimationFrame(update);
+  if (_activeNumFrames) _activeNumFrames.set(element, firstId);
+}
+
+function animateCountUpOnce(element, endVal, formatter, opts = {}) {
+  if (!element) return;
+  const target = Number(endVal);
+  if (!Number.isFinite(target)) {
+    element.textContent = formatter(endVal);
+    return;
+  }
+  const key = String(opts?.key !== undefined ? opts.key : `${target}|${formatter(target)}`);
+  if (element.dataset?.prevAnimKey === key) return;
+  const prevNum = Number(element.dataset?.prevAnimVal);
+  const startVal = Number.isFinite(prevNum) ? prevNum : 0;
+  if (element.dataset) {
+    element.dataset.prevAnimVal = String(target);
+    element.dataset.prevAnimKey = key;
+  }
+  animateNumber(element, startVal, target, opts?.duration !== undefined ? opts.duration : 450, formatter, opts);
+}
+
+function triggerMicroAnim(element, className = 'value-pop', durationMs = 480) {
+  if (!element || !element.classList) return;
+  element.classList.remove(className);
+  void element.offsetWidth;
+  element.classList.add(className);
+  setTimeout(() => element.classList?.remove(className), durationMs);
+}
+
+function renderSkeletonCards(count = 3) {
+  const n = Math.max(1, Math.min(8, Number(count) || 3));
+  let out = '';
+  for (let i = 0; i < n; i++) {
+    out += `<div class="skeleton-card space-y-2" aria-hidden="true">
+      <div class="flex items-center justify-between gap-3">
+        <div class="skeleton-line h-3 w-2/5"></div>
+        <div class="skeleton-line h-3 w-1/4"></div>
+      </div>
+      <div class="skeleton-line h-2.5 w-3/4 opacity-80"></div>
+    </div>`;
+  }
+  return out;
 }
 
 // Centralized Celebration Confetti Particles Engine
@@ -1004,6 +1057,9 @@ if (typeof window !== 'undefined') {
   window.hapticFeedback = hapticFeedback;
   window.playSubtleSound = playSubtleSound;
   window.animateNumber = animateNumber;
+  window.animateCountUpOnce = animateCountUpOnce;
+  window.triggerMicroAnim = triggerMicroAnim;
+  window.renderSkeletonCards = renderSkeletonCards;
   window.launchCelebrationConfetti = launchCelebrationConfetti;
   window.initScratchCard = initScratchCard;
   window.loadAvatarWithFallback = loadAvatarWithFallback;
@@ -3348,6 +3404,10 @@ if (typeof module !== 'undefined' && module.exports) {
     syncTelegramChromeColors,
     nativeConfirm,
     applyDataStyles,
+    animateNumber,
+    animateCountUpOnce,
+    triggerMicroAnim,
+    renderSkeletonCards,
     initDeclarativeActions,
     _invokeDeclarativeAction,
     _lookupActionTarget,

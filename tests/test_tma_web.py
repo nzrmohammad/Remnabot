@@ -2265,6 +2265,64 @@ async def test_get_user_avatar_falls_back_to_telegram_url_when_bot_photos_empty(
     assert res.body == b"\xff\xd8\xff\xe0FAKEJPEG"
 
 
+@pytest.mark.anyio
+async def test_user_set_email_validation_uniqueness_and_clear(session_factory):
+    """Verify /api/user/set_email normalizes, checks duplicates, clears on empty, and persists cleanly."""
+    from aiohttp.test_utils import make_mocked_request
+    from sqlalchemy import select
+
+    from bot.db.models import User
+    from bot.web.routes_user import post_user_set_email
+
+    async with session_factory() as session:
+        session.add(User(telegram_id=88001, username="email_u1"))
+        session.add(User(telegram_id=88002, username="email_u2", email="taken@example.com"))
+        await session.commit()
+
+    app = {
+        "bot_token": "123:abc",
+        "admin_ids": [],
+        "is_dev": True,
+        "session_factory": session_factory,
+        "cache": FastCache(redis_client=None),
+    }
+
+    # 1. Reject invalid email format
+    bad_req = make_mocked_request("POST", "/api/user/set_email?user_id=88001", app=app)
+    bad_req.json = AsyncMock(return_value={"email": "not-an-email"})
+    bad_res = await post_user_set_email(bad_req)
+    assert bad_res.status == 400
+    assert json.loads(bad_res.text)["ok"] is False
+
+    # 2. Reject duplicate email owned by another user (case-insensitive)
+    dup_req = make_mocked_request("POST", "/api/user/set_email?user_id=88001", app=app)
+    dup_req.json = AsyncMock(return_value={"email": "TAKEN@EXAMPLE.COM"})
+    dup_res = await post_user_set_email(dup_req)
+    assert dup_res.status == 409
+
+    # 3. Save normalized email
+    ok_req = make_mocked_request("POST", "/api/user/set_email?user_id=88001", app=app)
+    ok_req.json = AsyncMock(return_value={"email": "  Ali.Dev@Example.COM "})
+    ok_res = await post_user_set_email(ok_req)
+    assert ok_res.status == 200
+    assert json.loads(ok_res.text)["email"] == "ali.dev@example.com"
+
+    async with session_factory() as session:
+        u = (await session.execute(select(User).where(User.telegram_id == 88001))).scalar_one()
+        assert u.email == "ali.dev@example.com"
+
+    # 4. Clear email cleanly
+    clr_req = make_mocked_request("POST", "/api/user/set_email?user_id=88001", app=app)
+    clr_req.json = AsyncMock(return_value={"email": ""})
+    clr_res = await post_user_set_email(clr_req)
+    assert clr_res.status == 200
+    assert json.loads(clr_res.text)["email"] == ""
+
+    async with session_factory() as session:
+        u2 = (await session.execute(select(User).where(User.telegram_id == 88001))).scalar_one()
+        assert u2.email is None
+
+
 
 
 

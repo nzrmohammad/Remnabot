@@ -28,6 +28,9 @@ const {
   formatDateToJalali,
   formatLocalizedDate,
   gregorianToJalali,
+  animateCountUpOnce,
+  triggerMicroAnim,
+  renderSkeletonCards,
 } = require('../../bot/web/static/js/utils.js');
 const {
   normalizeAppLang,
@@ -1978,6 +1981,53 @@ test('initDesktopScrollEnhancers translates vertical wheel to horizontal scroll 
   });
   assert.strictEqual(hStrip.scrollLeft, 80);
   assert.strictEqual(prevented, true);
+});
+
+test('animateCountUpOnce only animates once per signature and updates cleanly on value/locale change', () => {
+  const el = {
+    textContent: '',
+    dataset: {},
+  };
+  animateCountUpOnce(el, 42, (n) => `${Math.round(n)} روز`, { duration: 0 });
+  assert.strictEqual(el.textContent, '42 روز');
+  assert.strictEqual(el.dataset.prevAnimVal, '42');
+  assert.strictEqual(el.dataset.prevAnimKey, '42|42 روز');
+
+  // Same signature skips redundant DOM write
+  el.textContent = 'cached-keep';
+  animateCountUpOnce(el, 42, (n) => `${Math.round(n)} روز`, { duration: 400 });
+  assert.strictEqual(el.textContent, 'cached-keep');
+
+  // Value change updates cleanly
+  animateCountUpOnce(el, 39, (n) => `${Math.round(n)} روز`, { duration: 0 });
+  assert.strictEqual(el.textContent, '39 روز');
+
+  // Locale change updates immediately even at identical number
+  animateCountUpOnce(el, 39, (n) => `${Math.round(n)} days`, { duration: 400 });
+  assert.strictEqual(el.textContent, '39 days');
+});
+
+test('triggerMicroAnim toggles and cleans animation class on element', async () => {
+  const classes = new Set();
+  const el = {
+    offsetWidth: 100,
+    classList: {
+      add: (c) => classes.add(c),
+      remove: (c) => classes.delete(c),
+      contains: (c) => classes.has(c),
+    },
+  };
+  triggerMicroAnim(el, 'value-pop', 25);
+  assert.strictEqual(el.classList.contains('value-pop'), true);
+  await new Promise((r) => setTimeout(r, 45));
+  assert.strictEqual(el.classList.contains('value-pop'), false);
+});
+
+test('renderSkeletonCards outputs exact requested shimmer card count', () => {
+  const html = renderSkeletonCards(3);
+  const matches = html.match(/class="skeleton-card/g) || [];
+  assert.strictEqual(matches.length, 3);
+  assert(html.includes('skeleton-line'));
 });
 
 (async () => {

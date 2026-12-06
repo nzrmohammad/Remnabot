@@ -167,7 +167,8 @@ async def test_store_logo_resolution_watermark_and_user_me(session_factory, tmp_
     assert 'id="invWatermarkLogo"' in commerce_modals
     assert 'id="invSellerLogoImg"' in commerce_modals
     assert "_loadCanvasLogoImage" in gift_invoice_js
-    assert "ctx.globalAlpha = 0.085" in gift_invoice_js
+    assert "_prepareWatermarkCanvas" in gift_invoice_js
+    assert "ctx.globalAlpha = wmCanvas ? 0.22 : 0.14;" in gift_invoice_js
 
     app = create_web_app(
         bot=bot_mock,

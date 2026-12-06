@@ -1012,6 +1012,7 @@ def create_web_app(
     app.router.add_post("/api/user/purchase", routes_user.post_user_purchase)
     app.router.add_post("/api/user/settings", routes_user.post_user_settings)
     app.router.add_post("/api/user/set_birthday", routes_user.post_user_set_birthday)
+    app.router.add_post("/api/user/set_email", routes_user.post_user_set_email)
     app.router.add_post("/api/user/spin", routes_user.post_user_spin)
     app.router.add_post("/api/user/easter-egg", routes_user.post_user_easter_egg)
     app.router.add_post("/api/user/revoke_sub", routes_user.post_user_revoke_sub)

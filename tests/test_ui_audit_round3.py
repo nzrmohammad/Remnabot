@@ -838,3 +838,70 @@ def test_ui_polish_round7_scroll_solana_shop_and_docs():
     assert "brightness(0) invert(1)" not in app_css
     subtab_icon_block = comp_css[comp_css.find(".admin-subtab-btn.is-active .ui-icon-img"):comp_css.find("/* Admin Top Consumers")]
     assert "brightness(0) invert(1)" not in subtab_icon_block
+
+
+def test_invoice_watermark_email_profile_and_daily_nightly_12_ticks():
+    """Verify compact crisp invoice watermark, User email row below phone, and 12 X-axis ticks on Daily/Nightly charts."""
+    gift_js = Path("bot/web/static/js/gift_invoice.js").read_text(encoding="utf-8")
+    comp_css = Path("bot/web/static/css/components.css").read_text(encoding="utf-8")
+    charts_js = Path("bot/web/static/js/charts.js").read_text(encoding="utf-8")
+    app_html = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
+    app_js = Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
+
+    # 1. Invoice watermark compact size & backdrop removal helper
+    assert "function _prepareWatermarkCanvas(" in gift_js
+    assert "const maxWm = 128;" in gift_js
+    assert "width: 128px; height: 128px;" in comp_css
+
+    # 2. Daily & Nightly bar charts show all 12 two-hour intervals
+    assert "chartKey === 'repDailyChartCanvas' || chartKey === 'repNightlyChartCanvas'" in charts_js
+    assert "maxTicksLimit: 12" in charts_js
+
+    # 3. Email field sits directly after phone number in Account Identity and defaults empty
+    phone_idx = app_html.find('id="profilePhone"')
+    email_idx = app_html.find('id="profileEmail"')
+    join_idx = app_html.find('id="profileJoinDate"')
+    assert phone_idx != -1 and email_idx != -1 and join_idx != -1
+    assert phone_idx < email_idx < join_idx
+    assert "function saveUserEmail(" in app_js and "window.api.setEmail" in app_js
+
+
+def test_user_panel_animations_skeletons_and_render_guards():
+    """Verify tab crossfade, count-up, skeleton shimmer, micro-animations, and SWR DOM skip guards."""
+    app_css = Path("bot/web/static/css/app.css").read_text(encoding="utf-8")
+    comp_css = Path("bot/web/static/css/components.css").read_text(encoding="utf-8")
+    utils_js = Path("bot/web/static/js/utils.js").read_text(encoding="utf-8")
+    app_js = Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
+    tools_js = Path("bot/web/static/js/app_account_tools.js").read_text(encoding="utf-8")
+    app_html = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
+    acct_html = Path("bot/web/templates/partials/app/account_modals.html").read_text(encoding="utf-8")
+
+    # 1. Crossfade & micro-animation keyframes + reduced-motion support
+    assert "@keyframes tabPaneEnter" in comp_css
+    assert "@keyframes valuePop" in comp_css
+    assert "@keyframes copyRippleRing" in comp_css
+    assert "@media (prefers-reduced-motion: reduce)" in app_css
+    assert "@media (prefers-reduced-motion: reduce)" in comp_css
+
+    # 2. Skeleton shimmer CSS and template placeholders
+    assert "@keyframes skeletonShimmer" in comp_css
+    assert "skeleton-card" in app_html and "skeleton-line" in app_html
+    assert "skeleton-card" in acct_html and "skeleton-line" in acct_html
+    assert "renderSkeletonCards" in tools_js
+
+    # 3. Shared helpers in utils.js and call sites in app.js
+    assert "function animateCountUpOnce(" in utils_js
+    assert "function triggerMicroAnim(" in utils_js
+    assert "function renderSkeletonCards(" in utils_js
+    assert "animateCountUpOnce(remainEl" in app_js
+    assert "animateCountUpOnce(pctEl" in app_js
+    assert "animateCountUpOnce(daysEl" in app_js
+    assert "triggerMicroAnim(copySubBtn, 'copy-ripple'" in app_js
+    assert "triggerMicroAnim(shopBalAmt, 'value-pop'" in app_js
+    assert "progBar.classList.toggle('shimmer-bar'" in app_js
+
+    # 4. Performance: unchanged DOM skip guards & startup sync throttling
+    assert "container.dataset.renderSig === devSig" in app_js
+    assert "countryList.dataset.renderSig !== countrySig" in app_js
+    assert "_lastFullApiSyncAt" in app_js
+    assert "setTimeout(() => {" in app_js[app_js.find("function _scheduleSecondaryTabWarmup"):app_js.find("function _scheduleSecondaryTabWarmup") + 550]

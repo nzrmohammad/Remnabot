@@ -33,6 +33,7 @@ from bot.web.user_profile import (
     get_user_me,
     get_user_transactions,
     post_user_set_birthday,
+    post_user_set_email,
 )
 from bot.web.user_shop import (
     get_user_gifts_history,
@@ -99,6 +100,7 @@ __all__ = [
     "get_user_transactions",
     "get_user_leaderboard",
     "post_user_set_birthday",
+    "post_user_set_email",
     "post_user_spin",
     "post_user_easter_egg",
     "post_user_quest_event",

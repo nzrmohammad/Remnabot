@@ -497,6 +497,7 @@ function setupSubscriptionActions() {
     const ok = await copyToClipboard(urlToCopy, _appTr('📋 لینک اشتراک با موفقیت در کلیپ‌بورد کپی شد.', '📋 Subscription link copied to clipboard.'));
     if (ok) {
       hapticFeedback('success');
+      if (typeof triggerMicroAnim === 'function') triggerMicroAnim(copySubBtn, 'copy-ripple', 480);
       copySubBtn.classList.add('t-success', 'border-emerald-500');
       copySubBtn.classList.remove('t-muted');
       setTimeout(() => {
@@ -511,6 +512,7 @@ function setupSubscriptionActions() {
     if (url && !_isUnsetSubPlaceholder(url)) {
       copyToClipboard(url, _appTr('📋 لینک اشتراک با موفقیت در کلیپ‌بورد کپی شد.', '📋 Subscription link copied to clipboard.'));
       hapticFeedback('success');
+      if (typeof triggerMicroAnim === 'function') triggerMicroAnim($('subBoxWrapper'), 'copy-ripple', 480);
     }
   });
 
@@ -3606,11 +3608,30 @@ function renderWalletAndShopCurrency(data = window.lastUserData) {
   const shopBalAmt = $('shopWalletBalanceAmount');
   const shopBalUnit = $('shopWalletBalanceUnit');
   const walletTabBal = $('walletTabBalance');
-  const balDisp = _appFmtMoney(user.wallet_balance || 0, { floorStars: true });
+  const rawBal = Number(user.wallet_balance || 0);
+  const balDisp = _appFmtMoney(rawBal, { floorStars: true });
   if (walletEl) walletEl.innerText = _appIsEn() ? `Balance: ${balDisp.fullText}` : `موجودی: ${balDisp.fullText}`;
-  if (shopBalAmt) shopBalAmt.innerText = balDisp.valueText;
+  if (shopBalAmt) {
+    const prevShopBal = Number(shopBalAmt.dataset.prevBalPop);
+    shopBalAmt.innerText = balDisp.valueText;
+    if (Number.isFinite(rawBal)) {
+      if (Number.isFinite(prevShopBal) && rawBal > prevShopBal && typeof triggerMicroAnim === 'function') {
+        triggerMicroAnim(shopBalAmt, 'value-pop', 480);
+      }
+      shopBalAmt.dataset.prevBalPop = String(rawBal);
+    }
+  }
   if (shopBalUnit) shopBalUnit.innerText = balDisp.unit;
-  if (walletTabBal) walletTabBal.innerText = balDisp.fullText;
+  if (walletTabBal) {
+    const prevTabBal = Number(walletTabBal.dataset.prevBalPop);
+    walletTabBal.innerText = balDisp.fullText;
+    if (Number.isFinite(rawBal)) {
+      if (Number.isFinite(prevTabBal) && rawBal > prevTabBal && typeof triggerMicroAnim === 'function') {
+        triggerMicroAnim(walletTabBal, 'value-pop', 480);
+      }
+      walletTabBal.dataset.prevBalPop = String(rawBal);
+    }
+  }
   if (typeof window.renderUserWalletCard === 'function') {
     window.renderUserWalletCard(user);
   }
@@ -3773,6 +3794,24 @@ function hydrateUserInterface(data) {
       if (profPhone) {
         profPhone.innerText = _appTr('وارد نشده', 'Not set');
       }
+    }
+    const profEmail = $('profileEmail');
+    const profEmailVal = typeof user.email === 'string' ? user.email.trim() : '';
+    if (profEmail) {
+      if (profEmailVal) {
+        profEmail.dataset.empty = '0';
+        profEmail.className = 't-main font-bold font-sans truncate max-w-[190px] select-all';
+        profEmail.innerText = profEmailVal;
+      } else {
+        profEmail.dataset.empty = '1';
+        profEmail.className = 't-muted font-medium font-sans truncate max-w-[190px]';
+        profEmail.innerText = _appTr('ثبت‌نشده', 'Not set');
+      }
+    }
+    const profEmailEditor = $('profileEmailEditor');
+    const profEmailInput = $('profileEmailInput');
+    if (profEmailInput && (!profEmailEditor || profEmailEditor.classList.contains('hidden'))) {
+      profEmailInput.value = profEmailVal;
     }
     const profJoinBadge = $('profileJoinDaysBadge');
     if (profJoin) {
@@ -3962,11 +4001,17 @@ function hydrateUserInterface(data) {
           const pct = loyalty.progress_percent ?? loyalty.progress_pct ?? 0;
           if (nextText) nextText.innerText = isEn ? `Next tier (${loyalty.next_tier_name}):` : `تا سطح بعدی (${loyalty.next_tier_name}):`;
           if (progPct) progPct.innerText = `${pct}%`;
-          if (progBar) progBar.style.width = `${pct}%`;
+          if (progBar) {
+            progBar.style.width = `${pct}%`;
+            progBar.classList.toggle('shimmer-bar', Number(pct) > 0);
+          }
         } else {
           if (nextText) nextText.innerText = _appTr('بالاترین سطح باشگاه مشتریان 🎉', 'Top Loyalty Club Tier Reached 🎉');
           if (progPct) progPct.innerText = '100%';
-          if (progBar) progBar.style.width = '100%';
+          if (progBar) {
+            progBar.style.width = '100%';
+            progBar.classList.add('shimmer-bar');
+          }
           if (targetSpent) targetSpent.innerText = `${loyalty.name || _appTr('الماس', 'Diamond')}`;
         }
 
@@ -4303,10 +4348,30 @@ function hydrateUserInterface(data) {
       if (noSubCard) noSubCard.classList.add('hidden');
 
       const remainEl = $('dashboardRemainingTraffic');
-      if (remainEl) remainEl.innerText = fmtTraffic(sub.traffic_remaining_gb, { html: false });
+      if (remainEl) {
+        const rawRem = sub.traffic_remaining_gb;
+        const remNum = (rawRem === null || rawRem === undefined || rawRem === 'نامحدود' || rawRem === 'Unlimited')
+          ? NaN
+          : parseFloat(toEnglishDigits(rawRem));
+        if (Number.isFinite(remNum) && typeof animateCountUpOnce === 'function') {
+          animateCountUpOnce(remainEl, remNum, (val) => fmtTraffic(val, { html: false }), {
+            duration: 650,
+            decimals: remNum % 1 !== 0 ? 2 : 0,
+          });
+        } else {
+          remainEl.innerText = fmtTraffic(rawRem, { html: false });
+        }
+      }
 
       const pctEl = $('dashboardPercentRemaining');
-      if (pctEl) pctEl.innerText = `${toEnglishDigits(Math.round(sub.percent_remaining ?? 100))}%`;
+      if (pctEl) {
+        const remPct = Math.round(sub.percent_remaining ?? 100);
+        if (typeof animateCountUpOnce === 'function') {
+          animateCountUpOnce(pctEl, remPct, (val) => `${toEnglishDigits(Math.round(val))}%`, { duration: 650 });
+        } else {
+          pctEl.innerText = `${toEnglishDigits(remPct)}%`;
+        }
+      }
 
       const pillEl = $('dashboardUsagePill');
       if (pillEl) pillEl.innerText = `${fmtTraffic(sub.traffic_used_gb ?? 0, { html: false })} / ${fmtTraffic(sub.traffic_total_gb ?? 0, { html: false })}`;
@@ -4314,7 +4379,15 @@ function hydrateUserInterface(data) {
       const dLeft = sub.days_left ?? 0;
       const daysEl = $('dashboardDaysLeft');
       if (daysEl) {
-        daysEl.innerText = _appIsEn() ? `${dLeft} ${dLeft === 1 ? 'day' : 'days'}` : `${dLeft} روز`;
+        const dNum = Number(dLeft);
+        if (Number.isFinite(dNum) && typeof animateCountUpOnce === 'function') {
+          animateCountUpOnce(daysEl, dNum, (val) => {
+            const n = Math.round(val);
+            return _appIsEn() ? `${n} ${n === 1 ? 'day' : 'days'}` : `${n} روز`;
+          }, { duration: 600 });
+        } else {
+          daysEl.innerText = _appIsEn() ? `${dLeft} ${dLeft === 1 ? 'day' : 'days'}` : `${dLeft} روز`;
+        }
       }
 
       const upsellCard = $('dashboardUpsellCard');
@@ -4497,6 +4570,12 @@ function hydrateUserInterface(data) {
 
     function renderDeviceList(container) {
       if (!container) return;
+      container.removeAttribute('aria-busy');
+      const devSig = `${isEn ? 'en' : 'fa'}|${devices.length
+        ? devices.map(d => `${d.hwid || ''}:${d.updatedAt || d.updated_at || d.requestIp || d.ip || ''}:${d.userAgent || d.user_agent || ''}`).join(',')
+        : 'empty'}`;
+      if (container.dataset.renderSig === devSig) return;
+      container.dataset.renderSig = devSig;
       if (devices.length === 0) {
         container.innerHTML = `
           <div class="card-inset p-4 rounded-xl border border-card-border text-center text-xs t-muted">
@@ -4676,26 +4755,32 @@ function hydrateUserInterface(data) {
     if (countryTotalHeader) countryTotalHeader.innerText = fmtTraffic(sub?.today_used_gb ?? '0.00', { html: false });
     if (countryList) {
       const bDown = sub?.today_breakdown || [];
-      if (bDown.length === 0) {
-        countryList.innerHTML = `
-          <div class="p-3 card-inset text-center text-xs t-muted">
-            <span>${_appTr('ℹ️ امروز هنوز ترافیکی روی سرورها ثبت نشده است.', 'ℹ️ No traffic recorded on servers today.')}</span>
-          </div>
-        `;
-      } else {
-        countryList.innerHTML = bDown.map(item => {
-          return `
-          <div class="p-2.5 card-inset">
-            <div class="flex justify-between items-center text-xs" dir="ltr">
-              <span class="flex items-center gap-2 font-bold t-main">
-                <span class="text-base">${typeof renderFlagHtml === 'function' ? renderFlagHtml(item.flag || '🌐', 'w-4 h-3 inline-block rounded-xs shadow-xs object-cover align-middle') : escapeHtml(item.flag || '🌐')}</span>
-                <span>${escapeHtml(item.name || '')}</span>
-              </span>
-              <span class="t-accent font-black text-xs font-sans num-bidi" dir="ltr">${fmtTraffic(item.total_formatted, { html: false })}</span>
+      const countrySig = `${_appIsEn() ? 'en' : 'fa'}|${bDown.length
+        ? bDown.map(i => `${i.flag || ''}:${i.name || ''}:${i.total_formatted || ''}`).join(',')
+        : 'empty'}`;
+      if (countryList.dataset.renderSig !== countrySig) {
+        countryList.dataset.renderSig = countrySig;
+        if (bDown.length === 0) {
+          countryList.innerHTML = `
+            <div class="p-3 card-inset text-center text-xs t-muted">
+              <span>${_appTr('ℹ️ امروز هنوز ترافیکی روی سرورها ثبت نشده است.', 'ℹ️ No traffic recorded on servers today.')}</span>
             </div>
-          </div>
           `;
-        }).join('');
+        } else {
+          countryList.innerHTML = bDown.map(item => {
+            return `
+            <div class="p-2.5 card-inset">
+              <div class="flex justify-between items-center text-xs" dir="ltr">
+                <span class="flex items-center gap-2 font-bold t-main">
+                  <span class="text-base">${typeof renderFlagHtml === 'function' ? renderFlagHtml(item.flag || '🌐', 'w-4 h-3 inline-block rounded-xs shadow-xs object-cover align-middle') : escapeHtml(item.flag || '🌐')}</span>
+                  <span>${escapeHtml(item.name || '')}</span>
+                </span>
+                <span class="t-accent font-black text-xs font-sans num-bidi" dir="ltr">${fmtTraffic(item.total_formatted, { html: false })}</span>
+              </div>
+            </div>
+            `;
+          }).join('');
+        }
       }
     }
 
@@ -4945,8 +5030,12 @@ function _scheduleSecondaryTabWarmup() {
       window.ensureFeatureScript?.('shop')?.catch?.(() => {});
       window.ensureFeatureScript?.('wallet')?.catch?.(() => {});
       window.ensureFeatureScript?.('app_account_tools')?.catch?.(() => {});
-      hydrateLazyUserSection('transactions')?.catch?.(() => {});
-      hydrateLazyUserSection('leaderboard')?.catch?.(() => {});
+      setTimeout(() => {
+        try {
+          hydrateLazyUserSection('transactions')?.catch?.(() => {});
+          hydrateLazyUserSection('leaderboard')?.catch?.(() => {});
+        } catch (_) {}
+      }, 450);
     } catch (_) {}
   };
   if (typeof window.requestIdleCallback === 'function') {
@@ -4958,6 +5047,7 @@ function _scheduleSecondaryTabWarmup() {
 
 // 17. Stale-While-Revalidate API Sync
 let _syncUserSeq = 0;
+let _lastFullApiSyncAt = 0;
 async function syncUserDataWithApi(accountId, options = {}) {
   const currentSeq = ++_syncUserSeq;
   try {
@@ -4968,6 +5058,7 @@ async function syncUserDataWithApi(accountId, options = {}) {
     });
     if (currentSeq !== _syncUserSeq) return;
     if (res && res.ok && res.data) {
+      _lastFullApiSyncAt = Date.now();
       if (isRefresh) {
         _lazyHydrated.transactions = false;
         _lazyHydrated.leaderboard = false;
@@ -5078,7 +5169,7 @@ let _lastResumeSyncAt = 0;
 function _handleAppForegroundResume() {
   if (document.hidden) return;
   const now = Date.now();
-  if (now - _lastResumeSyncAt < 2000) return;
+  if (now - _lastResumeSyncAt < 2000 || now - _lastFullApiSyncAt < 4000) return;
   _lastResumeSyncAt = now;
   if (typeof syncUserDataWithApi === 'function') {
     syncUserDataWithApi(window.currentAccountId, { refresh: true });
@@ -5320,6 +5411,85 @@ function initApp() {
   }
 }
 window.initApp = initApp;
+
+function toggleEmailEditor(mode) {
+  const editor = $('profileEmailEditor');
+  const input = $('profileEmailInput');
+  if (!editor) return;
+  const shouldClose = mode === 'close' || (mode !== 'open' && !editor.classList.contains('hidden'));
+  editor.classList.toggle('hidden', shouldClose);
+  if (!shouldClose && input) {
+    const curr = typeof window.lastUserData?.user?.email === 'string' ? window.lastUserData.user.email.trim() : '';
+    input.value = curr;
+    if (!input.dataset.emailKeysBound) {
+      input.dataset.emailKeysBound = '1';
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          saveUserEmail();
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          toggleEmailEditor('close');
+        }
+      });
+    }
+    setTimeout(() => { try { input.focus(); } catch (_) {} }, 30);
+  }
+}
+window.toggleEmailEditor = toggleEmailEditor;
+
+async function saveUserEmail() {
+  const input = $('profileEmailInput');
+  const saveBtn = $('saveProfileEmailBtn');
+  if (!input || !window.api?.setEmail) return;
+  const raw = String(input.value || '').trim().toLowerCase();
+  if (raw && !/^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/.test(raw)) {
+    if (typeof showToast === 'function') {
+      showToast(_appTr('⚠️ فرمت ایمیل نامعتبر است (مثال: name@example.com).', '⚠️ Invalid email format (e.g. name@example.com).'), 'error');
+    }
+    try { input.focus(); } catch (_) {}
+    return;
+  }
+  const origText = saveBtn ? saveBtn.innerText : '';
+  if (saveBtn) {
+    saveBtn.disabled = true;
+    saveBtn.innerText = '...';
+  }
+  try {
+    const res = await window.api.setEmail(raw);
+    if (res && res.ok) {
+      const savedEmail = typeof res.email === 'string' ? res.email.trim() : raw;
+      if (window.lastUserData?.user) {
+        window.lastUserData.user.email = savedEmail;
+      }
+      if (window.lastUserData) {
+        hydrateUserInterface(window.lastUserData);
+      }
+      toggleEmailEditor('close');
+      if (typeof showToast === 'function') {
+        showToast(
+          savedEmail
+            ? _appTr('✅ ایمیل شما با موفقیت ثبت شد.', '✅ Your email address was saved.')
+            : _appTr('✅ ایمیل از حساب کاربری حذف شد.', '✅ Email removed from your profile.'),
+          'success'
+        );
+      }
+      if (window.hapticFeedback) window.hapticFeedback('success');
+    } else if (typeof showToast === 'function') {
+      showToast(`❌ ${res?.error || res?.message || _appTr('خطا در ذخیره ایمیل', 'Failed to save email')}`, 'error');
+    }
+  } catch (err) {
+    if (typeof showToast === 'function') {
+      showToast(_appTr('❌ خطا در برقراری ارتباط با سرور.', '❌ Server connection error.'), 'error');
+    }
+  } finally {
+    if (saveBtn) {
+      saveBtn.disabled = false;
+      saveBtn.innerText = origText || _appTr('ثبت', 'Save');
+    }
+  }
+}
+window.saveUserEmail = saveUserEmail;
 
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initApp);

@@ -17,8 +17,8 @@ _BASELINE_REV = "0001_baseline"
 _ALEMBIC_INI = Path(__file__).resolve().parents[2] / "alembic.ini"
 
 
-def _inspect_migration_state(sync_conn) -> tuple[bool, bool, bool, bool, bool, bool, bool, bool, bool, bool]:
-    """Return migration inspection flags including legacy wave states and user_hourly_traffic_snapshots."""
+def _inspect_migration_state(sync_conn) -> tuple[bool, bool, bool, bool, bool, bool, bool, bool, bool, bool, bool]:
+    """Return migration inspection flags including legacy wave states, user_hourly_traffic_snapshots, and user.email."""
     inspector = inspect(sync_conn)
     tables = set(inspector.get_table_names())
     has_ref_commission = False
@@ -27,10 +27,13 @@ def _inspect_migration_state(sync_conn) -> tuple[bool, bool, bool, bool, bool, b
         has_ref_commission = "commission_toman" in ref_cols
     has_engagement = False
     has_reseller_cols = False
-    if "users" in tables and {"red_packets", "red_packet_claims", "wallet_transfers", "weekly_quest_progress"} <= tables:
+    has_email_col = False
+    if "users" in tables:
         user_cols = {c.get("name") for c in inspector.get_columns("users")}
-        has_engagement = "card_theme" in user_cols
-        has_reseller_cols = {"is_reseller", "reseller_discount_pct", "reseller_brand_name"} <= user_cols
+        has_email_col = "email" in user_cols
+        if {"red_packets", "red_packet_claims", "wallet_transfers", "weekly_quest_progress"} <= tables:
+            has_engagement = "card_theme" in user_cols
+            has_reseller_cols = {"is_reseller", "reseller_discount_pct", "reseller_brand_name"} <= user_cols
     has_gift_resolution = False
     if "gift_cards" in tables:
         gc_cols = {c.get("name") for c in inspector.get_columns("gift_cards")}
@@ -53,6 +56,7 @@ def _inspect_migration_state(sync_conn) -> tuple[bool, bool, bool, bool, bool, b
         has_feature_suite,
         has_wave3_suite,
         has_user_hourly,
+        has_email_col,
     )
 
 
@@ -83,17 +87,21 @@ async def ensure_schema_migrated(
                 has_feature_suite,
                 has_wave3_suite,
                 has_user_hourly,
+                has_email_col,
             ) = await conn.run_sync(_inspect_migration_state)
     finally:
         await engine.dispose()
 
     if not has_alembic and has_legacy_users:
         if has_support_chat and has_ref_commission and has_engagement and has_gift_resolution and has_snapshot_country and has_feature_suite:
-            if not has_wave3_suite and has_user_hourly:
+            if not has_wave3_suite and has_user_hourly and has_email_col:
                 logger.info("Existing database already matches current schema; stamping Alembic head directly.")
                 await asyncio.to_thread(command.stamp, cfg, "head")
                 return "stamped_head"
-            stamp_rev = "0008_wave3_features" if has_wave3_suite else "0009_drop_subscription_freezes"
+            if not has_wave3_suite and has_user_hourly:
+                stamp_rev = "0010_user_hourly_snapshots"
+            else:
+                stamp_rev = "0008_wave3_features" if has_wave3_suite else "0009_drop_subscription_freezes"
         elif has_support_chat and has_ref_commission and has_engagement and has_gift_resolution and has_snapshot_country:
             stamp_rev = "0006_hourly_snapshot_country"
         elif has_support_chat and has_ref_commission and has_engagement and has_gift_resolution:
