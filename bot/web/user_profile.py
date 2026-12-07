@@ -535,6 +535,11 @@ async def _get_user_me_uncached(
         else None
     )
 
+    def _cancel_bg_tasks() -> None:
+        for bg_task in (panel_users_task, cluster_nodes_task, internal_squads_task, periodic_bw_task):
+            if bg_task is not None and not bg_task.done():
+                bg_task.cancel()
+
     async with db_session(request) as session:
         import bot.web.routes_user as _user_routes
         from bot.web.user_common import is_user_invited
@@ -559,9 +564,7 @@ async def _get_user_me_uncached(
                 if not is_user_invited(existing_user, panel_preview):
                     raw_support = (getattr(store_settings, "support_contact", "") or "").strip()
                     support_link = _resolve_support_link(raw_support)
-                    for bg_task in (panel_users_task, cluster_nodes_task, internal_squads_task, periodic_bw_task):
-                        if not bg_task.done():
-                            bg_task.cancel()
+                    _cancel_bg_tasks()
                     early_data = {
                         "is_invite_only": True,
                         "is_maintenance": await is_maintenance(session),
@@ -591,9 +594,7 @@ async def _get_user_me_uncached(
                 channel_url = format_channel_link(store_settings.join_gate_channel)
                 raw_support = (getattr(store_settings, "support_contact", "") or "").strip()
                 support_link = _resolve_support_link(raw_support)
-                for bg_task in (panel_users_task, cluster_nodes_task, internal_squads_task, periodic_bw_task):
-                    if not bg_task.done():
-                        bg_task.cancel()
+                _cancel_bg_tasks()
                 gate_data = {
                     "is_join_gate": True,
                     "join_gate_channel": store_settings.join_gate_channel,

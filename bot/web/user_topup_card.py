@@ -49,7 +49,15 @@ async def post_user_topup_card(request: web.Request) -> web.Response:
     receipt_info = (body.get("receipt_text") or "").strip()[:500]
     receipt_image = body.get("receipt_image")
 
+    def _decode_and_hash_b64(raw_b64_uri: str) -> tuple[bytes, str]:
+        import base64
+        b64_part = raw_b64_uri.split("base64,", 1)[1]
+        decoded = base64.b64decode(b64_part)
+        digest = "img:" + hashlib.sha256(decoded).hexdigest()[:48]
+        return decoded, digest
+
     img_bytes = None
+    img_hash = ""
     max_image_bytes = 10 * 1024 * 1024
     if receipt_image and isinstance(receipt_image, str):
         if len(receipt_image) > 15 * 1024 * 1024:
@@ -65,9 +73,7 @@ async def post_user_topup_card(request: web.Request) -> web.Response:
                     status=400,
                 )
             try:
-                import base64
-                b64_data = receipt_image.split("base64,")[1]
-                img_bytes = base64.b64decode(b64_data)
+                img_bytes, img_hash = await asyncio.to_thread(_decode_and_hash_b64, receipt_image)
                 if len(img_bytes) > max_image_bytes:
                     return web.json_response(
                         {"ok": False, "message": "حجم تصویر فیش واریزی نباید بیشتر از 10 مگابایت باشد."},
@@ -193,7 +199,8 @@ async def post_user_topup_card(request: web.Request) -> web.Response:
                     status=500,
                 )
 
-        img_hash = "img:" + hashlib.sha256(img_bytes).hexdigest()[:48]
+        if not img_hash:
+            img_hash = "img:" + await asyncio.to_thread(lambda b: hashlib.sha256(b).hexdigest()[:48], img_bytes)
         if await wallet_repo.receipt_exists(img_hash):
             return web.json_response(
                 {"ok": False, "message": "این فیش واریزی قبلاً ثبت شده است و امکان ارسال مجدد آن وجود ندارد."},

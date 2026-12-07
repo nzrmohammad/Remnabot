@@ -8,10 +8,10 @@ from datetime import datetime, timedelta, timezone
 
 from aiogram import Bot
 from aiogram.utils.keyboard import InlineKeyboardBuilder
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
-from bot.db.models import RetentionState, User
+from bot.db.models import AdminLog, BankSmsLog, RetentionState, User
 from bot.db.repositories.coupon_repo import CouponRepository
 from bot.locales.texts import t
 from bot.services.formatting import parse_iso
@@ -185,11 +185,41 @@ async def check_retention_for_session(
 _check_retention = check_retention_for_session
 
 
+async def cleanup_old_logs(
+    session,
+    *,
+    sms_retention_days: int = 30,
+    admin_log_retention_days: int = 180,
+) -> dict[str, int]:
+    """Prune stale BankSmsLog and AdminLog rows periodically to bound DB growth."""
+    now = datetime.now(timezone.utc)
+    sms_cutoff = now - timedelta(days=max(1, int(sms_retention_days)))
+    admin_cutoff = now - timedelta(days=max(7, int(admin_log_retention_days)))
+
+    sms_res = await session.execute(
+        delete(BankSmsLog)
+        .where(BankSmsLog.created_at < sms_cutoff)
+        .execution_options(synchronize_session=False)
+    )
+    admin_res = await session.execute(
+        delete(AdminLog)
+        .where(AdminLog.created_at < admin_cutoff)
+        .execution_options(synchronize_session=False)
+    )
+    await session.commit()
+    deleted_sms = int(getattr(sms_res, "rowcount", 0) or 0)
+    deleted_admin = int(getattr(admin_res, "rowcount", 0) or 0)
+    if deleted_sms or deleted_admin:
+        logger.info("Pruned stale logs: bank_sms_logs=%s admin_logs=%s", deleted_sms, deleted_admin)
+    return {"bank_sms_logs": deleted_sms, "admin_logs": deleted_admin}
+
+
 async def check_and_send_retention_alerts(
     bot: Bot, session_factory: async_sessionmaker, remnawave: RemnawaveClient
 ) -> None:
     async with session_factory() as session:
         await check_retention_for_session(bot, session, remnawave)
+        await cleanup_old_logs(session)
 
 
 async def retention_loop(

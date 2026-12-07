@@ -418,13 +418,13 @@ async def post_admin_verify_crypto_tx(request: web.Request) -> web.Response:
         return web.json_response(inspect_res)
 
 
-async def get_admin_accounting_export_csv(request: web.Request) -> web.Response:
-    """Export filtered orders/topups/crypto/card-auto ledger as UTF-8 BOM CSV."""
+async def get_admin_accounting_export_csv(request: web.Request) -> web.StreamResponse:
+    """Stream filtered orders/topups/crypto/card-auto ledger row-by-row as UTF-8 BOM CSV."""
     admin = _check_admin(request)
     if not admin:
         return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
 
-    from bot.services.accounting_export import build_accounting_csv
+    from bot.services.accounting_export import iter_accounting_csv_chunks
 
     kind = str(request.query.get("kind") or "all").strip().lower()
     raw_days = request.query.get("days", "30")
@@ -433,16 +433,29 @@ async def get_admin_accounting_export_csv(request: web.Request) -> web.Response:
     except (TypeError, ValueError):
         days = 30
 
-    async with db_session(request) as session:
-        csv_bytes, _ = await build_accounting_csv(session, kind=kind, days=days)
-
     safe_kind = kind if kind in {"all", "orders", "topups", "card_auto", "crypto"} else "all"
     filename = f"remnabot_accounting_{safe_kind}_{days}d.csv"
-    return web.Response(
-        body=csv_bytes,
-        content_type="text/csv",
-        headers={
-            "Content-Disposition": f'attachment; filename="{filename}"',
-            "Cache-Control": "no-store",
-        },
-    )
+    headers = {
+        "Content-Disposition": f'attachment; filename="{filename}"',
+        "Cache-Control": "no-store",
+    }
+
+    can_stream = hasattr(getattr(request, "app", None), "on_response_prepare")
+    if can_stream:
+        resp = web.StreamResponse(
+            status=200,
+            headers={"Content-Type": "text/csv; charset=utf-8", **headers},
+        )
+        await resp.prepare(request)
+        async with db_session(request) as session:
+            async for chunk_bytes, _ in iter_accounting_csv_chunks(session, kind=kind, days=days):
+                if chunk_bytes:
+                    await resp.write(chunk_bytes)
+        await resp.write_eof()
+        return resp
+
+    buf = bytearray()
+    async with db_session(request) as session:
+        async for chunk_bytes, _ in iter_accounting_csv_chunks(session, kind=kind, days=days):
+            buf.extend(chunk_bytes)
+    return web.Response(body=bytes(buf), content_type="text/csv", headers=headers)

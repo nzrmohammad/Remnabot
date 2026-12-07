@@ -16,6 +16,45 @@ SNAPSHOT_INTERVAL_SECONDS = 90
 
 _SNAPSHOT_LOCK = asyncio.Lock()
 
+_PANEL_USER_CACHE_FIELDS: tuple[str, ...] = (
+    "id",
+    "uuid",
+    "shortUuid",
+    "username",
+    "telegramId",
+    "telegram_id",
+    "status",
+    "expireAt",
+    "usedTrafficBytes",
+    "lifetimeUsedTrafficBytes",
+    "trafficLimitBytes",
+    "userTraffic",
+    "onlineAt",
+    "subLastOpenedAt",
+    "subscriptionUrl",
+    "activeInternalSquads",
+    "internalSquads",
+    "activeInternalSquadsUuids",
+    "internalSquadsUuids",
+    "squads",
+    "hwidDeviceLimit",
+    "createdAt",
+    "description",
+    "tag",
+    "email",
+)
+
+
+def compact_panel_users(panel_users: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Project panel user objects to only active fields before Redis/snapshot serialization."""
+    compact: list[dict[str, Any]] = []
+    for u in panel_users:
+        if not isinstance(u, dict):
+            continue
+        projected = {k: u[k] for k in _PANEL_USER_CACHE_FIELDS if k in u}
+        compact.append(projected or u)
+    return compact
+
 
 async def record_subsystem_heartbeat(
     cache: Any,
@@ -74,7 +113,7 @@ async def refresh_panel_snapshot(
         nodes_ok = isinstance(raw_nodes, list)
         users_ok = isinstance(raw_users, list)
         nodes = raw_nodes if nodes_ok else []
-        panel_users = raw_users if users_ok else []
+        panel_users = compact_panel_users(raw_users) if users_ok else []
         hwid_stats = raw_hwid if isinstance(raw_hwid, dict) else {}
         infra_billing_nodes = raw_infra_billing if isinstance(raw_infra_billing, list) else []
 

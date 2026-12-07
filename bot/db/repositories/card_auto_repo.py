@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import re
 import uuid
 from datetime import datetime, timedelta, timezone
 
@@ -46,6 +47,22 @@ def format_manual_card_block_message(remaining_seconds: int, lang: str = "fa") -
         f"🔒 به دلیل وجود فاکتور کارت‌به‌کارت خودکار، امکان ورود و ارسال دستی فیش واریزی تا {MANUAL_CARD_COOLDOWN_HOURS} ساعت مسدود است.\n"
         f"⏳ زمان باقیمانده تا آزادسازی: {rem_str}"
     )
+
+
+_CARD_PAN_RE = re.compile(r"\b(\d{4})[\s-]?(\d{4})[\s-]?(\d{4})[\s-]?(\d{4})\b")
+_IBAN_RE = re.compile(r"\b(IR\d{2})\d{16,22}(\d{4})\b", re.IGNORECASE)
+_LONG_DIGIT_TOKEN_RE = re.compile(r"(?<!\d)(\d{4})\d{5,}(\d{3})(?!\d)")
+
+
+def mask_sensitive_sms_text(raw_message: str) -> str:
+    """Mask 16-digit PANs, IBANs, and long bank account tokens while leaving amounts intact."""
+    text = str(raw_message or "")
+    if not text:
+        return ""
+    masked = _IBAN_RE.sub(lambda m: f"{m.group(1)}******************{m.group(2)}", text)
+    masked = _CARD_PAN_RE.sub(lambda m: f"{m.group(1)}-****-****-{m.group(4)}", masked)
+    masked = _LONG_DIGIT_TOKEN_RE.sub(lambda m: f"{m.group(1)}****{m.group(2)}", masked)
+    return masked
 
 
 class CardAutoRepository:
@@ -372,7 +389,7 @@ class CardAutoRepository:
             return None
         log_entry = BankSmsLog(
             sender=sender[:64],
-            raw_message=raw_message,
+            raw_message=mask_sensitive_sms_text(raw_message),
             sms_hash=computed_hash,
             amount_toman=amount_toman,
             bank_detected=bank_detected[:32] if bank_detected else None,

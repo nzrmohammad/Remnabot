@@ -9,6 +9,7 @@ import json
 import logging
 import secrets
 import time
+import zlib
 from collections import OrderedDict
 from collections.abc import Callable
 from contextlib import asynccontextmanager
@@ -47,6 +48,10 @@ class FastCache:
                         data = bytes(raw[7:])
                     elif isinstance(raw, str) and raw.startswith("__BIN__"):
                         data = raw[7:].encode("latin1")
+                    elif isinstance(raw, (bytes, bytearray)) and raw.startswith(b"__ZLIB__"):
+                        data = json.loads(zlib.decompress(bytes(raw[8:])).decode("utf-8"))
+                    elif isinstance(raw, str) and raw.startswith("__ZLIB__"):
+                        data = json.loads(zlib.decompress(raw[8:].encode("latin1")).decode("utf-8"))
                     else:
                         data = json.loads(raw)
                     # Backfill memory for next hits with LRU eviction only if no newer entry in L1
@@ -73,9 +78,13 @@ class FastCache:
         if self._redis:
             try:
                 if isinstance(value, (bytes, bytearray)):
-                    raw = b"__BIN__" + bytes(value)
+                    raw: bytes | str = b"__BIN__" + bytes(value)
                 else:
-                    raw = json.dumps(value, ensure_ascii=False)
+                    serialized = json.dumps(value, ensure_ascii=False)
+                    if len(serialized) >= 16384:
+                        raw = b"__ZLIB__" + zlib.compress(serialized.encode("utf-8"), level=1)
+                    else:
+                        raw = serialized
                 await self._redis.set(key, raw, ex=ttl_seconds)
             except Exception as exc:
                 logger.debug("Redis cache set error for %s: %s", key, exc)
