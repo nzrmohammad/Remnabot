@@ -48,8 +48,23 @@
     <!-- 1. TELEGRAM WEBAPP TOP HEADER (UNIFIED & RESPONSIVE)      -->
     <!-- ======================================================== -->
     <div id="topHeaderBar" class="top-nav-bar px-4 pt-[max(1.125rem,calc(var(--tg-content-safe-area-inset-top,var(--tg-safe-area-inset-top,env(safe-area-inset-top,0px)))+8px))] pb-1.5 flex items-center justify-between z-20 transition-all duration-200">
-      <!-- Right Side (in RTL): Avatar + Active Account + Switch Btn -->
-      <div class="flex items-center gap-2 min-w-0">
+      <!-- Right Side (in RTL): Support + Theme Toggle + Fallback Close + Hidden Sessions Stub -->
+      <div class="flex items-center gap-1.5 flex-shrink-0">
+        <button id="headerOnlineBadge" class="hidden"><span id="headerOnlineCount"></span></button>
+        <button id="openSupportBtn" class="header-support-btn text-xs t-success card-inset border border-card-border w-9 h-9 min-w-[36px] min-h-[36px] rounded-xl transition flex items-center justify-center font-semibold active:scale-95 shadow-sm" title="پشتیبانی آنلاین" aria-label="پشتیبانی آنلاین" data-i18n-title="support_title" data-i18n-aria="support_title">
+          <img src="/static/img/icons/chat.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" aria-hidden="true" loading="eager" />
+        </button>
+        <button id="themeToggle" class="text-xs w-9 h-9 min-w-[36px] min-h-[36px] card-inset border border-card-border t-muted hover:t-main rounded-xl transition flex items-center justify-center active:scale-95 shadow-sm" title="تغییر تم" aria-label="تغییر تم (روشن/تاریک)" data-i18n-title="theme_toggle_title" data-i18n-aria="theme_toggle_aria">
+          <span id="themeIcon" class="flex items-center justify-center"><img src="/static/img/icons/moon.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" aria-hidden="true" loading="eager" /></span>
+        </button>
+        <button id="closeBtn" class="hidden t-accent text-[11px] font-semibold hover:opacity-80 transition px-2 py-1 min-h-[36px] rounded-lg bg-transparent border-0" aria-label="بستن برنامه" data-i18n-aria="close_app">بستن</button>
+        <button id="reloadBtn" class="hidden t-muted hover:t-main text-xs p-1 min-w-[36px] min-h-[36px] rounded-lg bg-transparent border-0 flex items-center justify-center" title="تازه‌سازی" aria-label="تازه‌سازی" data-i18n-title="refresh_title" data-i18n-aria="refresh_title">
+          <img src="/static/img/icons/sync.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" aria-hidden="true" loading="eager" />
+        </button>
+      </div>
+
+      <!-- Left Side (in RTL): Avatar + Active Account + Loyalty + Switch Btn -->
+      <div id="headerProfileCluster" dir="ltr" class="flex items-center gap-2 min-w-0">
         <div id="headerUserAvatar" data-act="triggerLogoEasterEgg" class="w-7 h-7 rounded-full bg-gradient-to-tr from-blue-500 to-indigo-500 flex items-center justify-center text-xs font-bold text-white shadow overflow-hidden flex-shrink-0 cursor-pointer active:scale-90 transition select-none" title="پروفایل کاربری (لمس متوالی برای وضعیت VIP)" data-i18n-title="header_avatar_title">
           <img id="headerUserAvatarImg" class="w-full h-full object-cover hidden" alt="Avatar" referrerpolicy="no-referrer" width="28" height="28">
           <span id="headerUserAvatarInitial">U</span>
@@ -63,21 +78,6 @@
             <span class="text-[11px]">▼</span>
           </button>
         </div>
-      </div>
-
-      <!-- Left Side (in RTL): Support + Theme Toggle + Fallback Close + Hidden Sessions Stub -->
-      <div class="flex items-center gap-1.5 flex-shrink-0">
-        <button id="headerOnlineBadge" class="hidden"><span id="headerOnlineCount"></span></button>
-        <button id="openSupportBtn" class="header-support-btn text-xs t-success card-inset border border-card-border w-9 h-9 min-w-[36px] min-h-[36px] rounded-xl transition flex items-center justify-center font-semibold active:scale-95 shadow-sm" title="پشتیبانی آنلاین" aria-label="پشتیبانی آنلاین" data-i18n-title="support_title" data-i18n-aria="support_title">
-          <img src="/static/img/icons/chat.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" aria-hidden="true" loading="eager" />
-        </button>
-        <button id="themeToggle" class="text-xs w-9 h-9 min-w-[36px] min-h-[36px] card-inset border border-card-border t-muted hover:t-main rounded-xl transition flex items-center justify-center active:scale-95 shadow-sm" title="تغییر تم" aria-label="تغییر تم (روشن/تاریک)" data-i18n-title="theme_toggle_title" data-i18n-aria="theme_toggle_aria">
-          <span id="themeIcon" class="flex items-center justify-center"><img src="/static/img/icons/moon.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" aria-hidden="true" loading="eager" /></span>
-        </button>
-        <button id="closeBtn" class="hidden t-accent text-[11px] font-semibold hover:opacity-80 transition px-2 py-1 min-h-[36px] rounded-lg bg-transparent border-0" aria-label="بستن برنامه" data-i18n-aria="close_app">بستن</button>
-        <button id="reloadBtn" class="hidden t-muted hover:t-main text-xs p-1 min-w-[36px] min-h-[36px] rounded-lg bg-transparent border-0 flex items-center justify-center" title="تازه‌سازی" aria-label="تازه‌سازی" data-i18n-title="refresh_title" data-i18n-aria="refresh_title">
-          <img src="/static/img/icons/sync.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" aria-hidden="true" loading="eager" />
-        </button>
       </div>
     </div>
 

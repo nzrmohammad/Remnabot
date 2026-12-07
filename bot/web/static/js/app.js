@@ -3276,7 +3276,7 @@ function setupTelegramSDK() {
       if (typeof window.syncTelegramChromeColors === 'function') {
         window.syncTelegramChromeColors(curLight, tg);
       } else {
-        if (tg.setHeaderColor) tg.setHeaderColor(curLight ? '#ffffff' : '#111a2e');
+        if (tg.setHeaderColor) tg.setHeaderColor(curLight ? '#f1f5f9' : '#111a2e');
         if (tg.setBackgroundColor) tg.setBackgroundColor(curLight ? '#f1f5f9' : '#0c1220');
       }
       window.syncTelegramThemeParams?.(tg);

@@ -119,6 +119,7 @@ async def topup_history(
             )
             amt_str = _fmt(tx["amount"]) if tx.get("amount") else "—"
             tx_type = tx.get("type")
+            entry_text: str | None = None
 
             if tx_type == "topup":
                 raw_st = tx.get("raw_status", "pending")
@@ -130,14 +131,14 @@ async def topup_history(
                 else:
                     badge, sign, icon = "❌ رد شده", "", "🔴"
 
-                lines.append(
+                entry_text = (
                     f"{icon} <b>{badge}</b> ({method_name})\n"
                     f"   💰 مبلغ: <b>\u200e{sign}{amt_str}\u200e {currency}</b>\n"
                     f"   🕒 زمان: <code>{when}</code>\n"
                     f"   🔖 شناسه: <code>\u200e#{tx['id']}\u200e</code>"
                 )
             elif tx_type == "card_auto":
-                lines.append(
+                entry_text = (
                     f"🟢 <b>✅ تایید خودکار</b> (⚡️ کارت‌به‌کارت آنی)\n"
                     f"   💰 مبلغ: <b>\u200e+{amt_str}\u200e {currency}</b>\n"
                     f"   🕒 زمان: <code>{when}</code>\n"
@@ -145,7 +146,7 @@ async def topup_history(
                 )
             elif tx_type == "crypto":
                 curr = tx.get("currency", "TON")
-                lines.append(
+                entry_text = (
                     f"🟢 <b>✅ تایید شده</b> (💎 رمزارز {curr})\n"
                     f"   💰 مبلغ: <b>\u200e+{amt_str}\u200e {currency}</b>\n"
                     f"   🕒 زمان: <code>{when}</code>\n"
@@ -155,7 +156,7 @@ async def topup_history(
                 icon = "🟢" if tx.get("is_positive") else "🔴"
                 sign = "+" if tx.get("is_positive") else "-"
                 amt_disp = f"\u200e{sign}{amt_str}\u200e {currency}" if tx.get("amount") else "—"
-                lines.append(
+                entry_text = (
                     f"{icon} <b>{escape(tx.get('title') or 'تغییر دستی موجودی')}</b>\n"
                     f"   💰 مبلغ: <b>{amt_disp}</b>\n"
                     f"   🕒 زمان: <code>{when}</code>\n"
@@ -165,20 +166,54 @@ async def topup_history(
                 raw_name = tx.get("service_name") or t(lang, "services_title")
                 svc_title = _format_service_title_with_badge(raw_name)
                 if tx.get("raw_status") == "refunded":
-                    lines.append(
+                    entry_text = (
                         f"🔵 <b>↩️ بازگشت وجه {svc_title}</b>\n"
                         f"   💰 مبلغ: <b>\u200e+{amt_str}\u200e {currency}</b>\n"
                         f"   🕒 زمان: <code>{when}</code>\n"
                         f"   🔖 سفارش: <code>\u200e#{tx['id']}\u200e</code>"
                     )
                 else:
-                    lines.append(
+                    entry_text = (
                         f"🟣 <b>🛒 خرید سرویس {svc_title}</b>\n"
                         f"   💰 مبلغ: <b>\u200e-{amt_str}\u200e {currency}</b>\n"
                         f"   🕒 زمان: <code>{when}</code>\n"
                         f"   🔖 سفارش: <code>\u200e#{tx['id']}\u200e</code>"
                     )
-            lines.append("──────────────────")
+            elif tx_type == "p2p_transfer":
+                is_pos = bool(tx.get("is_positive"))
+                icon = "🟢" if is_pos else "🔵"
+                sign = "+" if is_pos else "-"
+                title = escape(str(tx.get("title") or ("انتقال کیف پول" if lang == "fa" else "Wallet Transfer")))
+                entry_text = (
+                    f"{icon} <b>{title}</b>\n"
+                    f"   💰 مبلغ: <b>\u200e{sign}{amt_str}\u200e {currency}</b>\n"
+                    f"   🕒 زمان: <code>{when}</code>\n"
+                    f"   🔖 شناسه: <code>\u200e#{tx['id']}\u200e</code>"
+                )
+            elif tx_type == "red_packet_send":
+                is_refunded = tx.get("raw_status") == "refunded"
+                icon = "🔵" if is_refunded else "🧧"
+                title = escape(str(tx.get("title") or ("پاکت شانس گروهی" if lang == "fa" else "Group Red Packet")))
+                st_label = escape(str(tx.get("status") or ""))
+                st_suffix = f" ({st_label})" if st_label else ""
+                entry_text = (
+                    f"{icon} <b>{title}</b>{st_suffix}\n"
+                    f"   💰 مبلغ: <b>\u200e-{amt_str}\u200e {currency}</b>\n"
+                    f"   🕒 زمان: <code>{when}</code>\n"
+                    f"   🔖 شناسه: <code>\u200e#{tx['id']}\u200e</code>"
+                )
+            elif tx_type == "red_packet_claim":
+                title = escape(str(tx.get("title") or ("دریافت پاکت شانس گروهی" if lang == "fa" else "Claimed Red Packet")))
+                entry_text = (
+                    f"🟢 <b>🎁 {title}</b>\n"
+                    f"   💰 مبلغ: <b>\u200e+{amt_str}\u200e {currency}</b>\n"
+                    f"   🕒 زمان: <code>{when}</code>\n"
+                    f"   🔖 شناسه: <code>\u200e#{tx['id']}\u200e</code>"
+                )
+
+            if entry_text:
+                lines.append(entry_text)
+                lines.append("──────────────────")
 
     kb = InlineKeyboardBuilder()
     kb.button(text=t(lang, "btn_back"), callback_data="menu:wallet")

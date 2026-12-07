@@ -64,6 +64,12 @@ async def _render_profile(
         f"🧾 {t(lang, 'orders_count')} : <b>{orders_count}</b>",
     ]
 
+    email_val = str(getattr(user, "email", None) or "").strip()
+    email_label = "📧 ایمیل" if lang == "fa" else "📧 Email"
+    not_set = "ثبت نشده" if lang == "fa" else "Not set"
+    email_display = f"<code>{escape(email_val)}</code>" if email_val else not_set
+    lines.append(f"{email_label} : {email_display}")
+
     # Birthday status
     bdate = getattr(user, "birth_date", None)
     if bdate and str(bdate).strip():
@@ -79,7 +85,6 @@ async def _render_profile(
         lines.append(f"{bday_label} : <b>{bdate}</b> {bday_hint}")
     else:
         bday_label = "🎂 تاریخ زادروز" if lang == "fa" else "🎂 Birthday"
-        not_set = "ثبت نشده" if lang == "fa" else "Not set"
         lines.append(f"{bday_label} : {not_set}")
 
     if user.created_at is not None:

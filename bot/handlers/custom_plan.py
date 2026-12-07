@@ -50,9 +50,9 @@ async def _prompt_traffic_gb(call: CallbackQuery, bot: Bot, user, user_repo, sto
         SEPARATOR,
         "در این بخش می‌توانید ترافیک و مدت زمان بسته خود را دقیقاً مطابق با مصرف خود انتخاب کنید.",
         "🔥 <b>تخفیف پلکانی حجم:</b> با انتخاب حجم‌های بالاتر، نرخ هر گیگابایت ارزان‌تر محاسبه می‌شود!",
-        "💡 <i>نکته: اگر نیاز به انتخاب یا تغییر دسته سرور (Squad) خاصی دارید، لطفاً پیش از ثبت خرید با ادمین مشورت و هماهنگی کنید.</i>"
+        "💡 نکته: اگر نیاز به انتخاب یا تغییر دسته سرور (Squad) خاصی دارید، لطفاً پیش از ثبت خرید با ادمین مشورت و هماهنگی کنید."
         if lang == "fa"
-        else "💡 <i>Note: If you need a specific server group (Squad), please consult the admin before purchasing.</i>",
+        else "💡 Note: If you need a specific server group (Squad), please consult the admin before purchasing.",
         "",
         f"دامنه حجم مجاز: <b>{store_settings.custom_plan_min_gb} تا {store_settings.custom_plan_max_gb} گیگابایت</b>",
         "لطفاً حجم مورد نظر خود را انتخاب کنید:",

@@ -2556,7 +2556,7 @@ function _validHexColor(val) {
 function syncTelegramChromeColors(isLight, tgInstance = null) {
   const webApp = tgInstance || (typeof window !== 'undefined' ? window.Telegram?.WebApp : null);
   if (!webApp) return;
-  const hColor = isLight ? '#ffffff' : '#111a2e';
+  const hColor = isLight ? '#f1f5f9' : '#111a2e';
   const bColor = isLight ? '#f1f5f9' : '#0c1220';
   try { webApp.setHeaderColor?.(hColor); } catch (e) {}
   try { webApp.setBackgroundColor?.(bColor); } catch (e) {}

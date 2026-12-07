@@ -975,3 +975,22 @@ def test_wave2_animations_smart_shop_and_invoice_png_only_watermark():
     assert Path("bot/web/templates/partials/app/tab_profile.html").is_file()
     assert 'id="tab-wallet" data-partial-replace="1"' in Path("bot/web/templates/app.html").read_text(encoding="utf-8")
     assert 'id="tab-profile" data-partial-replace="1"' in Path("bot/web/templates/app.html").read_text(encoding="utf-8")
+
+
+def test_header_layout_swap_and_dark_theme_surface_parity():
+    """Verify support/theme buttons precede profile cluster in RTL header and header/footer share surface tokens."""
+    raw_app_html = Path("bot/web/templates/app.html").read_text(encoding="utf-8")
+    comp_css = Path("bot/web/static/css/components.css").read_text(encoding="utf-8")
+    utils_js = Path("bot/web/static/js/utils.js").read_text(encoding="utf-8")
+
+    # 1. Support + Theme buttons come before profile cluster (Right vs Left in RTL), profile hugs left in LTR
+    top_bar_start = raw_app_html.index('id="topHeaderBar"')
+    top_bar_end = raw_app_html.index('id="contentArea"')
+    header_slice = raw_app_html[top_bar_start:top_bar_end]
+    assert header_slice.index('id="openSupportBtn"') < header_slice.index('id="headerProfileCluster"')
+    assert 'id="headerProfileCluster" dir="ltr"' in header_slice
+
+    # 2. Dark mode header/footer use --frame-bg (matching #phoneFrame) while light theme uses --page-bg
+    assert "background-color: var(--frame-bg);" in comp_css
+    assert "html.theme-light .top-nav-bar" in comp_css
+    assert "const hColor = isLight ? '#f1f5f9' : '#111a2e';" in utils_js

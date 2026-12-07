@@ -977,9 +977,14 @@ label:active .switch-label .switch-ball {
 .top-nav-bar,
 #navBottom,
 #adminNavBottom {
-  background-color: var(--page-bg);
+  background-color: var(--frame-bg);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
+}
+html.theme-light .top-nav-bar,
+html.theme-light #navBottom,
+html.theme-light #adminNavBottom {
+  background-color: var(--page-bg);
 }
 .top-nav-bar {
   border-bottom: 1px solid var(--card-border);

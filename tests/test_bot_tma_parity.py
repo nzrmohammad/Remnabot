@@ -193,3 +193,111 @@ async def test_bot_admin_settings_invalidate_fastcache_and_js_defaults_match(ses
     assert "settingCustomPlanPricePerGb')?.value || '4500'" in admin_js
     assert "settingCustomPlanPricePerDay')?.value || '1000'" in admin_js
     assert "settingCustomPlanBasePrice')?.value || '100000'" in admin_js
+
+
+@pytest.mark.anyio
+async def test_bot_wallet_history_no_stacked_dividers_and_renders_p2p_redpacket(session_factory):
+    """wallet:history must render P2P/RedPacket items without stacked separator lines."""
+    from bot.db.models import RedPacket, RedPacketClaim, WalletTransfer
+    from bot.handlers.wallet import topup_history
+
+    tid = 889911
+    peer_id = 889922
+    now = datetime.now(timezone.utc)
+    async with session_factory() as session:
+        session.add_all([
+            User(telegram_id=tid, username="hist_user", language="fa"),
+            User(telegram_id=peer_id, username="peer_user", language="fa"),
+        ])
+        await session.flush()
+        session.add(Wallet(telegram_id=tid, balance=250_000))
+        rp = RedPacket(
+            sender_telegram_id=tid,
+            total_amount=50_000,
+            remaining_amount=25_000,
+            max_claims=2,
+            claimed_count=1,
+            code="RP_TEST_1",
+            expires_at=now,
+        )
+        session.add(rp)
+        await session.flush()
+        session.add_all([
+            WalletTransfer(
+                sender_telegram_id=tid,
+                receiver_telegram_id=peer_id,
+                amount=30_000,
+            ),
+            RedPacketClaim(
+                packet_id=rp.id,
+                telegram_id=tid,
+                amount=25_000,
+            ),
+        ])
+        await session.commit()
+
+        call = MagicMock(spec=CallbackQuery)
+        call.from_user = TgUser(id=tid, is_bot=False, first_name="Hist", username="hist_user")
+        call.data = "wallet:history"
+        call.answer = AsyncMock()
+        bot = MagicMock()
+        u_repo = UserRepository(session)
+
+        with patch("bot.handlers.wallet.render_menu", AsyncMock()) as mock_render:
+            await topup_history(call, bot, u_repo, session)
+            rendered = mock_render.call_args[0][3]
+            assert "انتقال کیف پول به کاربر" in rendered
+            assert "پاکت شانس گروهی" in rendered
+            assert "──────────────────\n──────────────────" not in rendered
+
+
+@pytest.mark.anyio
+async def test_bot_services_icons_only_in_buttons_plain_squad_note_and_profile_email(session_factory):
+    """Services body omits ✅/❌ (buttons only), Squad hint is non-italic, and bot profile displays email."""
+    from bot.handlers.custom_plan import _prompt_traffic_gb
+    from bot.handlers.profile import _render_profile
+    from bot.services.render import render_services
+
+    tid = 889933
+    async with session_factory() as session:
+        session.add(User(telegram_id=tid, username="svc_prof", language="fa", email="user@gmail.com"))
+        await session.flush()
+        session.add(Wallet(telegram_id=tid, balance=100_000))
+        session.add(Service(name="Silver Plan", price=80_000, duration_days=30, traffic_gb=30, is_active=True))
+        await session.commit()
+
+        u_repo = UserRepository(session)
+        user = await u_repo.get_or_create(tid, "svc_prof")
+        bot = MagicMock()
+        remna = MagicMock()
+        remna.get_users_by_telegram_id = AsyncMock(return_value=[])
+        remna.telegram_id_exists = AsyncMock(return_value=False)
+
+        # 1. render_services: ✅/❌ only on button text, not in description body
+        with patch("bot.services.render.render_menu", AsyncMock()) as mock_svc_render:
+            await render_services(bot, user, u_repo, session, remnawave=remna)
+            svc_text = mock_svc_render.call_args[0][3]
+            svc_kb = mock_svc_render.call_args[0][4]
+            assert "✅" not in svc_text and "❌" not in svc_text
+            assert any("✅" in btn.text for row in svc_kb.inline_keyboard for btn in row)
+
+        # 2. Custom plan Squad hint has no italic tags
+        call = MagicMock(spec=CallbackQuery)
+        store_settings = SimpleNamespace(custom_plan_min_gb=5, custom_plan_max_gb=500)
+        with patch("bot.handlers.custom_plan.render_menu", AsyncMock()) as mock_cplan_render:
+            await _prompt_traffic_gb(call, bot, user, u_repo, store_settings, "fa")
+            cplan_text = mock_cplan_render.call_args[0][3]
+            assert "دسته سرور (Squad)" in cplan_text
+            assert "<i>نکته:" not in cplan_text
+
+        # 3. _render_profile shows user email cleanly (and 'ثبت نشده' when empty)
+        with patch("bot.handlers.profile.render_menu", AsyncMock()) as mock_prof_render:
+            await _render_profile(bot, user, u_repo, session, remna)
+            prof_text = mock_prof_render.call_args[0][3]
+            assert "📧 ایمیل : <code>user@gmail.com</code>" in prof_text
+
+        user.email = None
+        with patch("bot.handlers.profile.render_menu", AsyncMock()) as mock_prof_empty:
+            await _render_profile(bot, user, u_repo, session, remna)
+            prof_empty_text = mock_prof_empty.call_args[0][3]
+            assert "📧 ایمیل : ثبت نشده" in prof_empty_text

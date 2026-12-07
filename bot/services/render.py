@@ -77,8 +77,7 @@ async def render_services(
         lines.append(t(lang, "services_active_empty"))
     else:
         for i, service in enumerate(services, start=1):
-            indicator = "✅" if balance >= service.price else "❌"
-            lines.append(f"{i}) {indicator} {service_block(service, lang)}")
+            lines.append(f"{i}) {service_block(service, lang)}")
             if i < len(services):
                 lines.append("")
         lines.append(SEPARATOR)
