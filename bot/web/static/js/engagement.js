@@ -1072,8 +1072,8 @@
         <div class="card-inset p-2.5 rounded-xl border border-card-border flex items-center justify-between gap-2">
           <div class="min-w-0 space-y-0.5">
             <b class="text-xs t-main block truncate">${_esc(gw.title)}</b>
-            <span class="text-[10.5px] t-muted block">
-              🎁 <b class="t-warn">${_esc(prizeTxt)}</b> · ${Number(gw.max_winners || 1)} ${_isEn() ? 'winners' : 'برنده'} · 👥 <span class="num-bidi" dir="ltr">${Number(gw.entries_count || 0)}</span> · ⏳ ${_esc(_formatRemainingGiveaway(gw.remaining_seconds))}
+            <span class="text-[10.5px] t-muted inline-flex items-center gap-1 flex-wrap">
+              ${typeof uiIcon === 'function' ? uiIcon('gift', 'w-3.5 h-3.5 inline-block') : '🎁'} <b class="t-warn">${_esc(prizeTxt)}</b> · ${Number(gw.max_winners || 1)} ${_isEn() ? 'winners' : 'برنده'} · ${typeof uiIcon === 'function' ? uiIcon('users', 'w-3.5 h-3.5 inline-block') : '👥'} <span class="num-bidi" dir="ltr">${Number(gw.entries_count || 0)}</span> · ${typeof uiIcon === 'function' ? uiIcon('clock', 'w-3.5 h-3.5 inline-block') : '⏳'} ${_esc(_formatRemainingGiveaway(gw.remaining_seconds))}
             </span>
           </div>
           ${btnHtml}

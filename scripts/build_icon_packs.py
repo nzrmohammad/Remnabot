@@ -74,6 +74,7 @@ SOLAR_MAP: dict[str, list[str]] = {
     "router": ["wi-fi-router-bold-duotone", "server-2-bold-duotone"],
     "search": ["magnifer-bold-duotone", "rounded-magnifer-bold-duotone"],
     "settings": ["settings-bold-duotone", "tuning-2-bold-duotone"],
+    "share": ["share-bold-duotone", "forward-bold-duotone"],
     "shield": ["shield-check-bold-duotone", "shield-bold-duotone"],
     "shop": ["shop-2-bold-duotone", "bag-heart-bold-duotone"],
     "signal": ["chart-square-bold-duotone", "wi-fi-router-minimalistic-bold-duotone"],
@@ -158,6 +159,7 @@ LUCIDE_MAP: dict[str, list[str]] = {
     "router": ["router", "network"],
     "search": ["search"],
     "settings": ["settings"],
+    "share": ["share-2", "share"],
     "shield": ["shield-check", "shield"],
     "shop": ["store", "shopping-bag"],
     "signal": ["signal", "activity"],
@@ -230,3 +232,74 @@ def _write_pack(pack_name: str, prefix: str, mapping: dict[str, list[str]], colo
 if __name__ == "__main__":
     _write_pack("solar", "solar", SOLAR_MAP, color="#0ea5e9")
     _write_pack("lucide", "lucide", LUCIDE_MAP, color="#0f172a")
+
+    # Medal icons per pack (Gold, Silver, Bronze with metallic stroke/duotone hues)
+    medal_colors = {
+        "medal-gold": "#f59e0b",
+        "medal-silver": "#94a3b8",
+        "medal-bronze": "#d97706",
+    }
+    solar_medals = _fetch_iconify_collection("solar", ["medal-ribbons-star-bold-duotone"])
+    lucide_medals = _fetch_iconify_collection("lucide", ["medal"])
+    s_icon = (solar_medals.get("icons") or {}).get("medal-ribbons-star-bold-duotone")
+    l_icon = (lucide_medals.get("icons") or {}).get("medal")
+    for m_key, m_color in medal_colors.items():
+        if s_icon:
+            w = s_icon.get("width") or 24
+            h = s_icon.get("height") or 24
+            body = s_icon["body"].replace("currentColor", m_color)
+            svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}">{body}</svg>'
+            (ICONS_DIR / "solar" / f"{m_key}.svg").write_text(svg, encoding="utf-8")
+        if l_icon:
+            w = l_icon.get("width") or 24
+            h = l_icon.get("height") or 24
+            body = l_icon["body"].replace("currentColor", m_color)
+            svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}">{body}</svg>'
+            (ICONS_DIR / "lucide" / f"{m_key}.svg").write_text(svg, encoding="utf-8")
+    print("[medals] updated solar & lucide gold/silver/bronze")
+
+    # Remaining OS & GitHub brand icons for Solar & Lucide
+    si_map = {
+        "android": "android",
+        "ios": "apple",
+        "macos": "macos",
+        "windows": "windows",
+        "linux": "linux",
+        "github": "github",
+    }
+    si_data = _fetch_iconify_collection("simple-icons", list(si_map.values()))
+    lu_gh = _fetch_iconify_collection("lucide", ["github"])
+    si_icons = si_data.get("icons") or {}
+    for out_key, si_key in si_map.items():
+        s_def = si_icons.get(si_key)
+        if s_def:
+            w = s_def.get("width") or 24
+            h = s_def.get("height") or 24
+            body_solar = s_def["body"].replace("currentColor", "#0ea5e9")
+            (ICONS_DIR / "solar" / f"{out_key}.svg").write_text(
+                f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}">{body_solar}</svg>',
+                encoding="utf-8",
+            )
+            l_def = (lu_gh.get("icons") or {}).get("github") if out_key == "github" else s_def
+            lw = l_def.get("width") or 24
+            lh = l_def.get("height") or 24
+            body_lu = l_def["body"].replace("currentColor", "#0f172a")
+            (ICONS_DIR / "lucide" / f"{out_key}.svg").write_text(
+                f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {lw} {lh}" width="{lw}" height="{lh}">{body_lu}</svg>',
+                encoding="utf-8",
+            )
+    print("[brands] updated solar & lucide OS/github icons")
+
+    share_root = ICONS_DIR / "share.svg"
+    if not share_root.exists():
+        data = _fetch_iconify_collection("fluent", ["share-24-filled"])
+        icon = data.get("icons", {}).get("share-24-filled")
+        if icon:
+            w = icon.get("width") or 24
+            h = icon.get("height") or 24
+            body = icon["body"].replace("currentColor", "#38bdf8")
+            share_root.write_text(
+                f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}">{body}</svg>',
+                encoding="utf-8",
+            )
+            print("[fluent] wrote share.svg")

@@ -43,6 +43,7 @@ from bot.services.app_settings import (
     is_account_authorized_for_custom_plan,
     is_maintenance,
     parse_allowed_squad_uuids,
+    parse_telegram_proxies,
 )
 from bot.services.formatting import COUNTRY_FLAGS_MAP, country_flag, now_tz
 from bot.services.loyalty import get_user_loyalty
@@ -1176,6 +1177,9 @@ async def _get_user_me_uncached(
             "tutorial_channel_url": store_settings.tutorial_channel_url,
             "routing_tutorial_url": store_settings.routing_tutorial_url,
             "client_apps_override": store_settings.client_apps_json,
+            "telegram_proxies": parse_telegram_proxies(
+                getattr(store_settings, "telegram_proxies_json", ""), active_only=True
+            ),
             "user": {
                 "id": telegram_id,
                 "first_name": user_auth.get("first_name") or ("User" if user_lang == "en" else "کاربر"),

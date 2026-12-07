@@ -705,16 +705,16 @@ def test_latest_requested_ui_features_and_english_digits():
     assert "💎" not in wallet_js[custom_block_start:custom_block_end]
 
     # 5. Official invoice Buyer label stays RTL while inner values are LTR; status icon is left of label
-    buyer_idx = app_html.find("👤 خریدار:")
-    seller_idx = app_html.find("🏢 ارائه‌دهنده:")
+    buyer_idx = app_html.find('data-i18n="inv_buyer_lbl">خریدار:</span>')
+    seller_idx = app_html.find('data-i18n="inv_seller_lbl">ارائه‌دهنده:</span>')
     assert buyer_idx != -1 and seller_idx != -1
-    buyer_outer = app_html[buyer_idx - 70:buyer_idx + 20]
+    buyer_outer = app_html[buyer_idx - 160:buyer_idx + 20]
     buyer_inner = app_html[buyer_idx:buyer_idx + 120]
-    seller_box = app_html[seller_idx - 70:seller_idx + 20]
+    seller_box = app_html[seller_idx - 160:seller_idx + 20]
     assert 'dir="ltr"' not in buyer_outer
     assert 'dir="ltr"' in buyer_inner
     assert 'dir="ltr"' not in seller_box
-    assert "<span>پرداخت شده</span> <span>✅</span>" in app_html
+    assert '<span>پرداخت شده</span> <img src="/static/img/icons/check.svg' in app_html
     assert "<span>${escapeHtml(statusText)}</span> <span>${icon}</span>" in app_js
 
     # 6. Karing, PattN, PattNG, Zedsecure added across app configs, logos & guide + alternative app + Portable label
@@ -965,7 +965,8 @@ def test_wave2_animations_smart_shop_and_invoice_png_only_watermark():
     reports_js = Path("bot/web/static/js/reports_hub.js").read_text(encoding="utf-8")
     admin_users_modal = Path("bot/web/templates/partials/admin/users_modals.html").read_text(encoding="utf-8")
     admin_users_js = Path("bot/web/static/js/admin_users.js").read_text(encoding="utf-8")
-    assert "minBarLength: allZeroBars ? 3 : 0" in charts_js
+    assert "minBarLength: 4" in charts_js
+    assert "zeroFill" in charts_js
     assert "renderBarChart('repNightlyChartCanvas', yest12" in reports_js
     assert 'id="userProfModalEmail"' in admin_users_modal and "userProfModalCopyEmailBtn" in admin_users_js
     assert "contain: layout style;" in comp_css

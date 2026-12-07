@@ -1572,6 +1572,70 @@ window.setDnsCategory = function(cat) {
     hapticFeedback('selection');
   }
 };
+function renderUserTelegramProxies(proxies) {
+  const card = $('userTelegramProxiesCard');
+  const listEl = $('userTelegramProxiesList');
+  if (!card || !listEl) return;
+  const activeList = Array.isArray(proxies) ? proxies.filter(p => p && p.url) : [];
+  if (!activeList.length) {
+    card.classList.add('hidden');
+    listEl.innerHTML = '';
+    return;
+  }
+  card.classList.remove('hidden');
+  listEl.innerHTML = activeList.map((p, idx) => {
+    const title = escapeHtml(String(p.title || `${_appTr('پروکسی', 'Proxy')} ${idx + 1}`));
+    const meta = escapeHtml(p.server && p.port ? `${p.server}:${p.port}` : String(p.url || ''));
+    const safeUrl = escapeHtml(String(p.url || ''));
+    return `
+      <div class="card-inset rounded-xl p-2.5 border border-card-border flex items-center justify-between gap-2">
+        <div class="min-w-0 flex-1">
+          <div class="text-xs font-bold t-main truncate">${title}</div>
+          <div dir="ltr" class="text-[10.5px] t-muted font-sans num-bidi truncate mt-0.5">${meta}</div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" data-tg-proxy-copy="${safeUrl}" class="sub-action-btn px-2.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1 active:scale-95" title="${_appTr('کپی لینک پروکسی', 'Copy proxy link')}">
+            ${typeof window.uiIcon === 'function' ? window.uiIcon('copy', 'w-3.5 h-3.5 shrink-0') : ''}
+            <span>${_appTr('کپی', 'Copy')}</span>
+          </button>
+          <button type="button" data-tg-proxy-connect="${safeUrl}" class="btn btn-primary px-2.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1 active:scale-95">
+            ${typeof window.uiIcon === 'function' ? window.uiIcon('link', 'w-3.5 h-3.5 shrink-0 brightness-0 invert') : ''}
+            <span>${_appTr('اتصال', 'Connect')}</span>
+          </button>
+        </div>
+      </div>
+    `;
+  }).join('');
+  if (!listEl._tgProxyBound) {
+    listEl._tgProxyBound = true;
+    listEl.addEventListener('click', (e) => {
+      const copyBtn = e.target.closest('[data-tg-proxy-copy]');
+      if (copyBtn) {
+        const url = copyBtn.getAttribute('data-tg-proxy-copy');
+        if (url && typeof copyText === 'function') {
+          copyText(url, _appTr('✅ لینک پروکسی کپی شد.', '✅ Proxy link copied.'));
+        } else if (url && navigator.clipboard?.writeText) {
+          navigator.clipboard.writeText(url).then(() => {
+            showToast(_appTr('✅ لینک پروکسی کپی شد.', '✅ Proxy link copied.'), 'success');
+          }).catch(() => {});
+        }
+        return;
+      }
+      const connBtn = e.target.closest('[data-tg-proxy-connect]');
+      if (connBtn) {
+        const url = connBtn.getAttribute('data-tg-proxy-connect');
+        if (!url) return;
+        window.hapticFeedback?.('selection');
+        if (typeof tg?.openTelegramLink === 'function' && url.startsWith('https://t.me/')) {
+          tg.openTelegramLink(url);
+        } else {
+          window.open(url, '_blank', 'noopener,noreferrer');
+        }
+      }
+    });
+  }
+}
+
 window.renderDashboardBirthdayCountdown = renderDashboardBirthdayCountdown;
 
 // --- Visual Tutorials, App Media Showcase & Lightbox Helpers (Phase 4) ---
@@ -2764,9 +2828,9 @@ function renderTutorialApps(osKey) {
           </div>
           <!-- Right side: Recommended/Alternative/Third badge + Tutorial button -->
           <div class="flex items-center gap-1.5 flex-shrink-0">
-            ${app.isRecommended ? `<span class="medal-pulse-gold inline-flex items-center justify-center leading-none bg-transparent border-0 shadow-none flex-shrink-0" title="${_appTr('پیشنهادی', 'Recommended')}"><img src="/static/img/icons/medal-gold.svg?v=fl2" class="w-6 h-6 shrink-0" width="24" height="24" alt="${_appTr('پیشنهادی', 'Recommended')}" /></span>` : ''}
-            ${app.isAlternative ? `<span class="medal-pulse-silver inline-flex items-center justify-center leading-none bg-transparent border-0 shadow-none flex-shrink-0" title="${_appTr('جایگزین', 'Alternative')}"><img src="/static/img/icons/medal-silver.svg?v=fl2" class="w-6 h-6 shrink-0" width="24" height="24" alt="${_appTr('جایگزین', 'Alternative')}" /></span>` : ''}
-            ${app.isThird ? `<span class="medal-pulse-bronze inline-flex items-center justify-center leading-none bg-transparent border-0 shadow-none flex-shrink-0" title="${_appTr('رتبه سوم', '3rd Choice')}"><img src="/static/img/icons/medal-bronze.svg?v=fl2" class="w-6 h-6 shrink-0" width="24" height="24" alt="${_appTr('رتبه سوم', '3rd Choice')}" /></span>` : ''}
+            ${app.isRecommended ? `<span class="medal-pulse-gold inline-flex items-center justify-center leading-none bg-transparent border-0 shadow-none flex-shrink-0" title="${_appTr('پیشنهادی', 'Recommended')}"><img src="/static/img/icons/medal-gold.svg?v=fl2" class="ui-icon-img w-6 h-6 shrink-0" width="24" height="24" alt="${_appTr('پیشنهادی', 'Recommended')}" /></span>` : ''}
+            ${app.isAlternative ? `<span class="medal-pulse-silver inline-flex items-center justify-center leading-none bg-transparent border-0 shadow-none flex-shrink-0" title="${_appTr('جایگزین', 'Alternative')}"><img src="/static/img/icons/medal-silver.svg?v=fl2" class="ui-icon-img w-6 h-6 shrink-0" width="24" height="24" alt="${_appTr('جایگزین', 'Alternative')}" /></span>` : ''}
+            ${app.isThird ? `<span class="medal-pulse-bronze inline-flex items-center justify-center leading-none bg-transparent border-0 shadow-none flex-shrink-0" title="${_appTr('رتبه سوم', '3rd Choice')}"><img src="/static/img/icons/medal-bronze.svg?v=fl2" class="ui-icon-img w-6 h-6 shrink-0" width="24" height="24" alt="${_appTr('رتبه سوم', '3rd Choice')}" /></span>` : ''}
             ${tutorialBtnHtml}
           </div>
         </div>
@@ -3023,6 +3087,70 @@ function renderDashboardBirthdayCountdown(user) {
     }
   }
 }
+function renderUserTelegramProxies(proxies) {
+  const card = $('userTelegramProxiesCard');
+  const listEl = $('userTelegramProxiesList');
+  if (!card || !listEl) return;
+  const activeList = Array.isArray(proxies) ? proxies.filter(p => p && p.url) : [];
+  if (!activeList.length) {
+    card.classList.add('hidden');
+    listEl.innerHTML = '';
+    return;
+  }
+  card.classList.remove('hidden');
+  listEl.innerHTML = activeList.map((p, idx) => {
+    const title = escapeHtml(String(p.title || `${_appTr('پروکسی', 'Proxy')} ${idx + 1}`));
+    const meta = escapeHtml(p.server && p.port ? `${p.server}:${p.port}` : String(p.url || ''));
+    const safeUrl = escapeHtml(String(p.url || ''));
+    return `
+      <div class="card-inset rounded-xl p-2.5 border border-card-border flex items-center justify-between gap-2">
+        <div class="min-w-0 flex-1">
+          <div class="text-xs font-bold t-main truncate">${title}</div>
+          <div dir="ltr" class="text-[10.5px] t-muted font-sans num-bidi truncate mt-0.5">${meta}</div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" data-tg-proxy-copy="${safeUrl}" class="sub-action-btn px-2.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1 active:scale-95" title="${_appTr('کپی لینک پروکسی', 'Copy proxy link')}">
+            ${typeof window.uiIcon === 'function' ? window.uiIcon('copy', 'w-3.5 h-3.5 shrink-0') : ''}
+            <span>${_appTr('کپی', 'Copy')}</span>
+          </button>
+          <button type="button" data-tg-proxy-connect="${safeUrl}" class="btn btn-primary px-2.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1 active:scale-95">
+            ${typeof window.uiIcon === 'function' ? window.uiIcon('link', 'w-3.5 h-3.5 shrink-0 brightness-0 invert') : ''}
+            <span>${_appTr('اتصال', 'Connect')}</span>
+          </button>
+        </div>
+      </div>
+    `;
+  }).join('');
+  if (!listEl._tgProxyBound) {
+    listEl._tgProxyBound = true;
+    listEl.addEventListener('click', (e) => {
+      const copyBtn = e.target.closest('[data-tg-proxy-copy]');
+      if (copyBtn) {
+        const url = copyBtn.getAttribute('data-tg-proxy-copy');
+        if (url && typeof copyText === 'function') {
+          copyText(url, _appTr('✅ لینک پروکسی کپی شد.', '✅ Proxy link copied.'));
+        } else if (url && navigator.clipboard?.writeText) {
+          navigator.clipboard.writeText(url).then(() => {
+            showToast(_appTr('✅ لینک پروکسی کپی شد.', '✅ Proxy link copied.'), 'success');
+          }).catch(() => {});
+        }
+        return;
+      }
+      const connBtn = e.target.closest('[data-tg-proxy-connect]');
+      if (connBtn) {
+        const url = connBtn.getAttribute('data-tg-proxy-connect');
+        if (!url) return;
+        window.hapticFeedback?.('selection');
+        if (typeof tg?.openTelegramLink === 'function' && url.startsWith('https://t.me/')) {
+          tg.openTelegramLink(url);
+        } else {
+          window.open(url, '_blank', 'noopener,noreferrer');
+        }
+      }
+    });
+  }
+}
+
 window.renderDashboardBirthdayCountdown = renderDashboardBirthdayCountdown;
 
 
@@ -3622,7 +3750,7 @@ function _syncUserAppearanceControls() {
   if (flagsOn) _applySegmentedPillState(flagsBtn, simpleBtn);
   else _applySegmentedPillState(simpleBtn, flagsBtn);
 
-  const pack = typeof window.getUserIconPack === 'function' ? window.getUserIconPack() : 'fluent';
+  const pack = typeof window.getUserIconPack === 'function' ? window.getUserIconPack() : 'lucide';
   document.documentElement.classList.remove('iconpack-fluent', 'iconpack-solar', 'iconpack-lucide');
   document.documentElement.classList.add(`iconpack-${pack}`);
   const activePackCls = 'px-2 py-1 text-[10.5px] rounded-md font-bold transition bg-blue-600 text-white shadow-sm';
@@ -3638,23 +3766,7 @@ function _syncUserAppearanceControls() {
     btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
   });
   window.applyIconPackToRoot?.(document);
-}
-
-let _iconPackObserverBound = false;
-function _ensureIconPackMutationObserver() {
-  if (_iconPackObserverBound || typeof MutationObserver === 'undefined' || !document.body) return;
-  _iconPackObserverBound = true;
-  const obs = new MutationObserver((mutations) => {
-    if (typeof window.getUserIconPack !== 'function' || window.getUserIconPack() === 'fluent') return;
-    for (const mut of mutations) {
-      for (const node of mut.addedNodes) {
-        if (node && node.nodeType === 1) {
-          window.applyIconPackToRoot?.(node);
-        }
-      }
-    }
-  });
-  obs.observe(document.body, { childList: true, subtree: true });
+  window.ensureIconPackObserver?.();
 }
 
 function _refreshReportsVisualsIfReady() {
@@ -3705,9 +3817,9 @@ window.setUserChartFlagMode = function(mode, showFeedback = true) {
 
 window.setUserIconPack = function(packName, showFeedback = true) {
   const raw = String(packName || '').trim().toLowerCase();
-  const norm = (raw === 'solar' || raw === 'lucide') ? raw : 'fluent';
+  const norm = (raw === 'fluent' || raw === 'solar') ? raw : 'lucide';
   try { localStorage.setItem('remna_user_icon_pack', norm); } catch (_) {}
-  _ensureIconPackMutationObserver();
+  window.ensureIconPackObserver?.();
   _syncUserAppearanceControls();
   window.hapticFeedback?.('selection');
   if (showFeedback) {
@@ -4724,7 +4836,7 @@ function hydrateUserInterface(data) {
       window.toggleWalletCardView(isGraphicWallet, false);
     }
     _syncUserAppearanceControls();
-    _ensureIconPackMutationObserver();
+    window.ensureIconPackObserver?.();
   });
 
   // --- PHASE 4: Wallet Transactions History (DB Data) ---
@@ -5245,6 +5357,9 @@ function hydrateUserInterface(data) {
     if (data.user && typeof renderDashboardBirthdayCountdown === 'function') {
       renderDashboardBirthdayCountdown(data.user);
     }
+
+    // Telegram MTProto Proxies Card
+    renderUserTelegramProxies(data.telegram_proxies || []);
 
     // User Achievements & Perks Card
     if (typeof window.renderUserAchievements === 'function') {

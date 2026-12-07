@@ -4,6 +4,7 @@ Validates Telegram.WebApp.initData using HMAC-SHA256 as specified in official
 Telegram Bot API guidelines:
 https://core.telegram.org/bots/webapps#validating-data-received-via-the-mini-app
 """
+import base64
 import hashlib
 import hmac
 import json
@@ -73,18 +74,90 @@ def validate_telegram_init_data(
         return None
 
 
+def sign_session_token(
+    user_data: dict[str, Any],
+    bot_token: str,
+    ttl_seconds: int = 14400,
+) -> tuple[str, int]:
+    """Mint a short-lived HMAC-signed ephemeral session token for TMA requests."""
+    exp = int(time.time()) + max(60, int(ttl_seconds))
+    claims = {
+        "id": int(user_data["id"]),
+        "first_name": str(user_data.get("first_name") or ""),
+        "username": user_data.get("username"),
+        "photo_url": str(user_data.get("photo_url") or ""),
+        "exp": exp,
+    }
+    raw_b64 = base64.urlsafe_b64encode(
+        json.dumps(claims, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    ).rstrip(b"=").decode("ascii")
+    sig = hmac.new(
+        bot_token.encode("utf-8"),
+        f"SessionToken:{raw_b64}".encode(),
+        hashlib.sha256,
+    ).hexdigest()
+    return f"{raw_b64}.{sig}", exp
+
+
+def verify_session_token(token: str | None, bot_token: str) -> dict[str, Any] | None:
+    """Verify ephemeral `X-Session-Token` HMAC signature and expiration."""
+    if not token or not bot_token or "." not in token:
+        return None
+    try:
+        raw_b64, sig = token.split(".", 1)
+        expected = hmac.new(
+            bot_token.encode("utf-8"),
+            f"SessionToken:{raw_b64}".encode(),
+            hashlib.sha256,
+        ).hexdigest()
+        if not hmac.compare_digest(expected, sig):
+            return None
+        pad = "=" * (-len(raw_b64) % 4)
+        claims = json.loads(base64.urlsafe_b64decode(raw_b64 + pad).decode("utf-8"))
+        exp = int(claims.get("exp") or 0)
+        if exp < int(time.time()):
+            return None
+        uid = int(claims.get("id") or 0)
+        if uid <= 0:
+            return None
+        return {
+            "id": uid,
+            "first_name": str(claims.get("first_name") or ""),
+            "username": claims.get("username"),
+            "photo_url": str(claims.get("photo_url") or ""),
+        }
+    except Exception:
+        return None
+
+
+async def consume_init_data_nonce(
+    cache: Any,
+    init_data_raw: str,
+    ttl_seconds: int = 14400,
+) -> bool:
+    """Consume an initData payload once in Redis/L1 (`SET NX`) to block replay during session exchange."""
+    if not cache or not hasattr(cache, "set_nx"):
+        return True
+    digest = hashlib.sha256(init_data_raw.encode("utf-8")).hexdigest()
+    return bool(await cache.set_nx(f"tma:init_nonce:{digest}", 1, ttl_seconds=ttl_seconds))
+
+
 def get_authenticated_user(request: web.Request) -> dict[str, Any] | None:
-    """Extract and authenticate user from request headers or query params."""
+    """Extract and authenticate user from session token, initData headers, or dev fallback."""
     bot_token = request.app.get("bot_token", "")
     admin_ids = request.app.get("admin_ids", [])
     is_dev = request.app.get("is_dev", False)
 
+    session_token = request.headers.get("X-Session-Token") or ""
+    user = verify_session_token(session_token, bot_token) if session_token else None
+
     init_data = request.headers.get("X-Telegram-Init-Data") or ""
     # In dev mode ONLY, permit query param for convenient browser debugging
-    if not init_data and is_dev:
+    if not user and not init_data and is_dev:
         init_data = request.query.get("initData") or ""
 
-    user = validate_telegram_init_data(init_data, bot_token) if init_data else None
+    if not user and init_data:
+        user = validate_telegram_init_data(init_data, bot_token)
 
     # Browser preview fallback ONLY when explicitly in dev mode (is_dev=True)
     if not user and is_dev:
@@ -112,6 +185,42 @@ def get_authenticated_user(request: web.Request) -> dict[str, Any] | None:
         user["is_admin"] = int(user.get("id", 0)) in admin_ids
 
     return user
+
+
+async def post_auth_session(request: web.Request) -> web.Response:
+    """Exchange single-use Telegram initData for an ephemeral HMAC-signed session token."""
+    bot_token = request.app.get("bot_token", "")
+    init_data = (request.headers.get("X-Telegram-Init-Data") or "").strip()
+    if not init_data and request.can_read_body:
+        try:
+            body = await request.json()
+            if isinstance(body, dict):
+                init_data = str(body.get("init_data") or "").strip()
+        except Exception:
+            init_data = ""
+
+    user = validate_telegram_init_data(init_data, bot_token) if init_data else None
+    if not user or not user.get("id"):
+        return web.json_response(
+            {"ok": False, "error": "Unauthorized: invalid or expired Telegram initData"},
+            status=401,
+        )
+
+    cache = request.app.get("cache")
+    if not await consume_init_data_nonce(cache, init_data):
+        return web.json_response(
+            {"ok": False, "error": "Replay rejected: initData already exchanged"},
+            status=401,
+        )
+
+    token, exp = sign_session_token(user, bot_token)
+    return web.json_response(
+        {
+            "ok": True,
+            "session_token": token,
+            "expires_at": exp,
+        }
+    )
 
 
 def sign_qr_token(text: str, bot_token: str, ttl_seconds: int = 86400) -> tuple[int, str]:

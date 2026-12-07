@@ -849,20 +849,21 @@ async openCryptoRatesModal() {
         const statusCls = isConfirmed
           ? 'border-emerald-500/40 s-success-soft t-success'
           : (isPending ? 'border-amber-500/40 s-warn-soft t-warn' : 'border-rose-500/40 s-danger-soft t-danger');
-        const statusEmoji = isConfirmed ? '✅' : (isPending ? '⏳' : '❌');
+        const _txIc = (name, cls = 'w-3.5 h-3.5 shrink-0') => (typeof window.uiIcon === 'function' ? window.uiIcon(name, cls) : '');
+        const statusIconHtml = isConfirmed ? _txIc('check') : (isPending ? _txIc('clock') : _txIc('close'));
 
         const walletMatchHtml = res.matched_store_wallet === true
-          ? `<span class="badge badge-success">🟢 دقیقاً به کیف پول فروشگاه واریز شده</span>`
+          ? `<span class="badge badge-success inline-flex items-center gap-1">${_txIc('check', 'w-3 h-3 shrink-0')}<span>دقیقاً به کیف پول فروشگاه واریز شده</span></span>`
           : (res.matched_store_wallet === false
-            ? `<span class="badge badge-danger">🔴 هشدار: مقصد ولت دیگری است!</span>`
-            : `<span class="badge badge-warn">⚠️ ولت مقصد در تنظیمات فروشگاه ثبت نشده</span>`);
+            ? `<span class="badge badge-danger inline-flex items-center gap-1">${_txIc('close', 'w-3 h-3 shrink-0')}<span>هشدار: مقصد ولت دیگری است!</span></span>`
+            : `<span class="badge badge-warn inline-flex items-center gap-1">${_txIc('warning', 'w-3 h-3 shrink-0')}<span>ولت مقصد در تنظیمات فروشگاه ثبت نشده</span></span>`);
 
         const replayHtml = res.already_used && res.used_invoice
           ? `<div class="p-2.5 rounded-xl border border-amber-500/40 s-warn-soft text-[11px] t-warn space-y-1">
-               <b class="block">⚠️ این TxID قبلاً در سیستم استفاده شده است!</b>
+               <b class="inline-flex items-center gap-1">${_txIc('warning')}<span>این TxID قبلاً در سیستم استفاده شده است!</span></b>
                <div>فاکتور #${escapeHtml(res.used_invoice.invoice_id)} — کاربر: <b>${escapeHtml(res.used_invoice.full_name || res.used_invoice.username || res.used_invoice.telegram_id)}</b> (<span dir="ltr" class="num-bidi">${escapeHtml(res.used_invoice.telegram_id)}</span>) — ${formatNumber(res.used_invoice.amount_toman)} تومان</div>
              </div>`
-          : `<div class="p-2 rounded-xl border border-emerald-500/30 s-success-soft text-[11px] t-success font-bold">🟢 این TxID تاکنون در هیچ فاکتوری ثبت یا استفاده نشده است.</div>`;
+          : `<div class="p-2 rounded-xl border border-emerald-500/30 s-success-soft text-[11px] t-success font-bold flex items-center gap-1.5">${_txIc('check')}<span>این TxID تاکنون در هیچ فاکتوری ثبت یا استفاده نشده است.</span></div>`;
 
         const tsDisplay = res.timestamp_iso ? new Date(res.timestamp_iso).toLocaleString('fa-IR') : '—';
         const tomanLine = res.approx_toman ? `<span class="text-[11px] t-muted">(${formatNumber(res.approx_toman)} تومان)</span>` : '';
@@ -870,7 +871,7 @@ async openCryptoRatesModal() {
         outBox.innerHTML = `
           <div class="card p-4 rounded-2xl border border-card-border space-y-3 text-xs shadow">
             <div class="p-2.5 rounded-xl border ${statusCls} flex items-center justify-between gap-2 flex-wrap">
-              <span class="font-extrabold">${statusEmoji} ${escapeHtml(res.status_label || '')}</span>
+              <span class="font-extrabold inline-flex items-center gap-1.5">${statusIconHtml}<span>${escapeHtml(res.status_label || '')}</span></span>
               <span class="px-2 py-0.5 rounded-lg card-inset border border-card-border font-sans font-bold text-[11px]" dir="ltr">${escapeHtml(res.network)}</span>
             </div>
 
@@ -920,7 +921,7 @@ async openCryptoRatesModal() {
 
             ${res.explorer_url ? `
               <a href="${escapeHtml(res.explorer_url)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary w-full py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
-                <span>🔗 مشاهده در کاوشگر بلاک‌چین (Explorer)</span>
+                ${_txIc('link')}<span>مشاهده در کاوشگر بلاک‌چین (Explorer)</span>
               </a>
             ` : ''}
           </div>

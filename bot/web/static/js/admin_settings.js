@@ -3138,6 +3138,8 @@
       adminVisualTutorials = _normalizeVisualTutorials(s.visual_tutorials_json);
       renderAdminVisualTutorials();
 
+      _loadAdminTelegramProxies(s.telegram_proxies_json || '[]');
+
       // Telegram Supergroup Forum Topics
       const topicSettings = {
         settingTopicTopups: s.topic_topups,
@@ -3532,6 +3534,9 @@
     }
     if ($('settingRoutingTutorialUrl')) {
       payload.routing_tutorial_url = $('settingRoutingTutorialUrl').value.trim();
+    }
+    if ($('settingTelegramProxiesJson')) {
+      payload.telegram_proxies_json = $('settingTelegramProxiesJson').value.trim() || '[]';
     }
 
     const saveBtns = [$('saveAllSettingsBtn'), $('saveAllSettingsTopBtn')];
@@ -4952,6 +4957,143 @@
     inp.value = JSON.stringify(Array.from(cur));
     _renderSquadMaintPickerState(_cachedMaintSquads || []);
     _markSettingsDirty();
+  };
+
+  let _adminTelegramProxies = [];
+
+  function _normalizeAdminTelegramProxyUrl(rawUrl) {
+    const text = String(rawUrl || '').trim();
+    if (!text) return null;
+    try {
+      const normalized = text.replace(/^tg:\/\/proxy\b/i, 'https://t.me/proxy');
+      const u = new URL(normalized);
+      const host = (u.hostname || '').toLowerCase();
+      if (!['t.me', 'telegram.me', 'www.t.me', 'www.telegram.me'].includes(host)) return null;
+      if (u.pathname.replace(/\/+$/, '').toLowerCase() !== '/proxy') return null;
+      const server = (u.searchParams.get('server') || '').trim();
+      const port = parseInt(u.searchParams.get('port') || '', 10);
+      const secret = (u.searchParams.get('secret') || '').trim();
+      if (!server || !secret || !Number.isInteger(port) || port < 1 || port > 65535) return null;
+      const qs = new URLSearchParams({ server, port: String(port), secret }).toString();
+      return {
+        url: `https://t.me/proxy?${qs}`,
+        server,
+        port,
+      };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function _syncAdminTelegramProxiesInput() {
+    const inp = $('settingTelegramProxiesJson');
+    if (inp) {
+      inp.value = JSON.stringify(_adminTelegramProxies.map(p => ({
+        title: p.title,
+        url: p.url,
+        enabled: p.enabled !== false,
+      })));
+    }
+  }
+
+  function _renderAdminTelegramProxies() {
+    const container = $('adminTelegramProxyList');
+    _syncAdminTelegramProxiesInput();
+    if (!container) return;
+    if (!_adminTelegramProxies.length) {
+      container.innerHTML = '<div class="text-center py-2.5 text-[11px] t-muted card-inset rounded-xl border border-dashed border-[var(--card-border)]">هنوز پروکسی تلگرامی ثبت نشده است.</div>';
+      return;
+    }
+    const esc = window.escapeHtml || (s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])));
+    container.innerHTML = _adminTelegramProxies.map((item, idx) => {
+      const isOn = item.enabled !== false;
+      const parsed = _normalizeAdminTelegramProxyUrl(item.url);
+      const meta = parsed ? `${parsed.server}:${parsed.port}` : item.url;
+      return `
+        <div class="card-inset rounded-xl p-2.5 border border-[var(--card-border)] flex items-center justify-between gap-2">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5">
+              <span class="font-bold text-xs t-main truncate">${esc(item.title || meta)}</span>
+              <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold ${isOn ? 's-success-soft t-success' : 'bg-slate-700/40 t-muted'}">${isOn ? 'فعال' : 'غیرفعال'}</span>
+            </div>
+            <div dir="ltr" class="text-[10.5px] t-muted font-sans num-bidi truncate mt-0.5">${esc(meta)}</div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" data-proxy-toggle="${idx}" class="px-2 py-1 rounded-lg text-[10.5px] font-bold border border-[var(--card-border)] hover:bg-slate-700/30 transition t-main">${isOn ? 'توقف' : 'فعال'}</button>
+            <button type="button" data-proxy-del="${idx}" class="p-1.5 rounded-lg s-danger-soft t-danger border hover:opacity-85 transition" title="حذف پروکسی" aria-label="حذف پروکسی">${typeof window.uiIcon === 'function' ? window.uiIcon('trash', 'w-3.5 h-3.5') : '🗑'}</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+    if (!container._proxyDelegated) {
+      container._proxyDelegated = true;
+      container.addEventListener('click', (e) => {
+        const tBtn = e.target.closest('[data-proxy-toggle]');
+        if (tBtn) {
+          const i = parseInt(tBtn.getAttribute('data-proxy-toggle'), 10);
+          if (_adminTelegramProxies[i]) {
+            _adminTelegramProxies[i].enabled = _adminTelegramProxies[i].enabled === false;
+            _renderAdminTelegramProxies();
+            _markSettingsDirty();
+          }
+          return;
+        }
+        const dBtn = e.target.closest('[data-proxy-del]');
+        if (dBtn) {
+          const i = parseInt(dBtn.getAttribute('data-proxy-del'), 10);
+          if (!Number.isNaN(i)) {
+            _adminTelegramProxies.splice(i, 1);
+            _renderAdminTelegramProxies();
+            _markSettingsDirty();
+          }
+        }
+      });
+    }
+  }
+
+  function _loadAdminTelegramProxies(raw) {
+    _adminTelegramProxies = [];
+    try {
+      const arr = typeof raw === 'string' ? JSON.parse(raw || '[]') : raw;
+      if (Array.isArray(arr)) {
+        arr.forEach((p) => {
+          const norm = _normalizeAdminTelegramProxyUrl(p?.url || p?.tg_url || (typeof p === 'string' ? p : ''));
+          if (norm) {
+            _adminTelegramProxies.push({
+              title: String(p?.title || '').trim().slice(0, 64) || `${norm.server}:${norm.port}`,
+              url: norm.url,
+              enabled: p?.enabled !== false,
+            });
+          }
+        });
+      }
+    } catch (_) {}
+    _renderAdminTelegramProxies();
+  }
+
+  window.adminActions.addTelegramProxyItem = function () {
+    const titleEl = $('adminTelegramProxyTitleInput');
+    const urlEl = $('adminTelegramProxyUrlInput');
+    const titleVal = (titleEl?.value || '').trim().slice(0, 64);
+    const norm = _normalizeAdminTelegramProxyUrl(urlEl?.value || '');
+    if (!norm) {
+      window.showToast?.('❌ لینک پروکسی نامعتبر است. فرمت مجاز: tg://proxy?... یا https://t.me/proxy?...', 'error');
+      return;
+    }
+    if (_adminTelegramProxies.some(p => p.url === norm.url)) {
+      window.showToast?.('⚠️ این پروکسی قبلاً اضافه شده است.', 'warning');
+      return;
+    }
+    _adminTelegramProxies.push({
+      title: titleVal || `${norm.server}:${norm.port}`,
+      url: norm.url,
+      enabled: true,
+    });
+    if (titleEl) titleEl.value = '';
+    if (urlEl) urlEl.value = '';
+    _renderAdminTelegramProxies();
+    _markSettingsDirty();
+    tg?.HapticFeedback?.notificationOccurred?.('success');
   };
 
   // Global exports

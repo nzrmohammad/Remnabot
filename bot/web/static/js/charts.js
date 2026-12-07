@@ -218,7 +218,10 @@ async function renderBarChart(containerId, totals, labels, isMonthly = false, co
   const cleanCountries = Array.isArray(countries) ? countries.map(c => (c ? String(c).trim().toUpperCase() : '')) : [];
   const showFlags = flagsSettingOn && cleanCountries.some(c => /^[A-Z]{2}$/.test(c));
 
-  const allZeroBars = cleanData.length > 0 && cleanData.every(v => Number(v) <= 0);
+  const zeroFill = isLight ? 'rgba(148, 163, 184, 0.28)' : 'rgba(148, 163, 184, 0.22)';
+  const zeroBorder = isLight ? 'rgba(100, 116, 139, 0.45)' : 'rgba(148, 163, 184, 0.45)';
+  const barColors = cleanData.map(v => (Number(v) > 0 ? mainColor : zeroFill));
+  const barBorders = cleanData.map(v => (Number(v) > 0 ? borderColor : zeroBorder));
   const ctx = canvas.getContext('2d');
   window.chartInstances[chartKey] = new Chart(ctx, {
     type: 'bar',
@@ -227,12 +230,12 @@ async function renderBarChart(containerId, totals, labels, isMonthly = false, co
       labels: cleanLabels,
       datasets: [{
         data: cleanData,
-        backgroundColor: allZeroBars ? 'rgba(148, 163, 184, 0.25)' : mainColor,
-        borderColor: allZeroBars ? 'rgba(148, 163, 184, 0.55)' : borderColor,
+        backgroundColor: barColors,
+        borderColor: barBorders,
         borderWidth: 1.5,
         borderRadius: 6,
         borderSkipped: false,
-        minBarLength: allZeroBars ? 3 : 0,
+        minBarLength: 4,
         maxBarThickness: isMonthly ? 32 : 22,
       }]
     },
@@ -732,24 +735,27 @@ function renderBurnRate(burnRate, sub) {
     analysisTextEl.innerText = burnRate.text;
   }
 
+  const _burnIcon = (name, cls = 'w-4 h-4 shrink-0') => (
+    typeof window.uiIcon === 'function' ? window.uiIcon(name, cls) : ''
+  );
   if (statusIconEl) {
     if (burnRate.status === 'fast') {
-      statusIconEl.innerText = '⚠️';
+      statusIconEl.innerHTML = _burnIcon('warning');
       if (analysisBox) {
         analysisBox.className = 'p-2.5 rounded-xl s-warn-soft text-xs flex items-start gap-2';
       }
     } else if (burnRate.status === 'safe') {
-      statusIconEl.innerText = '✅';
+      statusIconEl.innerHTML = _burnIcon('check');
       if (analysisBox) {
         analysisBox.className = 'p-2.5 rounded-xl s-success-soft text-xs flex items-start gap-2';
       }
     } else if (burnRate.status === 'unlimited') {
-      statusIconEl.innerText = '♾️';
+      statusIconEl.innerHTML = _burnIcon('sparkles');
       if (analysisBox) {
         analysisBox.className = 'p-2.5 rounded-xl s-accent-soft text-xs flex items-start gap-2';
       }
     } else {
-      statusIconEl.innerText = '🎯';
+      statusIconEl.innerHTML = _burnIcon('zap');
       if (analysisBox) {
         analysisBox.className = 'p-2.5 rounded-xl card-inset text-xs t-muted flex items-start gap-2';
       }

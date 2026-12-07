@@ -707,7 +707,8 @@ async applyUserModification() {
       if (resBadge) {
         if (user.is_reseller) {
           const pct = Number(user.reseller_discount_pct || 0);
-          resBadge.textContent = pct > 0 ? `🤝 همکار (${pct}٪)` : '🤝 همکار فروش';
+          const rIc = typeof window.uiIcon === 'function' ? window.uiIcon('users', 'w-3 h-3 shrink-0') : '🤝';
+          resBadge.innerHTML = `<span class="inline-flex items-center gap-1">${rIc}<span>${pct > 0 ? `همکار (${pct}٪)` : 'همکار فروش'}</span></span>`;
           resBadge.classList.remove('hidden');
         } else {
           resBadge.classList.add('hidden');
@@ -792,7 +793,9 @@ async applyUserModification() {
       viewBody.classList.toggle('hidden', shouldEdit);
       editBody.classList.toggle('hidden', !shouldEdit);
       if (toggleBtn) {
-        toggleBtn.innerHTML = shouldEdit ? '<span>👁️</span>' : '<span>✏️</span>';
+        toggleBtn.innerHTML = typeof window.uiIcon === 'function'
+          ? window.uiIcon(shouldEdit ? 'search' : 'edit', 'w-3.5 h-3.5 shrink-0')
+          : (shouldEdit ? '<span>👁️</span>' : '<span>✏️</span>');
         toggleBtn.title = shouldEdit ? 'بازگشت به حالت مشاهده' : 'ویرایش مشخصات و همکار';
       }
       if (window.hapticFeedback) window.hapticFeedback('selection');
@@ -923,7 +926,7 @@ async applyUserModification() {
       } finally {
         if (regenBtn) {
           regenBtn.disabled = false;
-          regenBtn.innerHTML = '<span>🔄</span><span>باطل کردن و صدور لینک جدید</span>';
+          regenBtn.innerHTML = `${typeof window.uiIcon === 'function' ? window.uiIcon('sync', 'w-3.5 h-3.5 shrink-0') : ''}<span>باطل کردن و صدور لینک جدید</span>`;
         }
       }
     },

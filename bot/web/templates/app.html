@@ -51,11 +51,11 @@
       <!-- Right Side (in RTL): Support + Theme Toggle + Fallback Close + Hidden Sessions Stub -->
       <div class="flex items-center gap-1.5 flex-shrink-0">
         <button id="headerOnlineBadge" class="hidden"><span id="headerOnlineCount"></span></button>
-        <button id="openSupportBtn" class="header-support-btn text-xs t-success card-inset border border-card-border w-9 h-9 min-w-[36px] min-h-[36px] rounded-xl transition flex items-center justify-center font-semibold active:scale-95 shadow-sm" title="پشتیبانی آنلاین" aria-label="پشتیبانی آنلاین" data-i18n-title="support_title" data-i18n-aria="support_title">
-          <img src="/static/img/icons/chat.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" aria-hidden="true" loading="eager" />
-        </button>
         <button id="themeToggle" class="text-xs w-9 h-9 min-w-[36px] min-h-[36px] card-inset border border-card-border t-muted hover:t-main rounded-xl transition flex items-center justify-center active:scale-95 shadow-sm" title="تغییر تم" aria-label="تغییر تم (روشن/تاریک)" data-i18n-title="theme_toggle_title" data-i18n-aria="theme_toggle_aria">
           <span id="themeIcon" class="flex items-center justify-center"><img src="/static/img/icons/moon.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" aria-hidden="true" loading="eager" /></span>
+        </button>
+        <button id="openSupportBtn" class="header-support-btn text-xs t-success card-inset border border-card-border w-9 h-9 min-w-[36px] min-h-[36px] rounded-xl transition flex items-center justify-center font-semibold active:scale-95 shadow-sm" title="پشتیبانی آنلاین" aria-label="پشتیبانی آنلاین" data-i18n-title="support_title" data-i18n-aria="support_title">
+          <img src="/static/img/icons/chat.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" aria-hidden="true" loading="eager" />
         </button>
         <button id="closeBtn" class="hidden t-accent text-[11px] font-semibold hover:opacity-80 transition px-2 py-1 min-h-[36px] rounded-lg bg-transparent border-0" aria-label="بستن برنامه" data-i18n-aria="close_app">بستن</button>
         <button id="reloadBtn" class="hidden t-muted hover:t-main text-xs p-1 min-w-[36px] min-h-[36px] rounded-lg bg-transparent border-0 flex items-center justify-center" title="تازه‌سازی" aria-label="تازه‌سازی" data-i18n-title="refresh_title" data-i18n-aria="refresh_title">
@@ -521,6 +521,18 @@
               </button>
             </div>
           </div>
+        </div>
+
+        <!-- Telegram MTProto Proxies Card (Hidden until admin configures at least one active proxy) -->
+        <div id="userTelegramProxiesCard" class="hidden card p-4 shadow-md space-y-2.5 animate-fadeIn">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <img src="/static/img/icons/globe.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" aria-hidden="true" />
+              <h3 class="text-xs font-extrabold t-main" data-i18n="tg_proxies_title">پروکسی اختصاصی تلگرام</h3>
+            </div>
+            <span class="text-[10.5px] font-bold px-2 py-0.5 rounded-full card-inset border border-card-border t-accent">MTProto</span>
+          </div>
+          <div id="userTelegramProxiesList" class="space-y-2"></div>
         </div>
 
       </div>

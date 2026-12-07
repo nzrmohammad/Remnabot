@@ -1974,6 +1974,22 @@ const EMOJI_TO_UI_ICON = {
   '🥉': 'medal-bronze',
   '👑': 'crown',
   '💎': 'diamond',
+  '💸': 'finance',
+  '🧧': 'gift',
+  '🎯': 'sparkles',
+  '♾️': 'sparkles',
+  '♾': 'sparkles',
+  '🤝': 'users',
+  '👁️': 'search',
+  '👁': 'search',
+  '🟢': 'check',
+  '🔴': 'cross',
+  '🟡': 'warning',
+  '🏢': 'shop',
+  '🚗': 'route',
+  '🐦': 'globe',
+  '💧': 'diamond',
+  '🐕': 'coins',
 };
 
 function uiEmojiIcon(emojiOrKey, className = 'w-4 h-4') {

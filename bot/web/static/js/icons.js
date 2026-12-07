@@ -8,23 +8,37 @@
   const ICON_VERSION = 'ri4';
   const ICON_BASE_PATH = '/static/img/icons';
   const SHARED_UNIVERSAL_ICONS = new Set([
-    'android', 'ios', 'macos', 'windows', 'linux', 'github',
     'bnb', 'doge', 'polygon', 'sol', 'ton', 'tron', 'xlm', 'xrp',
-    'medal-bronze', 'medal-gold', 'medal-silver',
-    'medal_bronze', 'medal_gold', 'medal_silver',
   ]);
+  const ICON_ALIASES = {
+    alert: 'warning',
+    info: 'lightbulb',
+    birthday: 'cake',
+    play_btn: 'play-btn',
+    credit_card: 'credit-card',
+    lock_shield: 'lock-shield',
+    pie_chart: 'pie-chart',
+    medal_gold: 'medal-gold',
+    medal_silver: 'medal-silver',
+    medal_bronze: 'medal-bronze',
+  };
+
+  function normalizeIconName(name) {
+    const clean = String(name || 'sparkles').trim().toLowerCase().replace('.svg', '');
+    return ICON_ALIASES[clean] || clean;
+  }
 
   function getUserIconPack() {
     try {
       const p = String(localStorage.getItem('remna_user_icon_pack') || '').trim().toLowerCase();
-      return (p === 'solar' || p === 'lucide') ? p : 'fluent';
+      return (p === 'fluent' || p === 'solar') ? p : 'lucide';
     } catch (_) {
-      return 'fluent';
+      return 'lucide';
     }
   }
 
   function resolveUiIconSrc(name, version = ICON_VERSION) {
-    const clean = String(name || 'sparkles').trim().toLowerCase().replace('.svg', '');
+    const clean = normalizeIconName(name);
     const pack = getUserIconPack();
     const v = encodeURIComponent(version || ICON_VERSION);
     if (pack !== 'fluent' && !SHARED_UNIVERSAL_ICONS.has(clean)) {
@@ -46,8 +60,8 @@
       const curSrc = img.getAttribute('src') || '';
       const m = curSrc.match(/^(?:https?:\/\/[^/]+)?(\/static\/img\/icons\/)(?:(?:solar|lucide)\/)?([a-zA-Z0-9_-]+)\.svg(?:\?([^#]*))?/);
       if (!m) return;
-      const file = m[2];
-      if (SHARED_UNIVERSAL_ICONS.has(file.toLowerCase())) return;
+      const file = normalizeIconName(m[2]);
+      if (SHARED_UNIVERSAL_ICONS.has(file)) return;
       const verSuffix = m[3] ? `?${m[3]}` : '';
       const targetSrc = pack === 'fluent'
         ? `/static/img/icons/${file}.svg${verSuffix}`
@@ -56,6 +70,36 @@
         img.setAttribute('src', targetSrc);
       }
     });
+  }
+
+  let _iconPackObserver = null;
+  function ensureIconPackObserver() {
+    if (getUserIconPack() === 'fluent') return;
+    if (!_iconPackObserver && typeof MutationObserver !== 'undefined' && document.body) {
+      _iconPackObserver = new MutationObserver((mutations) => {
+        if (getUserIconPack() === 'fluent') return;
+        for (const mut of mutations) {
+          for (const node of mut.addedNodes) {
+            if (node && node.nodeType === 1) {
+              applyIconPackToRoot(node);
+            }
+          }
+        }
+      });
+      _iconPackObserver.observe(document.body, { childList: true, subtree: true });
+    }
+  }
+
+  function _initIconPackDom() {
+    applyIconPackToRoot(document);
+    ensureIconPackObserver();
+  }
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', _initIconPackDom, { once: true });
+    } else {
+      _initIconPackDom();
+    }
   }
 
   // Standardized typography-to-icon sizing scale
@@ -75,7 +119,7 @@
    * @returns {string} HTML string
    */
   function renderIcon(name, sizeOrClass = 'sm', options = {}) {
-    const cleanName = String(name || 'sparkles').trim().toLowerCase().replace('.svg', '');
+    const cleanName = normalizeIconName(name);
     const sizeClass = SIZE_SCALE[sizeOrClass] || sizeOrClass || SIZE_SCALE.sm;
     const extraClass = options.class || '';
     const alt = options.alt || '';
@@ -91,6 +135,7 @@
   window.getUserIconPack = getUserIconPack;
   window.resolveUiIconSrc = resolveUiIconSrc;
   window.applyIconPackToRoot = applyIconPackToRoot;
+  window.ensureIconPackObserver = ensureIconPackObserver;
   window.IconSystem = {
     version: ICON_VERSION,
     basePath: ICON_BASE_PATH,

@@ -806,8 +806,8 @@ def test_shop_card_header_invoice_buyer_modals_and_banned_scroll_fixes():
     assert "border-bottom: 1.5px solid" in components_css[components_css.find("/* --- 16. Shop Plan Badges --- */"):]
 
     # 2. Invoice modal Buyer content full-width left-aligned in both HTML and JS (no inline-block .num-bidi override)
-    buyer_idx = app_html.find("👤 خریدار:")
-    buyer_block = app_html[buyer_idx:buyer_idx + 350]
+    buyer_idx = app_html.find('data-i18n="inv_buyer_lbl">خریدار:</span>')
+    buyer_block = app_html[buyer_idx:buyer_idx + 400]
     assert 'class="w-full text-left font-sans" dir="ltr"' in buyer_block
     assert 'id="invBuyerName" class="font-bold t-main block w-full truncate text-xs select-all text-left"' in buyer_block
     assert 'id="invBuyerId" class="text-[11px] text-slate-400 font-sans block w-full select-all text-left"' in buyer_block

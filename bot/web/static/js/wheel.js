@@ -79,7 +79,8 @@ function showWheelResultModal({ icon = '🎉', title = _wheelTr('تبریک!', '
       anchor.rel = 'noopener noreferrer';
       anchor.className = 'inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow transition active:scale-95';
       const icSpan = document.createElement('span');
-      icSpan.textContent = '📢';
+      icSpan.className = 'inline-flex items-center justify-center shrink-0';
+      icSpan.innerHTML = typeof window.uiIcon === 'function' ? window.uiIcon('bell', 'w-4 h-4 brightness-0 invert') : '';
       const lblSpan = document.createElement('span');
       lblSpan.textContent = _wheelTr('عضویت در کانال رسمی', 'Join Official Channel');
       anchor.appendChild(icSpan);
@@ -345,7 +346,8 @@ function updateWheelUIState(canSpin, hasActiveSub, nextSeconds, streak, multipli
 
   if (!hasActiveSub) {
     spinBtn.disabled = true;
-    spinBtn.innerHTML = `<span class="text-[9.5px] font-extrabold leading-[1.15] text-center block">${_wheelTr('🔒<br/>نیاز به<br/>اشتراک', '🔒<br/>Sub<br/>Required')}</span>`;
+    const lockIc = typeof window.uiIcon === 'function' ? window.uiIcon('lock-shield', 'w-4 h-4 mx-auto mb-0.5 brightness-0 invert') : '🔒<br/>';
+    spinBtn.innerHTML = `<span class="text-[9.5px] font-extrabold leading-[1.15] flex flex-col items-center justify-center text-center">${lockIc}<span>${_wheelTr('نیاز به<br/>اشتراک', 'Sub<br/>Required')}</span></span>`;
     if (warningBox) warningBox.classList.remove('hidden');
     if (timerBox) timerBox.classList.add('hidden');
     if (resultBox) resultBox.classList.add('hidden');
@@ -358,12 +360,14 @@ function updateWheelUIState(canSpin, hasActiveSub, nextSeconds, streak, multipli
     startWheelCountdown(nextSeconds);
     if (hasTicket) {
       spinBtn.disabled = false;
-      spinBtn.innerHTML = `<span class="text-[11px] font-extrabold tracking-tight leading-tight">${_wheelTr('بچرخون!', 'Spin!')}<br/><span class="text-[8px] opacity-90">(1🎫)</span></span>`;
+      const tickIc = typeof window.uiIcon === 'function' ? window.uiIcon('ticket', 'w-3 h-3 inline-block brightness-0 invert') : '🎫';
+      spinBtn.innerHTML = `<span class="text-[11px] font-extrabold tracking-tight leading-tight">${_wheelTr('بچرخون!', 'Spin!')}<br/><span class="text-[8px] opacity-90 inline-flex items-center gap-0.5">(1 ${tickIc})</span></span>`;
       if (timerBox) timerBox.classList.remove('hidden');
       if (resultBox) resultBox.classList.add('hidden');
     } else {
       spinBtn.disabled = true;
-      spinBtn.innerHTML = `<span class="text-[11px] font-bold">${_wheelTr('🔒 24 ساعت', '🔒 24h')}</span>`;
+      const lockSm = typeof window.uiIcon === 'function' ? window.uiIcon('lock-shield', 'w-3 h-3 inline-block brightness-0 invert') : '🔒';
+      spinBtn.innerHTML = `<span class="text-[11px] font-bold inline-flex items-center gap-1">${lockSm}<span>${_wheelTr('24 ساعت', '24h')}</span></span>`;
       if (timerBox) timerBox.classList.remove('hidden');
       if (resultBox) resultBox.classList.add('hidden');
     }

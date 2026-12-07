@@ -49,13 +49,13 @@
 
       const badgeEl = $('activeChatStatusBadge');
       if (badgeEl) {
-        const vipTag = user.is_vip_priority ? `${user.vip_icon || '💎'} ${escapeHtml(user.vip_tier || 'VIP')} ` : '';
+        const vipTag = user.is_vip_priority ? `<span class="inline-flex items-center gap-1">${typeof window.uiEmojiIcon === 'function' ? window.uiEmojiIcon(user.vip_icon || '💎', 'w-3.5 h-3.5 inline-block') : (user.vip_icon || '💎')} ${escapeHtml(user.vip_tier || 'VIP')}</span> ` : '';
         if (user.pending_topup_id) {
           badgeEl.className = 'text-[10px] s-warn-soft border px-2 py-0.5 rounded-lg font-bold flex items-center gap-1';
           badgeEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>${vipTag}فیش ${user.pending_topup_id}`;
         } else if (user.is_vip_priority) {
-          badgeEl.className = 'text-[10px] s-purple-soft border px-2 py-0.5 rounded-lg font-bold';
-          badgeEl.innerText = `${vipTag}· ${formatNumber(user.wallet_balance || 0)} ت`;
+          badgeEl.className = 'text-[10px] s-purple-soft border px-2 py-0.5 rounded-lg font-bold flex items-center gap-1';
+          badgeEl.innerHTML = `${vipTag}<span>· ${formatNumber(user.wallet_balance || 0)} ت</span>`;
         } else {
           badgeEl.className = 'text-[10px] s-success-soft border px-2 py-0.5 rounded-lg font-bold';
           badgeEl.innerText = `${formatNumber(user.wallet_balance || 0)} ت`;
@@ -65,7 +65,7 @@
       if (messages.length === 0) {
         streamEl.innerHTML = `
           <div class="p-6 text-center t-muted text-[11px] space-y-1.5">
-            <div class="text-xl">💬</div>
+            <div class="flex justify-center">${typeof window.uiIcon === 'function' ? window.uiIcon('chat', 'w-7 h-7 opacity-60') : '💬'}</div>
             <p>پیامی برای این کاربر ثبت نشده است.</p>
             <p class="text-[10px] t-subtle">می‌توانید اولین پیام یا راهنمایی را ارسال کنید.</p>
           </div>
@@ -77,8 +77,9 @@
         if (m.sender === 'system') {
           return `
             <div class="flex justify-center my-1.5">
-              <span class="s-warn-soft border text-[10px] px-3 py-1 rounded-xl text-center leading-relaxed">
-                🔔 ${escapeHtml(m.text)}
+              <span class="s-warn-soft border text-[10px] px-3 py-1 rounded-xl text-center leading-relaxed inline-flex items-center gap-1">
+                ${typeof window.uiIcon === 'function' ? window.uiIcon('bell', 'w-3.5 h-3.5 shrink-0') : '🔔'}
+                <span>${escapeHtml(m.text)}</span>
               </span>
             </div>
           `;
@@ -90,7 +91,7 @@
           <div class="flex ${isAdmin ? 'justify-start' : 'justify-end'}">
             <div class="max-w-[85%] rounded-2xl p-2.5 space-y-1 shadow-sm ${isAdmin ? 'chat-bubble-admin rounded-tr-sm' : 'chat-bubble-user rounded-tl-sm'}">
               <div class="flex items-center justify-between gap-3 text-[10px] ${isAdmin ? 'text-blue-400 dark:text-blue-300 font-bold' : 't-muted font-bold'}">
-                <span>${isAdmin ? '🛡️ پشتیبانی' : '👤 کاربر'}</span>
+                <span class="inline-flex items-center gap-1">${typeof window.uiIcon === 'function' ? window.uiIcon(isAdmin ? 'shield' : 'profile', 'w-3 h-3 shrink-0') : ''}<span>${isAdmin ? 'پشتیبانی' : 'کاربر'}</span></span>
                 <span class="font-sans num-bidi ${isAdmin ? 't-info' : 't-muted'}" dir="ltr">${timeDisplay}</span>
               </div>
               <p class="text-xs leading-relaxed break-words whitespace-pre-wrap t-main font-medium">${escapeHtml(m.text)}</p>

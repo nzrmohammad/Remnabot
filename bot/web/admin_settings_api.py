@@ -148,6 +148,7 @@ async def get_admin_settings(request: web.Request) -> web.Response:
             "metrics_token": str(getattr(store_settings, "metrics_token", "") or ""),
             "admin_roles_json": str(getattr(store_settings, "admin_roles_json", "") or ""),
             "user_hourly_country_tracking": bool(getattr(store_settings, "user_hourly_country_tracking", True)),
+            "telegram_proxies_json": str(getattr(store_settings, "telegram_proxies_json", "") or ""),
         }
         bot = request.app.get("bot")
         settings_cfg = request.app.get("settings")
@@ -240,6 +241,7 @@ async def post_admin_settings(request: web.Request) -> web.Response:
             "squad_maintenance_json",
             "metrics_token",
             "admin_roles_json",
+            "telegram_proxies_json",
         )
         for rk in raw_keys:
             if rk in body:
@@ -253,6 +255,9 @@ async def post_admin_settings(request: web.Request) -> web.Response:
                 elif rk == "admin_roles_json":
                     from bot.services.rbac import parse_admin_roles_json
                     v = json.dumps(parse_admin_roles_json(str(v)), ensure_ascii=False)
+                elif rk == "telegram_proxies_json":
+                    from bot.services.app_settings import sanitize_telegram_proxies_json
+                    v = sanitize_telegram_proxies_json(str(v))
                 await app_repo.set(rk, str(v).strip())
 
         if "referral_commission_percent" in body and body["referral_commission_percent"] is not None:

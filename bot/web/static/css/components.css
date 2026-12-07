@@ -800,7 +800,7 @@ html.theme-light .icon-github:not(.icon-white) {
 }
 
 /* Theme-safe rendering for Solar (Duotone) & Lucide (Minimal Line) icon packs */
-html.iconpack-lucide:not(.theme-light) img.ui-icon-img[src*="/icons/lucide/"] {
+html.iconpack-lucide:not(.theme-light) img.ui-icon-img[src*="/icons/lucide/"]:not([src*="medal-"]) {
   filter: brightness(0) invert(0.92);
 }
 

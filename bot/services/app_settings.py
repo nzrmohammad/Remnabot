@@ -124,6 +124,7 @@ class StoreSettings:
     metrics_token: str = ""
     admin_roles_json: str = ""
     user_hourly_country_tracking: bool = True
+    telegram_proxies_json: str = ""
 
 
 
@@ -264,6 +265,7 @@ async def get_store_settings(session: AsyncSession) -> StoreSettings:
         metrics_token=str(values.get("metrics_token") or "").strip(),
         admin_roles_json=str(values.get("admin_roles_json") or "").strip(),
         user_hourly_country_tracking=_bool(values.get("user_hourly_country_tracking"), True),
+        telegram_proxies_json=str(values.get("telegram_proxies_json") or "").strip(),
     )
 
 
@@ -398,3 +400,108 @@ def resolve_custom_plan_squad(
     if allowed:
         return allowed[0], None
     return default_sq, None
+
+
+def normalize_telegram_proxy_url(raw_url: str | None) -> dict[str, Any] | None:
+    """Validate and normalize an MTProto proxy link (`tg://proxy?...` or `https://t.me/proxy?...`)."""
+    from urllib.parse import parse_qsl, urlencode, urlparse
+
+    text = str(raw_url or "").strip()
+    if not text or len(text) > 1024:
+        return None
+    try:
+        parsed = urlparse(text)
+    except Exception:
+        return None
+
+    scheme = parsed.scheme.lower()
+    host = (parsed.netloc or "").lower()
+    path = (parsed.path or "").strip("/").lower()
+    if scheme == "tg":
+        if host != "proxy":
+            return None
+    elif scheme in ("http", "https"):
+        if host not in ("t.me", "telegram.me", "www.t.me", "www.telegram.me") or path != "proxy":
+            return None
+    else:
+        return None
+
+    params = dict(parse_qsl(parsed.query, keep_blank_values=False))
+    server = str(params.get("server") or "").strip()
+    port_raw = str(params.get("port") or "").strip()
+    secret = str(params.get("secret") or "").strip()
+    if not server or len(server) > 255 or any(ch.isspace() for ch in server):
+        return None
+    if not port_raw.isdigit():
+        return None
+    port = int(port_raw)
+    if port < 1 or port > 65535:
+        return None
+    if not secret or len(secret) > 512 or any(ch.isspace() for ch in secret):
+        return None
+
+    canonical_qs = urlencode({"server": server, "port": str(port), "secret": secret})
+    return {
+        "url": f"https://t.me/proxy?{canonical_qs}",
+        "tg_url": f"tg://proxy?{canonical_qs}",
+        "server": server,
+        "port": port,
+    }
+
+
+def parse_telegram_proxies(
+    raw: str | list[Any] | None,
+    *,
+    active_only: bool = True,
+) -> list[dict[str, Any]]:
+    """Parse and sanitize configured MTProto proxy entries from StoreSettings JSON."""
+    if not raw:
+        return []
+    items: Any = raw
+    if isinstance(raw, str):
+        text = raw.strip()
+        if not text:
+            return []
+        try:
+            items = json.loads(text)
+        except Exception:
+            return []
+    if not isinstance(items, list):
+        return []
+
+    out: list[dict[str, Any]] = []
+    seen_urls: set[str] = set()
+    for entry in items[:30]:
+        if isinstance(entry, str):
+            entry = {"url": entry, "title": "", "enabled": True}
+        if not isinstance(entry, dict):
+            continue
+        norm = normalize_telegram_proxy_url(entry.get("url") or entry.get("tg_url"))
+        if not norm:
+            continue
+        enabled = bool(entry.get("enabled", True))
+        if active_only and not enabled:
+            continue
+        if norm["url"] in seen_urls:
+            continue
+        seen_urls.add(norm["url"])
+        title = str(entry.get("title") or "").strip()[:64] or f"{norm['server']}:{norm['port']}"
+        out.append({
+            "title": title,
+            "url": norm["url"],
+            "tg_url": norm["tg_url"],
+            "server": norm["server"],
+            "port": norm["port"],
+            "enabled": enabled,
+        })
+    return out
+
+
+def sanitize_telegram_proxies_json(raw: str | list[Any] | None) -> str:
+    """Return canonical compact JSON for valid MTProto proxies."""
+    proxies = parse_telegram_proxies(raw, active_only=False)
+    compact = [
+        {"title": p["title"], "url": p["url"], "enabled": p["enabled"]}
+        for p in proxies
+    ]
+    return json.dumps(compact, ensure_ascii=False)

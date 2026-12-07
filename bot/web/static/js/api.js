@@ -5,6 +5,8 @@
 
 const api = {
   _lastSessionExpiredAt: 0,
+  _sessionToken: '',
+  _sessionPromise: null,
 
   notifySessionExpired() {
     const now = Date.now();
@@ -83,15 +85,55 @@ const api = {
     return '';
   },
 
+  async ensureSessionToken() {
+    if (this._sessionToken) return this._sessionToken;
+    const initData = this.getInitData();
+    if (!initData || typeof fetch !== 'function') return '';
+    if (!this._sessionPromise) {
+      this._sessionPromise = (async () => {
+        try {
+          const res = await fetch('/api/auth/session', {
+            method: 'POST',
+            headers: {
+              'X-Telegram-Init-Data': initData,
+              'Content-Type': 'application/json',
+            },
+            body: '{}',
+          });
+          if (res.ok) {
+            const payload = await res.json();
+            if (payload?.ok && payload.session_token) {
+              this._sessionToken = String(payload.session_token);
+            }
+          }
+        } catch (_) {
+          // Graceful fallback to X-Telegram-Init-Data when session endpoint unavailable
+        } finally {
+          this._sessionPromise = null;
+        }
+        return this._sessionToken;
+      })();
+    }
+    return this._sessionPromise;
+  },
+
   async request(url, options = {}) {
     const appLang = (typeof window !== 'undefined' && typeof window.getAppLanguage === 'function')
       ? window.getAppLanguage()
       : 'fa';
+    const isAuthSessionReq = String(url || '').startsWith('/api/auth/session');
+    if (!isAuthSessionReq && String(url || '').startsWith('/api/')) {
+      await this.ensureSessionToken();
+    }
     const headers = {
-      'X-Telegram-Init-Data': this.getInitData(),
       'X-App-Language': appLang,
       ...(options.headers || {}),
     };
+    if (this._sessionToken && !isAuthSessionReq) {
+      headers['X-Session-Token'] = this._sessionToken;
+    } else {
+      headers['X-Telegram-Init-Data'] = this.getInitData();
+    }
 
     if (options.body && typeof options.body === 'object' && !(options.body instanceof FormData)) {
       headers['Content-Type'] = 'application/json';
@@ -134,6 +176,7 @@ const api = {
       }
 
       if (response.status === 401 && String(url || '').startsWith('/api/')) {
+        this._sessionToken = '';
         this.notifySessionExpired();
       }
       if (!response.ok && response.status >= 400) {
@@ -177,6 +220,7 @@ const api = {
     const response = await fetch(url, { ...options, headers });
     if (!response.ok) {
       if (response.status === 401 && String(url || '').startsWith('/api/')) {
+        this._sessionToken = '';
         this.notifySessionExpired();
       }
       const err = new Error(`HTTP error ${response.status}`);

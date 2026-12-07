@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from bot.common import SEPARATOR
 from bot.db.repositories.user_repo import UserRepository
 from bot.locales.texts import t
-from bot.services.app_settings import get_store_settings
+from bot.services.app_settings import get_store_settings, parse_telegram_proxies
 from bot.services.menu import render_menu
 from bot.services.remnawave import RemnawaveClient
 
@@ -207,21 +207,77 @@ PLATFORMS: dict[str, tuple[str, list[tuple[str, str]]]] = {
 
 
 @router.callback_query(F.data == "menu:guide")
-async def guide_entry(call: CallbackQuery, bot: Bot, user_repo: UserRepository, state: FSMContext | None = None):
+async def guide_entry(
+    call: CallbackQuery,
+    bot: Bot,
+    user_repo: UserRepository,
+    state: FSMContext | None = None,
+    session: AsyncSession | None = None,
+):
     if state is not None:
         await state.clear()
     user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
     lang = user.language
 
+    has_proxies = False
+    if session is not None:
+        try:
+            store_settings = await get_store_settings(session)
+            has_proxies = bool(parse_telegram_proxies(getattr(store_settings, "telegram_proxies_json", ""), active_only=True))
+        except Exception:
+            has_proxies = False
+
     kb = InlineKeyboardBuilder()
     for key, (btn_key, _apps) in PLATFORMS.items():
         kb.button(text=t(lang, btn_key), callback_data=f"guide:{key}")
+    if has_proxies:
+        kb.button(text=t(lang, "btn_telegram_proxies"), callback_data="guide:proxies")
     kb.button(text=t(lang, "btn_back"), callback_data="nav:main_menu")
     plat_rows = [2] * (len(PLATFORMS) // 2) + ([1] if len(PLATFORMS) % 2 else [])
-    kb.adjust(*plat_rows, 1)
+    tail_rows = [1, 1] if has_proxies else [1]
+    kb.adjust(*plat_rows, *tail_rows)
 
     text = f"{t(lang, 'guide_title')}\n{SEPARATOR}\n{t(lang, 'guide_pick')}"
     await render_menu(bot, user, user_repo, text, kb.as_markup())
+    await call.answer()
+
+
+@router.callback_query(F.data == "guide:proxies")
+async def guide_telegram_proxies(
+    call: CallbackQuery,
+    bot: Bot,
+    user_repo: UserRepository,
+    session: AsyncSession | None = None,
+):
+    user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
+    lang = user.language
+
+    proxies: list[dict] = []
+    if session is not None:
+        try:
+            store_settings = await get_store_settings(session)
+            proxies = parse_telegram_proxies(getattr(store_settings, "telegram_proxies_json", ""), active_only=True)
+        except Exception:
+            logger.exception("Failed to load Telegram proxies")
+
+    kb = InlineKeyboardBuilder()
+    lines = [t(lang, "guide_proxies_title"), SEPARATOR]
+    if not proxies:
+        lines.append(t(lang, "guide_proxies_empty"))
+        kb.button(text=t(lang, "btn_back"), callback_data="menu:guide")
+        kb.adjust(1)
+    else:
+        lines.append(t(lang, "guide_proxies_desc"))
+        lines.append("")
+        for p in proxies:
+            title = escape(str(p.get("title") or "Telegram Proxy"))
+            url = str(p.get("url") or "")
+            lines.append(f"🌐 <b>{title}</b>\n<code>{escape(url)}</code>")
+            kb.button(text=f"🌐 {p.get('title') or 'Connect'}", url=url)
+        kb.button(text=t(lang, "btn_back"), callback_data="menu:guide")
+        kb.adjust(*([1] * (len(proxies) + 1)))
+
+    await render_menu(bot, user, user_repo, "\n".join(lines), kb.as_markup())
     await call.answer()
 
 

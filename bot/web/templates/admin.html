@@ -3335,12 +3335,44 @@
 
             <div class="pt-0.5 grid grid-cols-2 gap-2">
               <button type="button" data-act="adminActions.openBackupRestoreModal" class="btn btn-secondary py-2 px-3 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5">
-                <span>📦 پیش‌نمایش و بازیابی بکاپ</span>
+                <img src="/static/img/icons/database.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+                <span>پیش‌نمایش و بازیابی بکاپ</span>
               </button>
               <button type="button" data-act="adminActions.openAuditLogsModal" class="btn btn-secondary py-2 px-3 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5">
-                <span>📜 کاوشگر لاگ عملیات</span>
+                <img src="/static/img/icons/receipt.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+                <span>کاوشگر لاگ عملیات</span>
               </button>
             </div>
+          </div>
+        </div>
+
+        <!-- 9b. Telegram MTProto Proxy Manager Box -->
+        <div class="settings-box shadow transition-all" data-settings-group="general" data-settings-keywords="پروکسی تلگرام proxy mtproto mtproxy تانل تلگرام">
+          <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none hover:bg-slate-750/40 transition" data-act="adminActions.toggleSettingsBox" data-arg="settingsBoxTelegramProxies" data-target="settingsBoxTelegramProxies">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-xl bg-cyan-500/15 t-accent border border-cyan-500/30 flex items-center justify-center flex-shrink-0">
+                <img src="/static/img/icons/globe.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+              </div>
+              <div>
+                <b class="text-xs text-white block">پروکسی تلگرام (MTProto)</b>
+                <span class="text-[11px] t-muted block mt-0.5">افزودن لینک پروکسی اختصاصی برای نمایش به تمام کاربران ربات و مینی‌اپ</span>
+              </div>
+            </div>
+            <svg class="settings-box-chevron w-4 h-4 t-muted transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+          </div>
+          <div id="settingsBoxTelegramProxies" class="settings-box-body p-3.5 pt-3 border-t border-[var(--card-border)] space-y-3 text-xs hidden">
+            <input type="hidden" id="settingTelegramProxiesJson" value="[]" />
+            <div id="adminTelegramProxyList" class="space-y-2"></div>
+            <div class="card-inset rounded-xl p-3 border border-[var(--card-border)] space-y-2">
+              <span class="text-[11px] font-bold t-main block">افزودن پروکسی جدید</span>
+              <input type="text" id="adminTelegramProxyTitleInput" maxlength="64" placeholder="عنوان نمایشی (مثلاً: سرور آلمان 1)" class="input-base text-xs" />
+              <input type="text" id="adminTelegramProxyUrlInput" dir="ltr" placeholder="https://t.me/proxy?server=...&amp;port=443&amp;secret=... یا tg://proxy?..." class="input-base font-sans num-bidi text-[11px]" />
+              <button type="button" data-act="adminActions.addTelegramProxyItem" class="btn btn-secondary w-full py-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 active:scale-[0.98]">
+                <img src="/static/img/icons/plus.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+                <span>افزودن به لیست پروکسی‌ها</span>
+              </button>
+            </div>
+            <p class="text-[10.5px] t-muted leading-relaxed">پروکسی‌های فعال به صورت خودکار در داشبورد کاربران مینی‌اپ و منوی آموزش اتصال ربات نمایش داده می‌شوند.</p>
           </div>
         </div>
 

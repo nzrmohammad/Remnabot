@@ -180,7 +180,7 @@ async def api_rate_limit_middleware(request: web.Request, handler):
         return await handler(request)
 
     is_admin_path = request.path.startswith("/api/admin/")
-    is_user_path = request.path.startswith("/api/user/") or request.path == "/api/qr"
+    is_user_path = request.path.startswith("/api/user/") or request.path in ("/api/qr", "/api/auth/session")
     is_metrics_path = request.path == "/metrics"
     if not (is_admin_path or is_user_path or is_metrics_path):
         return await handler(request)
@@ -944,6 +944,8 @@ def create_web_app(
     app.router.add_get("/media/uploads/{filename}", serve_media_upload)
 
     # User APIs
+    from bot.web.auth import post_auth_session
+    app.router.add_post("/api/auth/session", post_auth_session)
     app.router.add_get("/api/user/me", routes_user.get_user_me)
     app.router.add_get("/api/user/transactions", routes_user.get_user_transactions)
     app.router.add_get("/api/user/leaderboard", routes_user.get_user_leaderboard)

@@ -25,10 +25,6 @@ Pillow==13.0.0
 # Persistent FSM storage
 redis==8.1.0
 
-# Automated testing suite
-pytest==9.2.0
-anyio==4.16.0
-
 # Resilience & Archiving
 pyzipper==0.4.0
 tenacity==9.2.1

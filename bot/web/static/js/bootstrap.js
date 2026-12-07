@@ -40,7 +40,7 @@
     }
 
     const savedPack = String(localStorage.getItem('remna_user_icon_pack') || '').toLowerCase();
-    const normPack = (savedPack === 'solar' || savedPack === 'lucide') ? savedPack : 'fluent';
+    const normPack = (savedPack === 'fluent' || savedPack === 'solar') ? savedPack : 'lucide';
     root.classList.remove('iconpack-fluent', 'iconpack-solar', 'iconpack-lucide');
     root.classList.add(`iconpack-${normPack}`);
   } catch (e) {}

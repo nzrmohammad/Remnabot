@@ -25,7 +25,7 @@ function setupCouponInput() {
     couponInput.value = '';
     couponInput.disabled = false;
     applyCouponBtn.disabled = false;
-    applyCouponBtn.innerText = _shopTr('⚡️ اعمال', '⚡️ Apply');
+    applyCouponBtn.innerHTML = `<span class="inline-flex items-center gap-1">${_shopIcon('zap', 'w-3.5 h-3.5 shrink-0 inline-block brightness-0 invert')}<span>${_shopTr('اعمال', 'Apply')}</span></span>`;
     applyCouponBtn.className = 'btn btn-primary text-xs font-semibold px-4 py-2 rounded-lg shadow shrink-0';
     if (showFeedback) {
       showToast(_shopTr('ℹ️ کد تخفیف حذف گردید.', 'ℹ️ Coupon removed.'));
@@ -64,7 +64,7 @@ function setupCouponInput() {
         if (typeof window.playSubtleSound === 'function') {
           window.playSubtleSound('slash');
         }
-        applyCouponBtn.innerText = _shopTr('✕ حذف', '✕ Remove');
+        applyCouponBtn.innerHTML = `<span class="inline-flex items-center gap-1">${_shopIcon('close', 'w-3.5 h-3.5 shrink-0 inline-block brightness-0 invert')}<span>${_shopTr('حذف', 'Remove')}</span></span>`;
         applyCouponBtn.className = 'bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold px-4 py-2 rounded-lg transition active:scale-95 shadow shrink-0';
         couponInput.disabled = true;
         if (window.lastUserData) {
@@ -75,7 +75,7 @@ function setupCouponInput() {
         window.activeCoupon = null;
         showToast(`❌ ${res.message || _shopTr('کد تخفیف نامعتبر است.', 'Invalid promo code.')}`);
         hapticFeedback('error');
-        applyCouponBtn.innerText = _shopTr('⚡️ اعمال', '⚡️ Apply');
+        applyCouponBtn.innerHTML = `<span class="inline-flex items-center gap-1">${_shopIcon('zap', 'w-3.5 h-3.5 shrink-0 inline-block brightness-0 invert')}<span>${_shopTr('اعمال', 'Apply')}</span></span>`;
         applyCouponBtn.className = 'btn btn-primary text-xs font-semibold px-4 py-2 rounded-lg shadow shrink-0';
         couponInput.disabled = false;
         if (window.lastUserData) renderShopPlans(window.lastUserData);
@@ -538,9 +538,10 @@ async function updateCustomPlanCalculation() {
       if (nextTierMinGb > gb && nextTierPct > volPct) {
         const needGb = nextTierMinGb - gb;
         const needTraffic = typeof fmtTraffic === 'function' ? fmtTraffic(needGb, { html: false }) : `${toEnglishDigits(needGb)}`;
+        const lightIc = _shopIcon('lightbulb', 'w-3.5 h-3.5 shrink-0 inline-block align-middle');
         nextTierHintEl.innerHTML = _shopIsEn()
-          ? `💡 Add <b class="num-bidi font-sans" dir="ltr">${escapeHtml(needTraffic)}</b> more to unlock <b class="num-bidi font-sans" dir="ltr">${toEnglishDigits(nextTierPct)}%</b> volume discount!`
-          : `💡 با افزودن <b class="num-bidi font-sans" dir="ltr">${toEnglishDigits(needGb)} گیگ</b> دیگر، شامل پله <b class="num-bidi font-sans" dir="ltr">${toEnglishDigits(nextTierPct)}%</b> تخفیف حجمی می‌شوید!`;
+          ? `${lightIc} Add <b class="num-bidi font-sans" dir="ltr">${escapeHtml(needTraffic)}</b> more to unlock <b class="num-bidi font-sans" dir="ltr">${toEnglishDigits(nextTierPct)}%</b> volume discount!`
+          : `${lightIc} با افزودن <b class="num-bidi font-sans" dir="ltr">${toEnglishDigits(needGb)} گیگ</b> دیگر، شامل پله <b class="num-bidi font-sans" dir="ltr">${toEnglishDigits(nextTierPct)}%</b> تخفیف حجمی می‌شوید!`;
         nextTierHintEl.classList.remove('hidden');
       } else {
         nextTierHintEl.classList.add('hidden');
