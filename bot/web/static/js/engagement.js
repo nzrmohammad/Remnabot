@@ -280,6 +280,7 @@
       if (res && res.ok && res.quests && window.lastUserData) {
         window.lastUserData.quests = res.quests;
         renderWeeklyQuests(window.lastUserData);
+        window.saveUserCache?.(window.lastUserData);
         celebrateReadyQuestsIfAny(window.lastUserData);
       }
     } catch (_) {
@@ -394,12 +395,32 @@
     }
   }
 
+  const _claimingQuestIds = new Set();
   async function claimWeeklyQuest(questId) {
+    const qKey = String(questId || '').trim();
+    if (!qKey || _claimingQuestIds.has(qKey)) return;
+    _claimingQuestIds.add(qKey);
     _haptic('impact');
     try {
-      const res = await window.api.claimWeeklyQuest(questId);
+      const res = await window.api.claimWeeklyQuest(qKey);
       if (!res || !res.ok) {
         _haptic('error');
+        if (res?.already_claimed) {
+          if (window.lastUserData) {
+            if (res.quests) {
+              window.lastUserData.quests = res.quests;
+            } else if (Array.isArray(window.lastUserData.quests?.quests)) {
+              window.lastUserData.quests.quests = window.lastUserData.quests.quests.map((q) => (
+                q.id === qKey ? { ...q, is_claimed: true, can_claim: false } : q
+              ));
+            }
+            renderWeeklyQuests(window.lastUserData);
+            window.saveUserCache?.(window.lastUserData);
+          }
+          if (!res.quests) {
+            window.syncUserDataWithApi?.(window.currentAccountId, { refresh: true })?.catch?.(() => {});
+          }
+        }
         if (typeof showToast === 'function') {
           showToast(res?.message || (_isEn() ? 'Error claiming quest.' : 'خطا در دریافت پاداش مأموریت.'), 'warning');
         }
@@ -422,10 +443,13 @@
           }
         }
         renderWeeklyQuests(window.lastUserData);
+        window.saveUserCache?.(window.lastUserData);
       }
       if (typeof showToast === 'function') showToast(res.message, 'success');
     } catch (err) {
       if (typeof showToast === 'function') showToast(_isEn() ? 'Server error.' : 'خطا در ارتباط با سرور.', 'error');
+    } finally {
+      _claimingQuestIds.delete(qKey);
     }
   }
   window.claimWeeklyQuest = claimWeeklyQuest;

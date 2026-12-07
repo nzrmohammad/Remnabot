@@ -958,8 +958,8 @@ function renderFilteredShopPlans() {
       : (isTimeOnly
           ? _shopTr('افزایش مدت زمان اعتبار بدون تغییر در میزان ترافیک', 'Extends validity duration without changing your data quota')
           : (isTunnel
-              ? _shopTr('ترافیک پایدار روی سرورها + تانل اختصاصی', 'Stable server traffic + Dedicated Tunnel')
-              : _shopTr('ترافیک پایدار روی سرورها', 'Reliable high-speed server traffic')));
+              ? _shopTr('سرعت پایدار روی سرورها + تانل اختصاصی', 'Stable high-speed servers + Dedicated Tunnel')
+              : _shopTr('سرعت پایدار روی سرورها', 'Reliable high-speed servers')));
     const rawDesc = p.description || defaultDesc;
     const safeDesc = escapeHtml(rawDesc)
       .replace(/تانل\s+اختصاصی/g, 'تانل&nbsp;اختصاصی')

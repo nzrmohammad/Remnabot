@@ -183,6 +183,9 @@ async def test_weekly_quests_spin_tickets_only_and_single_claim(session_factory)
 
         second_claim = await claim_weekly_quest_reward(session, tid, "weekly_topup_300k", lang="fa")
         assert second_claim["ok"] is False
+        assert second_claim["already_claimed"] is True
+        claimed_q = next(q for q in second_claim["quests"]["quests"] if q["id"] == "weekly_topup_300k")
+        assert claimed_q["is_claimed"] is True and claimed_q["can_claim"] is False
 
         user_row = (await session.execute(select(User).where(User.telegram_id == tid))).scalar_one()
         wallet_row = (await session.execute(select(Wallet).where(Wallet.telegram_id == tid))).scalar_one()

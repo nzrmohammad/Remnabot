@@ -994,3 +994,12 @@ def test_header_layout_swap_and_dark_theme_surface_parity():
     assert "background-color: var(--frame-bg);" in comp_css
     assert "html.theme-light .top-nav-bar" in comp_css
     assert "const hColor = isLight ? '#f1f5f9' : '#111a2e';" in utils_js
+
+    # 3. Weekly quests persist cache & handle already_claimed cleanly; shop uses 'سرعت پایدار روی سرورها'
+    eng_js = Path("bot/web/static/js/engagement.js").read_text(encoding="utf-8")
+    shop_js = Path("bot/web/static/js/shop.js").read_text(encoding="utf-8")
+    assert "_claimingQuestIds" in eng_js
+    assert "res?.already_claimed" in eng_js
+    assert "window.saveUserCache?.(window.lastUserData);" in eng_js
+    assert "سرعت پایدار روی سرورها" in shop_js
+    assert "ترافیک پایدار روی سرورها" not in shop_js

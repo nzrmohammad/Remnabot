@@ -679,9 +679,27 @@ async def claim_weekly_quest_reward(
             )
         ).scalar_one_or_none()
         if existing_row and existing_row.is_claimed:
-            msg = "Quest reward already claimed this week." if is_en else "پاداش این مأموریت قبلاً در این هفته دریافت شده است."
-        else:
-            msg = "Complete the quest task first to claim your ticket." if is_en else "ابتدا مأموریت را تکمیل کنید تا بلیت گردونه آزاد شود."
+            await invalidate_user_cache(cache, telegram_id)
+            quests_state = await get_weekly_quests_state(
+                session, telegram_id, tz_name=tz_name, lang=norm_lang
+            )
+            msg = (
+                "Quest reward already claimed this week."
+                if is_en
+                else "پاداش این مأموریت قبلاً در این هفته دریافت شده است."
+            )
+            return {
+                "ok": False,
+                "status_code": 400,
+                "already_claimed": True,
+                "quests": quests_state,
+                "message": msg,
+            }
+        msg = (
+            "Complete the quest task first to claim your ticket."
+            if is_en
+            else "ابتدا مأموریت را تکمیل کنید تا بلیت گردونه آزاد شود."
+        )
         return {"ok": False, "status_code": 400, "message": msg}
 
     tickets_reward = int(q_def["reward_tickets"])
