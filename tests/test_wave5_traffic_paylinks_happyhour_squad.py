@@ -624,3 +624,118 @@ async def test_bot_admin_extended_panels_and_live_node_actions(session_factory):
         ):
             await admin_toggle_flash_sale(_call("adm:gr:tgl_flash"), bot, u_repo, session)
             await admin_growth_menu(_call("adm:growth"), bot, u_repo, session)
+
+
+@pytest.mark.anyio
+async def test_audit_p0_p1_p2_hardening_fixes(session_factory):
+    from unittest.mock import patch
+
+    from bot.db.models import Order, OrderStatus, Service, User, Wallet
+    from bot.db.repositories.user_repo import UserRepository
+    from bot.db.repositories.wallet_repo import WalletRepository
+    from bot.handlers.admin_orders_detail import order_view_or_refund
+    from bot.handlers.admin_user_wallet import balance_change_save
+    from bot.services.remnawave_users import RemnawaveUsersMixin
+    from bot.services.traffic_and_paylinks import (
+        create_shared_payment_link,
+        pay_shared_payment_link,
+    )
+    from bot.web.admin_common import _check_admin
+
+    # 1. P0 create_user receives traffic_gb + expire_at_iso (NOT swallowed traffic_limit_gb/expire_at)
+    captured_payloads: list[dict] = []
+
+    class _FakeClient(RemnawaveUsersMixin):
+        async def _request(self, method, url, json_data=None):
+            captured_payloads.append(json_data or {})
+            return {"response": {"id": 9901, "username": (json_data or {}).get("username")}}
+
+        def _extract_panel_error(self, _resp):
+            return "err"
+
+        @property
+        def _client(self):
+            class _Resp:
+                status_code = 201
+
+                def raise_for_status(self):
+                    return None
+
+                def json(self):
+                    return {"response": {"id": 9901, "username": captured_payloads[-1]["username"]}}
+            class _Http:
+                async def post(self, _u, json=None):
+                    captured_payloads.append(json or {})
+                    return _Resp()
+            return _Http()
+
+    async with session_factory() as session:
+        session.add_all([
+            User(telegram_id=97001, username="p0_cr", language="fa"),
+            User(telegram_id=97002, username="p0_pay", language="fa"),
+            Wallet(telegram_id=97001, balance=0),
+            Wallet(telegram_id=97002, balance=100_000),
+            Service(name="P0 40GB", traffic_gb=40, duration_days=30, price=50_000, hwid_limit=2, is_active=True),
+        ])
+        await session.commit()
+        svc = (await session.execute(select(Service).where(Service.name == "P0 40GB"))).scalar_one()
+
+        created = await create_shared_payment_link(session, creator_telegram_id=97001, service_id=svc.id)
+        assert created["ok"]
+        paid = await pay_shared_payment_link(
+            session, _FakeClient(), code=created["link"]["code"], payer_telegram_id=97002
+        )
+        assert paid["ok"]
+        assert captured_payloads
+        assert captured_payloads[0]["trafficLimitBytes"] == 40 * _GB
+
+        # 2. P1 Refund aborts wallet credit if _revert_panel_subscription fails
+        ord_row = Order(
+            telegram_id=97001,
+            service_id=svc.id,
+            service_name="P0 40GB",
+            amount=50_000,
+            duration_days=30,
+            traffic_gb=40,
+            panel_user_id=9901,
+            status=OrderStatus.PAID.value,
+        )
+        session.add(ord_row)
+        await session.commit()
+        await session.refresh(ord_row)
+
+        call_ref = AsyncMock()
+        call_ref.from_user = SimpleNamespace(id=1, username="adm")
+        call_ref.data = f"adm:ord:refyes:{ord_row.id}:all:0"
+        call_ref.answer = AsyncMock()
+        remna_fail = MagicMock()
+        with (
+            patch("bot.handlers.admin_orders_detail._is_admin", return_value=True),
+            patch("bot.handlers.admin_orders_detail._revert_panel_subscription", AsyncMock(side_effect=RuntimeError("panel down"))),
+        ):
+            await order_view_or_refund(
+                call_ref, MagicMock(), UserRepository(session), session, AsyncMock(), remnawave=remna_fail
+            )
+        assert await WalletRepository(session).get_balance(97001) == 0
+
+        # 3. P1 Admin subtraction refuses overdraft cleanly without clamping to 0
+        msg_sub = MagicMock()
+        msg_sub.from_user = SimpleNamespace(id=1, username="adm")
+        msg_sub.chat = SimpleNamespace(id=1)
+        msg_sub.message_id = 55
+        msg_sub.text = "200000"
+        state_sub = AsyncMock()
+        state_sub.get_data = AsyncMock(return_value={"balance_tid": 97002, "balance_action": "sub"})
+        with (
+            patch("bot.handlers.admin_user_wallet._is_admin", return_value=True),
+            patch("bot.handlers.admin_user_wallet.delete_message_silently", AsyncMock()),
+            patch("bot.handlers.admin_user_wallet.render_menu", AsyncMock()) as m_render,
+        ):
+            await balance_change_save(msg_sub, MagicMock(), UserRepository(session), session, state_sub)
+            m_render.assert_awaited()
+        assert await WalletRepository(session).get_balance(97002) == 50_000
+
+    # 4. Security: _check_admin rejects invalid admin_role
+    req_bad = MagicMock()
+    req_bad.get = lambda k, d=None: {"id": 97001, "is_admin": True, "admin_role": "bogus"} if k == "user" else d
+    assert _check_admin(req_bad) is None

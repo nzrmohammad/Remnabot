@@ -50,7 +50,9 @@ async def show_main_menu(
 
 
 @router.callback_query(F.data.startswith("menu:"))
-async def open_section(call: CallbackQuery, bot: Bot, user_repo: UserRepository, session=None):
+async def open_section(call: CallbackQuery, bot: Bot, user_repo: UserRepository, state: FSMContext | None = None, session=None):
+    if state is not None:
+        await state.clear()
     section = call.data.split(":", 1)[1]
     user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
     lang = user.language

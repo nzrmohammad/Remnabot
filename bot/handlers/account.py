@@ -404,7 +404,11 @@ async def account_devices(
 async def device_delete_confirm(
     call: CallbackQuery, bot: Bot, user_repo: UserRepository, remnawave: RemnawaveClient
 ):
-    _, _, account_id, idx = call.data.split(":", 3)
+    parts = (call.data or "").split(":", 3)
+    if len(parts) < 4:
+        await call.answer(t("fa", "acc_error"), show_alert=True)
+        return
+    _, _, account_id, idx = parts
     user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
     lang = user.language
 
@@ -454,7 +458,11 @@ async def device_delete(
     remnawave: RemnawaveClient,
     session: AsyncSession,
 ):
-    _, _, account_id, idx = call.data.split(":", 3)
+    parts = (call.data or "").split(":", 3)
+    if len(parts) < 4:
+        await call.answer(t("fa", "acc_error"), show_alert=True)
+        return
+    _, _, account_id, idx = parts
     user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
     lang = user.language
 

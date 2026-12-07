@@ -132,6 +132,10 @@ async def gift_balance_amount_selected(
     lang = user.language or "fa"
 
     if val == "custom":
+        cur_state = await state.get_state()
+        if cur_state and not str(cur_state).startswith("GiftStates:"):
+            await state.clear()
+        await state.set_state(GiftStates.waiting_for_balance_amount)
         lines = [
             "✏️ <b>ورود مبلغ دلخواه هدیه</b>",
             SEPARATOR,
@@ -150,6 +154,10 @@ async def gift_balance_amount_selected(
         await call.answer("مبلغ باید حداقل 10,000 تومان باشد.", show_alert=True)
         return
 
+    cur_state = await state.get_state()
+    if cur_state and not str(cur_state).startswith("GiftStates:"):
+        await state.clear()
+    await state.set_state(None)
     await state.update_data(amount=amount)
     await _prompt_recipient(call, bot, user, user_repo, state, lang)
 
@@ -261,6 +269,10 @@ async def gift_service_selected(
     user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
     lang = user.language or "fa"
 
+    cur_state = await state.get_state()
+    if cur_state and not str(cur_state).startswith("GiftStates:"):
+        await state.clear()
+    await state.set_state(None)
     await state.update_data(service_id=svc.id, service_name=svc.name, service_price=svc.price)
     await _prompt_recipient(call, bot, user, user_repo, state, lang)
 

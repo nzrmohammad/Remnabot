@@ -18,8 +18,12 @@ def _check_admin(request: web.Request) -> dict[str, Any] | None:
     user = resolve_cached_auth(request, get_authenticated_user)
     if not user or not user.get("is_admin") or user.get("is_preview"):
         return None
-    role = str(user.get("admin_role") or "superadmin").strip().lower()
-    if role not in VALID_ADMIN_ROLES:
+    raw_role = user.get("admin_role")
+    if raw_role is not None:
+        role = str(raw_role).strip().lower()
+        if role not in VALID_ADMIN_ROLES:
+            return None
+    else:
         role = "superadmin"
     user["admin_role"] = role
     user.setdefault("admin_permissions", permissions_for_role(role))

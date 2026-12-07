@@ -279,6 +279,17 @@ async def stars_successful_payment_handler(
             "Stars payment currency or amount mismatch: currency=%s total=%s expected=%s",
             sp.currency, sp.total_amount, stars_count
         )
+        try:
+            from bot.services.error_reporter import report_error
+            await report_error(
+                bot,
+                session=session,
+                exc=f"Stars amount/currency mismatch: user={user_tid}, currency={sp.currency}, paid={sp.total_amount}, expected={stars_count}",
+                user_id=message.from_user.id,
+            )
+            await message.answer("⚠️ مبلغ یا واحد پرداخت استارز با فاکتور مطابقت ندارد و به پشتیبانی گزارش شد.")
+        except Exception:
+            pass
         return
 
     wallet_repo = WalletRepository(session)

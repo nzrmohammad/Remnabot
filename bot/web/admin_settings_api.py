@@ -573,12 +573,13 @@ async def post_admin_upload_store_logo(request: web.Request) -> web.Response:
 
     def _validate_and_save() -> str | None:
         fmt_ext_map = {"PNG": "png", "JPEG": "jpg", "WEBP": "webp"}
+        Image.MAX_IMAGE_PIXELS = min(int(getattr(Image, "MAX_IMAGE_PIXELS", None) or 25_000_000), 25_000_000)
         try:
             with Image.open(BytesIO(img_bytes)) as img:
                 img.verify()
             with Image.open(BytesIO(img_bytes)) as img:
                 detected_fmt = (img.format or "").upper()
-        except (UnidentifiedImageError, OSError, ValueError):
+        except (UnidentifiedImageError, Image.DecompressionBombError, OSError, ValueError):
             return None
 
         resolved_ext = fmt_ext_map.get(detected_fmt)
@@ -658,6 +659,7 @@ async def post_admin_upload_media(request: web.Request) -> web.Response:
     uploads_base = Path(request.app.get("uploads_dir") or "data/uploads")
 
     def _convert_and_save() -> tuple[str | None, str | None, int]:
+        Image.MAX_IMAGE_PIXELS = min(int(getattr(Image, "MAX_IMAGE_PIXELS", None) or 25_000_000), 25_000_000)
         try:
             with Image.open(BytesIO(img_bytes)) as chk:
                 chk.verify()
@@ -671,9 +673,9 @@ async def post_admin_upload_media(request: web.Request) -> web.Response:
                     img = img.convert("RGBA" if "A" in img.getbands() else "RGB")
                 if img.width > 1280 or img.height > 2200:
                     img.thumbnail((1280, 2200), Image.Resampling.LANCZOS)
-        except (UnidentifiedImageError, ValueError) as exc:
-            logger.warning("Admin media upload invalid image bytes=%s (admin_id=%s): %s", len(img_bytes), admin.get("id"), exc)
-            return None, "فایل انتخاب‌شده یک تصویر معتبر نیست. فرمت‌های مجاز: PNG، JPEG، WEBP", 400
+        except (UnidentifiedImageError, Image.DecompressionBombError, ValueError) as exc:
+            logger.warning("Admin media upload invalid/oversized image bytes=%s (admin_id=%s): %s", len(img_bytes), admin.get("id"), exc)
+            return None, "فایل انتخاب‌شده معتبر یا در محدوده ابعاد مجاز نیست (PNG، JPEG، WEBP).", 400
         except OSError as exc:
             logger.warning("Admin media image decode OSError bytes=%s (admin_id=%s): %s", len(img_bytes), admin.get("id"), exc)
             return None, f"خطا در خواندن ساختار تصویر: {exc}", 400

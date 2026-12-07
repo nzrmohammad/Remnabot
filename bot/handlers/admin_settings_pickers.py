@@ -216,7 +216,7 @@ async def grace_days_set(
     except ValueError:
         await call.answer(t("fa", "acc_error"), show_alert=True)
         return
-    if days_num not in GRACE_DAYS_CHOICES and not (0 <= days_num <= 365):
+    if not (0 <= days_num <= 365):
         await call.answer(t("fa", "acc_error"), show_alert=True)
         return
 

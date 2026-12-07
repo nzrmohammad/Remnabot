@@ -1,6 +1,6 @@
 """Add shared_payment_links and traffic_transfers tables.
 
-Revision ID: 0013_traffic_transfer_and_pay_links
+Revision ID: 0013_traffic_and_pay_links
 Revises: 0012_scheduled_giveaways
 Create Date: 2026-12-07 08:00:00.000000
 """
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "0013_traffic_transfer_and_pay_links"
+revision: str = "0013_traffic_and_pay_links"
 down_revision: str | Sequence[str] | None = "0012_scheduled_giveaways"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None

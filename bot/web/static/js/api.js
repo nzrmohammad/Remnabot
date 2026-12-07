@@ -73,9 +73,6 @@ const api = {
     if (window.Telegram?.WebApp?.initData) {
       return window.Telegram.WebApp.initData;
     }
-    const params = new URLSearchParams(window.location.search);
-    const searchInit = params.get('initData');
-    if (searchInit) return searchInit;
     if (window.location.hash) {
       try {
         const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));

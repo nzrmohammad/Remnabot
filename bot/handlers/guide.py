@@ -9,6 +9,7 @@ import logging
 from html import escape
 
 from aiogram import Bot, F, Router
+from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -206,7 +207,9 @@ PLATFORMS: dict[str, tuple[str, list[tuple[str, str]]]] = {
 
 
 @router.callback_query(F.data == "menu:guide")
-async def guide_entry(call: CallbackQuery, bot: Bot, user_repo: UserRepository):
+async def guide_entry(call: CallbackQuery, bot: Bot, user_repo: UserRepository, state: FSMContext | None = None):
+    if state is not None:
+        await state.clear()
     user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
     lang = user.language
 

@@ -573,17 +573,23 @@ async def _create_and_render_stars_invoice(
     kb = InlineKeyboardBuilder()
     if link:
         kb.button(text=f"⭐️ پرداخت {stars_count} استارز", url=link)
+        text = (
+            f"⭐️ <b>فاکتور پرداخت با تلگرام استارز (Stars)</b>\n"
+            f"{SEPARATOR}\n"
+            f"💰 مبلغ شارژ : <b>{amount:,} تومان</b>\n"
+            f"⭐️ تعداد استارز : <b>{stars_count} XTR</b>\n"
+            f"💎 نرخ محاسبه : <b>{stars_rate:,} تومان</b> به‌ازای هر استارز\n\n"
+            f"⚡️ پس از کلیک روی دکمه پرداخت زیر و تکمیل فرآیند، کیف پول شما به‌طور آنی شارژ خواهد شد."
+        )
+    else:
+        text = (
+            "❌ <b>خطا در ساخت لینک پرداخت تلگرام استارز</b>\n"
+            f"{SEPARATOR}\n"
+            "در حال حاضر امکان ایجاد فاکتور استارز وجود ندارد. لطفاً لحظاتی بعد دوباره تلاش کنید یا از درگاه دیگری استفاده نمایید."
+        )
     kb.button(text=t(lang, "btn_cancel"), callback_data="menu:wallet")
     kb.adjust(1)
 
-    text = (
-        f"⭐️ <b>فاکتور پرداخت با تلگرام استارز (Stars)</b>\n"
-        f"{SEPARATOR}\n"
-        f"💰 مبلغ شارژ : <b>{amount:,} تومان</b>\n"
-        f"⭐️ تعداد استارز : <b>{stars_count} XTR</b>\n"
-        f"💎 نرخ محاسبه : <b>{stars_rate:,} تومان</b> به‌ازای هر استارز\n\n"
-        f"⚡️ پس از کلیک روی دکمه پرداخت زیر و تکمیل فرآیند، کیف پول شما به‌طور آنی شارژ خواهد شد."
-    )
     await render_menu(bot, user, user_repo, text, kb.as_markup())
 
 
@@ -1050,12 +1056,12 @@ async def c2c_cancel_callback(
     uuid_str = call.data.split(":", 2)[2]
     from bot.db.repositories.card_auto_repo import CardAutoRepository
     repo = CardAutoRepository(session)
-    await repo.cancel_invoice(uuid_str, call.from_user.id)
+    cancelled = await repo.cancel_invoice(uuid_str, call.from_user.id)
     await session.commit()
     if cache and hasattr(cache, "invalidate_user"):
         await cache.invalidate_user(call.from_user.id)
     await state.clear()
-    await call.answer("فاکتور پرداخت لغو گردید.")
+    await call.answer("فاکتور پرداخت لغو گردید." if cancelled else "فاکتور فعال یافت نشد یا قبلاً پردازش شده است.")
     user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
     await _render_wallet(bot, user, user_repo, WalletRepository(session), user.language)
 
@@ -1092,7 +1098,13 @@ async def c2c_manual_receipt_callback(
         return
 
     invoice = await repo.get_invoice_by_uuid(uuid_str)
-    if invoice and invoice.status == "paid":
+    if not invoice or int(invoice.telegram_id) != int(user.telegram_id):
+        await call.answer(
+            "❌ فاکتور مورد نظر یافت نشد یا متعلق به شما نیست." if lang == "fa" else "❌ Invoice not found.",
+            show_alert=True,
+        )
+        return
+    if invoice.status == "paid":
         await call.answer("این فاکتور پیش‌تر به‌صورت خودکار توسط سیستم پیامک بانکی تأیید شده است.", show_alert=True)
         return
 

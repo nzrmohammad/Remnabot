@@ -279,7 +279,12 @@ async def crypto_tx_hash_message(
 
     user = await user_repo.get_or_create(message.from_user.id, message.from_user.username)
 
-    if not tx_hash or not inv_id:
+    if not inv_id:
+        await state.clear()
+        await message.reply("❌ اطلاعات فاکتور یافت نشد. لطفاً دوباره از کیف پول اقدام کنید.")
+        return
+    if not tx_hash:
+        await message.reply("⚠️ لطفاً شناسه تراکنش (TxHash) معتبر ارسال کنید.")
         return
 
     crypto_repo = CryptoRepository(session)

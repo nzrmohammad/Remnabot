@@ -7,6 +7,7 @@ A value of 0 turns that alert off.
 import logging
 
 from aiogram import Bot, F, Router
+from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -145,8 +146,10 @@ async def pick_language(
 
 @router.callback_query(F.data == "menu:settings")
 async def settings_entry(
-    call: CallbackQuery, bot: Bot, user_repo: UserRepository, session: AsyncSession
+    call: CallbackQuery, bot: Bot, user_repo: UserRepository, session: AsyncSession, state: FSMContext | None = None
 ):
+    if state is not None:
+        await state.clear()
     user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
     await _render_settings(
         bot, user, user_repo,

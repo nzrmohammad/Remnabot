@@ -337,7 +337,7 @@
       bubble.innerHTML = `
         <div class="chat-user-bubble chat-bubble-user rounded-xl rounded-tr-none p-2.5 leading-relaxed shadow-sm text-right">
           ${safeText}
-          <span class="text-[11px] text-blue-500 dark:text-blue-300 block text-left mt-1 font-sans" dir="ltr">${timeStr}</span>
+          <span class="text-[11px] text-blue-500 dark:text-blue-300 block text-left mt-1 font-sans" dir="ltr">${_escape(timeStr)}</span>
         </div>
       `;
     } else {
@@ -346,7 +346,7 @@
         <div class="w-6 h-6 rounded-full bg-emerald-600 flex items-center justify-center shrink-0 text-white mt-0.5 shadow-sm">${window.uiIcon('support', 'w-3.5 h-3.5 icon-white')}</div>
         <div class="chat-admin-bubble chat-bubble-admin rounded-xl rounded-tl-none p-2.5 leading-relaxed shadow-md text-right">
           ${safeText}
-          <span class="text-[11px] t-muted block text-left mt-1 font-sans" dir="ltr">${timeStr}</span>
+          <span class="text-[11px] t-muted block text-left mt-1 font-sans" dir="ltr">${_escape(timeStr)}</span>
         </div>
       `;
     }

@@ -377,8 +377,8 @@ async def pay_shared_payment_link(
             provisioned_user = await remnawave.create_user(
                 username=uname,
                 telegram_id=int(link.creator_telegram_id),
-                traffic_limit_gb=int(service.traffic_gb or 0),
-                expire_at=expire_dt.isoformat(),
+                traffic_gb=int(service.traffic_gb or 0),
+                expire_at_iso=expire_dt.isoformat() if int(getattr(service, "duration_days", 0) or 0) > 0 else None,
                 traffic_limit_strategy=strategy,
                 squad_uuids=squads,
                 hwid_device_limit=getattr(service, "hwid_limit", None),

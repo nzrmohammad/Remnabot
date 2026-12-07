@@ -75,7 +75,16 @@ async def balance_change_save(
     if action == "add":
         new_balance = await wallet_repo.adjust_balance_atomic(telegram_id, amount)
     else:
-        new_balance = await wallet_repo.adjust_balance_atomic(telegram_id, -amount)
+        new_balance = await wallet_repo.debit_atomic(telegram_id, amount)
+        if new_balance is None:
+            cur_bal = await wallet_repo.get_balance(telegram_id)
+            err_msg = (
+                f"❌ موجودی کاربر کافی نیست (موجودی فعلی: <b>{fmt(cur_bal)} تومان</b>)."
+                if lang == "fa"
+                else f"❌ Insufficient user balance (Current: <b>{fmt(cur_bal)} Toman</b>)."
+            )
+            await render_menu(bot, user, user_repo, err_msg, kb.as_markup())
+            return
 
     await AdminLogRepository(session).log(
         message.from_user.id,

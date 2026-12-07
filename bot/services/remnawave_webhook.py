@@ -295,13 +295,10 @@ async def post_webhook_remnawave(request: web.Request) -> web.Response:
     if not isinstance(payload, dict):
         return web.json_response({"ok": False, "error": "Payload must be a JSON object"}, status=400)
 
-    # Short idempotency guard against identical retried deliveries
+    # Short idempotency guard against identical retried deliveries (signed body only)
     if cache and hasattr(cache, "set_nx"):
         try:
-            ts_hdr = request.headers.get("X-Remnawave-Timestamp", "")
-            dedup_digest = hashlib.sha256(
-                f"{ts_hdr}:".encode() + raw_body
-            ).hexdigest()[:32]
+            dedup_digest = hashlib.sha256(raw_body).hexdigest()[:32]
             if not await cache.set_nx(f"rw:webhook:dedup:{dedup_digest}", "1", ttl_seconds=120):
                 return web.json_response({"ok": True, "handled": False, "duplicate": True})
         except Exception:

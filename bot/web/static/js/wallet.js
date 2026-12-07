@@ -1008,7 +1008,7 @@ function renderWalletTransactions(transactions) {
         <span class="w-8 h-8 rounded-xl card-inset border border-card-border inline-flex items-center justify-center shrink-0">${txIconHtml}</span>
         <div class="min-w-0 flex-1 space-y-1">
           ${titleBlock}
-          <span class="text-[10px] t-muted font-sans num-bidi block" dir="ltr">${txDateDisplay}</span>
+          <span class="text-[10px] t-muted font-sans num-bidi block" dir="ltr">${escapeHtml(txDateDisplay)}</span>
         </div>
       </div>
       <div class="${isEnLang ? 'text-right' : 'text-left'} shrink-0 space-y-0.5">

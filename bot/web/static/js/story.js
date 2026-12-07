@@ -34,8 +34,8 @@ async function openStoryCard() {
     const rewardVal = window.lastUserData?.user?.referral_reward_gb ?? (document.getElementById('storyCardRewardGb')?.innerText || '5');
     const rStr = toEnglishDigits(rewardVal);
     rewardText.innerHTML = isEn
-      ? `<img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle mr-1" width="16" height="16" alt="" />Get <span id="storyCardRewardGb" class="font-sans">${rStr}</span> GB free gift with this card`
-      : `<img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle ml-1" width="16" height="16" alt="" />با این کارت <span id="storyCardRewardGb" class="font-sans">${rStr}</span> گیگابایت هدیه بگیرید`;
+      ? `<img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle mr-1" width="16" height="16" alt="" />Get <span id="storyCardRewardGb" class="font-sans">${escapeHtml(rStr)}</span> GB free gift with this card`
+      : `<img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle ml-1" width="16" height="16" alt="" />با این کارت <span id="storyCardRewardGb" class="font-sans">${escapeHtml(rStr)}</span> گیگابایت هدیه بگیرید`;
   }
   if (typeof window.renderStoryCardData === 'function' && window.lastUserData) {
     window.renderStoryCardData(window.lastUserData);

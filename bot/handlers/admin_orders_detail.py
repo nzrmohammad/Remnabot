@@ -10,6 +10,7 @@ from aiogram.utils.keyboard import InlineKeyboardBuilder
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from bot.common import SEPARATOR, _back_admin, authorize_callback, fmt, is_admin, parse_int
+from bot.db.models import OrderStatus
 from bot.db.repositories.admin_log_repo import AdminLogRepository
 from bot.db.repositories.order_repo import OrderRepository
 from bot.db.repositories.user_repo import UserRepository
@@ -182,20 +183,33 @@ async def order_view_or_refund(
             await call.answer(t("fa", "acc_error"), show_alert=True)
             return
         order = claimed
-        new_balance = await WalletRepository(session).add_balance_atomic(
-            order.telegram_id, order.amount
-        )
-        panel_revert_ok = True
         if order.panel_user_id is not None and remnawave is not None:
             try:
                 await _revert_panel_subscription(remnawave, order)
             except Exception as rev_exc:
-                panel_revert_ok = False
                 logger.error("Failed to revert panel subscription for refunded order %s: %s", order.id, rev_exc)
+                order.status = OrderStatus.PAID.value
+                order.refunded_at = None
+                await session.commit()
+                await AdminLogRepository(session).log(
+                    call.from_user.id,
+                    "refund_failed",
+                    detail=f"#{order.id} user={order.telegram_id} panel_reverted=False err={str(rev_exc)[:150]}",
+                )
+                err_txt = (
+                    "❌ بازگردانی اشتراک در پنل ناموفق بود؛ مبلغی به کیف پول برنگشت (نیازمند بررسی دستی)."
+                    if lang == "fa"
+                    else "❌ Panel subscription revert failed; wallet refund aborted."
+                )
+                await call.answer(err_txt, show_alert=True)
+                return
+        new_balance = await WalletRepository(session).add_balance_atomic(
+            order.telegram_id, order.amount
+        )
         await AdminLogRepository(session).log(
             call.from_user.id,
             "refund",
-            detail=f"#{order.id} user={order.telegram_id} amount={order.amount} panel_reverted={panel_revert_ok}",
+            detail=f"#{order.id} user={order.telegram_id} amount={order.amount} panel_reverted=True",
         )
         if cache and hasattr(cache, "delete"):
             if hasattr(cache, "invalidate_user"):

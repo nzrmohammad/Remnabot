@@ -17,6 +17,7 @@ from datetime import datetime, timedelta
 from html import escape
 
 from aiogram import Bot, F, Router
+from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
@@ -210,7 +211,10 @@ async def quick_stats(
     bot: Bot,
     user_repo: UserRepository,
     remnawave: RemnawaveClient,
+    state: FSMContext | None = None,
 ):
+    if state is not None:
+        await state.clear()
     user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
     await _render_stats_page(bot, user, user_repo, remnawave, call.from_user.id, 0)
     await call.answer()

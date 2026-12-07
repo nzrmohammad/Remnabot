@@ -9,6 +9,7 @@ Decomposed modular router aggregating:
 import logging
 
 from aiogram import Bot, F, Router
+from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -85,7 +86,10 @@ async def services_entry(
     user_repo: UserRepository,
     session: AsyncSession,
     remnawave: RemnawaveClient | None = None,
+    state: FSMContext | None = None,
 ):
+    if state is not None:
+        await state.clear()
     user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
     await render_services(bot, user, user_repo, session, remnawave=remnawave)
     await call.answer()
