@@ -37,6 +37,7 @@ _ADMIN_ROUTE_SCOPES: tuple[tuple[str, str, str], ...] = (
     ("/api/admin/overview", "*", "overview"),
     ("/api/admin/logs", "*", "logs"),
     ("/api/admin/user/wallet", "*", "wallet"),
+    ("/api/admin/accounting", "*", "topups"),
     ("/api/admin/topup", "*", "topups"),
     ("/api/admin/crypto", "*", "topups"),
     ("/api/admin/plan", "*", "plans"),

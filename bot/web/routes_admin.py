@@ -16,9 +16,13 @@ from bot.web.admin_campaigns import (
     _BROADCAST_STATUSES,
     get_admin_broadcast_status,
     get_admin_campaigns,
+    get_admin_giveaways,
     post_admin_broadcast,
     post_admin_campaign_create,
     post_admin_campaign_delete,
+    post_admin_giveaway_cancel,
+    post_admin_giveaway_create,
+    post_admin_giveaway_draw,
 )
 from bot.web.admin_common import _check_admin as _check_admin
 from bot.web.admin_health_api import (
@@ -101,6 +105,7 @@ from bot.web.admin_tickets import (
     post_admin_reply_ticket,
 )
 from bot.web.admin_topups import (
+    get_admin_accounting_export_csv,
     get_admin_topup_photo,
     get_admin_topups,
     post_admin_topup_action,
@@ -164,6 +169,7 @@ __all__ = [
     "get_admin_coupon_usages",
     "post_admin_batch_vouchers",
     "get_admin_topups",
+    "get_admin_accounting_export_csv",
     "post_admin_topup_action",
     "post_admin_verify_crypto_tx",
     "get_admin_topup_photo",
@@ -173,6 +179,10 @@ __all__ = [
     "get_admin_campaigns",
     "post_admin_campaign_create",
     "post_admin_campaign_delete",
+    "get_admin_giveaways",
+    "post_admin_giveaway_create",
+    "post_admin_giveaway_draw",
+    "post_admin_giveaway_cancel",
     "get_admin_settings",
     "post_admin_settings",
     "post_admin_test_topic",

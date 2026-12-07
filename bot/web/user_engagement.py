@@ -306,3 +306,70 @@ async def get_user_red_packets_history(request: web.Request) -> web.Response:
         data = await get_user_red_packets(session, telegram_id, bot_username=bot_username)
 
     return web.json_response({"ok": True, "red_packets": data})
+
+
+async def get_user_giveaways(request: web.Request) -> web.Response:
+    """List active scheduled giveaways with user's participation state."""
+    user_auth, err = require_user(request)
+    if err or not user_auth:
+        return err
+    req_lang = resolve_tma_lang(request)
+    telegram_id = int(user_auth["id"])
+    bot = request.app.get("bot")
+    bot_username = getattr(getattr(bot, "_me", None), "username", "") if bot else ""
+
+    from bot.services.giveaway_service import list_giveaways
+
+    async with db_session(request) as session:
+        items = await list_giveaways(
+            session,
+            active_only=True,
+            telegram_id=telegram_id,
+            bot_username=bot_username,
+            lang=req_lang,
+        )
+    return web.json_response({"ok": True, "giveaways": items})
+
+
+async def post_user_giveaway_join(request: web.Request) -> web.Response:
+    """Register authenticated user in an active scheduled giveaway."""
+    user_auth, err = require_user(request)
+    if err or not user_auth:
+        return err
+    req_lang = resolve_tma_lang(request)
+    if user_auth.get("is_preview"):
+        return web.json_response({"ok": False, "message": t(req_lang, "spin_preview_blocked")}, status=400)
+
+    body = await _parse_json_dict(request)
+    raw_gid = body.get("giveaway_id")
+    raw_code = str(body.get("code") or "").strip().upper()
+    gid = int(raw_gid) if str(raw_gid or "").isdigit() and not isinstance(raw_gid, bool) else None
+    if not gid and not raw_code:
+        return web.json_response({"ok": False, "message": "Invalid giveaway."}, status=400)
+
+    telegram_id = int(user_auth["id"])
+    cache: FastCache | None = request.app.get("cache")
+
+    from bot.services.giveaway_service import join_giveaway
+
+    async with user_action_lock(cache, telegram_id, f"gw_join:{gid or raw_code}", ttl_seconds=10) as acquired:
+        if not acquired:
+            return web.json_response({"ok": False, "message": t(req_lang, "spin_rate_limited")}, status=429)
+
+        async with db_session(request) as session:
+            inv_err = await enforce_invite_only(session, telegram_id, user_auth, remnawave=request.app.get("remnawave"))
+            if inv_err:
+                return inv_err
+            res = await join_giveaway(
+                session,
+                telegram_id=telegram_id,
+                display_name=user_auth.get("first_name") or user_auth.get("username"),
+                giveaway_id=gid,
+                code=raw_code,
+                lang=req_lang,
+            )
+
+    if res.get("ok"):
+        await invalidate_user_cache(cache, telegram_id)
+    status_code = int(res.pop("status_code", 200 if res.get("ok") else 400))
+    return web.json_response(res, status=status_code)

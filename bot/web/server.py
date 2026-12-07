@@ -217,6 +217,7 @@ async def api_rate_limit_middleware(request: web.Request, handler):
             "/api/user/gift/claim",
             "/api/user/gift/create",
             "/api/user/quests/claim",
+            "/api/user/giveaways/join",
             "/api/user/wallet/transfer",
             "/api/user/red-packet/create",
             "/api/user/red-packet/claim",
@@ -1013,6 +1014,7 @@ def create_web_app(
     app.router.add_post("/api/user/settings", routes_user.post_user_settings)
     app.router.add_post("/api/user/set_birthday", routes_user.post_user_set_birthday)
     app.router.add_post("/api/user/set_email", routes_user.post_user_set_email)
+    app.router.add_post("/api/user/reseller/brand", routes_user.post_user_reseller_brand)
     app.router.add_post("/api/user/spin", routes_user.post_user_spin)
     app.router.add_post("/api/user/easter-egg", routes_user.post_user_easter_egg)
     app.router.add_post("/api/user/revoke_sub", routes_user.post_user_revoke_sub)
@@ -1030,6 +1032,8 @@ def create_web_app(
     app.router.add_get("/api/user/gifts", routes_user.get_user_gifts_history)
     app.router.add_post("/api/user/quests/event", routes_user.post_user_quest_event)
     app.router.add_post("/api/user/quests/claim", routes_user.post_user_quest_claim)
+    app.router.add_get("/api/user/giveaways", routes_user.get_user_giveaways)
+    app.router.add_post("/api/user/giveaways/join", routes_user.post_user_giveaway_join)
     app.router.add_post("/api/user/theme", routes_user.post_user_set_theme)
     app.router.add_post("/api/user/wallet/transfer", routes_user.post_user_wallet_transfer)
     app.router.add_post("/api/user/red-packet/create", routes_user.post_user_red_packet_create)
@@ -1081,6 +1085,7 @@ def create_web_app(
     app.router.add_post("/api/admin/coupon/delete", routes_admin.post_admin_coupon_delete)
     app.router.add_post("/api/admin/coupons/batch-generate", routes_admin.post_admin_batch_vouchers)
     app.router.add_get("/api/admin/topups", routes_admin.get_admin_topups)
+    app.router.add_get("/api/admin/accounting/export.csv", routes_admin.get_admin_accounting_export_csv)
     app.router.add_get("/api/admin/topup/photo", routes_admin.get_admin_topup_photo)
     app.router.add_post("/api/admin/topup/action", routes_admin.post_admin_topup_action)
     app.router.add_post("/api/admin/crypto/verify-tx", routes_admin.post_admin_verify_crypto_tx)
@@ -1097,6 +1102,10 @@ def create_web_app(
     app.router.add_post("/api/admin/campaign/create", routes_admin.post_admin_campaign_create)
     app.router.add_post("/api/admin/campaigns/delete", routes_admin.post_admin_campaign_delete)
     app.router.add_post("/api/admin/campaign/delete", routes_admin.post_admin_campaign_delete)
+    app.router.add_get("/api/admin/campaigns/giveaways", routes_admin.get_admin_giveaways)
+    app.router.add_post("/api/admin/campaigns/giveaways/create", routes_admin.post_admin_giveaway_create)
+    app.router.add_post("/api/admin/campaigns/giveaways/draw", routes_admin.post_admin_giveaway_draw)
+    app.router.add_post("/api/admin/campaigns/giveaways/cancel", routes_admin.post_admin_giveaway_cancel)
     app.router.add_get("/api/admin/infra/billing", routes_admin.get_admin_infra_billing)
     app.router.add_get("/api/admin/infra/providers", routes_admin.get_admin_infra_providers)
     app.router.add_get("/api/admin/system-health", routes_admin.get_admin_system_health)

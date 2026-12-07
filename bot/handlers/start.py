@@ -11,7 +11,7 @@ from sqlalchemy.exc import IntegrityError
 
 from bot.common.helpers import format_channel_link, matches_channel
 from bot.config import get_settings
-from bot.db.models import Campaign, GiftCard, RedPacket
+from bot.db.models import Campaign, GiftCard, RedPacket, ScheduledGiveaway
 from bot.db.repositories.user_repo import UserRepository
 from bot.handlers.auth import try_auto_verify_from_panel
 from bot.keyboards.inline import (
@@ -134,6 +134,19 @@ async def cmd_start(
                         ).scalar_one_or_none()
                         if rp_row is not None and rp_row.sender_telegram_id != message.from_user.id:
                             has_invite = True
+                elif param.startswith("gw_"):
+                    gw_code = param.removeprefix("gw_").strip().upper()
+                    if gw_code:
+                        gw_row = (
+                            await session.execute(
+                                select(ScheduledGiveaway.id).where(
+                                    ScheduledGiveaway.code == gw_code,
+                                    ScheduledGiveaway.status == "active",
+                                )
+                            )
+                        ).scalar_one_or_none()
+                        if gw_row is not None:
+                            has_invite = True
             if not has_invite:
                 from aiogram.utils.keyboard import InlineKeyboardBuilder
                 kb = InlineKeyboardBuilder()
@@ -231,6 +244,42 @@ async def cmd_start(
             else:
                 await message.answer(
                     f"⚠️ <b>خطا در دریافت پاکت شانس:</b>\n{escape(str(res.get('message', 'پاکت شانس نامعتبر است.')))}",
+                    parse_mode="HTML",
+                )
+        elif param.startswith("gw_"):
+            gw_code = param.removeprefix("gw_").strip().upper()
+            from bot.services.giveaway_service import join_giveaway
+
+            res = await join_giveaway(
+                session=session,
+                telegram_id=message.from_user.id,
+                display_name=message.from_user.full_name or message.from_user.username,
+                code=gw_code,
+                lang=getattr(user, "language", None) or "fa",
+            )
+            if res.get("ok"):
+                gw_info = res.get("giveaway") or {}
+                prize_lbl = (
+                    f"{int(gw_info.get('prize_value') or 0):,} تومان شارژ کیف پول"
+                    if gw_info.get("prize_type") == "wallet_credit"
+                    else f"{int(gw_info.get('prize_value') or 1)} بلیت گردونه شانس"
+                )
+                header_txt = (
+                    "✅ <b>شما قبلاً در این قرعه‌کشی عضو بودید!</b>"
+                    if res.get("already_joined")
+                    else "🎉 <b>در قرعه‌کشی زمان‌دار ثبت‌نام شدید!</b>"
+                )
+                await message.answer(
+                    f"{header_txt}\n\n"
+                    f"🏆 عنوان: <b>{escape(str(gw_info.get('title') or ''))}</b>\n"
+                    f"🎁 جایزه: <b>{prize_lbl}</b> (برای {int(gw_info.get('max_winners') or 1)} برنده)\n"
+                    f"👥 شرکت‌کنندگان تا الان: <b>{int(gw_info.get('entries_count') or 0)} نفر</b>\n"
+                    f"⏳ زمان قرعه‌کشی: <code>{escape(str(gw_info.get('ends_at_display') or ''))}</code>",
+                    parse_mode="HTML",
+                )
+            else:
+                await message.answer(
+                    f"⚠️ <b>امکان شرکت در قرعه‌کشی وجود ندارد:</b>\n{escape(str(res.get('message') or 'قرعه‌کشی نامعتبر است.'))}",
                     parse_mode="HTML",
                 )
         elif param == "verify_phone":

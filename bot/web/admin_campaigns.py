@@ -283,3 +283,98 @@ async def post_admin_campaign_delete(request: web.Request) -> web.Response:
         if ok:
             await session.commit()
         return web.json_response({"ok": ok})
+
+
+async def get_admin_giveaways(request: web.Request) -> web.Response:
+    """List scheduled giveaways with entry counts and winner summaries."""
+    admin = _check_admin(request)
+    if not admin:
+        return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
+
+    from bot.services.giveaway_service import list_giveaways
+
+    bot = request.app.get("bot")
+    bot_username = getattr(getattr(bot, "_me", None), "username", "") if bot else ""
+    if not bot_username and bot and hasattr(bot, "get_me"):
+        try:
+            bot_username = (await bot.get_me()).username or ""
+        except Exception:
+            bot_username = ""
+
+    async with db_session(request) as session:
+        giveaways = await list_giveaways(session, active_only=False, bot_username=bot_username)
+    return web.json_response({"ok": True, "bot_username": bot_username, "giveaways": giveaways})
+
+
+async def post_admin_giveaway_create(request: web.Request) -> web.Response:
+    """Create a new Scheduled Giveaway Drop."""
+    admin = _check_admin(request)
+    if not admin:
+        return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
+    try:
+        body = await request.json()
+    except Exception:
+        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
+    if not isinstance(body, dict):
+        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
+
+    from bot.services.giveaway_service import create_giveaway
+
+    async with db_session(request) as session:
+        res = await create_giveaway(
+            session,
+            title=body.get("title", ""),
+            prize_type=body.get("prize_type", "spin_ticket"),
+            prize_value=body.get("prize_value", 1),
+            max_winners=body.get("max_winners", 1),
+            duration_hours=body.get("duration_hours", 24),
+            created_by_id=int(admin.get("id") or 0),
+        )
+    status_code = 200 if res.get("ok") else 400
+    return web.json_response(res, status=status_code)
+
+
+async def post_admin_giveaway_draw(request: web.Request) -> web.Response:
+    """Immediately execute random winner draw for an active giveaway."""
+    admin = _check_admin(request)
+    if not admin:
+        return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
+    try:
+        body = await request.json()
+    except Exception:
+        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
+    raw_id = body.get("id") if isinstance(body, dict) else None
+    if isinstance(raw_id, bool) or not str(raw_id or "").isdigit():
+        return web.json_response({"ok": False, "error": "شناسه قرعه‌کشی نامعتبر است."}, status=400)
+
+    from bot.services.giveaway_service import draw_giveaway_winners
+
+    async with db_session(request) as session:
+        res = await draw_giveaway_winners(
+            session,
+            int(raw_id),
+            force=True,
+            bot=request.app.get("bot"),
+            cache=request.app.get("cache"),
+        )
+    return web.json_response(res, status=200 if res.get("ok") else 400)
+
+
+async def post_admin_giveaway_cancel(request: web.Request) -> web.Response:
+    """Cancel an active giveaway cleanly."""
+    admin = _check_admin(request)
+    if not admin:
+        return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
+    try:
+        body = await request.json()
+    except Exception:
+        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
+    raw_id = body.get("id") if isinstance(body, dict) else None
+    if isinstance(raw_id, bool) or not str(raw_id or "").isdigit():
+        return web.json_response({"ok": False, "error": "شناسه قرعه‌کشی نامعتبر است."}, status=400)
+
+    from bot.services.giveaway_service import cancel_giveaway
+
+    async with db_session(request) as session:
+        res = await cancel_giveaway(session, int(raw_id))
+    return web.json_response(res, status=200 if res.get("ok") else 400)

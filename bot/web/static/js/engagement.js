@@ -953,11 +953,90 @@
     }
   };
 
+  function _formatRemainingGiveaway(sec) {
+    const s = Math.max(0, Number(sec || 0));
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    if (h >= 24) {
+      const d = Math.floor(h / 24);
+      return _isEn() ? `${d}d ${h % 24}h left` : `${d} روز و ${h % 24} ساعت`;
+    }
+    if (h > 0) return _isEn() ? `${h}h ${m}m left` : `${h} ساعت و ${m} دقیقه`;
+    return _isEn() ? `${Math.max(1, m)}m left` : `${Math.max(1, m)} دقیقه`;
+  }
+
+  function renderActiveGiveaways(data) {
+    const section = document.getElementById('userGiveawaysSection');
+    const listEl = document.getElementById('userGiveawaysList');
+    const countEl = document.getElementById('userGiveawaysCount');
+    if (!section || !listEl) return;
+    const list = Array.isArray(data?.active_giveaways) ? data.active_giveaways : [];
+    if (!list.length) {
+      section.classList.add('hidden');
+      listEl.innerHTML = '';
+      if (countEl) countEl.innerText = '0';
+      return;
+    }
+    section.classList.remove('hidden');
+    if (countEl) countEl.innerText = String(list.length);
+    listEl.innerHTML = list.map((gw) => {
+      const prizeTxt = gw.prize_type === 'wallet_credit'
+        ? `${Number(gw.prize_value || 0).toLocaleString('en-US')} ${_isEn() ? 'Toman' : 'تومان'}`
+        : `${Number(gw.prize_value || 1)} ${_isEn() ? 'Spin Tickets' : 'بلیت گردونه'}`;
+      const btnHtml = gw.joined
+        ? `<span class="px-2.5 py-1 rounded-lg s-success-soft border border-emerald-500/30 text-[11px] font-bold shrink-0 inline-flex items-center gap-1">${typeof uiIcon === 'function' ? uiIcon('check', 'w-3.5 h-3.5 shrink-0') : '✓'}<span>${_isEn() ? 'Joined' : 'ثبت‌نام شده'}</span></span>`
+        : `<button type="button" data-act="joinScheduledGiveaway" data-arg="${Number(gw.id)}" class="btn btn-primary px-2.5 py-1 rounded-lg text-[11px] font-bold shrink-0 active:scale-95 transition">${_isEn() ? 'Join Now' : 'شرکت در قرعه‌کشی'}</button>`;
+      return `
+        <div class="card-inset p-2.5 rounded-xl border border-card-border flex items-center justify-between gap-2">
+          <div class="min-w-0 space-y-0.5">
+            <b class="text-xs t-main block truncate">${_esc(gw.title)}</b>
+            <span class="text-[10.5px] t-muted block">
+              🎁 <b class="t-warn">${_esc(prizeTxt)}</b> · ${Number(gw.max_winners || 1)} ${_isEn() ? 'winners' : 'برنده'} · 👥 <span class="num-bidi" dir="ltr">${Number(gw.entries_count || 0)}</span> · ⏳ ${_esc(_formatRemainingGiveaway(gw.remaining_seconds))}
+            </span>
+          </div>
+          ${btnHtml}
+        </div>
+      `;
+    }).join('');
+  }
+
+  const _joiningGiveaways = new Set();
+  window.joinScheduledGiveaway = async function (giveawayId) {
+    const gid = Number(giveawayId || 0);
+    if (!gid || _joiningGiveaways.has(gid)) return;
+    _joiningGiveaways.add(gid);
+    _haptic('impact');
+    try {
+      const res = await window.api.joinGiveaway(gid);
+      if (res && res.ok) {
+        _haptic('success');
+        if (window.lastUserData && Array.isArray(window.lastUserData.active_giveaways)) {
+          window.lastUserData.active_giveaways = window.lastUserData.active_giveaways.map((g) => (
+            Number(g.id) === gid
+              ? (res.giveaway || { ...g, joined: true, entries_count: Number(g.entries_count || 0) + (res.already_joined ? 0 : 1) })
+              : g
+          ));
+          renderActiveGiveaways(window.lastUserData);
+          window.saveUserCache?.(window.lastUserData);
+        }
+        window.showToast?.(res.message, 'success');
+      } else {
+        _haptic('error');
+        window.showToast?.(res?.message || (_isEn() ? 'Could not join giveaway.' : 'خطا در عضویت قرعه‌کشی.'), 'warning');
+      }
+    } catch (_) {
+      window.showToast?.(_isEn() ? 'Server error.' : 'خطا در ارتباط با سرور.', 'error');
+    } finally {
+      _joiningGiveaways.delete(gid);
+    }
+  };
+
   // Master entry point called by applySyncedUserData(data)
   window.renderEngagementFeatures = function (data) {
     renderSmartRenewalAdvisor(data);
     renderCardThemePicker(data);
     renderWeeklyQuests(data);
+    renderActiveGiveaways(data);
     renderChampionBadges(data);
     checkStartParamRedPacket();
   };

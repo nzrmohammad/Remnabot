@@ -721,6 +721,32 @@
             </button>
           </div>
 
+          <!-- Accounting CSV Export Strip -->
+          <div class="card p-3 rounded-2xl border border-card-border flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <img src="/static/img/icons/receipt.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+              <span class="text-xs font-bold t-main truncate">خروجی حسابداری (CSV / اکسل)</span>
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <select id="adminCsvExportKind" class="input-base text-[11px] px-2 py-1 rounded-xl outline-none">
+                <option value="all">همه تراکنش‌ها</option>
+                <option value="orders">سفارش‌ها و خریدها</option>
+                <option value="topups">فیش‌های کارت‌به‌کارت</option>
+                <option value="card_auto">کارت آنی خودکار</option>
+                <option value="crypto">رمزارزها</option>
+              </select>
+              <select id="adminCsvExportDays" class="input-base text-[11px] px-2 py-1 rounded-xl outline-none">
+                <option value="30">30 روز اخیر</option>
+                <option value="90">90 روز اخیر</option>
+                <option value="365">1 سال اخیر</option>
+                <option value="0">کل تاریخچه</option>
+              </select>
+              <button type="button" id="adminExportCsvBtn" data-act="adminActions.exportAccountingCsv" class="btn btn-secondary px-3 py-1.5 rounded-xl text-[11px] font-bold active:scale-95 transition">
+                دانلود CSV
+              </button>
+            </div>
+          </div>
+
           <div id="adminPendingTopupsList" class="space-y-2.5">
             <div class="p-4 text-center text-xs t-muted">در حال بررسی فیش‌ها...</div>
           </div>
@@ -797,6 +823,22 @@
               <span>در حال بارگذاری لیست کمپین‌ها...</span>
             </div>
           </div>
+
+          <!-- Scheduled Giveaways Section (قرعه‌کشی‌های زمان‌دار) -->
+          <div class="card p-3.5 rounded-2xl border border-[var(--card-border)] shadow flex items-center justify-between gap-2 mt-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+                <b class="text-xs t-main truncate">قرعه‌کشی‌های زمان‌دار (Giveaway Drop)</b>
+              </div>
+              <span class="text-[11px] t-muted block mt-0.5">عضویت یک‌کلیک در ربات/مینی‌اپ و انتخاب تصادفی برنده در زمان مقرر</span>
+            </div>
+            <button type="button" data-act="adminActions.openCreateGiveawayModal" class="btn btn-primary px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 active:scale-95 transition">
+              <img src="/static/img/icons/plus.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 brightness-0 invert shrink-0" width="14" height="14" alt="" />
+              <span>قرعه‌کشی جدید</span>
+            </button>
+          </div>
+          <div id="adminGiveawaysList" class="space-y-2.5"></div>
         </div>
 
         <!-- Subtab 3: Blockchain TxID Verifier -->

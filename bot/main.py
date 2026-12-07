@@ -361,6 +361,17 @@ async def main() -> None:
     ]
 
     try:
+        from bot.services.giveaway_service import giveaway_sweep_loop
+        background_tasks.append(
+            asyncio.create_task(
+                giveaway_sweep_loop(bot, session_factory, cache=fast_cache),
+                name="giveaway-sweep-loop",
+            )
+        )
+    except Exception as exc:
+        logger.warning("Could not schedule giveaway_sweep_loop: %s", exc)
+
+    try:
         from bot.services.panel_snapshot import remnawave_snapshot_loop
         background_tasks.append(
             asyncio.create_task(

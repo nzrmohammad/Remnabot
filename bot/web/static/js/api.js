@@ -493,6 +493,18 @@ const api = {
     return this.get('/api/user/red-packets');
   },
 
+  async getGiveaways() {
+    return this.get('/api/user/giveaways');
+  },
+
+  async joinGiveaway(giveawayId) {
+    return this.post('/api/user/giveaways/join', { giveaway_id: giveawayId });
+  },
+
+  async setResellerBrand(brandName) {
+    return this.post('/api/user/reseller/brand', { brand_name: brandName });
+  },
+
   async getNodes() {
     return this.get(`/api/user/nodes?t=${Date.now()}`);
   },
@@ -889,6 +901,34 @@ const api = {
 
   async deleteAdminCampaign(id) {
     return this.post('/api/admin/campaign/delete', { id });
+  },
+
+  async getAdminGiveaways() {
+    return this.get('/api/admin/campaigns/giveaways');
+  },
+
+  async createAdminGiveaway(data) {
+    return this.post('/api/admin/campaigns/giveaways/create', data);
+  },
+
+  async drawAdminGiveaway(id) {
+    return this.post('/api/admin/campaigns/giveaways/draw', { id });
+  },
+
+  async cancelAdminGiveaway(id) {
+    return this.post('/api/admin/campaigns/giveaways/cancel', { id });
+  },
+
+  async downloadAccountingCsv(kind = 'all', days = 30) {
+    const initData = window.Telegram?.WebApp?.initData || '';
+    const params = new URLSearchParams({ kind: String(kind || 'all'), days: String(days ?? 30) });
+    const resp = await fetch(`/api/admin/accounting/export.csv?${params.toString()}`, {
+      method: 'GET',
+      headers: initData ? { 'X-Telegram-Init-Data': initData } : {},
+    });
+    if (!resp.ok) return { ok: false, status: resp.status };
+    const blob = await resp.blob();
+    return { ok: true, blob };
   },
 
   async runCheckHost(data) {

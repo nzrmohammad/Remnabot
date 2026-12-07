@@ -608,3 +608,51 @@
         </div>
       </div>
     </div>
+
+    <!-- MODAL: Create Scheduled Giveaway (ایجاد قرعه‌کشی زمان‌دار) -->
+    <div id="createGiveawayModal" role="dialog" aria-modal="true" data-self-only="1" data-act="adminActions.closeCreateGiveawayModal" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-3 sm:p-4 hidden">
+      <div class="modal-card border border-[var(--card-border)] rounded-xl p-4 sm:p-5 w-full max-w-[380px] space-y-3 shadow-2xl relative">
+        <div class="flex justify-between items-center border-b border-[var(--card-border)] pb-2.5">
+          <div class="flex items-center gap-2">
+            <img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+            <h4 class="text-xs font-bold t-main">ساخت قرعه‌کشی زمان‌دار</h4>
+          </div>
+          <button type="button" data-act="adminActions.closeCreateGiveawayModal" class="modal-close-btn" aria-label="بستن"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        </div>
+
+        <div class="space-y-2.5 text-xs">
+          <div>
+            <label for="gwModalTitle" class="text-[11px] t-muted font-bold block mb-1">عنوان قرعه‌کشی:</label>
+            <input id="gwModalTitle" type="text" maxlength="120" placeholder="مثلاً: قرعه‌کشی شبانه کانال" class="input-base w-full px-3 py-2 text-xs rounded-xl outline-none" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="gwModalPrizeType" class="text-[11px] t-muted font-bold block mb-1">نوع جایزه:</label>
+              <select id="gwModalPrizeType" class="input-base w-full px-2.5 py-2 text-xs rounded-xl outline-none">
+                <option value="spin_ticket">🎟 بلیت گردونه شانس</option>
+                <option value="wallet_credit">👛 شارژ کیف پول (تومان)</option>
+              </select>
+            </div>
+            <div>
+              <label for="gwModalPrizeValue" class="text-[11px] t-muted font-bold block mb-1">مقدار جایزه هر نفر:</label>
+              <input id="gwModalPrizeValue" type="number" min="1" value="2" dir="ltr" class="input-base w-full px-3 py-2 text-xs font-sans num-bidi rounded-xl outline-none" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label for="gwModalWinners" class="text-[11px] t-muted font-bold block mb-1">تعداد برندگان:</label>
+              <input id="gwModalWinners" type="number" min="1" max="50" value="3" dir="ltr" class="input-base w-full px-3 py-2 text-xs font-sans num-bidi rounded-xl outline-none" />
+            </div>
+            <div>
+              <label for="gwModalHours" class="text-[11px] t-muted font-bold block mb-1">مهلت زمانی (ساعت):</label>
+              <input id="gwModalHours" type="number" min="1" max="720" value="24" dir="ltr" class="input-base w-full px-3 py-2 text-xs font-sans num-bidi rounded-xl outline-none" />
+            </div>
+          </div>
+        </div>
+
+        <div class="flex gap-2 pt-2 border-t border-[var(--card-border)]">
+          <button type="button" id="gwModalSubmitBtn" data-act="adminActions.submitCreateGiveaway" class="flex-1 btn btn-primary py-2.5 rounded-xl text-xs font-bold">ایجاد و انتشار</button>
+          <button type="button" data-act="adminActions.closeCreateGiveawayModal" class="flex-1 btn btn-secondary py-2.5 rounded-xl text-xs">انصراف</button>
+        </div>
+      </div>
+    </div>

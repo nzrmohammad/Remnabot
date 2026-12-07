@@ -4102,6 +4102,38 @@ function hydrateUserInterface(data) {
       }
     }
 
+    const resellerCard = $('profileResellerCard');
+    if (resellerCard) {
+      if (user.is_reseller) {
+        resellerCard.classList.remove('hidden');
+        const rDisc = Number(user.reseller_discount_pct || 0);
+        const rStats = user.reseller_stats || {};
+        const rBrand = String(user.reseller_brand_name || '').trim();
+        const rBadge = $('resellerDiscountBadge');
+        if (rBadge) {
+          rBadge.textContent = _appIsEn() ? `${rDisc}% OFF` : `${rDisc}% تخفیف`;
+        }
+        const rBrandPill = $('resellerBrandPill');
+        if (rBrandPill) {
+          if (rBrand) {
+            rBrandPill.textContent = rBrand;
+            rBrandPill.classList.remove('hidden');
+          } else {
+            rBrandPill.classList.add('hidden');
+          }
+        }
+        const rBrandInp = $('resellerBrandInput');
+        if (rBrandInp && !rBrandInp.matches?.(':focus')) rBrandInp.value = rBrand;
+        if ($('resellerStatAccounts')) $('resellerStatAccounts').textContent = String(Number(rStats.accounts_count ?? accounts.length ?? 0));
+        if ($('resellerStatOrders')) $('resellerStatOrders').textContent = String(Number(rStats.orders_count ?? 0));
+        if ($('resellerStatSavings')) $('resellerStatSavings').textContent = Number(rStats.estimated_savings || 0).toLocaleString('en-US');
+        if ($('resellerCalcRateLabel')) $('resellerCalcRateLabel').textContent = `${rDisc}%`;
+        _bindResellerCalculator(rDisc);
+      } else {
+        resellerCard.classList.add('hidden');
+      }
+    }
+
     const loyaltyCard = $('profileLoyaltyCard');
     if (loyaltyCard) {
       if (!isLoyaltyEnabled) {
@@ -5709,6 +5741,68 @@ async function saveUserEmail() {
   }
 }
 window.saveUserEmail = saveUserEmail;
+
+function _bindResellerCalculator(discountPct) {
+  const baseInp = $('resellerBasePriceInput');
+  const sellInp = $('resellerCustomerPriceInput');
+  const costOut = $('resellerNetCostOut');
+  const profitOut = $('resellerProfitOut');
+  if (!baseInp || !sellInp || !costOut || !profitOut) return;
+  const recalc = () => {
+    const pct = Math.max(0, Math.min(90, Number(window.lastUserData?.user?.reseller_discount_pct ?? discountPct ?? 0)));
+    const baseVal = Math.max(0, Number(baseInp.value || 0));
+    const sellVal = Math.max(0, Number(sellInp.value || 0));
+    if (!baseVal) {
+      costOut.textContent = '--';
+      profitOut.textContent = '--';
+      return;
+    }
+    const netCost = Math.round(baseVal * (1 - pct / 100));
+    const profit = (sellVal > 0 ? sellVal : baseVal) - netCost;
+    costOut.textContent = netCost.toLocaleString('en-US');
+    profitOut.textContent = `${profit >= 0 ? '+' : ''}${profit.toLocaleString('en-US')}`;
+  };
+  if (!baseInp.dataset.boundResellerCalc) {
+    baseInp.dataset.boundResellerCalc = '1';
+    baseInp.addEventListener('input', recalc);
+    sellInp.addEventListener('input', recalc);
+  }
+  recalc();
+}
+
+async function saveResellerBrand() {
+  const inp = $('resellerBrandInput');
+  const btn = $('saveResellerBrandBtn');
+  if (!inp) return;
+  const brand = String(inp.value || '').trim();
+  const prev = btn ? btn.innerText : '';
+  if (btn) {
+    btn.disabled = true;
+    btn.innerText = '...';
+  }
+  try {
+    const res = await window.api.setResellerBrand(brand);
+    if (res && res.ok) {
+      if (window.lastUserData?.user) {
+        window.lastUserData.user.reseller_brand_name = res.reseller_brand_name || '';
+        hydrateUserInterface(window.lastUserData);
+        saveUserCache(window.lastUserData);
+      }
+      showToast?.(_appTr('✅ نام برند همکار ذخیره شد.', '✅ Reseller brand updated.'), 'success');
+      window.hapticFeedback?.('success');
+    } else {
+      showToast?.(`❌ ${res?.error || _appTr('خطا در ذخیره برند', 'Failed saving brand')}`, 'error');
+    }
+  } catch (_) {
+    showToast?.(_appTr('❌ خطا در ارتباط با سرور.', '❌ Connection error.'), 'error');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerText = prev || _appTr('ثبت', 'Save');
+    }
+  }
+}
+window.saveResellerBrand = saveResellerBrand;
 
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initApp);

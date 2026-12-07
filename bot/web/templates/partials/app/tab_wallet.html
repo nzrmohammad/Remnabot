@@ -183,7 +183,19 @@
               <img src="/static/img/icons/receipt.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle" width="16" height="16" alt="" />
               <span data-i18n="tx_history_title">تاریخچه تراکنش‌ها و سفارشات</span>
             </span>
-            <span class="text-[11px] t-muted font-sans font-bold" data-i18n="tx_history_sub">سفارشات اخیر</span>
+            <span id="walletTxFilterCount" class="text-[11px] t-muted font-sans font-bold" data-i18n="tx_history_sub">سفارشات اخیر</span>
+          </div>
+
+          <div class="space-y-2">
+            <div id="walletTxFilterBar" class="grid grid-cols-4 gap-1 p-1 card-inset rounded-xl border border-card-border text-[10.5px]">
+              <button type="button" data-tx-filter="all" data-act="setWalletTxFilter" data-arg="all" class="wallet-tx-filter-btn py-1.5 px-1 rounded-lg font-bold bg-blue-600 text-white shadow-xs transition whitespace-nowrap" data-i18n="tx_filter_all">همه</button>
+              <button type="button" data-tx-filter="topup" data-act="setWalletTxFilter" data-arg="topup" class="wallet-tx-filter-btn py-1.5 px-1 rounded-lg font-medium t-muted hover:t-main transition whitespace-nowrap" data-i18n="tx_filter_topup">شارژها</button>
+              <button type="button" data-tx-filter="order" data-act="setWalletTxFilter" data-arg="order" class="wallet-tx-filter-btn py-1.5 px-1 rounded-lg font-medium t-muted hover:t-main transition whitespace-nowrap" data-i18n="tx_filter_order">خریدها</button>
+              <button type="button" data-tx-filter="transfer" data-act="setWalletTxFilter" data-arg="transfer" class="wallet-tx-filter-btn py-1.5 px-1 rounded-lg font-medium t-muted hover:t-main transition whitespace-nowrap" data-i18n="tx_filter_transfer">انتقال و پاکت</button>
+            </div>
+            <div class="relative">
+              <input id="walletTxSearchInput" type="search" placeholder="جستجو در نام سرویس، روش پرداخت یا مبلغ..." data-i18n-placeholder="tx_search_ph" class="input-base w-full rounded-xl px-3 py-2 text-[11px] font-sans outline-none" />
+            </div>
           </div>
 
           <div id="walletTransactionsList" class="space-y-2.5" aria-busy="true">

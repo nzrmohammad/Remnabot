@@ -805,6 +805,50 @@ class WeeklyQuestProgress(Base):
     )
 
 
+class ScheduledGiveaway(Base):
+    """Scheduled timed giveaway drop with automatic random winner draw."""
+
+    __tablename__ = "scheduled_giveaways"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(32), unique=True, index=True)
+    title: Mapped[str] = mapped_column(String(128))
+    prize_type: Mapped[str] = mapped_column(String(24), default="spin_ticket")  # "spin_ticket" | "wallet_credit"
+    prize_value: Mapped[int] = mapped_column(BigInteger, default=1)
+    max_winners: Mapped[int] = mapped_column(Integer, default=1)
+    entries_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    status: Mapped[str] = mapped_column(String(16), default="active", index=True)  # active | drawing | completed | cancelled
+    winners_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_by_id: Mapped[int] = mapped_column(BigInteger, default=0)
+    ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    drawn_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class ScheduledGiveawayEntry(Base):
+    """Unique participant registration for a scheduled giveaway."""
+
+    __tablename__ = "scheduled_giveaway_entries"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    giveaway_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("scheduled_giveaways.id", ondelete="CASCADE"), index=True
+    )
+    telegram_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("users.telegram_id", ondelete="CASCADE"), index=True
+    )
+    display_name: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+    __table_args__ = (
+        UniqueConstraint("giveaway_id", "telegram_id", name="uq_giveaway_entry_user"),
+    )
+
+
 
 
 

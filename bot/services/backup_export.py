@@ -35,6 +35,8 @@ from bot.db.models import (
     ReferralReward,
     ReportSettings,
     RetentionState,
+    ScheduledGiveaway,
+    ScheduledGiveawayEntry,
     Service,
     SupportChatMessage,
     SupportMessage,
@@ -194,6 +196,14 @@ _DECLARATIVE_EXPORT_SPECS: tuple[tuple[str, Any, tuple[str | tuple[str, Any, boo
     ("weekly_quest_progress", WeeklyQuestProgress, (
         "id", "telegram_id", "week_key", "quest_id", "progress", "target",
         "is_claimed", "claimed_at", "updated_at",
+    ), True),
+    ("scheduled_giveaways", ScheduledGiveaway, (
+        "id", "code", "title", "prize_type", "prize_value", "max_winners",
+        "entries_count", "status", "winners_json", "created_by_id",
+        "ends_at", "drawn_at", "created_at",
+    ), True),
+    ("scheduled_giveaway_entries", ScheduledGiveawayEntry, (
+        "id", "giveaway_id", "telegram_id", "display_name", "created_at",
     ), True),
 )
 

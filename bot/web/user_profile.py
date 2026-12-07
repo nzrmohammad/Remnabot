@@ -1041,6 +1041,7 @@ async def _get_user_me_uncached(
             get_weekly_quests_state,
             resolve_card_themes,
         )
+        from bot.services.giveaway_service import list_giveaways
         from bot.web.auth import build_signed_qr_url
 
         if isinstance(active_sub, dict) and isinstance(active_sub.get("burn_rate"), dict):
@@ -1057,6 +1058,17 @@ async def _get_user_me_uncached(
             else cached_lb_badge
         )
         quests_data = await get_weekly_quests_state(session, telegram_id, tz_name=tz_name, lang=user_lang)
+        try:
+            active_giveaways_data = await list_giveaways(
+                session,
+                active_only=True,
+                telegram_id=telegram_id,
+                bot_username=bot_username,
+                lang=user_lang,
+            )
+        except Exception as gw_err:
+            logger.debug("Active giveaways lookup skipped: %s", gw_err)
+            active_giveaways_data = []
         card_themes_data = resolve_card_themes(
             ((loyalty_data or {}).get("tier_id") or (loyalty_data or {}).get("id") or "bronze")
             if isinstance(locals().get("loyalty_data"), dict)
@@ -1101,8 +1113,48 @@ async def _get_user_me_uncached(
 
         raw_auto_renew = getattr(db_user, "auto_renew", False)
         raw_is_reseller = getattr(db_user, "is_reseller", False)
+        is_reseller_flag = raw_is_reseller if isinstance(raw_is_reseller, bool) else False
         raw_reseller_disc = getattr(db_user, "reseller_discount_pct", 0)
+        reseller_disc_val = (
+            int(raw_reseller_disc)
+            if isinstance(raw_reseller_disc, (int, float)) and not isinstance(raw_reseller_disc, bool)
+            else 0
+        )
         raw_reseller_brand = getattr(db_user, "reseller_brand_name", None)
+        reseller_stats = None
+        if is_reseller_flag:
+            try:
+                from bot.db.models import Order, OrderStatus
+
+                res_agg = (
+                    await session.execute(
+                        select(func.count(Order.id), func.coalesce(func.sum(Order.amount), 0)).where(
+                            Order.telegram_id == telegram_id,
+                            Order.status == OrderStatus.PAID.value,
+                        )
+                    )
+                ).one()
+                ord_cnt = int(res_agg[0] or 0)
+                total_spent_val = int(res_agg[1] or 0)
+                est_savings = (
+                    int(total_spent_val * reseller_disc_val / (100 - reseller_disc_val))
+                    if 0 < reseller_disc_val < 100 and total_spent_val > 0
+                    else 0
+                )
+                reseller_stats = {
+                    "orders_count": ord_cnt,
+                    "total_spent": total_spent_val,
+                    "estimated_savings": est_savings,
+                    "accounts_count": len(accounts_list),
+                }
+            except Exception as rs_err:
+                logger.debug("Reseller stats aggregation skipped: %s", rs_err)
+                reseller_stats = {
+                    "orders_count": 0,
+                    "total_spent": 0,
+                    "estimated_savings": 0,
+                    "accounts_count": len(accounts_list),
+                }
 
         data = {
             "partial": is_partial,
@@ -1146,13 +1198,10 @@ async def _get_user_me_uncached(
                 "admin_role": user_auth.get("admin_role") or ("superadmin" if user_auth.get("is_admin") else None),
                 "admin_permissions": user_auth.get("admin_permissions") or [],
                 "auto_renew": raw_auto_renew if isinstance(raw_auto_renew, bool) else False,
-                "is_reseller": raw_is_reseller if isinstance(raw_is_reseller, bool) else False,
-                "reseller_discount_pct": (
-                    int(raw_reseller_disc)
-                    if isinstance(raw_reseller_disc, (int, float)) and not isinstance(raw_reseller_disc, bool)
-                    else 0
-                ),
+                "is_reseller": is_reseller_flag,
+                "reseller_discount_pct": reseller_disc_val,
                 "reseller_brand_name": raw_reseller_brand.strip() if isinstance(raw_reseller_brand, str) else "",
+                "reseller_stats": reseller_stats,
                 "card_theme": card_themes_data["selected"],
                 "leaderboard_badge": leaderboard_badge,
             },
@@ -1177,6 +1226,7 @@ async def _get_user_me_uncached(
             "leaderboard_loaded": bool(include_leaderboard or user_leaderboard),
             "leaderboard_badge": leaderboard_badge,
             "quests": quests_data,
+            "active_giveaways": active_giveaways_data,
             "card_themes": card_themes_data,
             "loyalty": loyalty_data,
             "flash_sale": flash_sale,
@@ -1383,6 +1433,45 @@ async def post_user_set_email(request: web.Request) -> web.Response:
         await invalidate_user_cache(cache, telegram_id)
 
         return web.json_response({"ok": True, "email": clean_email or ""})
+
+
+async def post_user_reseller_brand(request: web.Request) -> web.Response:
+    """Allow active resellers to customize their branded invoice display name."""
+    user_auth, err = require_user(request)
+    if err:
+        return err
+
+    telegram_id = int(user_auth["id"])
+    req_lang = resolve_tma_lang(request)
+    is_en_req = req_lang == "en"
+    if user_auth.get("is_preview"):
+        return web.json_response({"ok": False, "error": "Preview mode."}, status=400)
+
+    try:
+        body = await request.json()
+    except Exception:
+        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
+
+    raw_brand = str(body.get("brand_name") or "").strip()[:64] if isinstance(body, dict) else ""
+
+    async with db_session(request) as session:
+        user_repo = UserRepository(session)
+        user = await user_repo.get_by_telegram_id(telegram_id)
+        if not user or not getattr(user, "is_reseller", False):
+            return web.json_response(
+                {
+                    "ok": False,
+                    "error": "Reseller role required." if is_en_req else "این بخش فقط برای همکاران فروش فعال است.",
+                },
+                status=403,
+            )
+        user.reseller_brand_name = raw_brand or None
+        await session.commit()
+
+    from bot.web.cache import invalidate_user_cache
+
+    await invalidate_user_cache(request.app.get("cache"), telegram_id)
+    return web.json_response({"ok": True, "reseller_brand_name": raw_brand})
 
 
 async def get_user_transactions(request: web.Request) -> web.Response:

@@ -860,23 +860,85 @@ function formatTxTitle(tx) {
   return escapeHtml(tx.title || _wTr('تراکنش', 'Transaction'));
 }
 
+let currentWalletTxFilter = 'all';
+let currentWalletTxSearch = '';
+
+function _matchesWalletTxFilter(tx, filterKey, searchQuery) {
+  if (!tx || typeof tx !== 'object') return false;
+  const f = filterKey || 'all';
+  const tp = String(tx.type || '').toLowerCase();
+  if (f === 'topup') {
+    if (!['topup', 'card_auto', 'crypto', 'admin_adjust'].includes(tp)) return false;
+  } else if (f === 'order') {
+    if (tp !== 'order') return false;
+  } else if (f === 'transfer') {
+    if (!['p2p_transfer', 'red_packet_send', 'red_packet_claim'].includes(tp)) return false;
+  }
+
+  const q = String(searchQuery || '').trim().toLowerCase();
+  if (!q) return true;
+  const haystack = [
+    tx.title,
+    tx.service_name,
+    tx.method_label,
+    tx.currency,
+    tx.status,
+    tx.date_jalali,
+    tx.date_formatted,
+    tx.amount != null ? String(tx.amount) : '',
+    tx.id != null ? String(tx.id) : '',
+  ].filter(Boolean).join(' ').toLowerCase();
+  return haystack.includes(q);
+}
+
+window.setWalletTxFilter = function (filterKey) {
+  currentWalletTxFilter = filterKey || 'all';
+  currentWalletPage = 1;
+  document.querySelectorAll('.wallet-tx-filter-btn').forEach((btn) => {
+    const active = btn.getAttribute('data-tx-filter') === currentWalletTxFilter;
+    btn.className = active
+      ? 'wallet-tx-filter-btn py-1.5 px-1 rounded-lg font-bold bg-blue-600 text-white shadow-xs transition whitespace-nowrap'
+      : 'wallet-tx-filter-btn py-1.5 px-1 rounded-lg font-medium t-muted hover:t-main transition whitespace-nowrap';
+  });
+  window.hapticFeedback?.('selection');
+  renderWalletTransactions();
+};
+
 function renderWalletTransactions(transactions) {
   const txContainer = document.getElementById('walletTransactionsList');
   if (!txContainer) return;
+
+  const searchInp = document.getElementById('walletTxSearchInput');
+  if (searchInp && !searchInp.dataset.boundFilter) {
+    searchInp.dataset.boundFilter = '1';
+    searchInp.addEventListener('input', () => {
+      currentWalletTxSearch = searchInp.value || '';
+      currentWalletPage = 1;
+      renderWalletTransactions();
+    });
+  }
 
   if (transactions !== undefined && transactions !== null) {
     allWalletTransactions = transactions;
     currentWalletPage = 1;
   }
 
-  const txList = allWalletTransactions || [];
+  const rawList = allWalletTransactions || [];
+  const txList = rawList.filter((tx) => _matchesWalletTxFilter(tx, currentWalletTxFilter, currentWalletTxSearch));
+  const countBadge = document.getElementById('walletTxFilterCount');
+  if (countBadge && rawList.length > 0) {
+    countBadge.innerText = _wIsEn()
+      ? `${txList.length} items`
+      : `${txList.length} مورد`;
+  }
   txContainer.removeAttribute?.('aria-busy');
   if (txList.length === 0) {
+    const isFiltered = currentWalletTxFilter !== 'all' || Boolean(String(currentWalletTxSearch || '').trim());
     txContainer.innerHTML = `
       <div class="empty-state">
         <img src="/static/img/icons/receipt.svg?v=fl2" class="empty-state-icon" width="40" height="40" alt="" />
-        <span class="empty-state-title">${_wTr('تاریخچه تراکنش‌ها خالی است', 'No transactions yet')}</span>
-        <span class="empty-state-desc">${_wTr('هنوز تراکنش یا سفارشی برای این حساب ثبت نشده است.', 'No payments or orders have been recorded for this account yet.')}</span>
+        <span class="empty-state-title">${isFiltered ? _wTr('موردی با این فیلتر پیدا نشد', 'No matching transactions') : _wTr('تاریخچه تراکنش‌ها خالی است', 'No transactions yet')}</span>
+        <span class="empty-state-desc">${isFiltered ? _wTr('فیلتر یا عبارت جستجو را تغییر دهید.', 'Try changing the filter or search query.') : _wTr('هنوز تراکنش یا سفارشی برای این حساب ثبت نشده است.', 'No payments or orders have been recorded for this account yet.')}</span>
       </div>
     `;
     const oldPag = document.getElementById('walletTxPagination');
@@ -925,7 +987,7 @@ function renderWalletTransactions(transactions) {
       </button>
     ` : '';
 
-    const txIcon = ({ topup: '💳', card_auto: '💳', crypto: '💎', admin_adjust: '⚡️' })[tx.type] || '🛒';
+    const txIcon = ({ topup: '💳', card_auto: '💳', crypto: '💎', admin_adjust: '⚡️', p2p_transfer: '💸', red_packet_send: '🧧', red_packet_claim: '🎁' })[tx.type] || '🛒';
     const txIconHtml = typeof uiEmojiIcon === 'function' ? uiEmojiIcon(txIcon, 'w-5 h-5') : txIcon;
     const txMoneyDisp = typeof window.formatDisplayMoneyParts === 'function'
       ? window.formatDisplayMoneyParts(tx.amount != null ? tx.amount : 0, { sign: tx.is_positive ? '+' : '-' })

@@ -416,3 +416,33 @@ async def post_admin_verify_crypto_tx(request: web.Request) -> web.Response:
         inspect_res["already_used"] = bool(used_invoice)
         inspect_res["used_invoice"] = used_invoice
         return web.json_response(inspect_res)
+
+
+async def get_admin_accounting_export_csv(request: web.Request) -> web.Response:
+    """Export filtered orders/topups/crypto/card-auto ledger as UTF-8 BOM CSV."""
+    admin = _check_admin(request)
+    if not admin:
+        return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
+
+    from bot.services.accounting_export import build_accounting_csv
+
+    kind = str(request.query.get("kind") or "all").strip().lower()
+    raw_days = request.query.get("days", "30")
+    try:
+        days = max(0, min(3650, int(raw_days)))
+    except (TypeError, ValueError):
+        days = 30
+
+    async with db_session(request) as session:
+        csv_bytes, _ = await build_accounting_csv(session, kind=kind, days=days)
+
+    safe_kind = kind if kind in {"all", "orders", "topups", "card_auto", "crypto"} else "all"
+    filename = f"remnabot_accounting_{safe_kind}_{days}d.csv"
+    return web.Response(
+        body=csv_bytes,
+        content_type="text/csv",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Cache-Control": "no-store",
+        },
+    )

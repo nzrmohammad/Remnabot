@@ -34,8 +34,13 @@
 
     if (activeKey === 'topups' && typeof fetchAdminTopups === 'function') {
       fetchAdminTopups();
-    } else if (activeKey === 'campaigns' && typeof window.adminActions?.fetchAdminCampaigns === 'function') {
-      window.adminActions.fetchAdminCampaigns();
+    } else if (activeKey === 'campaigns') {
+      if (typeof window.adminActions?.fetchAdminCampaigns === 'function') {
+        window.adminActions.fetchAdminCampaigns();
+      }
+      if (typeof window.adminActions?.fetchAdminGiveaways === 'function') {
+        window.adminActions.fetchAdminGiveaways();
+      }
     }
   };
 
@@ -64,6 +69,41 @@ async handleTopup(topup_id, approved) {
         }
       } catch (err) {
         if (window.showToast) window.showToast('خطا در برقراری ارتباط');
+      }
+    },
+
+    async exportAccountingCsv() {
+      const kind = $('adminCsvExportKind')?.value || 'all';
+      const days = $('adminCsvExportDays')?.value ?? '30';
+      const btn = $('adminExportCsvBtn');
+      const prev = btn ? btn.textContent : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = '...';
+      }
+      try {
+        const res = await window.api.downloadAccountingCsv(kind, days);
+        if (!res || !res.ok || !res.blob) {
+          window.showToast?.('⚠️ خطا در تهیه فایل حسابداری CSV');
+          return;
+        }
+        const url = URL.createObjectURL(res.blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `remnabot_accounting_${kind}_${days}d.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 3000);
+        window.showToast?.('📥 فایل CSV حسابداری دانلود شد.', 'success');
+        window.hapticFeedback?.('success');
+      } catch (_) {
+        window.showToast?.('❌ خطای شبکه در دانلود CSV');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = prev || 'دانلود CSV';
+        }
       }
     },
 

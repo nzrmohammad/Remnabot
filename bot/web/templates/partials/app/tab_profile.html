@@ -163,6 +163,79 @@
           </div>
         </div>
 
+        <!-- Reseller / Agent Panel (پنل سبک همکار فروش — نمایش فقط برای همکاران) -->
+        <div id="profileResellerCard" class="hidden settings-box shadow transition-all border border-emerald-500/35">
+          <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none transition" data-act="toggleSettingsBox" data-arg="userBoxReseller">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-8 h-8 rounded-xl s-success-soft border border-emerald-500/30 flex items-center justify-center shrink-0">
+                <img src="/static/img/icons/award.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <b class="text-xs t-main truncate" data-i18n="reseller_hub_title">پنل همکار فروش</b>
+                  <span id="resellerBrandPill" class="hidden px-1.5 py-0.5 rounded-md text-[10px] font-bold s-accent-soft border truncate max-w-[110px]"></span>
+                </div>
+                <span class="text-[11px] t-muted block mt-0.5" data-i18n="reseller_hub_sub">تخفیف عمده، فاکتور برند اختصاصی و محاسبه‌گر سود</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span id="resellerDiscountBadge" class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 font-sans num-bidi" dir="ltr">0%</span>
+              <img src="/static/img/icons/chevron-down.svg?v=fl2" class="settings-box-chevron ui-icon-img w-4 h-4 shrink-0 t-muted transition-transform duration-200" width="16" height="16" alt="" />
+            </div>
+          </div>
+
+          <div id="userBoxReseller" class="settings-box-body p-3.5 border-t border-card-border space-y-3 text-xs hidden">
+            <div class="grid grid-cols-3 gap-2 text-center">
+              <div class="card-inset rounded-xl p-2">
+                <span class="text-[10px] t-muted block mb-0.5" data-i18n="reseller_stat_accounts">سرویس‌ها</span>
+                <b id="resellerStatAccounts" class="text-xs font-sans num-bidi t-main" dir="ltr">0</b>
+              </div>
+              <div class="card-inset rounded-xl p-2">
+                <span class="text-[10px] t-muted block mb-0.5" data-i18n="reseller_stat_orders">سفارشات</span>
+                <b id="resellerStatOrders" class="text-xs font-sans num-bidi t-accent" dir="ltr">0</b>
+              </div>
+              <div class="card-inset rounded-xl p-2">
+                <span class="text-[10px] t-muted block mb-0.5" data-i18n="reseller_stat_savings">سود تخفیف</span>
+                <b id="resellerStatSavings" class="text-xs font-sans num-bidi t-success" dir="ltr">0</b>
+              </div>
+            </div>
+
+            <div class="card-inset rounded-xl p-2.5 border border-card-border space-y-1.5">
+              <label for="resellerBrandInput" class="text-[11px] t-muted font-bold block" data-i18n="reseller_brand_label">نام برند یا فروشگاه شما روی فاکتورها:</label>
+              <div class="flex items-center gap-1.5">
+                <input id="resellerBrandInput" type="text" maxlength="64" placeholder="مثلاً: آریا نت" class="input-base flex-1 rounded-xl px-2.5 py-1.5 text-xs outline-none" />
+                <button id="saveResellerBrandBtn" type="button" data-act="saveResellerBrand" class="btn btn-primary px-3 py-1.5 rounded-xl text-[11px] font-bold shrink-0" data-i18n="prof_email_save">ثبت</button>
+              </div>
+            </div>
+
+            <div class="card-inset rounded-xl p-2.5 border border-card-border space-y-2">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="t-main font-bold" data-i18n="reseller_calc_title">محاسبه‌گر سود فروش به مشتری</span>
+                <span id="resellerCalcRateLabel" class="t-success font-sans font-bold num-bidi" dir="ltr">0%</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label for="resellerBasePriceInput" class="text-[10px] t-muted block mb-0.5" data-i18n="reseller_base_lbl">قیمت پایه پلن (تومان)</label>
+                  <input id="resellerBasePriceInput" type="number" inputmode="numeric" min="0" step="1000" placeholder="100000" class="input-base w-full rounded-xl px-2.5 py-1.5 text-xs font-sans num-bidi outline-none" dir="ltr" />
+                </div>
+                <div>
+                  <label for="resellerCustomerPriceInput" class="text-[10px] t-muted block mb-0.5" data-i18n="reseller_sell_lbl">قیمت فروش به مشتری</label>
+                  <input id="resellerCustomerPriceInput" type="number" inputmode="numeric" min="0" step="1000" placeholder="120000" class="input-base w-full rounded-xl px-2.5 py-1.5 text-xs font-sans num-bidi outline-none" dir="ltr" />
+                </div>
+              </div>
+              <div class="flex items-center justify-between text-[11px] pt-1 border-t border-card-border">
+                <span class="t-muted"><span data-i18n="reseller_net_cost_lbl">هزینه خرید شما:</span> <b id="resellerNetCostOut" class="t-main font-sans num-bidi" dir="ltr">--</b></span>
+                <span class="t-muted"><span data-i18n="reseller_profit_lbl">سود خالص:</span> <b id="resellerProfitOut" class="t-success font-sans num-bidi" dir="ltr">--</b></span>
+              </div>
+            </div>
+
+            <button type="button" data-act="switchTab" data-arg="tab-shop" class="w-full btn btn-primary py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
+              <img src="/static/img/icons/plus.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 brightness-0 invert shrink-0" width="14" height="14" alt="" />
+              <span data-i18n="reseller_buy_for_client">ثبت سفارش جدید برای مشتری</span>
+            </button>
+          </div>
+        </div>
+
         <!-- VIP Loyalty Tier & Club Accordion Box (باشگاه مشتریان و سطح وفاداری) -->
         <div id="profileLoyaltyCard" class="settings-box shadow transition-all">
           <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none transition" data-act="toggleSettingsBox" data-arg="userBoxLoyalty">

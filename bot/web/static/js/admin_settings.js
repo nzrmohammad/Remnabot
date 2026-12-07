@@ -2167,6 +2167,125 @@
       }
     },
 
+    async openCreateGiveawayModal() {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'plans_finance_modals');
+      }
+      $('createGiveawayModal')?.classList.remove('hidden');
+      $('gwModalTitle')?.focus();
+      window.hapticFeedback?.('selection');
+    },
+
+    closeCreateGiveawayModal() {
+      $('createGiveawayModal')?.classList.add('hidden');
+    },
+
+    async submitCreateGiveaway() {
+      const title = ($('gwModalTitle')?.value || '').trim();
+      const prize_type = $('gwModalPrizeType')?.value || 'spin_ticket';
+      const prize_value = parseInt($('gwModalPrizeValue')?.value || '1', 10) || 1;
+      const max_winners = parseInt($('gwModalWinners')?.value || '1', 10) || 1;
+      const duration_hours = parseFloat($('gwModalHours')?.value || '24') || 24;
+      const btn = $('gwModalSubmitBtn');
+      if (title.length < 2) {
+        window.showToast?.('⚠️ لطفاً عنوان قرعه‌کشی را وارد کنید.');
+        return;
+      }
+      if (btn) btn.disabled = true;
+      try {
+        const res = await window.api.createAdminGiveaway({
+          title, prize_type, prize_value, max_winners, duration_hours,
+        });
+        if (res && res.ok) {
+          this.closeCreateGiveawayModal();
+          if ($('gwModalTitle')) $('gwModalTitle').value = '';
+          window.showToast?.('🎁 قرعه‌کشی زمان‌دار ایجاد شد.', 'success');
+          window.hapticFeedback?.('success');
+          await this.fetchAdminGiveaways();
+        } else {
+          window.showToast?.(`⚠️ ${res?.message || res?.error || 'خطا در ایجاد قرعه‌کشی'}`);
+        }
+      } catch (_) {
+        window.showToast?.('❌ خطای شبکه در ساخت قرعه‌کشی');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    },
+
+    async drawGiveawayNow(id) {
+      const res = await window.api.drawAdminGiveaway(id);
+      if (res && res.ok) {
+        const winCnt = Array.isArray(res.winners) ? res.winners.length : 0;
+        window.showToast?.(`🎉 قرعه‌کشی انجام شد (${winCnt} برنده).`, 'success');
+        await this.fetchAdminGiveaways();
+      } else {
+        window.showToast?.(`⚠️ ${res?.message || 'خطا در قرعه‌کشی'}`);
+      }
+    },
+
+    async cancelGiveaway(id) {
+      const res = await window.api.cancelAdminGiveaway(id);
+      if (res && res.ok) {
+        window.showToast?.('قرعه‌کشی لغو شد.');
+        await this.fetchAdminGiveaways();
+      } else {
+        window.showToast?.(`⚠️ ${res?.message || 'خطا در لغو'}`);
+      }
+    },
+
+    async fetchAdminGiveaways() {
+      const listEl = $('adminGiveawaysList');
+      if (!listEl) return;
+      try {
+        const res = await window.api.getAdminGiveaways();
+        if (!res || !res.ok) {
+          listEl.innerHTML = '<div class="p-4 text-center text-xs t-danger">خطا در بارگذاری قرعه‌کشی‌ها</div>';
+          return;
+        }
+        const items = res.giveaways || [];
+        if (!items.length) {
+          listEl.innerHTML = '<div class="p-4 rounded-xl card-inset border border-card-border text-center text-xs t-muted">هنوز قرعه‌کشی زمان‌داری تعریف نشده است.</div>';
+          return;
+        }
+        const statusBadge = (st) => {
+          if (st === 'completed') return '<span class="badge badge-success">پایان‌یافته</span>';
+          if (st === 'cancelled') return '<span class="badge badge-danger">لغو شده</span>';
+          return '<span class="badge badge-warn">در حال ثبت‌نام</span>';
+        };
+        listEl.innerHTML = items.map((g) => {
+          const prizeTxt = g.prize_type === 'wallet_credit'
+            ? `${formatNumber(g.prize_value)} تومان`
+            : `${g.prize_value} بلیت گردونه`;
+          const winnersHtml = Array.isArray(g.winners) && g.winners.length
+            ? `<div class="text-[10.5px] t-success pt-1 border-t border-card-border">🏆 برندگان: ${g.winners.map(w => escapeHtml(w.name || w.telegram_id)).join('، ')}</div>`
+            : '';
+          const actionsHtml = g.status === 'active'
+            ? `
+              <div class="flex items-center gap-1.5">
+                ${g.share_url ? `<button type="button" data-act="adminActions.copyCampaignLink" data-arg="${escapeHtml(g.share_url)}" class="btn btn-secondary px-2 py-1 rounded-lg text-[10.5px]">کپی لینک</button>` : ''}
+                <button type="button" data-act="adminActions.drawGiveawayNow" data-arg="${Number(g.id)}" class="btn btn-primary px-2.5 py-1 rounded-lg text-[10.5px] font-bold">قرعه‌کشی فوری</button>
+                <button type="button" data-act="adminActions.cancelGiveaway" data-arg="${Number(g.id)}" class="btn btn-secondary px-2 py-1 rounded-lg text-[10.5px] t-danger">لغو</button>
+              </div>`
+            : '';
+          return `
+            <div class="card p-3 rounded-2xl border border-card-border space-y-2 text-xs">
+              <div class="flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <b class="t-main block truncate">${escapeHtml(g.title)}</b>
+                  <span class="text-[10.5px] t-muted">🎁 ${escapeHtml(prizeTxt)} · ${Number(g.max_winners)} برنده · 👥 ${Number(g.entries_count)} شرکت‌کننده · ⏳ ${escapeHtml(g.ends_at_display || '')}</span>
+                </div>
+                ${statusBadge(g.status)}
+              </div>
+              ${actionsHtml}
+              ${winnersHtml}
+            </div>
+          `;
+        }).join('');
+      } catch (_) {
+        listEl.innerHTML = '<div class="p-4 text-center text-xs t-danger">خطای شبکه در دریافت قرعه‌کشی‌ها</div>';
+      }
+    },
+
     calcStarsRate(mode = 'lossless') {
       const usdtInp = $('settingUsdtRate');
       const usdtVal = parseInt(usdtInp?.value || '0', 10) || window.currentUsdRate || 95000;

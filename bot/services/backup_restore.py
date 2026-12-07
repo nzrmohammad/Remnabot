@@ -34,6 +34,8 @@ from bot.db.models import (
     ReferralReward,
     ReportSettings,
     RetentionState,
+    ScheduledGiveaway,
+    ScheduledGiveawayEntry,
     Service,
     SupportChatMessage,
     SupportMessage,
@@ -87,6 +89,8 @@ _BACKUP_SECTIONS: tuple[tuple[str, type], ...] = (
     ("red_packet_claims", RedPacketClaim),
     ("wallet_transfers", WalletTransfer),
     ("weekly_quest_progress", WeeklyQuestProgress),
+    ("scheduled_giveaways", ScheduledGiveaway),
+    ("scheduled_giveaway_entries", ScheduledGiveawayEntry),
 )
 
 
@@ -675,6 +679,51 @@ async def _restore_engagement_and_cards(session: AsyncSession, data: dict[str, A
                 updated_at=_parse_dt(wqp_data.get("updated_at")),
             ))
             stats["weekly_quest_progress"] += 1
+
+    for g_data in data.get("scheduled_giveaways", []):
+        g_code = g_data.get("code")
+        if not g_code:
+            continue
+        g_id = g_data.get("id")
+        existing_g = await session.get(ScheduledGiveaway, g_id) if g_id else None
+        if not existing_g:
+            existing_g = (
+                await session.execute(select(ScheduledGiveaway).where(ScheduledGiveaway.code == g_code))
+            ).scalar_one_or_none()
+        if not existing_g:
+            session.add(ScheduledGiveaway(
+                id=g_id, code=g_code, title=g_data.get("title", "Giveaway"),
+                prize_type=g_data.get("prize_type", "spin_ticket"), prize_value=g_data.get("prize_value", 1),
+                max_winners=g_data.get("max_winners", 1), entries_count=g_data.get("entries_count", 0),
+                status=g_data.get("status", "active"), winners_json=g_data.get("winners_json"),
+                created_by_id=g_data.get("created_by_id", 0),
+                ends_at=_parse_dt(g_data.get("ends_at")) or datetime.now(timezone.utc),
+                drawn_at=_parse_dt(g_data.get("drawn_at")), created_at=_parse_dt(g_data.get("created_at")),
+            ))
+            stats["scheduled_giveaways"] += 1
+
+    await session.flush()
+
+    for e_data in data.get("scheduled_giveaway_entries", []):
+        e_id, gw_id, tid = e_data.get("id"), e_data.get("giveaway_id"), e_data.get("telegram_id")
+        if not gw_id or not tid:
+            continue
+        existing_e = await session.get(ScheduledGiveawayEntry, e_id) if e_id else None
+        if not existing_e:
+            existing_e = (
+                await session.execute(
+                    select(ScheduledGiveawayEntry).where(
+                        ScheduledGiveawayEntry.giveaway_id == gw_id,
+                        ScheduledGiveawayEntry.telegram_id == tid,
+                    )
+                )
+            ).scalar_one_or_none()
+        if not existing_e:
+            session.add(ScheduledGiveawayEntry(
+                id=e_id, giveaway_id=gw_id, telegram_id=tid,
+                display_name=e_data.get("display_name"), created_at=_parse_dt(e_data.get("created_at")),
+            ))
+            stats["scheduled_giveaway_entries"] += 1
 
 
 async def _create_pre_restore_snapshot(
