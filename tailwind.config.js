@@ -51,6 +51,7 @@ module.exports = {
     },
   },
   safelist: [
+    'bg-slate-750',
     'text-emerald-400',
     'text-amber-400',
     'text-rose-400',

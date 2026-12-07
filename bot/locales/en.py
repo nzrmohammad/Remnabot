@@ -143,7 +143,7 @@ EN_TEXTS: dict[str, str] = {
         "btn_platform_tv": "📺 Smart TV",
         "btn_platform_openwrt": "📡 OpenWrt Router",
         "btn_telegram_proxies": "🌐 Telegram Proxy",
-        "guide_proxies_title": "🌐 <b>Telegram Proxies (MTProto)</b>",
+        "guide_proxies_title": "🌐 <b>Telegram Proxies</b>",
         "guide_proxies_desc": "Tap a button below to connect immediately or tap a link to copy:",
         "guide_proxies_empty": "No active Telegram proxies are currently configured.",
         # --- settings ---

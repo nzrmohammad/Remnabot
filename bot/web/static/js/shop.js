@@ -804,7 +804,7 @@ function renderFilteredShopPlans() {
   if (allPlans.length === 0) {
     shopContainer.innerHTML = `
       <div class="empty-state">
-        <img src="/static/img/icons/package.svg?v=fl2" class="empty-state-icon" width="40" height="40" alt="" />
+        <img src="/static/img/icons/package.svg?v=fl2" class="empty-state-icon ui-icon-img" width="40" height="40" alt="" />
         <span class="empty-state-title">${_shopTr('در حال حاضر بسته‌ای برای خرید موجود نیست', 'No plans are currently available')}</span>
         <span class="empty-state-desc">${_shopTr('لطفاً بعداً مراجعه فرمایید یا با پشتیبانی در ارتباط باشید.', 'Please check back later or contact support.')}</span>
       </div>
@@ -831,7 +831,7 @@ function renderFilteredShopPlans() {
     const curLabel = catLabels[currentShopCategory] || _shopTr('این دسته‌بندی', 'this category');
     shopContainer.innerHTML = `
       <div class="empty-state">
-        <img src="/static/img/icons/search.svg?v=fl2" class="empty-state-icon" width="40" height="40" alt="" />
+        <img src="/static/img/icons/search.svg?v=fl2" class="empty-state-icon ui-icon-img" width="40" height="40" alt="" />
         <span class="empty-state-title">${_shopIsEn() ? `No plans found in "${escapeHtml(curLabel)}"` : `بسته‌ای در بخش «${escapeHtml(curLabel)}» یافت نشد`}</span>
         <span class="empty-state-desc">${_shopTr('می‌توانید سایر سرویس‌های فعال را بررسی نمایید.', 'You can browse other available categories.')}</span>
         <button type="button" data-act="switchShopCategory" data-arg="full" class="btn btn-primary text-xs py-2 px-4 rounded-xl mt-2">

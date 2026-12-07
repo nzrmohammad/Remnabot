@@ -167,6 +167,8 @@ async def get_admin_settings(request: web.Request) -> web.Response:
         return web.json_response({"ok": True, "settings": data})
 
 
+_RATE_MAX_TOMAN = 10_000_000_000
+
 _NUMERIC_BOUNDS: dict[str, tuple[int, int, str]] = {
     "topup_min_amount": (0, 500_000_000, "حداقل مبلغ شارژ"),
     "topup_max_amount": (0, 1_000_000_000, "حداکثر مبلغ شارژ"),
@@ -190,17 +192,17 @@ _NUMERIC_BOUNDS: dict[str, tuple[int, int, str]] = {
     "crypto_auto_rate_max_delta_pct": (1, 50, "سقف تغییر نرخ کریپتو"),
     "backup_telegram_keep_count": (1, 50, "تعداد نگهداری بکاپ"),
     "history_page_size": (5, 100, "تعداد آیتم در صفحه تاریخچه"),
-    "usdt_rate_toman": (0, 100_000_000, "نرخ تتر"),
-    "eur_rate_toman": (0, 100_000_000, "نرخ یورو"),
-    "ton_rate_toman": (0, 100_000_000, "نرخ تون"),
-    "trx_rate_toman": (0, 100_000_000, "نرخ ترون"),
-    "pol_rate_toman": (0, 100_000_000, "نرخ پالیگان"),
-    "bnb_rate_toman": (0, 100_000_000, "نرخ بایننس‌کوین"),
-    "doge_rate_toman": (0, 100_000_000, "نرخ دوج‌کوین"),
-    "sol_rate_toman": (0, 100_000_000, "نرخ سولانا"),
-    "xrp_rate_toman": (0, 100_000_000, "نرخ ریپل"),
-    "xlm_rate_toman": (0, 100_000_000, "نرخ استلار"),
-    "stars_rate_toman": (0, 100_000_000, "نرخ استارز"),
+    "usdt_rate_toman": (0, _RATE_MAX_TOMAN, "نرخ تتر"),
+    "eur_rate_toman": (0, _RATE_MAX_TOMAN, "نرخ یورو"),
+    "ton_rate_toman": (0, _RATE_MAX_TOMAN, "نرخ تون"),
+    "trx_rate_toman": (0, _RATE_MAX_TOMAN, "نرخ ترون"),
+    "pol_rate_toman": (0, _RATE_MAX_TOMAN, "نرخ پالیگان"),
+    "bnb_rate_toman": (0, _RATE_MAX_TOMAN, "نرخ بایننس‌کوین"),
+    "doge_rate_toman": (0, _RATE_MAX_TOMAN, "نرخ دوج‌کوین"),
+    "sol_rate_toman": (0, _RATE_MAX_TOMAN, "نرخ سولانا"),
+    "xrp_rate_toman": (0, _RATE_MAX_TOMAN, "نرخ ریپل"),
+    "xlm_rate_toman": (0, _RATE_MAX_TOMAN, "نرخ استلار"),
+    "stars_rate_toman": (0, _RATE_MAX_TOMAN, "نرخ استارز"),
 }
 
 

@@ -30,7 +30,7 @@ function switchBdayPickerTab(tab) {
     } else {
       if (pane) pane.classList.add('hidden');
       if (tabBtn) {
-        tabBtn.className = 'flex-1 py-1.5 rounded-xl font-medium text-xs text-slate-400 hover:text-white transition flex items-center justify-center gap-1';
+        tabBtn.className = 'flex-1 py-1.5 rounded-xl font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1';
       }
     }
   });

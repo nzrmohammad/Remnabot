@@ -300,7 +300,7 @@
           <div id="batchVoucherResultsBox" class="hidden space-y-1.5 pt-2 border-t border-[var(--card-border)]">
             <div class="flex justify-between items-center text-[11px] t-muted">
               <span>کدهای تولید شده:</span>
-              <button type="button" data-act="adminActions.copyBatchCodes" class="t-accent hover:text-cyan-300 font-bold text-[11px] inline-flex items-center gap-1"><img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span>کپی همه کدها</span></button>
+              <button type="button" data-act="adminActions.copyBatchCodes" class="t-accent hover:opacity-80 font-bold text-[11px] inline-flex items-center gap-1"><img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span>کپی همه کدها</span></button>
             </div>
             <textarea id="batchVoucherGeneratedCodes" readonly rows="4" class="w-full input-base rounded-xl p-2 font-sans text-[11px] t-success select-all outline-none" dir="ltr"></textarea>
           </div>
@@ -351,7 +351,7 @@
         </div>
 
         <!-- Footer -->
-        <button data-act="adminActions.closeCouponUsagesModal" class="w-full bg-slate-100 hover:bg-slate-200 dark:bg-transparent dark:hover:bg-slate-800/60 border border-slate-300 dark:border-[var(--card-border)] text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white text-xs py-2.5 rounded-xl transition flex-shrink-0 font-medium active:scale-95">
+        <button data-act="adminActions.closeCouponUsagesModal" class="w-full btn btn-secondary border-slate-300 dark:border-[var(--card-border)] text-xs py-2.5 rounded-xl flex-shrink-0 font-medium">
           بستن پنجره
         </button>
       </div>
@@ -378,7 +378,7 @@
         </div>
 
         <div class="flex gap-2 pt-1">
-          <button id="applyAllCryptoRatesBtn" data-act="adminActions.applyLiveCryptoRates" class="flex-1 bg-transparent hover:bg-cyan-500/10 border border-cyan-500/40 t-accent hover:text-cyan-300 font-bold text-xs py-2.5 rounded-xl transition active:scale-95 disabled:opacity-50">
+          <button id="applyAllCryptoRatesBtn" data-act="adminActions.applyLiveCryptoRates" class="flex-1 bg-transparent hover:bg-cyan-500/10 border border-cyan-500/40 t-accent hover:opacity-80 font-bold text-xs py-2.5 rounded-xl transition active:scale-95 disabled:opacity-50">
             ذخیره قیمت‌ها
           </button>
           <button data-act="adminActions.refreshLiveCryptoRates" class="btn btn-secondary px-3.5 py-2.5 text-xs shadow-sm" title="استعلام مجدد">
@@ -511,7 +511,7 @@
           </div>
 
           <div class="flex items-center gap-2 pt-2">
-            <button type="submit" id="createCampaignSubmitBtn" class="flex-1 bg-transparent hover:bg-blue-600/10 text-blue-400 hover:text-blue-300 border border-blue-500/40 font-bold text-xs py-2.5 rounded-xl transition active:scale-95 flex items-center justify-center gap-1.5">
+            <button type="submit" id="createCampaignSubmitBtn" class="flex-1 bg-transparent hover:bg-blue-600/10 text-blue-700 dark:text-blue-400 hover:opacity-85 border border-blue-500/40 font-bold text-xs py-2.5 rounded-xl transition active:scale-95 flex items-center justify-center gap-1.5">
               <span>ساخت لینک</span>
             </button>
             <button type="button" data-act="adminActions.closeCreateCampaignModal" class="px-4 btn btn-secondary text-xs py-2.5 rounded-xl transition">
@@ -710,27 +710,21 @@
         <div id="adminCsvKindList" class="space-y-2 text-xs">
           <button type="button" data-act="adminActions.selectCsvKind" data-arg="all" data-csv-kind="all" class="w-full card-inset p-2.5 rounded-xl border border-card-border hover:border-cyan-500/40 flex items-center justify-between gap-2 text-right transition">
             <div><b class="t-main block">همه تراکنش‌ها</b><span class="text-[10.5px] t-muted">گزارش جامع خرید، واریز و دفتر کل کیف پول</span></div>
-            <img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 csv-kind-check hidden" width="16" height="16" alt="" />
           </button>
           <button type="button" data-act="adminActions.selectCsvKind" data-arg="orders" data-csv-kind="orders" class="w-full card-inset p-2.5 rounded-xl border border-card-border hover:border-cyan-500/40 flex items-center justify-between gap-2 text-right transition">
             <div><b class="t-main block">سفارش‌ها و خریدها</b><span class="text-[10.5px] t-muted">خرید اشتراک، تمدید و حجم اضافه</span></div>
-            <img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 csv-kind-check hidden" width="16" height="16" alt="" />
           </button>
           <button type="button" data-act="adminActions.selectCsvKind" data-arg="topups" data-csv-kind="topups" class="w-full card-inset p-2.5 rounded-xl border border-card-border hover:border-cyan-500/40 flex items-center justify-between gap-2 text-right transition">
             <div><b class="t-main block">فیش‌های کارت‌به‌کارت</b><span class="text-[10.5px] t-muted">رسیدهای دستی بررسی‌شده توسط ادمین</span></div>
-            <img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 csv-kind-check hidden" width="16" height="16" alt="" />
           </button>
           <button type="button" data-act="adminActions.selectCsvKind" data-arg="card_auto" data-csv-kind="card_auto" class="w-full card-inset p-2.5 rounded-xl border border-card-border hover:border-cyan-500/40 flex items-center justify-between gap-2 text-right transition">
             <div><b class="t-main block">کارت آنی خودکار</b><span class="text-[10.5px] t-muted">تراکنش‌های تاییدشده از پیامک بانکی</span></div>
-            <img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 csv-kind-check hidden" width="16" height="16" alt="" />
           </button>
           <button type="button" data-act="adminActions.selectCsvKind" data-arg="crypto" data-csv-kind="crypto" class="w-full card-inset p-2.5 rounded-xl border border-card-border hover:border-cyan-500/40 flex items-center justify-between gap-2 text-right transition">
             <div><b class="t-main block">رمزارزها</b><span class="text-[10.5px] t-muted">پرداخت‌های تاییدشده روی شبکه‌های کریپتو</span></div>
-            <img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 csv-kind-check hidden" width="16" height="16" alt="" />
           </button>
           <button type="button" data-act="adminActions.selectCsvKind" data-arg="ledger" data-csv-kind="ledger" class="w-full card-inset p-2.5 rounded-xl border border-card-border hover:border-cyan-500/40 flex items-center justify-between gap-2 text-right transition">
-            <div><b class="t-main block">دفتر کل کیف پول (Ledger)</b><span class="text-[10.5px] t-muted">تمام واریز، کسر، بونوس، پورسانت و هدایا</span></div>
-            <img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 csv-kind-check hidden" width="16" height="16" alt="" />
+            <div><b class="t-main block">دفتر کل کیف پول (Ledger)</b><span class="text-[10.5px] t-muted">تمام واریز، کسر، پاداش، پورسانت و هدایا</span></div>
           </button>
         </div>
       </div>
@@ -747,21 +741,20 @@
           <button type="button" data-act="adminActions.closeCsvDaysModal" class="modal-close-btn" aria-label="بستن"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
         </div>
         <div id="adminCsvDaysList" class="space-y-2 text-xs">
+          <button type="button" data-act="adminActions.selectCsvDays" data-arg="7" data-csv-days="7" class="w-full card-inset p-2.5 rounded-xl border border-card-border hover:border-cyan-500/40 flex items-center justify-between gap-2 text-right transition">
+            <b class="t-main font-sans" dir="rtl">7 روز اخیر</b>
+          </button>
           <button type="button" data-act="adminActions.selectCsvDays" data-arg="30" data-csv-days="30" class="w-full card-inset p-2.5 rounded-xl border border-card-border hover:border-cyan-500/40 flex items-center justify-between gap-2 text-right transition">
-            <b class="t-main font-sans num-bidi">30 روز اخیر</b>
-            <img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 csv-days-check hidden" width="16" height="16" alt="" />
+            <b class="t-main font-sans" dir="rtl">30 روز اخیر</b>
           </button>
           <button type="button" data-act="adminActions.selectCsvDays" data-arg="90" data-csv-days="90" class="w-full card-inset p-2.5 rounded-xl border border-card-border hover:border-cyan-500/40 flex items-center justify-between gap-2 text-right transition">
-            <b class="t-main font-sans num-bidi">90 روز اخیر</b>
-            <img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 csv-days-check hidden" width="16" height="16" alt="" />
+            <b class="t-main font-sans" dir="rtl">90 روز اخیر</b>
           </button>
           <button type="button" data-act="adminActions.selectCsvDays" data-arg="365" data-csv-days="365" class="w-full card-inset p-2.5 rounded-xl border border-card-border hover:border-cyan-500/40 flex items-center justify-between gap-2 text-right transition">
-            <b class="t-main font-sans num-bidi">1 سال اخیر</b>
-            <img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 csv-days-check hidden" width="16" height="16" alt="" />
+            <b class="t-main font-sans" dir="rtl">1 سال اخیر</b>
           </button>
           <button type="button" data-act="adminActions.selectCsvDays" data-arg="0" data-csv-days="0" class="w-full card-inset p-2.5 rounded-xl border border-card-border hover:border-cyan-500/40 flex items-center justify-between gap-2 text-right transition">
             <b class="t-main">کل تاریخچه</b>
-            <img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 csv-days-check hidden" width="16" height="16" alt="" />
           </button>
         </div>
       </div>

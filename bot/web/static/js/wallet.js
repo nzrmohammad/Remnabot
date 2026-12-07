@@ -937,7 +937,7 @@ function renderWalletTransactions(transactions) {
     const isFiltered = currentWalletTxFilter !== 'all' || Boolean(String(currentWalletTxSearch || '').trim());
     txContainer.innerHTML = `
       <div class="empty-state">
-        <img src="/static/img/icons/receipt.svg?v=fl2" class="empty-state-icon" width="40" height="40" alt="" />
+        <img src="/static/img/icons/receipt.svg?v=fl2" class="empty-state-icon ui-icon-img" width="40" height="40" alt="" />
         <span class="empty-state-title">${isFiltered ? _wTr('موردی با این فیلتر پیدا نشد', 'No matching transactions') : _wTr('تاریخچه تراکنش‌ها خالی است', 'No transactions yet')}</span>
         <span class="empty-state-desc">${isFiltered ? _wTr('فیلتر یا عبارت جستجو را تغییر دهید.', 'Try changing the filter or search query.') : _wTr('هنوز تراکنش یا سفارشی برای این حساب ثبت نشده است.', 'No payments or orders have been recorded for this account yet.')}</span>
       </div>
@@ -4847,7 +4847,8 @@ window.syncWalletHappyHourBanners = function () {
   const minTxt = minAmt > 0
     ? _wTr(`برای شارژهای بالای ${minAmt.toLocaleString('en-US')} تومان`, `for top-ups of ${minAmt.toLocaleString('en-US')}+ Toman`)
     : _wTr('برای همه شارژهای کیف پول', 'on all wallet top-ups');
-  const titleTxt = _wTr(`⚡ ساعت طلایی: +${pct}% بونوس شارژ!`, `⚡ Happy Hour: +${pct}% Bonus!`);
+  const pctHtml = `<span dir="ltr" class="inline-block font-sans">+${pct}%</span>`;
+  const titleTxt = _wTr(`ساعت طلایی: ${pctHtml} هدیه شارژ!`, `Happy Hour: ${pctHtml} Bonus!`);
 
   const updateTick = () => {
     const endsMs = wb.ends_at ? Date.parse(wb.ends_at) : 0;
@@ -4872,7 +4873,7 @@ window.syncWalletHappyHourBanners = function () {
     const ti = document.getElementById(tiId);
     const d = document.getElementById(dId);
     if (!b) return;
-    if (ti) ti.innerText = titleTxt;
+    if (ti) ti.innerHTML = titleTxt;
     if (d) d.innerText = minTxt;
     b.hidden = false;
     b.classList.remove('hidden');

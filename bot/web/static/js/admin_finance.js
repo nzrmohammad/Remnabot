@@ -81,7 +81,6 @@ async handleTopup(topup_id, approved) {
         const active = btn.getAttribute('data-csv-kind') === cur;
         btn.classList.toggle('border-cyan-500', active);
         btn.classList.toggle('border-card-border', !active);
-        btn.querySelector('.csv-kind-check')?.classList.toggle('hidden', !active);
       });
       $('adminCsvKindModal')?.classList.remove('hidden');
       window.hapticFeedback?.('selection');
@@ -116,7 +115,6 @@ async handleTopup(topup_id, approved) {
         const active = btn.getAttribute('data-csv-days') === cur;
         btn.classList.toggle('border-cyan-500', active);
         btn.classList.toggle('border-card-border', !active);
-        btn.querySelector('.csv-days-check')?.classList.toggle('hidden', !active);
       });
       $('adminCsvDaysModal')?.classList.remove('hidden');
       window.hapticFeedback?.('selection');
@@ -128,6 +126,7 @@ async handleTopup(topup_id, approved) {
 
     selectCsvDays(days) {
       const labels = {
+        '7': '7 روز اخیر',
         '30': '30 روز اخیر',
         '90': '90 روز اخیر',
         '365': '1 سال اخیر',
@@ -725,26 +724,27 @@ async openCryptoRatesModal() {
               <span class="font-sans text-[11px] t-subtle" dir="ltr">${dateStr}</span>
             </div>
 
-            <!-- Middle Row: Photo + Name & Price on right, Username + ID on left (بدون فاصله، کاملاً چسبیده به چپ) -->
+            <!-- Middle Row: Username + Numeric ID on right, Circular Avatar + Name & Price on left -->
             <div class="flex items-center justify-between gap-2.5">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center font-bold text-white text-xs shadow flex-shrink-0 overflow-hidden relative">
-                  <img data-auth-avatar="${escapeHtml(avatarSrc)}" alt="Avatar" class="w-full h-full object-cover hidden" />
-                  <span class="font-bold">${escapeHtml(initial)}</span>
-                </div>
-                <div class="min-w-0 space-y-0.5">
+              <!-- Right column: Username on line 1, Numeric ID on line 2 -->
+              <div class="flex flex-col items-start justify-center gap-0.5 font-sans text-[11px] t-muted min-w-0 text-right">
+                ${t.username ? `<span dir="ltr" data-copy="@${escapeHtml(t.username)}" data-act="adminActions.quickCopy" data-args="${escapeHtml(JSON.stringify(['@' + t.username, 'نام کاربری']))}" class="inline-block bidi-isolate cursor-pointer hover:t-accent t-muted font-sans truncate max-w-[130px] leading-tight" title="@${escapeHtml(t.username)}">@${escapeHtml(t.username)}</span>` : ''}
+                <span dir="ltr" class="inline-block bidi-isolate cursor-pointer hover:t-accent t-subtle font-sans leading-tight" data-copy="${t.telegram_id}" data-act="adminActions.quickCopy" data-args="${escapeHtml(JSON.stringify([String(t.telegram_id), 'شناسه عددی']))}" title="شناسه عددی">${t.telegram_id}</span>
+              </div>
+
+              <!-- Left column: Circular Avatar + Name + Price + Toman -->
+              <div class="flex items-center gap-2.5 flex-shrink-0 min-w-0" dir="rtl">
+                <div class="min-w-0 space-y-0.5 text-left" dir="rtl">
                   <b class="t-main text-xs font-bold block truncate max-w-[140px] cursor-pointer hover:t-accent" data-copy="${escapeHtml(uLabel)}" data-act="adminActions.quickCopy" data-args="${escapeHtml(JSON.stringify([uLabel, 'نام']))}" title="${escapeHtml(uLabel)}">${escapeHtml(uLabel)}</b>
-                  <div class="flex items-baseline gap-1 t-success font-bold" dir="rtl">
+                  <div class="flex items-baseline justify-end gap-1 t-success font-bold" dir="rtl">
                     <span class="text-sm font-black font-sans leading-none">${formatNumber(t.amount || 0)}</span>
                     <span class="text-[11px] t-success font-sans">تومان</span>
                   </div>
                 </div>
-              </div>
-
-              <!-- Left column: Username on line 1, Numeric ID on line 2 (بدون ID: و کاملاً چسبیده به چپ بدون فاصله) -->
-              <div class="flex flex-col items-start justify-center gap-0.5 font-sans text-[11px] t-muted flex-shrink-0 text-left" dir="ltr">
-                ${t.username ? `<span data-copy="@${escapeHtml(t.username)}" data-act="adminActions.quickCopy" data-args="${escapeHtml(JSON.stringify(['@' + t.username, 'نام کاربری']))}" class="cursor-pointer hover:t-accent t-muted font-sans truncate max-w-[130px] block leading-tight" title="@${escapeHtml(t.username)}">@${escapeHtml(t.username)}</span>` : ''}
-                <span class="cursor-pointer hover:t-accent t-subtle font-sans block leading-tight" data-copy="${t.telegram_id}" data-act="adminActions.quickCopy" data-args="${escapeHtml(JSON.stringify([String(t.telegram_id), 'شناسه عددی']))}" title="شناسه عددی">${t.telegram_id}</span>
+                <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center font-bold text-white text-xs shadow flex-shrink-0 overflow-hidden relative">
+                  <img data-auth-avatar="${escapeHtml(avatarSrc)}" alt="Avatar" class="w-full h-full object-cover hidden" />
+                  <span class="font-bold">${escapeHtml(initial)}</span>
+                </div>
               </div>
             </div>
 
@@ -768,7 +768,7 @@ async openCryptoRatesModal() {
                 <button type="button" data-act="adminActions.handleTopup" data-args="[${Number(t.id)}, false]" class="w-8 h-8 rounded-xl bg-transparent hover:bg-rose-500/10 text-rose-500 hover:t-danger border border-rose-500/40 flex items-center justify-center transition active:scale-95 font-bold text-sm shadow-sm" title="رد فیش">
                   <img src="/static/img/icons/cross.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5" alt="رد" />
                 </button>
-                <button type="button" data-act="adminActions.handleTopup" data-args="[${Number(t.id)}, true]" class="w-8 h-8 rounded-xl bg-transparent hover:bg-emerald-500/10 t-success hover:text-emerald-300 border border-emerald-500/40 flex items-center justify-center transition active:scale-95 font-bold text-sm shadow-sm" title="تایید و شارژ موجودی">
+                <button type="button" data-act="adminActions.handleTopup" data-args="[${Number(t.id)}, true]" class="w-8 h-8 rounded-xl bg-transparent hover:bg-emerald-500/10 t-success hover:opacity-80 border border-emerald-500/40 flex items-center justify-center transition active:scale-95 font-bold text-sm shadow-sm" title="تایید و شارژ موجودی">
                   <img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5" alt="تایید" />
                 </button>
               </div>

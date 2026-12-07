@@ -94,7 +94,7 @@ _LEDGER_LABELS: dict[str, tuple[str, str]] = {
     "gift_claim": ("دریافت کارت هدیه", "Gift Card Claimed"),
     "red_packet_refund": ("استرداد مابقی پاکت شانس", "Red Packet Refund"),
     "referral_commission": ("پورسانت دعوت از دوستان", "Referral Commission"),
-    "happy_hour_bonus": ("بونوس هدیه شارژ (Happy Hour)", "Happy Hour Deposit Bonus"),
+    "happy_hour_bonus": ("هدیه ساعت طلایی شارژ", "Happy Hour Deposit Bonus"),
     "giveaway_prize": ("جایزه قرعه‌کشی زمان‌دار", "Giveaway Prize Credit"),
     "pay_link_debit": ("پرداخت اشتراک برای دوست", "Paid Friend Checkout Link"),
     "pay_link_rollback": ("بازگشت وجه لینک پرداخت ناموفق", "Checkout Link Refund"),

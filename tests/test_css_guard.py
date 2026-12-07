@@ -137,7 +137,7 @@ def test_soft_tint_badges_retain_color():
     assert 'bg-emerald-500/20 text-emerald-400' in app_html, "Missing expected status badge in app.html"
     assert 'bg-amber-500/15' in app_html, "Missing expected icon container in app.html"
     admin_html = _read_template_scope(ADMIN_HTML_PATH, "admin")
-    assert 'bg-blue-600/20 text-blue-400' in admin_html, "Missing expected filter badge in admin.html"
+    assert 'bg-blue-500/15 text-blue-400' in admin_html, "Missing expected icon container badge in admin.html"
 
 
 def test_speedtest_modal_theme_styles():

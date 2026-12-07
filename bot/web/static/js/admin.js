@@ -504,7 +504,7 @@
           'defaultSquadPickerModal', 'cardTemplateModal', 'cardColorModal',
           'timezoneModal', 'githubAppSyncModal', 'adminAppMediaModal', 'adminTutorialOsModal',
           'adminSubAdminRoleModal', 'flashSaleExpiryModal', 'auditLogActionPickerModal',
-          'auditLogDetailModal', 'adminAuditLogsModal', 'adminBackupRestoreModal',
+          'auditLogDetailModal', 'adminAuditLogsModal', 'adminBackupRestoreModal', 'squadMaintenanceModal',
         ],
       },
       {
@@ -574,6 +574,7 @@
         'adminActions.openAuditLogDetail': 'settings_ops_modals',
         'adminActions.openAuditLogsModal': 'settings_ops_modals',
         'adminActions.openBackupRestoreModal': 'settings_ops_modals',
+        'adminActions.openSquadMaintModal': 'settings_ops_modals',
         openGithubAppSyncModal: 'settings_ops_modals',
       }
     );

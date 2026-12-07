@@ -30,7 +30,7 @@
           <div class="flex items-start gap-2 min-w-0">
             <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 mt-0.5" width="16" height="16" alt="" aria-hidden="true" />
             <div class="min-w-0 space-y-0.5 text-start">
-              <b id="topupHappyHourTitle" class="t-warn block font-extrabold">بونوس ساعت طلایی فعال است!</b>
+              <b id="topupHappyHourTitle" class="t-warn block font-extrabold">ساعت طلایی شارژ فعال است!</b>
               <span id="topupHappyHourDesc" class="t-main block text-[10.5px] leading-snug"></span>
             </div>
           </div>
@@ -93,7 +93,7 @@
           <div id="topupAmountEquivHint" class="hidden text-[11px] t-muted text-start px-0.5 font-sans"></div>
           <div id="topupAmountErrorHint" class="hidden flex items-center justify-between gap-2 text-[11px] t-danger bg-rose-500/10 border border-rose-500/30 rounded-xl px-2.5 py-1.5">
             <span id="topupAmountErrorText" class="leading-snug font-medium"></span>
-            <button id="topupAmountQuickFixBtn" type="button" class="shrink-0 px-2 py-0.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-600 dark:text-rose-300 font-bold text-[10px] transition active:scale-95"></button>
+            <button id="topupAmountQuickFixBtn" type="button" class="shrink-0 px-2 py-0.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 t-danger font-bold text-[10px] transition active:scale-95"></button>
           </div>
           <div id="topupPrecisionPreview" class="hidden rounded-xl card-inset border border-card-border px-2.5 py-2 text-[11px] space-y-1 text-start">
             <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -475,7 +475,7 @@
               <div class="flex justify-between items-center text-[11px]">
                 <span class="t-muted" data-i18n="pay_amount_label">مقدار قابل پرداخت:</span>
                 <div class="flex items-center gap-1 ltr:flex-row-reverse">
-                  <button id="copyTonAmountBtn" class="text-sky-400 hover:text-sky-300 min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-1 rounded-lg bg-transparent border-0 shadow-none hover:bg-transparent transition active:scale-95" title="کپی مقدار" aria-label="کپی مقدار TON"><img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+                  <button id="copyTonAmountBtn" class="text-sky-700 dark:text-sky-400 hover:opacity-80 min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-1 rounded-lg bg-transparent border-0 shadow-none hover:bg-transparent transition active:scale-95" title="کپی مقدار" aria-label="کپی مقدار TON"><img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
                   <b id="cryptoAmountTon" class="text-sky-400 font-sans font-bold" dir="ltr">-- TON</b>
                 </div>
               </div>
@@ -569,7 +569,7 @@
                   <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                   <span data-i18n="check_status_btn">بررسی وضعیت</span>
                 </button>
-                <button id="cryptoCancelInvoiceBtn" type="button" data-act="cancelCryptoInvoice" class="w-full bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-600 dark:text-rose-400 font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 active:scale-95 transition shadow-xs">
+                <button id="cryptoCancelInvoiceBtn" type="button" data-act="cancelCryptoInvoice" class="w-full bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 t-danger font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 active:scale-95 transition shadow-xs">
                   <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
                   <span data-i18n="cancel_new_btn">انصراف و جدید</span>
                 </button>
@@ -643,7 +643,7 @@
                   <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                   <span data-i18n="check_status_btn">بررسی وضعیت</span>
                 </button>
-                <button id="cancelTrxInvoiceBtn" type="button" class="w-full bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-600 dark:text-rose-400 font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 active:scale-95 transition shadow-xs">
+                <button id="cancelTrxInvoiceBtn" type="button" class="w-full bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 t-danger font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 active:scale-95 transition shadow-xs">
                   <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
                   <span data-i18n="cancel_btn">انصراف</span>
                 </button>
@@ -670,7 +670,7 @@
               <div class="flex justify-between items-center text-[11px] pb-1.5 border-b border-card-border">
                 <span class="t-muted" data-i18n="pay_amount_label">مقدار قابل واریز:</span>
                 <div class="flex items-center gap-1 ltr:flex-row-reverse">
-                  <button id="copyPolAmountBtn" type="button" class="min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-1 rounded-lg bg-transparent border-0 shadow-none hover:bg-transparent text-purple-400 transition active:scale-95" title="کپی مقدار" aria-label="کپی مقدار POL"><img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+                  <button id="copyPolAmountBtn" type="button" class="min-w-[32px] min-h-[32px] inline-flex items-center justify-center p-1 rounded-lg bg-transparent border-0 shadow-none hover:bg-transparent text-purple-700 dark:text-purple-400 hover:opacity-80 transition active:scale-95" title="کپی مقدار" aria-label="کپی مقدار POL"><img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
                   <b id="polAmountDisplay" class="text-purple-400 font-sans num-bidi font-bold" dir="ltr">-- POL</b>
                 </div>
               </div>
@@ -717,7 +717,7 @@
                   <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
                   <span data-i18n="check_status_btn">بررسی وضعیت</span>
                 </button>
-                <button id="cancelPolInvoiceBtn" type="button" class="w-full bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-600 dark:text-rose-400 font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 active:scale-95 transition shadow-xs">
+                <button id="cancelPolInvoiceBtn" type="button" class="w-full bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 t-danger font-bold py-2.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 active:scale-95 transition shadow-xs">
                   <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
                   <span data-i18n="cancel_btn">انصراف</span>
                 </button>

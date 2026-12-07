@@ -84,7 +84,7 @@
 
         <div class="pt-2 border-t border-card-border flex items-center justify-between">
           <span id="configsModalCount" class="text-[11px] t-muted font-sans">0 کانفیگ</span>
-          <button id="copyAllConfigsBtn" type="button" class="t-accent hover:text-cyan-300 border border-cyan-500/40 text-[11px] font-bold py-1.5 px-3 rounded-xl transition flex items-center gap-1 active:scale-95 shadow-sm" title="کپی همه کانفیگ‌ها">
+          <button id="copyAllConfigsBtn" type="button" class="t-accent hover:opacity-80 border border-cyan-500/40 text-[11px] font-bold py-1.5 px-3 rounded-xl transition flex items-center gap-1 active:scale-95 shadow-sm" title="کپی همه کانفیگ‌ها">
             <span class="flex items-center justify-center gap-1"><img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" /> <span data-i18n="copy_all_configs_btn">کپی همه کانفیگ‌ها</span></span>
           </button>
         </div>
@@ -298,15 +298,6 @@
             <img src="/static/img/icons/globe.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span data-i18n="tg_proxies_tab">پروکسی تلگرام</span>
           </button>
         </div>
-
-        <!-- Quick Telegram Proxies Banner inside Connection Guide (only visible when admin configured active proxies) -->
-        <button id="tutorialProxiesQuickBanner" type="button" class="hidden w-full card-inset border border-cyan-500/30 rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs transition hover:border-cyan-500/60 active:scale-[0.99] shrink-0">
-          <div class="flex items-center gap-2 min-w-0">
-            <img src="/static/img/icons/globe.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
-            <span id="tutorialProxiesBannerText" class="font-bold t-main truncate" data-i18n="tg_proxies_title">پروکسی اختصاصی تلگرام</span>
-          </div>
-          <span class="text-[10.5px] font-bold px-2 py-0.5 rounded-lg s-accent-soft t-accent shrink-0">MTProto</span>
-        </button>
 
         <!-- Apps List Container (with breathing room so cards never touch the scrollbar) -->
         <div id="tutorialAppsList" class="flex-1 overflow-y-auto custom-scroll scroll-right space-y-2.5 py-1 px-2.5 min-h-0" dir="ltr">

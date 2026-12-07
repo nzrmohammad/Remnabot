@@ -64,7 +64,7 @@ def test_part_a_ui_nimb_proxy_relocation_csv_and_giveaway_modals():
     assert 'id="userTelegramProxiesCard"' not in app_html
     acc_modals = (_ROOT / "bot/web/templates/partials/app/account_modals.html").read_text(encoding="utf-8")
     assert 'id="tutorialProxiesTabBtn"' in acc_modals
-    assert 'id="tutorialProxiesQuickBanner"' in acc_modals
+    assert 'id="tutorialProxiesQuickBanner"' not in acc_modals
 
 
 @pytest.mark.anyio
@@ -443,3 +443,73 @@ async def test_p3_fixes_and_unified_wallet_ledger(session_factory):
     assert resp_adm_tp.status == 200
     assert events.index("commit") < events.index("edit_markup")
     assert events.index("commit") < events.index("send_msg")
+
+
+def test_wave7_ui_fixes_rates_winners_csv_receipts_squad_modal():
+    from types import SimpleNamespace
+
+    from bot.services.giveaway_service import format_giveaway_winners_text
+    from bot.services.wallet_history import _LEDGER_LABELS
+    from bot.web.admin_settings_api import _validate_admin_settings_payload
+
+    # 1. BNB rate 169,200,000 accepted without validation error
+    prev = SimpleNamespace(
+        topup_min_amount=0,
+        topup_max_amount=0,
+        custom_plan_min_gb=1,
+        custom_plan_max_gb=300,
+        custom_plan_min_days=1,
+        custom_plan_max_days=180,
+    )
+    assert _validate_admin_settings_payload({"bnb_rate_toman": 169_200_000}, prev) is None
+
+    # 2. Happy Hour ledger label removes (Happy Hour) & bonus anglicism
+    hh_fa, _ = _LEDGER_LABELS["happy_hour_bonus"]
+    assert "Happy Hour" not in hh_fa
+    assert "بونوس" not in hh_fa
+
+    # 3. Winners text formatting in bot & admin UI
+    txt_no_u = format_giveaway_winners_text(
+        [{"name": "Mohammad", "telegram_id": 292997086, "username": ""}],
+        lang="fa",
+        html_mode=False,
+    )
+    assert txt_no_u == "🥇Mohammad - 292997086 - بدون یوزرنیم"
+
+    txt_with_u = format_giveaway_winners_text(
+        [{"name": "Mohammad", "telegram_id": 292997086, "username": "mmd_v"}],
+        lang="fa",
+        html_mode=True,
+    )
+    assert "🥇<b>Mohammad</b> - <code>292997086</code> - \u2066@mmd_v\u2069" == txt_with_u
+
+    # 4. CSV modals: 7-day option, no check icons, fixed RTL order
+    pf_modals = (_ROOT / "bot/web/templates/partials/admin/plans_finance_modals.html").read_text(encoding="utf-8")
+    assert 'data-csv-days="7"' in pf_modals
+    assert "7 روز اخیر" in pf_modals
+    assert 'class="t-main font-sans num-bidi">30 روز اخیر' not in pf_modals
+    assert "csv-kind-check" not in pf_modals
+    assert "csv-days-check" not in pf_modals
+
+    # 5. Telegram proxy & Happy Hour & Squad maintenance modal & Icon/Button CSS
+    app_js = (_ROOT / "bot/web/static/js/app.js").read_text(encoding="utf-8")
+    assert "پروکسی اختصاصی تلگرام (MTProto)" not in app_js
+
+    wallet_js = (_ROOT / "bot/web/static/js/wallet.js").read_text(encoding="utf-8")
+    assert "⚡ ساعت طلایی:" not in wallet_js
+    assert "هدیه شارژ!" in wallet_js
+
+    admin_html = (_ROOT / "bot/web/templates/admin.html").read_text(encoding="utf-8")
+    ops_modals = (_ROOT / "bot/web/templates/partials/admin/settings_ops_modals.html").read_text(encoding="utf-8")
+    admin_settings_js = (_ROOT / "bot/web/static/js/admin_settings.js").read_text(encoding="utf-8")
+    assert 'id="squadMaintenanceModal"' in ops_modals
+    assert "adminActions.openSquadMaintModal" in admin_html
+    assert "data-proxy-toggle" not in admin_settings_js
+    assert "بخش راهنمای اتصال مینی‌اپ" in admin_html
+
+    tab_wallet = (_ROOT / "bot/web/templates/partials/app/tab_wallet.html").read_text(encoding="utf-8")
+    assert 'src="/static/img/icons/diamond.svg?v=fl2" data-stop="1" data-act="triggerLogoEasterEgg" class="ui-icon-img' in tab_wallet
+
+    components_css = (_ROOT / "bot/web/static/css/components.css").read_text(encoding="utf-8")
+    assert "from-blue-600" in components_css
+    assert ".btn-danger" in components_css

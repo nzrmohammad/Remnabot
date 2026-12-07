@@ -24,7 +24,7 @@
     if (!nodes || nodes.length === 0) {
       container.innerHTML = `
         <div class="empty-state">
-          <img src="/static/img/icons/nodes.svg?v=fl2" class="empty-state-icon" width="40" height="40" alt="" />
+          <img src="/static/img/icons/nodes.svg?v=fl2" class="empty-state-icon ui-icon-img" width="40" height="40" alt="" />
           <span class="empty-state-title">هیچ نودی یافت نشد</span>
           <span class="empty-state-desc">ارتباط با کلاستر رمنانو برقرار است اما نودی ثبت نشده است.</span>
         </div>

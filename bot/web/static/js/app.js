@@ -3054,20 +3054,11 @@ function _buildTelegramProxiesListHtml(proxies) {
         </div>
         <b class="text-xs t-main block">${_appTr('پروکسی فعالی ثبت نشده است', 'No active Telegram proxies')}</b>
         <p class="text-[11px] t-muted max-w-[260px] mx-auto leading-relaxed">
-          ${_appTr('در حال حاضر پروکسی اختصاصی تلگرام توسط مدیریت تعریف نشده است.', 'No dedicated Telegram MTProto proxy is configured at this time.')}
+          ${_appTr('در حال حاضر پروکسی تلگرامی توسط مدیریت تعریف نشده است.', 'No active Telegram proxy is configured at this time.')}
         </p>
       </div>
     `;
   }
-  const headerHtml = `
-    <div class="card-inset rounded-xl p-2.5 border border-card-border flex items-center justify-between gap-2" dir="${dirAttr}">
-      <div class="flex items-center gap-2 min-w-0">
-        <img src="/static/img/icons/globe.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
-        <b class="text-xs t-main truncate">${_appTr('پروکسی اختصاصی تلگرام (MTProto)', 'Dedicated Telegram Proxies (MTProto)')}</b>
-      </div>
-      <span class="text-[10.5px] font-bold px-2 py-0.5 rounded-full card border border-card-border t-accent font-sans num-bidi">${activeList.length}</span>
-    </div>
-  `;
   const rowsHtml = activeList.map((p, idx) => {
     const title = escapeHtml(String(p.title || `${_appTr('پروکسی', 'Proxy')} ${idx + 1}`));
     const meta = escapeHtml(p.server && p.port ? `${p.server}:${p.port}` : String(p.url || ''));
@@ -3091,7 +3082,7 @@ function _buildTelegramProxiesListHtml(proxies) {
       </div>
     `;
   }).join('');
-  return headerHtml + rowsHtml;
+  return rowsHtml;
 }
 
 function _bindTelegramProxyListActions(listEl) {
@@ -3129,18 +3120,7 @@ function renderUserTelegramProxies(proxies) {
   window._latestTelegramProxies = activeList;
 
   const tabBtn = $('tutorialProxiesTabBtn');
-  const quickBanner = $('tutorialProxiesQuickBanner');
-  const bannerText = $('tutorialProxiesBannerText');
   if (tabBtn) tabBtn.classList.toggle('hidden', !activeList.length);
-  if (quickBanner) {
-    quickBanner.classList.toggle('hidden', !activeList.length);
-    if (bannerText) {
-      bannerText.textContent = _appTr(
-        `پروکسی اختصاصی تلگرام (${activeList.length} مورد فعال) — مشاهده و اتصال`,
-        `Dedicated Telegram Proxies (${activeList.length} active) — View & Connect`
-      );
-    }
-  }
   if (currentTutorialOS === 'proxies') {
     const listContainer = $('tutorialAppsList');
     if (listContainer) {
@@ -3170,11 +3150,6 @@ function _bindTutorialModalInner() {
         hapticFeedback('selection');
       }
     });
-  });
-
-  $('tutorialProxiesQuickBanner')?.addEventListener('click', () => {
-    renderTutorialApps('proxies');
-    hapticFeedback('selection');
   });
 
   $('closeTutorialModalBtn')?.addEventListener('click', () => {

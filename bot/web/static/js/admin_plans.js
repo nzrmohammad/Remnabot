@@ -154,7 +154,7 @@
           const match = btn.dataset.planFilter === cat;
           btn.className = match
             ? 'admin-plan-filter-btn flex-1 py-1 px-2.5 rounded-lg font-bold bg-blue-600 text-white shadow transition whitespace-nowrap text-center'
-            : 'admin-plan-filter-btn flex-1 py-1 px-2.5 rounded-lg font-bold text-slate-700 dark:text-slate-200 hover:text-white transition whitespace-nowrap text-center';
+            : 'admin-plan-filter-btn flex-1 py-1 px-2.5 rounded-lg font-bold t-muted hover:t-main transition whitespace-nowrap text-center';
         });
       }
       const cards = Array.from(document.querySelectorAll('.admin-plan-card'));
@@ -191,7 +191,7 @@
       if (!adminPlansData || adminPlansData.length === 0) {
         container.innerHTML = `
           <div class="empty-state lg:col-span-2">
-            <img src="/static/img/icons/package.svg?v=fl2" class="empty-state-icon" width="40" height="40" alt="" />
+            <img src="/static/img/icons/package.svg?v=fl2" class="empty-state-icon ui-icon-img" width="40" height="40" alt="" />
             <span class="empty-state-title">هیچ سرویس یا تعرفه‌ای هنوز ثبت نشده است</span>
             <span class="empty-state-desc">برای شروع فروش، اولین بسته اشتراک را تعریف فرمایید.</span>
             <button type="button" data-act="adminActions.openPlanModal" class="btn btn-primary text-xs py-2 px-4 rounded-xl mt-2">
@@ -873,7 +873,7 @@
         if (adminCouponsData.length === 0) {
           container.innerHTML = `
             <div class="empty-state">
-              <img src="/static/img/icons/ticket.svg?v=fl2" class="empty-state-icon" width="40" height="40" alt="" />
+              <img src="/static/img/icons/ticket.svg?v=fl2" class="empty-state-icon ui-icon-img" width="40" height="40" alt="" />
               <span class="empty-state-title">هیچ کد تخفیفی ایجاد نشده است</span>
               <span class="empty-state-desc">برای ارائه تخفیف به کاربران، یک کوپن جدید تعریف فرمایید.</span>
               <button type="button" data-act="adminActions.openCouponModal" class="btn btn-primary text-xs py-2 px-4 rounded-xl mt-2">

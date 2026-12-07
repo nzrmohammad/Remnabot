@@ -348,7 +348,7 @@
   document.querySelectorAll('.user-filter-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('.user-filter-btn').forEach(b => {
-        b.className = 'user-filter-btn px-2.5 py-1 rounded-xl card-inset text-slate-700 dark:text-slate-200 hover:text-white font-bold transition flex items-center gap-1 border border-slate-700/50';
+        b.className = 'user-filter-btn px-2.5 py-1 rounded-xl card-inset t-muted hover:t-main font-bold transition flex items-center gap-1 border border-[var(--card-border)]';
       });
       btn.className = 'user-filter-btn px-2.5 py-1 rounded-xl bg-blue-600 text-white font-bold transition flex items-center gap-1 border border-blue-500 shadow-sm';
       currentFilter = btn.getAttribute('data-filter') || 'all';
@@ -1034,7 +1034,7 @@ async applyUserModification() {
           if (list) {
             list.innerHTML = `
               <div class="empty-state">
-                <img src="/static/img/icons/clock.svg?v=fl2" class="empty-state-icon" width="40" height="40" alt="" />
+                <img src="/static/img/icons/clock.svg?v=fl2" class="empty-state-icon ui-icon-img" width="40" height="40" alt="" />
                 <span class="empty-state-title">تاریخچه سابسکریپشن خالی است</span>
                 <span class="empty-state-desc">هنوز درخواستی برای دریافت لینک اشتراک این کاربر ثبت نشده است.</span>
               </div>
@@ -1120,7 +1120,7 @@ async applyUserModification() {
           if (list) {
             list.innerHTML = `
               <div class="empty-state">
-                <img src="/static/img/icons/phone.svg?v=fl2" class="empty-state-icon" width="40" height="40" alt="" />
+                <img src="/static/img/icons/phone.svg?v=fl2" class="empty-state-icon ui-icon-img" width="40" height="40" alt="" />
                 <span class="empty-state-title">دستگاه فعالی یافت نشد</span>
                 <span class="empty-state-desc">در حال حاضر هیچ دستگاه فعالی روی اشتراک این کاربر ثبت نشده است.</span>
               </div>

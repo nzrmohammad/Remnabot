@@ -143,7 +143,7 @@ FA_TEXTS: dict[str, str] = {
         "btn_platform_tv": "📺 تلویزیون (TV)",
         "btn_platform_openwrt": "📡 روتر OpenWrt",
         "btn_telegram_proxies": "🌐 پروکسی تلگرام",
-        "guide_proxies_title": "🌐 <b>پروکسی‌های اختصاصی تلگرام (MTProto)</b>",
+        "guide_proxies_title": "🌐 <b>پروکسی‌های تلگرام</b>",
         "guide_proxies_desc": "برای اتصال مستقیم روی دکمه پروکسی کلیک کنید یا لینک را لمس و کپی کنید:",
         "guide_proxies_empty": "در حال حاضر پروکسی تلگرامی ثبت نشده است.",
         # --- settings ---

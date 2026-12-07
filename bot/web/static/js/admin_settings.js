@@ -2301,19 +2301,19 @@
                 <div class="text-[11px] font-bold t-success">🏆 لیست برندگان قرعه‌کشی:</div>
                 <div class="space-y-1">${g.winners.map((w, idx) => {
                   const medals = ['🥇', '🥈', '🥉'];
-                  const badge = idx < 3 ? medals[idx] : `#${idx + 1}`;
+                  const prefix = idx < 3 ? medals[idx] : `#${idx + 1} `;
                   const wName = escapeHtml(String(w.name || `User ${w.telegram_id || ''}`));
                   const rawUname = String(w.username || '').replace(/^@+/, '').trim();
-                  const unameHtml = rawUname ? `<span dir="ltr" class="text-[10.5px] t-accent font-sans">@${escapeHtml(rawUname)}</span>` : '<span class="text-[10px] t-muted">بدون یوزرنیم</span>';
+                  const unameHtml = rawUname
+                    ? `<span dir="ltr" class="inline-block bidi-isolate text-[10.5px] t-accent font-sans">@${escapeHtml(rawUname)}</span>`
+                    : '<span class="text-[10.5px] t-muted">بدون یوزرنیم</span>';
                   const tidStr = escapeHtml(String(w.telegram_id || '—'));
-                  return `<div class="card-inset px-2.5 py-1.5 rounded-xl border border-card-border flex items-center justify-between gap-2 text-[11px]">
-                    <div class="flex items-center gap-1.5 min-w-0">
-                      <span class="shrink-0">${badge}</span>
-                      <b class="t-main truncate">${wName}</b>
-                      <span class="t-muted shrink-0">·</span>
-                      ${unameHtml}
-                    </div>
-                    <span dir="ltr" class="font-sans num-bidi t-muted text-[10.5px] shrink-0">${tidStr}</span>
+                  return `<div class="card-inset px-2.5 py-1.5 rounded-xl border border-card-border flex flex-wrap items-center gap-1 text-[11px]" dir="rtl">
+                    <b class="t-main shrink-0">${prefix}${wName}</b>
+                    <span class="t-muted shrink-0">-</span>
+                    <span dir="ltr" class="inline-block bidi-isolate font-sans num-bidi t-muted text-[10.5px] shrink-0">${tidStr}</span>
+                    <span class="t-muted shrink-0">-</span>
+                    ${unameHtml}
                   </div>`;
                 }).join('')}</div>
               </div>`
@@ -2851,6 +2851,7 @@
         const smUuids = $('settingSquadMaintUuids');
         if (smUuids) smUuids.value = JSON.stringify(Array.isArray(smObj.squad_uuids) ? smObj.squad_uuids : []);
       } catch (_) {}
+      if (typeof window._syncSquadMaintSummary === 'function') window._syncSquadMaintSummary();
       if (typeof window._loadSquadMaintPicker === 'function') window._loadSquadMaintPicker();
 
       const metricsTok = $('settingMetricsToken');
@@ -4939,7 +4940,8 @@
     window.hapticFeedback?.('selection');
   };
 
-  function _getSelectedSquadMaintUuids() {
+  function _getSelectedSquadMaintUuids(sourceList = null) {
+    if (Array.isArray(sourceList)) return sourceList.map(String);
     try {
       const parsed = JSON.parse($('settingSquadMaintUuids')?.value || '[]');
       return Array.isArray(parsed) ? parsed.map(String) : [];
@@ -4948,19 +4950,72 @@
     }
   }
 
+  let _cachedMaintSquads = null;
+  let _draftSquadMaintUuids = null;
+
+  function _resolveSquadTargetLabel(selectedUuids) {
+    const arr = Array.isArray(selectedUuids) ? selectedUuids : [];
+    if (!arr.length) return 'انتخاب نشده';
+    if (arr.includes('*')) return 'همه کاربران (*)';
+    if (Array.isArray(_cachedMaintSquads) && _cachedMaintSquads.length) {
+      const nameById = new Map(_cachedMaintSquads.map(s => [String(s.uuid || ''), String(s.name || '')]));
+      const names = arr.map(u => nameById.get(String(u)) || String(u).slice(0, 8)).filter(Boolean);
+      if (names.length) return names.join('، ');
+    }
+    return `${arr.length} اسکواد`;
+  }
+
+  function _syncSquadMaintSummary() {
+    const enabled = Boolean($('settingSquadMaintEnabled')?.checked);
+    const uuids = _getSelectedSquadMaintUuids();
+    const msg = ($('settingSquadMaintMessage')?.value || '').trim();
+    const badgeEl = $('squadMaintSummaryBadge');
+    const targetsEl = $('squadMaintSummaryTargets');
+    const msgEl = $('squadMaintSummaryMessage');
+    if (badgeEl) {
+      badgeEl.textContent = enabled ? 'فعال' : 'غیرفعال';
+      badgeEl.className = enabled
+        ? 'px-2 py-0.5 rounded-lg text-[10.5px] font-bold s-danger-soft t-danger border'
+        : 'px-2 py-0.5 rounded-lg text-[10.5px] font-bold badge-muted';
+    }
+    if (targetsEl) targetsEl.textContent = _resolveSquadTargetLabel(uuids);
+    if (msgEl) {
+      msgEl.textContent = msg || 'متن اطلاعیه‌ای تنظیم نشده است.';
+      msgEl.classList.toggle('t-main', Boolean(msg));
+      msgEl.classList.toggle('t-muted', !msg);
+    }
+  }
+  window._syncSquadMaintSummary = _syncSquadMaintSummary;
+
+  function _renderSquadMaintModalPreview() {
+    const enabled = Boolean($('squadMaintModalEnabled')?.checked);
+    const uuids = _draftSquadMaintUuids !== null ? _draftSquadMaintUuids : _getSelectedSquadMaintUuids();
+    const msg = ($('squadMaintModalMessage')?.value || '').trim();
+    const previewBox = $('squadMaintLivePreview');
+    const badgeEl = $('squadMaintPreviewBadge');
+    const textEl = $('squadMaintPreviewText');
+    if (previewBox) previewBox.classList.toggle('opacity-50', !enabled);
+    if (badgeEl) badgeEl.textContent = _resolveSquadTargetLabel(uuids);
+    if (textEl) {
+      textEl.textContent = msg || 'متن اطلاعیه در اینجا نمایش داده می‌شود...';
+      textEl.classList.toggle('opacity-70', !msg);
+    }
+  }
+
   function _renderSquadMaintPickerState(squads) {
     const picker = $('squadMaintSquadsPicker');
     const globalBtn = $('squadMaintGlobalBtn');
-    const selected = new Set(_getSelectedSquadMaintUuids());
+    const selected = new Set(_draftSquadMaintUuids !== null ? _draftSquadMaintUuids : _getSelectedSquadMaintUuids());
     if (globalBtn) {
       const isGlobal = selected.has('*');
       globalBtn.className = isGlobal
-        ? 'px-2 py-0.5 rounded-lg bg-rose-500 text-white text-[11px] font-bold'
-        : 'px-2 py-0.5 rounded-lg card-inset border border-card-border text-[11px] font-bold t-muted';
+        ? 'px-2.5 py-1 rounded-lg bg-rose-600 text-white border border-rose-500 text-[11px] font-bold shadow-sm transition active:scale-95'
+        : 'px-2.5 py-1 rounded-lg card-inset border border-[var(--card-border)] text-[11px] font-bold t-muted hover:t-main transition active:scale-95';
     }
     if (!picker) return;
     if (!Array.isArray(squads) || !squads.length) {
       picker.innerHTML = '<span class="t-muted">اسکوادی یافت نشد (می‌توانید اعلان همگانی * بزنید)</span>';
+      _renderSquadMaintModalPreview();
       return;
     }
     picker.innerHTML = squads.map((sq) => {
@@ -4968,16 +5023,17 @@
       const name = String(sq.name || uid.slice(0, 8));
       const active = selected.has(uid);
       const cls = active
-        ? 'bg-rose-500/20 border-rose-500 text-rose-300 font-bold'
-        : 'card-inset border-card-border t-muted hover:t-main';
-      return `<button type="button" data-act="toggleSquadMaintUuid" data-arg="${escapeHtml(uid)}" class="px-2.5 py-1 rounded-lg border transition ${cls}">${escapeHtml(name)}</button>`;
+        ? 's-danger-soft t-danger border-rose-500 font-bold shadow-sm'
+        : 'card-inset border-[var(--card-border)] t-muted hover:t-main';
+      return `<button type="button" data-act="toggleSquadMaintUuid" data-arg="${escapeHtml(uid)}" class="px-2.5 py-1 rounded-lg border transition active:scale-95 ${cls}">${escapeHtml(name)}</button>`;
     }).join('');
+    _renderSquadMaintModalPreview();
   }
 
-  let _cachedMaintSquads = null;
   window._loadSquadMaintPicker = async function () {
     if (_cachedMaintSquads) {
       _renderSquadMaintPickerState(_cachedMaintSquads);
+      _syncSquadMaintSummary();
       return;
     }
     try {
@@ -4993,29 +5049,80 @@
       _cachedMaintSquads = [];
     }
     _renderSquadMaintPickerState(_cachedMaintSquads);
+    _syncSquadMaintSummary();
   };
 
   window.toggleSquadMaintGlobal = function () {
-    const inp = $('settingSquadMaintUuids');
-    if (!inp) return;
-    const cur = new Set(_getSelectedSquadMaintUuids());
+    const cur = new Set(_draftSquadMaintUuids !== null ? _draftSquadMaintUuids : _getSelectedSquadMaintUuids());
     if (cur.has('*')) cur.delete('*');
     else { cur.clear(); cur.add('*'); }
-    inp.value = JSON.stringify(Array.from(cur));
+    _draftSquadMaintUuids = Array.from(cur);
+    if (!$('squadMaintenanceModal') || $('squadMaintenanceModal').classList.contains('hidden')) {
+      const inp = $('settingSquadMaintUuids');
+      if (inp) inp.value = JSON.stringify(_draftSquadMaintUuids);
+      _markSettingsDirty();
+    }
     _renderSquadMaintPickerState(_cachedMaintSquads || []);
-    _markSettingsDirty();
   };
 
   window.toggleSquadMaintUuid = function (uuid) {
-    const inp = $('settingSquadMaintUuids');
-    if (!inp || !uuid) return;
-    const cur = new Set(_getSelectedSquadMaintUuids());
+    if (!uuid) return;
+    const cur = new Set(_draftSquadMaintUuids !== null ? _draftSquadMaintUuids : _getSelectedSquadMaintUuids());
     cur.delete('*');
     if (cur.has(uuid)) cur.delete(uuid);
     else cur.add(uuid);
-    inp.value = JSON.stringify(Array.from(cur));
+    _draftSquadMaintUuids = Array.from(cur);
+    if (!$('squadMaintenanceModal') || $('squadMaintenanceModal').classList.contains('hidden')) {
+      const inp = $('settingSquadMaintUuids');
+      if (inp) inp.value = JSON.stringify(_draftSquadMaintUuids);
+      _markSettingsDirty();
+    }
     _renderSquadMaintPickerState(_cachedMaintSquads || []);
+  };
+
+  window.adminActions.openSquadMaintModal = async function () {
+    if (typeof window.ensureHtmlPartial === 'function') {
+      await window.ensureHtmlPartial('admin', 'settings_ops_modals');
+    }
+    _draftSquadMaintUuids = _getSelectedSquadMaintUuids();
+    const modalSw = $('squadMaintModalEnabled');
+    const modalMsg = $('squadMaintModalMessage');
+    if (modalSw) modalSw.checked = Boolean($('settingSquadMaintEnabled')?.checked);
+    if (modalMsg) modalMsg.value = $('settingSquadMaintMessage')?.value || '';
+    if (modalSw && !modalSw._previewBound) {
+      modalSw._previewBound = true;
+      modalSw.addEventListener('change', _renderSquadMaintModalPreview);
+    }
+    if (modalMsg && !modalMsg._previewBound) {
+      modalMsg._previewBound = true;
+      modalMsg.addEventListener('input', _renderSquadMaintModalPreview);
+    }
+    await window._loadSquadMaintPicker();
+    _renderSquadMaintPickerState(_cachedMaintSquads || []);
+    $('squadMaintenanceModal')?.classList.remove('hidden');
+    window.hapticFeedback?.('selection');
+  };
+
+  window.adminActions.closeSquadMaintModal = function () {
+    _draftSquadMaintUuids = null;
+    $('squadMaintenanceModal')?.classList.add('hidden');
+  };
+
+  window.adminActions.applySquadMaintModal = function () {
+    const sw = $('settingSquadMaintEnabled');
+    const msgEl = $('settingSquadMaintMessage');
+    const uuidsEl = $('settingSquadMaintUuids');
+    if (sw) sw.checked = Boolean($('squadMaintModalEnabled')?.checked);
+    if (msgEl) msgEl.value = ($('squadMaintModalMessage')?.value || '').trim();
+    if (uuidsEl && Array.isArray(_draftSquadMaintUuids)) {
+      uuidsEl.value = JSON.stringify(_draftSquadMaintUuids);
+    }
+    _draftSquadMaintUuids = null;
+    _syncSquadMaintSummary();
     _markSettingsDirty();
+    $('squadMaintenanceModal')?.classList.add('hidden');
+    window.showToast?.('✅ تنظیمات بنر نگهداری اعمال شد (برای ذخیره نهایی دکمه ذخیره را بزنید)', 'success');
+    window.hapticFeedback?.('success');
   };
 
   let _adminTelegramProxies = [];
@@ -5065,7 +5172,6 @@
     }
     const esc = window.escapeHtml || (s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])));
     container.innerHTML = _adminTelegramProxies.map((item, idx) => {
-      const isOn = item.enabled !== false;
       const parsed = _normalizeAdminTelegramProxyUrl(item.url);
       const meta = parsed ? `${parsed.server}:${parsed.port}` : item.url;
       return `
@@ -5073,12 +5179,11 @@
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-1.5">
               <span class="font-bold text-xs t-main truncate">${esc(item.title || meta)}</span>
-              <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold ${isOn ? 's-success-soft t-success' : 'bg-slate-700/40 t-muted'}">${isOn ? 'فعال' : 'غیرفعال'}</span>
+              <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold s-success-soft t-success">فعال</span>
             </div>
             <div dir="ltr" class="text-[10.5px] t-muted font-sans num-bidi truncate mt-0.5">${esc(meta)}</div>
           </div>
           <div class="flex items-center gap-1 shrink-0">
-            <button type="button" data-proxy-toggle="${idx}" class="px-2 py-1 rounded-lg text-[10.5px] font-bold border border-[var(--card-border)] hover:bg-slate-700/30 transition t-main">${isOn ? 'توقف' : 'فعال'}</button>
             <button type="button" data-proxy-del="${idx}" class="p-1.5 rounded-lg s-danger-soft t-danger border hover:opacity-85 transition" title="حذف پروکسی" aria-label="حذف پروکسی">${typeof window.uiIcon === 'function' ? window.uiIcon('trash', 'w-3.5 h-3.5') : '🗑'}</button>
           </div>
         </div>
@@ -5087,16 +5192,6 @@
     if (!container._proxyDelegated) {
       container._proxyDelegated = true;
       container.addEventListener('click', (e) => {
-        const tBtn = e.target.closest('[data-proxy-toggle]');
-        if (tBtn) {
-          const i = parseInt(tBtn.getAttribute('data-proxy-toggle'), 10);
-          if (_adminTelegramProxies[i]) {
-            _adminTelegramProxies[i].enabled = _adminTelegramProxies[i].enabled === false;
-            _renderAdminTelegramProxies();
-            _markSettingsDirty();
-          }
-          return;
-        }
         const dBtn = e.target.closest('[data-proxy-del]');
         if (dBtn) {
           const i = parseInt(dBtn.getAttribute('data-proxy-del'), 10);
