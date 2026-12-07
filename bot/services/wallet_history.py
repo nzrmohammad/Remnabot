@@ -19,6 +19,7 @@ from bot.db.models import (
     RedPacket,
     RedPacketClaim,
     Topup,
+    WalletLedger,
     WalletTransfer,
 )
 from bot.locales.texts import normalize_lang
@@ -76,6 +77,30 @@ def _format_tx_date(dt: Any, tz_name: str, lang: str) -> tuple[str, str]:
     return jalali_str, local_dt.strftime("%Y-%m-%d - %H:%M")
 
 
+_LEDGER_EXTRA_REASONS: tuple[str, ...] = (
+    "voucher_redeem",
+    "gift_send",
+    "gift_claim",
+    "red_packet_refund",
+    "referral_commission",
+    "happy_hour_bonus",
+    "giveaway_prize",
+    "pay_link_debit",
+    "pay_link_rollback",
+)
+_LEDGER_LABELS: dict[str, tuple[str, str]] = {
+    "voucher_redeem": ("شارژ با کارت هدیه / ووچر", "Voucher Redeem"),
+    "gift_send": ("ارسال کارت هدیه", "Gift Card Sent"),
+    "gift_claim": ("دریافت کارت هدیه", "Gift Card Claimed"),
+    "red_packet_refund": ("استرداد مابقی پاکت شانس", "Red Packet Refund"),
+    "referral_commission": ("پورسانت دعوت از دوستان", "Referral Commission"),
+    "happy_hour_bonus": ("بونوس هدیه شارژ (Happy Hour)", "Happy Hour Deposit Bonus"),
+    "giveaway_prize": ("جایزه قرعه‌کشی زمان‌دار", "Giveaway Prize Credit"),
+    "pay_link_debit": ("پرداخت اشتراک برای دوست", "Paid Friend Checkout Link"),
+    "pay_link_rollback": ("بازگشت وجه لینک پرداخت ناموفق", "Checkout Link Refund"),
+}
+
+
 async def fetch_user_transactions(
     session: Any,
     telegram_id: int,
@@ -127,6 +152,10 @@ async def fetch_user_transactions(
             ),
             select(literal("red_packet_claim").label("kind"), RedPacketClaim.id.label("row_id"), RedPacketClaim.claimed_at.label("sort_ts")).where(
                 RedPacketClaim.telegram_id == telegram_id
+            ),
+            select(literal("ledger").label("kind"), WalletLedger.id.label("row_id"), WalletLedger.created_at.label("sort_ts")).where(
+                WalletLedger.telegram_id == telegram_id,
+                WalletLedger.reason.in_(_LEDGER_EXTRA_REASONS),
             ),
         ).subquery()
 
@@ -347,6 +376,30 @@ async def fetch_user_transactions(
                     "date_jalali": d_jalali,
                     "date_formatted": d_fmt,
                     "timestamp": cl_dt.timestamp() if cl_dt else 0,
+                })
+
+        if ids_by_kind.get("ledger"):
+            ledger_res = await session.execute(select(WalletLedger).where(WalletLedger.id.in_(ids_by_kind["ledger"])))
+            for le in ledger_res.scalars().all():
+                le_dt = _as_utc(le.created_at)
+                is_pos = int(le.amount or 0) > 0
+                abs_amt = abs(int(le.amount or 0))
+                lbl_pair = _LEDGER_LABELS.get(le.reason, ("تراکنش کیف پول", "Wallet Transaction"))
+                d_jalali, d_fmt = _format_tx_date(le.created_at, tz_name, norm_lang)
+                history_items.append({
+                    "id": f"lg_{le.id}",
+                    "type": le.reason,
+                    "title": lbl_pair[0] if is_fa else lbl_pair[1],
+                    "amount": abs_amt,
+                    "amount_formatted": f"{abs_amt:,} {unit_label}",
+                    "balance_after": int(le.balance_after or 0),
+                    "is_positive": is_pos,
+                    "status": ("واریز شد" if is_fa else "Credited") if is_pos else ("کسر شد" if is_fa else "Debited"),
+                    "raw_status": "paid",
+                    "status_color": "emerald" if is_pos else "rose",
+                    "date_jalali": d_jalali,
+                    "date_formatted": d_fmt,
+                    "timestamp": le_dt.timestamp() if le_dt else 0,
                 })
 
         history_items.sort(key=lambda x: x["timestamp"], reverse=True)

@@ -2,6 +2,7 @@
 import logging
 from datetime import datetime, timezone
 from html import escape
+from typing import Any
 
 from aiogram import Bot, F, Router
 from aiogram.fsm.context import FSMContext
@@ -36,24 +37,27 @@ PLATFORM_EMOJI = {
 }
 
 
-async def _revert_panel_subscription(remnawave: RemnawaveClient, order) -> None:
+async def _revert_panel_subscription(remnawave: RemnawaveClient, order) -> dict[str, Any]:
     """Roll back what the purchase granted: subtract duration/traffic.
 
-    Best-effort: if the panel is down or the account is gone, the wallet
-    refund already happened, so we only log.
+    Raises RuntimeError if the panel is unavailable, account is missing, or update fails,
+    and returns the pre-revert panel state snapshot so callers can compensate if DB credit fails.
     """
     accounts = await remnawave.get_users_by_telegram_id(order.telegram_id)
+    if accounts is None:
+        raise RuntimeError("panel_unavailable")
     if not accounts:
-        return
+        raise RuntimeError("panel_account_missing")
     acc = next(
         (a for a in accounts if str(a.get("id")) == str(order.panel_user_id)), None
     )
     if acc is None:
-        return
+        raise RuntimeError("panel_account_missing")
     try:
         current_limit = int(acc.get("trafficLimitBytes") or 0)
     except (ValueError, TypeError):
         current_limit = 0
+    orig_status = str(acc.get("status") or "ACTIVE")
     new_limit = current_limit
     should_disable = not getattr(order, "is_renewal", False)
     if (order.traffic_gb or 0) > 0 and current_limit > 0:
@@ -75,12 +79,20 @@ async def _revert_panel_subscription(remnawave: RemnawaveClient, order) -> None:
             ).strftime("%Y-%m-%dT%H:%M:%SZ")
         except (ValueError, TypeError):
             new_expire_iso = expire_iso
-    await remnawave.update_user_subscription(
+    updated = await remnawave.update_user_subscription(
         int(order.panel_user_id),
         str(new_expire_iso),
         int(new_limit),
         status="DISABLED" if should_disable else None,
     )
+    if updated is None or updated is False:
+        raise RuntimeError("panel_update_failed")
+    return {
+        "panel_user_id": int(order.panel_user_id),
+        "expire_iso": str(expire_iso or new_expire_iso or ""),
+        "traffic_bytes": int(current_limit),
+        "status": orig_status,
+    }
 
 
 async def _render_order_detail(
@@ -183,9 +195,10 @@ async def order_view_or_refund(
             await call.answer(t("fa", "acc_error"), show_alert=True)
             return
         order = claimed
+        revert_snapshot: dict | None = None
         if order.panel_user_id is not None and remnawave is not None:
             try:
-                await _revert_panel_subscription(remnawave, order)
+                revert_snapshot = await _revert_panel_subscription(remnawave, order)
             except Exception as rev_exc:
                 logger.error("Failed to revert panel subscription for refunded order %s: %s", order.id, rev_exc)
                 order.status = OrderStatus.PAID.value
@@ -203,14 +216,43 @@ async def order_view_or_refund(
                 )
                 await call.answer(err_txt, show_alert=True)
                 return
-        new_balance = await WalletRepository(session).add_balance_atomic(
-            order.telegram_id, order.amount
-        )
-        await AdminLogRepository(session).log(
-            call.from_user.id,
-            "refund",
-            detail=f"#{order.id} user={order.telegram_id} amount={order.amount} panel_reverted=True",
-        )
+        try:
+            new_balance = await WalletRepository(session).add_balance_atomic(
+                order.telegram_id,
+                order.amount,
+                reason="order_refund",
+                reference=f"order:{order.id}",
+                idempotency_key=f"order_refund:{order.id}",
+            )
+            await AdminLogRepository(session).log(
+                call.from_user.id,
+                "refund",
+                detail=f"#{order.id} user={order.telegram_id} amount={order.amount} panel_reverted={revert_snapshot is not None}",
+            )
+            await session.commit()
+        except Exception as db_exc:
+            logger.critical(
+                "DB refund credit failed after panel revert for order %s: %s",
+                order.id, db_exc, exc_info=True,
+            )
+            await session.rollback()
+            if revert_snapshot and remnawave is not None and revert_snapshot.get("expire_iso"):
+                try:
+                    await remnawave.update_user_subscription(
+                        revert_snapshot["panel_user_id"],
+                        revert_snapshot["expire_iso"],
+                        revert_snapshot["traffic_bytes"],
+                        status=revert_snapshot.get("status"),
+                    )
+                except Exception as comp_exc:
+                    logger.critical("Compensating panel restore also failed for order %s: %s", order.id, comp_exc)
+            err_txt = (
+                "❌ خطا در ثبت تراکنش بازگشت وجه؛ اشتراک بررسی شد و مبلغ ثبت نشد."
+                if lang == "fa"
+                else "❌ Wallet credit failed during refund; transaction rolled back."
+            )
+            await call.answer(err_txt, show_alert=True)
+            return
         if cache and hasattr(cache, "delete"):
             if hasattr(cache, "invalidate_user"):
                 await cache.invalidate_user(order.telegram_id)

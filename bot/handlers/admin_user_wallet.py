@@ -73,9 +73,13 @@ async def balance_change_save(
     action = data.get("balance_action", "add")
     wallet_repo = WalletRepository(session)
     if action == "add":
-        new_balance = await wallet_repo.adjust_balance_atomic(telegram_id, amount)
+        new_balance = await wallet_repo.adjust_balance_atomic(
+            telegram_id, amount, reason="admin_adjust", reference=f"admin:{message.from_user.id}"
+        )
     else:
-        new_balance = await wallet_repo.debit_atomic(telegram_id, amount)
+        new_balance = await wallet_repo.debit_atomic(
+            telegram_id, amount, reason="admin_adjust", reference=f"admin:{message.from_user.id}"
+        )
         if new_balance is None:
             cur_bal = await wallet_repo.get_balance(telegram_id)
             err_msg = (

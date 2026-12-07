@@ -172,9 +172,18 @@ async def post_admin_topup_action(request: web.Request) -> web.Response:
         if not changed:
             return web.json_response({"ok": False, "error": note}, status=400)
 
-        # Sync status with admin supergroup / topic
+        store = None
         settings = request.app.get("settings")
         admin_chat_id = settings.ADMIN_CHAT_ID if settings else None
+        if admin_chat_id and bot:
+            try:
+                store = await get_store_settings(session)
+            except Exception:
+                pass
+
+        await session.commit()
+
+        # Sync status with admin supergroup / topic strictly AFTER commit
         if admin_chat_id and bot:
             # 1. Remove pending inline buttons from the original receipt prompt
             if admin_msg_id:
@@ -188,11 +197,6 @@ async def post_admin_topup_action(request: web.Request) -> web.Response:
                     logger.debug("Could not remove reply markup for topup %s: %s", topup_id_int, exc)
 
             # 2. Announce resolution into the admin supergroup topic
-            store = None
-            try:
-                store = await get_store_settings(session)
-            except Exception:
-                pass
             thread_kwargs = admin_thread_kwargs(store, settings, kind="topups") if store and settings else {}
             status_badge = "✅ تایید شد (از طریق پنل ادمین)" if approved else "❌ رد شد (از طریق پنل ادمین)"
             admin_name = admin.get("first_name") or admin.get("username") or str(admin.get("id"))
@@ -224,8 +228,6 @@ async def post_admin_topup_action(request: web.Request) -> web.Response:
                     )
                 except Exception as exc:
                     logger.warning("Could not send admin topic sync notice for topup %s: %s", topup_id_int, exc)
-
-        await session.commit()
 
     # Delete local receipt file once resolved if Telegram already holds file_id
     if topup_photo_id and not topup_photo_id.startswith("local:"):

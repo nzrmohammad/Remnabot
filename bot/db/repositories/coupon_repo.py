@@ -323,7 +323,13 @@ class CouponRepository:
 
         from bot.db.repositories.wallet_repo import WalletRepository
         wallet_repo = WalletRepository(self.session)
-        await wallet_repo.add_balance_atomic(telegram_id, credit_amount)
+        await wallet_repo.add_balance_atomic(
+            telegram_id,
+            credit_amount,
+            reason="voucher_redeem",
+            reference=f"voucher:{coupon.code}",
+            idempotency_key=f"voucher:{coupon.id}:{telegram_id}",
+        )
         await self.session.flush()
 
         return True, credit_amount, f"کیف پول شما با موفقیت به مبلغ {credit_amount:,} تومان شارژ گردید."

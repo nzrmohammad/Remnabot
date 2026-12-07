@@ -224,7 +224,7 @@ async def get_user_topup_crypto_active(request: web.Request) -> web.Response:
         exp_utc = tp._as_utc(invoice.expires_at)
         now = datetime.now(timezone.utc)
         if exp_utc <= now:
-            invoice.status = "expired"
+            await crypto_repo.mark_expired_if_overdue(invoice.id)
             await session.commit()
             return web.json_response({
                 "ok": True,
@@ -339,11 +339,17 @@ async def _verify_ton_submission(
             )
 
         store = await tp.get_store_settings(session)
-        txs = await fetch_ton_transactions(store.ton_wallet_address)
+        target_ton_addr = (getattr(inv, "pay_address", None) or "").strip() or (store.ton_wallet_address or "").strip()
+        txs = await fetch_ton_transactions(target_ton_addr)
         from bot.services.crypto.ton import verify_and_credit_ton_invoice
 
         matched, new_bal, _ = await verify_and_credit_ton_invoice(
-            session, inv, txs, allow_expired=True, bot=request.app.get("bot")
+            session,
+            inv,
+            txs,
+            allow_expired=True,
+            bot=request.app.get("bot"),
+            polled_address=target_ton_addr,
         )
         if matched:
             await session.commit()
@@ -420,7 +426,12 @@ async def post_user_topup_crypto_cancel(request: web.Request) -> web.Response:
                 status=400,
             )
 
-        inv.status = "cancelled"
+        cancelled = await crypto_repo.mark_cancelled(inv.id, telegram_id)
+        if not cancelled:
+            return web.json_response(
+                {"ok": False, "message": "Only pending invoices can be cancelled." if is_en else "فقط فاکتورهای در انتظار پرداخت قابل لغو هستند."},
+                status=400,
+            )
         logger.info("Cancelled crypto invoice: id=%s tg_id=%s currency=%s", inv.id, telegram_id, getattr(inv, "currency", "TON"))
         await session.commit()
         return web.json_response(

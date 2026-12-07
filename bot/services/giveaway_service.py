@@ -276,6 +276,37 @@ async def join_giveaway(
     }
 
 
+def format_giveaway_winners_text(
+    winners: list[dict[str, Any]],
+    *,
+    lang: str = "fa",
+    html_mode: bool = True,
+) -> str:
+    """Format a neat ranked winners block showing name, @username, and numeric telegram_id."""
+    if not winners:
+        return "بدون شرکت‌کننده" if lang == "fa" else "No participants"
+    medals = ("🥇", "🥈", "🥉")
+    lines: list[str] = []
+    for idx, w in enumerate(winners, start=1):
+        prefix = medals[idx - 1] if idx <= 3 else f"#{idx}"
+        tid = int(w.get("telegram_id") or 0)
+        raw_name = str(w.get("name") or f"User {tid}").strip() or f"User {tid}"
+        uname = str(w.get("username") or "").lstrip("@").strip()
+        if html_mode:
+            parts = [f"{prefix} <b>{escape(raw_name)}</b>"]
+            if uname:
+                parts.append(f"@{escape(uname)}")
+            parts.append(f"<code>{tid}</code>")
+            lines.append(" · ".join(parts))
+        else:
+            parts = [f"{prefix} {raw_name}"]
+            if uname:
+                parts.append(f"@{uname}")
+            parts.append(str(tid))
+            lines.append(" · ".join(parts))
+    return "\n".join(lines)
+
+
 async def draw_giveaway_winners(
     session: AsyncSession,
     giveaway_id: int,
@@ -312,6 +343,16 @@ async def draw_giveaway_winners(
     pick_count = min(max(1, int(gw.max_winners or 1)), len(entries))
     chosen = _SYS_RNG.sample(list(entries), pick_count) if pick_count > 0 else []
 
+    user_meta_map: dict[int, tuple[str | None, str | None]] = {}
+    chosen_ids = [int(w_entry.telegram_id) for w_entry in chosen]
+    if chosen_ids:
+        u_rows = (
+            await session.execute(
+                select(User.telegram_id, User.username, User.full_name).where(User.telegram_id.in_(chosen_ids))
+            )
+        ).all()
+        user_meta_map = {int(r[0]): (r[1], r[2]) for r in u_rows}
+
     winners_payload: list[dict[str, Any]] = []
     wallet_repo = WalletRepository(session)
     prize_val = int(gw.prize_value or 1)
@@ -319,16 +360,27 @@ async def draw_giveaway_winners(
     for w_entry in chosen:
         tid = int(w_entry.telegram_id)
         if gw.prize_type == "wallet_credit":
-            await wallet_repo.add_balance_atomic(tid, prize_val)
+            await wallet_repo.add_balance_atomic(
+                tid,
+                prize_val,
+                reason="giveaway_prize",
+                reference=f"giveaway:{gw.id}",
+                idempotency_key=f"giveaway:{gw.id}:{tid}",
+                note=gw.title,
+            )
         else:
             await session.execute(
                 update(User)
                 .where(User.telegram_id == tid)
                 .values(spin_tickets=func.coalesce(User.spin_tickets, 0) + prize_val)
             )
+        u_username, u_full_name = user_meta_map.get(tid, (None, None))
+        clean_uname = str(u_username or "").lstrip("@").strip()
+        display_name = str(u_full_name or w_entry.display_name or f"User {tid}").strip() or f"User {tid}"
         winners_payload.append({
             "telegram_id": tid,
-            "name": w_entry.display_name or f"User {tid}",
+            "username": clean_uname,
+            "name": display_name,
             "prize_type": gw.prize_type,
             "prize_value": prize_val,
         })
@@ -358,6 +410,32 @@ async def draw_giveaway_winners(
                 )
             except Exception as notify_err:
                 logger.debug("Giveaway winner DM failed for %s: %s", w_item["telegram_id"], notify_err)
+
+    if bot is not None:
+        try:
+            from bot.services.admin_notifier import send_admin_topic_notification
+
+            prize_summary = (
+                f"{ltr_frag(f'{prize_val:,}')} تومان"
+                if gw.prize_type == "wallet_credit"
+                else f"{ltr_frag(str(prize_val))} بلیت گردونه"
+            )
+            winners_block = format_giveaway_winners_text(winners_payload, lang="fa", html_mode=True)
+            admin_msg = (
+                f"🏆 <b>نتیجه قرعه‌کشی زمان‌دار «{escape(gw.title)}»</b>\n"
+                f"🎁 جایزه هر نفر: <b>{prize_summary}</b>\n"
+                f"👥 شرکت‌کنندگان: <code>{int(gw.entries_count or len(entries))}</code> نفر\n\n"
+                f"📋 <b>لیست برندگان:</b>\n{winners_block}"
+            )
+            await send_admin_topic_notification(
+                bot,
+                admin_msg,
+                kind="alerts",
+                session=session,
+                parse_mode="HTML",
+            )
+        except Exception as adm_notify_err:
+            logger.debug("Giveaway admin announcement failed for %s: %s", gw.id, adm_notify_err)
 
     return {"ok": True, "giveaway": serialize_giveaway(gw, now_utc=now), "winners": winners_payload}
 

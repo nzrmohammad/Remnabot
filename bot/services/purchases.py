@@ -23,10 +23,11 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from sqlalchemy import case, func, select, text, update
+from sqlalchemy import case, func, select, update
 
 from bot.db.models import Service, Wallet
 from bot.db.repositories.order_repo import OrderRepository
+from bot.db.repositories.wallet_repo import WalletRepository
 from bot.services.app_settings import get_store_settings
 from bot.services.formatting import ltr_frag
 from bot.services.remnawave import RemnawaveClient
@@ -315,7 +316,6 @@ async def _execute_purchase_impl(
     val = wallet_res.scalar_one_or_none()
     if val is None:
         # Ensure a wallet row exists so subsequent atomic UPDATE returns a valid row even if price is 0
-        from bot.db.repositories.wallet_repo import WalletRepository
         w = await WalletRepository(session).get_wallet(telegram_id)
         current_balance = w.balance
     else:
@@ -672,16 +672,14 @@ async def _execute_purchase_impl(
             "subscriptionUrl"
         )
 
-    # 2) Panel succeeded -> deduct atomically.
-    result = await session.execute(
-        text(
-            "UPDATE wallets SET balance = balance - :p "
-            "WHERE telegram_id = :t AND balance >= :p "
-            "RETURNING balance"
-        ),
-        {"p": effective_price, "t": telegram_id},
+    # 2) Panel succeeded -> deduct atomically through WalletRepository (records wallet_ledger).
+    new_balance = await WalletRepository(session).debit_atomic(
+        telegram_id,
+        effective_price,
+        reason="purchase",
+        reference=f"order:{pending.id}",
+        note=getattr(service, "name", None),
     )
-    new_balance = result.scalar_one_or_none()
     if new_balance is None:
         # Balance dropped mid-purchase (double-tap race).
         await _cleanup_failure()
@@ -872,7 +870,6 @@ async def maybe_reward_referrer(
     from bot.db.models import ReferralReward, User
     from bot.db.repositories.referral_repo import ReferralRepository
     from bot.db.repositories.user_repo import UserRepository
-    from bot.db.repositories.wallet_repo import WalletRepository
     from bot.locales.texts import t
     from bot.web.cache import invalidate_user_cache
 
@@ -940,7 +937,12 @@ async def maybe_reward_referrer(
 
     if commission_toman > 0:
         await referral_repo.add_commission(inviter_tid, user.telegram_id, commission_toman)
-        await WalletRepository(session).add_balance_atomic(inviter_tid, commission_toman)
+        await WalletRepository(session).add_balance_atomic(
+            inviter_tid,
+            commission_toman,
+            reason="referral_commission",
+            reference=f"ref_from:{user.telegram_id}",
+        )
 
     inviter_user = await UserRepository(session).get_by_telegram_id(inviter_tid)
     await session.commit()

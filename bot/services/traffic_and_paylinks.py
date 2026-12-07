@@ -308,7 +308,12 @@ async def pay_shared_payment_link(
         return {"ok": False, "status_code": 409, "message": "Payment already in progress." if is_en else "پرداخت این لینک هم‌زمان در حال انجام است."}
 
     wallet_repo = WalletRepository(session)
-    new_payer_bal = await wallet_repo.debit_atomic(int(payer_telegram_id), int(link.amount))
+    new_payer_bal = await wallet_repo.debit_atomic(
+        int(payer_telegram_id),
+        int(link.amount),
+        reason="pay_link_debit",
+        reference=f"pay_link:{link.id}",
+    )
     if new_payer_bal is None:
         await session.execute(
             update(SharedPaymentLink)
@@ -320,7 +325,12 @@ async def pay_shared_payment_link(
 
     service = await ServiceRepository(session).get_by_id(int(link.service_id)) if link.service_id else None
     if not service or remnawave is None:
-        await wallet_repo.add_balance_atomic(int(payer_telegram_id), int(link.amount))
+        await wallet_repo.add_balance_atomic(
+            int(payer_telegram_id),
+            int(link.amount),
+            reason="pay_link_rollback",
+            reference=f"pay_link:{link.id}",
+        )
         await session.execute(
             update(SharedPaymentLink)
             .where(SharedPaymentLink.id == link.id)
@@ -388,7 +398,12 @@ async def pay_shared_payment_link(
         provisioned_user = None
 
     if provisioned_user is None:
-        await wallet_repo.add_balance_atomic(int(payer_telegram_id), int(link.amount))
+        await wallet_repo.add_balance_atomic(
+            int(payer_telegram_id),
+            int(link.amount),
+            reason="pay_link_rollback",
+            reference=f"pay_link:{link.id}",
+        )
         await session.execute(
             update(SharedPaymentLink)
             .where(SharedPaymentLink.id == link.id)

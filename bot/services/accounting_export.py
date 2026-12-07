@@ -10,7 +10,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from bot.db.models import CardAutoInvoice, CryptoInvoice, Order, Topup, User
+from bot.db.models import CardAutoInvoice, CryptoInvoice, Order, Topup, User, WalletLedger
 
 _DANGEROUS_CSV_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 _CSV_HEADERS = [
@@ -64,7 +64,7 @@ async def iter_accounting_csv_chunks(
 ) -> AsyncIterator[tuple[bytes, int]]:
     """Yield UTF-8 CSV byte chunks row-by-row via paginated DB batches to bound memory usage."""
     clean_kind = str(kind or "all").strip().lower()
-    if clean_kind not in {"all", "orders", "topups", "card_auto", "crypto"}:
+    if clean_kind not in {"all", "orders", "topups", "card_auto", "crypto", "ledger"}:
         clean_kind = "all"
 
     try:
@@ -99,9 +99,17 @@ async def iter_accounting_csv_chunks(
             _safe_csv_cell(f"{(cr.currency or 'TON').upper()} {cr.amount_ton or ''}".strip()),
             str(int(cr.amount_toman or 0)), _safe_csv_cell(cr.status),
         ]),
+        ("ledger", WalletLedger, WalletLedger.created_at, lambda le, u: [
+            "ledger", f"WLG-{le.id}", _norm_utc(le.created_at).strftime("%Y-%m-%d %H:%M:%S"),
+            str(le.telegram_id), _safe_csv_cell(u.get(int(le.telegram_id), "")),
+            _safe_csv_cell(f"{le.reason}" + (f" ({le.reference})" if le.reference else "")),
+            str(int(le.amount or 0)), _safe_csv_cell(f"bal={int(le.balance_after or 0)}"),
+        ]),
     )
 
     for spec_kind, model, ts_col, row_builder in specs:
+        if clean_kind == "all" and spec_kind == "ledger":
+            continue
         if clean_kind not in ("all", spec_kind):
             continue
         offset = 0

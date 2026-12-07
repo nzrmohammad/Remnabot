@@ -627,11 +627,12 @@
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div>
-              <label for="gwModalPrizeType" class="text-[11px] t-muted font-bold block mb-1">نوع جایزه:</label>
-              <select id="gwModalPrizeType" class="input-base w-full px-2.5 py-2 text-xs rounded-xl outline-none">
-                <option value="spin_ticket">🎟 بلیت گردونه شانس</option>
-                <option value="wallet_credit">👛 شارژ کیف پول (تومان)</option>
-              </select>
+              <label class="text-[11px] t-muted font-bold block mb-1">نوع جایزه:</label>
+              <input type="hidden" id="gwModalPrizeType" value="spin_ticket" />
+              <button type="button" id="gwModalPrizeTypeBtn" data-act="adminActions.openGiveawayPrizeTypeModal" class="input-base w-full px-3 py-2 text-xs rounded-xl flex items-center justify-between gap-2 cursor-pointer hover:border-cyan-500/40 transition text-right">
+                <span id="gwModalPrizeTypeDisplay" class="truncate font-bold t-main">بلیت گردونه شانس</span>
+                <span class="t-muted text-[10px] shrink-0">▾</span>
+              </button>
             </div>
             <div>
               <label for="gwModalPrizeValue" class="text-[11px] t-muted font-bold block mb-1">مقدار جایزه هر نفر:</label>
@@ -653,6 +654,115 @@
         <div class="flex gap-2 pt-2 border-t border-[var(--card-border)]">
           <button type="button" id="gwModalSubmitBtn" data-act="adminActions.submitCreateGiveaway" class="flex-1 btn btn-primary py-2.5 rounded-xl text-xs font-bold">ایجاد و انتشار</button>
           <button type="button" data-act="adminActions.closeCreateGiveawayModal" class="flex-1 btn btn-secondary py-2.5 rounded-xl text-xs">انصراف</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: Giveaway Prize Type Picker (انتخاب نوع جایزه قرعه‌کشی) -->
+    <div id="giveawayPrizeTypeModal" role="dialog" aria-modal="true" data-self-only="1" data-act="adminActions.closeGiveawayPrizeTypeModal" class="fixed inset-0 modal-backdrop z-[60] flex items-center justify-center p-3 sm:p-4 hidden">
+      <div class="modal-card border border-[var(--card-border)] rounded-xl p-4 sm:p-5 w-full max-w-[340px] space-y-3 shadow-2xl relative">
+        <div class="flex justify-between items-center border-b border-[var(--card-border)] pb-2.5">
+          <div class="flex items-center gap-2">
+            <img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+            <h4 class="text-xs font-bold t-main">انتخاب نوع جایزه</h4>
+          </div>
+          <button type="button" data-act="adminActions.closeGiveawayPrizeTypeModal" class="modal-close-btn" aria-label="بستن"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        </div>
+        <div id="giveawayPrizeTypeList" class="space-y-2 text-xs">
+          <button type="button" data-act="adminActions.selectGiveawayPrizeType" data-arg="spin_ticket" data-gw-prize-opt="spin_ticket" class="w-full card-inset p-3 rounded-xl border border-card-border hover:border-cyan-500/40 flex items-center justify-between gap-2 text-right transition active:scale-[0.98]">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-8 h-8 rounded-xl s-warn-soft flex items-center justify-center shrink-0">
+                <img src="/static/img/icons/ticket.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+              </div>
+              <div class="min-w-0">
+                <b class="t-main block">بلیت گردونه شانس</b>
+                <span class="text-[10.5px] t-muted block mt-0.5">افزودن خودکار بلیت چرخش به حساب برندگان</span>
+              </div>
+            </div>
+            <img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 gw-prize-check hidden" width="16" height="16" alt="" />
+          </button>
+          <button type="button" data-act="adminActions.selectGiveawayPrizeType" data-arg="wallet_credit" data-gw-prize-opt="wallet_credit" class="w-full card-inset p-3 rounded-xl border border-card-border hover:border-cyan-500/40 flex items-center justify-between gap-2 text-right transition active:scale-[0.98]">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-8 h-8 rounded-xl s-success-soft flex items-center justify-center shrink-0">
+                <img src="/static/img/icons/wallet.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+              </div>
+              <div class="min-w-0">
+                <b class="t-main block">شارژ کیف پول (تومان)</b>
+                <span class="text-[10.5px] t-muted block mt-0.5">واریز آنی مبلغ جایزه به کیف پول برندگان</span>
+              </div>
+            </div>
+            <img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 gw-prize-check hidden" width="16" height="16" alt="" />
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: Accounting CSV Kind Picker (انتخاب نوع گزارش حسابداری) -->
+    <div id="adminCsvKindModal" role="dialog" aria-modal="true" data-self-only="1" data-act="adminActions.closeCsvKindModal" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-3 sm:p-4 hidden">
+      <div class="modal-card border border-[var(--card-border)] rounded-xl p-4 sm:p-5 w-full max-w-[340px] space-y-3 shadow-2xl relative">
+        <div class="flex justify-between items-center border-b border-[var(--card-border)] pb-2.5">
+          <div class="flex items-center gap-2">
+            <img src="/static/img/icons/receipt.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+            <h4 class="text-xs font-bold t-main">انتخاب نوع گزارش حسابداری</h4>
+          </div>
+          <button type="button" data-act="adminActions.closeCsvKindModal" class="modal-close-btn" aria-label="بستن"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        </div>
+        <div id="adminCsvKindList" class="space-y-2 text-xs">
+          <button type="button" data-act="adminActions.selectCsvKind" data-arg="all" data-csv-kind="all" class="w-full card-inset p-2.5 rounded-xl border border-card-border hover:border-cyan-500/40 flex items-center justify-between gap-2 text-right transition">
+            <div><b class="t-main block">همه تراکنش‌ها</b><span class="text-[10.5px] t-muted">گزارش جامع خرید، واریز و دفتر کل کیف پول</span></div>
+            <img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 csv-kind-check hidden" width="16" height="16" alt="" />
+          </button>
+          <button type="button" data-act="adminActions.selectCsvKind" data-arg="orders" data-csv-kind="orders" class="w-full card-inset p-2.5 rounded-xl border border-card-border hover:border-cyan-500/40 flex items-center justify-between gap-2 text-right transition">
+            <div><b class="t-main block">سفارش‌ها و خریدها</b><span class="text-[10.5px] t-muted">خرید اشتراک، تمدید و حجم اضافه</span></div>
+            <img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 csv-kind-check hidden" width="16" height="16" alt="" />
+          </button>
+          <button type="button" data-act="adminActions.selectCsvKind" data-arg="topups" data-csv-kind="topups" class="w-full card-inset p-2.5 rounded-xl border border-card-border hover:border-cyan-500/40 flex items-center justify-between gap-2 text-right transition">
+            <div><b class="t-main block">فیش‌های کارت‌به‌کارت</b><span class="text-[10.5px] t-muted">رسیدهای دستی بررسی‌شده توسط ادمین</span></div>
+            <img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 csv-kind-check hidden" width="16" height="16" alt="" />
+          </button>
+          <button type="button" data-act="adminActions.selectCsvKind" data-arg="card_auto" data-csv-kind="card_auto" class="w-full card-inset p-2.5 rounded-xl border border-card-border hover:border-cyan-500/40 flex items-center justify-between gap-2 text-right transition">
+            <div><b class="t-main block">کارت آنی خودکار</b><span class="text-[10.5px] t-muted">تراکنش‌های تاییدشده از پیامک بانکی</span></div>
+            <img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 csv-kind-check hidden" width="16" height="16" alt="" />
+          </button>
+          <button type="button" data-act="adminActions.selectCsvKind" data-arg="crypto" data-csv-kind="crypto" class="w-full card-inset p-2.5 rounded-xl border border-card-border hover:border-cyan-500/40 flex items-center justify-between gap-2 text-right transition">
+            <div><b class="t-main block">رمزارزها</b><span class="text-[10.5px] t-muted">پرداخت‌های تاییدشده روی شبکه‌های کریپتو</span></div>
+            <img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 csv-kind-check hidden" width="16" height="16" alt="" />
+          </button>
+          <button type="button" data-act="adminActions.selectCsvKind" data-arg="ledger" data-csv-kind="ledger" class="w-full card-inset p-2.5 rounded-xl border border-card-border hover:border-cyan-500/40 flex items-center justify-between gap-2 text-right transition">
+            <div><b class="t-main block">دفتر کل کیف پول (Ledger)</b><span class="text-[10.5px] t-muted">تمام واریز، کسر، بونوس، پورسانت و هدایا</span></div>
+            <img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 csv-kind-check hidden" width="16" height="16" alt="" />
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: Accounting CSV Days Picker (انتخاب بازه زمانی خروجی حسابداری) -->
+    <div id="adminCsvDaysModal" role="dialog" aria-modal="true" data-self-only="1" data-act="adminActions.closeCsvDaysModal" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-3 sm:p-4 hidden">
+      <div class="modal-card border border-[var(--card-border)] rounded-xl p-4 sm:p-5 w-full max-w-[320px] space-y-3 shadow-2xl relative">
+        <div class="flex justify-between items-center border-b border-[var(--card-border)] pb-2.5">
+          <div class="flex items-center gap-2">
+            <img src="/static/img/icons/clock.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+            <h4 class="text-xs font-bold t-main">بازه زمانی گزارش CSV</h4>
+          </div>
+          <button type="button" data-act="adminActions.closeCsvDaysModal" class="modal-close-btn" aria-label="بستن"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        </div>
+        <div id="adminCsvDaysList" class="space-y-2 text-xs">
+          <button type="button" data-act="adminActions.selectCsvDays" data-arg="30" data-csv-days="30" class="w-full card-inset p-2.5 rounded-xl border border-card-border hover:border-cyan-500/40 flex items-center justify-between gap-2 text-right transition">
+            <b class="t-main font-sans num-bidi">30 روز اخیر</b>
+            <img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 csv-days-check hidden" width="16" height="16" alt="" />
+          </button>
+          <button type="button" data-act="adminActions.selectCsvDays" data-arg="90" data-csv-days="90" class="w-full card-inset p-2.5 rounded-xl border border-card-border hover:border-cyan-500/40 flex items-center justify-between gap-2 text-right transition">
+            <b class="t-main font-sans num-bidi">90 روز اخیر</b>
+            <img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 csv-days-check hidden" width="16" height="16" alt="" />
+          </button>
+          <button type="button" data-act="adminActions.selectCsvDays" data-arg="365" data-csv-days="365" class="w-full card-inset p-2.5 rounded-xl border border-card-border hover:border-cyan-500/40 flex items-center justify-between gap-2 text-right transition">
+            <b class="t-main font-sans num-bidi">1 سال اخیر</b>
+            <img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 csv-days-check hidden" width="16" height="16" alt="" />
+          </button>
+          <button type="button" data-act="adminActions.selectCsvDays" data-arg="0" data-csv-days="0" class="w-full card-inset p-2.5 rounded-xl border border-card-border hover:border-cyan-500/40 flex items-center justify-between gap-2 text-right transition">
+            <b class="t-main">کل تاریخچه</b>
+            <img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 csv-days-check hidden" width="16" height="16" alt="" />
+          </button>
         </div>
       </div>
     </div>

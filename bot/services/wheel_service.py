@@ -336,6 +336,7 @@ async def execute_lucky_wheel_spin(
     chosen = random.choices(prizes, weights=weights, k=1)[0]
 
     applied = False
+    panel_rollback_info: tuple[int, Any, int] | None = None
     if panel_users and chosen["type"] in ("traffic", "days"):
         primary = next(
             (u for u in panel_users if (u.get("status") or "").upper() == "ACTIVE"),
@@ -356,6 +357,7 @@ async def execute_lucky_wheel_spin(
                     )
                     if up_res is not None:
                         applied = True
+                        panel_rollback_info = (primary_id, current_expire, current_limit)
                         if cache and hasattr(cache, "set"):
                             try:
                                 cur_traffic = float(await cache.get(f"wheel:total_won_traffic:{telegram_id}") or 0.0)
@@ -375,6 +377,7 @@ async def execute_lucky_wheel_spin(
                     )
                     if up_res is not None:
                         applied = True
+                        panel_rollback_info = (primary_id, current_expire, current_limit)
                         chosen["name"] = (
                             f"{chosen['name']} -> +1 day bonus (Unlimited traffic)"
                             if is_en
@@ -392,6 +395,7 @@ async def execute_lucky_wheel_spin(
                 )
                 if up_res is not None:
                     applied = True
+                    panel_rollback_info = (primary_id, current_expire, current_limit)
         except Exception as exc:
             logger.warning("Failed to auto-apply wheel prize to panel: %s", exc)
 
@@ -461,7 +465,22 @@ async def execute_lucky_wheel_spin(
             await cache.set(f"wheel:has_free_retry:{telegram_id}", 1, ttl_seconds=86400)
 
     if session is not None:
-        await session.commit()
+        try:
+            await session.commit()
+        except Exception as commit_err:
+            logger.error("Wheel commit failed for user %s: %s", telegram_id, commit_err, exc_info=True)
+            await session.rollback()
+            if panel_rollback_info is not None and remnawave is not None:
+                p_id, prev_exp, prev_lim = panel_rollback_info
+                try:
+                    await remnawave.update_user_subscription(p_id, prev_exp, prev_lim)
+                except Exception as rb_err:
+                    logger.critical("Wheel panel compensation failed for user %s: %s", telegram_id, rb_err)
+            return {
+                "ok": False,
+                "error": "Database commit failed; spin rolled back." if is_en else "خطا در ثبت نتیجه گردونه؛ عملیات لغو شد.",
+                "code": "commit_failed",
+            }
 
     remaining_tickets = int(getattr(db_user, "spin_tickets", 0) or 0) if db_user else 0
 

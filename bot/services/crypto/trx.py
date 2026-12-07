@@ -292,7 +292,12 @@ async def verify_and_credit_trx_invoice(
     from bot.services.promotions import credit_topup_with_happy_hour
 
     new_bal, _bonus_amt = await credit_topup_with_happy_hour(
-        session, wallet_repo, invoice.telegram_id, int(invoice.amount_toman or 0)
+        session,
+        wallet_repo,
+        invoice.telegram_id,
+        int(invoice.amount_toman or 0),
+        reason="topup_crypto",
+        reference=f"crypto:{invoice.id}",
     )
     logger.info(
         "TRX invoice paid and credited: invoice_id=%s tg_id=%s tx_hash=%s amount_toman=%s new_balance=%s confirmed_sun=%s",

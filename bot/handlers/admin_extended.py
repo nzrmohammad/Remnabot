@@ -1,6 +1,7 @@
 """Extended Bot Admin panels: Health & Reconcile, Growth/Promos/Giveaways, Support Tickets & Tools."""
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 from datetime import datetime, timedelta, timezone
@@ -57,6 +58,26 @@ async def _require_msg_scope(
             await state.clear()
             return False
     return True
+
+
+_BG_MAINT_TASKS: set[asyncio.Task] = set()
+
+
+def _spawn_maint_notify_task(bot: Bot, notice_cfg: dict) -> None:
+    if getattr(bot, "session_factory", None) is None:
+        return
+    from bot.services.promotions import notify_squad_maintenance_to_users
+
+    task = asyncio.create_task(
+        notify_squad_maintenance_to_users(
+            bot,
+            bot.session_factory,
+            notice_cfg,
+            web_app_url=str(getattr(get_settings(), "WEB_APP_URL", "") or "").strip(),
+        )
+    )
+    _BG_MAINT_TASKS.add(task)
+    task.add_done_callback(_BG_MAINT_TASKS.discard)
 
 
 def _back_btn_kb(lang: str, callback_data: str = "adm:growth") -> InlineKeyboardBuilder:
@@ -255,6 +276,8 @@ async def admin_toggle_sqmaint(call: CallbackQuery, bot: Bot, user_repo: UserRep
     if not sm.get("squad_uuids"):
         sm["squad_uuids"] = ["*"]
     await _save_app_settings_kv(session, bot, {"squad_maintenance_json": json.dumps(sm, ensure_ascii=False)})
+    if sm.get("enabled"):
+        _spawn_maint_notify_task(bot, sm)
     await call.answer(f"بنر نگهداری {'فعال' if sm['enabled'] else 'غیرفعال'} شد.", show_alert=False)
     await admin_growth_menu(call, bot, user_repo, session)
 
@@ -366,8 +389,9 @@ async def admin_cfg_sqmaint_save(message: Message, bot: Bot, user_repo: UserRepo
     if not sm.get("squad_uuids"):
         sm["squad_uuids"] = ["*"]
     await _save_app_settings_kv(session, bot, {"squad_maintenance_json": json.dumps(sm, ensure_ascii=False)})
+    _spawn_maint_notify_task(bot, sm)
     await state.clear()
-    await message.answer("✅ بنر نگهداری ذخیره و فعال شد.")
+    await message.answer("✅ بنر نگهداری ذخیره و فعال شد و اطلاعیه به کاربران ارسال گردید.")
 
 
 # --------------------------------------------------------------------------- #
@@ -377,13 +401,13 @@ async def admin_cfg_sqmaint_save(message: Message, bot: Bot, user_repo: UserRepo
 async def admin_giveaways_list(call: CallbackQuery, bot: Bot, user_repo: UserRepository, session: AsyncSession):
     if not await authorize_callback(call, "campaigns", session=session, bot=bot, sync_check=is_admin):
         return
-    from bot.services.giveaway_service import list_giveaways
+    from bot.services.giveaway_service import format_giveaway_winners_text, list_giveaways
 
     user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
     lang = user.language or "fa"
     items = await list_giveaways(session, active_only=False, lang=lang, limit=8)
 
-    lines = [f"🎁 <b>{'مدیریت قرعه‌کشی‌ها (Giveaways)' if lang == 'fa' else 'Giveaways'}</b>", SEPARATOR]
+    lines = [f"🎁 <b>{'مدیریت قرعه‌کشی‌ها' if lang == 'fa' else 'Giveaways'}</b>", SEPARATOR]
     kb = InlineKeyboardBuilder()
     counts: list[int] = []
     kb.button(text="➕ ساخت قرعه‌کشی جدید", callback_data="adm:gw_new")
@@ -393,10 +417,12 @@ async def admin_giveaways_list(call: CallbackQuery, bot: Bot, user_repo: UserRep
         lines.append("هیچ قرعه‌کشی ثبت نشده است." if lang == "fa" else "No giveaways found.")
     else:
         for g in items:
-            st = "✅ فعال" if g["status"] == "active" else f"({g['status']})"
+            st = "✅ فعال" if g["status"] == "active" else ("🏆 پایان‌یافته" if g["status"] == "completed" else f"({g['status']})")
             lines.append(
                 f"• <b>{escape(g['title'])}</b> [{st}] — 👥 {g['entries_count']} | 🏆 {g['max_winners']}"
             )
+            if g.get("winners"):
+                lines.append(format_giveaway_winners_text(g["winners"], lang=lang, html_mode=True))
             if g["status"] == "active":
                 kb.button(text=f"🎲 قرعه‌کشی #{g['id']}", callback_data=f"adm:gw_draw:{g['id']}")
                 kb.button(text=f"❌ لغو #{g['id']}", callback_data=f"adm:gw_cancel:{g['id']}")

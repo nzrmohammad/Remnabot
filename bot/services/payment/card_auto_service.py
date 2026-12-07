@@ -511,6 +511,8 @@ async def _process_incoming_sms_inner(
         invoice.telegram_id,
         int(credited_amount or 0),
         tz_name=getattr(settings, "TIMEZONE", "Asia/Tehran"),
+        reason="topup_card_auto",
+        reference=f"card_auto:{invoice.id}",
     )
     await mark_idemp_done()
     logger.info(

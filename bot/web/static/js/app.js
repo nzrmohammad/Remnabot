@@ -821,6 +821,15 @@ const CLIENT_APPS_DATA = {
       icon: '🧰',
       scheme: (url) => `stash://install-config?url=${encodeURIComponent(url)}&name=${encodeURIComponent(window.lastUserData?.bot_username || 'Subscription')}`,
       defaultDownloadUrl: 'https://apps.apple.com/us/app/stash-rule-based-proxy/id1596063349'
+    },
+    {
+      id: 'nimb',
+      name: 'Nimb',
+      version: '1.1.1',
+      desc: 'کلاینت مدرن و سریع VLESS و Xray برای آیفون و آیپد با پشتیبانی کامل از لینک اشتراک',
+      icon: '🛡️',
+      scheme: null,
+      defaultDownloadUrl: 'https://apps.apple.com/us/app/nimb-vless-xray-client/id6835415042'
     }
   ],
   android: [
@@ -1572,69 +1581,6 @@ window.setDnsCategory = function(cat) {
     hapticFeedback('selection');
   }
 };
-function renderUserTelegramProxies(proxies) {
-  const card = $('userTelegramProxiesCard');
-  const listEl = $('userTelegramProxiesList');
-  if (!card || !listEl) return;
-  const activeList = Array.isArray(proxies) ? proxies.filter(p => p && p.url) : [];
-  if (!activeList.length) {
-    card.classList.add('hidden');
-    listEl.innerHTML = '';
-    return;
-  }
-  card.classList.remove('hidden');
-  listEl.innerHTML = activeList.map((p, idx) => {
-    const title = escapeHtml(String(p.title || `${_appTr('پروکسی', 'Proxy')} ${idx + 1}`));
-    const meta = escapeHtml(p.server && p.port ? `${p.server}:${p.port}` : String(p.url || ''));
-    const safeUrl = escapeHtml(String(p.url || ''));
-    return `
-      <div class="card-inset rounded-xl p-2.5 border border-card-border flex items-center justify-between gap-2">
-        <div class="min-w-0 flex-1">
-          <div class="text-xs font-bold t-main truncate">${title}</div>
-          <div dir="ltr" class="text-[10.5px] t-muted font-sans num-bidi truncate mt-0.5">${meta}</div>
-        </div>
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button type="button" data-tg-proxy-copy="${safeUrl}" class="sub-action-btn px-2.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1 active:scale-95" title="${_appTr('کپی لینک پروکسی', 'Copy proxy link')}">
-            ${typeof window.uiIcon === 'function' ? window.uiIcon('copy', 'w-3.5 h-3.5 shrink-0') : ''}
-            <span>${_appTr('کپی', 'Copy')}</span>
-          </button>
-          <button type="button" data-tg-proxy-connect="${safeUrl}" class="btn btn-primary px-2.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1 active:scale-95">
-            ${typeof window.uiIcon === 'function' ? window.uiIcon('link', 'w-3.5 h-3.5 shrink-0 brightness-0 invert') : ''}
-            <span>${_appTr('اتصال', 'Connect')}</span>
-          </button>
-        </div>
-      </div>
-    `;
-  }).join('');
-  if (!listEl._tgProxyBound) {
-    listEl._tgProxyBound = true;
-    listEl.addEventListener('click', (e) => {
-      const copyBtn = e.target.closest('[data-tg-proxy-copy]');
-      if (copyBtn) {
-        const url = copyBtn.getAttribute('data-tg-proxy-copy');
-        if (url && typeof copyText === 'function') {
-          copyText(url, _appTr('✅ لینک پروکسی کپی شد.', '✅ Proxy link copied.'));
-        } else if (url && navigator.clipboard?.writeText) {
-          navigator.clipboard.writeText(url).then(() => {
-            showToast(_appTr('✅ لینک پروکسی کپی شد.', '✅ Proxy link copied.'), 'success');
-          }).catch(() => {});
-        }
-        return;
-      }
-      const connBtn = e.target.closest('[data-tg-proxy-connect]');
-      if (connBtn) {
-        const url = connBtn.getAttribute('data-tg-proxy-connect');
-        if (!url) return;
-        window.hapticFeedback?.('selection');
-        if (typeof tg?.openTelegramLink === 'function' && url.startsWith('https://t.me/')) {
-          tg.openTelegramLink(url);
-        } else {
-          window.open(url, '_blank', 'noopener,noreferrer');
-        }
-      }
-    });
-  }
-}
 
 window.renderDashboardBirthdayCountdown = renderDashboardBirthdayCountdown;
 
@@ -2302,6 +2248,16 @@ function renderTutorialApps(osKey) {
         ? JSON.parse(window.lastUserData.client_apps_override)
         : window.lastUserData.client_apps_override;
     } catch (e) {}
+  }
+
+  // Dedicated Telegram Proxies Tab Rendering
+  if (currentTutorialOS === 'proxies') {
+    const activeList = Array.isArray(window._latestTelegramProxies)
+      ? window._latestTelegramProxies
+      : (Array.isArray(window.lastUserData?.telegram_proxies) ? window.lastUserData.telegram_proxies.filter(p => p && p.url) : []);
+    listContainer.innerHTML = _buildTelegramProxiesListHtml(activeList);
+    _bindTelegramProxyListActions(listContainer);
+    return;
   }
 
   // Dedicated Prerequisites Tab Rendering
@@ -3087,23 +3043,37 @@ function renderDashboardBirthdayCountdown(user) {
     }
   }
 }
-function renderUserTelegramProxies(proxies) {
-  const card = $('userTelegramProxiesCard');
-  const listEl = $('userTelegramProxiesList');
-  if (!card || !listEl) return;
+function _buildTelegramProxiesListHtml(proxies) {
   const activeList = Array.isArray(proxies) ? proxies.filter(p => p && p.url) : [];
+  const dirAttr = _appIsEn() ? 'ltr' : 'rtl';
   if (!activeList.length) {
-    card.classList.add('hidden');
-    listEl.innerHTML = '';
-    return;
+    return `
+      <div class="py-8 px-4 text-center space-y-2.5" dir="${dirAttr}">
+        <div class="w-12 h-12 rounded-xl card-inset mx-auto flex items-center justify-center t-accent">
+          ${uiIcon('globe', 'w-6 h-6')}
+        </div>
+        <b class="text-xs t-main block">${_appTr('پروکسی فعالی ثبت نشده است', 'No active Telegram proxies')}</b>
+        <p class="text-[11px] t-muted max-w-[260px] mx-auto leading-relaxed">
+          ${_appTr('در حال حاضر پروکسی اختصاصی تلگرام توسط مدیریت تعریف نشده است.', 'No dedicated Telegram MTProto proxy is configured at this time.')}
+        </p>
+      </div>
+    `;
   }
-  card.classList.remove('hidden');
-  listEl.innerHTML = activeList.map((p, idx) => {
+  const headerHtml = `
+    <div class="card-inset rounded-xl p-2.5 border border-card-border flex items-center justify-between gap-2" dir="${dirAttr}">
+      <div class="flex items-center gap-2 min-w-0">
+        <img src="/static/img/icons/globe.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+        <b class="text-xs t-main truncate">${_appTr('پروکسی اختصاصی تلگرام (MTProto)', 'Dedicated Telegram Proxies (MTProto)')}</b>
+      </div>
+      <span class="text-[10.5px] font-bold px-2 py-0.5 rounded-full card border border-card-border t-accent font-sans num-bidi">${activeList.length}</span>
+    </div>
+  `;
+  const rowsHtml = activeList.map((p, idx) => {
     const title = escapeHtml(String(p.title || `${_appTr('پروکسی', 'Proxy')} ${idx + 1}`));
     const meta = escapeHtml(p.server && p.port ? `${p.server}:${p.port}` : String(p.url || ''));
     const safeUrl = escapeHtml(String(p.url || ''));
     return `
-      <div class="card-inset rounded-xl p-2.5 border border-card-border flex items-center justify-between gap-2">
+      <div class="card-inset rounded-xl p-2.5 border border-card-border flex items-center justify-between gap-2" dir="${dirAttr}">
         <div class="min-w-0 flex-1">
           <div class="text-xs font-bold t-main truncate">${title}</div>
           <div dir="ltr" class="text-[10.5px] t-muted font-sans num-bidi truncate mt-0.5">${meta}</div>
@@ -3121,33 +3091,62 @@ function renderUserTelegramProxies(proxies) {
       </div>
     `;
   }).join('');
-  if (!listEl._tgProxyBound) {
-    listEl._tgProxyBound = true;
-    listEl.addEventListener('click', (e) => {
-      const copyBtn = e.target.closest('[data-tg-proxy-copy]');
-      if (copyBtn) {
-        const url = copyBtn.getAttribute('data-tg-proxy-copy');
-        if (url && typeof copyText === 'function') {
-          copyText(url, _appTr('✅ لینک پروکسی کپی شد.', '✅ Proxy link copied.'));
-        } else if (url && navigator.clipboard?.writeText) {
-          navigator.clipboard.writeText(url).then(() => {
-            showToast(_appTr('✅ لینک پروکسی کپی شد.', '✅ Proxy link copied.'), 'success');
-          }).catch(() => {});
-        }
-        return;
+  return headerHtml + rowsHtml;
+}
+
+function _bindTelegramProxyListActions(listEl) {
+  if (!listEl || listEl._tgProxyBound) return;
+  listEl._tgProxyBound = true;
+  listEl.addEventListener('click', (e) => {
+    const copyBtn = e.target.closest('[data-tg-proxy-copy]');
+    if (copyBtn) {
+      const url = copyBtn.getAttribute('data-tg-proxy-copy');
+      if (url && typeof copyText === 'function') {
+        copyText(url, _appTr('✅ لینک پروکسی کپی شد.', '✅ Proxy link copied.'));
+      } else if (url && navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(url).then(() => {
+          showToast(_appTr('✅ لینک پروکسی کپی شد.', '✅ Proxy link copied.'), 'success');
+        }).catch(() => {});
       }
-      const connBtn = e.target.closest('[data-tg-proxy-connect]');
-      if (connBtn) {
-        const url = connBtn.getAttribute('data-tg-proxy-connect');
-        if (!url) return;
-        window.hapticFeedback?.('selection');
-        if (typeof tg?.openTelegramLink === 'function' && url.startsWith('https://t.me/')) {
-          tg.openTelegramLink(url);
-        } else {
-          window.open(url, '_blank', 'noopener,noreferrer');
-        }
+      return;
+    }
+    const connBtn = e.target.closest('[data-tg-proxy-connect]');
+    if (connBtn) {
+      const url = connBtn.getAttribute('data-tg-proxy-connect');
+      if (!url) return;
+      window.hapticFeedback?.('selection');
+      if (typeof tg?.openTelegramLink === 'function' && url.startsWith('https://t.me/')) {
+        tg.openTelegramLink(url);
+      } else {
+        window.open(url, '_blank', 'noopener,noreferrer');
       }
-    });
+    }
+  });
+}
+
+function renderUserTelegramProxies(proxies) {
+  const activeList = Array.isArray(proxies) ? proxies.filter(p => p && p.url) : [];
+  window._latestTelegramProxies = activeList;
+
+  const tabBtn = $('tutorialProxiesTabBtn');
+  const quickBanner = $('tutorialProxiesQuickBanner');
+  const bannerText = $('tutorialProxiesBannerText');
+  if (tabBtn) tabBtn.classList.toggle('hidden', !activeList.length);
+  if (quickBanner) {
+    quickBanner.classList.toggle('hidden', !activeList.length);
+    if (bannerText) {
+      bannerText.textContent = _appTr(
+        `پروکسی اختصاصی تلگرام (${activeList.length} مورد فعال) — مشاهده و اتصال`,
+        `Dedicated Telegram Proxies (${activeList.length} active) — View & Connect`
+      );
+    }
+  }
+  if (currentTutorialOS === 'proxies') {
+    const listContainer = $('tutorialAppsList');
+    if (listContainer) {
+      listContainer.innerHTML = _buildTelegramProxiesListHtml(activeList);
+      _bindTelegramProxyListActions(listContainer);
+    }
   }
 }
 
@@ -3171,6 +3170,11 @@ function _bindTutorialModalInner() {
         hapticFeedback('selection');
       }
     });
+  });
+
+  $('tutorialProxiesQuickBanner')?.addEventListener('click', () => {
+    renderTutorialApps('proxies');
+    hapticFeedback('selection');
   });
 
   $('closeTutorialModalBtn')?.addEventListener('click', () => {
@@ -3201,6 +3205,7 @@ async function openTutorialModal() {
   const modal = $('tutorialModal');
   if (!modal) return;
 
+  renderUserTelegramProxies(window._latestTelegramProxies || window.lastUserData?.telegram_proxies || []);
   renderTutorialApps(detectUserOS());
   markTutorialAppsSeen();
   openModal('tutorialModal');

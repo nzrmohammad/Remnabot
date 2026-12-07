@@ -1,0 +1,445 @@
+"""Regression tests for Wave 6 UI updates, P1/P2/P3 fixes, CheckConstraints, and unified wallet_ledger."""
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
+from aiohttp.test_utils import make_mocked_request
+from sqlalchemy.exc import IntegrityError
+
+from bot.db.models import (
+    CryptoInvoice,
+    Order,
+    OrderStatus,
+    ScheduledGiveaway,
+    ScheduledGiveawayEntry,
+    Service,
+    Topup,
+    TopupStatus,
+    User,
+    Wallet,
+    WalletLedger,
+)
+from bot.db.repositories.coupon_repo import CouponRepository
+from bot.db.repositories.user_repo import UserRepository
+from bot.db.repositories.wallet_repo import WalletRepository
+from bot.web.cache import FastCache
+
+_ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_part_a_ui_nimb_proxy_relocation_csv_and_giveaway_modals():
+    # 1. Nimb iOS app & downloaded icons exist everywhere
+    assert (_ROOT / "bot/web/static/img/apps/nimb.png").exists()
+    assert (_ROOT / "bot/web/static/img/apps/nimb.webp").exists()
+    assert "6835415042" in (_ROOT / "bot/web/static/js/app.js").read_text(encoding="utf-8")
+    assert "'nimb'" in (_ROOT / "bot/web/static/js/admin_settings.js").read_text(encoding="utf-8")
+    assert "nimb:" in (_ROOT / "bot/web/static/js/admin_github_sync.js").read_text(encoding="utf-8")
+    assert '"nimb": "6835415042"' in (_ROOT / "bot/web/admin_infra_ssl_releases.py").read_text(encoding="utf-8")
+    assert '"nimb": "Nimb"' in (_ROOT / "bot/handlers/guide.py").read_text(encoding="utf-8")
+
+    # 2. Admin UI: pending topups above CSV strip, custom modals instead of selects, clean giveaway copy
+    admin_html = (_ROOT / "bot/web/templates/admin.html").read_text(encoding="utf-8")
+    pos_pending = admin_html.index('id="adminPendingTopupsList"')
+    pos_csv = admin_html.index('id="adminExportCsvBtn"')
+    assert pos_pending < pos_csv
+    assert '<select id="adminCsvExportKind"' not in admin_html
+    assert '<select id="adminCsvExportDays"' not in admin_html
+    assert "adminActions.openCsvKindModal" in admin_html
+    assert "adminActions.openCsvDaysModal" in admin_html
+    assert "(Giveaway Drop)" not in admin_html
+    assert "عضویت یک‌کلیک" not in admin_html
+
+    pf_modals = (_ROOT / "bot/web/templates/partials/admin/plans_finance_modals.html").read_text(encoding="utf-8")
+    assert '<select id="gwModalPrizeType"' not in pf_modals
+    assert 'id="giveawayPrizeTypeModal"' in pf_modals
+    assert 'id="adminCsvKindModal"' in pf_modals
+    assert 'id="adminCsvDaysModal"' in pf_modals
+
+    # 3. Telegram Proxies moved out of Dashboard -> into Connection Guide modal
+    app_html = (_ROOT / "bot/web/templates/app.html").read_text(encoding="utf-8")
+    assert 'id="userTelegramProxiesCard"' not in app_html
+    acc_modals = (_ROOT / "bot/web/templates/partials/app/account_modals.html").read_text(encoding="utf-8")
+    assert 'id="tutorialProxiesTabBtn"' in acc_modals
+    assert 'id="tutorialProxiesQuickBanner"' in acc_modals
+
+
+@pytest.mark.anyio
+async def test_squad_maintenance_bot_alert_and_giveaway_winner_usernames(session_factory):
+    from bot.services.giveaway_service import draw_giveaway_winners
+    from bot.services.promotions import notify_squad_maintenance_to_users
+
+    async with session_factory() as session:
+        session.add_all([
+            User(telegram_id=88001, username="alice_gw", full_name="آلیس کریمی", language="fa"),
+            User(telegram_id=88002, username="bob_user", full_name="بابک رضایی", language="en"),
+            User(telegram_id=88003, username="banned_u", is_banned=True, language="fa"),
+            Wallet(telegram_id=88001, balance=0),
+            Wallet(telegram_id=88002, balance=0),
+        ])
+        await session.commit()
+
+        gw = ScheduledGiveaway(
+            code="GWTEST1",
+            title="قرعه‌کشی تست",
+            prize_type="wallet_credit",
+            prize_value=25_000,
+            max_winners=1,
+            entries_count=1,
+            status="active",
+            ends_at=datetime.now(timezone.utc) + timedelta(hours=1),
+        )
+        session.add(gw)
+        await session.flush()
+        session.add(ScheduledGiveawayEntry(giveaway_id=gw.id, telegram_id=88001, display_name="آلیس"))
+        await session.commit()
+
+        bot_mock = AsyncMock()
+        bot_mock.send_message = AsyncMock()
+        with patch("bot.services.admin_notifier.send_admin_topic_notification", AsyncMock()) as m_adm:
+            res = await draw_giveaway_winners(session, gw.id, force=True, bot=bot_mock)
+
+        assert res["ok"] is True
+        winners = res["winners"]
+        assert len(winners) == 1
+        assert winners[0]["telegram_id"] == 88001
+        assert winners[0]["username"] == "alice_gw"
+        assert winners[0]["name"] == "آلیس کریمی"
+        m_adm.assert_awaited_once()
+        adm_txt = m_adm.call_args.args[1]
+        assert "@alice_gw" in adm_txt
+        assert "88001" in adm_txt
+
+        # Verify ledger & balance updated atomically
+        w_repo = WalletRepository(session)
+        assert await w_repo.get_balance(88001) == 25_000
+        recon = await w_repo.reconcile_user_wallet(88001)
+        assert recon == {"wallet_balance": 25_000, "ledger_sum": 25_000, "delta": 0}
+
+    # Squad maintenance targeted notification
+    bot_sm = AsyncMock()
+    bot_sm.send_message = AsyncMock()
+    remna_sm = AsyncMock()
+    remna_sm.get_internal_squads = AsyncMock(return_value=[{"uuid": "sq-de", "name": "Germany"}])
+    remna_sm.get_all_panel_users = AsyncMock(return_value=[
+        {"telegramId": 88001, "status": "ACTIVE", "activeInternalSquads": [{"uuid": "sq-de"}]},
+        {"telegramId": 88002, "status": "ACTIVE", "activeInternalSquads": [{"uuid": "sq-tr"}]},
+        {"telegramId": 88003, "status": "ACTIVE", "activeInternalSquads": [{"uuid": "sq-de"}]},
+    ])
+    sm_stats = await notify_squad_maintenance_to_users(
+        bot_sm,
+        session_factory,
+        {"enabled": True, "squad_uuids": ["sq-de"], "message": "Germany server maintenance"},
+        remnawave=remna_sm,
+    )
+    assert sm_stats["sent"] == 1
+    assert bot_sm.send_message.await_args.args[0] == 88001
+    assert "Germany" in bot_sm.send_message.await_args.args[1]
+
+
+@pytest.mark.anyio
+async def test_p1_and_p2_bug_fixes(session_factory):
+    from bot.handlers.admin_orders_detail import _revert_panel_subscription, order_view_or_refund
+    from bot.handlers.shop_purchase_views import finalize_purchase
+    from bot.services.promotions import credit_topup_with_happy_hour
+    from bot.web.admin_settings_api import post_admin_settings
+    from bot.web.admin_users_actions import post_admin_user_wallet
+
+    # P1 #1: _revert_panel_subscription raises on panel outage or missing account
+    rem_none = AsyncMock()
+    rem_none.get_users_by_telegram_id = AsyncMock(return_value=None)
+    with pytest.raises(RuntimeError, match="panel_unavailable"):
+        await _revert_panel_subscription(rem_none, SimpleNamespace(telegram_id=1, panel_user_id=2))
+
+    rem_empty = AsyncMock()
+    rem_empty.get_users_by_telegram_id = AsyncMock(return_value=[])
+    with pytest.raises(RuntimeError, match="panel_account_missing"):
+        await _revert_panel_subscription(rem_empty, SimpleNamespace(telegram_id=1, panel_user_id=2))
+
+    # P1 #2: DB commit failure during refund triggers compensating restore on Remnawave
+    async with session_factory() as session:
+        session.add_all([
+            User(telegram_id=88101, username="p1_u", language="fa"),
+            Wallet(telegram_id=88101, balance=0),
+        ])
+        svc = Service(name="Test Plan", price=50_000, duration_days=30, traffic_gb=20)
+        session.add(svc)
+        await session.flush()
+        ord_row = Order(
+            telegram_id=88101,
+            service_id=svc.id,
+            service_name="Test Plan",
+            amount=50_000,
+            duration_days=30,
+            traffic_gb=20,
+            panel_user_id=9001,
+            status=OrderStatus.PAID.value,
+        )
+        session.add(ord_row)
+        await session.commit()
+        await session.refresh(ord_row)
+
+        orig_exp = (datetime.now(timezone.utc) + timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        rem_comp = AsyncMock()
+        rem_comp.get_users_by_telegram_id = AsyncMock(return_value=[
+            {"id": 9001, "trafficLimitBytes": 40 * (1024**3), "expireAt": orig_exp, "status": "ACTIVE"}
+        ])
+        rem_comp.update_user_subscription = AsyncMock(return_value={"id": 9001})
+
+        call_ref = AsyncMock()
+        call_ref.from_user = SimpleNamespace(id=1, username="adm")
+        call_ref.data = f"adm:ord:refyes:{ord_row.id}:all:0"
+        call_ref.answer = AsyncMock()
+
+        with (
+            patch("bot.handlers.admin_orders_detail._is_admin", return_value=True),
+            patch.object(WalletRepository, "add_balance_atomic", AsyncMock(side_effect=RuntimeError("db_boom"))),
+        ):
+            await order_view_or_refund(
+                call_ref, MagicMock(), UserRepository(session), session, AsyncMock(), remnawave=rem_comp
+            )
+        # First call reverted; second call compensated back to original limits
+        assert rem_comp.update_user_subscription.await_count == 2
+        restore_call = rem_comp.update_user_subscription.await_args_list[1]
+        assert restore_call.args[1] == orig_exp
+        assert restore_call.args[2] == 40 * (1024**3)
+
+        # P2 #3: Overdraft rejected atomically without clamping
+        w_repo = WalletRepository(session)
+        await w_repo.add_balance_atomic(88101, 20_000)
+        await session.commit()
+        with pytest.raises(ValueError):
+            await w_repo.adjust_balance_atomic(88101, -50_000)
+
+    req_od = make_mocked_request("POST", "/api/admin/users/wallet", app={"session_factory": session_factory, "cache": FastCache(None)})
+    req_od.json = AsyncMock(return_value={"telegram_id": 88101, "amount": -50_000, "reason": "test"})
+    with patch("bot.web.admin_users_actions._check_admin", return_value={"id": 1}):
+        resp_od = await post_admin_user_wallet(req_od)
+    assert resp_od.status == 400
+
+    # P2 #4: Post-commit failure in finalize_purchase still renders success UI
+    async with session_factory() as session:
+        u_res = await UserRepository(session).get_by_telegram_id(88101)
+        svc_res = SimpleNamespace(id=1, name="P2 Plan", price=30_000)
+        res_ok = SimpleNamespace(kind="success", order_id=1)
+        with (
+            patch("bot.handlers.shop_purchase_views._maybe_reward_referrer", AsyncMock(side_effect=RuntimeError("ref_err"))),
+            patch("bot.handlers.shop_purchase_views._notify_admin", AsyncMock(side_effect=RuntimeError("notif_err"))),
+            patch("bot.handlers.shop_purchase_views._render_purchase_result", AsyncMock()) as m_render,
+        ):
+            await finalize_purchase(
+                MagicMock(), session, AsyncMock(), u_res, UserRepository(session), svc_res, res_ok, AsyncMock()
+            )
+        m_render.assert_awaited_once()
+
+    # P2 #5: Invalid numeric bounds / min > max rejected with HTTP 400
+    req_bad_cfg = make_mocked_request("POST", "/api/admin/settings", app={"session_factory": session_factory, "cache": FastCache(None)})
+    req_bad_cfg.json = AsyncMock(return_value={"topup_min_amount": 500_000, "topup_max_amount": 100_000})
+    with patch("bot.web.admin_settings_api._check_admin", return_value={"id": 1}):
+        resp_bad = await post_admin_settings(req_bad_cfg)
+    assert resp_bad.status == 400
+
+    # P2 #6: Happy Hour bonus records separate ledger entry
+    future_end = (datetime.now(timezone.utc) + timedelta(hours=2)).isoformat()
+    hh_cfg = SimpleNamespace(wallet_bonus_enabled=True, wallet_bonus_percent=20, wallet_bonus_min_amount=10_000, wallet_bonus_ends_at=future_end)
+    async with session_factory() as session:
+        await credit_topup_with_happy_hour(
+            session,
+            WalletRepository(session),
+            88101,
+            100_000,
+            store_settings=hh_cfg,
+            reason="topup_card",
+            reference="topup:999",
+        )
+        await session.commit()
+        rows = (
+            await session.execute(WalletLedger.__table__.select().where(WalletLedger.telegram_id == 88101))
+        ).all()
+        reasons = {r.reason for r in rows}
+        assert "happy_hour_bonus" in reasons
+        assert (await WalletRepository(session).reconcile_user_wallet(88101))["delta"] == 0
+
+
+@pytest.mark.anyio
+async def test_p3_fixes_and_unified_wallet_ledger(session_factory):
+    from bot.services.accounting_export import build_accounting_csv
+    from bot.services.gift_service import claim_gift, create_gift
+    from bot.services.wallet_history import fetch_user_transactions
+    from bot.web.admin_topups import post_admin_topup_action
+    from bot.web.user_topup_chain import _verify_chain_invoice
+    from bot.web.user_topup_crypto import _verify_ton_submission
+
+    async with session_factory() as session:
+        session.add_all([
+            User(telegram_id=88201, username="p3_sender", language="fa"),
+            User(telegram_id=88202, username="p3_receiver", language="fa"),
+            Wallet(telegram_id=88201, balance=200_000),
+            Wallet(telegram_id=88202, balance=0),
+        ])
+        await session.commit()
+
+        # P3 #9: Direct self-gift blocked before balance deduction
+        self_gift = await create_gift(
+            session,
+            sender_telegram_id=88201,
+            sender_name="Sender",
+            gift_type="BALANCE",
+            amount=50_000,
+            delivery_type="DIRECT",
+            receiver_target="@p3_sender",
+        )
+        assert self_gift["ok"] is False
+        assert await WalletRepository(session).get_balance(88201) == 200_000
+
+        # Valid gift send + claim updates wallet_ledger and shows in user history
+        ok_gift = await create_gift(
+            session,
+            sender_telegram_id=88201,
+            sender_name="Sender",
+            gift_type="BALANCE",
+            amount=50_000,
+            delivery_type="DIRECT",
+            receiver_target="88202",
+        )
+        assert ok_gift["ok"] is True
+        claim_res = await claim_gift(
+            session,
+            code=ok_gift["code"],
+            claimer_telegram_id=88202,
+            claimer_username="p3_receiver",
+        )
+        assert claim_res["ok"] is True
+        assert await WalletRepository(session).get_balance(88202) == 50_000
+
+        # Voucher redeem records voucher_redeem in ledger and surfaces in history
+        c_repo = CouponRepository(session)
+        await c_repo.create(code="VOUCH20K", discount_percent=0, kind="voucher", discount_amount=20_000, max_uses=5)
+        ok_vouch, amt_vouch, _ = await c_repo.redeem_credit_voucher("VOUCH20K", 88202)
+        assert ok_vouch is True and amt_vouch == 20_000
+        await session.commit()
+
+        hist = await fetch_user_transactions(session, 88202, limit=20)
+        hist_types = {h["type"] for h in hist}
+        assert {"gift_claim", "voucher_redeem"} <= hist_types
+
+        csv_ledger, cnt_ledger = await build_accounting_csv(session, kind="ledger", days=30)
+        assert cnt_ledger >= 3
+        assert "WLG-" in csv_ledger.decode("utf-8-sig")
+
+        # P3 #14 CheckConstraint rejects negative wallet balance
+        with pytest.raises(IntegrityError):
+            session.add(Wallet(telegram_id=88299, balance=-1))
+            await session.flush()
+        await session.rollback()
+
+        # P3 #8: Manual TON verification queries inv.pay_address instead of rotated store wallet
+        inv_ton = CryptoInvoice(
+            telegram_id=88202,
+            amount_toman=50_000,
+            amount_ton="1.0",
+            nanotons=1_000_000_000,
+            currency="TON",
+            comment="inv8",
+            pay_address="UQ_ORIGINAL_INVOICE_ADDR",
+            status="pending",
+            expires_at=datetime.now(timezone.utc) + timedelta(minutes=20),
+        )
+        inv_chain = CryptoInvoice(
+            telegram_id=88202,
+            amount_toman=50_000,
+            amount_ton="5.0",
+            nanotons=5_000_000,
+            currency="TRX",
+            comment="inv11",
+            pay_address="T_TRX_ADDR",
+            status="pending",
+            expires_at=datetime.now(timezone.utc) + timedelta(minutes=20),
+        )
+        session.add_all([inv_ton, inv_chain])
+        await session.commit()
+        await session.refresh(inv_ton)
+        await session.refresh(inv_chain)
+
+    req_ton = make_mocked_request("POST", "/api/user/topup/crypto/check", app={"session_factory": session_factory, "cache": FastCache(None)})
+    req_ton["user"] = {"id": 88202}
+    req_ton.json = AsyncMock(return_value={"invoice_id": inv_ton.id})
+    with (
+        patch("bot.web.user_topup_crypto.fetch_ton_transactions", AsyncMock(return_value=[])) as m_fetch_ton,
+        patch("bot.web.user_topup_crypto._topup") as m_tp_fn,
+    ):
+        m_tp = m_tp_fn.return_value
+        m_tp.db_session = lambda req: session_factory()
+        m_tp.require_user = lambda req: (req["user"], None)
+        m_tp.CryptoRepository = __import__("bot.db.repositories.crypto_repo", fromlist=["CryptoRepository"]).CryptoRepository
+        m_tp.WalletRepository = WalletRepository
+        m_tp.resolve_tma_lang = lambda req: "fa"
+        m_tp.get_store_settings = AsyncMock(return_value=SimpleNamespace(ton_wallet_address="UQ_NEW_ROTATED_ADDR"))
+        await _verify_ton_submission(req_ton, already_paid_key="balance", already_paid_msg=None, success_msg="ok", pending_msg="pend")
+    m_fetch_ton.assert_awaited_once_with("UQ_ORIGINAL_INVOICE_ADDR")
+
+    # P3 #11: Already-settled chain verification does NOT re-send payment notifications
+    req_trx = make_mocked_request("POST", "/api/user/topup/trx/verify", app={"session_factory": session_factory, "cache": FastCache(None), "bot": AsyncMock()})
+    req_trx["user"] = {"id": 88202}
+    req_trx.json = AsyncMock(return_value={"invoice_id": inv_chain.id, "tx_hash": "a" * 64})
+    notify_spy = AsyncMock()
+    verify_already_paid = AsyncMock(return_value=(True, 70_000, "این فاکتور قبلاً پرداخت و تسویه شده است."))
+    with patch("bot.web.user_topup_chain._get_chain_handlers", return_value=(None, verify_already_paid, notify_spy)):
+        resp_trx = await _verify_chain_invoice(req_trx, "TRX")
+    assert resp_trx.status == 200
+    notify_spy.assert_not_awaited()
+
+    # P3 #10: wheel_service compensates panel subscription if DB commit fails
+    from bot.services.wheel_service import execute_lucky_wheel_spin
+
+    fake_remna_w = AsyncMock()
+    fake_remna_w.get_users_by_telegram_id = AsyncMock(return_value=[
+        {"id": 9902, "status": "ACTIVE", "expireAt": "2027-01-01T00:00:00Z", "trafficLimitBytes": 10 * (1024**3)}
+    ])
+    fake_remna_w.update_user_subscription = AsyncMock(return_value={"id": 9902})
+    async with session_factory() as w_sess:
+        w_sess.commit = AsyncMock(side_effect=RuntimeError("db_commit_fail"))  # type: ignore[method-assign]
+        with patch("bot.services.wheel_service.random.choices", return_value=[{"id": "1gb", "name": "1 GB", "type": "traffic", "value": 1}]):
+            w_res = await execute_lucky_wheel_spin(w_sess, fake_remna_w, FastCache(None), AsyncMock(), 88202)
+    assert w_res["ok"] is False
+    assert fake_remna_w.update_user_subscription.await_count == 2
+    assert fake_remna_w.update_user_subscription.await_args_list[1].args[2] == 10 * (1024**3)
+
+    # P3 #13: Admin topup notification runs strictly AFTER commit succeeds
+    async with session_factory() as session:
+        tp_row = Topup(telegram_id=88202, amount=30_000, status=TopupStatus.PENDING.value, admin_message_id=777)
+        session.add(tp_row)
+        await session.commit()
+        await session.refresh(tp_row)
+
+    events: list[str] = []
+    bot_tp = AsyncMock()
+    bot_tp.edit_message_reply_markup = AsyncMock(side_effect=lambda **kw: events.append("edit_markup"))
+    bot_tp.send_message = AsyncMock(side_effect=lambda **kw: events.append("send_msg"))
+    req_adm_tp = make_mocked_request(
+        "POST",
+        "/api/admin/topup/action",
+        app={"session_factory": session_factory, "cache": FastCache(None), "bot": bot_tp, "settings": SimpleNamespace(ADMIN_CHAT_ID=-100123)},
+    )
+    req_adm_tp.json = AsyncMock(return_value={"topup_id": tp_row.id, "approved": False})
+
+    async def _fake_decide(*args, **kwargs):
+        sess = kwargs.get("session") or args[0]
+        orig_commit = sess.commit
+        async def _spy_commit():
+            events.append("commit")
+            return await orig_commit()
+        sess.commit = _spy_commit  # type: ignore[method-assign]
+        return True, "ok"
+
+    with (
+        patch("bot.web.admin_topups._check_admin", return_value={"id": 1, "first_name": "Adm"}),
+        patch("bot.web.admin_topups.decide_topup", side_effect=_fake_decide),
+    ):
+        resp_adm_tp = await post_admin_topup_action(req_adm_tp)
+    assert resp_adm_tp.status == 200
+    assert events.index("commit") < events.index("edit_markup")
+    assert events.index("commit") < events.index("send_msg")

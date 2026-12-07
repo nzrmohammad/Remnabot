@@ -167,6 +167,77 @@ async def get_admin_settings(request: web.Request) -> web.Response:
         return web.json_response({"ok": True, "settings": data})
 
 
+_NUMERIC_BOUNDS: dict[str, tuple[int, int, str]] = {
+    "topup_min_amount": (0, 500_000_000, "حداقل مبلغ شارژ"),
+    "topup_max_amount": (0, 1_000_000_000, "حداکثر مبلغ شارژ"),
+    "custom_plan_price_per_gb": (0, 10_000_000, "قیمت هر گیگ پلن دلخواه"),
+    "custom_plan_price_per_day": (0, 10_000_000, "قیمت هر روز پلن دلخواه"),
+    "custom_plan_base_price": (0, 100_000_000, "قیمت پایه پلن دلخواه"),
+    "custom_plan_min_gb": (1, 10_000, "حداقل حجم پلن دلخواه"),
+    "custom_plan_max_gb": (1, 100_000, "حداکثر حجم پلن دلخواه"),
+    "custom_plan_min_days": (1, 3_650, "حداقل مدت پلن دلخواه"),
+    "custom_plan_max_days": (1, 3_650, "حداکثر مدت پلن دلخواه"),
+    "custom_plan_extra_device_percent": (0, 200, "درصد دستگاه اضافه پلن دلخواه"),
+    "flash_sale_discount_pct": (0, 80, "درصد تخفیف فروش ویژه"),
+    "flash_sale_min_gb": (0, 100_000, "حداقل حجم فروش ویژه"),
+    "wallet_bonus_percent": (0, 50, "درصد بونوس شارژ کیف پول"),
+    "wallet_bonus_min_amount": (0, 1_000_000_000, "حداقل مبلغ بونوس کیف پول"),
+    "birthday_reward_discount_percent": (0, 100, "درصد تخفیف تولد"),
+    "birthday_reward_traffic_gb": (0, 10_000, "هدیه ترافیک تولد"),
+    "trial_traffic_gb": (0, 1_000, "ترافیک تست"),
+    "trial_duration_days": (0, 365, "مدت تست"),
+    "referral_reward_gb": (0, 1_000, "پاداش حجم دعوت"),
+    "crypto_auto_rate_max_delta_pct": (1, 50, "سقف تغییر نرخ کریپتو"),
+    "backup_telegram_keep_count": (1, 50, "تعداد نگهداری بکاپ"),
+    "history_page_size": (5, 100, "تعداد آیتم در صفحه تاریخچه"),
+    "usdt_rate_toman": (0, 100_000_000, "نرخ تتر"),
+    "eur_rate_toman": (0, 100_000_000, "نرخ یورو"),
+    "ton_rate_toman": (0, 100_000_000, "نرخ تون"),
+    "trx_rate_toman": (0, 100_000_000, "نرخ ترون"),
+    "pol_rate_toman": (0, 100_000_000, "نرخ پالیگان"),
+    "bnb_rate_toman": (0, 100_000_000, "نرخ بایننس‌کوین"),
+    "doge_rate_toman": (0, 100_000_000, "نرخ دوج‌کوین"),
+    "sol_rate_toman": (0, 100_000_000, "نرخ سولانا"),
+    "xrp_rate_toman": (0, 100_000_000, "نرخ ریپل"),
+    "xlm_rate_toman": (0, 100_000_000, "نرخ استلار"),
+    "stars_rate_toman": (0, 100_000_000, "نرخ استارز"),
+}
+
+
+def _validate_admin_settings_payload(body: dict[str, Any], prev_store: Any) -> str | None:
+    """Validate numeric setting bounds and min <= max constraints before persistence."""
+    parsed_nums: dict[str, int] = {}
+    for key, (lo, hi, label) in _NUMERIC_BOUNDS.items():
+        if key not in body or body[key] is None or str(body[key]).strip() == "":
+            continue
+        raw = body[key]
+        if isinstance(raw, bool):
+            return f"مقدار «{label}» نامعتبر است."
+        try:
+            val = int(float(str(raw).strip())) if isinstance(raw, str) and "." not in str(raw) else (
+                int(raw) if isinstance(raw, int) else int(str(raw).strip())
+            )
+        except (TypeError, ValueError):
+            return f"مقدار «{label}» باید عدد صحیح باشد."
+        if val < lo or val > hi:
+            return f"مقدار «{label}» باید بین {lo:,} تا {hi:,} باشد."
+        parsed_nums[key] = val
+
+    def _eff(k: str, default: int = 0) -> int:
+        if k in parsed_nums:
+            return parsed_nums[k]
+        return int(getattr(prev_store, k, default) or default)
+
+    eff_t_min, eff_t_max = _eff("topup_min_amount"), _eff("topup_max_amount")
+    if eff_t_max > 0 and eff_t_min > eff_t_max:
+        return "حداقل مبلغ شارژ نمی‌تواند از حداکثر مبلغ شارژ بیشتر باشد."
+    if _eff("custom_plan_min_gb", 1) > _eff("custom_plan_max_gb", 300):
+        return "حداقل حجم پلن دلخواه نمی‌تواند از حداکثر حجم بیشتر باشد."
+    if _eff("custom_plan_min_days", 1) > _eff("custom_plan_max_days", 180):
+        return "حداقل مدت پلن دلخواه نمی‌تواند از حداکثر مدت بیشتر باشد."
+    return None
+
+
 async def post_admin_settings(request: web.Request) -> web.Response:
     """Update runtime editable app settings."""
     admin = _check_admin(request)
@@ -183,6 +254,9 @@ async def post_admin_settings(request: web.Request) -> web.Response:
     async with db_session(request) as session:
         app_repo = AppSettingRepository(session)
         prev_store = await get_store_settings(session)
+        validation_err = _validate_admin_settings_payload(body, prev_store)
+        if validation_err:
+            return web.json_response({"ok": False, "error": validation_err}, status=400)
 
         # Boolean flags
         bool_keys = (
@@ -362,15 +436,17 @@ async def post_admin_settings(request: web.Request) -> web.Response:
 
         flash_sale_notified = False
         prev_flash_enabled = bool(getattr(prev_store, "flash_sale_enabled", False))
+        updated_store = None
+        bot_instance = request.app.get("bot")
+        sf = request.app.get("session_factory")
+        web_url = str(getattr(request.app.get("settings"), "WEB_APP_URL", "") or "").strip()
+
         if not prev_flash_enabled and bool(body.get("flash_sale_enabled")):
             from bot.services.promotions import get_active_flash_sale, notify_flash_sale_to_users
 
             updated_store = await get_store_settings(session)
             flash_info = get_active_flash_sale(updated_store)
-            bot_instance = request.app.get("bot")
-            sf = request.app.get("session_factory")
             if flash_info.get("active") and bot_instance is not None and sf is not None:
-                web_url = str(getattr(request.app.get("settings"), "WEB_APP_URL", "") or "").strip()
                 task = asyncio.create_task(
                     notify_flash_sale_to_users(
                         bot_instance,
@@ -384,12 +460,46 @@ async def post_admin_settings(request: web.Request) -> web.Response:
                 task.add_done_callback(_BACKGROUND_FLASH_TASKS.discard)
                 flash_sale_notified = True
 
+        squad_maintenance_notified = False
+        if "squad_maintenance_json" in body:
+            from bot.services.promotions import (
+                notify_squad_maintenance_to_users,
+                parse_squad_maintenance_config,
+            )
+
+            if updated_store is None:
+                updated_store = await get_store_settings(session)
+            prev_sm = parse_squad_maintenance_config(getattr(prev_store, "squad_maintenance_json", ""))
+            new_sm = parse_squad_maintenance_config(getattr(updated_store, "squad_maintenance_json", ""))
+            should_alert_sm = bool(
+                new_sm
+                and (
+                    not prev_sm
+                    or prev_sm.get("message") != new_sm.get("message")
+                    or set(prev_sm.get("squad_uuids") or []) != set(new_sm.get("squad_uuids") or [])
+                )
+            )
+            if should_alert_sm and bot_instance is not None and sf is not None:
+                sm_task = asyncio.create_task(
+                    notify_squad_maintenance_to_users(
+                        bot_instance,
+                        sf,
+                        new_sm,
+                        remnawave=request.app.get("remnawave"),
+                        web_app_url=web_url,
+                    )
+                )
+                _BACKGROUND_FLASH_TASKS.add(sm_task)
+                sm_task.add_done_callback(_BACKGROUND_FLASH_TASKS.discard)
+                squad_maintenance_notified = True
+
     return web.json_response({
         "ok": True,
         "message": "تنظیمات با موفقیت ذخیره شدند.",
         "warnings": warnings,
         "expired_stale_invoices": expired_stale,
         "flash_sale_notified": flash_sale_notified,
+        "squad_maintenance_notified": squad_maintenance_notified,
     })
 
 

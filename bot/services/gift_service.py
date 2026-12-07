@@ -7,10 +7,10 @@ from datetime import datetime, timezone
 from html import escape
 from typing import Any
 
-from sqlalchemy import func, or_, select, text, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from bot.db.models import GiftCard, Service, User, Wallet
+from bot.db.models import GiftCard, Service, User
 
 logger = logging.getLogger(__name__)
 
@@ -68,30 +68,7 @@ async def create_gift(
         # Charge full retail price on gifts to prevent VIP loyalty discount arbitrage across accounts.
         cost_to_charge = int(service_obj.price)
 
-    # 1. Atomic Balance Check & Deduction
-    row = await session.execute(
-        text(
-            "UPDATE wallets SET balance = balance - :cost "
-            "WHERE telegram_id = :tid AND balance >= :cost "
-            "RETURNING balance"
-        ),
-        {"cost": cost_to_charge, "tid": sender_telegram_id},
-    )
-    new_bal = row.scalar_one_or_none()
-    if new_bal is None:
-        chk_res = await session.execute(
-            select(Wallet).where(Wallet.telegram_id == sender_telegram_id)
-        )
-        wallet = chk_res.scalar_one_or_none()
-        return {
-            "ok": False,
-            "error": "insufficient_balance",
-            "needed": cost_to_charge,
-            "current": wallet.balance if wallet else 0,
-            "message": "Insufficient wallet balance for this gift." if is_en else "موجودی کیف پول شما برای ارسال این هدیه کافی نیست.",
-        }
-
-    # 2. Resolve recipient if direct
+    # 1. Resolve recipient & reject self-gifting BEFORE charging wallet balance
     receiver_tg_id: int | None = None
     receiver_uname: str | None = None
 
@@ -110,8 +87,42 @@ async def create_gift(
             if target_u:
                 receiver_tg_id = target_u.telegram_id
 
-    # 3. Create Gift Record
+        if receiver_tg_id == sender_telegram_id:
+            return {
+                "ok": False,
+                "message": "You cannot send a direct gift card to yourself." if is_en else "امکان ارسال کارت هدیه به حساب خودتان وجود ندارد.",
+            }
+        if receiver_uname:
+            sender_u = (await session.execute(select(User.username).where(User.telegram_id == sender_telegram_id))).scalar_one_or_none()
+            if sender_u and sender_u.lstrip("@").strip().lower() == receiver_uname:
+                return {
+                    "ok": False,
+                    "message": "You cannot send a direct gift card to yourself." if is_en else "امکان ارسال کارت هدیه به حساب خودتان وجود ندارد.",
+                }
+
+    # 2. Atomic Balance Check & Deduction (records wallet_ledger via WalletRepository)
+    from bot.db.repositories.wallet_repo import WalletRepository
+
     code = generate_gift_code()
+    wallet_repo = WalletRepository(session)
+    new_bal = await wallet_repo.debit_atomic(
+        sender_telegram_id,
+        cost_to_charge,
+        reason="gift_send",
+        reference=f"gift:{code}",
+        note=service_name if gift_type == "SERVICE" else "کارت هدیه اعتبار",
+    )
+    if new_bal is None:
+        wallet = await wallet_repo.get_wallet(sender_telegram_id)
+        return {
+            "ok": False,
+            "error": "insufficient_balance",
+            "needed": cost_to_charge,
+            "current": wallet.balance if wallet else 0,
+            "message": "Insufficient wallet balance for this gift." if is_en else "موجودی کیف پول شما برای ارسال این هدیه کافی نیست.",
+        }
+
+    # 3. Create Gift Record
     gift = GiftCard(
         code=code,
         sender_telegram_id=sender_telegram_id,
@@ -242,7 +253,13 @@ async def _claim_gift_core(
             .where(GiftCard.id == gift.id)
             .values(claim_resolution="BALANCE")
         )
-        await WalletRepository(session).add_balance_atomic(claimer_telegram_id, gift.amount)
+        await WalletRepository(session).add_balance_atomic(
+            claimer_telegram_id,
+            gift.amount,
+            reason="gift_claim",
+            reference=f"gift:{gift.code}",
+            idempotency_key=f"gift_claim:{gift.id}",
+        )
         await session.commit()
 
     elif gift.gift_type == "SERVICE":
@@ -273,7 +290,13 @@ async def _claim_gift_core(
             if (conv_res.rowcount or 0) != 1:
                 await session.rollback()
                 return {"ok": False, "message": "This gift card has already been claimed." if is_en else "این کارت هدیه قبلاً استفاده شده است."}
-            await WalletRepository(session).add_balance_atomic(claimer_telegram_id, gift.amount)
+            await WalletRepository(session).add_balance_atomic(
+                claimer_telegram_id,
+                gift.amount,
+                reason="gift_claim",
+                reference=f"gift:{gift.code}",
+                idempotency_key=f"gift_claim_fallback:{gift.id}",
+            )
             await session.commit()
         else:
             # Persist claim lock immediately so another session/worker cannot claim concurrently

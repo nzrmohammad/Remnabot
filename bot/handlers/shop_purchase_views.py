@@ -510,28 +510,40 @@ async def finalize_purchase(
         )
         await session.commit()
         if cache and hasattr(cache, "delete"):
-            if hasattr(cache, "invalidate_user"):
-                await cache.invalidate_user(user.telegram_id)
-            else:
-                await cache.delete(f"tma:user:{user.telegram_id}")
-            await cache.delete(f"loyalty:user:v2:{user.telegram_id}")
+            try:
+                if hasattr(cache, "invalidate_user"):
+                    await cache.invalidate_user(user.telegram_id)
+                else:
+                    await cache.delete(f"tma:user:{user.telegram_id}")
+                await cache.delete(f"loyalty:user:v2:{user.telegram_id}")
+            except Exception as cache_err:
+                logger.warning("Post-commit cache invalidation failed for user=%s: %s", user.telegram_id, cache_err)
         paid_amount = max(
             0,
             int(service.price) - min(int(service.price), int(discount_amount or 0) + int(loyalty_discount_amount or 0)),
         )
-        await _maybe_reward_referrer(bot, session, remnawave, user, paid_amount=paid_amount, cache=cache)
-        await state.clear()
-        await _notify_admin(
-            bot,
-            user,
-            service,
-            result,
-            session,
-            coupon_code=coupon_code,
-            discount_amount=discount_amount,
-            loyalty_discount_amount=loyalty_discount_amount,
-            full_name=full_name,
-        )
+        try:
+            await _maybe_reward_referrer(bot, session, remnawave, user, paid_amount=paid_amount, cache=cache)
+        except Exception as ref_err:
+            logger.warning("Post-commit referral reward failed for user=%s order=%s: %s", user.telegram_id, result.order_id, ref_err)
+        try:
+            await state.clear()
+        except Exception:
+            pass
+        try:
+            await _notify_admin(
+                bot,
+                user,
+                service,
+                result,
+                session,
+                coupon_code=coupon_code,
+                discount_amount=discount_amount,
+                loyalty_discount_amount=loyalty_discount_amount,
+                full_name=full_name,
+            )
+        except Exception as notify_err:
+            logger.warning("Post-commit admin notify failed for user=%s order=%s: %s", user.telegram_id, result.order_id, notify_err)
     await _render_purchase_result(
         bot,
         user,

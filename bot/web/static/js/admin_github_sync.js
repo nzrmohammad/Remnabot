@@ -107,6 +107,7 @@
     anywhere: { appStore: 'https://apps.apple.com/us/app/anywhere-proxy/id6758235178' },
     rabbithole: { appStore: 'https://apps.apple.com/us/app/rabbithole-vpn-client/id6683309629' },
     stash: { appStore: 'https://apps.apple.com/us/app/stash-rule-based-proxy/id1596063349' },
+    nimb: { appStore: 'https://apps.apple.com/us/app/nimb-vless-xray-client/id6835415042' },
   };
 
   const OS_ICON_MAP = {

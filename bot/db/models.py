@@ -183,6 +183,9 @@ class Wallet(Base):
     """Per-user wallet balance in Toman."""
 
     __tablename__ = "wallets"
+    __table_args__ = (
+        CheckConstraint("balance >= 0", name="ck_wallets_balance_non_negative"),
+    )
 
     telegram_id: Mapped[int] = mapped_column(
         BigInteger, ForeignKey("users.telegram_id", ondelete="CASCADE"), primary_key=True
@@ -198,6 +201,9 @@ class Topup(Base):
     """Card-to-card top-up request: user sends a receipt, admin approves."""
 
     __tablename__ = "topups"
+    __table_args__ = (
+        CheckConstraint("amount > 0", name="ck_topups_amount_positive"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     telegram_id: Mapped[int] = mapped_column(
@@ -230,6 +236,7 @@ class Order(Base):
 
     __tablename__ = "orders"
     __table_args__ = (
+        CheckConstraint("amount >= 0", name="ck_orders_amount_non_negative"),
         Index("ix_orders_status_created_at", "status", "created_at"),
     )
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -719,6 +726,10 @@ class RedPacket(Base):
     """Group gift / Red Packet splitting wallet balance across multiple recipients."""
 
     __tablename__ = "red_packets"
+    __table_args__ = (
+        CheckConstraint("total_amount > 0", name="ck_red_packets_total_positive"),
+        CheckConstraint("remaining_amount >= 0", name="ck_red_packets_remaining_non_negative"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     code: Mapped[str] = mapped_column(String(32), unique=True, index=True)
@@ -893,6 +904,30 @@ class TrafficTransfer(Base):
     transfer_gb: Mapped[int] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class WalletLedger(Base):
+    """Append-only double-entry-style audit ledger for every wallet balance mutation."""
+
+    __tablename__ = "wallet_ledger"
+    __table_args__ = (
+        CheckConstraint("balance_after >= 0", name="ck_wallet_ledger_balance_non_negative"),
+        Index("ix_wallet_ledger_tg_created", "telegram_id", "created_at"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    telegram_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("users.telegram_id", ondelete="CASCADE"), index=True
+    )
+    amount: Mapped[int] = mapped_column(BigInteger)  # signed Toman delta (+ credit, - debit)
+    balance_after: Mapped[int] = mapped_column(BigInteger)
+    reason: Mapped[str] = mapped_column(String(48), index=True)
+    reference: Mapped[str | None] = mapped_column(String(128), nullable=True, index=True)
+    idempotency_key: Mapped[str | None] = mapped_column(String(128), nullable=True, unique=True)
+    note: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), index=True
     )
 
 

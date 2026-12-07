@@ -198,7 +198,12 @@ async def verify_and_credit_ton_invoice(
             from bot.services.promotions import credit_topup_with_happy_hour
 
             new_bal, _bonus_amt = await credit_topup_with_happy_hour(
-                session, wallet_repo, inv.telegram_id, int(inv.amount_toman or 0)
+                session,
+                wallet_repo,
+                inv.telegram_id,
+                int(inv.amount_toman or 0),
+                reason="topup_crypto",
+                reference=f"crypto:{inv.id}",
             )
             logger.info(
                 "TON invoice paid and credited: invoice_id=%s tg_id=%s tx_hash=%s amount_toman=%s new_balance=%s",

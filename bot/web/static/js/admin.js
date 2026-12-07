@@ -486,6 +486,7 @@
           'batchVoucherModal', 'couponUsagesModal', 'cryptoRatesModal', 'receiptPhotoModal',
           'campaignDetailModal', 'createCampaignModal', 'deleteCampaignModal',
           'planBadgePickerModal', 'planSquadPickerModal', 'txidNetworkPickerModal',
+          'createGiveawayModal', 'giveawayPrizeTypeModal', 'adminCsvKindModal', 'adminCsvDaysModal',
         ],
         nodes_infra_modals: [
           'editSslDomainModal', 'deleteSslDomainModal', 'nodeBillingModal',
@@ -532,6 +533,10 @@
         'adminActions.openCampaignDetailModal': 'plans_finance_modals',
         'adminActions.openCreateCampaignModal': 'plans_finance_modals',
         'adminActions.openDeleteCampaignModal': 'plans_finance_modals',
+        'adminActions.openCreateGiveawayModal': 'plans_finance_modals',
+        'adminActions.openGiveawayPrizeTypeModal': 'plans_finance_modals',
+        'adminActions.openCsvKindModal': 'plans_finance_modals',
+        'adminActions.openCsvDaysModal': 'plans_finance_modals',
         'adminActions.openEditSslDomainModal': 'nodes_infra_modals',
         'adminActions.openDeleteSslDomainModal': 'nodes_infra_modals',
         'adminActions.openNodeBillingModal': 'nodes_infra_modals',

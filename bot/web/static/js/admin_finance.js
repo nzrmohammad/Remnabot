@@ -72,6 +72,74 @@ async handleTopup(topup_id, approved) {
       }
     },
 
+    async openCsvKindModal() {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'plans_finance_modals');
+      }
+      const cur = $('adminCsvExportKind')?.value || 'all';
+      document.querySelectorAll('#adminCsvKindList [data-csv-kind]').forEach(btn => {
+        const active = btn.getAttribute('data-csv-kind') === cur;
+        btn.classList.toggle('border-cyan-500', active);
+        btn.classList.toggle('border-card-border', !active);
+        btn.querySelector('.csv-kind-check')?.classList.toggle('hidden', !active);
+      });
+      $('adminCsvKindModal')?.classList.remove('hidden');
+      window.hapticFeedback?.('selection');
+    },
+
+    closeCsvKindModal() {
+      $('adminCsvKindModal')?.classList.add('hidden');
+    },
+
+    selectCsvKind(kind) {
+      const labels = {
+        all: 'همه تراکنش‌ها',
+        orders: 'سفارش‌ها و خریدها',
+        topups: 'فیش‌های کارت‌به‌کارت',
+        card_auto: 'کارت آنی خودکار',
+        crypto: 'رمزارزها',
+        ledger: 'دفتر کل کیف پول',
+      };
+      const norm = Object.prototype.hasOwnProperty.call(labels, kind) ? kind : 'all';
+      if ($('adminCsvExportKind')) $('adminCsvExportKind').value = norm;
+      if ($('adminCsvExportKindDisplay')) $('adminCsvExportKindDisplay').textContent = labels[norm];
+      this.closeCsvKindModal();
+      window.hapticFeedback?.('selection');
+    },
+
+    async openCsvDaysModal() {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'plans_finance_modals');
+      }
+      const cur = String($('adminCsvExportDays')?.value ?? '30');
+      document.querySelectorAll('#adminCsvDaysList [data-csv-days]').forEach(btn => {
+        const active = btn.getAttribute('data-csv-days') === cur;
+        btn.classList.toggle('border-cyan-500', active);
+        btn.classList.toggle('border-card-border', !active);
+        btn.querySelector('.csv-days-check')?.classList.toggle('hidden', !active);
+      });
+      $('adminCsvDaysModal')?.classList.remove('hidden');
+      window.hapticFeedback?.('selection');
+    },
+
+    closeCsvDaysModal() {
+      $('adminCsvDaysModal')?.classList.add('hidden');
+    },
+
+    selectCsvDays(days) {
+      const labels = {
+        '30': '30 روز اخیر',
+        '90': '90 روز اخیر',
+        '365': '1 سال اخیر',
+        '0': 'کل تاریخچه',
+      };
+      const norm = Object.prototype.hasOwnProperty.call(labels, String(days)) ? String(days) : '30';
+      if ($('adminCsvExportDays')) $('adminCsvExportDays').value = norm;
+      if ($('adminCsvExportDaysDisplay')) $('adminCsvExportDaysDisplay').textContent = labels[norm];
+      this.closeCsvDaysModal();
+      window.hapticFeedback?.('selection');
+    },
+
     async exportAccountingCsv() {
       const kind = $('adminCsvExportKind')?.value || 'all';
       const days = $('adminCsvExportDays')?.value ?? '30';

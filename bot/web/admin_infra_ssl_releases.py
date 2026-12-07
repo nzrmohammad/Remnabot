@@ -46,6 +46,7 @@ GITHUB_REPOS: dict[str, str] = {
     "flowvy": "flowvy/desktop",
     "rabbithole": "",
     "stash": "",
+    "nimb": "",
 }
 
 APPSTORE_IDS: dict[str, str] = {
@@ -57,6 +58,7 @@ APPSTORE_IDS: dict[str, str] = {
     "anywhere": "6758235178",
     "rabbithole": "6683309629",
     "stash": "1596063349",
+    "nimb": "6835415042",
 }
 
 _ASSET_IGNORE_TOKENS = (

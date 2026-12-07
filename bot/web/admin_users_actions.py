@@ -341,7 +341,30 @@ async def post_admin_user_wallet(request: web.Request) -> web.Response:
         wallet_repo = WalletRepository(session)
         wallet = await wallet_repo.get_wallet(target_id)
         old_balance = int(wallet.balance if wallet else 0)
-        new_balance = await wallet_repo.adjust_balance_atomic(target_id, amount)
+        if amount < 0:
+            new_balance = await wallet_repo.debit_atomic(
+                target_id,
+                abs(amount),
+                reason="admin_adjust",
+                reference=f"admin:{admin['id']}",
+                note=reason,
+            )
+            if new_balance is None:
+                return web.json_response(
+                    {
+                        "ok": False,
+                        "error": f"موجودی کیف پول کاربر کافی نیست (موجودی فعلی: {old_balance:,} تومان).",
+                    },
+                    status=400,
+                )
+        else:
+            new_balance = await wallet_repo.add_balance_atomic(
+                target_id,
+                amount,
+                reason="admin_adjust",
+                reference=f"admin:{admin['id']}",
+                note=reason,
+            )
 
         actual_diff = abs(new_balance - old_balance) if amount < 0 else amount
         action_name = "wallet_charge" if amount > 0 else "wallet_deduct"

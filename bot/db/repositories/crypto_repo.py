@@ -212,6 +212,21 @@ class CryptoRepository:
                         curr_amt_str = f"{curr_units / denom:.{dec}f}"
         raise RuntimeError("Failed to create unique crypto invoice after 5 attempts")
 
+    async def mark_expired_if_overdue(self, invoice_id: int) -> bool:
+        """Atomically transition a single pending invoice -> expired when past expires_at."""
+        now = datetime.now(timezone.utc)
+        res = await self.session.execute(
+            update(CryptoInvoice)
+            .where(
+                CryptoInvoice.id == invoice_id,
+                CryptoInvoice.status == "pending",
+                CryptoInvoice.expires_at <= now,
+            )
+            .values(status="expired")
+        )
+        await self.session.flush()
+        return (getattr(res, "rowcount", 0) or 0) == 1
+
     async def mark_paid(
         self,
         invoice_id: int,
@@ -266,15 +281,18 @@ class CryptoRepository:
         await self.session.flush()
         return (res.rowcount or 0) > 0
 
-    async def mark_cancelled(self, invoice_id: int) -> bool:
+    async def mark_cancelled(self, invoice_id: int, telegram_id: int | None = None) -> bool:
+        conds = [CryptoInvoice.id == invoice_id, CryptoInvoice.status == "pending"]
+        if telegram_id is not None:
+            conds.append(CryptoInvoice.telegram_id == telegram_id)
         stmt = (
             update(CryptoInvoice)
-            .where(CryptoInvoice.id == invoice_id, CryptoInvoice.status == "pending")
+            .where(*conds)
             .values(status="cancelled")
         )
         res = await self.session.execute(stmt)
         await self.session.flush()
-        return (res.rowcount or 0) > 0
+        return (getattr(res, "rowcount", 0) or 0) > 0
 
     async def expire_pending_for_destination(self, currency: str, active_address: str) -> int:
         """Expire open pending crypto invoices pointing to a different wallet address after admin update."""

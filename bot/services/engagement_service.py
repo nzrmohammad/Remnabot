@@ -10,7 +10,7 @@ from html import escape
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import func, select, text, update
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -18,7 +18,6 @@ from bot.db.models import (
     RedPacket,
     RedPacketClaim,
     User,
-    Wallet,
     WalletTransfer,
     WeeklyQuestProgress,
 )
@@ -812,17 +811,16 @@ async def create_red_packet(
             "message": "Sender account unavailable." if is_en else "حساب فرستنده فعال نیست.",
         }
 
-    row = await session.execute(
-        text(
-            "UPDATE wallets SET balance = balance - :cost "
-            "WHERE telegram_id = :tid AND balance >= :cost "
-            "RETURNING balance"
-        ),
-        {"cost": clean_total, "tid": sender_telegram_id},
+    code = generate_red_packet_code()
+    wallet_repo = WalletRepository(session)
+    new_bal = await wallet_repo.debit_atomic(
+        sender_telegram_id,
+        clean_total,
+        reason="red_packet_send",
+        reference=f"red_packet:{code}",
     )
-    new_bal = row.scalar_one_or_none()
     if new_bal is None:
-        w = (await session.execute(select(Wallet).where(Wallet.telegram_id == sender_telegram_id))).scalar_one_or_none()
+        w = await wallet_repo.get_wallet(sender_telegram_id)
         return {
             "ok": False,
             "status_code": 400,
@@ -832,7 +830,6 @@ async def create_red_packet(
             "message": "Insufficient wallet balance." if is_en else "موجودی کیف پول شما برای ایجاد پاکت گروهی کافی نیست.",
         }
 
-    code = generate_red_packet_code()
     now_utc = datetime.now(timezone.utc)
     expires_at = now_utc + timedelta(hours=RED_PACKET_TTL_HOURS)
     packet = RedPacket(
@@ -1032,7 +1029,13 @@ async def claim_red_packet(
                     "message": "You have already claimed from this Red Packet." if is_en else "شما قبلاً سهم خود را از این پاکت دریافت کرده‌اید.",
                 }
 
-            new_balance = await WalletRepository(session).add_balance_atomic(claimer_telegram_id, share)
+            new_balance = await WalletRepository(session).add_balance_atomic(
+                claimer_telegram_id,
+                share,
+                reason="red_packet_claim",
+                reference=f"red_packet:{packet.id}",
+                idempotency_key=f"rp_claim:{packet.id}:{claimer_telegram_id}",
+            )
             await session.commit()
 
         await invalidate_user_cache(cache, claimer_telegram_id)
@@ -1126,7 +1129,13 @@ async def refund_red_packet(
             "message": "No remaining balance to refund." if is_en else "مبلغی برای استرداد باقی نمانده است.",
         }
 
-    new_bal = await WalletRepository(session).add_balance_atomic(sender_telegram_id, refund_amt)
+    new_bal = await WalletRepository(session).add_balance_atomic(
+        sender_telegram_id,
+        refund_amt,
+        reason="red_packet_refund",
+        reference=f"red_packet:{packet_id}",
+        idempotency_key=f"rp_refund:{packet_id}",
+    )
     await session.commit()
     await invalidate_user_cache(cache, sender_telegram_id)
     return {
@@ -1301,18 +1310,16 @@ async def transfer_wallet_balance(
             "message": "Cannot transfer to your own wallet." if is_en else "انتقال موجودی به حساب خودتان مجاز نیست.",
         }
 
-    # Atomic SQL sender deduction preventing double-spend races
-    row = await session.execute(
-        text(
-            "UPDATE wallets SET balance = balance - :amt "
-            "WHERE telegram_id = :tid AND balance >= :amt "
-            "RETURNING balance"
-        ),
-        {"amt": clean_amt, "tid": sender_telegram_id},
+    # Atomic SQL sender deduction preventing double-spend races via WalletRepository
+    wallet_repo = WalletRepository(session)
+    sender_new_bal = await wallet_repo.debit_atomic(
+        sender_telegram_id,
+        clean_amt,
+        reason="p2p_send",
+        reference=f"to:{receiver.telegram_id}",
     )
-    sender_new_bal = row.scalar_one_or_none()
     if sender_new_bal is None:
-        w = (await session.execute(select(Wallet).where(Wallet.telegram_id == sender_telegram_id))).scalar_one_or_none()
+        w = await wallet_repo.get_wallet(sender_telegram_id)
         return {
             "ok": False,
             "status_code": 400,
@@ -1322,7 +1329,12 @@ async def transfer_wallet_balance(
             "message": "Insufficient wallet balance." if is_en else "موجودی کیف پول شما برای این انتقال کافی نیست.",
         }
 
-    receiver_new_bal = await WalletRepository(session).add_balance_atomic(receiver.telegram_id, clean_amt)
+    receiver_new_bal = await wallet_repo.add_balance_atomic(
+        receiver.telegram_id,
+        clean_amt,
+        reason="p2p_receive",
+        reference=f"from:{sender_telegram_id}",
+    )
     clean_note = (note or "").strip()[:160] or None
     transfer_rec = WalletTransfer(
         sender_telegram_id=sender_telegram_id,

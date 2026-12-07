@@ -304,7 +304,12 @@ async def stars_successful_payment_handler(
         from bot.services.promotions import credit_topup_with_happy_hour
 
         new_balance, _bonus_amt = await credit_topup_with_happy_hour(
-            session, wallet_repo, user_tid, int(credit_toman or 0)
+            session,
+            wallet_repo,
+            user_tid,
+            int(credit_toman or 0),
+            reason="topup_stars",
+            reference=f"stars:{receipt_hash}",
         )
         topup = Topup(
             telegram_id=user_tid,

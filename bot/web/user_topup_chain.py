@@ -225,9 +225,11 @@ async def _verify_chain_invoice(request: web.Request, currency: str) -> web.Resp
         )
         localized_msg = translate_chain_message(msg, currency_code=spec.code, currency_en=spec.name_en, lang=lang_code)
         if ok:
-            await session.commit()
-            await notify_fn(request.app.get("bot"), session, inv, new_bal, tx_hash)
-            await tp._invalidate_user_caches(cache, telegram_id)
+            already_settled = "قبلاً پرداخت و تسویه شده" in str(msg or "") or "قبلاً تسویه شده" in str(msg or "")
+            if not already_settled:
+                await session.commit()
+                await notify_fn(request.app.get("bot"), session, inv, new_bal, tx_hash)
+                await tp._invalidate_user_caches(cache, telegram_id)
             return web.json_response({"ok": True, "paid": True, "new_balance": new_bal, "message": localized_msg})
 
         return web.json_response({"ok": True, "paid": False, "message": localized_msg})

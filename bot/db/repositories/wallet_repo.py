@@ -1,17 +1,63 @@
 """Repository for wallet balances and card-to-card top-up requests."""
+import inspect
 from datetime import datetime, timezone
 
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from bot.db.models import Topup, Wallet
+from bot.db.models import Topup, Wallet, WalletLedger
 from bot.db.repositories.user_repo import UserRepository
 
 
 class WalletRepository:
     def __init__(self, session: AsyncSession):
         self.session = session
+
+    async def _record_ledger(
+        self,
+        telegram_id: int,
+        amount: int,
+        balance_after: int,
+        *,
+        reason: str,
+        reference: str | None = None,
+        idempotency_key: str | None = None,
+        note: str | None = None,
+    ) -> WalletLedger | None:
+        """Append an immutable entry to wallet_ledger inside the current transaction."""
+        delta = int(amount or 0)
+        if delta == 0:
+            return None
+        entry = WalletLedger(
+            telegram_id=int(telegram_id),
+            amount=delta,
+            balance_after=int(balance_after),
+            reason=str(reason or "wallet_tx")[:48],
+            reference=str(reference)[:128] if reference else None,
+            idempotency_key=str(idempotency_key)[:128] if idempotency_key else None,
+            note=str(note)[:256] if note else None,
+        )
+        add_res = self.session.add(entry)
+        if inspect.isawaitable(add_res):
+            await add_res
+        await self.session.flush()
+        return entry
+
+    async def reconcile_user_wallet(self, telegram_id: int) -> dict[str, int]:
+        """Compare stored Wallet.balance against SUM(wallet_ledger.amount) for a user."""
+        cur_bal = await self.get_balance(telegram_id)
+        sum_row = await self.session.execute(
+            select(func.coalesce(func.sum(WalletLedger.amount), 0)).where(
+                WalletLedger.telegram_id == int(telegram_id)
+            )
+        )
+        ledger_sum = int(sum_row.scalar_one() or 0)
+        return {
+            "wallet_balance": int(cur_bal),
+            "ledger_sum": ledger_sum,
+            "delta": int(cur_bal) - ledger_sum,
+        }
 
     # ------------------------------------------------------------------ #
     # Wallet
@@ -39,11 +85,31 @@ class WalletRepository:
         wallet = await self.get_wallet(telegram_id)
         return wallet.balance if wallet else 0
 
-    async def add_balance_atomic(self, telegram_id: int, amount: int) -> int:
-        """Atomic credit that never loses concurrent updates.
+    async def add_balance_atomic(
+        self,
+        telegram_id: int,
+        amount: int,
+        *,
+        reason: str = "wallet_credit",
+        reference: str | None = None,
+        idempotency_key: str | None = None,
+        note: str | None = None,
+    ) -> int:
+        """Atomic credit that never loses concurrent updates and appends wallet_ledger.
 
         Returns the new balance.
         """
+        amt = int(amount or 0)
+        if amt < 0:
+            raise ValueError("add_balance_atomic requires non-negative amount; use debit_atomic for deductions.")
+        if idempotency_key:
+            dup = (
+                await self.session.execute(
+                    select(WalletLedger.id).where(WalletLedger.idempotency_key == str(idempotency_key)[:128]).limit(1)
+                )
+            ).scalar_one_or_none()
+            if dup is not None:
+                return await self.get_balance(telegram_id)
         await UserRepository(self.session).ensure_exists(telegram_id)
         row = await self.session.execute(
             text(
@@ -51,17 +117,43 @@ class WalletRepository:
                 "ON CONFLICT (telegram_id) DO UPDATE SET balance = wallets.balance + :a "
                 "RETURNING balance"
             ),
-            {"t": telegram_id, "a": amount},
+            {"t": telegram_id, "a": amt},
+        )
+        new_bal = int(row.scalar_one())
+        await self._record_ledger(
+            telegram_id,
+            amt,
+            new_bal,
+            reason=reason,
+            reference=reference,
+            idempotency_key=idempotency_key,
+            note=note,
         )
         await self.session.flush()
-        return int(row.scalar_one())
+        return new_bal
 
-    async def debit_atomic(self, telegram_id: int, amount: int) -> int | None:
-        """Atomically deduct amount if balance >= amount; returns new balance or None."""
+    async def debit_atomic(
+        self,
+        telegram_id: int,
+        amount: int,
+        *,
+        reason: str = "wallet_debit",
+        reference: str | None = None,
+        idempotency_key: str | None = None,
+        note: str | None = None,
+    ) -> int | None:
+        """Atomically deduct amount if balance >= amount and append wallet_ledger; returns new balance or None."""
         amt = max(0, int(amount or 0))
         if amt <= 0:
             return await self.get_balance(telegram_id)
-        await self.get_wallet(telegram_id)
+        if idempotency_key:
+            dup = (
+                await self.session.execute(
+                    select(WalletLedger.id).where(WalletLedger.idempotency_key == str(idempotency_key)[:128]).limit(1)
+                )
+            ).scalar_one_or_none()
+            if dup is not None:
+                return await self.get_balance(telegram_id)
         row = await self.session.execute(
             text(
                 "UPDATE wallets SET balance = balance - :a "
@@ -71,23 +163,57 @@ class WalletRepository:
             {"t": telegram_id, "a": amt},
         )
         new_bal = row.scalar_one_or_none()
-        await self.session.flush()
-        return int(new_bal) if new_bal is not None else None
-
-    async def adjust_balance_atomic(self, telegram_id: int, amount: int) -> int:
-        """Atomic +/- (floor at 0). Returns the new balance."""
-        await UserRepository(self.session).ensure_exists(telegram_id)
-        row = await self.session.execute(
-            text(
-                "INSERT INTO wallets (telegram_id, balance) VALUES (:t, :b) "
-                "ON CONFLICT (telegram_id) DO UPDATE SET "
-                "balance = CASE WHEN wallets.balance + :a < 0 THEN 0 ELSE wallets.balance + :a END "
-                "RETURNING balance"
-            ),
-            {"t": telegram_id, "a": amount, "b": max(0, amount)},
+        if new_bal is None:
+            await self.session.flush()
+            return None
+        new_bal_int = int(new_bal)
+        await self._record_ledger(
+            telegram_id,
+            -amt,
+            new_bal_int,
+            reason=reason,
+            reference=reference,
+            idempotency_key=idempotency_key,
+            note=note,
         )
         await self.session.flush()
-        return int(row.scalar_one())
+        return new_bal_int
+
+    async def adjust_balance_atomic(
+        self,
+        telegram_id: int,
+        amount: int,
+        *,
+        reason: str = "admin_adjust",
+        reference: str | None = None,
+        idempotency_key: str | None = None,
+        note: str | None = None,
+    ) -> int:
+        """Atomic positive credit or non-overdraft deduction. Returns the new balance.
+
+        Raises ValueError when deducting more than the current wallet balance.
+        """
+        amt = int(amount or 0)
+        if amt < 0:
+            new_bal = await self.debit_atomic(
+                telegram_id,
+                abs(amt),
+                reason=reason,
+                reference=reference,
+                idempotency_key=idempotency_key,
+                note=note,
+            )
+            if new_bal is None:
+                raise ValueError("Insufficient wallet balance for deduction.")
+            return new_bal
+        return await self.add_balance_atomic(
+            telegram_id,
+            amt,
+            reason=reason,
+            reference=reference,
+            idempotency_key=idempotency_key,
+            note=note,
+        )
 
     async def claim_topup(self, topup_id: int, approved: bool) -> Topup | None:
         """Atomically move a top-up from pending -> decided.

@@ -46,6 +46,8 @@ async def decide_topup(
                 wallet_repo,
                 topup.telegram_id,
                 int(topup.amount or 0),
+                reason="topup_card",
+                reference=f"topup:{topup_id}",
             )
         except Exception as exc:
             logger.error("Failed to add balance for topup #%s (user=%s, amount=%s): %s", topup_id, topup.telegram_id, topup.amount, exc)

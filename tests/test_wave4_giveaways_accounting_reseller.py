@@ -75,7 +75,7 @@ async def test_scheduled_giveaway_lifecycle_atomic_draw_and_endpoints(session_fa
         winner_id = d1["winners"][0]["telegram_id"]
         winner_row = (await session.execute(select(User).where(User.telegram_id == winner_id))).scalar_one()
         assert winner_row.spin_tickets == 3
-        mock_bot.send_message.assert_awaited_once()
+        assert any(call.kwargs.get("chat_id") == winner_id for call in mock_bot.send_message.await_args_list)
 
         # 3. Wallet-credit due giveaway auto-drawn by process_due_giveaways
         gw_w = await create_giveaway(

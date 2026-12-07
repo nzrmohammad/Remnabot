@@ -28,7 +28,7 @@
   ];
 
   const OS_APPS_MAP = {
-    ios: ['shadowrocket', 'streisand', 'v2box', 'incy', 'happ', 'onexray', 'hiddify', 'karing', 'v2raytun', 'dodo', 'ghostlane', 'anywhere', 'rabbithole', 'stash'],
+    ios: ['shadowrocket', 'streisand', 'v2box', 'incy', 'happ', 'onexray', 'hiddify', 'karing', 'v2raytun', 'dodo', 'ghostlane', 'anywhere', 'rabbithole', 'stash', 'nimb'],
     android: ['v2rayng', 'pattng', 'happ', 'hiddify', 'karing', 'zedsecure', 'incy', 'v2raytun', 'blackwall', 'flclash', 'dodo', 'rawline', 'ghostlane'],
     windows: ['v2rayn', 'pattn', 'hiddify', 'happ', 'karing', 'zedsecure', 'incy', 'v2raytun', 'blackwall', 'byp', 'flclash', 'dodo', 'tunray', 'ghostlane'],
     macos: ['hiddify', 'karing', 'pattn', 'zedsecure', 'happ', 'incy', 'v2box', 'v2raytun', 'blackwall', 'flclash', 'ghostlane', 'rabbithole'],
@@ -64,12 +64,13 @@
     anywhere: { name: 'Anywhere', icon: '⚡', version: '2.7', hasGithub: true },
     rabbithole: { name: 'RabbitHole', icon: '🐇', version: '1.7.2', hasGithub: true, hasStoreOnMac: true },
     stash: { name: 'Stash', icon: '🧰', version: '5.0.0', hasGithub: true },
+    nimb: { name: 'Nimb', icon: '🛡️', version: '1.1.1' },
     flowvy: { name: 'Flowvy', icon: '🌊', version: '0.3.6', hasGithub: true },
   };
 
   function renderAdminExtraAppCards() {
     const extraByOs = {
-      ios: ['karing', 'v2raytun', 'dodo', 'ghostlane', 'anywhere', 'rabbithole', 'stash'],
+      ios: ['karing', 'v2raytun', 'dodo', 'ghostlane', 'anywhere', 'rabbithole', 'stash', 'nimb'],
       android: ['pattng', 'karing', 'zedsecure', 'v2raytun', 'blackwall', 'flclash', 'dodo', 'rawline', 'ghostlane'],
       windows: ['pattn', 'karing', 'zedsecure', 'v2raytun', 'blackwall', 'byp', 'flclash', 'dodo', 'tunray', 'ghostlane'],
       macos: ['karing', 'pattn', 'zedsecure', 'v2raytun', 'blackwall', 'flclash', 'ghostlane', 'rabbithole'],
@@ -2171,6 +2172,14 @@
       if (typeof window.ensureHtmlPartial === 'function') {
         await window.ensureHtmlPartial('admin', 'plans_finance_modals');
       }
+      const curType = $('gwModalPrizeType')?.value || 'spin_ticket';
+      const labels = {
+        spin_ticket: 'بلیت گردونه شانس',
+        wallet_credit: 'شارژ کیف پول (تومان)',
+      };
+      if ($('gwModalPrizeTypeDisplay')) {
+        $('gwModalPrizeTypeDisplay').textContent = labels[curType] || labels.spin_ticket;
+      }
       $('createGiveawayModal')?.classList.remove('hidden');
       $('gwModalTitle')?.focus();
       window.hapticFeedback?.('selection');
@@ -2178,6 +2187,37 @@
 
     closeCreateGiveawayModal() {
       $('createGiveawayModal')?.classList.add('hidden');
+    },
+
+    async openGiveawayPrizeTypeModal() {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'plans_finance_modals');
+      }
+      const cur = $('gwModalPrizeType')?.value || 'spin_ticket';
+      document.querySelectorAll('#giveawayPrizeTypeList [data-gw-prize-opt]').forEach(btn => {
+        const active = btn.getAttribute('data-gw-prize-opt') === cur;
+        btn.classList.toggle('border-cyan-500', active);
+        btn.classList.toggle('border-card-border', !active);
+        btn.querySelector('.gw-prize-check')?.classList.toggle('hidden', !active);
+      });
+      $('giveawayPrizeTypeModal')?.classList.remove('hidden');
+      window.hapticFeedback?.('selection');
+    },
+
+    closeGiveawayPrizeTypeModal() {
+      $('giveawayPrizeTypeModal')?.classList.add('hidden');
+    },
+
+    selectGiveawayPrizeType(val) {
+      const labels = {
+        spin_ticket: 'بلیت گردونه شانس',
+        wallet_credit: 'شارژ کیف پول (تومان)',
+      };
+      const norm = Object.prototype.hasOwnProperty.call(labels, val) ? val : 'spin_ticket';
+      if ($('gwModalPrizeType')) $('gwModalPrizeType').value = norm;
+      if ($('gwModalPrizeTypeDisplay')) $('gwModalPrizeTypeDisplay').textContent = labels[norm];
+      this.closeGiveawayPrizeTypeModal();
+      window.hapticFeedback?.('selection');
     },
 
     async submitCreateGiveaway() {
@@ -2257,7 +2297,26 @@
             ? `${formatNumber(g.prize_value)} تومان`
             : `${g.prize_value} بلیت گردونه`;
           const winnersHtml = Array.isArray(g.winners) && g.winners.length
-            ? `<div class="text-[10.5px] t-success pt-1 border-t border-card-border">🏆 برندگان: ${g.winners.map(w => escapeHtml(w.name || w.telegram_id)).join('، ')}</div>`
+            ? `<div class="pt-2 border-t border-card-border space-y-1.5">
+                <div class="text-[11px] font-bold t-success">🏆 لیست برندگان قرعه‌کشی:</div>
+                <div class="space-y-1">${g.winners.map((w, idx) => {
+                  const medals = ['🥇', '🥈', '🥉'];
+                  const badge = idx < 3 ? medals[idx] : `#${idx + 1}`;
+                  const wName = escapeHtml(String(w.name || `User ${w.telegram_id || ''}`));
+                  const rawUname = String(w.username || '').replace(/^@+/, '').trim();
+                  const unameHtml = rawUname ? `<span dir="ltr" class="text-[10.5px] t-accent font-sans">@${escapeHtml(rawUname)}</span>` : '<span class="text-[10px] t-muted">بدون یوزرنیم</span>';
+                  const tidStr = escapeHtml(String(w.telegram_id || '—'));
+                  return `<div class="card-inset px-2.5 py-1.5 rounded-xl border border-card-border flex items-center justify-between gap-2 text-[11px]">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                      <span class="shrink-0">${badge}</span>
+                      <b class="t-main truncate">${wName}</b>
+                      <span class="t-muted shrink-0">·</span>
+                      ${unameHtml}
+                    </div>
+                    <span dir="ltr" class="font-sans num-bidi t-muted text-[10.5px] shrink-0">${tidStr}</span>
+                  </div>`;
+                }).join('')}</div>
+              </div>`
             : '';
           const actionsHtml = g.status === 'active'
             ? `

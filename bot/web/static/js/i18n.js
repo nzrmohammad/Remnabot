@@ -119,6 +119,7 @@
     auto_connect_hint: '1-Click Auto Import to Client',
     configs_btn: 'View Configs',
     tg_proxies_title: 'Telegram Proxies',
+    tg_proxies_tab: 'Telegram Proxies',
     copy_btn: 'Copy',
     revoke_btn: 'Regenerate',
     qr_btn: 'QR Code',

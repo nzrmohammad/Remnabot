@@ -289,6 +289,46 @@ def format_flash_sale_telegram_notification(
     return "\n".join(lines)
 
 
+async def _broadcast_telegram_messages(
+    bot: Any,
+    rows: list[tuple[Any, Any]],
+    msg_parts_fn: Any,
+    *,
+    label: str,
+) -> dict[str, int]:
+    """Send localized HTML Telegram notices sequentially with FloodWait & Forbidden guards."""
+    from aiogram.exceptions import TelegramForbiddenError, TelegramRetryAfter
+
+    stats = {"sent": 0, "failed": 0, "total": len(rows)}
+    for tid, u_lang in rows:
+        try:
+            tg_id = int(tid)
+        except (TypeError, ValueError):
+            continue
+        if tg_id <= 0:
+            continue
+        msg_text, reply_kb = msg_parts_fn(u_lang)
+        try:
+            await bot.send_message(tg_id, msg_text, reply_markup=reply_kb, parse_mode="HTML")
+            stats["sent"] += 1
+        except TelegramRetryAfter as retry_exc:
+            wait_s = min(30.0, max(1.0, float(getattr(retry_exc, "retry_after", 2) or 2)))
+            await asyncio.sleep(wait_s)
+            try:
+                await bot.send_message(tg_id, msg_text, reply_markup=reply_kb, parse_mode="HTML")
+                stats["sent"] += 1
+            except Exception:
+                stats["failed"] += 1
+        except TelegramForbiddenError:
+            stats["failed"] += 1
+        except Exception:
+            stats["failed"] += 1
+        await asyncio.sleep(0.04)
+
+    logger.info("%s Telegram notification completed: %s", label, stats)
+    return stats
+
+
 async def notify_flash_sale_to_users(
     bot: Any,
     session_factory: Any,
@@ -316,7 +356,6 @@ async def notify_flash_sale_to_users(
     if not rows:
         return stats
 
-    from aiogram.exceptions import TelegramForbiddenError, TelegramRetryAfter
     from aiogram.types import WebAppInfo
     from aiogram.utils.keyboard import InlineKeyboardBuilder
 
@@ -344,34 +383,7 @@ async def notify_flash_sale_to_users(
             markup_cache[norm] = kb.as_markup()
         return text_cache[norm], markup_cache[norm]
 
-    stats["total"] = len(rows)
-    for tid, u_lang in rows:
-        try:
-            tg_id = int(tid)
-        except (TypeError, ValueError):
-            continue
-        if tg_id <= 0:
-            continue
-        msg_text, reply_kb = _msg_parts(u_lang)
-        try:
-            await bot.send_message(tg_id, msg_text, reply_markup=reply_kb, parse_mode="HTML")
-            stats["sent"] += 1
-        except TelegramRetryAfter as retry_exc:
-            wait_s = min(30.0, max(1.0, float(getattr(retry_exc, "retry_after", 2) or 2)))
-            await asyncio.sleep(wait_s)
-            try:
-                await bot.send_message(tg_id, msg_text, reply_markup=reply_kb, parse_mode="HTML")
-                stats["sent"] += 1
-            except Exception:
-                stats["failed"] += 1
-        except TelegramForbiddenError:
-            stats["failed"] += 1
-        except Exception:
-            stats["failed"] += 1
-        await asyncio.sleep(0.04)
-
-    logger.info("Flash sale Telegram notification completed: %s", stats)
-    return stats
+    return await _broadcast_telegram_messages(bot, list(rows), _msg_parts, label="Flash sale")
 
 
 def get_active_wallet_bonus(store_settings: Any, *, now: datetime | None = None) -> dict[str, Any]:
@@ -433,8 +445,10 @@ async def credit_topup_with_happy_hour(
     *,
     tz_name: str = "Asia/Tehran",
     store_settings: Any | None = None,
+    reason: str = "topup_credit",
+    reference: str | None = None,
 ) -> tuple[int, int]:
-    """Credit deposit + active Happy Hour bonus and record weekly quest atomically."""
+    """Credit deposit + active Happy Hour bonus and record weekly quest + ledger entries atomically."""
     bonus = 0
     if store_settings is None:
         try:
@@ -442,12 +456,27 @@ async def credit_topup_with_happy_hour(
             store_settings = await get_store_settings(session)
         except Exception:
             store_settings = None
+    base_amt = max(0, int(base_amount or 0))
     if store_settings is not None:
-        bonus, effective_credit, _ = compute_wallet_happy_hour_bonus(base_amount, store_settings)
+        bonus, effective_credit, _ = compute_wallet_happy_hour_bonus(base_amt, store_settings)
     else:
-        effective_credit = max(0, int(base_amount or 0))
+        effective_credit = base_amt
 
-    new_balance = await wallet_repo.add_balance_atomic(telegram_id, effective_credit)
+    if base_amt > 0 and bonus > 0:
+        await wallet_repo.add_balance_atomic(telegram_id, base_amt, reason=reason, reference=reference)
+        new_balance = await wallet_repo.add_balance_atomic(
+            telegram_id,
+            bonus,
+            reason="happy_hour_bonus",
+            reference=reference or f"base:{base_amt}",
+        )
+    else:
+        new_balance = await wallet_repo.add_balance_atomic(
+            telegram_id,
+            effective_credit,
+            reason=reason,
+            reference=reference,
+        )
     from bot.services.engagement_service import safe_record_weekly_quest_event
 
     await safe_record_weekly_quest_event(
@@ -460,24 +489,21 @@ async def credit_topup_with_happy_hour(
     return new_balance, bonus
 
 
-def resolve_squad_maintenance_notice(
-    accounts: list[dict[str, Any]] | None,
-    store_settings: Any,
-    *,
-    squads_map: dict[str, str] | None = None,
-) -> dict[str, Any] | None:
-    """Return Squad Maintenance banner only when at least one user account uses an affected squad."""
+def parse_squad_maintenance_config(raw: Any) -> dict[str, Any] | None:
+    """Parse and normalize squad_maintenance_json payload when valid and enabled."""
     import json
 
-    from bot.services.app_settings import extract_account_squad_uuids
+    if isinstance(raw, dict):
+        parsed = raw
+    else:
+        txt = str(raw or "").strip()
+        if not txt:
+            return None
+        try:
+            parsed = json.loads(txt)
+        except Exception:
+            return None
 
-    raw = str(getattr(store_settings, "squad_maintenance_json", "") or "").strip()
-    if not raw:
-        return None
-    try:
-        parsed = json.loads(raw)
-    except Exception:
-        return None
     if not isinstance(parsed, dict) or not bool(parsed.get("enabled")):
         return None
 
@@ -492,7 +518,29 @@ def resolve_squad_maintenance_notice(
     if not norm_targets:
         return None
 
-    is_global = "*" in norm_targets or "all" in norm_targets
+    return {
+        "enabled": True,
+        "message": message,
+        "squad_uuids": norm_targets,
+        "is_global": "*" in norm_targets or "all" in norm_targets,
+    }
+
+
+def resolve_squad_maintenance_notice(
+    accounts: list[dict[str, Any]] | None,
+    store_settings: Any,
+    *,
+    squads_map: dict[str, str] | None = None,
+) -> dict[str, Any] | None:
+    """Return Squad Maintenance banner only when at least one user account uses an affected squad."""
+    from bot.services.app_settings import extract_account_squad_uuids
+
+    cfg = parse_squad_maintenance_config(getattr(store_settings, "squad_maintenance_json", ""))
+    if not cfg:
+        return None
+
+    is_global = bool(cfg["is_global"])
+    norm_targets = cfg["squad_uuids"]
     user_squads: set[str] = set()
     for acc in (accounts or []):
         if isinstance(acc, dict) and str(acc.get("status") or "").upper() != "DELETED":
@@ -510,8 +558,134 @@ def resolve_squad_maintenance_notice(
 
     return {
         "enabled": True,
-        "message": message,
+        "message": cfg["message"],
         "squad_uuids": matched,
         "squad_names": names,
         "is_global": is_global,
     }
+
+
+def format_squad_maintenance_telegram_notification(
+    message: str,
+    *,
+    squad_names: list[str] | None = None,
+    is_global: bool = False,
+    lang: str = "fa",
+) -> str:
+    """Build localized Telegram HTML message for Server/Squad Status Maintenance Notice."""
+    safe_msg = html.escape(str(message or "").strip())
+    scope_names = [html.escape(str(n).strip()) for n in (squad_names or []) if str(n or "").strip()]
+    if lang == "en":
+        lines = ["🛠 <b>Server Status Announcement</b>", ""]
+        if is_global:
+            lines.append("🌐 Scope: <b>All Servers</b>")
+        elif scope_names:
+            lines.append(f"🌐 Affected Servers: <b>{', '.join(scope_names)}</b>")
+        lines.extend(["", safe_msg, "", "You can check full details anytime in your account dashboard."])
+        return "\n".join(lines)
+
+    lines = ["🛠 <b>اطلاعیه وضعیت سرورها</b>", ""]
+    if is_global:
+        lines.append("🌐 محدوده اطلاعیه: <b>سراسری (همه سرورها)</b>")
+    elif scope_names:
+        lines.append(f"🌐 سرورهای مشمول: <b>{'، '.join(scope_names)}</b>")
+    lines.extend(["", safe_msg, "", "در صورت نیاز جزئیات بیشتر را می‌توانید از مینی‌اپ نیز مشاهده کنید."])
+    return "\n".join(lines)
+
+
+async def notify_squad_maintenance_to_users(
+    bot: Any,
+    session_factory: Any,
+    notice_cfg: dict[str, Any] | str | None,
+    *,
+    remnawave: Any = None,
+    web_app_url: str = "",
+) -> dict[str, int]:
+    """Deliver active Squad Maintenance notice via Telegram Bot to affected (or all) non-banned users."""
+    stats = {"sent": 0, "failed": 0, "total": 0}
+    cfg = parse_squad_maintenance_config(notice_cfg)
+    if not bot or not session_factory or not cfg:
+        return stats
+
+    is_global = bool(cfg["is_global"])
+    target_uuids = set(cfg["squad_uuids"])
+    affected_tids: set[int] | None = None
+    squad_names: list[str] = []
+
+    if not is_global and remnawave is not None:
+        from bot.services.app_settings import extract_account_squad_uuids
+
+        with contextlib.suppress(Exception):
+            all_squads = await remnawave.get_internal_squads()
+            smap = {
+                str(s.get("uuid") or "").strip().lower(): str(s.get("name") or "").strip()
+                for s in (all_squads or [])
+                if isinstance(s, dict) and s.get("uuid")
+            }
+            squad_names = [smap[u] for u in cfg["squad_uuids"] if smap.get(u)]
+
+        with contextlib.suppress(Exception):
+            panel_users = await remnawave.get_all_panel_users()
+            if isinstance(panel_users, list):
+                matched_ids: set[int] = set()
+                for acc in panel_users:
+                    if not isinstance(acc, dict) or str(acc.get("status") or "").upper() == "DELETED":
+                        continue
+                    raw_tid = acc.get("telegramId")
+                    if raw_tid is None:
+                        continue
+                    try:
+                        tid = int(raw_tid)
+                    except (TypeError, ValueError):
+                        continue
+                    if extract_account_squad_uuids(acc) & target_uuids:
+                        matched_ids.add(tid)
+                affected_tids = matched_ids
+
+    if affected_tids is not None and not affected_tids:
+        return stats
+
+    try:
+        async with session_factory() as session:
+            stmt = select(User.telegram_id, User.language).where(User.is_banned.is_(False))
+            if affected_tids is not None:
+                stmt = stmt.where(User.telegram_id.in_(list(affected_tids)))
+            rows = (await session.execute(stmt)).all()
+    except Exception as exc:
+        logger.warning("Failed loading recipients for squad maintenance alert: %s", exc)
+        return stats
+
+    if not rows:
+        return stats
+
+    from aiogram.types import WebAppInfo
+    from aiogram.utils.keyboard import InlineKeyboardBuilder
+
+    tma_url = ""
+    if web_app_url:
+        with contextlib.suppress(Exception):
+            from bot.web.server import build_versioned_tma_url
+            tma_url = build_versioned_tma_url(web_app_url, "/app")
+
+    markup_cache: dict[str, Any] = {}
+    text_cache: dict[str, str] = {}
+
+    def _msg_parts(user_lang: str) -> tuple[str, Any]:
+        norm = "en" if str(user_lang or "").lower() == "en" else "fa"
+        if norm not in text_cache:
+            text_cache[norm] = format_squad_maintenance_telegram_notification(
+                cfg["message"],
+                squad_names=squad_names,
+                is_global=is_global,
+                lang=norm,
+            )
+            kb = InlineKeyboardBuilder()
+            btn_text = "📱 Open Dashboard" if norm == "en" else "📱 مشاهده در مینی‌اپ"
+            if tma_url:
+                kb.button(text=btn_text, web_app=WebAppInfo(url=tma_url))
+            else:
+                kb.button(text=btn_text, callback_data="menu:account")
+            markup_cache[norm] = kb.as_markup()
+        return text_cache[norm], markup_cache[norm]
+
+    return await _broadcast_telegram_messages(bot, list(rows), _msg_parts, label="Squad maintenance")

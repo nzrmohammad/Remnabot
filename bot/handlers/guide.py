@@ -50,6 +50,7 @@ APP_DISPLAY_NAMES: dict[str, str] = {
     "anywhere": "Anywhere",
     "rabbithole": "RabbitHole",
     "stash": "Stash",
+    "nimb": "Nimb",
     "flowvy": "Flowvy",
 }
 
@@ -139,6 +140,7 @@ PLATFORMS: dict[str, tuple[str, list[tuple[str, str]]]] = {
             ("Anywhere", "https://apps.apple.com/us/app/anywhere-proxy/id6758235178"),
             ("RabbitHole", "https://apps.apple.com/us/app/rabbithole-vpn-client/id6683309629"),
             ("Stash", "https://apps.apple.com/us/app/stash-rule-based-proxy/id1596063349"),
+            ("Nimb", "https://apps.apple.com/us/app/nimb-vless-xray-client/id6835415042"),
         ],
     ),
     "windows": (
