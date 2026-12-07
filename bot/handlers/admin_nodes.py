@@ -6,11 +6,18 @@ from html import escape
 from aiogram import Bot, F, Router
 from aiogram.types import CallbackQuery
 from aiogram.utils.keyboard import InlineKeyboardBuilder
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from bot.common import SEPARATOR, is_admin
+from bot.common import SEPARATOR, authorize_callback, is_admin
+from bot.db.repositories.admin_log_repo import AdminLogRepository
 from bot.db.repositories.user_repo import UserRepository
 from bot.locales.texts import t
-from bot.services.formatting import COUNTRY_FLAGS_MAP, country_flag, human_bytes
+from bot.services.formatting import (
+    COUNTRY_FLAGS_MAP,
+    country_flag,
+    human_bytes,
+    resolve_node_country_label,
+)
 from bot.services.menu import render_menu
 from bot.services.remnawave import RemnawaveClient
 
@@ -144,6 +151,9 @@ async def admin_nodes_monitor(
     else:
         for i, n in enumerate(nodes, start=1):
             title = _format_node_title(n, i)
+            c_flag, c_name = resolve_node_country_label(n, lang)
+            if c_name and title == c_flag:
+                title = f"{c_flag} {escape(c_name)}"
             address = escape(str(n.get("address") or "—"))
             port = n.get("port")
             addr_str = f"{address}:{port}" if port else address
@@ -211,6 +221,10 @@ async def admin_nodes_monitor(
                 f"<b>{i}. {title}</b> ({status_badge})",
                 f"   🌐 آدرس: <code>{addr_str}</code>" if lang == "fa" else f"   🌐 Host: <code>{addr_str}</code>",
             ]
+            if c_name:
+                node_desc.append(
+                    f"   {c_flag} کشور: <b>{escape(c_name)}</b>" if lang == "fa" else f"   {c_flag} Country: <b>{escape(c_name)}</b>"
+                )
             if core_version:
                 node_desc.append(
                     f"   ⚙️ نسخه هسته: {escape(str(core_version))}" if lang == "fa" else f"   ⚙️ Core: {escape(str(core_version))}"
@@ -268,8 +282,130 @@ async def admin_nodes_monitor(
 
     kb = InlineKeyboardBuilder()
     kb.button(text="🔄 بروزرسانی" if lang == "fa" else "🔄 Refresh", callback_data="adm:nodes")
+    if nodes:
+        kb.button(
+            text="🎛 کنترل زنده سرورها" if lang == "fa" else "🎛 Live Node Actions",
+            callback_data="adm:nd:actions",
+        )
     kb.button(text=t(lang, "btn_back"), callback_data="menu:admin")
-    kb.adjust(1, 1)
+    kb.adjust(2, 1) if nodes else kb.adjust(1, 1)
 
     await render_menu(bot, user, user_repo, "\n".join(lines), kb.as_markup())
     await call.answer()
+
+
+@router.callback_query(F.data == "adm:nd:actions")
+async def admin_nodes_actions_menu(
+    call: CallbackQuery, bot: Bot, user_repo: UserRepository,
+    remnawave: RemnawaveClient, session: AsyncSession,
+):
+    if not await authorize_callback(call, "superadmin_only", session=session, bot=bot, sync_check=_is_admin):
+        return
+    user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
+    lang = user.language or "fa"
+    nodes = await remnawave.get_nodes() or []
+
+    kb = InlineKeyboardBuilder()
+    counts: list[int] = []
+    for idx, n in enumerate(nodes, start=1):
+        uid = str(n.get("uuid") or "").strip()
+        if not uid:
+            continue
+        c_flag, _ = resolve_node_country_label(n, lang)
+        name = str(n.get("name") or f"Node {idx}")[:22]
+        is_conn = n.get("isConnected")
+        if is_conn is None:
+            is_conn = str(n.get("status", "")).upper() == "CONNECTED"
+        dot = "🟢" if is_conn else "🔴"
+        kb.button(text=f"{dot} {c_flag} {name}", callback_data=f"adm:nd:pick:{uid}")
+        counts.append(1)
+
+    if nodes:
+        kb.button(
+            text="🔥 ریستارت همه سرورها" if lang == "fa" else "🔥 Restart All Nodes",
+            callback_data="adm:nd:rstall",
+        )
+        counts.append(1)
+    kb.button(text=t(lang, "btn_back"), callback_data="adm:nodes")
+    counts.append(1)
+    kb.adjust(*counts)
+
+    txt = (
+        f"🎛 <b>{'کنترل زنده سرورها (Nodes)' if lang == 'fa' else 'Live Node Controls'}</b>\n{SEPARATOR}\n"
+        + ("یک سرور را برای مدیریت (ریستارت، فعال/غیرفعال یا ریست ترافیک) انتخاب کنید:" if lang == "fa" else "Select a node to restart, enable/disable, or reset traffic:")
+    )
+    await render_menu(bot, user, user_repo, txt, kb.as_markup())
+    await call.answer()
+
+
+@router.callback_query(F.data.startswith("adm:nd:pick:"))
+async def admin_node_single_menu(
+    call: CallbackQuery, bot: Bot, user_repo: UserRepository,
+    remnawave: RemnawaveClient, session: AsyncSession,
+):
+    if not await authorize_callback(call, "superadmin_only", session=session, bot=bot, sync_check=_is_admin):
+        return
+    node_uuid = (call.data or "").split("adm:nd:pick:", 1)[-1].strip()
+    user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
+    lang = user.language or "fa"
+    nodes = await remnawave.get_nodes() or []
+    node = next((n for n in nodes if str(n.get("uuid") or "").strip() == node_uuid), None)
+    if not node:
+        await call.answer("سرور یافت نشد." if lang == "fa" else "Node not found.", show_alert=True)
+        return
+
+    c_flag, c_name = resolve_node_country_label(node, lang)
+    is_dis = bool(node.get("isDisabled"))
+    status_lbl = ("⛔ غیرفعال" if is_dis else "✅ فعال") if lang == "fa" else ("⛔ Disabled" if is_dis else "✅ Enabled")
+    kb = InlineKeyboardBuilder()
+    kb.button(text="🔄 ریستارت سرور" if lang == "fa" else "🔄 Restart Node", callback_data=f"adm:nd:rst:{node_uuid}")
+    if is_dis:
+        kb.button(text="✅ فعال‌سازی سرور" if lang == "fa" else "✅ Enable Node", callback_data=f"adm:nd:en:{node_uuid}")
+    else:
+        kb.button(text="⛔ غیرفعال‌سازی سرور" if lang == "fa" else "⛔ Disable Node", callback_data=f"adm:nd:dis:{node_uuid}")
+    kb.button(text="♻️ ریست ترافیک نود" if lang == "fa" else "♻️ Reset Node Traffic", callback_data=f"adm:nd:trf:{node_uuid}")
+    kb.button(text=t(lang, "btn_back"), callback_data="adm:nd:actions")
+    kb.adjust(1, 1, 1, 1)
+
+    name_esc = escape(str(node.get("name") or node_uuid[:8]))
+    txt = (
+        f"🖥 <b>{c_flag} {name_esc}</b> ({c_name or '—'})\n{SEPARATOR}\n"
+        f"📌 وضعیت: <b>{status_lbl}</b>\n"
+        f"🌐 آدرس: <code>{escape(str(node.get('address') or '—'))}</code>"
+    )
+    await render_menu(bot, user, user_repo, txt, kb.as_markup())
+    await call.answer()
+
+
+@router.callback_query(F.data.regexp(r"^adm:nd:(rst|en|dis|trf):.+$"))
+@router.callback_query(F.data == "adm:nd:rstall")
+async def admin_node_execute_action(
+    call: CallbackQuery, bot: Bot, user_repo: UserRepository,
+    remnawave: RemnawaveClient, session: AsyncSession,
+):
+    if not await authorize_callback(call, "superadmin_only", session=session, bot=bot, sync_check=_is_admin):
+        return
+    data = call.data or ""
+    if data == "adm:nd:rstall":
+        ok, msg = await remnawave.restart_all_nodes()
+        action_name = "node_restart_all"
+        detail = "restart_all_nodes via bot"
+    else:
+        parts = data.split(":", 3)
+        op, node_uuid = parts[2], parts[3]
+        if op == "rst":
+            ok, msg = await remnawave.restart_node(node_uuid)
+        elif op == "en":
+            ok, msg = await remnawave.set_node_enabled(node_uuid, True)
+        elif op == "dis":
+            ok, msg = await remnawave.set_node_enabled(node_uuid, False)
+        else:
+            ok, msg = await remnawave.reset_node_traffic(node_uuid)
+        action_name = f"node_{op}"
+        detail = f"{op} node={node_uuid} via bot"
+
+    if ok:
+        await AdminLogRepository(session).log(call.from_user.id, action_name, detail=detail)
+    await call.answer(f"{'✅' if ok else '❌'} {str(msg)[:170]}", show_alert=True)
+    if data != "adm:nd:rstall":
+        await admin_nodes_actions_menu(call, bot, user_repo, remnawave, session)

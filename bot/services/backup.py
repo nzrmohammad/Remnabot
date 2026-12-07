@@ -279,6 +279,7 @@ __all__ = [
     "_serialize_val",
     "_stream_all",
     "_sync_postgres_sequences",
+    "_send_and_rotate_backup",
     "_validate_backup_payload",
     "auto_backup_loop",
     "create_database_backup",

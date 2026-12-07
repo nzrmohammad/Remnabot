@@ -375,3 +375,252 @@ def test_wave5_ui_wiring_present():
     assert 'id="topupHappyHourBanner"' in wal_modals
     assert 'id="settingWalletBonusEnabled"' in admin_html
     assert 'id="settingSquadMaintEnabled"' in admin_html
+
+
+@pytest.mark.anyio
+async def test_manual_admin_backup_sends_only_to_topic_never_dm(session_factory, tmp_path):
+    from unittest.mock import patch
+
+    from bot.db.models import User
+    from bot.db.repositories.user_repo import UserRepository
+    from bot.handlers.admin_ops import admin_database_backup
+
+    async with session_factory() as session:
+        session.add(User(telegram_id=91001, username="adm_bak", language="fa"))
+        await session.commit()
+
+        call = AsyncMock()
+        call.from_user = SimpleNamespace(id=91001, username="adm_bak")
+        call.answer = AsyncMock()
+        bot = MagicMock()
+        bot.send_document = AsyncMock(return_value=SimpleNamespace(message_id=777))
+        bot.delete_message = AsyncMock()
+
+        fake_zip = tmp_path / "remnabot_backup_test.zip"
+        fake_zip.write_bytes(b"PK\x03\x04test")
+
+        # 1. With ADMIN_CHAT_ID + ADMIN_TOPIC_BACKUPS -> sends ONLY to group topic, NOT private chat
+        with (
+            patch("bot.handlers.admin_ops.authorize_callback", AsyncMock(return_value=True)),
+            patch("bot.handlers.admin_ops.create_database_backup", AsyncMock(return_value=fake_zip)),
+            patch(
+                "bot.config.get_settings",
+                return_value=SimpleNamespace(
+                    BACKUP_PASSWORD="pw",
+                    ADMIN_CHAT_ID=-100999888,
+                    ADMIN_TOPIC_BACKUPS=42,
+                    ADMIN_TOPIC_ALERTS=None,
+                    ADMIN_TOPIC_TOPUPS=None,
+                    ADMIN_TOPIC_ORDERS=None,
+                    ADMIN_TOPIC_SUPPORT=None,
+                    ADMIN_TOPIC_REPORTS=None,
+                    ADMIN_TOPIC_NODES=None,
+                    ADMIN_TOPIC_CRYPTO=None,
+                    ADMIN_TOPIC_ERRORS=None,
+                    ADMIN_TOPIC_SMS_MANUAL=None,
+                    ADMIN_TOPIC_SMS_LOGS=None,
+                    SUPPORT_CONTACT="",
+                    TRIAL_ENABLED=False,
+                    TRIAL_DURATION_DAYS=1,
+                    TRIAL_TRAFFIC_GB=1,
+                    REFERRAL_REWARD_GB=0,
+                    DEFAULT_SQUAD_UUID="",
+                    TOPUP_MIN_AMOUNT=10000,
+                    EXPIRY_GRACE_DAYS=3,
+                    EXPIRY_REMIND_DAYS="3,1",
+                    CARD_NUMBER="",
+                    CARD_HOLDER="",
+                    NOBITEX_TOKEN="",
+                    BOT_TOKEN="tok",
+                    TIMEZONE="Asia/Tehran",
+                    WEB_APP_URL="",
+                ),
+            ),
+        ):
+            await admin_database_backup(call, bot, UserRepository(session), session)
+        bot.send_document.assert_awaited_once()
+        kw = bot.send_document.await_args.kwargs
+        assert kw["chat_id"] == -100999888
+        assert kw["message_thread_id"] == 42
+
+        # 2. Without topic configured -> refuses to send to DM
+        bot.send_document.reset_mock()
+        no_topic_cfg = SimpleNamespace(
+            BACKUP_PASSWORD="pw",
+            ADMIN_CHAT_ID=-100999888,
+            ADMIN_TOPIC_BACKUPS=None,
+            ADMIN_TOPIC_ALERTS=None,
+            ADMIN_TOPIC_TOPUPS=None,
+            ADMIN_TOPIC_ORDERS=None,
+            ADMIN_TOPIC_SUPPORT=None,
+            ADMIN_TOPIC_REPORTS=None,
+            ADMIN_TOPIC_NODES=None,
+            ADMIN_TOPIC_CRYPTO=None,
+            ADMIN_TOPIC_ERRORS=None,
+            ADMIN_TOPIC_SMS_MANUAL=None,
+            ADMIN_TOPIC_SMS_LOGS=None,
+            SUPPORT_CONTACT="",
+            TRIAL_ENABLED=False,
+            TRIAL_DURATION_DAYS=1,
+            TRIAL_TRAFFIC_GB=1,
+            REFERRAL_REWARD_GB=0,
+            DEFAULT_SQUAD_UUID="",
+            TOPUP_MIN_AMOUNT=10000,
+            EXPIRY_GRACE_DAYS=3,
+            EXPIRY_REMIND_DAYS="3,1",
+            CARD_NUMBER="",
+            CARD_HOLDER="",
+            NOBITEX_TOKEN="",
+            BOT_TOKEN="tok",
+            TIMEZONE="Asia/Tehran",
+            WEB_APP_URL="",
+        )
+        with (
+            patch("bot.handlers.admin_ops.authorize_callback", AsyncMock(return_value=True)),
+            patch("bot.handlers.admin_ops.create_database_backup", AsyncMock(return_value=fake_zip)),
+            patch("bot.config.get_settings", return_value=no_topic_cfg),
+            patch("bot.services.app_settings.get_settings", return_value=no_topic_cfg),
+        ):
+            await admin_database_backup(call, bot, UserRepository(session), session)
+        bot.send_document.assert_not_awaited()
+
+
+@pytest.mark.anyio
+async def test_bot_server_status_includes_country_name(session_factory):
+    from unittest.mock import patch
+
+    from bot.db.models import User
+    from bot.db.repositories.user_repo import UserRepository
+    from bot.handlers.admin_nodes import admin_nodes_monitor
+    from bot.services.formatting import resolve_node_country_label
+
+    flag, cname = resolve_node_country_label({"name": "Node-1", "countryCode": "DE"}, lang="fa")
+    assert flag == "🇩🇪"
+    assert cname == "آلمان"
+
+    rendered_texts: list[str] = []
+
+    async def _fake_render(_bot, _user, _repo, text, _markup=None):
+        rendered_texts.append(text)
+
+    async with session_factory() as session:
+        session.add(User(telegram_id=91002, username="adm_nodes", language="fa"))
+        await session.commit()
+
+        call = AsyncMock()
+        call.from_user = SimpleNamespace(id=91002, username="adm_nodes")
+        call.answer = AsyncMock()
+        remna = MagicMock()
+        remna.get_nodes = AsyncMock(return_value=[
+            {"name": "DE", "address": "1.2.3.4", "port": 2222, "countryCode": "DE", "isConnected": True}
+        ])
+
+        with (
+            patch("bot.handlers.admin_nodes._is_admin", return_value=True),
+            patch("bot.handlers.admin_nodes.render_menu", side_effect=_fake_render),
+        ):
+            await admin_nodes_monitor(call, MagicMock(), UserRepository(session), remna)
+
+        assert len(rendered_texts) == 1
+        assert "آلمان" in rendered_texts[0]
+        assert "🇩🇪" in rendered_texts[0]
+
+
+def test_solar_and_lucide_icon_packs_present_and_wired():
+    icons_dir = Path("bot/web/static/img/icons")
+    solar_dir = icons_dir / "solar"
+    lucide_dir = icons_dir / "lucide"
+    assert solar_dir.is_dir() and lucide_dir.is_dir()
+    for core_icon in ("dashboard.svg", "wallet.svg", "shop.svg", "profile.svg", "reports.svg", "shield.svg"):
+        assert (solar_dir / core_icon).is_file(), f"Missing solar/{core_icon}"
+        assert (lucide_dir / core_icon).is_file(), f"Missing lucide/{core_icon}"
+
+    profile_html = Path("bot/web/templates/partials/app/tab_profile.html").read_text(encoding="utf-8")
+    assert 'id="iconPackFluentBtn"' in profile_html
+    assert 'id="iconPackSolarBtn"' in profile_html
+    assert 'id="iconPackLucideBtn"' in profile_html
+    assert "setUserIconPack" in Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
+
+
+@pytest.mark.anyio
+async def test_bot_admin_extended_panels_and_live_node_actions(session_factory):
+    from unittest.mock import patch
+
+    from bot.db.models import User
+    from bot.db.repositories.user_repo import UserRepository
+    from bot.handlers.admin import admin_panel
+    from bot.handlers.admin_extended import (
+        admin_growth_menu,
+        admin_reconcile_trigger,
+        admin_system_health_view,
+        admin_toggle_flash_sale,
+    )
+    from bot.handlers.admin_nodes import admin_node_execute_action
+
+    async with session_factory() as session:
+        session.add(User(telegram_id=95001, username="super_adm", language="fa"))
+        await session.commit()
+        u_repo = UserRepository(session)
+
+        bot = MagicMock(cache=None, session_factory=session_factory)
+        state = AsyncMock()
+        captured_kbs: list[list[str]] = []
+
+        async def _capture(_bot, _u, _repo, _txt, markup=None, **_kw):
+            if markup and getattr(markup, "inline_keyboard", None):
+                captured_kbs.append([b.callback_data for row in markup.inline_keyboard for b in row if b.callback_data])
+
+        def _call(data: str):
+            c = MagicMock()
+            c.from_user = SimpleNamespace(id=95001, username="super_adm", language_code="fa")
+            c.data = data
+            c.answer = AsyncMock()
+            return c
+
+        with (
+            patch("bot.handlers.admin.get_effective_admin_role", AsyncMock(return_value="superadmin")),
+            patch("bot.handlers.admin.render_menu", side_effect=_capture),
+        ):
+            await admin_panel(_call("menu:admin"), bot, u_repo, state, session=session)
+
+        assert captured_kbs
+        cbs = set(captured_kbs[0])
+        assert {"adm:coupons", "adm:orders", "adm:growth", "adm:tickets", "adm:health", "adm:ext_tools"} <= cbs
+
+        # Live node restart via bot
+        remna = MagicMock()
+        remna.restart_node = AsyncMock(return_value=(True, "Restart OK"))
+        remna.get_nodes = AsyncMock(return_value=[])
+        with (
+            patch("bot.handlers.admin_nodes.authorize_callback", AsyncMock(return_value=True)),
+            patch("bot.handlers.admin_nodes.render_menu", AsyncMock()),
+        ):
+            await admin_node_execute_action(_call("adm:nd:rst:node-uuid-1234"), bot, u_repo, remna, session)
+        remna.restart_node.assert_awaited_once_with("node-uuid-1234")
+
+        # System health + manual reconcile
+        fake_health = {
+            "db": {"ok": True, "latency_ms": 2},
+            "redis": {"status": "disabled"},
+            "remnawave": {"healthy": True, "nodes_online": 1, "nodes_total": 1},
+            "reconciliation": {"stale_pending_orders": 0, "stalled_crypto_invoices": 0, "stalled_card_invoices": 0},
+            "watchers": {"auto_backup": {"status": "ok"}},
+        }
+        with (
+            patch("bot.handlers.admin_extended.authorize_callback", AsyncMock(return_value=True)),
+            patch("bot.services.system_health.collect_system_health", AsyncMock(return_value=fake_health)),
+            patch("bot.services.reconcile.run_reconcile", AsyncMock(return_value=2)),
+            patch("bot.handlers.admin_extended.render_menu", AsyncMock()),
+        ):
+            await admin_system_health_view(_call("adm:health"), bot, u_repo, session, remna)
+            c_rec = _call("adm:reconcile")
+            await admin_reconcile_trigger(c_rec, bot, u_repo, session, remna, session_factory=session_factory)
+            c_rec.answer.assert_awaited()
+
+        # Growth toggle flash sale
+        with (
+            patch("bot.handlers.admin_extended.authorize_callback", AsyncMock(return_value=True)),
+            patch("bot.handlers.admin_extended.render_menu", AsyncMock()),
+        ):
+            await admin_toggle_flash_sale(_call("adm:gr:tgl_flash"), bot, u_repo, session)
+            await admin_growth_menu(_call("adm:growth"), bot, u_repo, session)

@@ -783,6 +783,12 @@ FA_TEXTS: dict[str, str] = {
         # --- node monitor ---
         "btn_nodes_monitor": "🖥 وضعیت سرور",
         "nodes_title": "وضعیت سرور",
+        "btn_admin_coupons": "🎟 کوپن‌ها",
+        "btn_admin_orders": "🧾 سفارشات",
+        "btn_admin_growth": "🚀 رشد و کمپین",
+        "btn_admin_tickets": "💬 تیکت‌ها",
+        "btn_admin_health": "🩺 سلامت سیستم",
+        "btn_admin_tools": "🧰 ابزار پیشرفته",
         # --- database backup ---
         "btn_backup_db": "💾 پشتیبان‌گیری",
         "backup_success": "✅ نسخه پشتیبان از دیتابیس با موفقیت ایجاد شد.",

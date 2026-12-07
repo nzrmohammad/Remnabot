@@ -799,6 +799,30 @@ html.theme-light .icon-github:not(.icon-white) {
   transform: scale(1.08);
 }
 
+/* Theme-safe rendering for Solar (Duotone) & Lucide (Minimal Line) icon packs */
+html.iconpack-lucide:not(.theme-light) img.ui-icon-img[src*="/icons/lucide/"] {
+  filter: brightness(0) invert(0.92);
+}
+
+html.theme-light.iconpack-lucide .btn-primary img.ui-icon-img[src*="/icons/lucide/"],
+html.theme-light.iconpack-lucide .bg-blue-600 img.ui-icon-img[src*="/icons/lucide/"],
+html.theme-light.iconpack-lucide .bg-emerald-600 img.ui-icon-img[src*="/icons/lucide/"],
+html.theme-light.iconpack-lucide .bg-indigo-600 img.ui-icon-img[src*="/icons/lucide/"],
+html.theme-light.iconpack-lucide .bg-pink-600 img.ui-icon-img[src*="/icons/lucide/"],
+html.theme-light.iconpack-lucide .bg-sky-600 img.ui-icon-img[src*="/icons/lucide/"],
+html.theme-light.iconpack-lucide .bg-rose-600 img.ui-icon-img[src*="/icons/lucide/"],
+html.iconpack-lucide .user-wallet-card-front img.ui-icon-img[src*="/icons/lucide/"] {
+  filter: brightness(0) invert(1);
+}
+
+html.iconpack-solar .btn-primary img.ui-icon-img[src*="/icons/solar/"],
+html.iconpack-solar .bg-blue-600 img.ui-icon-img[src*="/icons/solar/"],
+html.iconpack-solar .bg-sky-600 img.ui-icon-img[src*="/icons/solar/"],
+html.iconpack-solar .topup-method-tab.bg-blue-600 img.ui-icon-img[src*="/icons/solar/"],
+html.iconpack-solar .user-wallet-card-front img.ui-icon-img[src*="/icons/solar/"] {
+  filter: brightness(0) invert(1);
+}
+
 .nav-btn.is-active span:last-child,
 .nav-btn[aria-selected="true"] span:last-child,
 .admin-nav-btn.is-active span:last-child,

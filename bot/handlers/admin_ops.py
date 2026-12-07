@@ -28,14 +28,16 @@ from bot.services.app_settings import (
     is_maintenance,
     set_maintenance,
 )
-from bot.services.backup import create_database_backup
+from bot.services.backup import _send_and_rotate_backup, create_database_backup
 from bot.services.formatting import (
     country_flag,
     format_datetime,
     human_bytes,
+    resolve_node_country_label,
 )
 from bot.services.menu import delete_message_silently, render_menu
 from bot.common import SEPARATOR, _back_admin, authorize_callback, fmt, is_admin, parse_int
+from bot.common.ui import admin_thread_kwargs
 from bot.services.remnawave import RemnawaveClient
 from bot.services.topups import decide_topup
 from bot.states.admin import (
@@ -154,7 +156,7 @@ async def dashboard(
     node_lines = []
     for n in nodes:
         name = escape(str(n.get("name") or "Node"))
-        flag = country_flag(n.get("countryCode"))
+        flag, c_name = resolve_node_country_label(n, lang)
         is_conn = n.get("isConnected")
         if is_conn is None:
             is_conn = str(n.get("status", "")).upper() == "CONNECTED"
@@ -170,7 +172,8 @@ async def dashboard(
             t_str = f" ({human_bytes(val_tb)})" if val_tb > 0 else ""
         except (ValueError, TypeError):
             t_str = ""
-        node_lines.append(f"   • {flag} {name} : {badge}{t_str}")
+        country_suffix = f" ({escape(c_name)})" if c_name and c_name.lower() not in name.lower() else ""
+        node_lines.append(f"   • {flag} {name}{country_suffix} : {badge}{t_str}")
 
     version = recap.get("version") or recap.get("panelVersion") or recap.get("appVersion")
     if not version and isinstance(recap.get("system"), dict):
@@ -412,16 +415,42 @@ async def admin_database_backup(
         if not backup_path or not backup_path.exists():
             await call.answer("خطا در ایجاد فایل پشتیبان.", show_alert=True)
             return
-        doc = FSInputFile(backup_path, filename=backup_path.name)
-        await bot.send_document(
-            chat_id=call.from_user.id,
-            document=doc,
-            caption=t(lang, "backup_success"),
+
+        admin_chat_id = getattr(settings, "ADMIN_CHAT_ID", None)
+        store = await get_store_settings(session)
+        thread_kwargs = admin_thread_kwargs(store, settings, kind="backups") or admin_thread_kwargs(
+            store, settings, kind="alerts"
+        )
+        if not admin_chat_id or not thread_kwargs:
+            err_topic = (
+                "⚠️ گروه یا تاپیک پشتیبان‌گیری تنظیم نشده است؛ برای جلوگیری از ارسال در چت شخصی، ابتدا تاپیک بکاپ را در تنظیمات تاپیک‌ها تعیین کنید."
+                if lang == "fa"
+                else "⚠️ Admin backup group/topic is not configured. Set the Backups Topic in Topic Settings first."
+            )
+            await call.answer(err_topic, show_alert=True)
+            return
+
+        app_repo = AppSettingRepository(session)
+        keep_cnt = int(getattr(store, "backup_telegram_keep_count", 5) or 5)
+        await _send_and_rotate_backup(
+            bot,
+            app_repo,
+            backup_path,
+            admin_chat_id,
+            t(lang, "backup_success"),
+            history_key="admin_backup_msg_history",
+            keep_count=keep_cnt,
+            extra_kwargs=thread_kwargs,
         )
         await AdminLogRepository(session).log(
             call.from_user.id, "setting", detail=f"database_backup={backup_path.name}"
         )
-        await call.answer(t(lang, "backup_success"), show_alert=True)
+        done_msg = (
+            "✅ نسخه پشتیبان ایجاد و فقط در تاپیک مربوطه ارسال شد."
+            if lang == "fa"
+            else "✅ Backup created and sent to the configured backups topic."
+        )
+        await call.answer(done_msg, show_alert=True)
     except Exception as e:
         logger.exception("failed to create database backup")
         await call.answer(f"Error: {e}", show_alert=True)

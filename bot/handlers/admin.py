@@ -10,6 +10,7 @@ from bot.common import SEPARATOR, is_admin, parse_int
 from bot.config import get_settings
 from bot.db.repositories.service_repo import ServiceRepository
 from bot.db.repositories.user_repo import UserRepository
+from bot.handlers.admin_extended import router as extended_router
 from bot.handlers.admin_services_mgmt import (
     ADMIN_EMOJI,
     EDIT_FIELDS,
@@ -48,6 +49,7 @@ logger = logging.getLogger(__name__)
 
 router = Router(name="admin")
 router.include_router(services_router)
+router.include_router(extended_router)
 
 _is_admin = is_admin
 _parse_int = parse_int
@@ -91,8 +93,11 @@ async def admin_panel(
     button_rows = [
         (("btn_dashboard", "adm:dash", "overview"), ("btn_manage_users", "adm:users", "users_read")),
         (("btn_sales_report", "adm:sales", "topups"), ("btn_manage_services", "adm:services", "plans")),
+        (("btn_admin_coupons", "adm:coupons", "coupons"), ("btn_admin_orders", "adm:orders", "topups")),
+        (("btn_admin_growth", "adm:growth", "campaigns"), ("btn_admin_tickets", "adm:tickets", "tickets")),
         (("btn_store_settings", "adm:settings", "superadmin_only"), ("btn_broadcast", "adm:broadcast", "campaigns")),
         (("btn_backup_db", "adm:backup", "superadmin_only"), ("btn_nodes_monitor", "adm:nodes", "superadmin_only")),
+        (("btn_admin_health", "adm:health", "superadmin_only"), ("btn_admin_tools", "adm:ext_tools", "logs")),
     ]
     kb = InlineKeyboardBuilder()
     grid_counts: list[int] = []

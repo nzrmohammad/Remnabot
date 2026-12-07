@@ -38,6 +38,11 @@
     } else {
       root.classList.add('font-dastkhat');
     }
+
+    const savedPack = String(localStorage.getItem('remna_user_icon_pack') || '').toLowerCase();
+    const normPack = (savedPack === 'solar' || savedPack === 'lucide') ? savedPack : 'fluent';
+    root.classList.remove('iconpack-fluent', 'iconpack-solar', 'iconpack-lucide');
+    root.classList.add(`iconpack-${normPack}`);
   } catch (e) {}
 
   setTimeout(() => {

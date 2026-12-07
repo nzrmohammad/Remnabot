@@ -7,6 +7,56 @@
 
   const ICON_VERSION = 'ri4';
   const ICON_BASE_PATH = '/static/img/icons';
+  const SHARED_UNIVERSAL_ICONS = new Set([
+    'android', 'ios', 'macos', 'windows', 'linux', 'github',
+    'bnb', 'doge', 'polygon', 'sol', 'ton', 'tron', 'xlm', 'xrp',
+    'medal-bronze', 'medal-gold', 'medal-silver',
+    'medal_bronze', 'medal_gold', 'medal_silver',
+  ]);
+
+  function getUserIconPack() {
+    try {
+      const p = String(localStorage.getItem('remna_user_icon_pack') || '').trim().toLowerCase();
+      return (p === 'solar' || p === 'lucide') ? p : 'fluent';
+    } catch (_) {
+      return 'fluent';
+    }
+  }
+
+  function resolveUiIconSrc(name, version = ICON_VERSION) {
+    const clean = String(name || 'sparkles').trim().toLowerCase().replace('.svg', '');
+    const pack = getUserIconPack();
+    const v = encodeURIComponent(version || ICON_VERSION);
+    if (pack !== 'fluent' && !SHARED_UNIVERSAL_ICONS.has(clean)) {
+      return `${ICON_BASE_PATH}/${pack}/${clean}.svg?v=${v}`;
+    }
+    return `${ICON_BASE_PATH}/${clean}.svg?v=${v}`;
+  }
+
+  function applyIconPackToRoot(rootEl) {
+    const scope = rootEl && rootEl.querySelectorAll ? rootEl : document;
+    if (!scope || !scope.querySelectorAll) return;
+    const pack = getUserIconPack();
+    const imgs = [];
+    if (scope.tagName === 'IMG' && String(scope.getAttribute('src') || '').includes('/static/img/icons/')) {
+      imgs.push(scope);
+    }
+    scope.querySelectorAll('img[src*="/static/img/icons/"]').forEach(el => imgs.push(el));
+    imgs.forEach((img) => {
+      const curSrc = img.getAttribute('src') || '';
+      const m = curSrc.match(/^(?:https?:\/\/[^/]+)?(\/static\/img\/icons\/)(?:(?:solar|lucide)\/)?([a-zA-Z0-9_-]+)\.svg(?:\?([^#]*))?/);
+      if (!m) return;
+      const file = m[2];
+      if (SHARED_UNIVERSAL_ICONS.has(file.toLowerCase())) return;
+      const verSuffix = m[3] ? `?${m[3]}` : '';
+      const targetSrc = pack === 'fluent'
+        ? `/static/img/icons/${file}.svg${verSuffix}`
+        : `/static/img/icons/${pack}/${file}.svg${verSuffix}`;
+      if (curSrc !== targetSrc) {
+        img.setAttribute('src', targetSrc);
+      }
+    });
+  }
 
   // Standardized typography-to-icon sizing scale
   const SIZE_SCALE = {
@@ -32,12 +82,15 @@
     const loading = options.loading || 'eager';
     const ariaHidden = options.ariaHidden !== false ? 'true' : 'false';
 
-    const src = `${ICON_BASE_PATH}/${cleanName}.svg?v=${ICON_VERSION}`;
+    const src = resolveUiIconSrc(cleanName, ICON_VERSION);
     const classes = `ui-icon ui-icon-img shrink-0 ${sizeClass} ${extraClass}`.trim();
     return `<img src="${src}" class="${classes}" alt="${alt}" aria-hidden="${ariaHidden}" loading="${loading}" />`;
   }
 
   // Export to window
+  window.getUserIconPack = getUserIconPack;
+  window.resolveUiIconSrc = resolveUiIconSrc;
+  window.applyIconPackToRoot = applyIconPackToRoot;
   window.IconSystem = {
     version: ICON_VERSION,
     basePath: ICON_BASE_PATH,

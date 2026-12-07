@@ -788,6 +788,12 @@ EN_TEXTS: dict[str, str] = {
         # --- node monitor ---
         "btn_nodes_monitor": "🖥 Server Status",
         "nodes_title": "Server Status",
+        "btn_admin_coupons": "🎟 Coupons",
+        "btn_admin_orders": "🧾 Orders",
+        "btn_admin_growth": "🚀 Growth & Promos",
+        "btn_admin_tickets": "💬 Support Tickets",
+        "btn_admin_health": "🩺 System Health",
+        "btn_admin_tools": "🧰 Advanced Tools",
         # --- database backup ---
         "btn_backup_db": "💾 Backup",
         "backup_success": "✅ Database backup created successfully.",

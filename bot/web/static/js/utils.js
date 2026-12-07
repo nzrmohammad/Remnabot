@@ -292,6 +292,9 @@ function ensureHtmlPartial(scope, name, mountTargetId = null) {
       }
       _loadedHtmlPartials.add(key);
       applyDataStyles(styleTarget);
+      if (typeof window !== 'undefined' && typeof window.applyIconPackToRoot === 'function') {
+        window.applyIconPackToRoot(styleTarget);
+      }
       if (window.getAppLanguage?.() === 'en' && typeof window.applyAppLocale === 'function') {
         window.applyAppLocale('en');
       }
@@ -1863,7 +1866,10 @@ const UI_ICON_FILES = {
 
 function uiIcon(name, className = 'w-4 h-4') {
   const file = UI_ICON_FILES[name] || name || 'sparkles';
-  return `<img src="/static/img/icons/${file}.svg?v=fl2" class="ui-icon ui-icon-img shrink-0 ${className}" alt="" aria-hidden="true" loading="eager" />`;
+  const src = (typeof window !== 'undefined' && typeof window.resolveUiIconSrc === 'function')
+    ? window.resolveUiIconSrc(file, 'fl2')
+    : `/static/img/icons/${file}.svg?v=fl2`;
+  return `<img src="${src}" class="ui-icon ui-icon-img shrink-0 ${className}" alt="" aria-hidden="true" loading="eager" />`;
 }
 
 const EMOJI_TO_UI_ICON = {

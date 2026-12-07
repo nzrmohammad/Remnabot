@@ -3621,6 +3621,40 @@ function _syncUserAppearanceControls() {
   const simpleBtn = $('chartFlagModeSimpleBtn');
   if (flagsOn) _applySegmentedPillState(flagsBtn, simpleBtn);
   else _applySegmentedPillState(simpleBtn, flagsBtn);
+
+  const pack = typeof window.getUserIconPack === 'function' ? window.getUserIconPack() : 'fluent';
+  document.documentElement.classList.remove('iconpack-fluent', 'iconpack-solar', 'iconpack-lucide');
+  document.documentElement.classList.add(`iconpack-${pack}`);
+  const activePackCls = 'px-2 py-1 text-[10.5px] rounded-md font-bold transition bg-blue-600 text-white shadow-sm';
+  const inactivePackCls = 'px-2 py-1 text-[10.5px] rounded-md font-medium transition t-muted hover:t-main';
+  [
+    ['fluent', $('iconPackFluentBtn')],
+    ['solar', $('iconPackSolarBtn')],
+    ['lucide', $('iconPackLucideBtn')],
+  ].forEach(([pKey, btn]) => {
+    if (!btn) return;
+    const isAct = pKey === pack;
+    btn.className = isAct ? activePackCls : inactivePackCls;
+    btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
+  });
+  window.applyIconPackToRoot?.(document);
+}
+
+let _iconPackObserverBound = false;
+function _ensureIconPackMutationObserver() {
+  if (_iconPackObserverBound || typeof MutationObserver === 'undefined' || !document.body) return;
+  _iconPackObserverBound = true;
+  const obs = new MutationObserver((mutations) => {
+    if (typeof window.getUserIconPack !== 'function' || window.getUserIconPack() === 'fluent') return;
+    for (const mut of mutations) {
+      for (const node of mut.addedNodes) {
+        if (node && node.nodeType === 1) {
+          window.applyIconPackToRoot?.(node);
+        }
+      }
+    }
+  });
+  obs.observe(document.body, { childList: true, subtree: true });
 }
 
 function _refreshReportsVisualsIfReady() {
@@ -3663,6 +3697,27 @@ window.setUserChartFlagMode = function(mode, showFeedback = true) {
       norm === 'flags'
         ? _appTr('✅ نمایش پرچم کشور روی نمودارهای میله‌ای فعال شد.', '✅ Country flags enabled on usage bar charts.')
         : _appTr('✅ نمودارهای میله‌ای روی حالت ساده تنظیم شد.', '✅ Bar charts switched to simple mode.'),
+      'success'
+    );
+    window.reportPersonalizationQuestAction?.();
+  }
+};
+
+window.setUserIconPack = function(packName, showFeedback = true) {
+  const raw = String(packName || '').trim().toLowerCase();
+  const norm = (raw === 'solar' || raw === 'lucide') ? raw : 'fluent';
+  try { localStorage.setItem('remna_user_icon_pack', norm); } catch (_) {}
+  _ensureIconPackMutationObserver();
+  _syncUserAppearanceControls();
+  window.hapticFeedback?.('selection');
+  if (showFeedback) {
+    const labelMap = {
+      fluent: _appTr('فلوئنت سه‌بعدی (Fluent 3D)', 'Fluent 3D'),
+      solar: _appTr('سولار دورنگ (Solar Duotone)', 'Solar Duotone'),
+      lucide: _appTr('لوسید خطی (Lucide Minimal)', 'Lucide Minimal'),
+    };
+    showToast(
+      _appTr(`✅ پک آیکون به «${labelMap[norm]}» تغییر یافت.`, `✅ Icon pack switched to ${labelMap[norm]}.`),
       'success'
     );
     window.reportPersonalizationQuestAction?.();
@@ -4669,6 +4724,7 @@ function hydrateUserInterface(data) {
       window.toggleWalletCardView(isGraphicWallet, false);
     }
     _syncUserAppearanceControls();
+    _ensureIconPackMutationObserver();
   });
 
   // --- PHASE 4: Wallet Transactions History (DB Data) ---

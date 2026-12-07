@@ -451,6 +451,19 @@
               </div>
             </div>
 
+            <!-- Icon Pack Switcher (پک آیکون برنامه) -->
+            <div class="flex items-center justify-between gap-2 py-1 border-t border-card-border pt-2">
+              <div class="min-w-0">
+                <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/layers.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="icon_pack_t">سبک آیکون‌ها</span></span>
+                <span class="text-[11px] t-muted block mt-0.5" data-i18n="icon_pack_d">انتخاب پک سه‌بعدی فلوئنت، دورنگ سولار یا مینیمال لوسید</span>
+              </div>
+              <div class="flex items-center gap-0.5 card-inset p-0.5 rounded-lg shrink-0" role="group" aria-label="انتخاب پک آیکون">
+                <button type="button" id="iconPackFluentBtn" data-act="setUserIconPack" data-arg="fluent" data-i18n="icon_pack_fluent_btn" class="px-2 py-1 text-[10.5px] rounded-md font-bold transition bg-blue-600 text-white shadow-sm">Fluent</button>
+                <button type="button" id="iconPackSolarBtn" data-act="setUserIconPack" data-arg="solar" data-i18n="icon_pack_solar_btn" class="px-2 py-1 text-[10.5px] rounded-md font-medium transition t-muted hover:t-main">Solar</button>
+                <button type="button" id="iconPackLucideBtn" data-act="setUserIconPack" data-arg="lucide" data-i18n="icon_pack_lucide_btn" class="px-2 py-1 text-[10.5px] rounded-md font-medium transition t-muted hover:t-main">Lucide</button>
+              </div>
+            </div>
+
             <!-- Report Bar Chart Country Flags Switch (حالت نمایش پرچم در نمودار گزارش) -->
             <div class="flex items-center justify-between gap-2 py-1 border-t border-card-border pt-2">
               <div class="min-w-0">

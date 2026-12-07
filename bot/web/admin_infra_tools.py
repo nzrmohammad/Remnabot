@@ -159,38 +159,25 @@ def _is_iran_probe_result(item: dict[str, Any]) -> bool:
     return item.get("flag") == "🇮🇷" or "iran" in name_low or "ایران" in name_low
 
 
-async def get_admin_tools_check_host(request: web.Request) -> web.Response:
-    """Perform network check (Ping, HTTP, TCP, DNS) using Check-Host API with local fallback."""
-    admin = _require_admin(request)
-    if not admin:
-        return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
-
-    if request.method == "POST":
-        try:
-            body = await request.json()
-        except Exception:
-            body = {}
-        body = body if isinstance(body, dict) else {}
-        host = (body.get("host") or "").strip()
-        check_type = (body.get("check_type") or body.get("type") or "ping").lower().strip()
-        port_val, max_nodes_val = body.get("port"), body.get("max_nodes")
-    else:
-        host = (request.query.get("host") or "").strip()
-        check_type = (request.query.get("type") or "ping").lower().strip()
-        port_val, max_nodes_val = request.query.get("port"), request.query.get("max_nodes")
-
+async def run_check_host_probe(
+    host: str,
+    check_type: str = "ping",
+    *,
+    port_val: Any = None,
+    max_nodes_val: Any = 10,
+) -> dict[str, Any]:
+    """Run SSRF-safe network check (Ping, HTTP, TCP, DNS) via Check-Host with local fallback."""
     if not host:
-        return web.json_response({"ok": False, "error": "نام دامنه یا آدرس آی‌پی الزامی است."}, status=400)
+        return {"ok": False, "status_code": 400, "error": "نام دامنه یا آدرس آی‌پی الزامی است."}
 
-    original_host = host.strip()
+    original_host = str(host).strip()
+    check_type = str(check_type or "ping").lower().strip()
     is_https = original_host.startswith("https://")
     clean_host = original_host.replace("http://", "").replace("https://", "").split("/")[0].split(":")[0].strip("[] ")
     if not clean_host:
-        return web.json_response({"ok": False, "error": "آدرس نامعتبر است."}, status=400)
+        return {"ok": False, "status_code": 400, "error": "آدرس نامعتبر است."}
     if _is_internal_host(clean_host):
-        return web.json_response({"ok": False, "error": "بررسی آدرس‌های داخلی و خصوصی مجاز نیست."}, status=400)
-
-    logger.info("Admin network check requested: admin_id=%s host=%s check_type=%s port=%s", admin.get("id"), clean_host, check_type, port_val)
+        return {"ok": False, "status_code": 400, "error": "بررسی آدرس‌های داخلی و خصوصی مجاز نیست."}
 
     is_ip = False
     try:
@@ -209,15 +196,15 @@ async def get_admin_tools_check_host(request: web.Request) -> web.Response:
             addr_info = await asyncio.get_running_loop().getaddrinfo(clean_host, None)
             ips = [str(entry[4][0]) for entry in addr_info if entry and entry[4]]
             if any(_is_internal_host(ip) for ip in ips):
-                return web.json_response({"ok": False, "error": "دامنه به آدرس داخلی یا خصوصی اشاره دارد و مجاز نیست."}, status=400)
+                return {"ok": False, "status_code": 400, "error": "دامنه به آدرس داخلی یا خصوصی اشاره دارد و مجاز نیست."}
             resolved_ip = ips[0] if ips else None
         except Exception:
-            return web.json_response({
+            return {
                 "ok": True,
                 "type": check_type,
                 "host": clean_host,
                 "results": [{"node_name": "وضعیت دامنه / DNS", "flag": "❌", "ok": False, "ping_ms": None, "status": "دامنه نامعتبر (عدم پاسخ DNS)"}],
-            })
+            }
     else:
         resolved_ip = clean_host
 
@@ -287,7 +274,33 @@ async def get_admin_tools_check_host(request: web.Request) -> web.Response:
         else:
             results = iran_nodes + [r for r in results if not _is_iran_probe_result(r)]
 
-    return web.json_response({"ok": True, "type": check_type, "host": clean_host, "results": results})
+    return {"ok": True, "type": check_type, "host": clean_host, "results": results}
+
+
+async def get_admin_tools_check_host(request: web.Request) -> web.Response:
+    """Perform network check (Ping, HTTP, TCP, DNS) using Check-Host API with local fallback."""
+    admin = _require_admin(request)
+    if not admin:
+        return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
+
+    if request.method == "POST":
+        try:
+            body = await request.json()
+        except Exception:
+            body = {}
+        body = body if isinstance(body, dict) else {}
+        host = (body.get("host") or "").strip()
+        check_type = (body.get("check_type") or body.get("type") or "ping").lower().strip()
+        port_val, max_nodes_val = body.get("port"), body.get("max_nodes")
+    else:
+        host = (request.query.get("host") or "").strip()
+        check_type = (request.query.get("type") or "ping").lower().strip()
+        port_val, max_nodes_val = request.query.get("port"), request.query.get("max_nodes")
+
+    logger.info("Admin network check requested: admin_id=%s host=%s check_type=%s port=%s", admin.get("id"), host, check_type, port_val)
+    res = await run_check_host_probe(host, check_type, port_val=port_val, max_nodes_val=max_nodes_val)
+    status_code = int(res.pop("status_code", 200 if res.get("ok") else 400))
+    return web.json_response(res, status=status_code)
 
 
 async def get_admin_tools_asn_prefixes(request: web.Request) -> web.Response:

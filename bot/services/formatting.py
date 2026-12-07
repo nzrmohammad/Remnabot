@@ -213,6 +213,40 @@ def country_name(code_or_name: str | None, default: str = "", lang: str = "fa") 
     return default
 
 
+def resolve_node_country_label(node: dict | None, lang: str = "fa") -> tuple[str, str]:
+    """Resolve (flag_emoji, localized_country_name) for a panel node dict."""
+    n = node if isinstance(node, dict) else {}
+    cc = str(n.get("countryCode") or n.get("country_code") or "").strip().upper()
+    c_raw = str(n.get("country") or "").strip()
+    raw_name = str(n.get("name") or "").strip()
+
+    flag = country_flag(cc) if len(cc) == 2 and cc.isalpha() and cc != "XX" else "🌐"
+    resolved_cc = cc if len(cc) == 2 and cc.isalpha() and cc != "XX" else ""
+
+    if not resolved_cc and c_raw:
+        low_c = c_raw.lower()
+        for kw, (f_emoji, iso_code) in sorted(COUNTRY_FLAGS_MAP.items(), key=lambda x: len(x[0]), reverse=True):
+            if kw in low_c:
+                resolved_cc = iso_code
+                if flag == "🌐":
+                    flag = f_emoji
+                break
+
+    if not resolved_cc and raw_name:
+        low_n = raw_name.lower()
+        for kw, (f_emoji, iso_code) in sorted(COUNTRY_FLAGS_MAP.items(), key=lambda x: len(x[0]), reverse=True):
+            if kw in low_n:
+                resolved_cc = iso_code
+                if flag == "🌐":
+                    flag = f_emoji
+                break
+
+    c_display = country_name(resolved_cc or c_raw or raw_name, default="", lang=lang)
+    if not c_display and c_raw and c_raw.upper() != "XX":
+        c_display = c_raw
+    return flag, c_display
+
+
 def progress_bar(percent: float, width: int = 10) -> str:
     percent = max(0.0, min(100.0, percent))
     filled = round(percent / 100 * width)

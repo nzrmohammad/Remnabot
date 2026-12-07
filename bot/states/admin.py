@@ -34,3 +34,19 @@ class CouponManagementStates(StatesGroup):
     waiting_discount = State()
     waiting_max_uses = State()
 
+
+class AdminExtendedStates(StatesGroup):
+    giveaway_title = State()
+    giveaway_prize_value = State()
+    giveaway_winners = State()
+    giveaway_hours = State()
+    growth_flash_value = State()
+    growth_hh_value = State()
+    growth_squad_msg = State()
+    batch_voucher_amount = State()
+    batch_voucher_count = State()
+    tx_verify_hash = State()
+    ticket_reply_text = State()
+    checkhost_target = State()
+
+
