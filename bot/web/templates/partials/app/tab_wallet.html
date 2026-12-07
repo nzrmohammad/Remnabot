@@ -1,4 +1,16 @@
       <div id="tab-wallet" class="tab-pane space-y-4 hidden">
+        <!-- Happy Hour Bonus Countdown Banner -->
+        <div id="walletHappyHourBanner" hidden class="hidden rounded-xl p-3 border border-amber-500/40 bg-gradient-to-r from-amber-500/15 to-rose-500/10 flex items-center justify-between gap-2.5 text-xs shadow-sm animate-fadeIn">
+          <div class="flex items-start gap-2 min-w-0">
+            <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 mt-0.5" width="16" height="16" alt="" />
+            <div class="min-w-0 space-y-0.5 text-start">
+              <b id="walletHappyHourTitle" class="text-xs font-extrabold t-warn block">ساعت طلایی شارژ کیف پول!</b>
+              <span id="walletHappyHourDesc" class="text-[11px] t-main block leading-snug"></span>
+            </div>
+          </div>
+          <span id="walletHappyHourTimer" dir="ltr" class="font-sans text-[11px] font-bold px-2 py-1 rounded-lg bg-amber-500/20 border border-amber-500/35 t-warn shrink-0 num-bidi"></span>
+        </div>
+
         <!-- 3D Holographic Graphic Wallet Card Container -->
         <div id="userWalletGraphicBox" class="space-y-3">
           <div role="button" tabindex="0" class="user-wallet-card-container select-none" data-act="flipUserWalletCard" data-arg="$this" title="برای چرخش کارت ضربه بزنید" data-i18n-title="wallet_card_flip_title">

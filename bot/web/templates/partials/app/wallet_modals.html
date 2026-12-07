@@ -25,6 +25,18 @@
           <button id="applyTopupShortageBtn" type="button" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 t-accent font-bold text-[10.5px] transition active:scale-95" data-i18n="topup_apply_shortage_btn">مبلغ کسری</button>
         </div>
 
+        <!-- Topup Happy Hour Bonus Notice -->
+        <div id="topupHappyHourBanner" hidden class="hidden rounded-xl p-2.5 border border-amber-500/40 bg-amber-500/10 flex items-center justify-between gap-2 text-[11px]">
+          <div class="flex items-start gap-2 min-w-0">
+            <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 mt-0.5" width="16" height="16" alt="" aria-hidden="true" />
+            <div class="min-w-0 space-y-0.5 text-start">
+              <b id="topupHappyHourTitle" class="t-warn block font-extrabold">بونوس ساعت طلایی فعال است!</b>
+              <span id="topupHappyHourDesc" class="t-main block text-[10.5px] leading-snug"></span>
+            </div>
+          </div>
+          <span id="topupHappyHourTimer" dir="ltr" class="font-sans text-[10.5px] font-bold px-2 py-0.5 rounded-lg bg-amber-500/20 border border-amber-500/35 t-warn shrink-0 num-bidi"></span>
+        </div>
+
         <!-- Pre-Payment Active Gateways Verification Notice -->
         <div id="topupGatewayCheckWarning" class="rounded-xl p-2.5 border border-amber-500/35 bg-amber-500/10 flex items-start gap-2 text-[11px] leading-relaxed">
           <img src="/static/img/icons/warning.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 mt-0.5" width="16" height="16" alt="" aria-hidden="true" />

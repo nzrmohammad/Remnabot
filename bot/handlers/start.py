@@ -11,7 +11,7 @@ from sqlalchemy.exc import IntegrityError
 
 from bot.common.helpers import format_channel_link, matches_channel
 from bot.config import get_settings
-from bot.db.models import Campaign, GiftCard, RedPacket, ScheduledGiveaway
+from bot.db.models import Campaign, GiftCard, RedPacket, ScheduledGiveaway, SharedPaymentLink
 from bot.db.repositories.user_repo import UserRepository
 from bot.handlers.auth import try_auto_verify_from_panel
 from bot.keyboards.inline import (
@@ -146,6 +146,19 @@ async def cmd_start(
                             )
                         ).scalar_one_or_none()
                         if gw_row is not None:
+                            has_invite = True
+                elif param.startswith("pay_"):
+                    pay_code = param.removeprefix("pay_").strip().upper()
+                    if pay_code:
+                        pl_row = (
+                            await session.execute(
+                                select(SharedPaymentLink.id).where(
+                                    SharedPaymentLink.code == pay_code,
+                                    SharedPaymentLink.status == "pending",
+                                )
+                            )
+                        ).scalar_one_or_none()
+                        if pl_row is not None:
                             has_invite = True
             if not has_invite:
                 from aiogram.utils.keyboard import InlineKeyboardBuilder
@@ -282,6 +295,44 @@ async def cmd_start(
                     f"⚠️ <b>امکان شرکت در قرعه‌کشی وجود ندارد:</b>\n{escape(str(res.get('message') or 'قرعه‌کشی نامعتبر است.'))}",
                     parse_mode="HTML",
                 )
+        elif param.startswith("pay_"):
+            pay_code = param.removeprefix("pay_").strip().upper()
+            from bot.db.repositories.wallet_repo import WalletRepository
+            from bot.services.formatting import ltr_frag
+            from bot.services.traffic_and_paylinks import get_shared_payment_link_info
+
+            info = await get_shared_payment_link_info(session, code=pay_code)
+            if not info or info.get("status") != "pending":
+                await message.answer("⚠️ این لینک پرداخت یافت نشد، قبلاً پرداخت شده یا منقضی شده است.")
+            else:
+                payer_wallet = await WalletRepository(session).get_wallet(message.from_user.id)
+                from aiogram.utils.keyboard import InlineKeyboardBuilder
+
+                kb_pay = InlineKeyboardBuilder()
+                kb_pay.button(
+                    text=f"💳 پرداخت {int(info['amount']):,} تومان از کیف پول",
+                    callback_data=f"paylink:confirm:{pay_code}",
+                )
+                kb_pay.button(text="🏠 منوی اصلی", callback_data="nav:main_menu")
+                kb_pay.adjust(1)
+                target_desc = (
+                    f"تمدید اکانت <code>{escape(str(info['target_username']))}</code>"
+                    if info.get("target_username")
+                    else "خرید اشتراک جدید"
+                )
+                amount_fmt = f"{int(info['amount']):,}"
+                bal_fmt = f"{int(payer_wallet.balance):,}"
+                await message.answer(
+                    f"🤝 <b>درخواست پرداخت اشتراکی (Pay for Me)</b>\n\n"
+                    f"👤 درخواست‌کننده: <b>{escape(str(info.get('creator_name') or ''))}</b>\n"
+                    f"📦 سرویس: <b>{escape(str(info['service_name']))}</b> ({target_desc})\n"
+                    f"💰 مبلغ قابل پرداخت: <b>{ltr_frag(amount_fmt)} تومان</b>\n"
+                    f"👛 موجودی کیف پول شما: <b>{ltr_frag(bal_fmt)} تومان</b>\n\n"
+                    "با زدن دکمه زیر، هزینه از کیف پول شما کسر و اشتراک برای دوستتان فعال می‌شود:",
+                    reply_markup=kb_pay.as_markup(),
+                    parse_mode="HTML",
+                )
+                return
         elif param == "verify_phone":
             from aiogram.types import KeyboardButton, ReplyKeyboardMarkup
             phone_kb = ReplyKeyboardMarkup(
@@ -488,3 +539,38 @@ async def handle_user_contact(
         reply_markup=ReplyKeyboardRemove(),
         parse_mode="HTML",
     )
+
+
+@router.callback_query(F.data.startswith("paylink:confirm:"))
+async def confirm_shared_pay_link_cb(
+    call: CallbackQuery,
+    bot: Bot,
+    user_repo: UserRepository,
+    session,
+    remnawave=None,
+    cache=None,
+):
+    """Settle a shared Pay-for-Me link directly inside Telegram Bot."""
+    code = call.data.split(":", 2)[2].strip().upper()
+    from bot.services.traffic_and_paylinks import pay_shared_payment_link
+
+    res = await pay_shared_payment_link(
+        session,
+        remnawave,
+        code=code,
+        payer_telegram_id=call.from_user.id,
+        bot=bot,
+        cache=cache or getattr(bot, "cache", None),
+    )
+    if res.get("ok"):
+        await call.message.edit_text(
+            f"✅ <b>پرداخت اشتراکی با موفقیت انجام شد!</b>\n\n"
+            f"📦 سرویس: <b>{escape(str(res.get('service_name') or ''))}</b>\n"
+            f"💳 مبلغ پرداخت‌شده: <b>{int(res.get('amount') or 0):,} تومان</b>\n"
+            f"👛 موجودی جدید شما: <b>{int(res.get('new_balance') or 0):,} تومان</b>\n"
+            f"🧾 شماره سفارش: <code>#{int(res.get('order_id') or 0)}</code>",
+            parse_mode="HTML",
+        )
+        await call.answer("✅ پرداخت شد!")
+    else:
+        await call.answer(str(res.get("message") or "خطا در پرداخت"), show_alert=True)

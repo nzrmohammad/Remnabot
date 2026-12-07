@@ -413,9 +413,9 @@ async def test_ensure_schema_migrated_fresh_and_legacy_db(tmp_path):
     finally:
         con.close()
     assert "support_chat_messages" in tables_legacy
-    assert {"red_packets", "red_packet_claims", "wallet_transfers", "weekly_quest_progress", "account_auto_renews", "user_hourly_traffic_snapshots", "scheduled_giveaways", "scheduled_giveaway_entries"} <= tables_legacy
+    assert {"red_packets", "red_packet_claims", "wallet_transfers", "weekly_quest_progress", "account_auto_renews", "user_hourly_traffic_snapshots", "scheduled_giveaways", "scheduled_giveaway_entries", "shared_payment_links", "traffic_transfers"} <= tables_legacy
     assert "subscription_freezes" not in tables_legacy
-    assert rev == ("0012_scheduled_giveaways",)
+    assert rev == ("0013_traffic_transfer_and_pay_links",)
     con_cols = sqlite3.connect(legacy_db)
     try:
         ref_cols_legacy = {r[1] for r in con_cols.execute("PRAGMA table_info(referral_rewards)").fetchall()}
@@ -445,7 +445,7 @@ async def test_ensure_schema_migrated_fresh_and_legacy_db(tmp_path):
         rev_existing = con.execute("SELECT version_num FROM alembic_version").fetchone()
     finally:
         con.close()
-    assert rev_existing == ("0012_scheduled_giveaways",)
+    assert rev_existing == ("0013_traffic_transfer_and_pay_links",)
 
 
 @pytest.mark.anyio

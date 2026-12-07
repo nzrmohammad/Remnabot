@@ -1283,6 +1283,64 @@ async function openCheckoutConfirmModal(plan) {
     }
   }
 
+  const sharePayBtn = document.getElementById('checkoutSharePayLinkBtn');
+  const sharePayResult = document.getElementById('checkoutSharePayLinkResult');
+  const sharePayInput = document.getElementById('checkoutSharePayLinkInput');
+  const sharePayCodeEl = document.getElementById('checkoutSharePayLinkCode');
+  const copyPayBtn = document.getElementById('checkoutCopyPayLinkBtn');
+  const tgPayBtn = document.getElementById('checkoutTgForwardPayLinkBtn');
+  if (sharePayResult) sharePayResult.classList.add('hidden');
+  if (sharePayBtn) {
+    const canShareLink = Boolean(!plan.isCustom && Number(plan.id || 0) > 0);
+    sharePayBtn.classList.toggle('hidden', !canShareLink);
+    sharePayBtn.disabled = false;
+    sharePayBtn.onclick = async () => {
+      if (!canShareLink || !window.api?.createPayLink) return;
+      const createNew = Boolean(createNewCheck?.checked && createNewWrap && !createNewWrap.classList.contains('hidden'));
+      const isUserVis = Boolean(customUsernameWrap && !customUsernameWrap.classList.contains('hidden'));
+      const customU = isUserVis ? (customUsernameInput?.value || '').trim() : '';
+      const targetId = createNew ? null : (window.currentAccountId || null);
+      sharePayBtn.disabled = true;
+      try {
+        const res = await window.api.createPayLink({
+          service_id: plan.id,
+          target_account_id: targetId,
+          custom_username: customU || null,
+        });
+        const linkObj = res?.data?.link || res?.link;
+        if (res?.ok && linkObj?.share_url) {
+          if (sharePayInput) sharePayInput.value = linkObj.share_url;
+          if (sharePayCodeEl) sharePayCodeEl.innerText = `#${linkObj.code || ''}`;
+          if (sharePayResult) sharePayResult.classList.remove('hidden');
+          if (copyPayBtn) {
+            copyPayBtn.onclick = () => {
+              window.copyToClipboard?.(linkObj.share_url);
+              showToast(_shopTr('✅ لینک پرداخت کپی شد.', '✅ Payment link copied.'), 'success');
+            };
+          }
+          if (tgPayBtn) {
+            tgPayBtn.onclick = () => {
+              const txt = _shopTr(
+                `لطفاً این سرویس (${linkObj.service_name || plan.name}) به مبلغ ${Number(linkObj.amount || 0).toLocaleString('en-US')} تومان را برایم پرداخت کن:`,
+                `Please pay for my plan (${linkObj.service_name || plan.name}) - ${Number(linkObj.amount || 0).toLocaleString('en-US')} Toman:`
+              );
+              const tgShare = `https://t.me/share/url?url=${encodeURIComponent(linkObj.share_url)}&text=${encodeURIComponent(txt)}`;
+              if (window.Telegram?.WebApp?.openTelegramLink) window.Telegram.WebApp.openTelegramLink(tgShare);
+              else window.open(tgShare, '_blank', 'noopener,noreferrer');
+            };
+          }
+          if (typeof hapticFeedback === 'function') hapticFeedback('success');
+        } else {
+          showToast(res?.data?.message || _shopTr('خطا در ساخت لینک پرداخت', 'Could not create payment link.'), 'warning');
+        }
+      } catch (_) {
+        showToast(_shopTr('خطا در ارتباط با سرور.', 'Server error.'), 'error');
+      } finally {
+        sharePayBtn.disabled = false;
+      }
+    };
+  }
+
   openModal('checkoutConfirmModal');
 }
 window.openCheckoutConfirmModal = openCheckoutConfirmModal;

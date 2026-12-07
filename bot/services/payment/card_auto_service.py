@@ -501,17 +501,16 @@ async def _process_incoming_sms_inner(
     log_entry.matched_invoice_id = invoice.id
     log_entry.processed = True
 
-    # Credit user wallet atomically
-    credited_amount = invoice.exact_amount
-    new_bal = await wallet_repo.add_balance_atomic(invoice.telegram_id, credited_amount)
-    from bot.services.engagement_service import safe_record_weekly_quest_event
+    # Credit user wallet atomically (including any active Happy Hour bonus)
+    from bot.services.promotions import credit_topup_with_happy_hour
 
-    await safe_record_weekly_quest_event(
+    credited_amount = invoice.exact_amount
+    new_bal, _bonus_amt = await credit_topup_with_happy_hour(
         session,
+        wallet_repo,
         invoice.telegram_id,
-        "wallet_topup",
+        int(credited_amount or 0),
         tz_name=getattr(settings, "TIMEZONE", "Asia/Tehran"),
-        increment=int(credited_amount or 0),
     )
     await mark_idemp_done()
     logger.info(

@@ -106,6 +106,48 @@
         <div id="switchAccountList" class="space-y-2 max-h-60 overflow-y-auto custom-scroll">
           <div class="text-center py-3 t-muted text-xs" data-i18n="switch_acc_loading">در حال بارگذاری اشتراک‌ها...</div>
         </div>
+
+        <!-- Self-Service Traffic Transfer Section (Shown when user owns >= 2 metered accounts) -->
+        <div id="trafficTransferEntryWrap" class="hidden pt-2 border-t border-card-border space-y-2">
+          <button type="button" id="toggleTrafficTransferBtn" data-act="toggleTrafficTransferBox" class="w-full py-2 px-3 rounded-xl card-inset hover:border-cyan-500/50 border border-card-border text-xs font-bold t-main flex items-center justify-between gap-2 transition active:scale-[0.98]">
+            <span class="inline-flex items-center gap-1.5">
+              <img src="/static/img/icons/sync.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+              <span data-i18n="traffic_transfer_toggle_btn">انتقال حجم بین سرویس‌های من</span>
+            </span>
+            <span id="trafficTransferToggleChevron" class="text-[11px] t-accent">▾</span>
+          </button>
+
+          <div id="switchAccTransferTrafficBox" class="hidden card-inset p-3 rounded-xl border border-cyan-500/35 space-y-2.5 text-xs">
+            <div class="grid grid-cols-1 gap-2">
+              <div class="space-y-1">
+                <label for="trafficTransferFromSelect" class="text-[11px] t-muted font-medium block" data-i18n="traffic_transfer_from_lbl">سرویس مبدا (برداشت حجم):</label>
+                <select id="trafficTransferFromSelect" class="input-base w-full px-2.5 py-2 rounded-xl text-xs font-sans outline-none"></select>
+              </div>
+              <div class="space-y-1">
+                <label for="trafficTransferToSelect" class="text-[11px] t-muted font-medium block" data-i18n="traffic_transfer_to_lbl">سرویس مقصد (دریافت حجم):</label>
+                <select id="trafficTransferToSelect" class="input-base w-full px-2.5 py-2 rounded-xl text-xs font-sans outline-none"></select>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-[11px]">
+                <label for="trafficTransferGbInput" class="t-muted font-medium" data-i18n="traffic_transfer_gb_lbl">مقدار حجم انتقال (GB):</label>
+                <span class="t-muted">حداقل 1 GB در مبدا می‌ماند</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <input type="number" id="trafficTransferGbInput" min="1" max="500" step="1" value="5" dir="ltr" class="input-base flex-1 px-2.5 py-1.5 rounded-xl text-xs font-sans outline-none num-bidi" />
+                <button type="button" data-act="setTrafficTransferPresetGb" data-arg="1" class="px-2 py-1.5 rounded-lg card border border-card-border hover:border-cyan-500 text-[11px] font-sans font-bold">1</button>
+                <button type="button" data-act="setTrafficTransferPresetGb" data-arg="5" class="px-2 py-1.5 rounded-lg card border border-card-border hover:border-cyan-500 text-[11px] font-sans font-bold">5</button>
+                <button type="button" data-act="setTrafficTransferPresetGb" data-arg="10" class="px-2 py-1.5 rounded-lg card border border-card-border hover:border-cyan-500 text-[11px] font-sans font-bold">10</button>
+                <button type="button" data-act="setTrafficTransferPresetGb" data-arg="20" class="px-2 py-1.5 rounded-lg card border border-card-border hover:border-cyan-500 text-[11px] font-sans font-bold">20</button>
+              </div>
+            </div>
+
+            <button type="button" id="trafficTransferSubmitBtn" data-act="submitTrafficTransfer" class="btn btn-primary w-full py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow active:scale-[0.98]" data-i18n="traffic_transfer_submit_btn">
+              انجام انتقال حجم
+            </button>
+          </div>
+        </div>
       </div>
     </div>
 

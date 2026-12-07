@@ -1230,6 +1230,12 @@ async def _get_user_me_uncached(
             "card_themes": card_themes_data,
             "loyalty": loyalty_data,
             "flash_sale": flash_sale,
+            "wallet_bonus": (lambda: __import__("bot.services.promotions", fromlist=["get_active_wallet_bonus"]).get_active_wallet_bonus(store_settings))(),
+            "squad_maintenance_notice": __import__("bot.services.promotions", fromlist=["resolve_squad_maintenance_notice"]).resolve_squad_maintenance_notice(
+                panel_users,
+                store_settings,
+                squads_map=squad_name_map,
+            ),
             "upsell": compute_contextual_upsell(active_sub, plans_data, lang=user_lang),
             "custom_plan_settings": {
                 "enabled": store_settings.custom_plan_enabled,

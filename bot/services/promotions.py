@@ -372,3 +372,146 @@ async def notify_flash_sale_to_users(
 
     logger.info("Flash sale Telegram notification completed: %s", stats)
     return stats
+
+
+def get_active_wallet_bonus(store_settings: Any, *, now: datetime | None = None) -> dict[str, Any]:
+    """Return active Wallet Happy Hour deposit bonus metadata."""
+    enabled = bool(getattr(store_settings, "wallet_bonus_enabled", False))
+    pct = min(max(int(getattr(store_settings, "wallet_bonus_percent", 0) or 0), 0), 50)
+    min_amount = max(0, int(getattr(store_settings, "wallet_bonus_min_amount", 0) or 0))
+    tz_name = str(getattr(store_settings, "timezone", "Asia/Tehran") or "Asia/Tehran")
+    ends_raw = str(getattr(store_settings, "wallet_bonus_ends_at", "") or "").strip()
+
+    empty = {
+        "active": False,
+        "percent": 0,
+        "min_amount": min_amount,
+        "ends_at": None,
+        "seconds_left": None,
+    }
+    if not enabled or pct <= 0:
+        return empty
+
+    current_utc = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    ends_dt = _parse_flash_end(ends_raw, tz_name)
+    seconds_left: int | None = None
+    if ends_dt is not None:
+        diff = int((ends_dt - current_utc).total_seconds())
+        if diff <= 0:
+            return empty
+        seconds_left = diff
+
+    return {
+        "active": True,
+        "percent": pct,
+        "min_amount": min_amount,
+        "ends_at": ends_dt.isoformat() if ends_dt else None,
+        "seconds_left": seconds_left,
+    }
+
+
+def compute_wallet_happy_hour_bonus(
+    base_amount: int,
+    store_settings: Any,
+    *,
+    now: datetime | None = None,
+) -> tuple[int, int, dict[str, Any]]:
+    """Compute (bonus_amount, effective_credit, active_bonus_info) for a deposit."""
+    base = max(0, int(base_amount or 0))
+    info = get_active_wallet_bonus(store_settings, now=now)
+    if not info["active"] or base <= 0 or base < int(info["min_amount"] or 0):
+        return 0, base, info
+    bonus = int((base * int(info["percent"])) // 100)
+    return max(0, bonus), base + max(0, bonus), info
+
+
+async def credit_topup_with_happy_hour(
+    session: Any,
+    wallet_repo: Any,
+    telegram_id: int,
+    base_amount: int,
+    *,
+    tz_name: str = "Asia/Tehran",
+    store_settings: Any | None = None,
+) -> tuple[int, int]:
+    """Credit deposit + active Happy Hour bonus and record weekly quest atomically."""
+    bonus = 0
+    if store_settings is None:
+        try:
+            from bot.services.app_settings import get_store_settings
+            store_settings = await get_store_settings(session)
+        except Exception:
+            store_settings = None
+    if store_settings is not None:
+        bonus, effective_credit, _ = compute_wallet_happy_hour_bonus(base_amount, store_settings)
+    else:
+        effective_credit = max(0, int(base_amount or 0))
+
+    new_balance = await wallet_repo.add_balance_atomic(telegram_id, effective_credit)
+    from bot.services.engagement_service import safe_record_weekly_quest_event
+
+    await safe_record_weekly_quest_event(
+        session,
+        telegram_id,
+        "wallet_topup",
+        tz_name=tz_name,
+        increment=int(base_amount or 0),
+    )
+    return new_balance, bonus
+
+
+def resolve_squad_maintenance_notice(
+    accounts: list[dict[str, Any]] | None,
+    store_settings: Any,
+    *,
+    squads_map: dict[str, str] | None = None,
+) -> dict[str, Any] | None:
+    """Return Squad Maintenance banner only when at least one user account uses an affected squad."""
+    import json
+
+    from bot.services.app_settings import extract_account_squad_uuids
+
+    raw = str(getattr(store_settings, "squad_maintenance_json", "") or "").strip()
+    if not raw:
+        return None
+    try:
+        parsed = json.loads(raw)
+    except Exception:
+        return None
+    if not isinstance(parsed, dict) or not bool(parsed.get("enabled")):
+        return None
+
+    message = str(parsed.get("message") or "").strip()[:300]
+    raw_targets = parsed.get("squad_uuids") or []
+    if isinstance(raw_targets, str):
+        raw_targets = [x.strip() for x in raw_targets.split(",") if x.strip()]
+    if not message or not isinstance(raw_targets, list) or not raw_targets:
+        return None
+
+    norm_targets = [str(x).strip().lower() for x in raw_targets if str(x or "").strip()]
+    if not norm_targets:
+        return None
+
+    is_global = "*" in norm_targets or "all" in norm_targets
+    user_squads: set[str] = set()
+    for acc in (accounts or []):
+        if isinstance(acc, dict) and str(acc.get("status") or "").upper() != "DELETED":
+            user_squads |= extract_account_squad_uuids(acc)
+
+    matched = ["*"] if is_global else [sq for sq in norm_targets if sq in user_squads]
+    if not matched:
+        return None
+
+    names: list[str] = []
+    if squads_map and not is_global:
+        for sq in matched:
+            if squads_map.get(sq):
+                names.append(squads_map[sq])
+
+    return {
+        "enabled": True,
+        "message": message,
+        "squad_uuids": matched,
+        "squad_names": names,
+        "is_global": is_global,
+    }

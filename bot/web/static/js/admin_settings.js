@@ -2771,6 +2771,29 @@
       if (flashEnds) flashEnds.value = s.flash_sale_ends_at || '';
       if (typeof _syncFlashSaleEndsAtDisplay === 'function') _syncFlashSaleEndsAtDisplay();
 
+      // Wallet Happy Hour Bonus
+      const wbSw = $('settingWalletBonusEnabled');
+      if (wbSw) wbSw.checked = !!s.wallet_bonus_enabled;
+      const wbPct = $('settingWalletBonusPercent');
+      if (wbPct) wbPct.value = s.wallet_bonus_percent ?? 0;
+      const wbMin = $('settingWalletBonusMinAmount');
+      if (wbMin) wbMin.value = s.wallet_bonus_min_amount ?? 0;
+      const wbEnds = $('settingWalletBonusEndsAt');
+      if (wbEnds) wbEnds.value = s.wallet_bonus_ends_at || '';
+      if (typeof window._syncWalletBonusEndsLabel === 'function') window._syncWalletBonusEndsLabel();
+
+      // Squad Maintenance Banner
+      try {
+        const smObj = JSON.parse(s.squad_maintenance_json || '{}');
+        const smSw = $('settingSquadMaintEnabled');
+        if (smSw) smSw.checked = !!smObj.enabled;
+        const smMsg = $('settingSquadMaintMessage');
+        if (smMsg) smMsg.value = smObj.message || '';
+        const smUuids = $('settingSquadMaintUuids');
+        if (smUuids) smUuids.value = JSON.stringify(Array.isArray(smObj.squad_uuids) ? smObj.squad_uuids : []);
+      } catch (_) {}
+      if (typeof window._loadSquadMaintPicker === 'function') window._loadSquadMaintPicker();
+
       const metricsTok = $('settingMetricsToken');
       if (metricsTok) metricsTok.value = s.metrics_token || '';
       const rolesInput = $('settingAdminRolesJson');
@@ -3232,6 +3255,19 @@
     updateSettingToggle('auto_clean_reports', e.target.checked);
   });
 
+  function _serializeSquadMaintenanceJson() {
+    let uuids = [];
+    try {
+      const parsed = JSON.parse($('settingSquadMaintUuids')?.value || '[]');
+      if (Array.isArray(parsed)) uuids = parsed;
+    } catch (_) {}
+    return JSON.stringify({
+      enabled: $('settingSquadMaintEnabled')?.checked ?? false,
+      squad_uuids: uuids,
+      message: $('settingSquadMaintMessage')?.value?.trim() || '',
+    });
+  }
+
   async function handleSaveAllSettings() {
     const isMaint = $('settingMaintSwitch')?.checked ?? false;
     let accessModeVal = $('settingAccessMode')?.value || 'open';
@@ -3370,6 +3406,11 @@
       flash_sale_min_gb: Math.min(5000, Math.max(0, parseInt($('settingFlashSaleMinGb')?.value || '0', 10) || 0)),
       flash_sale_title: $('settingFlashSaleTitle')?.value?.trim() || '',
       flash_sale_ends_at: $('settingFlashSaleEndsAt')?.value?.trim() || '',
+      wallet_bonus_enabled: $('settingWalletBonusEnabled')?.checked ?? false,
+      wallet_bonus_percent: Math.min(100, Math.max(0, parseInt($('settingWalletBonusPercent')?.value || '0', 10) || 0)),
+      wallet_bonus_min_amount: Math.max(0, parseInt($('settingWalletBonusMinAmount')?.value || '0', 10) || 0),
+      wallet_bonus_ends_at: $('settingWalletBonusEndsAt')?.value?.trim() || '',
+      squad_maintenance_json: _serializeSquadMaintenanceJson(),
       metrics_token: $('settingMetricsToken')?.value?.trim() || '',
       admin_roles_json: $('settingAdminRolesJson')?.value?.trim() || '{}',
       trial_traffic_gb: parseInt($('settingTrialTraffic')?.value || '1', 10),
@@ -4804,6 +4845,114 @@
   $('settingCardNumber')?.addEventListener('input', (e) => {
     _updateAdminCardBankBadge(e.target.value);
   });
+
+  function _syncWalletBonusEndsLabel() {
+    const inp = $('settingWalletBonusEndsAt');
+    const lbl = $('walletBonusEndsLabel');
+    if (!lbl) return;
+    const val = inp?.value?.trim() || '';
+    if (!val) {
+      lbl.innerText = 'بدون محدودیت زمانی';
+      return;
+    }
+    const ms = Date.parse(val);
+    if (!Number.isFinite(ms) || ms <= Date.now()) {
+      lbl.innerText = 'منقضی شده';
+      return;
+    }
+    const hrsLeft = ((ms - Date.now()) / 3600000).toFixed(1);
+    lbl.innerText = `فعال تا ${hrsLeft} ساعت دیگر`;
+  }
+  window._syncWalletBonusEndsLabel = _syncWalletBonusEndsLabel;
+
+  window.setWalletBonusDurationHours = function (hoursVal) {
+    const h = Number(hoursVal || 0);
+    const inp = $('settingWalletBonusEndsAt');
+    if (!inp) return;
+    inp.value = h > 0 ? new Date(Date.now() + h * 3600000).toISOString() : '';
+    _syncWalletBonusEndsLabel();
+    _markSettingsDirty();
+    window.hapticFeedback?.('selection');
+  };
+
+  function _getSelectedSquadMaintUuids() {
+    try {
+      const parsed = JSON.parse($('settingSquadMaintUuids')?.value || '[]');
+      return Array.isArray(parsed) ? parsed.map(String) : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function _renderSquadMaintPickerState(squads) {
+    const picker = $('squadMaintSquadsPicker');
+    const globalBtn = $('squadMaintGlobalBtn');
+    const selected = new Set(_getSelectedSquadMaintUuids());
+    if (globalBtn) {
+      const isGlobal = selected.has('*');
+      globalBtn.className = isGlobal
+        ? 'px-2 py-0.5 rounded-lg bg-rose-500 text-white text-[11px] font-bold'
+        : 'px-2 py-0.5 rounded-lg card-inset border border-card-border text-[11px] font-bold t-muted';
+    }
+    if (!picker) return;
+    if (!Array.isArray(squads) || !squads.length) {
+      picker.innerHTML = '<span class="t-muted">اسکوادی یافت نشد (می‌توانید اعلان همگانی * بزنید)</span>';
+      return;
+    }
+    picker.innerHTML = squads.map((sq) => {
+      const uid = String(sq.uuid || '');
+      const name = String(sq.name || uid.slice(0, 8));
+      const active = selected.has(uid);
+      const cls = active
+        ? 'bg-rose-500/20 border-rose-500 text-rose-300 font-bold'
+        : 'card-inset border-card-border t-muted hover:t-main';
+      return `<button type="button" data-act="toggleSquadMaintUuid" data-arg="${escapeHtml(uid)}" class="px-2.5 py-1 rounded-lg border transition ${cls}">${escapeHtml(name)}</button>`;
+    }).join('');
+  }
+
+  let _cachedMaintSquads = null;
+  window._loadSquadMaintPicker = async function () {
+    if (_cachedMaintSquads) {
+      _renderSquadMaintPickerState(_cachedMaintSquads);
+      return;
+    }
+    try {
+      const res = await window.api?.getAdminInternalSquads?.();
+      if (res?.ok && Array.isArray(res.data?.squads)) {
+        _cachedMaintSquads = res.data.squads;
+      } else if (res?.ok && Array.isArray(res.squads)) {
+        _cachedMaintSquads = res.squads;
+      } else {
+        _cachedMaintSquads = [];
+      }
+    } catch (_) {
+      _cachedMaintSquads = [];
+    }
+    _renderSquadMaintPickerState(_cachedMaintSquads);
+  };
+
+  window.toggleSquadMaintGlobal = function () {
+    const inp = $('settingSquadMaintUuids');
+    if (!inp) return;
+    const cur = new Set(_getSelectedSquadMaintUuids());
+    if (cur.has('*')) cur.delete('*');
+    else { cur.clear(); cur.add('*'); }
+    inp.value = JSON.stringify(Array.from(cur));
+    _renderSquadMaintPickerState(_cachedMaintSquads || []);
+    _markSettingsDirty();
+  };
+
+  window.toggleSquadMaintUuid = function (uuid) {
+    const inp = $('settingSquadMaintUuids');
+    if (!inp || !uuid) return;
+    const cur = new Set(_getSelectedSquadMaintUuids());
+    cur.delete('*');
+    if (cur.has(uuid)) cur.delete(uuid);
+    else cur.add(uuid);
+    inp.value = JSON.stringify(Array.from(cur));
+    _renderSquadMaintPickerState(_cachedMaintSquads || []);
+    _markSettingsDirty();
+  };
 
   // Global exports
   window.OS_APPS_MAP = OS_APPS_MAP;

@@ -289,10 +289,10 @@ async def verify_and_credit_trx_invoice(
         logger.warning("TRX mark_paid failed: invoice_id=%s tg_id=%s tx_hash=%s", invoice.id, invoice.telegram_id, clean_tx)
         return False, 0, "امکان تغییر وضعیت فاکتور به پرداخت‌شده وجود ندارد."
 
-    new_bal = await wallet_repo.add_balance_atomic(invoice.telegram_id, invoice.amount_toman)
-    from bot.services.engagement_service import safe_record_weekly_quest_event
-    await safe_record_weekly_quest_event(
-        session, invoice.telegram_id, "wallet_topup", increment=int(invoice.amount_toman or 0)
+    from bot.services.promotions import credit_topup_with_happy_hour
+
+    new_bal, _bonus_amt = await credit_topup_with_happy_hour(
+        session, wallet_repo, invoice.telegram_id, int(invoice.amount_toman or 0)
     )
     logger.info(
         "TRX invoice paid and credited: invoice_id=%s tg_id=%s tx_hash=%s amount_toman=%s new_balance=%s confirmed_sun=%s",

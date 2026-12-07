@@ -37,10 +37,12 @@ from bot.db.models import (
     ScheduledGiveaway,
     ScheduledGiveawayEntry,
     Service,
+    SharedPaymentLink,
     SupportChatMessage,
     SupportMessage,
     Topup,
     TopupStatus,
+    TrafficTransfer,
     User,
     UserHourlyTrafficSnapshot,
     Wallet,
@@ -91,6 +93,8 @@ _BACKUP_SECTIONS: tuple[tuple[str, type], ...] = (
     ("weekly_quest_progress", WeeklyQuestProgress),
     ("scheduled_giveaways", ScheduledGiveaway),
     ("scheduled_giveaway_entries", ScheduledGiveawayEntry),
+    ("shared_payment_links", SharedPaymentLink),
+    ("traffic_transfers", TrafficTransfer),
 )
 
 
@@ -724,6 +728,46 @@ async def _restore_engagement_and_cards(session: AsyncSession, data: dict[str, A
                 display_name=e_data.get("display_name"), created_at=_parse_dt(e_data.get("created_at")),
             ))
             stats["scheduled_giveaway_entries"] += 1
+
+    for pl_data in data.get("shared_payment_links", []):
+        pl_code = pl_data.get("code")
+        if not pl_code:
+            continue
+        pl_id = pl_data.get("id")
+        existing_pl = await session.get(SharedPaymentLink, pl_id) if pl_id else None
+        if not existing_pl:
+            existing_pl = (
+                await session.execute(select(SharedPaymentLink).where(SharedPaymentLink.code == pl_code))
+            ).scalar_one_or_none()
+        if not existing_pl:
+            session.add(SharedPaymentLink(
+                id=pl_id, code=pl_code,
+                creator_telegram_id=pl_data.get("creator_telegram_id"),
+                service_id=pl_data.get("service_id"),
+                service_name=pl_data.get("service_name", ""),
+                target_account_id=pl_data.get("target_account_id"),
+                target_username=pl_data.get("target_username"),
+                custom_username=pl_data.get("custom_username"),
+                amount=pl_data.get("amount", 0),
+                status=pl_data.get("status", "pending"),
+                payer_telegram_id=pl_data.get("payer_telegram_id"),
+                order_id=pl_data.get("order_id"),
+                expires_at=_parse_dt(pl_data.get("expires_at")) or datetime.now(timezone.utc),
+                paid_at=_parse_dt(pl_data.get("paid_at")),
+                created_at=_parse_dt(pl_data.get("created_at")),
+            ))
+            stats["shared_payment_links"] += 1
+
+    await _restore_insert_by_pk(
+        session, TrafficTransfer, data.get("traffic_transfers", []), "id",
+        lambda tt: TrafficTransfer(
+            id=tt.get("id"), telegram_id=tt.get("telegram_id"),
+            from_account_id=tt.get("from_account_id", ""), from_username=tt.get("from_username", ""),
+            to_account_id=tt.get("to_account_id", ""), to_username=tt.get("to_username", ""),
+            transfer_gb=tt.get("transfer_gb", 0), created_at=_parse_dt(tt.get("created_at")),
+        ),
+        stats, "traffic_transfers",
+    )
 
 
 async def _create_pre_restore_snapshot(

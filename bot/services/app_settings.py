@@ -116,6 +116,11 @@ class StoreSettings:
     flash_sale_title: str = ""
     flash_sale_ends_at: str = ""
     flash_sale_min_gb: int = 0
+    wallet_bonus_enabled: bool = False
+    wallet_bonus_percent: int = 0
+    wallet_bonus_min_amount: int = 0
+    wallet_bonus_ends_at: str = ""
+    squad_maintenance_json: str = ""
     metrics_token: str = ""
     admin_roles_json: str = ""
     user_hourly_country_tracking: bool = True
@@ -251,6 +256,11 @@ async def get_store_settings(session: AsyncSession) -> StoreSettings:
         flash_sale_title=str(values.get("flash_sale_title") or "").strip()[:64],
         flash_sale_ends_at=str(values.get("flash_sale_ends_at") or "").strip()[:48],
         flash_sale_min_gb=min(max(_int(values.get("flash_sale_min_gb"), 0), 0), 5000),
+        wallet_bonus_enabled=_bool(values.get("wallet_bonus_enabled"), False),
+        wallet_bonus_percent=min(max(_int(values.get("wallet_bonus_percent"), 0), 0), 50),
+        wallet_bonus_min_amount=min(max(_int(values.get("wallet_bonus_min_amount"), 0), 0), 100_000_000),
+        wallet_bonus_ends_at=str(values.get("wallet_bonus_ends_at") or "").strip()[:48],
+        squad_maintenance_json=str(values.get("squad_maintenance_json") or "").strip(),
         metrics_token=str(values.get("metrics_token") or "").strip(),
         admin_roles_json=str(values.get("admin_roles_json") or "").strip(),
         user_hourly_country_tracking=_bool(values.get("user_hourly_country_tracking"), True),

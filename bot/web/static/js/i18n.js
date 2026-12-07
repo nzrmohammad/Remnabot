@@ -370,6 +370,14 @@
     settings_sec_sub: 'Auto-renew, link reset & regeneration',
     settings_sec_desc: 'If your subscription link was leaked or stops updating, revoke it immediately and issue a fresh private link.',
     settings_sec_btn: 'Regenerate Current Link',
+    traffic_transfer_toggle_btn: 'Transfer Traffic Between My Services',
+    traffic_transfer_from_lbl: 'Source Service:',
+    traffic_transfer_to_lbl: 'Destination Service:',
+    traffic_transfer_gb_lbl: 'Amount (GB):',
+    traffic_transfer_submit_btn: 'Transfer Data Now',
+    share_pay_link_btn: 'Ask a Friend to Pay (Share Link)',
+    shared_pay_link_title: 'Shared Payment Request',
+    shared_pay_link_confirm_btn: 'Pay From My Wallet',
 
     // Currency & Wallet Config
     target_account_prefix: 'Target Account:',

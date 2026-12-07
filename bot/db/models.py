@@ -849,6 +849,53 @@ class ScheduledGiveawayEntry(Base):
     )
 
 
+class SharedPaymentLink(Base):
+    """Pay-for-Me / Split-Pay checkout link settled atomically by a friend's wallet."""
+
+    __tablename__ = "shared_payment_links"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(32), unique=True, index=True)
+    creator_telegram_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("users.telegram_id", ondelete="CASCADE"), index=True
+    )
+    service_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("services.id", ondelete="SET NULL"), nullable=True
+    )
+    service_name: Mapped[str] = mapped_column(String(128))
+    target_account_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    target_username: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    custom_username: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    amount: Mapped[int] = mapped_column(BigInteger)
+    status: Mapped[str] = mapped_column(String(16), default="pending", index=True)
+    payer_telegram_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True, index=True)
+    order_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class TrafficTransfer(Base):
+    """Audit record of self-service GB quota moved between one user's panel accounts."""
+
+    __tablename__ = "traffic_transfers"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    telegram_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("users.telegram_id", ondelete="CASCADE"), index=True
+    )
+    from_account_id: Mapped[str] = mapped_column(String(64))
+    from_username: Mapped[str] = mapped_column(String(64))
+    to_account_id: Mapped[str] = mapped_column(String(64))
+    to_username: Mapped[str] = mapped_column(String(64))
+    transfer_gb: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
 
 
 

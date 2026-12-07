@@ -383,11 +383,10 @@ async def verify_and_credit_chain_invoice(
             return True, (w.balance if w else 0), "این فاکتور قبلاً پرداخت و تسویه شده است."
         return False, 0, "مهلت این فاکتور به پایان رسیده یا لغو شده است."
 
-    new_bal = await wallet_repo.add_balance_atomic(invoice.telegram_id, invoice.amount_toman)
-    from bot.services.engagement_service import safe_record_weekly_quest_event
+    from bot.services.promotions import credit_topup_with_happy_hour
 
-    await safe_record_weekly_quest_event(
-        session, invoice.telegram_id, "wallet_topup", increment=int(invoice.amount_toman or 0)
+    new_bal, _bonus_amt = await credit_topup_with_happy_hour(
+        session, wallet_repo, invoice.telegram_id, int(invoice.amount_toman or 0)
     )
 
     if notify:

@@ -195,10 +195,10 @@ async def verify_and_credit_ton_invoice(
             continue
 
         try:
-            new_bal = await wallet_repo.add_balance_atomic(inv.telegram_id, inv.amount_toman)
-            from bot.services.engagement_service import safe_record_weekly_quest_event
-            await safe_record_weekly_quest_event(
-                session, inv.telegram_id, "wallet_topup", increment=int(inv.amount_toman or 0)
+            from bot.services.promotions import credit_topup_with_happy_hour
+
+            new_bal, _bonus_amt = await credit_topup_with_happy_hour(
+                session, wallet_repo, inv.telegram_id, int(inv.amount_toman or 0)
             )
             logger.info(
                 "TON invoice paid and credited: invoice_id=%s tg_id=%s tx_hash=%s amount_toman=%s new_balance=%s",

@@ -616,6 +616,7 @@ window.renderUserWalletCard = function(userData) {
   if (cardNumEl) {
     cardNumEl.innerText = tgId || '------';
   }
+  window.syncWalletHappyHourBanners?.();
 
   window.copyUserCardId = function() {
     if (!tgId) {
@@ -4137,6 +4138,7 @@ async function openTopupModal(defaultAmt, forceCrypto = false) {
   _ensureExtraChainViewsRendered();
   _syncTonConnectTargetChips();
   _syncTopupShortageBanner();
+  window.syncWalletHappyHourBanners?.();
   try {
     applyMethodTabs(window.storeSettings, true);
   } catch (e) {}
@@ -4815,4 +4817,71 @@ window.refreshTopupModalState = async function (options = { refresh: true }) {
     window.updateCardTopupSubmitState();
   }
 };
+let _happyHourTimerHandle = null;
+function _formatHhTimer(sec) {
+  const s = Math.max(0, Math.floor(Number(sec || 0)));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const r = s % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+}
+
+window.syncWalletHappyHourBanners = function () {
+  const wb = window.lastUserData?.wallet_bonus;
+  const targets = [
+    ['walletHappyHourBanner', 'walletHappyHourTitle', 'walletHappyHourDesc', 'walletHappyHourTimer'],
+    ['topupHappyHourBanner', 'topupHappyHourTitle', 'topupHappyHourDesc', 'topupHappyHourTimer'],
+  ];
+  const active = Boolean(wb && wb.active && Number(wb.percent || 0) > 0);
+  if (!active) {
+    targets.forEach(([bId]) => {
+      const b = document.getElementById(bId);
+      if (b) { b.classList.add('hidden'); b.hidden = true; }
+    });
+    if (_happyHourTimerHandle) { clearInterval(_happyHourTimerHandle); _happyHourTimerHandle = null; }
+    return;
+  }
+
+  const pct = Number(wb.percent || 0);
+  const minAmt = Number(wb.min_amount || 0);
+  const minTxt = minAmt > 0
+    ? _wTr(`برای شارژهای بالای ${minAmt.toLocaleString('en-US')} تومان`, `for top-ups of ${minAmt.toLocaleString('en-US')}+ Toman`)
+    : _wTr('برای همه شارژهای کیف پول', 'on all wallet top-ups');
+  const titleTxt = _wTr(`⚡ ساعت طلایی: +${pct}% بونوس شارژ!`, `⚡ Happy Hour: +${pct}% Bonus!`);
+
+  const updateTick = () => {
+    const endsMs = wb.ends_at ? Date.parse(wb.ends_at) : 0;
+    const remSec = endsMs > 0 ? Math.max(0, Math.floor((endsMs - Date.now()) / 1000)) : Number(wb.seconds_left || 0);
+    if (endsMs > 0 && remSec <= 0) {
+      targets.forEach(([bId]) => {
+        const b = document.getElementById(bId);
+        if (b) { b.classList.add('hidden'); b.hidden = true; }
+      });
+      if (_happyHourTimerHandle) { clearInterval(_happyHourTimerHandle); _happyHourTimerHandle = null; }
+      return;
+    }
+    const timerTxt = (endsMs > 0 || Number(wb.seconds_left || 0) > 0) ? _formatHhTimer(remSec) : 'LIVE';
+    targets.forEach(([, , , tId]) => {
+      const t = document.getElementById(tId);
+      if (t) t.innerText = timerTxt;
+    });
+  };
+
+  targets.forEach(([bId, tiId, dId]) => {
+    const b = document.getElementById(bId);
+    const ti = document.getElementById(tiId);
+    const d = document.getElementById(dId);
+    if (!b) return;
+    if (ti) ti.innerText = titleTxt;
+    if (d) d.innerText = minTxt;
+    b.hidden = false;
+    b.classList.remove('hidden');
+  });
+  updateTick();
+  if (_happyHourTimerHandle) clearInterval(_happyHourTimerHandle);
+  if (wb.ends_at) {
+    _happyHourTimerHandle = setInterval(updateTick, 1000);
+  }
+};
+
 window.setupWalletListeners = setupWalletListeners;

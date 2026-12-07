@@ -38,9 +38,11 @@ from bot.db.models import (
     ScheduledGiveaway,
     ScheduledGiveawayEntry,
     Service,
+    SharedPaymentLink,
     SupportChatMessage,
     SupportMessage,
     Topup,
+    TrafficTransfer,
     User,
     UserHourlyTrafficSnapshot,
     Wallet,
@@ -204,6 +206,15 @@ _DECLARATIVE_EXPORT_SPECS: tuple[tuple[str, Any, tuple[str | tuple[str, Any, boo
     ), True),
     ("scheduled_giveaway_entries", ScheduledGiveawayEntry, (
         "id", "giveaway_id", "telegram_id", "display_name", "created_at",
+    ), True),
+    ("shared_payment_links", SharedPaymentLink, (
+        "id", "code", "creator_telegram_id", "service_id", "service_name",
+        "target_account_id", "target_username", "custom_username", "amount",
+        "status", "payer_telegram_id", "order_id", "expires_at", "paid_at", "created_at",
+    ), True),
+    ("traffic_transfers", TrafficTransfer, (
+        "id", "telegram_id", "from_account_id", "from_username",
+        "to_account_id", "to_username", "transfer_gb", "created_at",
     ), True),
 )
 

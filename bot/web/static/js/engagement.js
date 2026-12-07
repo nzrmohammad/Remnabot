@@ -831,6 +831,88 @@
     } catch (e) {}
   }
 
+  let _checkedPayLinkStartParam = false;
+  let _activeSharedPayCode = '';
+  let _sharedPayInFlight = false;
+
+  async function checkStartParamPayLink() {
+    if (_checkedPayLinkStartParam) return;
+    const rawStart =
+      window.Telegram?.WebApp?.initDataUnsafe?.start_param
+      || new URLSearchParams(window.location.search).get('startapp')
+      || '';
+    if (!rawStart || !rawStart.startsWith('pay_')) return;
+    _checkedPayLinkStartParam = true;
+    const code = rawStart.replace(/^pay_/, '').trim().toUpperCase();
+    if (!code || !window.api?.getPayLinkInfo) return;
+    try {
+      await window.ensureHtmlPartial?.('app', 'commerce_modals');
+      const res = await window.api.getPayLinkInfo(code);
+      const link = res?.data?.link || res?.link;
+      if (!res?.ok || !link) {
+        window.showToast?.(res?.data?.message || (_isEn() ? 'Payment link expired or unavailable.' : 'لینک پرداخت یافت نشد یا منقضی شده است.'), 'warning', 4500);
+        return;
+      }
+      _activeSharedPayCode = link.code || code;
+      const crEl = document.getElementById('sharedPayLinkCreator');
+      const plEl = document.getElementById('sharedPayLinkPlan');
+      const tgRow = document.getElementById('sharedPayLinkTargetRow');
+      const tgEl = document.getElementById('sharedPayLinkTarget');
+      const amEl = document.getElementById('sharedPayLinkAmount');
+      if (crEl) crEl.innerText = link.creator_name || String(link.creator_telegram_id || '--');
+      if (plEl) plEl.innerText = link.service_name || '--';
+      if (tgRow && tgEl) {
+        if (link.target_username) {
+          tgEl.innerText = link.target_username;
+          tgRow.classList.remove('hidden');
+        } else {
+          tgRow.classList.add('hidden');
+        }
+      }
+      if (amEl) {
+        amEl.innerText = typeof window.formatMoneyText === 'function'
+          ? window.formatMoneyText(link.amount || 0)
+          : `${_fmtNum(link.amount || 0)} ${_isEn() ? 'Toman' : 'تومان'}`;
+      }
+      const btn = document.getElementById('confirmSharedPayLinkBtn');
+      const linkStatus = String(link.status || '').toLowerCase();
+      if (btn) {
+        btn.disabled = linkStatus !== 'pending';
+        btn.innerText = linkStatus === 'paid'
+          ? (_isEn() ? 'Already Paid' : 'قبلاً پرداخت شده')
+          : (linkStatus === 'expired'
+            ? (_isEn() ? 'Expired' : 'منقضی شده')
+            : (_isEn() ? 'Pay From My Wallet' : 'تایید و پرداخت از کیف پول من'));
+      }
+      window.openModal?.('sharedPayLinkModal');
+    } catch (_) {}
+  }
+
+  window.confirmSharedPayLinkPayment = async function () {
+    if (_sharedPayInFlight || !_activeSharedPayCode || !window.api?.paySharedLink) return;
+    const btn = document.getElementById('confirmSharedPayLinkBtn');
+    _sharedPayInFlight = true;
+    if (btn) btn.disabled = true;
+    try {
+      const res = await window.api.paySharedLink(_activeSharedPayCode);
+      if (res?.ok && res?.data?.ok !== false) {
+        _haptic('success');
+        window.closeModal?.('sharedPayLinkModal');
+        window.launchCelebrationConfetti?.();
+        window.showToast?.(res.data?.message || (_isEn() ? '✅ Payment completed.' : '✅ پرداخت اشتراکی انجام شد.'), 'success', 5000);
+        window.syncUserDataWithApi?.(window.currentAccountId, { refresh: true });
+      } else {
+        _haptic('error');
+        window.showToast?.(res?.data?.message || (_isEn() ? 'Payment failed.' : 'پرداخت انجام نشد.'), 'warning', 4500);
+      }
+    } catch (_) {
+      window.showToast?.(_isEn() ? 'Server error.' : 'خطا در ارتباط با سرور.', 'error');
+    } finally {
+      _sharedPayInFlight = false;
+      if (btn) btn.disabled = false;
+    }
+  };
+
   // ------------------------------------------------------------------
   // 6. Direct P2P Wallet Transfer
   // ------------------------------------------------------------------
@@ -1039,5 +1121,6 @@
     renderActiveGiveaways(data);
     renderChampionBadges(data);
     checkStartParamRedPacket();
+    checkStartParamPayLink();
   };
 })(window);

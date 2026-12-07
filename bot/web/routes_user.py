@@ -13,14 +13,18 @@ from bot.db.repositories.user_repo import UserRepository as UserRepository
 from bot.web.user_common import require_user as require_user
 from bot.web.user_engagement import (
     get_user_giveaways,
+    get_user_pay_link_info,
     get_user_red_packets_history,
     post_user_giveaway_join,
+    post_user_pay_link_create,
+    post_user_pay_link_pay,
     post_user_quest_claim,
     post_user_quest_event,
     post_user_red_packet_claim,
     post_user_red_packet_create,
     post_user_red_packet_refund,
     post_user_set_theme,
+    post_user_traffic_transfer,
     post_user_wallet_transfer,
 )
 from bot.web.user_nodes import (
@@ -111,6 +115,10 @@ __all__ = [
     "post_user_quest_claim",
     "get_user_giveaways",
     "post_user_giveaway_join",
+    "post_user_traffic_transfer",
+    "post_user_pay_link_create",
+    "get_user_pay_link_info",
+    "post_user_pay_link_pay",
     "post_user_set_theme",
     "post_user_wallet_transfer",
     "post_user_red_packet_create",

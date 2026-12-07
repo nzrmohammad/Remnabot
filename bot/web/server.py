@@ -218,6 +218,9 @@ async def api_rate_limit_middleware(request: web.Request, handler):
             "/api/user/gift/create",
             "/api/user/quests/claim",
             "/api/user/giveaways/join",
+            "/api/user/traffic/transfer",
+            "/api/user/pay-link/create",
+            "/api/user/pay-link/pay",
             "/api/user/wallet/transfer",
             "/api/user/red-packet/create",
             "/api/user/red-packet/claim",
@@ -1034,6 +1037,10 @@ def create_web_app(
     app.router.add_post("/api/user/quests/claim", routes_user.post_user_quest_claim)
     app.router.add_get("/api/user/giveaways", routes_user.get_user_giveaways)
     app.router.add_post("/api/user/giveaways/join", routes_user.post_user_giveaway_join)
+    app.router.add_post("/api/user/traffic/transfer", routes_user.post_user_traffic_transfer)
+    app.router.add_post("/api/user/pay-link/create", routes_user.post_user_pay_link_create)
+    app.router.add_get("/api/user/pay-link/{code}", routes_user.get_user_pay_link_info)
+    app.router.add_post("/api/user/pay-link/pay", routes_user.post_user_pay_link_pay)
     app.router.add_post("/api/user/theme", routes_user.post_user_set_theme)
     app.router.add_post("/api/user/wallet/transfer", routes_user.post_user_wallet_transfer)
     app.router.add_post("/api/user/red-packet/create", routes_user.post_user_red_packet_create)

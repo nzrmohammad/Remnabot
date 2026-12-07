@@ -501,6 +501,22 @@ const api = {
     return this.post('/api/user/giveaways/join', { giveaway_id: giveawayId });
   },
 
+  async transferTraffic(payload) {
+    return this.post('/api/user/traffic/transfer', payload, { timeout: 30000 });
+  },
+
+  async createPayLink(payload) {
+    return this.post('/api/user/pay-link/create', payload);
+  },
+
+  async getPayLinkInfo(code) {
+    return this.get(`/api/user/pay-link/${encodeURIComponent(code)}`);
+  },
+
+  async paySharedLink(code) {
+    return this.post('/api/user/pay-link/pay', { code }, { timeout: 45000 });
+  },
+
   async setResellerBrand(brandName) {
     return this.post('/api/user/reseller/brand', { brand_name: brandName });
   },

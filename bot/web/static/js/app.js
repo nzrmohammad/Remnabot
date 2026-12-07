@@ -3221,7 +3221,7 @@ const APP_MODAL_IDS = [
   'speedResultsModal', 'birthdayModal', 'alertThresholdModal',
   'expiryCountdownModal', 'birthdayCountdownModal', 'membershipModal', 'giftModal',
   'giftServiceSelectModal', 'invoiceModal', 'loyaltyModal', 'killAllSessionsModal', 'killSingleDeviceModal',
-  'walletTransferModal', 'weeklyQuestsModal',
+  'walletTransferModal', 'weeklyQuestsModal', 'sharedPayLinkModal',
 ];
 
 function applyUserTopPadding() {
@@ -3351,6 +3351,169 @@ function setupTelegramSDK() {
   }
 }
 
+function _getMeteredActiveAccounts() {
+  const accounts = Array.isArray(window.lastUserData?.accounts) ? window.lastUserData.accounts : [];
+  return accounts.filter((acc) => {
+    const status = String(acc?.status || '').toUpperCase();
+    const limitGb = Number(acc?.limit_gb || 0);
+    return status !== 'DELETED' && limitGb > 0;
+  });
+}
+
+window.syncTrafficTransferOptions = function () {
+  const entryWrap = $('trafficTransferEntryWrap');
+  const fromSel = $('trafficTransferFromSelect');
+  const toSel = $('trafficTransferToSelect');
+  if (!entryWrap || !fromSel || !toSel) return;
+
+  const metered = _getMeteredActiveAccounts();
+  if (metered.length < 2) {
+    entryWrap.classList.add('hidden');
+    $('switchAccTransferTrafficBox')?.classList.add('hidden');
+    return;
+  }
+  entryWrap.classList.remove('hidden');
+
+  const isEn = _appIsEn();
+  const prevFrom = fromSel.value;
+  const prevTo = toSel.value;
+
+  const buildOpt = (acc) => {
+    const id = String(acc.account_id || acc.id || '');
+    const remGb = Math.max(0, Number(acc.limit_gb || 0) - Number(acc.used_gb || 0));
+    const remTxt = `${fmtTraffic(remGb, { html: false })} ${isEn ? 'left' : 'باقی‌مانده'}`;
+    return `<option value="${escapeHtml(id)}">${escapeHtml(acc.username || `#${id}`)} (${remTxt})</option>`;
+  };
+  fromSel.innerHTML = metered.map(buildOpt).join('');
+  toSel.innerHTML = metered.map(buildOpt).join('');
+
+  if (prevFrom && metered.some((a) => String(a.account_id || a.id) === prevFrom)) {
+    fromSel.value = prevFrom;
+  } else {
+    const sorted = [...metered].sort((a, b) => (Number(b.limit_gb || 0) - Number(b.used_gb || 0)) - (Number(a.limit_gb || 0) - Number(a.used_gb || 0)));
+    fromSel.value = String(sorted[0].account_id || sorted[0].id);
+  }
+  if (prevTo && prevTo !== fromSel.value && metered.some((a) => String(a.account_id || a.id) === prevTo)) {
+    toSel.value = prevTo;
+  } else {
+    const alt = metered.find((a) => String(a.account_id || a.id) !== fromSel.value) || metered[1];
+    toSel.value = String(alt.account_id || alt.id);
+  }
+
+  fromSel.onchange = () => {
+    if (toSel.value === fromSel.value) {
+      const alt = metered.find((a) => String(a.account_id || a.id) !== fromSel.value);
+      if (alt) toSel.value = String(alt.account_id || alt.id);
+    }
+  };
+};
+
+window.toggleTrafficTransferBox = function () {
+  window.syncTrafficTransferOptions();
+  const box = $('switchAccTransferTrafficBox');
+  const chev = $('trafficTransferToggleChevron');
+  if (!box) return;
+  const willShow = box.classList.contains('hidden');
+  box.classList.toggle('hidden', !willShow);
+  if (chev) chev.innerText = willShow ? '▴' : '▾';
+  if (typeof hapticFeedback === 'function') hapticFeedback('selection');
+};
+
+window.setTrafficTransferPresetGb = function (gbVal) {
+  const inp = $('trafficTransferGbInput');
+  if (!inp) return;
+  inp.value = String(Math.max(1, Math.min(500, Number(gbVal || 1))));
+  if (typeof hapticFeedback === 'function') hapticFeedback('selection');
+};
+
+let _trafficTransferInFlight = false;
+window.submitTrafficTransfer = async function () {
+  if (_trafficTransferInFlight) return;
+  const fromId = Number($('trafficTransferFromSelect')?.value || 0);
+  const toId = Number($('trafficTransferToSelect')?.value || 0);
+  const gbVal = parseInt($('trafficTransferGbInput')?.value || '0', 10) || 0;
+  if (!fromId || !toId || fromId === toId) {
+    showToast(_appTr('سرویس مبدا و مقصد باید متفاوت باشند.', 'Source and destination accounts must differ.'), 'warning');
+    return;
+  }
+  if (gbVal < 1 || gbVal > 500) {
+    showToast(_appTr('حجم انتقال باید بین 1 تا 500 GB باشد.', 'Transfer amount must be 1-500 GB.'), 'warning');
+    return;
+  }
+  const btn = $('trafficTransferSubmitBtn');
+  _trafficTransferInFlight = true;
+  if (btn) btn.disabled = true;
+  try {
+    const res = await window.api.transferTraffic({
+      from_account_id: fromId,
+      to_account_id: toId,
+      transfer_gb: gbVal,
+    });
+    if (res?.ok && res?.data?.ok !== false) {
+      if (typeof hapticFeedback === 'function') hapticFeedback('success');
+      showToast(res.data?.message || _appTr('✅ انتقال حجم انجام شد.', '✅ Traffic transferred.'), 'success', 4500);
+      closeModal('switchAccountModal');
+      if (typeof syncUserDataWithApi === 'function') {
+        await syncUserDataWithApi(window.currentAccountId || toId, { refresh: true });
+      }
+    } else {
+      if (typeof hapticFeedback === 'function') hapticFeedback('error');
+      showToast(res?.data?.message || _appTr('انتقال حجم انجام نشد.', 'Traffic transfer failed.'), 'warning', 4500);
+    }
+  } catch (_) {
+    showToast(_appTr('خطا در ارتباط با سرور.', 'Server connection error.'), 'error');
+  } finally {
+    _trafficTransferInFlight = false;
+    if (btn) btn.disabled = false;
+  }
+};
+
+window.renderSquadMaintenanceBanner = function (notice) {
+  const banner = $('squadMaintenanceBanner');
+  if (!banner) return;
+  if (!notice || !notice.enabled || !notice.message) {
+    banner.classList.add('hidden');
+    banner.hidden = true;
+    return;
+  }
+  const sig = `${notice.message}|${(notice.squad_uuids || []).join(',')}`;
+  if (sessionStorage.getItem('dismissed_squad_maint') === sig) {
+    banner.classList.add('hidden');
+    banner.hidden = true;
+    return;
+  }
+  banner.dataset.noticeSig = sig;
+  const badgeEl = $('squadMaintenanceSquadsBadge');
+  const msgEl = $('squadMaintenanceMessage');
+  const titleEl = $('squadMaintenanceTitle');
+  if (titleEl) {
+    titleEl.innerText = _appTr('اطلاعیه وضعیت سرورها', 'Server Maintenance Notice');
+  }
+  if (badgeEl) {
+    if (notice.is_global) {
+      badgeEl.innerText = _appTr('همه سرورها', 'All Servers');
+      badgeEl.classList.remove('hidden');
+    } else if (Array.isArray(notice.squad_names) && notice.squad_names.length) {
+      badgeEl.innerText = notice.squad_names.join(' · ');
+      badgeEl.classList.remove('hidden');
+    } else {
+      badgeEl.classList.add('hidden');
+    }
+  }
+  if (msgEl) msgEl.innerText = String(notice.message || '');
+  banner.hidden = false;
+  banner.classList.remove('hidden');
+};
+
+window.dismissSquadMaintenanceBanner = function () {
+  const banner = $('squadMaintenanceBanner');
+  if (!banner) return;
+  const sig = banner.dataset.noticeSig || '';
+  if (sig) sessionStorage.setItem('dismissed_squad_maint', sig);
+  banner.classList.add('hidden');
+  banner.hidden = true;
+};
+
 function _bindSwitchAccountModalInner() {
   const modal = $('switchAccountModal');
   if (!modal || modal.dataset.switchAccBound === '1') return;
@@ -3358,6 +3521,7 @@ function _bindSwitchAccountModalInner() {
   $('closeSwitchAccountBtn')?.addEventListener('click', () => {
     closeModal('switchAccountModal');
   });
+  window.syncTrafficTransferOptions?.();
 }
 
 // 12. Multi-Account Switcher
@@ -3880,6 +4044,13 @@ function hydrateUserInterface(data) {
   } finally {
     _hydratingUserUi = false;
   }
+
+  safeStep('squadMaintenanceNotice', () => {
+    window.renderSquadMaintenanceBanner?.(data.squad_maintenance_notice);
+  });
+  safeStep('trafficTransferOptions', () => {
+    window.syncTrafficTransferOptions?.();
+  });
 
   // --- PHASE 1: Core User Identity & Top Header (DB Data) ---
   safeStep('identityAndHeader', () => {

@@ -3188,6 +3188,94 @@
           </div>
         </div>
 
+        <!-- 11B. Wallet Happy Hour Bonus Box -->
+        <div class="settings-box shadow transition-all hidden" data-settings-group="growth" data-settings-keywords="ساعت طلایی بونوس شارژ کیف پول happy hour bonus">
+          <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none hover:bg-slate-750/40 transition" data-act="adminActions.toggleSettingsBox" data-arg="settingsBoxWalletBonus" data-target="settingsBoxWalletBonus">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-xl bg-amber-500/15 t-warn border border-amber-500/30 flex items-center justify-center flex-shrink-0">
+                <img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+              </div>
+              <div>
+                <b class="text-xs t-main block">ساعت طلایی شارژ کیف پول (Happy Hour)</b>
+                <span class="text-[11px] t-muted block mt-0.5">بونوس درصدی خودکار روی همه درگاه‌های واریز کیف پول</span>
+              </div>
+            </div>
+            <svg class="settings-box-chevron w-4 h-4 t-muted transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+          </div>
+          <div id="settingsBoxWalletBonus" class="settings-box-body p-3.5 pt-3 border-t border-[var(--card-border)] space-y-3 text-xs hidden">
+            <div class="flex items-center justify-between card-inset p-2.5 rounded-xl border border-card-border">
+              <span class="font-bold t-main text-xs">فعال‌سازی بونوس شارژ</span>
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" id="settingWalletBonusEnabled" class="sr-only peer" />
+                <div class="w-9 h-5 bg-slate-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-amber-500"></div>
+              </label>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div class="space-y-1">
+                <label for="settingWalletBonusPercent" class="text-[11px] t-muted block">درصد بونوس (0 تا 100):</label>
+                <input type="number" id="settingWalletBonusPercent" min="0" max="100" value="0" dir="ltr" class="input-base font-sans num-bidi" />
+              </div>
+              <div class="space-y-1">
+                <label for="settingWalletBonusMinAmount" class="text-[11px] t-muted block">حداقل شارژ مشمول (تومان):</label>
+                <input type="number" id="settingWalletBonusMinAmount" min="0" step="10000" value="0" dir="ltr" class="input-base font-sans num-bidi" />
+              </div>
+            </div>
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] t-muted">مدت اعتبار از الان:</span>
+                <span id="walletBonusEndsLabel" class="text-[11px] font-sans t-warn">بدون محدودیت زمانی</span>
+              </div>
+              <input type="hidden" id="settingWalletBonusEndsAt" value="" />
+              <div class="grid grid-cols-5 gap-1.5 text-[11px]">
+                <button type="button" data-act="setWalletBonusDurationHours" data-arg="1" class="py-1.5 rounded-lg card-inset border border-card-border hover:border-amber-500 font-bold">1 ساعت</button>
+                <button type="button" data-act="setWalletBonusDurationHours" data-arg="3" class="py-1.5 rounded-lg card-inset border border-card-border hover:border-amber-500 font-bold">3 ساعت</button>
+                <button type="button" data-act="setWalletBonusDurationHours" data-arg="6" class="py-1.5 rounded-lg card-inset border border-card-border hover:border-amber-500 font-bold">6 ساعت</button>
+                <button type="button" data-act="setWalletBonusDurationHours" data-arg="24" class="py-1.5 rounded-lg card-inset border border-card-border hover:border-amber-500 font-bold">24 ساعت</button>
+                <button type="button" data-act="setWalletBonusDurationHours" data-arg="0" class="py-1.5 rounded-lg card-inset border border-card-border hover:border-rose-500 t-muted">همیشگی</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 11C. Squad-Aware Maintenance Banner Box -->
+        <div class="settings-box shadow transition-all" data-settings-group="general" data-settings-keywords="نگهداری اختلال سرور اسکواد بنر squad maintenance banner">
+          <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none hover:bg-slate-750/40 transition" data-act="adminActions.toggleSettingsBox" data-arg="settingsBoxSquadMaintenance" data-target="settingsBoxSquadMaintenance">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-xl bg-rose-500/15 t-danger border border-rose-500/30 flex items-center justify-center flex-shrink-0">
+                <img src="/static/img/icons/warning.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+              </div>
+              <div>
+                <b class="text-xs t-main block">بنر هوشمند نگهداری سرورها (Squad)</b>
+                <span class="text-[11px] t-muted block mt-0.5">نمایش اعلان اختلال/نگهداری فقط به کاربران همان دسته سرور</span>
+              </div>
+            </div>
+            <svg class="settings-box-chevron w-4 h-4 t-muted transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+          </div>
+          <div id="settingsBoxSquadMaintenance" class="settings-box-body p-3.5 pt-3 border-t border-[var(--card-border)] space-y-3 text-xs hidden">
+            <input type="hidden" id="settingSquadMaintUuids" value="[]" />
+            <div class="flex items-center justify-between card-inset p-2.5 rounded-xl border border-card-border">
+              <span class="font-bold t-main text-xs">نمایش بنر نگهداری به کاربران هدف</span>
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" id="settingSquadMaintEnabled" class="sr-only peer" />
+                <div class="w-9 h-5 bg-slate-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-rose-500"></div>
+              </label>
+            </div>
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] t-muted">دسته‌های سرور (Squad) آسیب‌دیده:</span>
+                <button type="button" id="squadMaintGlobalBtn" data-act="toggleSquadMaintGlobal" class="px-2 py-0.5 rounded-lg card-inset border border-card-border text-[11px] font-bold t-muted">اعلام همگانی (*)</button>
+              </div>
+              <div id="squadMaintSquadsPicker" class="flex flex-wrap gap-1.5 text-[11px]">
+                <span class="t-muted">در حال بارگذاری دسته‌های سرور...</span>
+              </div>
+            </div>
+            <div class="space-y-1">
+              <label for="settingSquadMaintMessage" class="text-[11px] t-muted block">متن اطلاعیه برای کاربران همان اسکواد:</label>
+              <textarea id="settingSquadMaintMessage" rows="2" placeholder="مثال: سرور آلمان تا 30 دقیقه آینده در حال بروزرسانی هست؛ از سرورهای جایگزین استفاده کنید." class="input-base t-main text-xs"></textarea>
+            </div>
+          </div>
+        </div>
+
         <!-- 12. Security, Multi-Admin RBAC, Prometheus Metrics & Backup Restore Box -->
         <div class="settings-box shadow transition-all" data-settings-group="general" data-settings-keywords="ادمین دسترسی نقش rbac متریک prometheus metrics لاگ بکاپ restore">
           <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none hover:bg-slate-750/40 transition" data-act="adminActions.toggleSettingsBox" data-arg="settingsBoxRbacOps" data-target="settingsBoxRbacOps">

@@ -288,9 +288,13 @@ async def stars_successful_payment_handler(
     credit_toman = amount_toman
 
 
-    # Atomically credit wallet and record topup
+    # Atomically credit wallet (including any active Happy Hour bonus) and record topup
     try:
-        new_balance = await wallet_repo.add_balance_atomic(user_tid, credit_toman)
+        from bot.services.promotions import credit_topup_with_happy_hour
+
+        new_balance, _bonus_amt = await credit_topup_with_happy_hour(
+            session, wallet_repo, user_tid, int(credit_toman or 0)
+        )
         topup = Topup(
             telegram_id=user_tid,
             amount=credit_toman,
@@ -299,11 +303,6 @@ async def stars_successful_payment_handler(
             decided_at=datetime.now(timezone.utc),
         )
         session.add(topup)
-        from bot.services.engagement_service import safe_record_weekly_quest_event
-
-        await safe_record_weekly_quest_event(
-            session, user_tid, "wallet_topup", increment=int(credit_toman or 0)
-        )
         await session.commit()
         if cache and hasattr(cache, "delete"):
             if hasattr(cache, "invalidate_user"):

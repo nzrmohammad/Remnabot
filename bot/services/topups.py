@@ -39,11 +39,13 @@ async def decide_topup(
 
     if approved:
         try:
-            new_balance = await wallet_repo.add_balance_atomic(topup.telegram_id, topup.amount)
-            from bot.services.engagement_service import safe_record_weekly_quest_event
+            from bot.services.promotions import credit_topup_with_happy_hour
 
-            await safe_record_weekly_quest_event(
-                session, topup.telegram_id, "wallet_topup", increment=int(topup.amount or 0)
+            new_balance, _bonus_amt = await credit_topup_with_happy_hour(
+                session,
+                wallet_repo,
+                topup.telegram_id,
+                int(topup.amount or 0),
             )
         except Exception as exc:
             logger.error("Failed to add balance for topup #%s (user=%s, amount=%s): %s", topup_id, topup.telegram_id, topup.amount, exc)

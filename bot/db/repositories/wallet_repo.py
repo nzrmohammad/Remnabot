@@ -56,6 +56,24 @@ class WalletRepository:
         await self.session.flush()
         return int(row.scalar_one())
 
+    async def debit_atomic(self, telegram_id: int, amount: int) -> int | None:
+        """Atomically deduct amount if balance >= amount; returns new balance or None."""
+        amt = max(0, int(amount or 0))
+        if amt <= 0:
+            return await self.get_balance(telegram_id)
+        await self.get_wallet(telegram_id)
+        row = await self.session.execute(
+            text(
+                "UPDATE wallets SET balance = balance - :a "
+                "WHERE telegram_id = :t AND balance >= :a "
+                "RETURNING balance"
+            ),
+            {"t": telegram_id, "a": amt},
+        )
+        new_bal = row.scalar_one_or_none()
+        await self.session.flush()
+        return int(new_bal) if new_bal is not None else None
+
     async def adjust_balance_atomic(self, telegram_id: int, amount: int) -> int:
         """Atomic +/- (floor at 0). Returns the new balance."""
         await UserRepository(self.session).ensure_exists(telegram_id)
