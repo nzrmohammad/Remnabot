@@ -328,7 +328,16 @@ async def _fetch_user_perks_and_settings(
         "spin_tickets": spin_tickets,
     }
 
-    rep_settings_data = {"nightly": True, "weekly": True, "monthly": True, "clean_reports": True, "wheel_notify": True}
+    from bot.services.menu import parse_clean_scopes
+
+    rep_settings_data = {
+        "nightly": True,
+        "weekly": True,
+        "monthly": True,
+        "clean_reports": True,
+        "clean_scopes": parse_clean_scopes(None),
+        "wheel_notify": True,
+    }
     try:
         rep_settings = await ReportRepository(session).get_settings(telegram_id)
         rep_settings_data = {
@@ -336,6 +345,7 @@ async def _fetch_user_perks_and_settings(
             "weekly": bool(rep_settings.weekly),
             "monthly": bool(rep_settings.monthly),
             "clean_reports": bool(rep_settings.clean_reports),
+            "clean_scopes": parse_clean_scopes(getattr(rep_settings, "clean_scopes_json", None)),
             "wheel_notify": bool(rep_settings.wheel_notify),
         }
     except Exception as exc:

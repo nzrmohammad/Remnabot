@@ -4639,6 +4639,9 @@ function hydrateUserInterface(data) {
 
       el.onchange = async () => {
         const newVal = el.checked;
+        if (key === 'clean_reports') {
+          _syncCleanScopesDisabledState(newVal);
+        }
         try {
           const res = await window.api.saveSetting(key, newVal);
           if (res && res.ok) {
@@ -4646,14 +4649,47 @@ function hydrateUserInterface(data) {
             hapticFeedback('success');
           } else {
             el.checked = !newVal;
+            if (key === 'clean_reports') _syncCleanScopesDisabledState(!newVal);
             showToast(_appTr('❌ خطا در ذخیره تنظیمات', '❌ Failed to save settings'));
           }
         } catch (e) {
           el.checked = !newVal;
+          if (key === 'clean_reports') _syncCleanScopesDisabledState(!newVal);
           showToast(_appTr('خطا در برقراری ارتباط با سرور.', 'Server connection error.'));
         }
       };
     });
+
+    const cleanScopesBox = $('cleanReportsScopesBox');
+    const cleanScopeInputs = cleanScopesBox ? Array.from(cleanScopesBox.querySelectorAll('[data-clean-scope]')) : [];
+    const _syncCleanScopesDisabledState = (masterOn) => {
+      if (!cleanScopesBox) return;
+      cleanScopesBox.classList.toggle('opacity-50', !masterOn);
+      cleanScopesBox.classList.toggle('pointer-events-none', !masterOn);
+      cleanScopeInputs.forEach(inp => { inp.disabled = !masterOn; });
+    };
+    const savedScopes = (settings.clean_scopes && typeof settings.clean_scopes === 'object') ? settings.clean_scopes : {};
+    cleanScopeInputs.forEach(inp => {
+      const sk = inp.getAttribute('data-clean-scope');
+      inp.checked = savedScopes[sk] !== undefined ? Boolean(savedScopes[sk]) : true;
+      inp.onchange = async () => {
+        const nv = inp.checked;
+        try {
+          const res = await window.api.saveSetting(`clean_scope_${sk}`, nv);
+          if (res && res.ok) {
+            showToast(_appTr('✅ تنظیمات با موفقیت ذخیره شد.', '✅ Settings saved successfully.'));
+            hapticFeedback('selection');
+          } else {
+            inp.checked = !nv;
+            showToast(_appTr('❌ خطا در ذخیره تنظیمات', '❌ Failed to save settings'));
+          }
+        } catch (_) {
+          inp.checked = !nv;
+          showToast(_appTr('خطا در برقراری ارتباط با سرور.', 'Server connection error.'));
+        }
+      };
+    });
+    _syncCleanScopesDisabledState(settings.clean_reports !== false);
 
     // Auto-Renew Toggle Wiring
     const autoRenewToggle = $('settingToggleAutoRenew');

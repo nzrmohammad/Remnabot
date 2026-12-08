@@ -282,7 +282,7 @@ def format_giveaway_winners_text(
     lang: str = "fa",
     html_mode: bool = True,
 ) -> str:
-    """Format ranked winners as @username - telegram_id - name [medal] in RTL order."""
+    """Format ranked winners LTR from left edge: [medal] name - telegram_id - @username."""
     if not winners:
         return "بدون شرکت‌کننده" if lang == "fa" else "No participants"
     from bot.services.formatting import ltr_frag
@@ -296,14 +296,14 @@ def format_giveaway_winners_text(
         raw_name = str(w.get("name") or f"User {tid}").strip() or f"User {tid}"
         uname = str(w.get("username") or "").lstrip("@").strip()
         if html_mode:
-            user_part = ltr_frag(f"@{escape(uname)}") if uname else no_username
+            name_part = f"{badge} <b>{escape(raw_name)}</b>"
             tid_part = f"<code>{tid}</code>"
-            name_part = f"\u2068<b>{escape(raw_name)}</b>\u2069 {badge}"
+            user_part = f"@{escape(uname)}" if uname else no_username
         else:
-            user_part = ltr_frag(f"@{uname}") if uname else no_username
+            name_part = f"{badge} {raw_name}"
             tid_part = str(tid)
-            name_part = f"\u2068{raw_name}\u2069 {badge}"
-        lines.append(f"\u200f{user_part} - {tid_part} - {name_part}")
+            user_part = f"@{uname}" if uname else no_username
+        lines.append(ltr_frag(f"{name_part} - {tid_part} - {user_part}"))
     return "\n".join(lines)
 
 
@@ -391,21 +391,39 @@ async def draw_giveaway_winners(
     await session.commit()
     await session.refresh(gw)
 
+    rep_map: dict[int, Any] = {}
+    if bot is not None and winners_payload:
+        from bot.db.repositories.report_repo import ReportRepository
+
+        try:
+            rep_map = await ReportRepository(session).get_or_create_settings_map(
+                [int(w["telegram_id"]) for w in winners_payload]
+            )
+        except Exception:
+            rep_map = {}
+
     for w_item in winners_payload:
         await invalidate_user_cache(cache, w_item["telegram_id"])
         if bot is not None:
             try:
+                from bot.services.menu import is_clean_scope_enabled, send_clean_user_notice
+
                 prize_text = (
                     f"<b>{ltr_frag(f'{prize_val:,}')} تومان</b> شارژ کیف پول"
                     if gw.prize_type == "wallet_credit"
                     else f"<b>{ltr_frag(str(prize_val))} بلیت گردونه شانس</b>"
                 )
-                await bot.send_message(
-                    chat_id=w_item["telegram_id"],
-                    text=(
+                tid_w = int(w_item["telegram_id"])
+                await send_clean_user_notice(
+                    bot,
+                    tid_w,
+                    (
                         f"🎉 <b>تبریک! شما برنده قرعه‌کشی «{escape(gw.title)}» شدید!</b>\n\n"
                         f"🎁 جایزه شما: {prize_text} به صورت خودکار به حساب شما اضافه شد."
                     ),
+                    cache=cache,
+                    cache_key=f"clean:giveaway:{tid_w}",
+                    clean_enabled=is_clean_scope_enabled(rep_map.get(tid_w), "promotions"),
                     parse_mode="HTML",
                 )
             except Exception as notify_err:

@@ -141,12 +141,19 @@ async def post_user_send_invoice_telegram(request: web.Request) -> web.Response:
         if not inv_data:
             return web.json_response({"ok": False, "message": "Invoice not found." if is_en else "فاکتور یافت نشد."}, status=404)
 
+        from bot.db.repositories.report_repo import ReportRepository
+        from bot.services.menu import is_clean_scope_enabled
+
+        rep_prefs = await ReportRepository(session).get_settings(telegram_id)
+        clean_invoice = is_clean_scope_enabled(rep_prefs, "invoices")
         sent = await send_invoice_to_telegram(
             bot=bot,
             telegram_id=telegram_id,
             invoice=inv_data,
             image_bytes=image_bytes,
             lang=req_lang,
+            cache=request.app.get("cache"),
+            clean_enabled=clean_invoice,
         )
         if not sent:
             return web.json_response({"ok": False, "message": "Failed to send message to your Telegram." if is_en else "خطا در ارسال پیام به تلگرام شما."}, status=500)

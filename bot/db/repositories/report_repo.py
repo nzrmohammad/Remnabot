@@ -1,5 +1,7 @@
 """Repository for the per-user nightly/weekly/monthly report switches."""
+import json
 from datetime import datetime, timezone
+from typing import Any
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -59,6 +61,29 @@ class ReportRepository:
     async def toggle_clean_reports(self, telegram_id: int) -> ReportSettings:
         settings = await self.get_settings(telegram_id)
         settings.clean_reports = not settings.clean_reports
+        return settings
+
+    async def set_clean_scopes(self, telegram_id: int, updates: dict[str, Any]) -> ReportSettings:
+        """Persist normalized per-category clean-report preferences cleanly."""
+        from bot.services.menu import CLEAN_REPORT_SCOPES, parse_clean_scopes
+
+        settings = await self.get_settings(telegram_id)
+        current = parse_clean_scopes(getattr(settings, "clean_scopes_json", None))
+        for key in CLEAN_REPORT_SCOPES:
+            if key in updates:
+                current[key] = bool(updates[key])
+        settings.clean_scopes_json = json.dumps(current, ensure_ascii=False)
+        return settings
+
+    async def toggle_clean_scope(self, telegram_id: int, scope: str) -> ReportSettings:
+        """Flip a single clean-report category toggle."""
+        from bot.services.menu import CLEAN_REPORT_SCOPES, parse_clean_scopes
+
+        settings = await self.get_settings(telegram_id)
+        if scope in CLEAN_REPORT_SCOPES:
+            current = parse_clean_scopes(getattr(settings, "clean_scopes_json", None))
+            current[scope] = not bool(current.get(scope, True))
+            settings.clean_scopes_json = json.dumps(current, ensure_ascii=False)
         return settings
 
     async def toggle_wheel_notify(self, telegram_id: int) -> ReportSettings:

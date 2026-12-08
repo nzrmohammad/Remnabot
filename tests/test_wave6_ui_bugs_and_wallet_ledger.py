@@ -468,20 +468,20 @@ def test_wave7_ui_fixes_rates_winners_csv_receipts_squad_modal():
     assert "Happy Hour" not in hh_fa
     assert "بونوس" not in hh_fa
 
-    # 3. Winners text formatting in bot & admin UI
+    # 3. Winners text formatting in bot & admin UI (LTR left-aligned)
     txt_no_u = format_giveaway_winners_text(
         [{"name": "Mohammad", "telegram_id": 292997086, "username": ""}],
         lang="fa",
         html_mode=False,
     )
-    assert txt_no_u == "\u200fبدون یوزرنیم - 292997086 - \u2068Mohammad\u2069 🥇"
+    assert txt_no_u == "\u2066🥇 Mohammad - 292997086 - بدون یوزرنیم\u2069"
 
     txt_with_u = format_giveaway_winners_text(
         [{"name": "Mohammad", "telegram_id": 292997086, "username": "mmd_v"}],
         lang="fa",
         html_mode=True,
     )
-    assert txt_with_u == "\u200f\u2066@mmd_v\u2069 - <code>292997086</code> - \u2068<b>Mohammad</b>\u2069 🥇"
+    assert txt_with_u == "\u2066🥇 <b>Mohammad</b> - <code>292997086</code> - @mmd_v\u2069"
 
     # 4. CSV modals: 7-day option, no check icons, fixed RTL order
     pf_modals = (_ROOT / "bot/web/templates/partials/admin/plans_finance_modals.html").read_text(encoding="utf-8")
@@ -637,6 +637,9 @@ async def test_wave8_happy_hour_auto_disable_chat_layout_theme_and_clean_reports
 
     bot_slow = AsyncMock()
     bot_slow.get_file = AsyncMock(side_effect=TimeoutError())
+    stale_disk = Path("data/receipts") / f"receipt_{tid}.jpg"
+    if stale_disk.exists():
+        stale_disk.unlink()
     req_photo = make_mocked_request(
         "GET",
         f"/api/admin/topup/photo?id={tid}",
@@ -671,11 +674,101 @@ async def test_wave8_happy_hour_auto_disable_chat_layout_theme_and_clean_reports
 
     comp_css = (_ROOT / "bot/web/static/css/components.css").read_text(encoding="utf-8")
     assert "#adminChatContainer.card" in comp_css
-    assert 'html.theme-light[data-theme-key="remna_user_theme"]' in comp_css
-    assert "filter: brightness(0);" in comp_css
+    # User panel light-mode pastel CTA override was reverted per user request
+    assert 'html.theme-light[data-theme-key="remna_user_theme"]' not in comp_css
+
+    pf_modals = (_ROOT / "bot/web/templates/partials/admin/plans_finance_modals.html").read_text(encoding="utf-8")
+    assert 'id="receiptModalImage"' in pf_modals and 'loading="lazy"' not in pf_modals[pf_modals.index('id="receiptModalImage"'):pf_modals.index('id="receiptModalImage"') + 200]
+    assert 'id="deleteGiveawayModal"' in pf_modals
+
+    admin_finance_js = (_ROOT / "bot/web/static/js/admin_finance.js").read_text(encoding="utf-8")
+    assert "img.loading = 'eager'" in admin_finance_js
+    assert "img.decode" in admin_finance_js
+
+    admin_charts_js = (_ROOT / "bot/web/static/js/admin_charts.js").read_text(encoding="utf-8")
+    assert "_hourlyBarPalette" in admin_charts_js
+
+    admin_settings_js = (_ROOT / "bot/web/static/js/admin_settings.js").read_text(encoding="utf-8")
+    assert "executeDeleteGiveaway" in admin_settings_js
+    assert 'dir="ltr"' in admin_settings_js[admin_settings_js.index("لیست برندگان قرعه‌کشی"):admin_settings_js.index("لیست برندگان قرعه‌کشی") + 1000]
 
     api_js = (_ROOT / "bot/web/static/js/api.js").read_text(encoding="utf-8")
     assert "AbortController" in api_js[api_js.find("async getBlob("):api_js.find("async get(")]
+
+
+@pytest.mark.anyio
+async def test_wave9_clean_report_scopes_and_invoice_cleanup(session_factory):
+    """Verify full 6-category clean_reports scopes (including invoices) in DB, API, services, and Mini App UI."""
+    import json
+
+    from aiohttp.test_utils import make_mocked_request
+
+    from bot.db.models import User
+    from bot.db.repositories.report_repo import ReportRepository
+    from bot.services.invoice_service import send_invoice_to_telegram
+    from bot.services.menu import CLEAN_REPORT_SCOPES, is_clean_scope_enabled
+    from bot.web.user_nodes import post_user_settings
+
+    mem_cache: dict[str, object] = {}
+
+    class _MemCache:
+        async def get(self, key):
+            return mem_cache.get(key)
+
+        async def set(self, key, val, ttl_seconds=60):
+            mem_cache[key] = val
+
+        async def delete(self, _key):
+            return None
+
+    async with session_factory() as session:
+        session.add(User(telegram_id=88955, username="scope_user", language="fa"))
+        await session.commit()
+        repo = ReportRepository(session)
+        prefs = await repo.get_settings(88955)
+        for scope_name in CLEAN_REPORT_SCOPES:
+            assert is_clean_scope_enabled(prefs, scope_name) is True
+
+        # Disable invoices cleanup via post_user_settings endpoint
+        req = make_mocked_request(
+            "POST",
+            "/api/user/settings",
+            app={"session_factory": session_factory, "cache": _MemCache()},
+        )
+        req.json = AsyncMock(return_value={"key": "clean_scope_invoices", "value": False})
+        with patch("bot.web.user_nodes.require_user", return_value=({"id": 88955, "username": "scope_user"}, None)):
+            resp = await post_user_settings(req)
+        assert resp.status == 200
+        payload = json.loads(resp.text)
+        assert payload["settings"]["clean_scopes"]["invoices"] is False
+        assert payload["settings"]["clean_scopes"]["reports"] is True
+
+    # Verify invoice auto-clean deletes prior message when enabled and keeps when disabled
+    bot_inv = AsyncMock()
+    msg_ids = iter([301, 302, 303])
+    bot_inv.send_message = AsyncMock(side_effect=lambda *a, **kw: type("M", (), {"message_id": next(msg_ids)})())
+    bot_inv.delete_message = AsyncMock()
+    cache_inv = _MemCache()
+    inv_stub = {
+        "invoice_number": "INV-1",
+        "date_jalali": "1405/09/17",
+        "time_jalali": "10:00",
+        "buyer": {"name": "Ali", "telegram_id": 88955},
+        "item": {"title": "VIP", "traffic_text": "50 GB", "duration_text": "30d", "is_renewal": False},
+        "payment": {"tracking_code": "T1", "amount_toman_formatted": "100,000", "amount_rial_formatted": "1,000,000", "status": "Paid", "is_paid": True},
+        "seller": {},
+    }
+    await send_invoice_to_telegram(bot_inv, 88955, inv_stub, cache=cache_inv, clean_enabled=True)
+    await send_invoice_to_telegram(bot_inv, 88955, inv_stub, cache=cache_inv, clean_enabled=True)
+    bot_inv.delete_message.assert_awaited_once_with(chat_id=88955, message_id=301)
+
+    bot_inv.delete_message.reset_mock()
+    await send_invoice_to_telegram(bot_inv, 88955, inv_stub, cache=cache_inv, clean_enabled=False)
+    bot_inv.delete_message.assert_not_awaited()
+
+    tab_prof = (_ROOT / "bot/web/templates/partials/app/tab_profile.html").read_text(encoding="utf-8")
+    for s in CLEAN_REPORT_SCOPES:
+        assert f'data-clean-scope="{s}"' in tab_prof
 
 
 @pytest.mark.anyio

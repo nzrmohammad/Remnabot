@@ -287,10 +287,12 @@ async def run_alert_check(
         users = await user_repo.all_users()
         prefs_map = await ReportRepository(session).get_or_create_settings_map([u.telegram_id for u in users])
         web_app_url = str(getattr(get_settings(), "WEB_APP_URL", "") or "").strip()
+        from bot.services.menu import is_clean_scope_enabled
+
         for user in users:
             try:
                 user_accounts = panel_by_tid.get(user.telegram_id) if panel_users is not None else None
-                clean_enabled = bool(getattr(prefs_map.get(int(user.telegram_id)), "clean_reports", True))
+                clean_enabled = is_clean_scope_enabled(prefs_map.get(int(user.telegram_id)), "alerts")
                 await _check_user(
                     bot, user, alert_repo, remnawave, now,
                     accounts=user_accounts, web_app_url=web_app_url, clean_enabled=clean_enabled,

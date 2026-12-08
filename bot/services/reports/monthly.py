@@ -195,8 +195,11 @@ async def _send_monthly_for_user(
     if not text:
         return
 
+    from bot.services.menu import is_clean_scope_enabled
+
+    clean_on = bool(prefs) and is_clean_scope_enabled(prefs, "reports")
     target_msg_id = getattr(prefs, "last_monthly_message_id", None)
-    if prefs and prefs.clean_reports and target_msg_id:
+    if clean_on and target_msg_id:
         try:
             await bot.delete_message(user.telegram_id, target_msg_id)
         except Exception as exc:
@@ -204,7 +207,7 @@ async def _send_monthly_for_user(
 
     try:
         sent_msg = await bot.send_message(user.telegram_id, text)
-        if prefs and prefs.clean_reports and sent_msg:
+        if clean_on and sent_msg:
             prefs.last_monthly_message_id = sent_msg.message_id
     except TelegramAPIError as exc:
         logger.warning("monthly report not delivered to %s: %s", user.telegram_id, exc)

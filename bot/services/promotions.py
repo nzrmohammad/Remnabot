@@ -338,11 +338,14 @@ async def _broadcast_telegram_messages(
     label: str,
     cache: Any = None,
     clean_key_prefix: str | None = None,
+    clean_scope: str | None = None,
 ) -> dict[str, int]:
     """Send localized HTML Telegram notices sequentially with FloodWait, Forbidden & optional clean-reports guards."""
+    from types import SimpleNamespace
+
     from aiogram.exceptions import TelegramForbiddenError, TelegramRetryAfter
 
-    from bot.services.menu import send_clean_user_notice
+    from bot.services.menu import is_clean_scope_enabled, send_clean_user_notice
 
     stats = {"sent": 0, "failed": 0, "total": len(rows)}
     effective_cache = cache if cache is not None else getattr(bot, "__dict__", {}).get("cache")
@@ -357,6 +360,7 @@ async def _broadcast_telegram_messages(
                 cache=effective_cache,
                 cache_key=ckey,
                 clean_enabled=True,
+                parse_mode="HTML",
             )
         else:
             await bot.send_message(target_id, text, reply_markup=markup, parse_mode="HTML")
@@ -364,7 +368,16 @@ async def _broadcast_telegram_messages(
     for row in rows:
         tid = row[0]
         u_lang = row[1]
-        user_clean = bool(row[2]) if len(row) > 2 and row[2] is not None else True
+        raw_clean = row[2] if len(row) > 2 else True
+        raw_scopes = row[3] if len(row) > 3 else None
+        if clean_scope:
+            rep_stub = SimpleNamespace(
+                clean_reports=(True if raw_clean is None else bool(raw_clean)),
+                clean_scopes_json=raw_scopes,
+            )
+            user_clean = is_clean_scope_enabled(rep_stub, clean_scope)
+        else:
+            user_clean = True if raw_clean is None else bool(raw_clean)
         try:
             tg_id = int(tid)
         except (TypeError, ValueError):
@@ -409,10 +422,19 @@ async def notify_flash_sale_to_users(
         return stats
 
     try:
+        from bot.db.models import ReportSettings
+
         async with session_factory() as session:
             rows = (
                 await session.execute(
-                    select(User.telegram_id, User.language).where(User.is_banned.is_(False))
+                    select(
+                        User.telegram_id,
+                        User.language,
+                        ReportSettings.clean_reports,
+                        ReportSettings.clean_scopes_json,
+                    )
+                    .outerjoin(ReportSettings, ReportSettings.telegram_id == User.telegram_id)
+                    .where(User.is_banned.is_(False))
                 )
             ).all()
     except Exception as exc:
@@ -449,7 +471,14 @@ async def notify_flash_sale_to_users(
             markup_cache[norm] = kb.as_markup()
         return text_cache[norm], markup_cache[norm]
 
-    return await _broadcast_telegram_messages(bot, list(rows), _msg_parts, label="Flash sale")
+    return await _broadcast_telegram_messages(
+        bot,
+        list(rows),
+        _msg_parts,
+        label="Flash sale",
+        clean_key_prefix="clean:flash_sale",
+        clean_scope="promotions",
+    )
 
 
 def get_active_wallet_bonus(store_settings: Any, *, now: datetime | None = None) -> dict[str, Any]:
@@ -707,7 +736,12 @@ async def notify_squad_maintenance_to_users(
 
         async with session_factory() as session:
             stmt = (
-                select(User.telegram_id, User.language, ReportSettings.clean_reports)
+                select(
+                    User.telegram_id,
+                    User.language,
+                    ReportSettings.clean_reports,
+                    ReportSettings.clean_scopes_json,
+                )
                 .outerjoin(ReportSettings, ReportSettings.telegram_id == User.telegram_id)
                 .where(User.is_banned.is_(False))
             )
@@ -758,4 +792,5 @@ async def notify_squad_maintenance_to_users(
         label="Squad maintenance",
         cache=cache,
         clean_key_prefix="clean:squad_maint",
+        clean_scope="maintenance",
     )

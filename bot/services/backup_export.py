@@ -154,7 +154,7 @@ _DECLARATIVE_EXPORT_SPECS: tuple[tuple[str, Any, tuple[str | tuple[str, Any, boo
     ("support_chat_messages", SupportChatMessage, ("id", "telegram_id", "external_msg_id", "sender", "text", "created_at"), False),
     ("alert_settings", AlertSettings, ("telegram_id", "traffic_percent", "expire_days", "updated_at"), False),
     ("report_settings", ReportSettings, (
-        "telegram_id", "nightly", "weekly", "monthly", "clean_reports",
+        "telegram_id", "nightly", "weekly", "monthly", "clean_reports", "clean_scopes_json",
         "last_report_message_id", "last_nightly_message_id", "last_weekly_message_id",
         "last_monthly_message_id", "wheel_notify", "wheel_notified",
         "wheel_last_spin_at", "last_wheel_message_id", "updated_at",

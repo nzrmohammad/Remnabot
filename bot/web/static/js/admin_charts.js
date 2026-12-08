@@ -688,10 +688,30 @@
     return Array.isArray(countries) && countries.some(c => /^[A-Z]{2}$/.test(c));
   }
 
-  function _hourlyBarColors(values, day, curH) {
-    const activeBg = isDark ? 'rgba(245, 158, 11, 0.78)' : 'rgba(217, 119, 6, 0.80)';
-    const futureBg = isDark ? 'rgba(245, 158, 11, 0.20)' : 'rgba(217, 119, 6, 0.16)';
-    return (values || []).map((_, idx) => (day === 'today' && idx > curH ? futureBg : activeBg));
+  function _hourlyBarPalette(values, day, curH) {
+    const arr = Array.isArray(values) ? values.map(v => Number(v) || 0) : [];
+    const maxVal = arr.length ? Math.max(...arr) : 0;
+    const peakThreshold = maxVal > 0 ? maxVal * 0.85 : Infinity;
+    const bgColors = [];
+    const borderColors = [];
+    arr.forEach((val, idx) => {
+      const isFuture = day === 'today' && idx > curH;
+      if (isFuture || val <= 0) {
+        bgColors.push(isDark ? 'rgba(148, 163, 184, 0.16)' : 'rgba(148, 163, 184, 0.22)');
+        borderColors.push(isDark ? 'rgba(148, 163, 184, 0.28)' : 'rgba(100, 116, 139, 0.30)');
+        return;
+      }
+      if (val >= peakThreshold) {
+        bgColors.push(isDark ? 'rgba(251, 146, 60, 0.90)' : 'rgba(234, 88, 12, 0.85)');
+        borderColors.push(isDark ? '#fb923c' : '#ea580c');
+        return;
+      }
+      const ratio = maxVal > 0 ? Math.min(1, val / maxVal) : 0;
+      const alpha = isDark ? (0.48 + ratio * 0.36) : (0.52 + ratio * 0.34);
+      bgColors.push(isDark ? `rgba(56, 189, 248, ${alpha.toFixed(2)})` : `rgba(14, 165, 233, ${alpha.toFixed(2)})`);
+      borderColors.push(isDark ? 'rgba(125, 211, 252, 0.85)' : 'rgba(2, 132, 199, 0.85)');
+    });
+    return { bgColors, borderColors };
   }
 
   function switchHourlyChartDay(day = 'today') {
@@ -716,7 +736,9 @@
     const showFlags = _hasValidBarCountries(countries);
     const curH = lastHourlyDist.current_hour ?? 24;
     hourlyChartInstance.data.datasets[0].data = vals;
-    hourlyChartInstance.data.datasets[0].backgroundColor = _hourlyBarColors(vals, day, curH);
+    const pal = _hourlyBarPalette(vals, day, curH);
+    hourlyChartInstance.data.datasets[0].backgroundColor = pal.bgColors;
+    hourlyChartInstance.data.datasets[0].borderColor = pal.borderColors;
     if (hourlyChartInstance.options?.layout?.padding) {
       hourlyChartInstance.options.layout.padding.top = showFlags ? 20 : 4;
     }
@@ -740,12 +762,14 @@
     const countries = _hourlyBarCountries(hourlyDist, currentHourlyDay);
     const showFlags = _hasValidBarCountries(countries);
     const curH = hourlyDist?.current_hour ?? 24;
+    const pal = _hourlyBarPalette(values, currentHourlyDay, curH);
     updateHourlyBadge();
 
     if (hourlyChartInstance) {
       hourlyChartInstance.data.labels = labels;
       hourlyChartInstance.data.datasets[0].data = values;
-      hourlyChartInstance.data.datasets[0].backgroundColor = _hourlyBarColors(values, currentHourlyDay, curH);
+      hourlyChartInstance.data.datasets[0].backgroundColor = pal.bgColors;
+      hourlyChartInstance.data.datasets[0].borderColor = pal.borderColors;
       if (hourlyChartInstance.options?.layout?.padding) {
         hourlyChartInstance.options.layout.padding.top = showFlags ? 20 : 4;
       }
@@ -769,11 +793,11 @@
         datasets: [{
           label: 'مصرف ساعتی (GB)',
           data: values,
-          backgroundColor: _hourlyBarColors(values, currentHourlyDay, curH),
-          hoverBackgroundColor: isDark ? 'rgba(251, 191, 36, 0.95)' : 'rgba(217, 119, 6, 0.95)',
-          borderColor: tc.warn,
+          backgroundColor: pal.bgColors,
+          hoverBackgroundColor: isDark ? 'rgba(56, 189, 248, 0.96)' : 'rgba(2, 132, 199, 0.94)',
+          borderColor: pal.borderColors,
           borderWidth: 1,
-          borderRadius: 4,
+          borderRadius: 6,
           borderSkipped: false,
           maxBarThickness: 18,
         }]

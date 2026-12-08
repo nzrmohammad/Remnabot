@@ -17,7 +17,7 @@ _BASELINE_REV = "0001_baseline"
 _ALEMBIC_INI = Path(__file__).resolve().parents[2] / "alembic.ini"
 
 
-def _inspect_migration_state(sync_conn) -> tuple[bool, bool, bool, bool, bool, bool, bool, bool, bool, bool, bool, bool, bool]:
+def _inspect_migration_state(sync_conn) -> tuple[bool, bool, bool, bool, bool, bool, bool, bool, bool, bool, bool, bool, bool, bool]:
     """Return migration inspection flags including legacy wave states, snapshots, email, giveaways, and pay-links."""
     inspector = inspect(sync_conn)
     tables = set(inspector.get_table_names())
@@ -47,6 +47,10 @@ def _inspect_migration_state(sync_conn) -> tuple[bool, bool, bool, bool, bool, b
     has_user_hourly = "user_hourly_traffic_snapshots" in tables
     has_giveaways = {"scheduled_giveaways", "scheduled_giveaway_entries"} <= tables
     has_wave5_suite = {"shared_payment_links", "traffic_transfers"} <= tables
+    has_clean_scopes = False
+    if "report_settings" in tables:
+        rep_cols = {c.get("name") for c in inspector.get_columns("report_settings")}
+        has_clean_scopes = "clean_scopes_json" in rep_cols
     return (
         "alembic_version" in tables,
         "users" in tables,
@@ -61,6 +65,7 @@ def _inspect_migration_state(sync_conn) -> tuple[bool, bool, bool, bool, bool, b
         has_email_col,
         has_giveaways,
         has_wave5_suite,
+        has_clean_scopes,
     )
 
 
@@ -94,17 +99,20 @@ async def ensure_schema_migrated(
                 has_email_col,
                 has_giveaways,
                 has_wave5_suite,
+                has_clean_scopes,
             ) = await conn.run_sync(_inspect_migration_state)
     finally:
         await engine.dispose()
 
     if not has_alembic and has_legacy_users:
         if has_support_chat and has_ref_commission and has_engagement and has_gift_resolution and has_snapshot_country and has_feature_suite:
-            if not has_wave3_suite and has_user_hourly and has_email_col and has_giveaways and has_wave5_suite:
+            if not has_wave3_suite and has_user_hourly and has_email_col and has_giveaways and has_wave5_suite and has_clean_scopes:
                 logger.info("Existing database already matches current schema; stamping Alembic head directly.")
                 await asyncio.to_thread(command.stamp, cfg, "head")
                 return "stamped_head"
-            if not has_wave3_suite and has_user_hourly and has_email_col and has_giveaways:
+            if not has_wave3_suite and has_user_hourly and has_email_col and has_giveaways and has_wave5_suite:
+                stamp_rev = "0015_wallet_ledger"
+            elif not has_wave3_suite and has_user_hourly and has_email_col and has_giveaways:
                 stamp_rev = "0012_scheduled_giveaways"
             elif not has_wave3_suite and has_user_hourly and has_email_col:
                 stamp_rev = "0011_user_email"

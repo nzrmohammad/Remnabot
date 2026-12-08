@@ -138,8 +138,11 @@ async def _send_nightly_for_user(
         f"{SEPARATOR}\n" + f"\n{SEPARATOR}\n".join(blocks)
     )
 
+    from bot.services.menu import is_clean_scope_enabled
+
+    clean_on = bool(prefs) and is_clean_scope_enabled(prefs, "reports")
     target_msg_id = getattr(prefs, "last_nightly_message_id", None) or (prefs.last_report_message_id if prefs else None)
-    if prefs and prefs.clean_reports and target_msg_id:
+    if clean_on and target_msg_id:
         try:
             await bot.delete_message(user.telegram_id, target_msg_id)
         except Exception as exc:
@@ -147,7 +150,7 @@ async def _send_nightly_for_user(
 
     try:
         sent_msg = await bot.send_message(user.telegram_id, text)
-        if prefs and prefs.clean_reports and sent_msg:
+        if clean_on and sent_msg:
             prefs.last_nightly_message_id = sent_msg.message_id
             prefs.last_report_message_id = sent_msg.message_id
     except TelegramAPIError as exc:

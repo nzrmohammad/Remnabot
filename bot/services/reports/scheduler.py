@@ -292,7 +292,10 @@ async def wheel_reminder_loop(
                                 menu_btn = "🏠 Main Menu" if lang == "en" else "🏠 منوی اصلی"
                                 kb.button(text=menu_btn, callback_data="nav:main_menu")
 
-                            if getattr(prefs, "clean_reports", True) and prefs.last_wheel_message_id:
+                            from bot.services.menu import is_clean_scope_enabled
+
+                            wheel_clean = is_clean_scope_enabled(prefs, "wheel")
+                            if wheel_clean and prefs.last_wheel_message_id:
                                 try:
                                     await bot.delete_message(
                                         chat_id=prefs.telegram_id,
@@ -306,7 +309,7 @@ async def wheel_reminder_loop(
                                 text,
                                 reply_markup=kb.as_markup(),
                             )
-                            if sent_msg:
+                            if wheel_clean and sent_msg:
                                 prefs.last_wheel_message_id = sent_msg.message_id
                             prefs.wheel_notified = True
                         except Exception as exc:

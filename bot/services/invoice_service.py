@@ -269,6 +269,9 @@ async def send_invoice_to_telegram(
     web_app_url: str = "",
     image_bytes: bytes | None = None,
     lang: str = "fa",
+    *,
+    cache: Any = None,
+    clean_enabled: bool = False,
 ) -> bool:
     """Send a beautifully formatted digital invoice (or rendered PNG image) directly to Telegram chat."""
     import html
@@ -332,17 +335,26 @@ async def send_invoice_to_telegram(
         ]])
 
     logo_url = invoice.get("seller", {}).get("logo_url") or ""
+    eff_cache = cache if cache is not None else getattr(bot, "__dict__", {}).get("cache")
+    inv_cache_key = f"clean:invoice:{telegram_id}" if (clean_enabled and eff_cache is not None) else None
     try:
         from pathlib import Path
+
+        from bot.services.menu import send_clean_user_notice, send_clean_user_photo
+
         photo_sent = False
         if image_bytes:
             try:
                 safe_num = "".join(ch for ch in str(invoice.get("invoice_number", "receipt")) if ch.isalnum() or ch in ("-", "_")) or "receipt"
-                await bot.send_photo(
-                    chat_id=telegram_id,
-                    photo=BufferedInputFile(image_bytes, filename=f"Invoice-{safe_num}.png"),
+                await send_clean_user_photo(
+                    bot,
+                    telegram_id,
+                    BufferedInputFile(image_bytes, filename=f"Invoice-{safe_num}.png"),
                     caption=msg[:1024],
                     reply_markup=markup,
+                    cache=eff_cache,
+                    cache_key=inv_cache_key,
+                    clean_enabled=clean_enabled,
                     parse_mode="HTML",
                 )
                 photo_sent = True
@@ -351,11 +363,15 @@ async def send_invoice_to_telegram(
         if not photo_sent and logo_url:
             if logo_url.startswith("http://") or logo_url.startswith("https://"):
                 try:
-                    await bot.send_photo(
-                        chat_id=telegram_id,
-                        photo=logo_url,
+                    await send_clean_user_photo(
+                        bot,
+                        telegram_id,
+                        logo_url,
                         caption=msg,
                         reply_markup=markup,
+                        cache=eff_cache,
+                        cache_key=inv_cache_key,
+                        clean_enabled=clean_enabled,
                         parse_mode="HTML",
                     )
                     photo_sent = True
@@ -386,11 +402,15 @@ async def send_invoice_to_telegram(
 
                 if disk_path:
                     try:
-                        await bot.send_photo(
-                            chat_id=telegram_id,
-                            photo=FSInputFile(str(disk_path)),
+                        await send_clean_user_photo(
+                            bot,
+                            telegram_id,
+                            FSInputFile(str(disk_path)),
                             caption=msg,
                             reply_markup=markup,
+                            cache=eff_cache,
+                            cache_key=inv_cache_key,
+                            clean_enabled=clean_enabled,
                             parse_mode="HTML",
                         )
                         photo_sent = True
@@ -398,10 +418,14 @@ async def send_invoice_to_telegram(
                         logger.debug("Failed sending local logo photo: %s", p_err)
 
         if not photo_sent:
-            await bot.send_message(
-                chat_id=telegram_id,
-                text=msg,
+            await send_clean_user_notice(
+                bot,
+                telegram_id,
+                msg,
                 reply_markup=markup,
+                cache=eff_cache,
+                cache_key=inv_cache_key,
+                clean_enabled=clean_enabled,
                 parse_mode="HTML",
             )
         return True

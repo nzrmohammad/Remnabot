@@ -412,7 +412,7 @@
             <div id="receiptModalTextContent" class="p-3 card-inset rounded-xl border border-card-border font-sans text-cyan-700 dark:text-cyan-300 font-bold text-xs select-all break-all"></div>
           </div>
           <!-- Image Element -->
-          <img id="receiptModalImage" src="" alt="رسید واریزی" class="max-h-[65vh] w-auto max-w-full rounded-xl object-contain shadow-lg hidden" loading="lazy" width="360" height="480">
+          <img id="receiptModalImage" src="" alt="رسید واریزی" class="max-h-[65vh] w-auto max-w-full rounded-xl object-contain shadow-lg hidden" loading="eager" width="360" height="480">
         </div>
         <button data-act="adminActions.closeReceiptPhotoModal" class="w-full btn btn-secondary text-xs py-2 rounded-xl transition">
           بستن
@@ -555,6 +555,45 @@
             <span>حذف کمپین</span>
           </button>
           <button type="button" data-act="adminActions.closeDeleteCampaignModal" class="flex-1 btn btn-secondary text-xs py-2.5 rounded-xl transition">
+            انصراف
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: Delete Giveaway Confirmation (حذف قرعه‌کشی زمان‌دار) -->
+    <div id="deleteGiveawayModal" role="dialog" aria-modal="true" data-self-only="1" data-act="adminActions.closeDeleteGiveawayModal" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4 hidden animate-fadeIn">
+      <div class="modal-card border border-[var(--card-border)] rounded-xl p-5 w-full max-w-sm space-y-4 shadow-2xl relative">
+        <div class="flex items-center justify-between border-b border-[var(--card-border)] pb-3">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-xl bg-rose-500/15 t-danger flex items-center justify-center border border-rose-500/30">
+              <img src="/static/img/icons/trash.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+            </div>
+            <h4 class="text-xs font-bold t-main">تأیید حذف قرعه‌کشی</h4>
+          </div>
+          <button type="button" data-act="adminActions.closeDeleteGiveawayModal" class="modal-close-btn" aria-label="بستن"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        </div>
+
+        <div class="space-y-2.5 text-xs">
+          <p class="t-main leading-relaxed">
+            آیا از حذف کامل قرعه‌کشی زیر اطمینان دارید؟
+          </p>
+          <div class="p-3.5 rounded-2xl card-inset border-2 border-rose-500/40 text-center space-y-1 shadow-inner">
+            <span id="deleteGiveawayModalTitle" class="text-sm font-bold t-main block truncate">--</span>
+            <span id="deleteGiveawayModalMeta" class="text-[11px] t-muted block">--</span>
+          </div>
+          <p class="text-[11px] t-danger/90 flex items-center gap-1.5 pt-0.5 leading-relaxed">
+            <img src="/static/img/icons/warning.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 flex-shrink-0" width="14" height="14" alt="" />
+            <span>با حذف این قرعه‌کشی، تمامی شرکت‌کنندگان، آمار و لیست برندگان آن برای همیشه پاک خواهند شد.</span>
+          </p>
+        </div>
+
+        <div class="flex gap-2 pt-2 border-t border-[var(--card-border)]">
+          <button type="button" id="confirmDeleteGiveawayBtn" data-act="adminActions.executeDeleteGiveaway" class="flex-1 bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white font-bold text-xs py-2.5 rounded-xl transition shadow active:scale-95 flex items-center justify-center gap-1.5">
+            <img src="/static/img/icons/trash.svg?v=fl2" class="ui-icon-img w-4 h-4 brightness-0 invert shrink-0" width="16" height="16" alt="" />
+            <span>حذف قرعه‌کشی</span>
+          </button>
+          <button type="button" data-act="adminActions.closeDeleteGiveawayModal" class="flex-1 btn btn-secondary text-xs py-2.5 rounded-xl transition">
             انصراف
           </button>
         </div>

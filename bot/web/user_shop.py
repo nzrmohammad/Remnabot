@@ -118,7 +118,9 @@ async def _do_user_spin(
             async with db_session(request) as s_notify:
                 rep_repo = ReportRepository(s_notify)
                 rep_prefs = await rep_repo.get_settings(telegram_id)
-                clean_reports_on = getattr(rep_prefs, "clean_reports", True)
+                from bot.services.menu import is_clean_scope_enabled
+
+                clean_reports_on = is_clean_scope_enabled(rep_prefs, "wheel")
                 old_wheel_msg_id = rep_prefs.last_wheel_message_id
 
                 if clean_reports_on and old_wheel_msg_id:

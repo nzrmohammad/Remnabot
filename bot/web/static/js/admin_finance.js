@@ -305,12 +305,21 @@ async openReceiptImageModal(photoUrl, topupId) {
             try { URL.revokeObjectURL(img.dataset.objectUrl); } catch (_) {}
           }
           img.dataset.objectUrl = objectUrl;
+          img.loading = 'eager';
+          let settled = false;
+          let loadGuardTimer = null;
           const finishLoad = () => {
+            if (settled) return;
+            settled = true;
+            if (loadGuardTimer) { clearTimeout(loadGuardTimer); loadGuardTimer = null; }
             if (reqSeq !== _receiptPhotoReqSeq) return;
             if (spinner) spinner.classList.add('hidden');
             img.classList.remove('hidden');
           };
           const failLoad = () => {
+            if (settled) return;
+            settled = true;
+            if (loadGuardTimer) { clearTimeout(loadGuardTimer); loadGuardTimer = null; }
             if (reqSeq !== _receiptPhotoReqSeq) return;
             if (spinner) spinner.classList.add('hidden');
             if (errBox) {
@@ -321,9 +330,19 @@ async openReceiptImageModal(photoUrl, topupId) {
           img.onload = finishLoad;
           img.onerror = failLoad;
           img.src = objectUrl;
+          // Ensure image decodes eagerly even before unhiding in WebViews
+          if (typeof img.decode === 'function') {
+            img.decode().then(finishLoad).catch(() => {});
+          }
           if (img.complete && img.naturalWidth > 0) {
             finishLoad();
           }
+          loadGuardTimer = setTimeout(() => {
+            if (!settled && reqSeq === _receiptPhotoReqSeq) {
+              if (img.complete && img.naturalWidth > 0) finishLoad();
+              else finishLoad(); // reveal decoded blob image instead of hanging spinner
+            }
+          }, 3000);
         }
       } catch (err) {
         if (reqSeq !== _receiptPhotoReqSeq) return;

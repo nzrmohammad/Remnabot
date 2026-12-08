@@ -301,6 +301,14 @@ FA_TEXTS: dict[str, str] = {
         "btn_toggle_weekly": "📊 گزارش هفتگی {state}",
         "btn_toggle_monthly": "🗓 گزارش ماهانه {state}",
         "btn_toggle_clean_reports": "🧹 پاکسازی قبلی {state}",
+        "btn_clean_scopes": "🗂 جزئیات پاکسازی خودکار",
+        "settings_clean_scopes_hint": "انتخاب کنید کدام پیام‌های قدیمی قبل از ارسال پیام جدید حذف شوند (شامل فاکتورها، گزارش‌ها، هشدارها و اطلاعیه‌ها):",
+        "clean_scope_reports": "📊 گزارش‌های دوره‌ای",
+        "clean_scope_alerts": "⚠️ هشدارها و تمدید خودکار",
+        "clean_scope_invoices": "🧾 فاکتورهای خرید و تمدید",
+        "clean_scope_maintenance": "🛠 اطلاعیه وضعیت سرورها",
+        "clean_scope_wheel": "🎡 پیام‌ها و یادآور گردونه",
+        "clean_scope_promotions": "🎁 تخفیف، قرعه‌کشی و تولد",
         "btn_toggle_wheel_notify": "🎡 یادآور گردونه {state}",
         "wheel_ready_notify": (
             "🎡 <b>گردونه شانس آماده چرخش است!</b>\n\n"

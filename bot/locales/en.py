@@ -302,6 +302,14 @@ EN_TEXTS: dict[str, str] = {
         "btn_toggle_weekly": "📊 Weekly report {state}",
         "btn_toggle_monthly": "🗓 Monthly report {state}",
         "btn_toggle_clean_reports": "🧹 Clean old {state}",
+        "btn_clean_scopes": "🗂 Customize Auto-Clean",
+        "settings_clean_scopes_hint": "Choose which old bot messages are removed before sending a new one (invoices, reports, alerts & notices):",
+        "clean_scope_reports": "📊 Periodic Reports",
+        "clean_scope_alerts": "⚠️ Alerts & Auto-Renew",
+        "clean_scope_invoices": "🧾 Purchase Invoices",
+        "clean_scope_maintenance": "🛠 Server Status Notices",
+        "clean_scope_wheel": "🎡 Lucky Wheel Notices",
+        "clean_scope_promotions": "🎁 Promos, Giveaways & Birthday",
         "btn_toggle_wheel_notify": "🎡 Wheel reminder {state}",
         "wheel_ready_notify": (
             "🎡 <b>Lucky Wheel is Ready!</b>\n\n"

@@ -347,8 +347,10 @@ async def run_expiry_check(
         users = await UserRepository(session).all_users()
         prefs_map = await ReportRepository(session).get_or_create_settings_map([u.telegram_id for u in users])
         web_app_url = str(getattr(settings, "WEB_APP_URL", "") or "").strip()
+        from bot.services.menu import is_clean_scope_enabled
+
         for user in users:
-            clean_enabled = bool(getattr(prefs_map.get(int(user.telegram_id)), "clean_reports", True))
+            clean_enabled = is_clean_scope_enabled(prefs_map.get(int(user.telegram_id)), "alerts")
             try:
                 accounts = panel_by_tid.get(user.telegram_id) or []
                 for account in accounts:

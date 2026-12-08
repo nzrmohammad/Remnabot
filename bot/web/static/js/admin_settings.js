@@ -13,6 +13,8 @@
   window.adminActions = window.adminActions || {};
 
   let currentBroadcastTarget = 'all';
+  let _pendingDeleteGiveawayId = null;
+  let _cachedGiveawaysById = new Map();
 
   const DEFAULT_BIRTHDAY_TEMPLATE = `🎂 <b>زادروزتان فرخنده و همایون باد!</b> 🎉\n\nکاربر گرامی {first_name}، فرا رسیدن سالروز تولدتان را صمیمانه تبریک عرض می‌کنیم! 🌸\n\nبه مناسبت روز زادروز شما، پکیج هدیه اختصاصی VIP تقدیم حضورتان می‌گردد:\n{traffic_msg}\n🎟 <b>کد تخفیف اختصاصی \u200e{discount_pct}% برای سفارش یا تمدید بعدی:</b>\n<code>{coupon_code}</code>\n⏱ (مهلت استفاده: 7 روز در مینی‌اپ و ربات)\n\nبا آرزوی بهترین‌ها و لحظاتی سرشار از سلامتی و شادی برای شما! 💫`;
 
@@ -2274,16 +2276,62 @@
     },
 
     async deleteGiveaway(id) {
-      const ok = typeof window.nativeConfirm === 'function'
-        ? await window.nativeConfirm('آیا از حذف این قرعه‌کشی اطمینان دارید؟')
-        : true;
-      if (!ok) return;
-      const res = await window.api.deleteAdminGiveaway(id);
-      if (res && res.ok) {
-        window.showToast?.('🗑 قرعه‌کشی حذف شد.', 'success');
-        await this.fetchAdminGiveaways();
-      } else {
-        window.showToast?.(`⚠️ ${res?.message || 'خطا در حذف قرعه‌کشی'}`);
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'plans_finance_modals');
+      }
+      const numId = Number(id);
+      if (!numId) return;
+      _pendingDeleteGiveawayId = numId;
+      const item = _cachedGiveawaysById.get(numId);
+      const titleEl = $('deleteGiveawayModalTitle');
+      const metaEl = $('deleteGiveawayModalMeta');
+      if (titleEl) titleEl.textContent = item?.title || `قرعه‌کشی #${numId}`;
+      if (metaEl) {
+        if (item) {
+          const prizeTxt = item.prize_type === 'wallet_credit'
+            ? `${formatNumber(item.prize_value)} تومان`
+            : `${item.prize_value} بلیت گردونه`;
+          metaEl.textContent = `${prizeTxt} · ${Number(item.entries_count || 0)} شرکت‌کننده`;
+        } else {
+          metaEl.textContent = 'حذف دائمی اطلاعات و لیست برندگان';
+        }
+      }
+      $('deleteGiveawayModal')?.classList.remove('hidden');
+      window.hapticFeedback?.('selection');
+    },
+
+    closeDeleteGiveawayModal() {
+      _pendingDeleteGiveawayId = null;
+      $('deleteGiveawayModal')?.classList.add('hidden');
+    },
+
+    async executeDeleteGiveaway() {
+      const gid = Number(_pendingDeleteGiveawayId);
+      if (!gid) return;
+      const btn = $('confirmDeleteGiveawayBtn');
+      const prevHtml = btn ? btn.innerHTML : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'در حال حذف...';
+      }
+      try {
+        const res = await window.api.deleteAdminGiveaway(gid);
+        if (res && res.ok) {
+          this.closeDeleteGiveawayModal();
+          window.showToast?.('🗑 قرعه‌کشی با موفقیت حذف شد.', 'success');
+          window.hapticFeedback?.('success');
+          await this.fetchAdminGiveaways();
+        } else {
+          window.showToast?.(`⚠️ ${res?.message || 'خطا در حذف قرعه‌کشی'}`);
+          window.hapticFeedback?.('error');
+        }
+      } catch (_) {
+        window.showToast?.('❌ خطای شبکه در حذف قرعه‌کشی');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = prevHtml;
+        }
       }
     },
 
@@ -2297,6 +2345,7 @@
           return;
         }
         const items = res.giveaways || [];
+        _cachedGiveawaysById = new Map(items.map(item => [Number(item.id), item]));
         if (!items.length) {
           listEl.innerHTML = '<div class="p-4 rounded-xl card-inset border border-card-border text-center text-xs t-muted">هنوز قرعه‌کشی زمان‌داری تعریف نشده است.</div>';
           return;
@@ -2322,12 +2371,12 @@
                     ? `<span dir="ltr" class="inline-block bidi-isolate text-[10.5px] t-accent font-sans">@${escapeHtml(rawUname)}</span>`
                     : '<span class="text-[10.5px] t-muted">بدون یوزرنیم</span>';
                   const tidStr = escapeHtml(String(w.telegram_id || '—'));
-                  return `<div class="card-inset px-2.5 py-1.5 rounded-xl border border-card-border flex flex-wrap items-center justify-start gap-1 text-[11px]" dir="rtl">
-                    ${unameHtml}
+                  return `<div class="card-inset px-2.5 py-1.5 rounded-xl border border-card-border flex flex-wrap items-center justify-start gap-1 text-[11px] text-left" dir="ltr">
+                    <b class="t-main shrink-0 inline-flex items-center gap-1" dir="ltr"><span>${badge}</span><span dir="auto">${wName}</span></b>
                     <span class="t-muted shrink-0">-</span>
                     <span dir="ltr" class="inline-block bidi-isolate font-sans num-bidi t-muted text-[10.5px] shrink-0">${tidStr}</span>
                     <span class="t-muted shrink-0">-</span>
-                    <b class="t-main shrink-0 inline-flex items-center gap-1" dir="rtl"><span dir="auto">${wName}</span><span>${badge}</span></b>
+                    ${unameHtml}
                   </div>`;
                 }).join('')}</div>
               </div>`

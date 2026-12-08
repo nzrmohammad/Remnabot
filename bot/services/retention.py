@@ -168,7 +168,20 @@ async def check_retention_for_session(
             )
 
         try:
-            await bot.send_message(telegram_id, msg, reply_markup=kb.as_markup())
+            from bot.db.repositories.report_repo import ReportRepository
+            from bot.services.menu import is_clean_scope_enabled, send_clean_user_notice
+
+            rep_prefs = await ReportRepository(session).get_settings(telegram_id)
+            await send_clean_user_notice(
+                bot,
+                telegram_id,
+                msg,
+                reply_markup=kb.as_markup(),
+                cache=getattr(bot, "__dict__", {}).get("cache"),
+                cache_key=f"clean:retention:{telegram_id}",
+                clean_enabled=is_clean_scope_enabled(rep_prefs, "promotions"),
+                positional=True,
+            )
             if existing_state is None:
                 session.add(RetentionState(telegram_id=telegram_id, stage=stage_num, last_coupon_code=code))
             else:

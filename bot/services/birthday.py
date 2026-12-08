@@ -166,7 +166,19 @@ async def birthday_sweep_loop(
                             "با آرزوی بهترین‌ها و لحظاتی سرشار از سلامتی و شادی برای شما! 💫"
                         )
                     try:
-                        await bot.send_message(user.telegram_id, congrats_text, parse_mode="HTML")
+                        from bot.db.repositories.report_repo import ReportRepository
+                        from bot.services.menu import is_clean_scope_enabled, send_clean_user_notice
+
+                        rep_prefs = await ReportRepository(session).get_settings(user.telegram_id)
+                        await send_clean_user_notice(
+                            bot,
+                            user.telegram_id,
+                            congrats_text,
+                            cache=getattr(bot, "__dict__", {}).get("cache"),
+                            cache_key=f"clean:birthday:{user.telegram_id}",
+                            clean_enabled=is_clean_scope_enabled(rep_prefs, "promotions"),
+                            parse_mode="HTML",
+                        )
                     except Exception as msg_err:
                         logger.warning("Failed to send birthday congratulations to %s: %s", user.telegram_id, msg_err)
 

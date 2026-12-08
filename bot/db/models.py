@@ -332,6 +332,7 @@ class ReportSettings(Base):
     weekly: Mapped[bool] = mapped_column(Boolean, default=True)
     monthly: Mapped[bool] = mapped_column(Boolean, default=True)
     clean_reports: Mapped[bool] = mapped_column(Boolean, default=True)
+    clean_scopes_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     last_report_message_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     last_nightly_message_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     last_weekly_message_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)

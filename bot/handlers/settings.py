@@ -113,18 +113,22 @@ async def _render_settings(
         callback_data="set:cr",
     )
 
-    # ردیف 4: یادآور گردونه شانس و تغییر زبان
+    # ردیف 4: جزئیات پاکسازی و یادآور گردونه شانس
+    kb.button(
+        text=t(lang, "btn_clean_scopes"),
+        callback_data="set:cr_scopes",
+    )
     kb.button(
         text=t(lang, "btn_toggle_wheel_notify", state=_fmt_toggle(reports.wheel_notify, lang)),
         callback_data="set:wn",
     )
-    kb.button(text=t(lang, "btn_language"), callback_data="set:lang")
 
-    # ردیف 5: منوی اصلی
+    # ردیف 5: تغییر زبان و منوی اصلی
+    kb.button(text=t(lang, "btn_language"), callback_data="set:lang")
     menu_label = "🏠 منوی اصلی" if lang == "fa" else "🏠 Main Menu"
     kb.button(text=menu_label, callback_data="nav:main_menu")
 
-    kb.adjust(2, 2, 2, 2, 1)
+    kb.adjust(2, 2, 2, 2, 2)
 
     await render_menu(bot, user, user_repo, text, kb.as_markup())
 
@@ -207,6 +211,52 @@ async def toggle_clean_reports(
     await _render_settings(
         bot, user, user_repo, AlertRepository(session), report_repo, user.language
     )
+    await call.answer(t(user.language, "settings_saved"))
+
+
+async def _render_clean_scopes_menu(
+    bot: Bot, user, user_repo: UserRepository, report_repo: ReportRepository, lang: str
+) -> None:
+    from bot.services.menu import CLEAN_REPORT_SCOPES, parse_clean_scopes
+
+    reports = await report_repo.get_settings(user.telegram_id)
+    scopes = parse_clean_scopes(getattr(reports, "clean_scopes_json", None))
+    master_state = _fmt_toggle(reports.clean_reports, lang)
+    kb = InlineKeyboardBuilder()
+    for scope_key in CLEAN_REPORT_SCOPES:
+        state_icon = "✅" if scopes.get(scope_key, True) else "❌"
+        kb.button(
+            text=f"{t(lang, f'clean_scope_{scope_key}')} {state_icon}",
+            callback_data=f"set:crs:{scope_key}",
+        )
+    kb.button(text=t(lang, "btn_back"), callback_data="menu:settings")
+    kb.adjust(2, 2, 2, 1)
+    text = "\n".join([
+        f"🗂 <b>{t(lang, 'btn_clean_scopes')}</b> ({master_state})",
+        SEPARATOR,
+        t(lang, "settings_clean_scopes_hint"),
+    ])
+    await render_menu(bot, user, user_repo, text, kb.as_markup())
+
+
+@router.callback_query(F.data == "set:cr_scopes")
+async def open_clean_scopes(
+    call: CallbackQuery, bot: Bot, user_repo: UserRepository, session: AsyncSession
+):
+    user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
+    await _render_clean_scopes_menu(bot, user, user_repo, ReportRepository(session), user.language)
+    await call.answer()
+
+
+@router.callback_query(F.data.startswith("set:crs:"))
+async def toggle_clean_scope_item(
+    call: CallbackQuery, bot: Bot, user_repo: UserRepository, session: AsyncSession
+):
+    scope_key = call.data.rsplit(":", 1)[1]
+    user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
+    report_repo = ReportRepository(session)
+    await report_repo.toggle_clean_scope(user.telegram_id, scope_key)
+    await _render_clean_scopes_menu(bot, user, user_repo, report_repo, user.language)
     await call.answer(t(user.language, "settings_saved"))
 
 

@@ -185,6 +185,8 @@ async def post_user_settings(request: web.Request) -> web.Response:
             rep_settings.monthly = bool(body["monthly"])
         if "clean_reports" in body:
             rep_settings.clean_reports = bool(body["clean_reports"])
+        if isinstance(body.get("clean_scopes"), dict):
+            await rep_repo.set_clean_scopes(telegram_id, body["clean_scopes"])
         if "wheel_notify" in body:
             rep_settings.wheel_notify = bool(body["wheel_notify"])
         if "traffic_percent" in body:
@@ -212,6 +214,11 @@ async def post_user_settings(request: web.Request) -> web.Response:
             rep_settings.monthly = bool(value)
         elif key == "clean_reports":
             rep_settings.clean_reports = bool(value)
+        elif key == "clean_scopes" and isinstance(value, dict):
+            await rep_repo.set_clean_scopes(telegram_id, value)
+        elif isinstance(key, str) and key.startswith("clean_scope_"):
+            scope_name = key.removeprefix("clean_scope_")
+            await rep_repo.set_clean_scopes(telegram_id, {scope_name: bool(value)})
         elif key == "wheel_notify":
             rep_settings.wheel_notify = bool(value)
         elif key == "low_traffic":
@@ -229,6 +236,7 @@ async def post_user_settings(request: web.Request) -> web.Response:
             except (ValueError, TypeError):
                 pass
 
+        from bot.services.menu import parse_clean_scopes
         from bot.web.cache import invalidate_user_cache
 
         await session.commit()
@@ -242,6 +250,7 @@ async def post_user_settings(request: web.Request) -> web.Response:
                 "weekly": bool(rep_settings.weekly),
                 "monthly": bool(rep_settings.monthly),
                 "clean_reports": bool(rep_settings.clean_reports),
+                "clean_scopes": parse_clean_scopes(getattr(rep_settings, "clean_scopes_json", None)),
                 "wheel_notify": bool(rep_settings.wheel_notify),
                 "low_traffic": bool(alert_settings.traffic_percent > 0),
                 "expire_warning": bool(alert_settings.expire_days > 0),

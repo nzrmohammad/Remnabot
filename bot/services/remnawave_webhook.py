@@ -189,8 +189,10 @@ async def process_remnawave_webhook(
         if user is None:
             return {"ok": True, "handled": False, "event": event, "reason": "unknown_bot_user"}
 
+        from bot.services.menu import is_clean_scope_enabled
+
         report_map = await ReportRepository(session).get_or_create_settings_map([tg_id])
-        clean_enabled = bool(getattr(report_map.get(tg_id), "clean_reports", True))
+        clean_enabled = is_clean_scope_enabled(report_map.get(tg_id), "alerts")
         alert_repo = AlertRepository(session)
         prefs = await alert_repo.get_settings(tg_id)
         lang = user.language or "fa"

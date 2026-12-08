@@ -365,7 +365,20 @@ async def stars_successful_payment_handler(
         f"اکنون می‌توانید از موجودی کیف پول خود برای خرید یا تمدید اشتراک استفاده کنید."
     )
     try:
-        await bot.send_message(chat_id=user_tid, text=receipt_text)
+        from bot.db.repositories.report_repo import ReportRepository
+        from bot.services.menu import is_clean_scope_enabled, send_clean_user_notice
+
+        rep_prefs = await ReportRepository(session).get_settings(user_tid)
+        clean_inv = is_clean_scope_enabled(rep_prefs, "invoices")
+        eff_cache = getattr(bot, "__dict__", {}).get("cache")
+        await send_clean_user_notice(
+            bot,
+            user_tid,
+            receipt_text,
+            cache=eff_cache,
+            cache_key=f"clean:invoice:{user_tid}",
+            clean_enabled=clean_inv,
+        )
     except Exception as exc:
         logger.warning("Failed to send stars confirmation to user %s: %s", user_tid, exc)
 

@@ -211,11 +211,22 @@ async def process_auto_renewals(
                             await cache.set(discontinued_dedup, "1", ttl_seconds=86400)
                             if bot:
                                 try:
-                                    await bot.send_message(
+                                    from bot.db.repositories.report_repo import ReportRepository
+                                    from bot.services.menu import (
+                                        is_clean_scope_enabled,
+                                        send_clean_user_notice,
+                                    )
+
+                                    rep_p = await ReportRepository(session).get_settings(tid)
+                                    await send_clean_user_notice(
+                                        bot,
                                         tid,
                                         "⚠️ <b>اطلاعیه تمدید خودکار اشتراک</b>\n\n"
                                         "اعتبار سرویس شما رو به اتمام است، اما بسته قبلی شما در حال حاضر در فروشگاه فعال نمی‌باشد.\n\n"
                                         "موجودی کیف پول شما دست‌نخورده باقی مانده است. جهت تمدید سرویس، لطفاً وارد مینی‌اپ شده و یک پلن جدید انتخاب فرمایید.",
+                                        cache=cache,
+                                        cache_key=f"clean:auto_renew:{tid}:{acc_id}",
+                                        clean_enabled=is_clean_scope_enabled(rep_p, "alerts"),
                                     )
                                 except Exception:
                                     pass
@@ -249,13 +260,24 @@ async def process_auto_renewals(
                                 await cache.set(dedup_key, "1", ttl_seconds=86400)
                             if bot:
                                 try:
-                                    await bot.send_message(
+                                    from bot.db.repositories.report_repo import ReportRepository
+                                    from bot.services.menu import (
+                                        is_clean_scope_enabled,
+                                        send_clean_user_notice,
+                                    )
+
+                                    rep_p = await ReportRepository(session).get_settings(tid)
+                                    await send_clean_user_notice(
+                                        bot,
                                         tid,
                                         f"🔄 <b>تمدید خودکار اشتراک شما با موفقیت انجام شد!</b>\n\n"
                                         f"📦 پلن: <b>{escape(str(service.name))}</b>\n"
                                         f"💳 مبلغ پرداختی: <b>{final_price:,} تومان</b>\n"
                                         f"👛 موجودی باقیمانده: <b>{pur_res.new_balance:,} تومان</b>\n\n"
                                         f"از همراهی و اعتماد شما سپاسگزاریم.",
+                                        cache=cache,
+                                        cache_key=f"clean:auto_renew:{tid}:{acc_id}",
+                                        clean_enabled=is_clean_scope_enabled(rep_p, "alerts"),
                                     )
                                 except Exception:
                                     pass
@@ -306,7 +328,15 @@ async def process_auto_renewals(
                                 kb_short.button(text=topup_label, callback_data=f"wallet:short:{shortage}")
                                 kb_short.button(text=t(lang, "btn_wallet"), callback_data="alert:goto:wallet")
                                 kb_short.adjust(1)
-                                await bot.send_message(
+                                from bot.db.repositories.report_repo import ReportRepository
+                                from bot.services.menu import (
+                                    is_clean_scope_enabled,
+                                    send_clean_user_notice,
+                                )
+
+                                rep_p = await ReportRepository(session).get_settings(tid)
+                                await send_clean_user_notice(
+                                    bot,
                                     tid,
                                     (
                                         f"⚠️ <b>هشدار تمدید خودکار اشتراک</b>\n\n"
@@ -317,6 +347,9 @@ async def process_auto_renewals(
                                         f"👇 برای جلوگیری از قطعی، همین حالا فقط مبلغ کسری را شارژ کنید:"
                                     ),
                                     reply_markup=kb_short.as_markup(),
+                                    cache=cache,
+                                    cache_key=f"clean:auto_renew:{tid}:{acc_id}",
+                                    clean_enabled=is_clean_scope_enabled(rep_p, "alerts"),
                                 )
                             except Exception:
                                 pass

@@ -5,6 +5,7 @@ Any message the user sends is deleted after processing.
 """
 import asyncio
 import contextlib
+import json
 import logging
 import re
 from html.parser import HTMLParser
@@ -143,6 +144,58 @@ async def reset_menu(
         logger.debug("Cannot reset menu for %s: user blocked bot", user.telegram_id)
 
 
+CLEAN_REPORT_SCOPES: tuple[str, ...] = (
+    "reports",
+    "alerts",
+    "invoices",
+    "maintenance",
+    "wheel",
+    "promotions",
+)
+
+
+def parse_clean_scopes(raw: str | dict[str, Any] | None) -> dict[str, bool]:
+    """Return normalized clean-report scope switches (defaults to True for backward compatibility)."""
+    scopes = {k: True for k in CLEAN_REPORT_SCOPES}
+    if not raw:
+        return scopes
+    parsed: Any = raw
+    if isinstance(raw, str):
+        with contextlib.suppress(Exception):
+            parsed = json.loads(raw)
+    if isinstance(parsed, dict):
+        for key in CLEAN_REPORT_SCOPES:
+            if key in parsed:
+                scopes[key] = bool(parsed[key])
+    return scopes
+
+
+def is_clean_scope_enabled(rep_settings: Any, scope: str) -> bool:
+    """Return True when master clean_reports switch AND requested category scope are enabled."""
+    if rep_settings is None:
+        return True
+    if not bool(getattr(rep_settings, "clean_reports", True)):
+        return False
+    raw_scopes = getattr(rep_settings, "clean_scopes_json", None)
+    return parse_clean_scopes(raw_scopes).get(scope, True)
+
+
+async def _delete_cached_notice(bot: Bot, chat_id: int, cache: Any, cache_key: str | None) -> None:
+    if cache and cache_key and hasattr(cache, "get"):
+        with contextlib.suppress(Exception):
+            prev_id = await cache.get(cache_key)
+            if isinstance(prev_id, int) or (isinstance(prev_id, str) and prev_id.isdigit()):
+                await delete_message_silently(bot, chat_id, int(prev_id))
+
+
+async def _save_cached_notice(msg: Any, cache: Any, cache_key: str | None, ttl_seconds: int) -> None:
+    if cache and cache_key and msg and hasattr(cache, "set"):
+        msg_id = getattr(msg, "message_id", None)
+        if type(msg_id) is int:
+            with contextlib.suppress(Exception):
+                await cache.set(cache_key, msg_id, ttl_seconds=ttl_seconds)
+
+
 async def send_clean_user_notice(
     bot: Bot,
     chat_id: int,
@@ -153,25 +206,52 @@ async def send_clean_user_notice(
     cache_key: str | None = None,
     clean_enabled: bool = True,
     ttl_seconds: int = 86400 * 30,
+    parse_mode: str | None = None,
+    positional: bool = False,
 ) -> Message | None:
     """Send a user notification, deleting the prior lifecycle notice first when clean_reports is enabled."""
     text = _truncate_telegram_html(text, limit=4000)
-    if clean_enabled and cache and cache_key and hasattr(cache, "get"):
-        try:
-            prev_id = await cache.get(cache_key)
-            if isinstance(prev_id, int) or (isinstance(prev_id, str) and prev_id.isdigit()):
-                await delete_message_silently(bot, chat_id, int(prev_id))
-        except Exception:
-            pass
+    if clean_enabled:
+        await _delete_cached_notice(bot, chat_id, cache, cache_key)
 
-    msg = await bot.send_message(chat_id=chat_id, text=text, reply_markup=reply_markup)
-    if clean_enabled and cache and cache_key and msg and hasattr(cache, "set"):
-        msg_id = getattr(msg, "message_id", None)
-        if type(msg_id) is int:
-            try:
-                await cache.set(cache_key, msg_id, ttl_seconds=ttl_seconds)
-            except Exception:
-                pass
+    send_kwargs: dict[str, Any] = {"reply_markup": reply_markup}
+    if parse_mode is not None:
+        send_kwargs["parse_mode"] = parse_mode
+    msg = (
+        await bot.send_message(chat_id, text, **send_kwargs)
+        if positional
+        else await bot.send_message(chat_id=chat_id, text=text, **send_kwargs)
+    )
+    if clean_enabled:
+        await _save_cached_notice(msg, cache, cache_key, ttl_seconds)
+    return msg
+
+
+async def send_clean_user_photo(
+    bot: Bot,
+    chat_id: int,
+    photo: Any,
+    *,
+    caption: str | None = None,
+    reply_markup: InlineKeyboardMarkup | None = None,
+    cache: Any = None,
+    cache_key: str | None = None,
+    clean_enabled: bool = True,
+    ttl_seconds: int = 86400 * 30,
+    parse_mode: str | None = "HTML",
+) -> Message | None:
+    """Send a photo notice to a user, optionally cleaning prior cached notice when enabled."""
+    if clean_enabled:
+        await _delete_cached_notice(bot, chat_id, cache, cache_key)
+    msg = await bot.send_photo(
+        chat_id=chat_id,
+        photo=photo,
+        caption=caption,
+        reply_markup=reply_markup,
+        parse_mode=parse_mode,
+    )
+    if clean_enabled:
+        await _save_cached_notice(msg, cache, cache_key, ttl_seconds)
     return msg
 
 
