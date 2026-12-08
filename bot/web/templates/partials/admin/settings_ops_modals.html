@@ -710,7 +710,7 @@
               <img src="/static/img/icons/warning.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
             </div>
             <div class="min-w-0">
-              <h4 class="text-xs font-bold t-main truncate">تنظیم بنر نگهداری سرورها (Squad)</h4>
+              <h4 class="text-xs font-bold t-main truncate">تنظیم بنر نگهداری سرورها</h4>
               <span class="text-[11px] t-muted block truncate">نمایش بنر نگهداری به کاربران هدف</span>
             </div>
           </div>
@@ -731,16 +731,16 @@
 
           <div class="card-inset p-3 rounded-2xl border border-[var(--card-border)] space-y-2.5">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-[11px] font-bold t-main">دسته‌های سرور (Squad) آسیب‌دیده:</span>
-              <button type="button" id="squadMaintGlobalBtn" data-act="toggleSquadMaintGlobal" class="px-2.5 py-1 rounded-lg card-inset border border-[var(--card-border)] text-[11px] font-bold t-muted transition active:scale-95">اعلام همگانی (*)</button>
+              <span class="text-[11px] font-bold t-main">دسته‌های سرور آسیب‌دیده:</span>
+              <button type="button" id="squadMaintGlobalBtn" data-act="toggleSquadMaintGlobal" class="px-2.5 py-1 rounded-lg card-inset border border-[var(--card-border)] text-[11px] font-bold t-muted transition active:scale-95">اعلام همگانی</button>
             </div>
-            <div id="squadMaintSquadsPicker" class="flex flex-wrap gap-1.5 text-[11px] max-h-36 overflow-y-auto custom-scroll p-0.5">
-              <span class="t-muted">در حال بارگذاری دسته‌های سرور...</span>
+            <div id="squadMaintSquadsPicker" dir="ltr" class="flex flex-wrap gap-1.5 text-[11px] max-h-36 overflow-y-auto custom-scroll p-0.5">
+              <span dir="rtl" class="t-muted">در حال بارگذاری دسته‌های سرور...</span>
             </div>
           </div>
 
           <div class="space-y-1.5">
-            <label for="squadMaintModalMessage" class="text-[11px] font-bold t-muted block">متن اطلاعیه برای کاربران همان اسکواد:</label>
+            <label for="squadMaintModalMessage" class="text-[11px] font-bold t-muted block">متن اطلاعیه برای کاربران هدف:</label>
             <textarea id="squadMaintModalMessage" rows="3" placeholder="مثال: سرور آلمان تا 30 دقیقه آینده در حال بروزرسانی است؛ لطفاً از سایر سرورها استفاده کنید." class="input-base t-main text-xs leading-relaxed"></textarea>
           </div>
 
@@ -760,8 +760,7 @@
         </div>
 
         <div class="pt-2.5 border-t border-[var(--card-border)] flex items-center gap-2 shrink-0">
-          <button type="button" data-act="adminActions.closeSquadMaintModal" class="btn btn-secondary px-4 py-2.5 rounded-xl text-xs font-bold active:scale-95 transition">انصراف</button>
-          <button type="button" data-act="adminActions.applySquadMaintModal" class="btn btn-primary flex-1 py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow active:scale-95 transition">
+          <button type="button" data-act="adminActions.applySquadMaintModal" class="btn btn-primary w-full py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow active:scale-95 transition">
             <img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 brightness-0 invert shrink-0" width="14" height="14" alt="" />
             <span>اعمال تنظیمات بنر</span>
           </button>

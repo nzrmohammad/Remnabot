@@ -2273,6 +2273,20 @@
       }
     },
 
+    async deleteGiveaway(id) {
+      const ok = typeof window.nativeConfirm === 'function'
+        ? await window.nativeConfirm('آیا از حذف این قرعه‌کشی اطمینان دارید؟')
+        : true;
+      if (!ok) return;
+      const res = await window.api.deleteAdminGiveaway(id);
+      if (res && res.ok) {
+        window.showToast?.('🗑 قرعه‌کشی حذف شد.', 'success');
+        await this.fetchAdminGiveaways();
+      } else {
+        window.showToast?.(`⚠️ ${res?.message || 'خطا در حذف قرعه‌کشی'}`);
+      }
+    },
+
     async fetchAdminGiveaways() {
       const listEl = $('adminGiveawaysList');
       if (!listEl) return;
@@ -2308,7 +2322,7 @@
                     ? `<span dir="ltr" class="inline-block bidi-isolate text-[10.5px] t-accent font-sans">@${escapeHtml(rawUname)}</span>`
                     : '<span class="text-[10.5px] t-muted">بدون یوزرنیم</span>';
                   const tidStr = escapeHtml(String(w.telegram_id || '—'));
-                  return `<div class="card-inset px-2.5 py-1.5 rounded-xl border border-card-border flex flex-wrap items-center gap-1 text-[11px]" dir="rtl">
+                  return `<div class="card-inset px-2.5 py-1.5 rounded-xl border border-card-border flex flex-wrap items-center justify-end gap-1 text-[11px]" dir="rtl">
                     <b class="t-main shrink-0">${prefix}${wName}</b>
                     <span class="t-muted shrink-0">-</span>
                     <span dir="ltr" class="inline-block bidi-isolate font-sans num-bidi t-muted text-[10.5px] shrink-0">${tidStr}</span>
@@ -2327,13 +2341,19 @@
               </div>`
             : '';
           return `
-            <div class="card p-3 rounded-2xl border border-card-border space-y-2 text-xs">
+            <div class="card p-3 rounded-2xl border border-card-border space-y-2.5 text-xs">
               <div class="flex items-center justify-between gap-2">
-                <div class="min-w-0">
-                  <b class="t-main block truncate">${escapeHtml(g.title)}</b>
-                  <span class="text-[10.5px] t-muted">🎁 ${escapeHtml(prizeTxt)} · ${Number(g.max_winners)} برنده · 👥 ${Number(g.entries_count)} شرکت‌کننده · ⏳ ${escapeHtml(g.ends_at_display || '')}</span>
+                <b class="t-main text-xs font-bold truncate min-w-0">${escapeHtml(g.title)}</b>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  ${statusBadge(g.status)}
+                  <button type="button" data-act="adminActions.deleteGiveaway" data-arg="${Number(g.id)}" class="p-1.5 rounded-lg s-danger-soft t-danger border hover:opacity-85 transition active:scale-95" title="حذف قرعه‌کشی" aria-label="حذف قرعه‌کشی">${typeof window.uiIcon === 'function' ? window.uiIcon('trash', 'w-3.5 h-3.5') : '🗑'}</button>
                 </div>
-                ${statusBadge(g.status)}
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 text-[10.5px] t-muted">
+                <span class="px-2 py-0.5 rounded-lg card-inset border border-card-border inline-flex items-center gap-1">🎁 ${escapeHtml(prizeTxt)}</span>
+                <span class="px-2 py-0.5 rounded-lg card-inset border border-card-border inline-flex items-center gap-1">🏆 ${Number(g.max_winners)} برنده</span>
+                <span class="px-2 py-0.5 rounded-lg card-inset border border-card-border inline-flex items-center gap-1">👥 ${Number(g.entries_count)} شرکت‌کننده</span>
+                <span class="px-2 py-0.5 rounded-lg card-inset border border-card-border inline-flex items-center gap-1 whitespace-nowrap">⏳ <span dir="ltr" class="font-sans num-bidi">${escapeHtml(g.ends_at_display || '')}</span></span>
               </div>
               ${actionsHtml}
               ${winnersHtml}
@@ -4956,13 +4976,13 @@
   function _resolveSquadTargetLabel(selectedUuids) {
     const arr = Array.isArray(selectedUuids) ? selectedUuids : [];
     if (!arr.length) return 'انتخاب نشده';
-    if (arr.includes('*')) return 'همه کاربران (*)';
+    if (arr.includes('*')) return 'همه کاربران';
     if (Array.isArray(_cachedMaintSquads) && _cachedMaintSquads.length) {
       const nameById = new Map(_cachedMaintSquads.map(s => [String(s.uuid || ''), String(s.name || '')]));
       const names = arr.map(u => nameById.get(String(u)) || String(u).slice(0, 8)).filter(Boolean);
       if (names.length) return names.join('، ');
     }
-    return `${arr.length} اسکواد`;
+    return `${arr.length} دسته`;
   }
 
   function _syncSquadMaintSummary() {
@@ -5014,7 +5034,7 @@
     }
     if (!picker) return;
     if (!Array.isArray(squads) || !squads.length) {
-      picker.innerHTML = '<span class="t-muted">اسکوادی یافت نشد (می‌توانید اعلان همگانی * بزنید)</span>';
+      picker.innerHTML = '<span dir="rtl" class="t-muted">دسته‌ای یافت نشد (می‌توانید اعلان همگانی را انتخاب کنید)</span>';
       _renderSquadMaintModalPreview();
       return;
     }
@@ -5025,7 +5045,7 @@
       const cls = active
         ? 's-danger-soft t-danger border-rose-500 font-bold shadow-sm'
         : 'card-inset border-[var(--card-border)] t-muted hover:t-main';
-      return `<button type="button" data-act="toggleSquadMaintUuid" data-arg="${escapeHtml(uid)}" class="px-2.5 py-1 rounded-lg border transition active:scale-95 ${cls}">${escapeHtml(name)}</button>`;
+      return `<button type="button" dir="ltr" data-act="toggleSquadMaintUuid" data-arg="${escapeHtml(uid)}" class="px-2.5 py-1 rounded-lg border transition active:scale-95 ${cls}">${escapeHtml(name)}</button>`;
     }).join('');
     _renderSquadMaintModalPreview();
   }
@@ -5175,16 +5195,14 @@
       const parsed = _normalizeAdminTelegramProxyUrl(item.url);
       const meta = parsed ? `${parsed.server}:${parsed.port}` : item.url;
       return `
-        <div class="card-inset rounded-xl p-2.5 border border-[var(--card-border)] flex items-center justify-between gap-2">
-          <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-1.5">
+        <div class="card-inset rounded-xl p-2.5 border border-[var(--card-border)] flex items-center justify-between gap-2.5">
+          <button type="button" data-proxy-del="${idx}" class="p-1.5 rounded-lg s-danger-soft t-danger border hover:opacity-85 transition shrink-0" title="حذف پروکسی" aria-label="حذف پروکسی">${typeof window.uiIcon === 'function' ? window.uiIcon('trash', 'w-3.5 h-3.5') : '🗑'}</button>
+          <div class="min-w-0 flex-1 text-left">
+            <div class="flex items-center justify-end gap-1.5">
+              <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold s-success-soft t-success shrink-0">فعال</span>
               <span class="font-bold text-xs t-main truncate">${esc(item.title || meta)}</span>
-              <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold s-success-soft t-success">فعال</span>
             </div>
             <div dir="ltr" class="text-[10.5px] t-muted font-sans num-bidi truncate mt-0.5">${esc(meta)}</div>
-          </div>
-          <div class="flex items-center gap-1 shrink-0">
-            <button type="button" data-proxy-del="${idx}" class="p-1.5 rounded-lg s-danger-soft t-danger border hover:opacity-85 transition" title="حذف پروکسی" aria-label="حذف پروکسی">${typeof window.uiIcon === 'function' ? window.uiIcon('trash', 'w-3.5 h-3.5') : '🗑'}</button>
           </div>
         </div>
       `;

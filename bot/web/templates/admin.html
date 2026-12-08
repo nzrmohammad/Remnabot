@@ -887,7 +887,7 @@
       <!-- ===================================================== -->
       <!-- TAB 5: BOT & SYSTEM SETTINGS (تنظیمات ربات)              -->
       <!-- ===================================================== -->
-      <div id="tab-admin-settings" class="admin-tab-pane space-y-3 pb-2 hidden">
+      <div id="tab-admin-settings" class="admin-tab-pane flex flex-col gap-2 pb-2 hidden">
         <div class="flex items-center justify-between gap-2">
           <h3 class="text-sm font-bold t-main flex items-center gap-1.5">
             <img src="/static/img/icons/settings.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
@@ -1268,6 +1268,16 @@
               </div>
 
               <div>
+                <label for="settingSmsWebhookUrlDisplay" class="text-[11px] t-muted block mb-1">آدرس اختصاصی وب‌هوک در سرور:</label>
+                <div class="relative">
+                  <input type="text" id="settingSmsWebhookUrlDisplay" readonly dir="ltr" class="w-full card-inset border border-[var(--card-border)] rounded-xl pl-3 pr-10 py-2.5 text-[11px] font-sans num-bidi t-main select-all outline-none focus:border-indigo-500 transition" value="" />
+                  <button type="button" id="copySmsWebhookUrlBtn" data-act="copySmsWebhookUrl" class="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-indigo-700 dark:text-indigo-400 hover:opacity-80 text-xs transition active:scale-95 flex items-center justify-center shrink-0 bg-transparent border-0" title="کپی آدرس وب‌هوک">
+                    <img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+                  </button>
+                </div>
+              </div>
+
+              <div>
                 <div class="flex items-center justify-between mb-1">
                   <label for="settingSmsWebhookSecret" class="text-[11px] t-muted block">کلید امنیتی وب‌هوک (Secret Token):</label>
                   <button type="button" data-act="generateRandomSmsSecret" class="p-1 rounded-lg hover:bg-indigo-500/15 text-indigo-700 dark:text-indigo-400 hover:opacity-80 transition inline-flex items-center justify-center active:scale-95" title="تولید کلید تصادفی" aria-label="تولید کلید تصادفی">
@@ -1277,16 +1287,6 @@
                 <div class="relative">
                   <input type="text" id="settingSmsWebhookSecret" dir="ltr" placeholder="یک کلمه عبور قوی برای وب‌هوک..." class="w-full card-inset border border-[var(--card-border)] rounded-xl pl-3 pr-10 py-2.5 text-xs font-sans num-bidi text-cyan-600 dark:text-cyan-300 outline-none focus:border-indigo-500 transition" />
                   <button type="button" id="copySmsSecretBtn" data-act="copySmsSecret" class="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-indigo-700 dark:text-indigo-400 hover:opacity-80 text-xs transition active:scale-95 flex items-center justify-center shrink-0 bg-transparent border-0" title="کپی کلید امنیتی">
-                    <img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <label for="settingSmsWebhookUrlDisplay" class="text-[11px] t-muted block mb-1">آدرس اختصاصی وب‌هوک در سرور:</label>
-                <div class="relative">
-                  <input type="text" id="settingSmsWebhookUrlDisplay" readonly dir="ltr" class="w-full card-inset border border-[var(--card-border)] rounded-xl pl-3 pr-10 py-2.5 text-[11px] font-sans num-bidi t-main select-all outline-none focus:border-indigo-500 transition" value="" />
-                  <button type="button" id="copySmsWebhookUrlBtn" data-act="copySmsWebhookUrl" class="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-indigo-700 dark:text-indigo-400 hover:opacity-80 text-xs transition active:scale-95 flex items-center justify-center shrink-0 bg-transparent border-0" title="کپی آدرس وب‌هوک">
                     <img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
                   </button>
                 </div>
@@ -2735,6 +2735,36 @@
           </div>
         </div>
 
+        <!-- 6.6 Telegram Proxy Manager Box (inside Apps & Tutorials tab) -->
+        <div class="settings-box shadow transition-all hidden" data-settings-group="apps" data-settings-keywords="پروکسی تلگرام proxy تانل تلگرام آموزش اتصال">
+          <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none hover:bg-slate-750/40 transition" data-act="adminActions.toggleSettingsBox" data-arg="settingsBoxTelegramProxies" data-target="settingsBoxTelegramProxies">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-xl bg-cyan-500/15 t-accent border border-cyan-500/30 flex items-center justify-center flex-shrink-0">
+                <img src="/static/img/icons/globe.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+              </div>
+              <div>
+                <b class="text-xs t-main block">پروکسی تلگرام</b>
+                <span class="text-[11px] t-muted block mt-0.5">افزودن لینک پروکسی تلگرام برای نمایش به تمام کاربران ربات و مینی‌اپ</span>
+              </div>
+            </div>
+            <svg class="settings-box-chevron w-4 h-4 t-muted transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+          </div>
+          <div id="settingsBoxTelegramProxies" class="settings-box-body p-3.5 pt-3 border-t border-[var(--card-border)] space-y-3 text-xs hidden">
+            <input type="hidden" id="settingTelegramProxiesJson" value="[]" />
+            <div id="adminTelegramProxyList" class="space-y-2"></div>
+            <div class="card-inset rounded-xl p-3 border border-[var(--card-border)] space-y-2">
+              <span class="text-[11px] font-bold t-main block">افزودن پروکسی جدید</span>
+              <input type="text" id="adminTelegramProxyTitleInput" maxlength="64" placeholder="عنوان نمایشی (مثلاً: سرور آلمان 1)" class="input-base text-xs" />
+              <input type="text" id="adminTelegramProxyUrlInput" dir="ltr" placeholder="https://t.me/proxy?server=...&amp;port=443&amp;secret=... یا tg://proxy?..." class="input-base font-sans num-bidi text-[11px]" />
+              <button type="button" data-act="adminActions.addTelegramProxyItem" class="btn btn-secondary w-full py-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 active:scale-[0.98]">
+                <img src="/static/img/icons/plus.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+                <span>افزودن به لیست پروکسی‌ها</span>
+              </button>
+            </div>
+            <p class="text-[10.5px] t-muted leading-relaxed">پروکسی‌های فعال به صورت خودکار در بخش راهنمای اتصال مینی‌اپ و منوی آموزش اتصال ربات نمایش داده می‌شوند.</p>
+          </div>
+        </div>
+
         <!-- 7. Birthday Rewards Box -->
         <div class="settings-box shadow transition-all hidden" data-settings-group="growth" data-settings-keywords="تولد زادروز birthday هدیه تبریک کد تخفیف">
           <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none hover:bg-slate-750/40 transition" data-act="adminActions.toggleSettingsBox" data-arg="settingsBoxBirthday" data-target="settingsBoxBirthday">
@@ -3131,7 +3161,7 @@
                 <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
               </div>
               <div>
-                <b class="text-xs text-white block">فروش ویژه (Flash Sale)</b>
+                <b class="text-xs text-white block">فروش ویژه</b>
                 <span class="text-[11px] t-muted block mt-0.5">پنجره تخفیف شگفت‌انگیز ساعتی روی بسته‌های فروشگاه</span>
               </div>
             </div>
@@ -3141,7 +3171,7 @@
             <div class="space-y-2.5">
               <div class="flex items-center justify-between">
                 <div>
-                  <span class="t-main font-semibold block text-xs">فروش شگفت‌انگیز زمان‌دار (Flash Sale)</span>
+                  <span class="t-main font-semibold block text-xs">فروش شگفت‌انگیز زمان‌دار</span>
                   <span class="text-[11px] t-muted">اعمال تخفیف خودکار با تایمر معکوس روی بسته‌های فروشگاه</span>
                 </div>
                 <label class="relative inline-flex items-center cursor-pointer">
@@ -3193,15 +3223,15 @@
                 <img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
               </div>
               <div>
-                <b class="text-xs t-main block">ساعت طلایی شارژ کیف پول (Happy Hour)</b>
-                <span class="text-[11px] t-muted block mt-0.5">بونوس درصدی خودکار روی همه درگاه‌های واریز کیف پول</span>
+                <b class="text-xs t-main block">ساعت طلایی شارژ کیف پول</b>
+                <span class="text-[11px] t-muted block mt-0.5">هدیه درصدی خودکار روی همه درگاه‌های واریز کیف پول</span>
               </div>
             </div>
             <svg class="settings-box-chevron w-4 h-4 t-muted transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
           </div>
           <div id="settingsBoxWalletBonus" class="settings-box-body p-3.5 pt-3 border-t border-[var(--card-border)] space-y-3 text-xs hidden">
             <div class="flex items-center justify-between card-inset p-2.5 rounded-xl border border-card-border">
-              <span class="font-bold t-main text-xs">فعال‌سازی بونوس شارژ</span>
+              <span class="font-bold t-main text-xs">فعال‌سازی هدیه شارژ</span>
               <label class="relative inline-flex items-center cursor-pointer">
                 <input type="checkbox" id="settingWalletBonusEnabled" class="sr-only peer" />
                 <div class="w-9 h-5 bg-slate-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-amber-500"></div>
@@ -3209,7 +3239,7 @@
             </div>
             <div class="grid grid-cols-2 gap-2">
               <div class="space-y-1">
-                <label for="settingWalletBonusPercent" class="text-[11px] t-muted block">درصد بونوس (0 تا 100):</label>
+                <label for="settingWalletBonusPercent" class="text-[11px] t-muted block">درصد هدیه (0 تا 100):</label>
                 <input type="number" id="settingWalletBonusPercent" min="0" max="100" value="0" dir="ltr" class="input-base font-sans num-bidi" />
               </div>
               <div class="space-y-1">
@@ -3242,8 +3272,8 @@
                 <img src="/static/img/icons/warning.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
               </div>
               <div>
-                <b class="text-xs t-main block">بنر هوشمند نگهداری سرورها (Squad)</b>
-                <span class="text-[11px] t-muted block mt-0.5">نمایش اعلان اختلال/نگهداری فقط به کاربران همان دسته سرور</span>
+                <b class="text-xs t-main block">بنر هوشمند نگهداری سرورها</b>
+                <span class="text-[11px] t-muted block mt-0.5">نمایش اعلان اختلال یا نگهداری فقط به کاربران هدف</span>
               </div>
             </div>
             <svg class="settings-box-chevron w-4 h-4 t-muted transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
@@ -3337,36 +3367,6 @@
                 <span>کاوشگر لاگ عملیات</span>
               </button>
             </div>
-          </div>
-        </div>
-
-        <!-- 9b. Telegram MTProto Proxy Manager Box -->
-        <div class="settings-box shadow transition-all" data-settings-group="general" data-settings-keywords="پروکسی تلگرام proxy mtproto mtproxy تانل تلگرام">
-          <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none hover:bg-slate-750/40 transition" data-act="adminActions.toggleSettingsBox" data-arg="settingsBoxTelegramProxies" data-target="settingsBoxTelegramProxies">
-            <div class="flex items-center gap-2.5">
-              <div class="w-8 h-8 rounded-xl bg-cyan-500/15 t-accent border border-cyan-500/30 flex items-center justify-center flex-shrink-0">
-                <img src="/static/img/icons/globe.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
-              </div>
-              <div>
-                <b class="text-xs t-main block">پروکسی تلگرام</b>
-                <span class="text-[11px] t-muted block mt-0.5">افزودن لینک پروکسی تلگرام برای نمایش به تمام کاربران ربات و مینی‌اپ</span>
-              </div>
-            </div>
-            <svg class="settings-box-chevron w-4 h-4 t-muted transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
-          </div>
-          <div id="settingsBoxTelegramProxies" class="settings-box-body p-3.5 pt-3 border-t border-[var(--card-border)] space-y-3 text-xs hidden">
-            <input type="hidden" id="settingTelegramProxiesJson" value="[]" />
-            <div id="adminTelegramProxyList" class="space-y-2"></div>
-            <div class="card-inset rounded-xl p-3 border border-[var(--card-border)] space-y-2">
-              <span class="text-[11px] font-bold t-main block">افزودن پروکسی جدید</span>
-              <input type="text" id="adminTelegramProxyTitleInput" maxlength="64" placeholder="عنوان نمایشی (مثلاً: سرور آلمان 1)" class="input-base text-xs" />
-              <input type="text" id="adminTelegramProxyUrlInput" dir="ltr" placeholder="https://t.me/proxy?server=...&amp;port=443&amp;secret=... یا tg://proxy?..." class="input-base font-sans num-bidi text-[11px]" />
-              <button type="button" data-act="adminActions.addTelegramProxyItem" class="btn btn-secondary w-full py-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 active:scale-[0.98]">
-                <img src="/static/img/icons/plus.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
-                <span>افزودن به لیست پروکسی‌ها</span>
-              </button>
-            </div>
-            <p class="text-[10.5px] t-muted leading-relaxed">پروکسی‌های فعال به صورت خودکار در بخش راهنمای اتصال مینی‌اپ و منوی آموزش اتصال ربات نمایش داده می‌شوند.</p>
           </div>
         </div>
 

@@ -513,3 +513,75 @@ def test_wave7_ui_fixes_rates_winners_csv_receipts_squad_modal():
     components_css = (_ROOT / "bot/web/static/css/components.css").read_text(encoding="utf-8")
     assert "from-blue-600" in components_css
     assert ".btn-danger" in components_css
+
+    # 6. Receipt MIME sniffing, session token in getBlob, squad modal & settings layout polish
+    from bot.services.promotions import format_squad_maintenance_telegram_notification
+    from bot.web.admin_topups import _sniff_image_mime
+
+    assert _sniff_image_mime(b"\x89PNG\r\n\x1a\nxxxx") == "image/png"
+    assert _sniff_image_mime(b"RIFF\x00\x00\x00\x00WEBP") == "image/webp"
+    assert _sniff_image_mime(b"<html>error</html>") is None
+
+    api_js = (_ROOT / "bot/web/static/js/api.js").read_text(encoding="utf-8")
+    blob_slice = api_js[api_js.find("async getBlob("):api_js.find("async get(")]
+    assert "ensureSessionToken" in blob_slice and "X-Session-Token" in blob_slice
+
+    maint_block = ops_modals[ops_modals.find('id="squadMaintenanceModal"'):]
+    assert "(Squad)" not in maint_block
+    assert "(*)" not in maint_block
+    assert 'id="squadMaintSquadsPicker" dir="ltr"' in maint_block
+    assert "انصراف" not in maint_block
+
+    msg_fa = format_squad_maintenance_telegram_notification(
+        "موقتاً در حال بروزرسانی هستیم.", squad_names=["Germany"], is_global=False, lang="fa"
+    )
+    assert "Germany" not in msg_fa and "سرورهای مشمول" not in msg_fa
+
+    assert 'data-settings-group="apps" data-settings-keywords="پروکسی' in admin_html
+    assert "ساعت طلایی شارژ کیف پول (Happy Hour)" not in admin_html
+    assert "فروش ویژه (Flash Sale)" not in admin_html
+    assert "بونوس" not in admin_html[admin_html.find('id="settingsBoxWalletBonus"'):admin_html.find('id="settingsBoxSquadMaintenance"')]
+    assert admin_html.index('id="settingSmsWebhookUrlDisplay"') < admin_html.index('id="settingSmsWebhookSecret"')
+    assert "justify-end" in admin_settings_js
+    assert "adminActions.deleteGiveaway" in admin_settings_js
+
+
+@pytest.mark.anyio
+async def test_giveaway_delete_endpoint_and_cleanup(session_factory):
+    import json
+    from unittest.mock import patch
+
+    from aiohttp.test_utils import make_mocked_request
+
+    from bot.db.models import ScheduledGiveaway, ScheduledGiveawayEntry, User
+    from bot.web.admin_campaigns import post_admin_giveaway_delete
+
+    async with session_factory() as session:
+        session.add(User(telegram_id=88901, username="gw_del_u", language="fa"))
+        gw = ScheduledGiveaway(
+            code="GWDEL1",
+            title="حذف تست",
+            prize_type="spin_ticket",
+            prize_value=1,
+            max_winners=1,
+            entries_count=1,
+            status="completed",
+            ends_at=datetime.now(timezone.utc),
+        )
+        session.add(gw)
+        await session.flush()
+        session.add(ScheduledGiveawayEntry(giveaway_id=gw.id, telegram_id=88901, display_name="User"))
+        await session.commit()
+        gid = gw.id
+
+    req = make_mocked_request("POST", "/api/admin/campaigns/giveaways/delete", app={"session_factory": session_factory})
+    req.json = AsyncMock(return_value={"id": gid})
+    with patch("bot.web.admin_campaigns._check_admin", return_value={"id": 1, "first_name": "Admin"}):
+        resp = await post_admin_giveaway_delete(req)
+    assert resp.status == 200
+    assert json.loads(resp.text)["ok"] is True
+
+    async with session_factory() as session:
+        assert await session.get(ScheduledGiveaway, gid) is None
+        entries = (await session.execute(ScheduledGiveawayEntry.__table__.select().where(ScheduledGiveawayEntry.giveaway_id == gid))).all()
+        assert entries == []

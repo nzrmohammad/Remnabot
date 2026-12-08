@@ -572,24 +572,14 @@ def format_squad_maintenance_telegram_notification(
     is_global: bool = False,
     lang: str = "fa",
 ) -> str:
-    """Build localized Telegram HTML message for Server/Squad Status Maintenance Notice."""
+    """Build localized Telegram HTML message for Server Status Maintenance Notice without exposing squad names."""
+    del squad_names, is_global
     safe_msg = html.escape(str(message or "").strip())
-    scope_names = [html.escape(str(n).strip()) for n in (squad_names or []) if str(n or "").strip()]
     if lang == "en":
-        lines = ["🛠 <b>Server Status Announcement</b>", ""]
-        if is_global:
-            lines.append("🌐 Scope: <b>All Servers</b>")
-        elif scope_names:
-            lines.append(f"🌐 Affected Servers: <b>{', '.join(scope_names)}</b>")
-        lines.extend(["", safe_msg, "", "You can check full details anytime in your account dashboard."])
+        lines = ["🛠 <b>Server Status Announcement</b>", "", safe_msg, "", "You can check full details anytime in your account dashboard."]
         return "\n".join(lines)
 
-    lines = ["🛠 <b>اطلاعیه وضعیت سرورها</b>", ""]
-    if is_global:
-        lines.append("🌐 محدوده اطلاعیه: <b>سراسری (همه سرورها)</b>")
-    elif scope_names:
-        lines.append(f"🌐 سرورهای مشمول: <b>{'، '.join(scope_names)}</b>")
-    lines.extend(["", safe_msg, "", "در صورت نیاز جزئیات بیشتر را می‌توانید از مینی‌اپ نیز مشاهده کنید."])
+    lines = ["🛠 <b>اطلاعیه وضعیت سرورها</b>", "", safe_msg, "", "در صورت نیاز جزئیات بیشتر را می‌توانید از مینی‌اپ نیز مشاهده کنید."]
     return "\n".join(lines)
 
 

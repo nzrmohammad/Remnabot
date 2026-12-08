@@ -22,6 +22,7 @@ from bot.web.admin_campaigns import (
     post_admin_campaign_delete,
     post_admin_giveaway_cancel,
     post_admin_giveaway_create,
+    post_admin_giveaway_delete,
     post_admin_giveaway_draw,
 )
 from bot.web.admin_common import _check_admin as _check_admin
@@ -183,6 +184,7 @@ __all__ = [
     "post_admin_giveaway_create",
     "post_admin_giveaway_draw",
     "post_admin_giveaway_cancel",
+    "post_admin_giveaway_delete",
     "get_admin_settings",
     "post_admin_settings",
     "post_admin_test_topic",

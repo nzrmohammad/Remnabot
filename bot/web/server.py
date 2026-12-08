@@ -1115,6 +1115,7 @@ def create_web_app(
     app.router.add_post("/api/admin/campaigns/giveaways/create", routes_admin.post_admin_giveaway_create)
     app.router.add_post("/api/admin/campaigns/giveaways/draw", routes_admin.post_admin_giveaway_draw)
     app.router.add_post("/api/admin/campaigns/giveaways/cancel", routes_admin.post_admin_giveaway_cancel)
+    app.router.add_post("/api/admin/campaigns/giveaways/delete", routes_admin.post_admin_giveaway_delete)
     app.router.add_get("/api/admin/infra/billing", routes_admin.get_admin_infra_billing)
     app.router.add_get("/api/admin/infra/providers", routes_admin.get_admin_infra_providers)
     app.router.add_get("/api/admin/system-health", routes_admin.get_admin_system_health)

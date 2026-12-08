@@ -212,11 +212,18 @@ const api = {
     const appLang = (typeof window !== 'undefined' && typeof window.getAppLanguage === 'function')
       ? window.getAppLanguage()
       : 'fa';
+    if (String(url || '').startsWith('/api/')) {
+      await this.ensureSessionToken();
+    }
     const headers = {
-      'X-Telegram-Init-Data': this.getInitData(),
       'X-App-Language': appLang,
       ...(options.headers || {}),
     };
+    if (this._sessionToken) {
+      headers['X-Session-Token'] = this._sessionToken;
+    } else {
+      headers['X-Telegram-Init-Data'] = this.getInitData();
+    }
     const response = await fetch(url, { ...options, headers });
     if (!response.ok) {
       if (response.status === 401 && String(url || '').startsWith('/api/')) {
@@ -976,12 +983,19 @@ const api = {
     return this.post('/api/admin/campaigns/giveaways/cancel', { id });
   },
 
+  async deleteAdminGiveaway(id) {
+    return this.post('/api/admin/campaigns/giveaways/delete', { id });
+  },
+
   async downloadAccountingCsv(kind = 'all', days = 30) {
-    const initData = window.Telegram?.WebApp?.initData || '';
+    await this.ensureSessionToken();
     const params = new URLSearchParams({ kind: String(kind || 'all'), days: String(days ?? 30) });
+    const headers = this._sessionToken
+      ? { 'X-Session-Token': this._sessionToken }
+      : (this.getInitData() ? { 'X-Telegram-Init-Data': this.getInitData() } : {});
     const resp = await fetch(`/api/admin/accounting/export.csv?${params.toString()}`, {
       method: 'GET',
-      headers: initData ? { 'X-Telegram-Init-Data': initData } : {},
+      headers,
     });
     if (!resp.ok) return { ok: false, status: resp.status };
     const blob = await resp.blob();

@@ -261,7 +261,9 @@ async openReceiptImageModal(photoUrl, topupId) {
       if (titleEl) titleEl.textContent = topupId ? `تصویر رسید فیش ${topupId}` : 'تصویر رسید واریزی';
       if (modal) modal.classList.remove('hidden');
       if (img) {
-        img.src = '';
+        img.onload = null;
+        img.onerror = null;
+        img.removeAttribute('src');
         img.classList.add('hidden');
       }
       if (textBox) textBox.classList.add('hidden');
@@ -280,6 +282,9 @@ async openReceiptImageModal(photoUrl, topupId) {
         if (!blob || blob.size === 0) {
           throw new Error('فایل تصویر دریافت نشد.');
         }
+        if (blob.type && !blob.type.startsWith('image/') && blob.type !== 'application/octet-stream') {
+          throw new Error('فایل دریافتی از سرور یک تصویر معتبر نیست.');
+        }
 
         const objectUrl = URL.createObjectURL(blob);
         if (img) {
@@ -294,7 +299,7 @@ async openReceiptImageModal(photoUrl, topupId) {
           img.onerror = () => {
             if (spinner) spinner.classList.add('hidden');
             if (errBox) {
-              errBox.textContent = 'خطا در نمایش تصویر رسید';
+              errBox.textContent = 'فرمت یا داده‌های این تصویر در مرورگر قابل نمایش نیست.';
               errBox.classList.remove('hidden');
             }
           };
@@ -344,6 +349,16 @@ async openReceiptImageModal(photoUrl, topupId) {
 
     closeReceiptPhotoModal() {
       const modal = $('receiptPhotoModal');
+      const img = $('receiptModalImage');
+      if (img) {
+        img.onload = null;
+        img.onerror = null;
+        img.removeAttribute('src');
+        if (img.dataset.objectUrl) {
+          try { URL.revokeObjectURL(img.dataset.objectUrl); } catch (_) {}
+          delete img.dataset.objectUrl;
+        }
+      }
       if (modal) modal.classList.add('hidden');
     },
 

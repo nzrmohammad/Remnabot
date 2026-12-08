@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 from html import escape
 from typing import Any
 
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -450,6 +450,19 @@ async def cancel_giveaway(session: AsyncSession, giveaway_id: int) -> dict[str, 
     )
     if res.scalar_one_or_none() is None:
         return {"ok": False, "message": "قرعه‌کشی فعال یافت نشد."}
+    await session.commit()
+    return {"ok": True}
+
+
+async def delete_giveaway(session: AsyncSession, giveaway_id: int) -> dict[str, Any]:
+    """Permanently remove a giveaway and its entry rows."""
+    gid = int(giveaway_id)
+    await session.execute(delete(ScheduledGiveawayEntry).where(ScheduledGiveawayEntry.giveaway_id == gid))
+    res = await session.execute(
+        delete(ScheduledGiveaway).where(ScheduledGiveaway.id == gid).returning(ScheduledGiveaway.id)
+    )
+    if res.scalar_one_or_none() is None:
+        return {"ok": False, "message": "قرعه‌کشی یافت نشد."}
     await session.commit()
     return {"ok": True}
 

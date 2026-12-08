@@ -3598,15 +3598,8 @@ window.renderSquadMaintenanceBanner = function (notice) {
     titleEl.innerText = _appTr('اطلاعیه وضعیت سرورها', 'Server Maintenance Notice');
   }
   if (badgeEl) {
-    if (notice.is_global) {
-      badgeEl.innerText = _appTr('همه سرورها', 'All Servers');
-      badgeEl.classList.remove('hidden');
-    } else if (Array.isArray(notice.squad_names) && notice.squad_names.length) {
-      badgeEl.innerText = notice.squad_names.join(' · ');
-      badgeEl.classList.remove('hidden');
-    } else {
-      badgeEl.classList.add('hidden');
-    }
+    badgeEl.textContent = '';
+    badgeEl.classList.add('hidden');
   }
   if (msgEl) msgEl.innerText = String(notice.message || '');
   banner.hidden = false;

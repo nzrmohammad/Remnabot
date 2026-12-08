@@ -378,3 +378,23 @@ async def post_admin_giveaway_cancel(request: web.Request) -> web.Response:
     async with db_session(request) as session:
         res = await cancel_giveaway(session, int(raw_id))
     return web.json_response(res, status=200 if res.get("ok") else 400)
+
+
+async def post_admin_giveaway_delete(request: web.Request) -> web.Response:
+    """Delete a giveaway permanently."""
+    admin = _check_admin(request)
+    if not admin:
+        return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
+    try:
+        body = await request.json()
+    except Exception:
+        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
+    raw_id = body.get("id") if isinstance(body, dict) else None
+    if isinstance(raw_id, bool) or not str(raw_id or "").isdigit():
+        return web.json_response({"ok": False, "error": "شناسه قرعه‌کشی نامعتبر است."}, status=400)
+
+    from bot.services.giveaway_service import delete_giveaway
+
+    async with db_session(request) as session:
+        res = await delete_giveaway(session, int(raw_id))
+    return web.json_response(res, status=200 if res.get("ok") else 400)

@@ -1,5 +1,6 @@
 """Admin Topups, Payment Approvals, and Card Receipt Verification API endpoints."""
 import asyncio
+import contextlib
 import inspect
 import logging
 from html import escape
@@ -243,6 +244,23 @@ async def post_admin_topup_action(request: web.Request) -> web.Response:
     })
 
 
+def _sniff_image_mime(data: bytes) -> str | None:
+    """Detect common raster image MIME types from magic bytes."""
+    if not data or len(data) < 8:
+        return None
+    if data.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if data.startswith((b"GIF87a", b"GIF89a")):
+        return "image/gif"
+    if len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp"
+    if data.startswith(b"BM"):
+        return "image/bmp"
+    return None
+
+
 async def get_admin_topup_photo(request: web.Request) -> web.Response:
     """Stream receipt photo for a topup request from Telegram servers."""
     admin = _check_admin(request)
@@ -260,15 +278,19 @@ async def get_admin_topup_photo(request: web.Request) -> web.Response:
 
     bot = request.app.get("bot")
 
-    # 1. Fast local disk check (highest speed and reliability)
+    # 1. Fast local disk check (validate image bytes so corrupt caches fall back cleanly)
     local_file = Path("data/receipts") / f"receipt_{topup_id}.jpg"
     if local_file.exists():
         content = await asyncio.to_thread(local_file.read_bytes)
-        return web.Response(
-            body=content,
-            content_type="image/jpeg",
-            headers={"Cache-Control": "private, max-age=86400"},
-        )
+        mime = _sniff_image_mime(content)
+        if mime:
+            return web.Response(
+                body=content,
+                content_type=mime,
+                headers={"Cache-Control": "private, max-age=86400"},
+            )
+        with contextlib.suppress(Exception):
+            await asyncio.to_thread(local_file.unlink, missing_ok=True)
 
     try:
         async with db_session(request) as session:
@@ -285,13 +307,15 @@ async def get_admin_topup_photo(request: web.Request) -> web.Response:
                 target_path = (base_dir / target_name).resolve()
                 if target_path.is_file() and target_path.is_relative_to(base_dir):
                     content = await asyncio.to_thread(target_path.read_bytes)
-                    return web.Response(
-                        body=content,
-                        content_type="image/jpeg",
-                        headers={"Cache-Control": "private, max-age=86400"},
-                    )
+                    mime = _sniff_image_mime(content)
+                    if mime:
+                        return web.Response(
+                            body=content,
+                            content_type=mime,
+                            headers={"Cache-Control": "private, max-age=86400"},
+                        )
 
-            if not photo_id:
+            if not photo_id or str(photo_id).startswith("local:"):
                 return web.Response(text="تصویری برای این فیش یافت نشد", status=404)
 
             if not bot:
@@ -315,6 +339,8 @@ async def get_admin_topup_photo(request: web.Request) -> web.Response:
             else:
                 content = bytes(file_bio)
 
+            mime = _sniff_image_mime(content) or "image/jpeg"
+
             # Cache locally to disk for instant subsequent loads
             try:
                 local_file.parent.mkdir(parents=True, exist_ok=True)
@@ -324,7 +350,7 @@ async def get_admin_topup_photo(request: web.Request) -> web.Response:
 
             return web.Response(
                 body=content,
-                content_type="image/jpeg",
+                content_type=mime,
                 headers={
                     "Cache-Control": "private, max-age=86400",
                 },
