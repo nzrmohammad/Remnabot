@@ -972,24 +972,9 @@ async def topup_amount(
 
 @router.callback_query(F.data == "user:verify_phone_prompt")
 async def verify_phone_prompt_cb(call: CallbackQuery, bot: Bot):
-    from aiogram.types import KeyboardButton, ReplyKeyboardMarkup
-    phone_kb = ReplyKeyboardMarkup(
-        keyboard=[[KeyboardButton(text="📱 اشتراک‌گذاری شماره تماس من", request_contact=True)]],
-        resize_keyboard=True,
-        is_persistent=True,
-        one_time_keyboard=False,
-    )
-    await bot.send_message(
-        chat_id=call.from_user.id,
-        text=(
-            "🔒 <b>احراز هویت شماره همراه</b>\n\n"
-            "👇 <b>دکمه «📱 اشتراک‌گذاری شماره تماس من» در پایین صفحه (روی کیبورد تایپ پیام) نمایان شد:</b>\n"
-            "لطفاً روی آن ضربه بزنید تا شماره شما تأیید و درگاه کارت‌به‌کارت فعال گردد.\n\n"
-            "(شماره شما صرفاً برای تأیید بانکی ذخیره شده و کاملاً محرمانه است)"
-        ),
-        reply_markup=phone_kb,
-        parse_mode="HTML",
-    )
+    from bot.services.menu import send_verify_phone_prompt
+
+    await send_verify_phone_prompt(bot, call.from_user.id)
     await call.answer()
 
 

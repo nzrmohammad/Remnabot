@@ -857,3 +857,148 @@ async def test_giveaway_delete_endpoint_and_cleanup(session_factory):
         assert await session.get(ScheduledGiveaway, gid) is None
         entries = (await session.execute(ScheduledGiveawayEntry.__table__.select().where(ScheduledGiveawayEntry.giveaway_id == gid))).all()
         assert entries == []
+
+
+@pytest.mark.anyio
+async def test_wave10_webhook_bot_username_snapshots_cleanup_and_nightly_retention(session_factory):
+    import json
+    from datetime import timedelta
+    from types import SimpleNamespace
+    from unittest.mock import MagicMock, patch
+    from zoneinfo import ZoneInfo
+
+    from aiohttp.test_utils import make_mocked_request
+
+    from bot.common.links import resolve_bot_username
+    from bot.db.models import Service, User
+    from bot.db.repositories.app_setting_repo import AppSettingRepository
+    from bot.db.repositories.traffic_snapshot_repo import UserHourlyTrafficSnapshotRepository
+    from bot.db.repositories.user_repo import UserRepository
+    from bot.handlers.start import handle_user_contact
+    from bot.services.menu import send_verify_phone_prompt
+    from bot.services.reports.delivery import _deliver_admin_report
+    from bot.services.traffic_monitor import record_hourly_traffic_snapshot_once
+    from bot.web.cache import FastCache
+    from bot.web.user_engagement import post_user_pay_link_create
+    from bot.web.user_subscription_detail import calc_usage_curves
+
+    # 1. resolve_bot_username works even in webhook mode where bot._me is None
+    webhook_bot = MagicMock()
+    webhook_bot._me = None
+    webhook_bot.me = AsyncMock(return_value=SimpleNamespace(username="RemnaHubBot"))
+    assert await resolve_bot_username(webhook_bot) == "RemnaHubBot"
+    assert getattr(webhook_bot._me, "username", None) == "RemnaHubBot"
+
+    # 2. Pay-for-Me link creation uses resolved bot_username when bot._me was initially None
+    async with session_factory() as session:
+        session.add(User(telegram_id=99001, username="pay_creator", full_name="Pay Creator", language="fa"))
+        svc = Service(name="Gold 60 GB", traffic_gb=60, duration_days=30, price=360_000, is_active=True)
+        session.add(svc)
+        await session.commit()
+        svc_id = svc.id
+
+    pay_bot = MagicMock()
+    pay_bot._me = None
+    pay_bot.me = AsyncMock(return_value=SimpleNamespace(username="RemnaHubBot"))
+    pay_req = make_mocked_request(
+        "POST",
+        "/api/user/pay-link/create",
+        app={"session_factory": session_factory, "bot": pay_bot, "settings": SimpleNamespace()},
+    )
+    pay_req["user"] = {"id": 99001, "username": "pay_creator"}
+    pay_req.json = AsyncMock(return_value={"service_id": svc_id})
+    pay_resp = await post_user_pay_link_create(pay_req)
+    assert pay_resp.status == 200
+    pay_body = json.loads(pay_resp.text)
+    assert pay_body["ok"] is True
+    assert pay_body["link"]["share_url"].startswith("https://t.me/RemnaHubBot?start=pay_")
+
+    # 3. Brand-new user created today: initial traffic snapshot records delta=tot and calc_usage_curves shows no flat bar
+    tz = ZoneInfo("Asia/Tehran")
+    now_utc = datetime(2026, 12, 8, 15, 0, tzinfo=timezone.utc)
+    now_local = now_utc.astimezone(tz)
+    brand_new_created = (now_utc - timedelta(minutes=20)).isoformat()
+    remna_stub = MagicMock()
+    remna_stub.get_nodes = AsyncMock(return_value=[{"isDisabled": False, "countryCode": "DE", "trafficUsedBytes": 200}])
+    remna_stub.get_all_panel_users = AsyncMock(return_value=[
+        {"id": 501, "createdAt": brand_new_created, "userTraffic": {"usedTrafficBytes": 500 * 1024**2}},
+    ])
+    await record_hourly_traffic_snapshot_once(session_factory, remna_stub, now_utc=now_utc)
+    async with session_factory() as session:
+        snaps = await UserHourlyTrafficSnapshotRepository(session).get_last_hours(501, 24, now_utc)
+        assert len(snaps) == 1
+        assert snaps[0].delta_bytes == 500 * 1024**2
+
+    curves = calc_usage_curves(
+        primary={"createdAt": brand_new_created, "usedTrafficBytes": 500 * 1024**2},
+        devices=[],
+        traffic={},
+        used_bytes=500 * 1024**2,
+        today_used_gb=0.5,
+        week_used_gb=0.5,
+        panel_user_id=501,
+        source_breakdown=[],
+        snapshots_24h=[SimpleNamespace(timestamp=now_utc - timedelta(hours=4), delta_bytes=999_999_999, top_country_code="NL")],
+        now_dt=now_local,
+        tz_name="Asia/Tehran",
+    )
+    assert curves["hourly_usage"]["hourly_data_24"][now_local.hour] == 0.5
+    assert sum(curves["hourly_usage"]["hourly_data_24"][: now_local.hour]) == 0.0
+
+    # 4. Nightly admin report rolling 2-day retention (Day 1 & Day 2 kept; Day 3 deletes Day 1)
+    async with session_factory() as session:
+        await AppSettingRepository(session).set("auto_clean_reports", "1")
+        await session.commit()
+
+    rep_bot = MagicMock()
+    msg_ids = iter([101, 102, 103])
+    rep_bot.send_message = AsyncMock(side_effect=lambda *a, **kw: MagicMock(message_id=next(msg_ids)))
+    rep_bot.delete_message = AsyncMock()
+    with patch("bot.services.reports.delivery.get_settings") as mock_cfg:
+        mock_cfg.return_value = SimpleNamespace(ADMIN_CHAT_ID=-100888, ADMIN_TOPIC_REPORTS=7, ADMIN_TOPIC_ALERTS=None, ADMIN_IDS=[1])
+        async with session_factory() as session:
+            await _deliver_admin_report(rep_bot, session, "Day 1", kind="nightly", keep_batches=2)
+            await _deliver_admin_report(rep_bot, session, "Day 2", kind="nightly", keep_batches=2)
+            assert rep_bot.delete_message.await_count == 0
+            await _deliver_admin_report(rep_bot, session, "Day 3", kind="nightly", keep_batches=2)
+            rep_bot.delete_message.assert_awaited_once_with(chat_id=-100888, message_id=101)
+            saved_batches = json.loads(await AppSettingRepository(session).get("last_admin_report_msg_ids_nightly"))
+            assert saved_batches == [[[-100888, 102]], [[-100888, 103]]]
+
+    # 5. Phone verification prompt tracked & deleted along with user's contact message + confirm auto-delete
+    import asyncio
+
+    from bot.services.menu import schedule_auto_delete_message
+
+    phone_cache = FastCache(redis_client=None)
+    p_bot = MagicMock()
+    p_bot.cache = phone_cache
+    p_bot.send_message = AsyncMock(return_value=MagicMock(message_id=771))
+    p_bot.delete_message = AsyncMock()
+    await send_verify_phone_prompt(p_bot, 99001, cache=phone_cache)
+    contact_msg = MagicMock()
+    contact_msg.message_id = 772
+    contact_msg.from_user = SimpleNamespace(id=99001, username="pay_creator", full_name="Pay Creator")
+    contact_msg.contact = SimpleNamespace(user_id=99001, phone_number="+989123456780")
+    confirm_stub = MagicMock(message_id=773)
+    contact_msg.answer = AsyncMock(return_value=confirm_stub)
+    with patch("bot.handlers.start.schedule_auto_delete_message") as mock_sched:
+        async with session_factory() as session:
+            await handle_user_contact(contact_msg, p_bot, UserRepository(session), session)
+    mock_sched.assert_called_once_with(p_bot, 99001, confirm_stub, delay=3.5)
+    schedule_auto_delete_message(p_bot, 99001, confirm_stub, delay=0.0)
+    await asyncio.sleep(0.05)
+    deleted_ids = [c.kwargs.get("message_id") or c.args[1] for c in p_bot.delete_message.await_args_list]
+    assert 771 in deleted_ids and 772 in deleted_ids and 773 in deleted_ids
+
+    # 6. UI, FlClash icons, weekly badge BiDi, clean scopes icons, and birthday modal right scrollbar
+    assert (_ROOT / "bot/web/static/img/apps/flclash.png").is_file()
+    assert (_ROOT / "bot/web/static/img/apps/flclash.webp").is_file()
+    rep_html = (_ROOT / "bot/web/templates/partials/app/tab_reports.html").read_text(encoding="utf-8")
+    assert 'data-i18n="rep_weekly_badge">7 روز اخیر</span>' in rep_html
+    tab_prof = (_ROOT / "bot/web/templates/partials/app/tab_profile.html").read_text(encoding="utf-8")
+    scopes_block = tab_prof[tab_prof.index('id="cleanReportsScopesBox"'):tab_prof.index('<!-- Toggle: Lucky Wheel Reminder -->')]
+    assert "/static/img/icons/" in scopes_block
+    assert "switch-sm" in scopes_block
+    comp_css = (_ROOT / "bot/web/static/css/components.css").read_text(encoding="utf-8")
+    assert "#birthdayModal" in comp_css and "#birthdayModal .bday-pane" in comp_css

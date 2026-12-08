@@ -395,6 +395,13 @@ async def main() -> None:
 
     web_runner = None
     try:
+        # Warm bot._me so webhook mode & TMA deep links immediately know bot_username
+        try:
+            from bot.common.links import resolve_bot_username
+            await resolve_bot_username(bot, settings)
+        except Exception as exc:
+            logger.debug("Could not pre-resolve bot username at startup: %s", exc)
+
         if settings.WEB_ENABLED:
             try:
                 from bot.web.server import create_web_app, start_web_server

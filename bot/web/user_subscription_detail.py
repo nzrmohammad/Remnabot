@@ -506,9 +506,22 @@ def calc_usage_curves(
         _accumulate_snapshot_buckets(snapshots_24h)
     )
 
-    # Prefer per-user hourly byte distribution when recorded, else fall back to cluster snapshots
-    today_slot_bytes = u_t_slot_b if sum(u_t_slot_b) > 0 else c_t_slot_b
-    today_hour_bytes = u_t_hour_b if sum(u_t_hour_b) > 0 else c_t_hour_b
+    created_raw = parse_iso(primary.get("createdAt")) if isinstance(primary, dict) else None
+    created_local = created_raw.astimezone(tz) if created_raw else None
+    is_created_today = bool(created_local and created_local.date() == today_date)
+
+    # Prefer per-user hourly byte distribution when recorded; avoid borrowing
+    # cluster-wide history for brand-new accounts created today.
+    has_user_today_snap = sum(u_t_slot_b) > 0
+    if has_user_today_snap:
+        today_slot_bytes = u_t_slot_b
+        today_hour_bytes = u_t_hour_b
+    elif is_created_today:
+        today_slot_bytes = [0] * 12
+        today_hour_bytes = [0] * 24
+    else:
+        today_slot_bytes = c_t_slot_b
+        today_hour_bytes = c_t_hour_b
     yesterday_slot_bytes = u_y_slot_b if sum(u_y_slot_b) > 0 else c_y_slot_b
     yesterday_hour_bytes = u_y_hour_b if sum(u_y_hour_b) > 0 else c_y_hour_b
     today_slot_cc = c_t_slot_cc
@@ -534,18 +547,14 @@ def calc_usage_curves(
         peak_h24 = max(range(curr_h + 1), key=lambda i: today_hourly_24[i])
         peak_hour_str = f"{peak_h24:02d}:00"
     else:
+        # Before the first hourly delta snapshot arrives, attribute today's usage to
+        # the current active bucket instead of drawing a flat constant bar from 00:00.
         cur_slot = min(11, max(0, curr_h // 2))
         today_hourly_vals = [0.0] * 12
-        elapsed_slots = max(1, cur_slot + 1)
-        portion = round(base_curve_gb / elapsed_slots, 2)
-        for i in range(elapsed_slots):
-            today_hourly_vals[i] = portion
+        today_hourly_vals[cur_slot] = round(base_curve_gb, 2)
 
         today_hourly_24 = [0.0] * 24
-        elapsed_hours = max(1, curr_h + 1)
-        portion_24 = round(base_curve_gb / elapsed_hours, 2)
-        for i in range(elapsed_hours):
-            today_hourly_24[i] = portion_24
+        today_hourly_24[curr_h] = round(base_curve_gb, 2)
         peak_hour_str = f"{curr_h:02d}:00"
 
     # 2. Yesterday Hourly Usage

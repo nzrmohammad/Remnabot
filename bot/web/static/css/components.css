@@ -615,14 +615,18 @@ html[dir="ltr"] :is(#contentArea, #adminContentArea, body) input.num-bidi:not([d
   text-align: left;
 }
 
-/* Page Scrollbar on the Right in RTL Layout */
+/* Page & Birthday Modal Scrollbar on the Right in RTL Layout */
 html[dir="rtl"] #contentArea,
-html[dir="rtl"] #adminContentArea {
+html[dir="rtl"] #adminContentArea,
+html[dir="rtl"] #birthdayModal,
+html[dir="rtl"] #birthdayModal .bday-pane {
   direction: ltr;
   min-height: 0;
 }
 html[dir="rtl"] #contentArea > *,
-html[dir="rtl"] #adminContentArea > * {
+html[dir="rtl"] #adminContentArea > *,
+html[dir="rtl"] #birthdayModal > .modal-card,
+html[dir="rtl"] #birthdayModal .bday-pane > * {
   direction: rtl;
 }
 #contentArea,
@@ -936,6 +940,28 @@ label[dir="ltr"] .switch-checkbox:checked + .switch-label .switch-ball {
 
 label:active .switch-label .switch-ball {
   width: 25px;
+}
+
+/* Compact secondary toggle switch (e.g. granular report clean scopes) */
+.switch-label.switch-sm {
+  width: 36px;
+  height: 20px;
+  padding: 2px;
+}
+
+.switch-label.switch-sm .switch-ball {
+  width: 16px;
+  height: 16px;
+}
+
+.switch-checkbox:checked + .switch-label.switch-sm .switch-ball,
+[dir="rtl"] .switch-checkbox:checked + .switch-label.switch-sm .switch-ball,
+[dir="ltr"] .switch-checkbox:checked + .switch-label.switch-sm .switch-ball {
+  transform: translateX(16px);
+}
+
+label:active .switch-label.switch-sm .switch-ball {
+  width: 19px;
 }
 
 /* --- 11. Additional Semantic Components & Motion --- */

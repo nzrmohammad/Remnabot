@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from aiohttp import web
 
+from bot.common.links import resolve_bot_username
 from bot.services.gift_service import claim_gift, create_gift, get_user_gifts
 
 
@@ -37,7 +38,7 @@ async def post_user_create_gift(request: web.Request) -> web.Response:
     receiver_target = data.get("receiver_target") or data.get("receiver")
     message = data.get("message")
     bot = request.app.get("bot")
-    bot_username = getattr(getattr(bot, "_me", None), "username", "") if bot else ""
+    bot_username = await resolve_bot_username(bot, request.app.get("settings"))
     cache = request.app.get("cache")
 
     async with shop.db_session(request) as session:
@@ -122,7 +123,7 @@ async def get_user_gifts_history(request: web.Request) -> web.Response:
 
     telegram_id = int(user_auth["id"])
     bot = request.app.get("bot")
-    bot_username = getattr(getattr(bot, "_me", None), "username", "") if bot else ""
+    bot_username = await resolve_bot_username(bot, request.app.get("settings"))
     async with shop.db_session(request) as session:
         gifts = await get_user_gifts(session, telegram_id, bot_username=bot_username)
         return web.json_response({"ok": True, "gifts": gifts})

@@ -24,6 +24,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 
 from bot.common.links import ref_link as build_ref_link
+from bot.common.links import resolve_bot_username
 from bot.db.models import (
     Coupon,
     CouponUsage,
@@ -992,7 +993,7 @@ async def _get_user_me_uncached(
                 logger.debug("Failed to calculate days_until_birthday: %s", bday_err)
 
         bot = request.app.get("bot")
-        bot_username = getattr(getattr(bot, "_me", None), "username", "") if bot else ""
+        bot_username = await resolve_bot_username(bot, request.app.get("settings"))
         ref_link = build_ref_link(bot_username, telegram_id)
 
         raw_support_contact = (store_settings.support_contact or "").strip()

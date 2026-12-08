@@ -5,6 +5,7 @@ import logging
 
 from aiohttp import web
 
+from bot.common.links import resolve_bot_username
 from bot.locales.texts import t
 from bot.services.engagement_service import (
     PUBLIC_QUEST_EVENTS,
@@ -196,7 +197,7 @@ async def post_user_red_packet_create(request: web.Request) -> web.Response:
     telegram_id = int(user_auth["id"])
     cache: FastCache | None = request.app.get("cache")
     bot = request.app.get("bot")
-    bot_username = getattr(getattr(bot, "_me", None), "username", "") if bot else ""
+    bot_username = await resolve_bot_username(bot, request.app.get("settings"))
     sender_name = str(user_auth.get("first_name") or user_auth.get("username") or "").strip() or None
 
     async with user_action_lock(cache, telegram_id, "red_packet_create", ttl_seconds=20) as acquired:
@@ -300,7 +301,7 @@ async def get_user_red_packets_history(request: web.Request) -> web.Response:
         return err
     telegram_id = int(user_auth["id"])
     bot = request.app.get("bot")
-    bot_username = getattr(getattr(bot, "_me", None), "username", "") if bot else ""
+    bot_username = await resolve_bot_username(bot, request.app.get("settings"))
 
     async with db_session(request) as session:
         data = await get_user_red_packets(session, telegram_id, bot_username=bot_username)
@@ -316,7 +317,7 @@ async def get_user_giveaways(request: web.Request) -> web.Response:
     req_lang = resolve_tma_lang(request)
     telegram_id = int(user_auth["id"])
     bot = request.app.get("bot")
-    bot_username = getattr(getattr(bot, "_me", None), "username", "") if bot else ""
+    bot_username = await resolve_bot_username(bot, request.app.get("settings"))
 
     from bot.services.giveaway_service import list_giveaways
 
@@ -432,9 +433,7 @@ async def post_user_pay_link_create(request: web.Request) -> web.Response:
 
     telegram_id = int(user_auth["id"])
     bot = request.app.get("bot")
-    bot_username = getattr(getattr(bot, "_me", None), "username", "") if bot else ""
-    if not bot_username:
-        bot_username = str(getattr(request.app.get("settings"), "BOT_USERNAME", "") or "")
+    bot_username = await resolve_bot_username(bot, request.app.get("settings"))
 
     from bot.services.traffic_and_paylinks import create_shared_payment_link
 
@@ -464,7 +463,7 @@ async def get_user_pay_link_info(request: web.Request) -> web.Response:
         return err
     code = str(request.match_info.get("code") or "").strip().upper()
     bot = request.app.get("bot")
-    bot_username = getattr(getattr(bot, "_me", None), "username", "") if bot else ""
+    bot_username = await resolve_bot_username(bot, request.app.get("settings"))
 
     from bot.services.traffic_and_paylinks import get_shared_payment_link_info
 

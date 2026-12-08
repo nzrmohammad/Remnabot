@@ -6,6 +6,7 @@ from typing import Any
 
 from aiohttp import web
 
+from bot.common.links import resolve_bot_username
 from bot.db.models import AdminLog
 from bot.db.repositories.app_setting_repo import AppSettingRepository
 from bot.db.repositories.card_auto_repo import CardAutoRepository
@@ -153,20 +154,10 @@ async def get_admin_settings(request: web.Request) -> web.Response:
             "user_hourly_country_tracking": bool(getattr(store_settings, "user_hourly_country_tracking", True)),
             "telegram_proxies_json": str(getattr(store_settings, "telegram_proxies_json", "") or ""),
         }
-        bot = request.app.get("bot")
-        settings_cfg = request.app.get("settings")
-        bot_username = getattr(settings_cfg, "BOT_USERNAME", "") or ""
-        if not bot_username and bot:
-            me_obj = getattr(bot, "_me", None)
-            if me_obj and getattr(me_obj, "username", None):
-                bot_username = me_obj.username
-            elif hasattr(bot, "get_me"):
-                try:
-                    bot_info = await bot.get_me()
-                    bot_username = bot_info.username or ""
-                except Exception:
-                    pass
-        data["bot_username"] = bot_username
+        data["bot_username"] = await resolve_bot_username(
+            request.app.get("bot"),
+            request.app.get("settings"),
+        )
         return web.json_response({"ok": True, "settings": data})
 
 

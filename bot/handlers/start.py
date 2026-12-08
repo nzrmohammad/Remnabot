@@ -21,7 +21,13 @@ from bot.keyboards.inline import (
 )
 from bot.locales.texts import CHOOSE_LANGUAGE, INVITE_ONLY_NOTICE, MAINTENANCE_NOTICE, t
 from bot.services.app_settings import get_store_settings, is_maintenance
-from bot.services.menu import render_menu, reset_menu
+from bot.services.menu import (
+    cleanup_verify_phone_prompt,
+    render_menu,
+    reset_menu,
+    schedule_auto_delete_message,
+    send_verify_phone_prompt,
+)
 from bot.services.rbac import is_admin_or_subadmin
 from bot.web.user_common import format_support_link
 
@@ -334,22 +340,7 @@ async def cmd_start(
                 )
                 return
         elif param == "verify_phone":
-            from aiogram.types import KeyboardButton, ReplyKeyboardMarkup
-            phone_kb = ReplyKeyboardMarkup(
-                keyboard=[[KeyboardButton(text="📱 اشتراک‌گذاری شماره تماس من", request_contact=True)]],
-                resize_keyboard=True,
-                is_persistent=True,
-                one_time_keyboard=False,
-            )
-            await message.answer(
-                "🔒 <b>احراز هویت شماره همراه</b>\n\n"
-                "جهت فعال‌سازی درگاه پرداخت کارت‌به‌کارت و جلوگیری از سوءاستفاده‌های بانکی (فیشینگ)، تأیید شماره تماس الزامی است.\n\n"
-                "👇 <b>دکمه «📱 اشتراک‌گذاری شماره تماس من» در پایین صفحه (روی کیبورد تایپ پیام) نمایان شد:</b>\n"
-                "لطفاً روی آن ضربه بزنید تا شماره شما فوراً تأیید گردد.\n\n"
-                "(شماره شما صرفاً برای تأیید بانکی ذخیره شده و کاملاً محرمانه نزد ما محفوظ می‌ماند)",
-                reply_markup=phone_kb,
-                parse_mode="HTML",
-            )
+            await send_verify_phone_prompt(bot, message.from_user.id, cache=cache or getattr(bot, "cache", None))
             return
 
     # Auto-dismiss any residual reply keyboard (e.g. phone share button)
@@ -533,12 +524,14 @@ async def handle_user_contact(
     with contextlib.suppress(Exception):
         await invalidate_user_cache(getattr(bot, "cache", None), message.from_user.id)
 
-    await message.answer(
+    await cleanup_verify_phone_prompt(bot, message.from_user.id, incoming_msg=message)
+    sent_confirm = await message.answer(
         f"✅ <b>شماره تماس شما با موفقیت تأیید و ثبت شد:</b>\n<code>{phone}</code>\n\n"
         "اکنون درگاه پرداخت کارت‌به‌کارت برای حساب شما فعال گردید. می‌توانید فرآیند پرداخت را در مینی‌اپ ادامه دهید.",
         reply_markup=ReplyKeyboardRemove(),
         parse_mode="HTML",
     )
+    schedule_auto_delete_message(bot, message.from_user.id, sent_confirm, delay=3.5)
 
 
 @router.callback_query(F.data.startswith("paylink:confirm:"))

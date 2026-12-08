@@ -77,12 +77,23 @@ async def _safe_send_message(bot: Bot, chat_id: int, text: str, **kwargs) -> Any
         raise exc
 
 
+def _normalize_report_batches(raw_val: Any) -> list[list[list[int]]]:
+    """Normalize stored message records into a list of batches (each batch = list of [chat_id, msg_id])."""
+    if not isinstance(raw_val, list) or not raw_val:
+        return []
+    first = raw_val[0]
+    if isinstance(first, list) and len(first) == 2 and all(isinstance(x, int) for x in first):
+        return [raw_val]
+    return [batch for batch in raw_val if isinstance(batch, list) and batch]
+
+
 async def _deliver_admin_report(
     bot: Bot,
     session: AsyncSession,
     text: str,
     target_user_id: int | None = None,
     kind: str = "general",
+    keep_batches: int = 1,
 ) -> None:
     settings = get_settings()
     store = await get_store_settings(session)
@@ -95,24 +106,33 @@ async def _deliver_admin_report(
 
     app_repo = AppSettingRepository(session)
 
-    # 1. Clean previous admin reports if auto_clean_reports is enabled
+    retention = max(1, int(keep_batches or 1))
+    keep_prior = retention - 1
     clean_key = f"last_admin_report_msg_ids_{kind}"
     if target_user_id:
         clean_key = f"last_admin_report_msg_ids_{kind}_{target_user_id}"
 
-    if getattr(store, "auto_clean_reports", True):
+    retained_batches: list[list[list[int]]] = []
+    try:
+        prev_raw = await app_repo.get(clean_key)
+        if prev_raw:
+            batches = _normalize_report_batches(json.loads(prev_raw))
+            if len(batches) > keep_prior:
+                to_delete_batches = batches[: len(batches) - keep_prior]
+                retained_batches = batches[len(batches) - keep_prior :] if keep_prior > 0 else []
+            else:
+                to_delete_batches = []
+                retained_batches = batches
 
-        try:
-            prev_raw = await app_repo.get(clean_key)
-            if prev_raw:
-                prev_records = json.loads(prev_raw)
-                for c_id, m_id in prev_records:
-                    try:
-                        await bot.delete_message(chat_id=c_id, message_id=m_id)
-                    except Exception:
-                        pass
-        except Exception as clean_err:
-            logger.debug("Failed cleaning previous admin report messages: %s", clean_err)
+            if getattr(store, "auto_clean_reports", True) and to_delete_batches:
+                for batch in to_delete_batches:
+                    for c_id, m_id in batch:
+                        try:
+                            await bot.delete_message(chat_id=c_id, message_id=m_id)
+                        except Exception:
+                            pass
+    except Exception as clean_err:
+        logger.debug("Failed cleaning previous admin report messages: %s", clean_err)
 
     new_sent_records: list[list[int]] = []
     chunks = _chunk_text(text)
@@ -165,7 +185,12 @@ async def _deliver_admin_report(
 
     if new_sent_records:
         try:
-            await app_repo.set(clean_key, json.dumps(new_sent_records))
+            payload_to_save = (
+                new_sent_records
+                if retention == 1
+                else (retained_batches + [new_sent_records])[-retention:]
+            )
+            await app_repo.set(clean_key, json.dumps(payload_to_save))
             await session.commit()
         except Exception as save_err:
             logger.debug("Failed saving admin report message ids: %s", save_err)

@@ -6,7 +6,7 @@ from typing import Any
 
 from aiohttp import web
 
-from bot.common.links import ad_link
+from bot.common.links import ad_link, resolve_bot_username
 from bot.services.broadcast import resolve_broadcast_recipients as _resolve_broadcast_recipients
 from bot.services.task_queue import execute_broadcast_job, save_broadcast_job
 from bot.web.admin_common import _check_admin, db_session
@@ -162,19 +162,7 @@ async def get_admin_campaigns(request: web.Request) -> web.Response:
         return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
 
     from bot.db.repositories.campaign_repo import CampaignRepository
-    settings = request.app["settings"]
-    bot = request.app.get("bot")
-    bot_username = getattr(settings, "BOT_USERNAME", "") or ""
-    if not bot_username and bot:
-        me_obj = getattr(bot, "_me", None)
-        if me_obj and getattr(me_obj, "username", None):
-            bot_username = me_obj.username
-        elif hasattr(bot, "get_me"):
-            try:
-                bot_info = await bot.get_me()
-                bot_username = bot_info.username or ""
-            except Exception:
-                pass
+    bot_username = await resolve_bot_username(request.app.get("bot"), request.app.get("settings"))
 
     try:
         async with db_session(request) as session:
@@ -216,19 +204,7 @@ async def post_admin_campaign_create(request: web.Request) -> web.Response:
         return web.json_response({"ok": False, "error": "شناسه کمپین فقط می‌تواند شامل حروف، اعداد، خط تیره و زیرخط باشد."}, status=400)
 
     from bot.db.repositories.campaign_repo import CampaignRepository
-    settings = request.app["settings"]
-    bot = request.app.get("bot")
-    bot_username = getattr(settings, "BOT_USERNAME", "") or ""
-    if not bot_username and bot:
-        me_obj = getattr(bot, "_me", None)
-        if me_obj and getattr(me_obj, "username", None):
-            bot_username = me_obj.username
-        elif hasattr(bot, "get_me"):
-            try:
-                bot_info = await bot.get_me()
-                bot_username = bot_info.username or ""
-            except Exception:
-                pass
+    bot_username = await resolve_bot_username(request.app.get("bot"), request.app.get("settings"))
 
     async with db_session(request) as session:
         repo = CampaignRepository(session)
@@ -293,13 +269,7 @@ async def get_admin_giveaways(request: web.Request) -> web.Response:
 
     from bot.services.giveaway_service import list_giveaways
 
-    bot = request.app.get("bot")
-    bot_username = getattr(getattr(bot, "_me", None), "username", "") if bot else ""
-    if not bot_username and bot and hasattr(bot, "get_me"):
-        try:
-            bot_username = (await bot.get_me()).username or ""
-        except Exception:
-            bot_username = ""
+    bot_username = await resolve_bot_username(request.app.get("bot"), request.app.get("settings"))
 
     async with db_session(request) as session:
         giveaways = await list_giveaways(session, active_only=False, bot_username=bot_username)

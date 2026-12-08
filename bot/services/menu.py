@@ -255,6 +255,64 @@ async def send_clean_user_photo(
     return msg
 
 
+_BACKGROUND_DELETE_TASKS: set[asyncio.Task[Any]] = set()
+_VERIFY_PHONE_PROMPT_KEY_PREFIX = "verify_phone_prompt:"
+
+
+def schedule_auto_delete_message(bot: Bot, chat_id: int, msg: Any, delay: float = 3.5) -> None:
+    """Delete a temporary bot message after a short delay without blocking handlers."""
+    msg_id = getattr(msg, "message_id", None)
+    if type(msg_id) is not int:
+        return
+
+    async def _worker() -> None:
+        with contextlib.suppress(asyncio.CancelledError):
+            await asyncio.sleep(max(0.0, float(delay)))
+            await delete_message_silently(bot, chat_id, msg_id)
+
+    with contextlib.suppress(RuntimeError):
+        task = asyncio.create_task(_worker())
+        _BACKGROUND_DELETE_TASKS.add(task)
+        task.add_done_callback(_BACKGROUND_DELETE_TASKS.discard)
+
+
+async def send_verify_phone_prompt(bot: Bot, user_id: int, cache: Any = None) -> Message | None:
+    """Send the shared phone verification prompt and track it for cleanup on completion."""
+    from aiogram.types import KeyboardButton, ReplyKeyboardMarkup
+
+    cache_key = f"{_VERIFY_PHONE_PROMPT_KEY_PREFIX}{int(user_id)}"
+    await _delete_cached_notice(bot, user_id, cache or getattr(bot, "cache", None), cache_key)
+    phone_kb = ReplyKeyboardMarkup(
+        keyboard=[[KeyboardButton(text="📱 اشتراک‌گذاری شماره تماس من", request_contact=True)]],
+        resize_keyboard=True,
+        is_persistent=True,
+        one_time_keyboard=False,
+    )
+    msg = await bot.send_message(
+        chat_id=user_id,
+        text=(
+            "🔒 <b>احراز هویت شماره همراه</b>\n\n"
+            "جهت فعال‌سازی درگاه پرداخت کارت‌به‌کارت و جلوگیری از سوءاستفاده‌های بانکی (فیشینگ)، تأیید شماره تماس الزامی است.\n\n"
+            "👇 <b>دکمه «📱 اشتراک‌گذاری شماره تماس من» در پایین صفحه (روی کیبورد تایپ پیام) نمایان شد:</b>\n"
+            "لطفاً روی آن ضربه بزنید تا شماره شما تأیید و درگاه کارت‌به‌کارت فعال گردد.\n\n"
+            "(شماره شما صرفاً برای تأیید بانکی ذخیره شده و کاملاً محرمانه نزد ما محفوظ می‌ماند)"
+        ),
+        reply_markup=phone_kb,
+        parse_mode="HTML",
+    )
+    await _save_cached_notice(msg, cache or getattr(bot, "cache", None), cache_key, 3600)
+    return msg
+
+
+async def cleanup_verify_phone_prompt(bot: Bot, user_id: int, incoming_msg: Any = None, cache: Any = None) -> None:
+    """Remove tracked phone-verification prompt and the user's shared contact bubble."""
+    eff_cache = cache or getattr(bot, "cache", None)
+    await _delete_cached_notice(bot, user_id, eff_cache, f"{_VERIFY_PHONE_PROMPT_KEY_PREFIX}{int(user_id)}")
+    msg_id = getattr(incoming_msg, "message_id", None)
+    if type(msg_id) is int:
+        await delete_message_silently(bot, user_id, msg_id)
+
+
 async def show(
     bot: Bot,
     user: User,

@@ -1309,14 +1309,17 @@ async function openCheckoutConfirmModal(plan) {
           custom_username: customU || null,
         });
         const linkObj = res?.data?.link || res?.link;
+        if (linkObj && !linkObj.share_url && linkObj.code) {
+          const cleanBot = String(window.lastUserData?.bot_username || '').replace(/^@/, '').trim();
+          if (cleanBot) linkObj.share_url = `https://t.me/${cleanBot}?start=pay_${linkObj.code}`;
+        }
         if (res?.ok && linkObj?.share_url) {
           if (sharePayInput) sharePayInput.value = linkObj.share_url;
           if (sharePayCodeEl) sharePayCodeEl.innerText = `#${linkObj.code || ''}`;
           if (sharePayResult) sharePayResult.classList.remove('hidden');
           if (copyPayBtn) {
             copyPayBtn.onclick = () => {
-              window.copyToClipboard?.(linkObj.share_url);
-              showToast(_shopTr('✅ لینک پرداخت کپی شد.', '✅ Payment link copied.'), 'success');
+              window.copyToClipboard?.(linkObj.share_url, _shopTr('✅ لینک پرداخت کپی شد.', '✅ Payment link copied.'), 'success', copyPayBtn);
             };
           }
           if (tgPayBtn) {
@@ -1332,7 +1335,7 @@ async function openCheckoutConfirmModal(plan) {
           }
           if (typeof hapticFeedback === 'function') hapticFeedback('success');
         } else {
-          showToast(res?.data?.message || _shopTr('خطا در ساخت لینک پرداخت', 'Could not create payment link.'), 'warning');
+          showToast(res?.data?.message || res?.data?.error || _shopTr('خطا در ساخت لینک پرداخت', 'Could not create payment link.'), 'warning');
         }
       } catch (_) {
         showToast(_shopTr('خطا در ارتباط با سرور.', 'Server error.'), 'error');

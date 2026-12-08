@@ -241,7 +241,15 @@ async def _send_admin_nightly_summary(
 
     text = "\n".join(lines)
     report_kind = "daily" if is_daily else "nightly"
-    await _deliver_admin_report(bot, session, text, target_user_id=target_user_id, kind=report_kind)
+    keep_batches = 2 if (report_kind == "nightly" and target_user_id is None) else 1
+    await _deliver_admin_report(
+        bot,
+        session,
+        text,
+        target_user_id=target_user_id,
+        kind=report_kind,
+        keep_batches=keep_batches,
+    )
 
 
 async def _send_admin_daily_summary(

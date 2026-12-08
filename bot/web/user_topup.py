@@ -11,6 +11,7 @@ from typing import Any
 
 from aiohttp import web
 
+from bot.common.links import resolve_bot_username
 from bot.db.repositories.crypto_repo import CryptoRepository
 from bot.db.repositories.wallet_repo import WalletRepository
 from bot.services.app_settings import get_store_settings
@@ -352,8 +353,7 @@ async def get_user_topup_info(request: web.Request) -> web.Response:
 
         bot_obj = request.app.get("bot") if getattr(request, "app", None) is not None else None
         settings_obj = request.app.get("settings") if getattr(request, "app", None) is not None else None
-        raw_bot_uname = getattr(getattr(bot_obj, "_me", None), "username", None) or getattr(settings_obj, "BOT_USERNAME", None)
-        bot_username = raw_bot_uname.strip() if isinstance(raw_bot_uname, str) else ""
+        bot_username = await resolve_bot_username(bot_obj, settings_obj)
 
         payload = {
             "ok": True,

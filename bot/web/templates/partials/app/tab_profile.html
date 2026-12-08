@@ -550,32 +550,50 @@
             </div>
 
             <!-- Granular Clean Scopes List (Shown underneath master toggle) -->
-            <div id="cleanReportsScopesBox" class="pt-1.5 pr-4 space-y-1.5 transition-opacity duration-200">
-              <div class="text-[11px] font-semibold t-muted" data-i18n="set_clean_scopes_title">شخصی‌سازی موارد قابل پاکسازی:</div>
-              <div class="grid grid-cols-1 gap-1.5 text-[11px]">
-                <label class="flex items-center justify-between gap-2 py-0.5 cursor-pointer">
-                  <span class="t-main" data-i18n="set_clean_scope_reports">گزارش‌های دوره‌ای (شبانه، هفتگی، ماهانه)</span>
-                  <input type="checkbox" id="settingCleanScope_reports" data-clean-scope="reports" class="rounded accent-sky-500 w-4 h-4 cursor-pointer">
+            <div id="cleanReportsScopesBox" class="pt-2 pr-3 space-y-1 transition-opacity duration-200">
+              <div class="text-[11px] font-semibold t-muted px-2 pb-0.5" data-i18n="set_clean_scopes_title">شخصی‌سازی موارد قابل پاکسازی:</div>
+              <div class="grid grid-cols-1 gap-1 text-[11px]">
+                <label class="flex items-center justify-between gap-2.5 px-2 py-1 rounded-xl hover:bg-slate-500/5 transition-colors cursor-pointer">
+                  <span class="t-main flex items-center gap-2 min-w-0"><img src="/static/img/icons/reports.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block opacity-85" width="14" height="14" alt="" /><span data-i18n="set_clean_scope_reports">گزارش‌های دوره‌ای (شبانه، هفتگی، ماهانه)</span></span>
+                  <span dir="ltr" class="relative inline-flex items-center shrink-0">
+                    <input type="checkbox" id="settingCleanScope_reports" data-clean-scope="reports" class="sr-only switch-checkbox">
+                    <span class="switch-label switch-sm rounded-full flex items-center"><span class="switch-ball rounded-full"></span></span>
+                  </span>
                 </label>
-                <label class="flex items-center justify-between gap-2 py-0.5 cursor-pointer">
-                  <span class="t-main" data-i18n="set_clean_scope_alerts">هشدارهای حجم، دستگاه، انقضا و تمدید خودکار</span>
-                  <input type="checkbox" id="settingCleanScope_alerts" data-clean-scope="alerts" class="rounded accent-sky-500 w-4 h-4 cursor-pointer">
+                <label class="flex items-center justify-between gap-2.5 px-2 py-1 rounded-xl hover:bg-slate-500/5 transition-colors cursor-pointer">
+                  <span class="t-main flex items-center gap-2 min-w-0"><img src="/static/img/icons/bell.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block opacity-85" width="14" height="14" alt="" /><span data-i18n="set_clean_scope_alerts">هشدارهای حجم، دستگاه، انقضا و تمدید خودکار</span></span>
+                  <span dir="ltr" class="relative inline-flex items-center shrink-0">
+                    <input type="checkbox" id="settingCleanScope_alerts" data-clean-scope="alerts" class="sr-only switch-checkbox">
+                    <span class="switch-label switch-sm rounded-full flex items-center"><span class="switch-ball rounded-full"></span></span>
+                  </span>
                 </label>
-                <label class="flex items-center justify-between gap-2 py-0.5 cursor-pointer">
-                  <span class="t-main" data-i18n="set_clean_scope_invoices">فاکتورهای رسمی خرید و تمدید</span>
-                  <input type="checkbox" id="settingCleanScope_invoices" data-clean-scope="invoices" class="rounded accent-sky-500 w-4 h-4 cursor-pointer">
+                <label class="flex items-center justify-between gap-2.5 px-2 py-1 rounded-xl hover:bg-slate-500/5 transition-colors cursor-pointer">
+                  <span class="t-main flex items-center gap-2 min-w-0"><img src="/static/img/icons/receipt.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block opacity-85" width="14" height="14" alt="" /><span data-i18n="set_clean_scope_invoices">فاکتورهای رسمی خرید و تمدید</span></span>
+                  <span dir="ltr" class="relative inline-flex items-center shrink-0">
+                    <input type="checkbox" id="settingCleanScope_invoices" data-clean-scope="invoices" class="sr-only switch-checkbox">
+                    <span class="switch-label switch-sm rounded-full flex items-center"><span class="switch-ball rounded-full"></span></span>
+                  </span>
                 </label>
-                <label class="flex items-center justify-between gap-2 py-0.5 cursor-pointer">
-                  <span class="t-main" data-i18n="set_clean_scope_maintenance">اطلاعیه‌های وضعیت سرورها</span>
-                  <input type="checkbox" id="settingCleanScope_maintenance" data-clean-scope="maintenance" class="rounded accent-sky-500 w-4 h-4 cursor-pointer">
+                <label class="flex items-center justify-between gap-2.5 px-2 py-1 rounded-xl hover:bg-slate-500/5 transition-colors cursor-pointer">
+                  <span class="t-main flex items-center gap-2 min-w-0"><img src="/static/img/icons/nodes.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block opacity-85" width="14" height="14" alt="" /><span data-i18n="set_clean_scope_maintenance">اطلاعیه‌های وضعیت سرورها</span></span>
+                  <span dir="ltr" class="relative inline-flex items-center shrink-0">
+                    <input type="checkbox" id="settingCleanScope_maintenance" data-clean-scope="maintenance" class="sr-only switch-checkbox">
+                    <span class="switch-label switch-sm rounded-full flex items-center"><span class="switch-ball rounded-full"></span></span>
+                  </span>
                 </label>
-                <label class="flex items-center justify-between gap-2 py-0.5 cursor-pointer">
-                  <span class="t-main" data-i18n="set_clean_scope_wheel">جوایز و یادآور گردونه شانس</span>
-                  <input type="checkbox" id="settingCleanScope_wheel" data-clean-scope="wheel" class="rounded accent-sky-500 w-4 h-4 cursor-pointer">
+                <label class="flex items-center justify-between gap-2.5 px-2 py-1 rounded-xl hover:bg-slate-500/5 transition-colors cursor-pointer">
+                  <span class="t-main flex items-center gap-2 min-w-0"><img src="/static/img/icons/wheel.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block opacity-85" width="14" height="14" alt="" /><span data-i18n="set_clean_scope_wheel">جوایز و یادآور گردونه شانس</span></span>
+                  <span dir="ltr" class="relative inline-flex items-center shrink-0">
+                    <input type="checkbox" id="settingCleanScope_wheel" data-clean-scope="wheel" class="sr-only switch-checkbox">
+                    <span class="switch-label switch-sm rounded-full flex items-center"><span class="switch-ball rounded-full"></span></span>
+                  </span>
                 </label>
-                <label class="flex items-center justify-between gap-2 py-0.5 cursor-pointer">
-                  <span class="t-main" data-i18n="set_clean_scope_promotions">تخفیف‌ها، قرعه‌کشی و تبریک تولد</span>
-                  <input type="checkbox" id="settingCleanScope_promotions" data-clean-scope="promotions" class="rounded accent-sky-500 w-4 h-4 cursor-pointer">
+                <label class="flex items-center justify-between gap-2.5 px-2 py-1 rounded-xl hover:bg-slate-500/5 transition-colors cursor-pointer">
+                  <span class="t-main flex items-center gap-2 min-w-0"><img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block opacity-85" width="14" height="14" alt="" /><span data-i18n="set_clean_scope_promotions">تخفیف‌ها، قرعه‌کشی و تبریک تولد</span></span>
+                  <span dir="ltr" class="relative inline-flex items-center shrink-0">
+                    <input type="checkbox" id="settingCleanScope_promotions" data-clean-scope="promotions" class="sr-only switch-checkbox">
+                    <span class="switch-label switch-sm rounded-full flex items-center"><span class="switch-ball rounded-full"></span></span>
+                  </span>
                 </label>
               </div>
             </div>

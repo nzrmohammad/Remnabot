@@ -1,7 +1,7 @@
 """Background worker: Hourly cluster and per-user traffic snapshot recorder."""
 import asyncio
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -11,6 +11,7 @@ from bot.db.repositories.traffic_snapshot_repo import (
     UserHourlyTrafficSnapshotRepository,
 )
 from bot.services.app_settings import get_store_settings
+from bot.services.formatting import parse_iso
 from bot.services.remnawave import RemnawaveClient
 
 logger = logging.getLogger(__name__)
@@ -264,7 +265,11 @@ async def record_hourly_traffic_snapshot_once(
             prev_tot = prev_user_totals[uid]
             delta = (tot - prev_tot) if tot >= prev_tot else tot
         else:
-            delta = 0
+            # Brand-new account created after prior snapshot tick (or within the current hour):
+            # count its initial traffic in this hour rather than dropping it as delta=0.
+            created_dt = parse_iso(u.get("createdAt"))
+            cutoff_dt = _to_utc(latest_user_ts) if latest_user_ts else (current_hour_dt - timedelta(hours=1))
+            delta = tot if (tot > 0 and created_dt and _to_utc(created_dt) >= cutoff_dt) else 0
         if delta > 0 or uid not in prev_user_totals or tot != prev_user_totals[uid]:
             pending_users.append((uid, tot, delta))
 
