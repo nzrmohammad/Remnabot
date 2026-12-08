@@ -400,7 +400,11 @@ async function saveBirthday() {
     const isOk = res.ok && (res.data ? res.data.ok !== false : true);
     if (isOk) {
       showToast(_appTr('🎉 تاریخ زادروز شما با موفقیت ثبت گردید.', '🎉 Your birth date has been saved!'));
-      hapticFeedback('success');
+      if (saveBtn && typeof window.flashSaveFeedback === 'function') {
+        setTimeout(() => window.flashSaveFeedback(saveBtn, 1400), 10);
+      } else {
+        hapticFeedback('success');
+      }
       closeBirthdayModal();
 
       // Immediately reflect in UI without delay

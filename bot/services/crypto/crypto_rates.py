@@ -376,10 +376,8 @@ def format_full_crypto_market_alert(
     current_stars_rate = _rate("stars_rate_toman")
     current_eur_rate = _rate("eur_rate_toman")
 
-    best_ton_p, _ = market_data.get("best_ton", (None, ""))
+    _, _ = market_data.get("best_ton", (None, ""))
     best_usdt_p, _ = market_data.get("best_usdt", (None, ""))
-    diff_ton_str = _calc_diff_label(best_ton_p, current_ton_rate)
-    diff_usdt_str = _calc_diff_label(best_usdt_p, current_usdt_rate)
 
     ref_usdt = best_usdt_p or current_usdt_rate
     lossless_stars = max(100, round(ref_usdt * 0.0143)) if ref_usdt else 0
@@ -388,12 +386,12 @@ def format_full_crypto_market_alert(
     time_header = f" — ساعت {hour_str}" if hour_str else ""
     closed = market_data.get("closed_status", {})
 
-    def _bot_rate_line(rate: int, diff_str: str) -> str:
+    def _bot_rate_line(rate: int) -> str:
         if rate > 0:
-            return f"   ⚙️ فعلی در بات: <b>{rate:,} ت</b> ({diff_str})"
+            return f"   ⚙️ فعلی در بات: <b>{rate:,} ت</b>"
         return "   ⚙️ فعلی در بات: <b>— (تنظیم‌نشده)</b>"
 
-    def _append_coin_section(title: str, prices: dict, closed_key: str, global_val: float | None, current_rate: int, best_price: int | None, usd_fmt: str = ".4f") -> None:
+    def _append_coin_section(title: str, prices: dict, closed_key: str, global_val: float | None, current_rate: int, usd_fmt: str = ".4f") -> None:
         lines.append("")
         lines.append(title)
         for name in ("نوبیتکس", "بیت‌پین", "والکس"):
@@ -407,7 +405,7 @@ def format_full_crypto_market_alert(
             lines.append(f"   ▫️ {name}: {val}")
         if global_val:
             lines.append(f"   🌐 بایننس جهانی: <b>${global_val:{usd_fmt}}</b>")
-        lines.append(_bot_rate_line(current_rate, _calc_diff_label(best_price, current_rate)))
+        lines.append(_bot_rate_line(current_rate))
 
     lines = [
         f"📊 <b>گزارش جامع نرخ لحظه‌ای ارزها{time_header}</b>",
@@ -425,7 +423,7 @@ def format_full_crypto_market_alert(
         lines.append(f"   ▫️ {name}: {val}")
     if global_usd:
         lines.append(f"   🌐 {global_source} جهانی: <b>${global_usd:.2f}</b>")
-    lines.append(_bot_rate_line(current_ton_rate, diff_ton_str))
+    lines.append(_bot_rate_line(current_ton_rate))
 
     lines.append("")
     lines.append("💵 <b>قیمت تتر (USDT / دلار):</b>")
@@ -438,7 +436,7 @@ def format_full_crypto_market_alert(
         else:
             val = "عدم دسترسی"
         lines.append(f"   ▫️ {name}: {val}")
-    lines.append(_bot_rate_line(current_usdt_rate, diff_usdt_str))
+    lines.append(_bot_rate_line(current_usdt_rate))
 
     for key, title, rate_field, usd_fmt in (
         ("trx", "🔴 <b>قیمت ترون (TRX):</b>", "trx_rate_toman", ".4f"),
@@ -449,14 +447,12 @@ def format_full_crypto_market_alert(
         ("xrp", "💧 <b>قیمت ریپل (XRP):</b>", "xrp_rate_toman", ".4f"),
         ("xlm", "🚀 <b>قیمت استلار (XLM):</b>", "xlm_rate_toman", ".4f"),
     ):
-        best_p, _ = market_data.get(f"best_{key}", (None, ""))
         _append_coin_section(
             title,
             market_data.get(key, {}),
             key,
             market_data.get(f"binance_{key}_usd"),
             _rate(rate_field),
-            best_p,
             usd_fmt=usd_fmt,
         )
 

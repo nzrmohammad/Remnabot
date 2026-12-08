@@ -25,6 +25,7 @@ const {
   syncAccordionChevrons,
   resolveIranianBankFromCard,
   flashCopyIconFeedback,
+  flashSaveFeedback,
   formatDateToJalali,
   formatLocalizedDate,
   gregorianToJalali,
@@ -2077,6 +2078,18 @@ test('visual tutorial rich step renderer parses fenced JSON, inline links, and s
   assert(html.includes(encodeURIComponent('{"dns": "1.1.1.1"}')), 'should encode structured code field');
   assert(html.includes('btn-open-tut-link') && html.includes('btn-copy-tut-link'), 'should include link open & copy buttons');
   assert(html.includes('https://dns.quad9.net/dns-query') && html.includes('دانلود کلاینت'), 'should render inline and structured links');
+});
+
+test('flashSaveFeedback & utils.js unified copy feedback trigger haptic and green check', async () => {
+  assert.strictEqual(typeof flashSaveFeedback, 'function');
+  const utilsSrc = fs.readFileSync(path.resolve(__dirname, '../../bot/web/static/js/utils.js'), 'utf8');
+  assert(utilsSrc.includes('flashCopyIconFeedback(targetBtn, 1500)'), 'copyToClipboard should auto-flash check feedback');
+  assert(utilsSrc.includes("triggerMicroAnim(targetBtn, 'copy-ripple', 480)"), 'copyToClipboard should auto-trigger ripple microanim');
+  const mockBtn = { nodeType: 1, innerHTML: '<span>Save</span>', dataset: {} };
+  flashSaveFeedback(mockBtn, 25);
+  assert(mockBtn.innerHTML.includes('check.svg') && mockBtn.innerHTML.includes('text-emerald-500'));
+  await new Promise(resolve => setTimeout(resolve, 50));
+  assert.strictEqual(mockBtn.innerHTML, '<span>Save</span>');
 });
 
 (async () => {

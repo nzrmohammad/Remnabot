@@ -1117,8 +1117,9 @@ function fallbackCopy(text) {
   return ok;
 }
 
-async function copyToClipboard(text, successToast = null, toastType = 'success') {
+async function copyToClipboard(text, successToast = null, toastType = 'success', btnEl = null) {
   if (!text) return false;
+  const activeBefore = typeof document !== 'undefined' ? document.activeElement : null;
   let copied = false;
   if (navigator.clipboard && navigator.clipboard.writeText) {
     try {
@@ -1137,6 +1138,13 @@ async function copyToClipboard(text, successToast = null, toastType = 'success')
       playSubtleSound('copy');
     }
     try {
+      const targetBtn = (btnEl && btnEl.nodeType === 1)
+        ? btnEl
+        : (activeBefore && activeBefore !== document.body && activeBefore.closest ? activeBefore.closest('button, [role="button"]') : null);
+      if (targetBtn) {
+        flashCopyIconFeedback(targetBtn, 1500);
+        triggerMicroAnim(targetBtn, 'copy-ripple', 480);
+      }
       const activeEl = document.activeElement;
       if (activeEl && activeEl !== document.body && !activeEl.classList.contains('copy-flash')) {
         activeEl.classList.add('copy-flash');
@@ -1147,13 +1155,15 @@ async function copyToClipboard(text, successToast = null, toastType = 'success')
       showToast(successToast, toastType);
     }
   } else {
+    hapticFeedback('error');
     showToast(_utilsTr('خطا در کپی خودکار؛ لطفاً متن را دستی انتخاب و کپی فرمایید.', 'Auto-copy failed; please select and copy the text manually.'), 'error');
   }
   return copied;
 }
 
 /**
- * Briefly swap a copy button's icon to a green check SVG, then restore its exact original HTML.
+ * Briefly swap a copy/save button's icon to a green check SVG with micro-ripple feedback,
+ * preserving text labels if the button has text alongside an icon.
  */
 function flashCopyIconFeedback(btnEl, durationMs = 1500) {
   if (!btnEl || btnEl.nodeType !== 1) return;
@@ -1162,14 +1172,49 @@ function flashCopyIconFeedback(btnEl, durationMs = 1500) {
   }
   const prevTimer = Number(btnEl.dataset.copyTimerId || 0);
   if (prevTimer) clearTimeout(prevTimer);
-  btnEl.innerHTML = `<span class="inline-flex items-center justify-center text-emerald-500">${uiIcon('check', 'w-3.5 h-3.5 shrink-0')}</span>`;
+
+  const checkBadge = `<span class="inline-flex items-center justify-center text-emerald-500">${uiIcon('check', 'w-3.5 h-3.5 shrink-0')}</span>`;
+  const hasQuery = typeof btnEl.querySelector === 'function';
+  const hasText = hasQuery && Boolean((btnEl.textContent || '').trim());
+  const innerIcon = hasQuery ? btnEl.querySelector('img.ui-icon-img, svg') : null;
+
+  if (hasText && innerIcon && innerIcon.outerHTML) {
+    const tmp = document.createElement('div');
+    tmp.innerHTML = btnEl.dataset.origCopyHtml;
+    const targetIcon = tmp.querySelector('img.ui-icon-img, svg');
+    if (targetIcon) {
+      targetIcon.outerHTML = checkBadge;
+      btnEl.innerHTML = tmp.innerHTML;
+    } else {
+      btnEl.innerHTML = checkBadge;
+    }
+  } else if (hasText) {
+    btnEl.innerHTML = `${checkBadge} <span class="text-emerald-500">${btnEl.textContent.trim()}</span>`;
+  } else {
+    btnEl.innerHTML = checkBadge;
+  }
+
+  if (btnEl.classList && typeof btnEl.classList.add === 'function') {
+    btnEl.classList.add('border-emerald-500/60');
+  }
+
   const tid = setTimeout(() => {
     if (btnEl.dataset.origCopyHtml !== undefined) {
       btnEl.innerHTML = btnEl.dataset.origCopyHtml;
     }
+    if (btnEl.classList && typeof btnEl.classList.remove === 'function') {
+      btnEl.classList.remove('border-emerald-500/60');
+    }
     delete btnEl.dataset.copyTimerId;
   }, durationMs);
   btnEl.dataset.copyTimerId = String(tid);
+}
+
+function flashSaveFeedback(btnEl, durationMs = 1400) {
+  hapticFeedback('success');
+  if (!btnEl || btnEl.nodeType !== 1) return;
+  flashCopyIconFeedback(btnEl, durationMs);
+  triggerMicroAnim(btnEl, 'copy-ripple', 480);
 }
 
 // Interactive Scratch-Off Foil Card Engine
@@ -3506,6 +3551,7 @@ if (typeof window !== 'undefined') {
   window.buildCurrencyInputConfig = buildCurrencyInputConfig;
   window.syncAccordionChevrons = syncAccordionChevrons;
   window.flashCopyIconFeedback = flashCopyIconFeedback;
+  window.flashSaveFeedback = flashSaveFeedback;
 }
 
 if (typeof module !== 'undefined' && module.exports) {
@@ -3569,6 +3615,7 @@ if (typeof module !== 'undefined' && module.exports) {
     initModalSwipeToDismiss,
     resolveIranianBankFromCard,
     flashCopyIconFeedback,
+    flashSaveFeedback,
     GREGORIAN_MONTHS,
     GREGORIAN_MONTHS_SHORT,
     jalaliToGregorian,

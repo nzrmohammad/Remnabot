@@ -2457,13 +2457,9 @@ window.copyCardNumber = function (btnEl) {
   const card = el?.innerText?.trim();
   if (card && !card.includes('----') && !card.includes('ثبت نشده')) {
     const cleanDigits = card.replace(/[^\d]/g, '');
-    const copyFn = typeof copyToClipboard === 'function' ? copyToClipboard : window.copyToClipboard;
-    if (copyFn) copyFn(cleanDigits || card, _wTr('📋 شماره کارت در کلیپ‌بورد کپی شد.', '📋 Card number copied.'));
-    if (typeof hapticFeedback === 'function') hapticFeedback('success');
     const targetBtn = btnEl || document.getElementById('copyCardAutoBtn') || document.getElementById('copyTopupCardBtn');
-    if (targetBtn && targetBtn.tagName === 'BUTTON' && typeof window.flashCopyIconFeedback === 'function') {
-      window.flashCopyIconFeedback(targetBtn, 1500);
-    }
+    const copyFn = typeof copyToClipboard === 'function' ? copyToClipboard : window.copyToClipboard;
+    if (copyFn) copyFn(cleanDigits || card, _wTr('📋 شماره کارت در کلیپ‌بورد کپی شد.', '📋 Card number copied.'), 'success', targetBtn);
   } else {
     if (typeof showToast === 'function') showToast(_wTr('⚠️ شماره کارتی برای کپی کردن یافت نشد.', '⚠️ No card number found to copy.'));
   }

@@ -770,6 +770,53 @@ async def test_wave9_clean_report_scopes_and_invoice_cleanup(session_factory):
     for s in CLEAN_REPORT_SCOPES:
         assert f'data-clean-scope="{s}"' in tab_prof
 
+    # Clean-scopes sub-list must blend seamlessly inside parent settings box (no outer border/box or row dividers)
+    scopes_block = tab_prof[tab_prof.index('id="cleanReportsScopesBox"'):tab_prof.index('<!-- Toggle: Lucky Wheel Reminder -->')]
+    assert "card-inset" not in scopes_block
+    assert "border-card-border" not in scopes_block
+    assert "border-t" not in scopes_block
+
+    # Full crypto market alert omits diff/percentage suffix e.g. (222- ت (%0.6-)) for all symbols
+    from bot.services.crypto.crypto_rates import format_full_crypto_market_alert
+
+    alert_store = SimpleNamespace(
+        ton_rate_toman=380_000,
+        usdt_rate_toman=95_000,
+        trx_rate_toman=12_000,
+        pol_rate_toman=35_000,
+        bnb_rate_toman=169_200_000,
+        doge_rate_toman=25_000,
+        sol_rate_toman=14_000_000,
+        xrp_rate_toman=200_000,
+        xlm_rate_toman=25_000,
+        stars_rate_toman=1_500,
+        eur_rate_toman=105_000,
+    )
+    alert_mkt = {
+        "ton": {"نوبیتکس": 390_000},
+        "usdt": {"نوبیتکس": 96_000},
+        "trx": {"نوبیتکس": 12_500},
+        "pol": {"نوبیتکس": 36_000},
+        "bnb": {"نوبیتکس": 169_000_000},
+        "doge": {"نوبیتکس": 24_500},
+        "sol": {"نوبیتکس": 13_800_000},
+        "xrp": {"نوبیتکس": 205_000},
+        "xlm": {"نوبیتکس": 25_500},
+        "best_ton": (390_000, "نوبیتکس"),
+        "best_usdt": (96_000, "نوبیتکس"),
+        "best_trx": (12_500, "نوبیتکس"),
+        "best_pol": (36_000, "نوبیتکس"),
+        "best_bnb": (169_000_000, "نوبیتکس"),
+        "best_doge": (24_500, "نوبیتکس"),
+        "best_sol": (13_800_000, "نوبیتکس"),
+        "best_xrp": (205_000, "نوبیتکس"),
+        "best_xlm": (25_500, "نوبیتکس"),
+    }
+    full_txt, _ = format_full_crypto_market_alert(alert_mkt, alert_store, hour_str="10:00")
+    assert "(%" not in full_txt
+    assert "بدون تغییر" not in full_txt
+    assert "<b>169,200,000 ت</b>" in full_txt
+
 
 @pytest.mark.anyio
 async def test_giveaway_delete_endpoint_and_cleanup(session_factory):

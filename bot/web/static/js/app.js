@@ -515,16 +515,15 @@ function setupSubscriptionActions() {
       showToast(_appTr('⚠️ لینک اشتراکی برای کپی یافت نشد.', '⚠️ No subscription link found to copy.'));
       return;
     }
-    const ok = await copyToClipboard(urlToCopy, _appTr('📋 لینک اشتراک با موفقیت در کلیپ‌بورد کپی شد.', '📋 Subscription link copied to clipboard.'));
+    const ok = await copyToClipboard(urlToCopy, _appTr('📋 لینک اشتراک با موفقیت در کلیپ‌بورد کپی شد.', '📋 Subscription link copied to clipboard.'), 'success', copySubBtn);
     if (ok) {
-      hapticFeedback('success');
       if (typeof triggerMicroAnim === 'function') triggerMicroAnim(copySubBtn, 'copy-ripple', 480);
-      copySubBtn.classList.add('t-success', 'border-emerald-500');
+      copySubBtn.classList.add('t-success');
       copySubBtn.classList.remove('t-muted');
       setTimeout(() => {
-        copySubBtn.classList.remove('t-success', 'border-emerald-500');
+        copySubBtn.classList.remove('t-success');
         copySubBtn.classList.add('t-muted');
-      }, 1800);
+      }, 1500);
     }
   });
 
@@ -3891,14 +3890,14 @@ function setupProfileHandlers() {
   _bindClickOnce($('copyProfileIdBtn'), () => {
     const idVal = $('profileTelegramId')?.innerText;
     if (idVal && idVal !== '--') {
-      copyToClipboard(idVal, _appTr('📋 شناسه عددی تلگرام در کلیپ‌بورد کپی شد.', '📋 Telegram ID copied to clipboard.'));
+      copyToClipboard(idVal, _appTr('📋 شناسه عددی تلگرام در کلیپ‌بورد کپی شد.', '📋 Telegram ID copied to clipboard.'), 'success', $('copyProfileIdBtn'));
     }
   });
 
   _bindClickOnce($('copyProfileRefBtn'), () => {
     const refVal = $('profileRefCode')?.innerText;
     if (refVal && refVal !== '--') {
-      copyToClipboard(refVal, _appTr('📋 کد معرف در کلیپ‌بورد کپی شد.', '📋 Referral code copied to clipboard.'));
+      copyToClipboard(refVal, _appTr('📋 کد معرف در کلیپ‌بورد کپی شد.', '📋 Referral code copied to clipboard.'), 'success', $('copyProfileRefBtn'));
     }
   });
 
@@ -3911,8 +3910,7 @@ function setupProfileHandlers() {
   _bindClickOnce($('copyReferralLinkBtn'), async () => {
     const link = $('profileReferralLinkInput')?.value || '';
     if (link && !link.includes('در حال') && !link.includes('Loading')) {
-      await copyToClipboard(link, _appTr('📋 لینک اختصاصی دعوت با موفقیت کپی شد.', '📋 Referral link copied to clipboard.'));
-      hapticFeedback('success');
+      await copyToClipboard(link, _appTr('📋 لینک اختصاصی دعوت با موفقیت کپی شد.', '📋 Referral link copied to clipboard.'), 'success', $('copyReferralLinkBtn'));
     }
   });
 
@@ -4678,7 +4676,10 @@ function hydrateUserInterface(data) {
           const res = await window.api.saveSetting(`clean_scope_${sk}`, nv);
           if (res && res.ok) {
             showToast(_appTr('✅ تنظیمات با موفقیت ذخیره شد.', '✅ Settings saved successfully.'));
-            hapticFeedback('selection');
+            hapticFeedback('success');
+            if (typeof triggerMicroAnim === 'function') {
+              triggerMicroAnim(inp.closest('label'), 'copy-ripple', 480);
+            }
           } else {
             inp.checked = !nv;
             showToast(_appTr('❌ خطا در ذخیره تنظیمات', '❌ Failed to save settings'));
@@ -6077,6 +6078,9 @@ async function saveUserEmail() {
         );
       }
       if (window.hapticFeedback) window.hapticFeedback('success');
+      if (saveBtn && typeof window.flashSaveFeedback === 'function') {
+        setTimeout(() => window.flashSaveFeedback(saveBtn, 1400), 10);
+      }
     } else if (typeof showToast === 'function') {
       showToast(`❌ ${res?.error || res?.message || _appTr('خطا در ذخیره ایمیل', 'Failed to save email')}`, 'error');
     }
@@ -6141,6 +6145,9 @@ async function saveResellerBrand() {
       }
       showToast?.(_appTr('✅ نام برند همکار ذخیره شد.', '✅ Reseller brand updated.'), 'success');
       window.hapticFeedback?.('success');
+      if (btn && typeof window.flashSaveFeedback === 'function') {
+        setTimeout(() => window.flashSaveFeedback(btn, 1400), 10);
+      }
     } else {
       showToast?.(`❌ ${res?.error || _appTr('خطا در ذخیره برند', 'Failed saving brand')}`, 'error');
     }
