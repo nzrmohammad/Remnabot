@@ -321,13 +321,19 @@ async def get_admin_topup_photo(request: web.Request) -> web.Response:
             if not bot:
                 return web.Response(text="Bot not available", status=503)
 
-            file_info = await bot.get_file(photo_id)
+            try:
+                file_info = await asyncio.wait_for(bot.get_file(photo_id), timeout=15.0)
+            except TimeoutError:
+                return web.Response(text="زمان دریافت اطلاعات فایل از سرور تلگرام به پایان رسید", status=504)
             if not file_info or not file_info.file_path:
                 return web.Response(text="فایل تصویر در سرور تلگرام یافت نشد", status=404)
 
-            file_bio = await bot.download_file(file_info.file_path)
-            if inspect.iscoroutine(file_bio):
-                file_bio = await file_bio
+            try:
+                file_bio = await asyncio.wait_for(bot.download_file(file_info.file_path), timeout=20.0)
+                if inspect.iscoroutine(file_bio):
+                    file_bio = await asyncio.wait_for(file_bio, timeout=20.0)
+            except TimeoutError:
+                return web.Response(text="زمان دانلود تصویر رسید از سرور تلگرام به پایان رسید", status=504)
             if isinstance(file_bio, bytes):
                 content = file_bio
             elif hasattr(file_bio, "getvalue"):
@@ -335,10 +341,12 @@ async def get_admin_topup_photo(request: web.Request) -> web.Response:
             elif hasattr(file_bio, "read"):
                 content = file_bio.read()
                 if inspect.iscoroutine(content):
-                    content = await content
+                    content = await asyncio.wait_for(content, timeout=15.0)
             else:
                 content = bytes(file_bio)
 
+            if not content:
+                return web.Response(text="تصویر فیش خالی دریافت شد", status=502)
             mime = _sniff_image_mime(content) or "image/jpeg"
 
             # Cache locally to disk for instant subsequent loads

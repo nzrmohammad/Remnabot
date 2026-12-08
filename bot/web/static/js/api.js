@@ -224,7 +224,29 @@ const api = {
     } else {
       headers['X-Telegram-Init-Data'] = this.getInitData();
     }
-    const response = await fetch(url, { ...options, headers });
+    const timeoutMs = Number(options.timeoutMs || 18000);
+    const controller = (!options.signal && typeof AbortController === 'function' && timeoutMs > 0)
+      ? new AbortController()
+      : null;
+    const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+    let response;
+    try {
+      response = await fetch(url, {
+        ...options,
+        headers,
+        signal: options.signal || controller?.signal,
+      });
+    } catch (fetchErr) {
+      if (fetchErr && fetchErr.name === 'AbortError') {
+        const timeoutErr = new Error('Timeout');
+        timeoutErr.status = 504;
+        timeoutErr.isTimeout = true;
+        throw timeoutErr;
+      }
+      throw fetchErr;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
     if (!response.ok) {
       if (response.status === 401 && String(url || '').startsWith('/api/')) {
         this._sessionToken = '';

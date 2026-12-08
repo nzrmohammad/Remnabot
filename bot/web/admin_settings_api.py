@@ -31,6 +31,9 @@ async def get_admin_settings(request: web.Request) -> web.Response:
         return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
 
     async with db_session(request) as session:
+        from bot.services.promotions import auto_disable_expired_promotions
+
+        await auto_disable_expired_promotions(session, cache=request.app.get("cache"))
         store_settings = await get_store_settings(session)
         app_repo = AppSettingRepository(session)
         maint_val = await app_repo.get("maintenance")
@@ -489,6 +492,7 @@ async def post_admin_settings(request: web.Request) -> web.Response:
                         new_sm,
                         remnawave=request.app.get("remnawave"),
                         web_app_url=web_url,
+                        cache=request.app.get("cache"),
                     )
                 )
                 _BACKGROUND_FLASH_TASKS.add(sm_task)

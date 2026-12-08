@@ -414,8 +414,9 @@ html.theme-light #topupMethodTabs button {
   color: var(--text-muted);
 }
 html.theme-light #topupMethodTabs button.bg-blue-600 {
-  background-color: var(--c-accent-solid);
-  color: var(--text-inverse);
+  background: linear-gradient(135deg, #e0f2fe 0%, #dbeafe 100%);
+  color: var(--text-main);
+  border: 1px solid #93c5fd;
 }
 html.theme-light #manualCardTopupSection > div {
   background-color: var(--card-inner-bg);

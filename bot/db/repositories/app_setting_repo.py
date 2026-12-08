@@ -43,6 +43,11 @@ class AppSettingRepository:
                 setting.value = value
         await self.session.flush()
 
+    async def set_many(self, values: dict[str, str]) -> None:
+        """Persist multiple runtime setting key/value pairs in order."""
+        for key, value in values.items():
+            await self.set(str(key), str(value))
+
     async def all(self) -> dict[str, str]:
         result = await self.session.execute(select(AppSetting))
         return {s.key: s.value for s in result.scalars().all()}

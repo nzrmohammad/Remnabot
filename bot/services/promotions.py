@@ -289,18 +289,82 @@ def format_flash_sale_telegram_notification(
     return "\n".join(lines)
 
 
+async def auto_disable_expired_promotions(
+    session: Any,
+    *,
+    cache: Any = None,
+    now: datetime | None = None,
+) -> dict[str, bool]:
+    """Persistently flip enabled flags off once Flash Sale or Wallet Happy Hour end timestamps elapse."""
+    from bot.db.repositories.app_setting_repo import AppSettingRepository
+    from bot.services.app_settings import get_store_settings
+
+    result = {"wallet_bonus_disabled": False, "flash_sale_disabled": False}
+    store = await get_store_settings(session)
+    tz_name = str(getattr(store, "timezone", "Asia/Tehran") or "Asia/Tehran")
+    current_utc = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    updates: dict[str, str] = {}
+
+    if bool(getattr(store, "wallet_bonus_enabled", False)):
+        wb_end = _parse_flash_end(getattr(store, "wallet_bonus_ends_at", ""), tz_name)
+        if wb_end is not None and (wb_end - current_utc).total_seconds() <= 0:
+            updates["wallet_bonus_enabled"] = "0"
+            updates["wallet_bonus_ends_at"] = ""
+            result["wallet_bonus_disabled"] = True
+
+    if bool(getattr(store, "flash_sale_enabled", False)):
+        fs_end = _parse_flash_end(getattr(store, "flash_sale_ends_at", ""), tz_name)
+        if fs_end is not None and (fs_end - current_utc).total_seconds() <= 0:
+            updates["flash_sale_enabled"] = "0"
+            updates["flash_sale_ends_at"] = ""
+            result["flash_sale_disabled"] = True
+
+    if updates:
+        await AppSettingRepository(session).set_many(updates)
+        await session.commit()
+        if cache is not None and hasattr(cache, "delete"):
+            with contextlib.suppress(Exception):
+                await cache.delete("store_settings")
+                await cache.delete("tma:admin:overview")
+                await cache.delete("tma:user")
+    return result
+
+
 async def _broadcast_telegram_messages(
     bot: Any,
-    rows: list[tuple[Any, Any]],
+    rows: list[tuple[Any, ...]],
     msg_parts_fn: Any,
     *,
     label: str,
+    cache: Any = None,
+    clean_key_prefix: str | None = None,
 ) -> dict[str, int]:
-    """Send localized HTML Telegram notices sequentially with FloodWait & Forbidden guards."""
+    """Send localized HTML Telegram notices sequentially with FloodWait, Forbidden & optional clean-reports guards."""
     from aiogram.exceptions import TelegramForbiddenError, TelegramRetryAfter
 
+    from bot.services.menu import send_clean_user_notice
+
     stats = {"sent": 0, "failed": 0, "total": len(rows)}
-    for tid, u_lang in rows:
+    effective_cache = cache if cache is not None else getattr(bot, "__dict__", {}).get("cache")
+
+    async def _deliver(target_id: int, text: str, markup: Any, ckey: str | None) -> None:
+        if ckey and effective_cache is not None:
+            await send_clean_user_notice(
+                bot,
+                target_id,
+                text,
+                reply_markup=markup,
+                cache=effective_cache,
+                cache_key=ckey,
+                clean_enabled=True,
+            )
+        else:
+            await bot.send_message(target_id, text, reply_markup=markup, parse_mode="HTML")
+
+    for row in rows:
+        tid = row[0]
+        u_lang = row[1]
+        user_clean = bool(row[2]) if len(row) > 2 and row[2] is not None else True
         try:
             tg_id = int(tid)
         except (TypeError, ValueError):
@@ -308,14 +372,16 @@ async def _broadcast_telegram_messages(
         if tg_id <= 0:
             continue
         msg_text, reply_kb = msg_parts_fn(u_lang)
+        clean_key = f"{clean_key_prefix}:{tg_id}" if (clean_key_prefix and user_clean) else None
+
         try:
-            await bot.send_message(tg_id, msg_text, reply_markup=reply_kb, parse_mode="HTML")
+            await _deliver(tg_id, msg_text, reply_kb, clean_key)
             stats["sent"] += 1
         except TelegramRetryAfter as retry_exc:
             wait_s = min(30.0, max(1.0, float(getattr(retry_exc, "retry_after", 2) or 2)))
             await asyncio.sleep(wait_s)
             try:
-                await bot.send_message(tg_id, msg_text, reply_markup=reply_kb, parse_mode="HTML")
+                await _deliver(tg_id, msg_text, reply_kb, clean_key)
                 stats["sent"] += 1
             except Exception:
                 stats["failed"] += 1
@@ -590,6 +656,7 @@ async def notify_squad_maintenance_to_users(
     *,
     remnawave: Any = None,
     web_app_url: str = "",
+    cache: Any = None,
 ) -> dict[str, int]:
     """Deliver active Squad Maintenance notice via Telegram Bot to affected (or all) non-banned users."""
     stats = {"sent": 0, "failed": 0, "total": 0}
@@ -636,8 +703,14 @@ async def notify_squad_maintenance_to_users(
         return stats
 
     try:
+        from bot.db.models import ReportSettings
+
         async with session_factory() as session:
-            stmt = select(User.telegram_id, User.language).where(User.is_banned.is_(False))
+            stmt = (
+                select(User.telegram_id, User.language, ReportSettings.clean_reports)
+                .outerjoin(ReportSettings, ReportSettings.telegram_id == User.telegram_id)
+                .where(User.is_banned.is_(False))
+            )
             if affected_tids is not None:
                 stmt = stmt.where(User.telegram_id.in_(list(affected_tids)))
             rows = (await session.execute(stmt)).all()
@@ -678,4 +751,11 @@ async def notify_squad_maintenance_to_users(
             markup_cache[norm] = kb.as_markup()
         return text_cache[norm], markup_cache[norm]
 
-    return await _broadcast_telegram_messages(bot, list(rows), _msg_parts, label="Squad maintenance")
+    return await _broadcast_telegram_messages(
+        bot,
+        list(rows),
+        _msg_parts,
+        label="Squad maintenance",
+        cache=cache,
+        clean_key_prefix="clean:squad_maint",
+    )

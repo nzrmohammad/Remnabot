@@ -282,7 +282,7 @@ def format_giveaway_winners_text(
     lang: str = "fa",
     html_mode: bool = True,
 ) -> str:
-    """Format a neat ranked winners block showing name, numeric telegram_id, and @username."""
+    """Format ranked winners as @username - telegram_id - name [medal] in RTL order."""
     if not winners:
         return "بدون شرکت‌کننده" if lang == "fa" else "No participants"
     from bot.services.formatting import ltr_frag
@@ -291,19 +291,19 @@ def format_giveaway_winners_text(
     no_username = "بدون یوزرنیم" if lang == "fa" else "No username"
     lines: list[str] = []
     for idx, w in enumerate(winners, start=1):
-        prefix = medals[idx - 1] if idx <= 3 else f"#{idx} "
+        badge = medals[idx - 1] if idx <= 3 else f"#{idx}"
         tid = int(w.get("telegram_id") or 0)
         raw_name = str(w.get("name") or f"User {tid}").strip() or f"User {tid}"
         uname = str(w.get("username") or "").lstrip("@").strip()
         if html_mode:
-            name_part = f"{prefix}<b>{escape(raw_name)}</b>"
-            tid_part = f"<code>{tid}</code>"
             user_part = ltr_frag(f"@{escape(uname)}") if uname else no_username
+            tid_part = f"<code>{tid}</code>"
+            name_part = f"\u2068<b>{escape(raw_name)}</b>\u2069 {badge}"
         else:
-            name_part = f"{prefix}{raw_name}"
-            tid_part = str(tid)
             user_part = ltr_frag(f"@{uname}") if uname else no_username
-        lines.append(f"{name_part} - {tid_part} - {user_part}")
+            tid_part = str(tid)
+            name_part = f"\u2068{raw_name}\u2069 {badge}"
+        lines.append(f"\u200f{user_part} - {tid_part} - {name_part}")
     return "\n".join(lines)
 
 
@@ -505,6 +505,10 @@ async def giveaway_sweep_loop(
     while True:
         try:
             await process_due_giveaways(session_factory, bot=bot, cache=cache)
+            from bot.services.promotions import auto_disable_expired_promotions
+
+            async with session_factory() as promo_sess:
+                await auto_disable_expired_promotions(promo_sess, cache=cache)
         except asyncio.CancelledError:
             break
         except Exception as exc:

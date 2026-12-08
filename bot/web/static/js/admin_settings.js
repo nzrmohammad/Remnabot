@@ -2315,19 +2315,19 @@
                 <div class="text-[11px] font-bold t-success">🏆 لیست برندگان قرعه‌کشی:</div>
                 <div class="space-y-1">${g.winners.map((w, idx) => {
                   const medals = ['🥇', '🥈', '🥉'];
-                  const prefix = idx < 3 ? medals[idx] : `#${idx + 1} `;
+                  const badge = idx < 3 ? medals[idx] : `#${idx + 1}`;
                   const wName = escapeHtml(String(w.name || `User ${w.telegram_id || ''}`));
                   const rawUname = String(w.username || '').replace(/^@+/, '').trim();
                   const unameHtml = rawUname
                     ? `<span dir="ltr" class="inline-block bidi-isolate text-[10.5px] t-accent font-sans">@${escapeHtml(rawUname)}</span>`
                     : '<span class="text-[10.5px] t-muted">بدون یوزرنیم</span>';
                   const tidStr = escapeHtml(String(w.telegram_id || '—'));
-                  return `<div class="card-inset px-2.5 py-1.5 rounded-xl border border-card-border flex flex-wrap items-center justify-end gap-1 text-[11px]" dir="rtl">
-                    <b class="t-main shrink-0">${prefix}${wName}</b>
+                  return `<div class="card-inset px-2.5 py-1.5 rounded-xl border border-card-border flex flex-wrap items-center justify-start gap-1 text-[11px]" dir="rtl">
+                    ${unameHtml}
                     <span class="t-muted shrink-0">-</span>
                     <span dir="ltr" class="inline-block bidi-isolate font-sans num-bidi t-muted text-[10.5px] shrink-0">${tidStr}</span>
                     <span class="t-muted shrink-0">-</span>
-                    ${unameHtml}
+                    <b class="t-main shrink-0 inline-flex items-center gap-1" dir="rtl"><span dir="auto">${wName}</span><span>${badge}</span></b>
                   </div>`;
                 }).join('')}</div>
               </div>`

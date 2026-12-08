@@ -58,6 +58,13 @@ function _getChartFlagEntry(cc, chart) {
   return entry;
 }
 
+function _formatHourRangeLabel(lbl, isEn) {
+  const s = toEnglishDigits(String(lbl ?? '')).trim();
+  if (isEn) return s;
+  const m = s.match(/^(\d{1,2})\s*-\s*(\d{1,2})$/);
+  return m ? `${m[2]}-${m[1]}` : s;
+}
+
 const _barCountryFlagsPlugin = {
   id: 'barCountryFlags',
   afterDatasetsDraw(chart) {
@@ -278,9 +285,10 @@ async function renderBarChart(containerId, totals, labels, isMonthly = false, co
                 return String(lbl).startsWith('هفته') ? toEnglishDigits(lbl) : `هفته ${toEnglishDigits(lbl)}`;
               }
               if (chartKey === 'repPeakHoursBarCanvas' || String(lbl).includes('-') || String(lbl).includes(':')) {
+                const dispLbl = _formatHourRangeLabel(lbl, isEn);
                 return String(lbl).includes('-')
-                  ? `${_chartTr('بازه ساعتی:', 'Interval:')} ${lbl}`
-                  : `${_chartTr('ساعت:', 'Hour:')} ${lbl}`;
+                  ? `${_chartTr('بازه ساعتی:', 'Interval:')} ${dispLbl}`
+                  : `${_chartTr('ساعت:', 'Hour:')} ${dispLbl}`;
               }
               if (isEn) {
                 const enDaysMap = {
@@ -336,7 +344,7 @@ async function renderBarChart(containerId, totals, labels, isMonthly = false, co
             font: { family: fontFam, size: 8.5, weight: '600' },
             callback: function(val, index) {
               const raw = cleanLabels[index] ?? this.getLabelForValue(val);
-              return toEnglishDigits(String(raw));
+              return _formatHourRangeLabel(raw, isEn);
             }
           } : {
             color: textColor,

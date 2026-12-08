@@ -14,6 +14,7 @@
   window.adminActions = window.adminActions || {};
 
   let currentWalletTarget = null;
+  let _receiptPhotoReqSeq = 0;
 
   window.switchFinanceSubtab = function(subtab) {
     const tabs = [
@@ -248,9 +249,11 @@ async handleTopup(topup_id, approved) {
     },
 
 async openReceiptImageModal(photoUrl, topupId) {
+      const reqSeq = ++_receiptPhotoReqSeq;
       if (typeof window.ensureHtmlPartial === 'function') {
         await window.ensureHtmlPartial('admin', 'plans_finance_modals');
       }
+      if (reqSeq !== _receiptPhotoReqSeq) return;
       const modal = $('receiptPhotoModal');
       const img = $('receiptModalImage');
       const spinner = $('receiptModalSpinner');
@@ -274,11 +277,18 @@ async openReceiptImageModal(photoUrl, topupId) {
         const fetchUrl = photoUrl || `/api/admin/topup/photo?id=${encodeURIComponent(topupId || '')}`;
         let blob;
         try {
-          blob = await window.api.getBlob(fetchUrl);
+          blob = await window.api.getBlob(fetchUrl, { timeoutMs: 18000 });
         } catch (fetchErr) {
-          throw new Error(fetchErr.status === 404 ? 'تصویری برای این فیش یافت نشد یا ثبت نشده است.' : 'خطا در دریافت تصویر رسید از تلگرام');
+          if (fetchErr?.status === 404) {
+            throw new Error('تصویری برای این فیش یافت نشد یا ثبت نشده است.');
+          }
+          if (fetchErr?.status === 504 || fetchErr?.isTimeout) {
+            throw new Error('زمان دریافت تصویر از سرور تلگرام به پایان رسید. لطفاً مجدداً تلاش کنید.');
+          }
+          throw new Error('خطا در دریافت تصویر رسید از تلگرام');
         }
 
+        if (reqSeq !== _receiptPhotoReqSeq) return;
         if (!blob || blob.size === 0) {
           throw new Error('فایل تصویر دریافت نشد.');
         }
@@ -286,26 +296,37 @@ async openReceiptImageModal(photoUrl, topupId) {
           throw new Error('فایل دریافتی از سرور یک تصویر معتبر نیست.');
         }
 
-        const objectUrl = URL.createObjectURL(blob);
+        const safeBlob = (!blob.type || blob.type === 'application/octet-stream')
+          ? new Blob([blob], { type: 'image/jpeg' })
+          : blob;
+        const objectUrl = URL.createObjectURL(safeBlob);
         if (img) {
           if (img.dataset.objectUrl) {
             try { URL.revokeObjectURL(img.dataset.objectUrl); } catch (_) {}
           }
           img.dataset.objectUrl = objectUrl;
-          img.onload = () => {
+          const finishLoad = () => {
+            if (reqSeq !== _receiptPhotoReqSeq) return;
             if (spinner) spinner.classList.add('hidden');
             img.classList.remove('hidden');
           };
-          img.onerror = () => {
+          const failLoad = () => {
+            if (reqSeq !== _receiptPhotoReqSeq) return;
             if (spinner) spinner.classList.add('hidden');
             if (errBox) {
               errBox.textContent = 'فرمت یا داده‌های این تصویر در مرورگر قابل نمایش نیست.';
               errBox.classList.remove('hidden');
             }
           };
+          img.onload = finishLoad;
+          img.onerror = failLoad;
           img.src = objectUrl;
+          if (img.complete && img.naturalWidth > 0) {
+            finishLoad();
+          }
         }
       } catch (err) {
+        if (reqSeq !== _receiptPhotoReqSeq) return;
         if (spinner) spinner.classList.add('hidden');
         if (errBox) {
           errBox.textContent = err.message || 'خطا در بارگذاری تصویر فیش';
@@ -348,8 +369,11 @@ async openReceiptImageModal(photoUrl, topupId) {
     },
 
     closeReceiptPhotoModal() {
+      _receiptPhotoReqSeq++;
       const modal = $('receiptPhotoModal');
       const img = $('receiptModalImage');
+      const spinner = $('receiptModalSpinner');
+      if (spinner) spinner.classList.add('hidden');
       if (img) {
         img.onload = null;
         img.onerror = null;

@@ -474,14 +474,14 @@ def test_wave7_ui_fixes_rates_winners_csv_receipts_squad_modal():
         lang="fa",
         html_mode=False,
     )
-    assert txt_no_u == "🥇Mohammad - 292997086 - بدون یوزرنیم"
+    assert txt_no_u == "\u200fبدون یوزرنیم - 292997086 - \u2068Mohammad\u2069 🥇"
 
     txt_with_u = format_giveaway_winners_text(
         [{"name": "Mohammad", "telegram_id": 292997086, "username": "mmd_v"}],
         lang="fa",
         html_mode=True,
     )
-    assert "🥇<b>Mohammad</b> - <code>292997086</code> - \u2066@mmd_v\u2069" == txt_with_u
+    assert txt_with_u == "\u200f\u2066@mmd_v\u2069 - <code>292997086</code> - \u2068<b>Mohammad</b>\u2069 🥇"
 
     # 4. CSV modals: 7-day option, no check icons, fixed RTL order
     pf_modals = (_ROOT / "bot/web/templates/partials/admin/plans_finance_modals.html").read_text(encoding="utf-8")
@@ -544,6 +544,138 @@ def test_wave7_ui_fixes_rates_winners_csv_receipts_squad_modal():
     assert admin_html.index('id="settingSmsWebhookUrlDisplay"') < admin_html.index('id="settingSmsWebhookSecret"')
     assert "justify-end" in admin_settings_js
     assert "adminActions.deleteGiveaway" in admin_settings_js
+
+
+@pytest.mark.anyio
+async def test_wave8_happy_hour_auto_disable_chat_layout_theme_and_clean_reports(session_factory):
+    """Verify Happy Hour auto-disable, settings spacing, receipt timeout, chat layout, tutorial tab order, and clean_reports notice cleanup."""
+    import json
+
+    from aiohttp.test_utils import make_mocked_request
+
+    from bot.db.models import ReportSettings, Topup, User
+    from bot.db.repositories.app_setting_repo import AppSettingRepository
+    from bot.services.app_settings import get_store_settings
+    from bot.services.promotions import (
+        auto_disable_expired_promotions,
+        notify_squad_maintenance_to_users,
+    )
+    from bot.web.admin_settings_api import get_admin_settings
+    from bot.web.admin_topups import get_admin_topup_photo
+
+    # 1. Expired Happy Hour & Flash Sale auto-disable via helper & get_admin_settings
+    past_iso = (datetime.now(timezone.utc) - timedelta(minutes=10)).isoformat()
+    async with session_factory() as session:
+        await AppSettingRepository(session).set_many({
+            "wallet_bonus_enabled": "1",
+            "wallet_bonus_percent": "25",
+            "wallet_bonus_ends_at": past_iso,
+            "flash_sale_enabled": "1",
+            "flash_sale_discount_pct": "15",
+            "flash_sale_ends_at": past_iso,
+        })
+        await session.commit()
+
+    req_adm = make_mocked_request("GET", "/api/admin/settings", app={"session_factory": session_factory})
+    with patch("bot.web.admin_settings_api._check_admin", return_value={"id": 1, "first_name": "Admin"}):
+        resp_adm = await get_admin_settings(req_adm)
+    assert resp_adm.status == 200
+    adm_data = json.loads(resp_adm.text)["settings"]
+    assert adm_data["wallet_bonus_enabled"] is False
+    assert adm_data["flash_sale_enabled"] is False
+    async with session_factory() as session:
+        store_after = await get_store_settings(session)
+        assert store_after.wallet_bonus_enabled is False
+        assert await auto_disable_expired_promotions(session) == {"wallet_bonus_disabled": False, "flash_sale_disabled": False}
+
+    # 2. Clean-reports deletion on repeated Server Maintenance notices
+    mem_cache: dict[str, object] = {}
+
+    class _MemCache:
+        async def get(self, key):
+            return mem_cache.get(key)
+
+        async def set(self, key, val, ttl_seconds=60):
+            mem_cache[key] = val
+
+    async with session_factory() as session:
+        session.add_all([
+            User(telegram_id=88911, username="clean_on", language="fa"),
+            User(telegram_id=88912, username="clean_off", language="fa"),
+            ReportSettings(telegram_id=88911, clean_reports=True),
+            ReportSettings(telegram_id=88912, clean_reports=False),
+        ])
+        await session.commit()
+
+    bot_clean = AsyncMock()
+    sent_counter = iter([101, 102, 201, 202])
+    bot_clean.send_message = AsyncMock(side_effect=lambda *a, **kw: type("M", (), {"message_id": next(sent_counter)})())
+    bot_clean.delete_message = AsyncMock()
+    cache_obj = _MemCache()
+
+    await notify_squad_maintenance_to_users(
+        bot_clean,
+        session_factory,
+        {"enabled": True, "squad_uuids": ["all"], "message": "Notice 1"},
+        cache=cache_obj,
+    )
+    await notify_squad_maintenance_to_users(
+        bot_clean,
+        session_factory,
+        {"enabled": True, "squad_uuids": ["all"], "message": "Notice 2"},
+        cache=cache_obj,
+    )
+    # Only user 88911 (clean_reports=True) should have previous notice #101 deleted before sending second notice
+    bot_clean.delete_message.assert_awaited_once_with(chat_id=88911, message_id=101)
+
+    # 3. Receipt photo download timeout guard returns 504 cleanly
+    async with session_factory() as session:
+        t = Topup(telegram_id=88911, amount=50_000, receipt_photo_id="tg_slow_file_id", status="pending")
+        session.add(t)
+        await session.commit()
+        tid = t.id
+
+    bot_slow = AsyncMock()
+    bot_slow.get_file = AsyncMock(side_effect=TimeoutError())
+    req_photo = make_mocked_request(
+        "GET",
+        f"/api/admin/topup/photo?id={tid}",
+        app={"session_factory": session_factory, "bot": bot_slow},
+    )
+    with patch("bot.web.admin_topups._check_admin", return_value={"id": 1, "first_name": "Admin"}):
+        resp_photo = await get_admin_topup_photo(req_photo)
+    assert resp_photo.status == 504
+
+    # 4. Template, CSS & JS structural checks
+    admin_html = (_ROOT / "bot/web/templates/admin.html").read_text(encoding="utf-8")
+    for box_id, hidden_id in (
+        ("settingsBoxTelegramProxies", "settingTelegramProxiesJson"),
+        ("settingsBoxSquadMaintenance", "settingSquadMaintUuids"),
+        ("settingsBoxRbacOps", "settingAdminRolesJson"),
+    ):
+        box_start = admin_html.index(f'id="{box_id}"')
+        hidden_pos = admin_html.index(f'id="{hidden_id}"', box_start)
+        first_card_pos = admin_html.index("<div", box_start + 10)
+        assert hidden_pos > first_card_pos, f"{hidden_id} must appear after first child inside {box_id} to avoid top gap"
+
+    chat_start = admin_html.index('id="adminChatContainer"')
+    chat_block = admin_html[chat_start:chat_start + 3500]
+    assert "scroll-right" in chat_block
+    assert chat_block.index('id="activeChatUserId"') < chat_block.index('id="activeChatUserAvatar"')
+
+    acct_modals = (_ROOT / "bot/web/templates/partials/app/account_modals.html").read_text(encoding="utf-8")
+    assert acct_modals.index('data-os="openwrt"') < acct_modals.index('id="tutorialProxiesTabBtn"') < acct_modals.index('data-os="dns"')
+
+    charts_js = (_ROOT / "bot/web/static/js/charts.js").read_text(encoding="utf-8")
+    assert "_formatHourRangeLabel" in charts_js
+
+    comp_css = (_ROOT / "bot/web/static/css/components.css").read_text(encoding="utf-8")
+    assert "#adminChatContainer.card" in comp_css
+    assert 'html.theme-light[data-theme-key="remna_user_theme"]' in comp_css
+    assert "filter: brightness(0);" in comp_css
+
+    api_js = (_ROOT / "bot/web/static/js/api.js").read_text(encoding="utf-8")
+    assert "AbortController" in api_js[api_js.find("async getBlob("):api_js.find("async get(")]
 
 
 @pytest.mark.anyio
