@@ -17,7 +17,9 @@ from PIL import Image
 
 from bot.db.models import CryptoInvoice, User
 from bot.services.crypto.tx_inspector import (
+    _ton_hash_candidates,
     detect_tx_network,
+    extract_tx_id_from_input,
     inspect_blockchain_transaction,
     normalize_ton_address_canonical,
 )
@@ -426,3 +428,209 @@ def test_phase4_ui_and_asset_wiring_contracts() -> None:
     assert "fmtTraffic(recGb, { html: false })" in eng_js
     assert "rp-claimer-row" in eng_js
     assert "_formatGiftPlanSpecsHtml(" in gift_js
+
+
+@pytest.mark.anyio
+async def test_ton_highload_event_resolution_url_extract_and_base64_candidates() -> None:
+    root_hash = "e169363bb080b57693cddee896dc0a791378d68d0a2666e5f81fbe8ef03d372c"
+    leaf_hash = "ffb0a3ce4e6e13e94dfc4ecf7f6100f1f64a782badfcc98bd96c68ee891820a6"
+    cex_raw = "0:61b26c333345fdff5023ddd0965175983488e3d0900fa01ddeda25e256b3932a"
+    dst_raw = "0:d15bc060430c214efa3f562f66de3d019afd8502657a52abb37502d23a96d672"
+
+    extracted, hint = extract_tx_id_from_input(f"https://tonviewer.com/transaction/{root_hash}")
+    assert extracted == root_hash and hint == "TON"
+    assert detect_tx_network(f"https://tonviewer.com/transaction/{root_hash}") == "TON"
+
+    leaf_b64 = base64.b64encode(bytes.fromhex(leaf_hash)).decode("ascii")
+    assert leaf_hash in _ton_hash_candidates(leaf_b64)
+    assert leaf_b64 in _ton_hash_candidates(leaf_hash)
+
+    class _FakeResp:
+        def __init__(self, status: int, payload: dict):
+            self.status = status
+            self._payload = payload
+
+        async def json(self):
+            return self._payload
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
+            return False
+
+    class _FakeSession:
+        def get(self, url, **_kwargs):
+            if "/v2/events/" in url:
+                return _FakeResp(
+                    200,
+                    {
+                        "event_id": "e858c0a9293d63f07b40a78108f1620f75124fbd57333a9313fe401d536c0b98",
+                        "timestamp": 1796810128,
+                        "in_progress": False,
+                        "actions": [
+                            {
+                                "type": "TonTransfer",
+                                "status": "ok",
+                                "TonTransfer": {
+                                    "sender": {"address": cex_raw},
+                                    "recipient": {"address": cex_raw},
+                                    "amount": 21642507500,
+                                },
+                                "base_transactions": ["dd599576" * 8],
+                            },
+                            {
+                                "type": "TonTransfer",
+                                "status": "ok",
+                                "TonTransfer": {
+                                    "sender": {"address": cex_raw},
+                                    "recipient": {"address": dst_raw},
+                                    "amount": 21642507500,
+                                    "comment": "PAY123",
+                                },
+                                "base_transactions": [leaf_hash],
+                            },
+                        ],
+                    },
+                )
+            return _FakeResp(404, {})
+
+    @asynccontextmanager
+    async def _fake_shared(*_args, **_kwargs):
+        yield _FakeSession()
+
+    with patch("bot.services.crypto.tx_inspector.shared_http_session", _fake_shared):
+        res = await inspect_blockchain_transaction(
+            f"https://tonviewer.com/transaction/{root_hash}",
+            network="auto",
+            store_wallets={"TON": dst_raw},
+            rates_toman={"TON": 400_000},
+        )
+
+    assert res["found"] is True and res["confirmed"] is True
+    assert res["network"] == "TON"
+    assert res["from_address"] == cex_raw
+    assert res["to_address"] == dst_raw
+    assert res["matched_store_wallet"] is True
+    assert res["tx_hash"] == leaf_hash
+    assert res["comment"] == "PAY123"
+    assert res["amount"] == pytest.approx(21.642508)
+
+
+@pytest.mark.anyio
+async def test_cross_chain_forensic_non_self_and_non_store_fallbacks() -> None:
+    doge_hash = "d1" * 32
+    trx_hash = "a2" * 32
+    sol_sig = "5" * 88
+    xlm_hash = "e3" * 32
+
+    doge_summary = {
+        "tx_hash": doge_hash,
+        "confirmations": 3,
+        "timestamp_ms": 1730000000000,
+        "inputs": ["DChangeSender"],
+        "outputs": [
+            {"addresses": ["DChangeSender"], "koinu": 900_000_000},
+            {"addresses": ["DActualReceiver"], "koinu": 250_000_000},
+        ],
+    }
+    sol_tx = {
+        "blockTime": 1730000000,
+        "meta": {"err": None, "preBalances": [5_000_000_000, 0], "postBalances": [2_000_000_000, 3_000_000_000]},
+        "transaction": {
+            "message": {
+                "accountKeys": ["SolSender", "SolOtherDst"],
+                "instructions": [
+                    {
+                        "program": "system",
+                        "parsed": {
+                            "type": "transfer",
+                            "info": {"source": "SolSender", "destination": "SolOtherDst", "lamports": 3_000_000_000},
+                        },
+                    }
+                ],
+            }
+        },
+    }
+    xlm_bundle = {
+        "tx": {"hash": xlm_hash, "successful": True, "source_account": "GXLM_SRC", "memo_type": "text", "memo": "M1"},
+        "operations": [
+            {"type": "payment", "asset_type": "native", "from": "GXLM_SRC", "to": "GXLM_OTHER", "amount": "12.5000000"}
+        ],
+    }
+
+    class _FakeTrxResp:
+        def __init__(self, payload: dict):
+            self.status = 200
+            self._payload = payload
+
+        async def json(self):
+            return self._payload
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *_args):
+            return False
+
+    class _FakeTrxSession:
+        def post(self, *_args, **_kwargs):
+            return _FakeTrxResp(
+                {
+                    "txID": trx_hash,
+                    "ret": [{"contractRet": "SUCCESS"}],
+                    "raw_data": {
+                        "timestamp": 1730000000000,
+                        "contract": [
+                            {
+                                "type": "TriggerSmartContract",
+                                "parameter": {"value": {"owner_address": "41" + "11" * 20, "contract_address": "41" + "22" * 20}},
+                            }
+                        ],
+                    },
+                }
+            )
+
+        def get(self, *_args, **_kwargs):
+            return _FakeTrxResp(
+                {
+                    "hash": trx_hash,
+                    "contractRet": "SUCCESS",
+                    "confirmed": True,
+                    "timestamp": 1730000000000,
+                    "ownerAddress": "TBatchSender",
+                    "toAddress": "TBatchContract",
+                    "amount": 0,
+                    "internal_transactions": {
+                        "k1": [{"from": "TBatchContract", "to": "TStoreWallet", "call_value": 15_000_000, "token_id": "_"}]
+                    },
+                }
+            )
+
+    @asynccontextmanager
+    async def _fake_trx_ctx(*_args, **_kwargs):
+        yield _FakeTrxSession()
+
+    with patch("bot.services.crypto.tx_inspector._fetch_doge_tx_summary", AsyncMock(return_value=doge_summary)):
+        res_doge = await inspect_blockchain_transaction(doge_hash, network="DOGE", store_wallets={"DOGE": "DOtherStore"})
+    assert res_doge["to_address"] == "DActualReceiver"
+    assert res_doge["amount"] == pytest.approx(2.5)
+    assert res_doge["matched_store_wallet"] is False
+
+    with patch("bot.services.crypto.tx_inspector.fetch_sol_tx_details", AsyncMock(return_value=sol_tx)):
+        res_sol = await inspect_blockchain_transaction(sol_sig, network="SOL", store_wallets={"SOL": "SolStore"})
+    assert res_sol["to_address"] == "SolOtherDst"
+    assert res_sol["amount"] == pytest.approx(3.0)
+    assert res_sol["matched_store_wallet"] is False
+
+    with patch("bot.services.crypto.tx_inspector.fetch_xlm_tx_details", AsyncMock(return_value=xlm_bundle)):
+        res_xlm = await inspect_blockchain_transaction(xlm_hash, network="XLM", store_wallets={"XLM": "GXLM_STORE"})
+    assert res_xlm["to_address"] == "GXLM_OTHER"
+    assert res_xlm["amount"] == pytest.approx(12.5)
+    assert res_xlm["matched_store_wallet"] is False
+
+    with patch("bot.services.crypto.tx_inspector.shared_http_session", _fake_trx_ctx):
+        res_trx = await inspect_blockchain_transaction(trx_hash, network="TRX", store_wallets={"TRX": "TStoreWallet"})
+    assert res_trx["amount"] == pytest.approx(15.0)
+    assert res_trx["to_address"] == "TStoreWallet"
+    assert res_trx["matched_store_wallet"] is True

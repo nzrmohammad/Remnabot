@@ -33,7 +33,12 @@ def normalize_sol_tx_sig(tx_sig: str) -> str:
     return (tx_sig or "").strip()
 
 
-def _extract_sol_transfer_summary(result: dict[str, Any], expected_address: str) -> tuple[int, str, str]:
+def _extract_sol_transfer_summary(
+    result: dict[str, Any],
+    expected_address: str,
+    *,
+    forensic: bool = False,
+) -> tuple[int, str, str]:
     """Extract (lamports_received_by_expected, sender_pubkey, primary_recipient) from getTransaction."""
     meta = result.get("meta") or {}
     msg = (result.get("transaction") or {}).get("message") or {}
@@ -43,9 +48,12 @@ def _extract_sol_transfer_summary(result: dict[str, Any], expected_address: str)
     transfer_sum = 0
     first_src = ""
     first_dst = ""
+    best_amt = 0
+    best_src = ""
+    best_dst = ""
 
     def _scan_ix(ix_list: list[Any]) -> None:
-        nonlocal transfer_sum, first_src, first_dst
+        nonlocal transfer_sum, first_src, first_dst, best_amt, best_src, best_dst
         for ix in ix_list or []:
             if not isinstance(ix, dict):
                 continue
@@ -59,6 +67,10 @@ def _extract_sol_transfer_summary(result: dict[str, Any], expected_address: str)
                     first_src = src
                 if not first_dst and dst:
                     first_dst = dst
+                if amt > best_amt and (not src or dst != src):
+                    best_amt = amt
+                    best_src = src
+                    best_dst = dst
                 if expected_address and dst == expected_address and amt > 0:
                     transfer_sum += amt
 
@@ -79,18 +91,26 @@ def _extract_sol_transfer_summary(result: dict[str, Any], expected_address: str)
             net_delta = max(0, int(post[idx]) - int(pre[idx]))
             first_dst = expected_address
 
-    if not first_dst and len(keys) > 1:
+    best_delta = 0
+    best_delta_dst = ""
+    if not first_dst or (forensic and transfer_sum == 0 and net_delta == 0):
         pre = meta.get("preBalances") or []
         post = meta.get("postBalances") or []
-        best_gain = 0
         for i, key in enumerate(keys):
             if i < len(pre) and i < len(post):
                 gain = int(post[i]) - int(pre[i])
-                if gain > best_gain:
-                    best_gain = gain
-                    first_dst = key
+                if gain > best_delta:
+                    best_delta = gain
+                    best_delta_dst = key
+        if not first_dst and best_delta_dst:
+            first_dst = best_delta_dst
 
     effective_received = transfer_sum if transfer_sum > 0 else net_delta
+    if forensic and effective_received <= 0:
+        if best_amt > 0:
+            return best_amt, best_src or first_src, best_dst or first_dst
+        if best_delta > 0:
+            return best_delta, first_src, best_delta_dst or first_dst
     return effective_received, first_src, first_dst
 
 

@@ -386,7 +386,11 @@ async def post_admin_verify_crypto_tx(request: web.Request) -> web.Response:
     if not tx_id:
         return web.json_response({"ok": False, "error": "لطفاً شناسه تراکنش (TxID / Hash) را وارد کنید."}, status=400)
 
-    from bot.services.crypto.tx_inspector import _ton_hash_to_hex, inspect_blockchain_transaction
+    from bot.services.crypto.tx_inspector import (
+        _ton_hash_candidates,
+        extract_tx_id_from_input,
+        inspect_blockchain_transaction,
+    )
 
     async with db_session(request) as session:
         store_settings = await get_store_settings(session)
@@ -421,12 +425,14 @@ async def post_admin_verify_crypto_tx(request: web.Request) -> web.Response:
             return web.json_response(inspect_res, status=400)
 
         # Build candidate hash forms to catch any DB replay regardless of 0x / case / TON hex vs base64
-        candidates = {tx_id, tx_id.lower()}
-        stripped = tx_id[2:] if tx_id.lower().startswith("0x") else tx_id
-        candidates.update({stripped, stripped.lower(), f"0x{stripped.lower()}", _ton_hash_to_hex(tx_id)})
+        clean_tx_id, _ = extract_tx_id_from_input(tx_id)
+        candidates = {tx_id, clean_tx_id, clean_tx_id.lower()}
+        stripped = clean_tx_id[2:] if clean_tx_id.lower().startswith("0x") else clean_tx_id
+        candidates.update({stripped, stripped.lower(), f"0x{stripped.lower()}"})
+        candidates.update(_ton_hash_candidates(clean_tx_id))
         res_hash = str(inspect_res.get("tx_hash") or "").strip()
         if res_hash:
-            candidates.update({res_hash, res_hash.lower(), _ton_hash_to_hex(res_hash)})
+            candidates.update(_ton_hash_candidates(res_hash))
 
         inv_stmt = (
             select(CryptoInvoice, User)

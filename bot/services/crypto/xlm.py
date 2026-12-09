@@ -60,6 +60,8 @@ def _parse_horizon_timestamp_ms(created_at: Any) -> int:
 def _extract_xlm_transfer_summary(
     bundle: dict[str, Any],
     expected_address: str = "",
+    *,
+    forensic: bool = False,
 ) -> tuple[int, str, str, str]:
     """Extract (received_stroops, sender, destination, memo_text) from Horizon tx+ops bundle."""
     tx_data = bundle.get("tx") if isinstance(bundle.get("tx"), dict) else {}
@@ -106,7 +108,9 @@ def _extract_xlm_transfer_summary(
             best_dst = op_dst
 
     if target:
-        return matched_stroops, matched_src, target if matched_stroops > 0 else best_dst, memo_text
+        if matched_stroops > 0 or not forensic:
+            return matched_stroops, matched_src, target if matched_stroops > 0 else best_dst, memo_text
+        return best_stroops, best_src, best_dst, memo_text
     return best_stroops, best_src, best_dst, memo_text
 
 

@@ -40,9 +40,43 @@ _HEADERS = {"User-Agent": "Remnabot/1.0"}
 _SOL_SIG_RE = re.compile(r"^[1-9A-HJ-NP-Za-km-z]{80,96}$")
 
 
+_EXPLORER_URL_HINTS: tuple[tuple[str, str], ...] = (
+    ("tonviewer.com", "TON"),
+    ("tonscan.org", "TON"),
+    ("tronscan.org", "TRX"),
+    ("polygonscan.com", "POL"),
+    ("bscscan.com", "BNB"),
+    ("dogechain.info", "DOGE"),
+    ("blockchair.com/dogecoin", "DOGE"),
+    ("solscan.io", "SOL"),
+    ("explorer.solana.com", "SOL"),
+    ("xrpscan.com", "XRP"),
+    ("livenet.xrpl.org", "XRP"),
+    ("bithomp.com", "XRP"),
+    ("stellar.expert", "XLM"),
+)
+
+
+def extract_tx_id_from_input(raw_input: str) -> tuple[str, str | None]:
+    """Extract raw TxID/Hash and optional explorer network hint from a plain hash or explorer URL."""
+    s = (raw_input or "").strip()
+    if not s:
+        return "", None
+    lower = s.lower()
+    if lower.startswith(("http://", "https://")):
+        hint = next((net for dom, net in _EXPLORER_URL_HINTS if dom in lower), None)
+        no_query = s.split("?", 1)[0].rstrip("/")
+        frag = no_query.split("#", 1)[1] if "#" in no_query else no_query
+        segment = frag.rstrip("/").rsplit("/", 1)[-1].strip()
+        return (segment or s), hint
+    return s, None
+
+
 def detect_tx_network(tx_id: str) -> str:
     """Heuristically detect blockchain network from TxID / Hash format."""
-    raw = (tx_id or "").strip()
+    raw, hint = extract_tx_id_from_input(tx_id)
+    if hint:
+        return hint
     if re.fullmatch(r"0x[0-9a-fA-F]{64}", raw):
         return "POL"
     if _SOL_SIG_RE.fullmatch(raw):
@@ -136,15 +170,116 @@ def _ton_hash_to_hex(raw_hash: str) -> str:
     return s
 
 
+def _ton_hash_candidates(raw_hash: str) -> set[str]:
+    """Build hex + standard/urlsafe base64 variants for a 32-byte TON hash (for DB replay checks)."""
+    s = (raw_hash or "").strip()
+    if not s:
+        return set()
+    cands = {s, s.lower(), s.upper()}
+    hex_val = _ton_hash_to_hex(s)
+    if hex_val:
+        cands.update({hex_val, hex_val.lower(), hex_val.upper(), f"0x{hex_val.lower()}"})
+    if re.fullmatch(r"[0-9a-fA-F]{64}", hex_val):
+        raw_bytes = bytes.fromhex(hex_val)
+        cands.add(base64.b64encode(raw_bytes).decode("ascii"))
+        cands.add(base64.urlsafe_b64encode(raw_bytes).decode("ascii"))
+    return {c for c in cands if c}
+
+
+def _ton_addr_from_obj(obj: Any) -> str:
+    return str(obj.get("address") or "") if isinstance(obj, dict) else str(obj or "")
+
+
+def _pick_ton_event_transfer(actions: list[Any], store_wallet: str) -> dict[str, Any] | None:
+    """Pick the most relevant TonTransfer action (store match > non-self transfer > largest amount)."""
+    candidates: list[tuple[tuple[int, int, int, int, int], dict[str, Any]]] = []
+    for idx, act in enumerate(actions):
+        if not isinstance(act, dict) or act.get("type") != "TonTransfer":
+            continue
+        transfer = act.get("TonTransfer")
+        if not isinstance(transfer, dict):
+            continue
+        nano = int(transfer.get("amount") or 0)
+        if nano <= 0:
+            continue
+        src = _ton_addr_from_obj(transfer.get("sender"))
+        dst = _ton_addr_from_obj(transfer.get("recipient"))
+        matched_store = int(_match_wallet("TON", dst, store_wallet) is True)
+        non_self = int(bool(dst) and normalize_ton_address_canonical(src) != normalize_ton_address_canonical(dst))
+        status_ok = int(act.get("status") == "ok")
+        candidates.append(((matched_store, non_self, status_ok, nano, -idx), act))
+    if not candidates:
+        return None
+    candidates.sort(key=lambda pair: pair[0], reverse=True)
+    return candidates[0][1]
+
+
+def _pick_ton_tx_message(data: dict[str, Any], store_wallet: str) -> dict[str, Any]:
+    """Select the most informative message on a single TON transaction, skipping Highload self-calls when possible."""
+    in_msg = data.get("in_msg") or {}
+    out_msgs = [m for m in (data.get("out_msgs") or []) if isinstance(m, dict)]
+    if int(in_msg.get("value") or 0) > 0 or not out_msgs:
+        return in_msg
+    best_msg = out_msgs[0]
+    best_key = (-1, -1, -1)
+    for m in out_msgs:
+        val = int(m.get("value") or 0)
+        src = _ton_addr_from_obj(m.get("source"))
+        dst = _ton_addr_from_obj(m.get("destination"))
+        matched_store = int(_match_wallet("TON", dst, store_wallet) is True)
+        non_self = int(bool(dst) and normalize_ton_address_canonical(src) != normalize_ton_address_canonical(dst))
+        key = (matched_store, non_self, val)
+        if key > best_key:
+            best_key = key
+            best_msg = m
+    return best_msg
+
+
 async def _inspect_ton_tx(tx_id: str, store_wallet: str = "") -> dict[str, Any]:
-    hex_hash = _ton_hash_to_hex(tx_id)
-    clean_id = (tx_id or "").strip()
+    clean_id, _ = extract_tx_id_from_input(tx_id)
+    hex_hash = _ton_hash_to_hex(clean_id)
     explorer = f"https://tonviewer.com/transaction/{hex_hash}"
     res = _base_result("TON", clean_id, store_wallet, explorer)
     timeout = aiohttp.ClientTimeout(total=8)
 
     try:
         async with shared_http_session(timeout=timeout) as session:
+            # 1) Prefer TonAPI /v2/events so Highload Wallet v3 / multi-hop CEX traces resolve to final recipient
+            event_url = f"https://tonapi.io/v2/events/{hex_hash}"
+            async with session.get(event_url, headers=_HEADERS) as ev_resp:
+                if ev_resp.status == 200:
+                    ev_data = await ev_resp.json()
+                    if isinstance(ev_data, dict):
+                        chosen_act = _pick_ton_event_transfer(ev_data.get("actions") or [], store_wallet)
+                        if chosen_act:
+                            transfer = chosen_act["TonTransfer"]
+                            in_progress = bool(ev_data.get("in_progress", False))
+                            act_ok = chosen_act.get("status") == "ok"
+                            res["found"] = True
+                            res["confirmed"] = act_ok and not in_progress
+                            res["status"] = "pending" if in_progress else ("confirmed" if act_ok else "failed")
+                            res["status_label"] = (
+                                "تراکنش یافت شد ولی هنوز در حال پردازش روی شبکه TON است"
+                                if in_progress
+                                else ("معتبر و تاییدشده در شبکه TON" if act_ok else "تراکنش در شبکه TON ناموفق/لغو شده است")
+                            )
+                            nano = int(transfer.get("amount") or 0)
+                            amount_ton = round(nano / 1e9, 6)
+                            res["amount"] = amount_ton
+                            res["amount_formatted"] = f"{amount_ton:g} TON"
+                            res["from_address"] = _ton_addr_from_obj(transfer.get("sender"))
+                            res["to_address"] = _ton_addr_from_obj(transfer.get("recipient"))
+                            res["matched_store_wallet"] = _match_wallet("TON", res["to_address"], store_wallet)
+                            if transfer.get("comment"):
+                                res["comment"] = str(transfer["comment"])
+                            res["timestamp_iso"] = _format_ts(ev_data.get("timestamp"))
+                            base_txs = chosen_act.get("base_transactions") or []
+                            resolved_hash = str(base_txs[0] if base_txs else (ev_data.get("event_id") or clean_id))
+                            res["tx_hash"] = resolved_hash
+                            res["explorer_url"] = f"https://tonviewer.com/transaction/{_ton_hash_to_hex(resolved_hash)}"
+                            return res
+
+            # 2) Fallback to single transaction inspection (e.g., failed/non-TonTransfer contracts)
             url = f"https://tonapi.io/v2/blockchain/transactions/{hex_hash}"
             async with session.get(url, headers=_HEADERS) as resp:
                 if resp.status == 200:
@@ -156,18 +291,14 @@ async def _inspect_ton_tx(tx_id: str, store_wallet: str = "") -> dict[str, Any]:
                         res["status"] = "confirmed" if success else "failed"
                         res["status_label"] = "معتبر و تاییدشده در شبکه TON" if success else "تراکنش در شبکه TON ناموفق/لغو شده است"
 
-                        in_msg = data.get("in_msg") or {}
-                        out_msgs = data.get("out_msgs") or []
-                        target_msg = in_msg if int(in_msg.get("value") or 0) > 0 or not out_msgs else (out_msgs[0] or {})
+                        target_msg = _pick_ton_tx_message(data, store_wallet)
                         nano = int(target_msg.get("value") or 0)
                         amount_ton = round(nano / 1e9, 6)
                         res["amount"] = amount_ton
                         res["amount_formatted"] = f"{amount_ton:g} TON"
 
-                        src_obj = target_msg.get("source") or {}
-                        dst_obj = target_msg.get("destination") or data.get("account") or {}
-                        res["from_address"] = str(src_obj.get("address") or "") if isinstance(src_obj, dict) else str(src_obj)
-                        res["to_address"] = str(dst_obj.get("address") or "") if isinstance(dst_obj, dict) else str(dst_obj)
+                        res["from_address"] = _ton_addr_from_obj(target_msg.get("source"))
+                        res["to_address"] = _ton_addr_from_obj(target_msg.get("destination") or data.get("account"))
                         res["matched_store_wallet"] = _match_wallet("TON", res["to_address"], store_wallet)
 
                         decoded_body = target_msg.get("decoded_body") or {}
@@ -233,17 +364,32 @@ async def _inspect_trx_tx(tx_id: str, store_wallet: str = "") -> dict[str, Any]:
                         res["status_label"] = "معتبر و تاییدشده در شبکه TRON" if contract_ok else "تراکنش در شبکه TRON ناموفق است"
 
                         contracts = data.get("raw_data", {}).get("contract", [])
-                        if contracts and contracts[0].get("type") == "TransferContract":
-                            val = contracts[0].get("parameter", {}).get("value", {})
-                            sun_val = int(val.get("amount") or 0)
+                        picked_val: dict[str, Any] | None = None
+                        for c in contracts:
+                            if c.get("type") == "TransferContract":
+                                val = c.get("parameter", {}).get("value", {})
+                                to_b58 = hex_to_tron_address(str(val.get("to_address") or ""))
+                                if _match_wallet("TRX", to_b58, store_wallet) is True:
+                                    picked_val = val
+                                    break
+                                if picked_val is None:
+                                    picked_val = val
+                        if picked_val:
+                            sun_val = int(picked_val.get("amount") or 0)
                             amt_trx = round(sun_val / 1_000_000, 6)
                             res["amount"] = amt_trx
                             res["amount_formatted"] = f"{amt_trx:g} TRX"
-                            res["from_address"] = hex_to_tron_address(str(val.get("owner_address") or ""))
-                            res["to_address"] = hex_to_tron_address(str(val.get("to_address") or ""))
+                            res["from_address"] = hex_to_tron_address(str(picked_val.get("owner_address") or ""))
+                            res["to_address"] = hex_to_tron_address(str(picked_val.get("to_address") or ""))
+                            res["matched_store_wallet"] = _match_wallet("TRX", res["to_address"], store_wallet)
+                            res["timestamp_iso"] = _format_ts(data.get("raw_data", {}).get("timestamp"))
+                            return res
+                        if contracts:
+                            val0 = (contracts[0].get("parameter") or {}).get("value") or {}
+                            res["from_address"] = hex_to_tron_address(str(val0.get("owner_address") or ""))
+                            res["to_address"] = hex_to_tron_address(str(val0.get("contract_address") or val0.get("to_address") or ""))
                             res["matched_store_wallet"] = _match_wallet("TRX", res["to_address"], store_wallet)
                         res["timestamp_iso"] = _format_ts(data.get("raw_data", {}).get("timestamp"))
-                        return res
     except Exception as exc:
         logger.debug("TronGrid inspect error for %s: %s", clean_tx, exc)
 
@@ -259,11 +405,38 @@ async def _inspect_trx_tx(tx_id: str, store_wallet: str = "") -> dict[str, Any]:
                         res["confirmed"] = ok_flag
                         res["status"] = "confirmed" if ok_flag else ("pending" if sdata.get("contractRet") == "SUCCESS" else "failed")
                         res["status_label"] = "معتبر و تاییدشده در شبکه TRON" if res["confirmed"] else "تراکنش ناموفق یا در انتظار تایید"
-                        amt_trx = round(int(sdata.get("amount") or 0) / 1_000_000, 6)
+                        amt_sun = int(sdata.get("amount") or 0)
+                        from_addr = hex_to_tron_address(str(sdata.get("ownerAddress") or ""))
+                        to_addr = hex_to_tron_address(str(sdata.get("toAddress") or ""))
+                        # Enrich batch smart-contract TRX payouts via TronScan internal_transactions
+                        raw_internal = sdata.get("internal_transactions")
+                        internal_items: list[dict[str, Any]] = []
+                        if isinstance(raw_internal, dict):
+                            for val_list in raw_internal.values():
+                                if isinstance(val_list, list):
+                                    internal_items.extend([x for x in val_list if isinstance(x, dict)])
+                        elif isinstance(raw_internal, list):
+                            internal_items = [x for x in raw_internal if isinstance(x, dict)]
+                        trx_internals = [
+                            it for it in internal_items
+                            if str(it.get("token_id") or "_") in ("_", "", "trx", "TRX") and int(it.get("call_value") or 0) > 0
+                        ]
+                        if trx_internals and amt_sun <= 0:
+                            matched_it = [
+                                it for it in trx_internals
+                                if _match_wallet("TRX", hex_to_tron_address(str(it.get("to") or "")), store_wallet) is True
+                            ]
+                            chosen_it = matched_it[0] if matched_it else max(trx_internals, key=lambda it: int(it.get("call_value") or 0))
+                            amt_sun = int(chosen_it.get("call_value") or 0)
+                            if chosen_it.get("from"):
+                                from_addr = hex_to_tron_address(str(chosen_it["from"]))
+                            if chosen_it.get("to"):
+                                to_addr = hex_to_tron_address(str(chosen_it["to"]))
+                        amt_trx = round(amt_sun / 1_000_000, 6)
                         res["amount"] = amt_trx
                         res["amount_formatted"] = f"{amt_trx:g} TRX"
-                        res["from_address"] = hex_to_tron_address(str(sdata.get("ownerAddress") or ""))
-                        res["to_address"] = hex_to_tron_address(str(sdata.get("toAddress") or ""))
+                        res["from_address"] = from_addr
+                        res["to_address"] = to_addr
                         res["matched_store_wallet"] = _match_wallet("TRX", res["to_address"], store_wallet)
                         res["timestamp_iso"] = _format_ts(sdata.get("timestamp"))
                         return res
@@ -310,6 +483,7 @@ async def _inspect_doge_tx(tx_id: str, store_wallet: str = "") -> dict[str, Any]
         return res
 
     outputs = summary.get("outputs") or []
+    input_addrs = {str(a).strip() for a in (summary.get("inputs") or []) if a}
     store_clean = (store_wallet or "").strip()
     matched_out = [o for o in outputs if store_clean and store_clean in (o.get("addresses") or [])]
 
@@ -318,8 +492,14 @@ async def _inspect_doge_tx(tx_id: str, store_wallet: str = "") -> dict[str, Any]
         to_addr = store_clean
         matched_flag: bool | None = True
     elif outputs:
-        total_koinu = int(outputs[0].get("koinu") or 0)
-        addrs = outputs[0].get("addresses") or []
+        # Skip UTXO change outputs back to the sender when inspecting non-store transfers
+        non_change = [
+            o for o in outputs
+            if (o.get("addresses") or []) and not any(a in input_addrs for a in (o.get("addresses") or []))
+        ]
+        chosen_out = max(non_change, key=lambda o: int(o.get("koinu") or 0)) if non_change else outputs[0]
+        total_koinu = int(chosen_out.get("koinu") or 0)
+        addrs = chosen_out.get("addresses") or []
         to_addr = addrs[0] if addrs else ""
         matched_flag = False if store_clean else None
     else:
@@ -363,7 +543,9 @@ async def _inspect_sol_tx(tx_id: str, store_wallet: str = "") -> dict[str, Any]:
 
     meta = tx_res.get("meta") or {}
     ok_flag = meta.get("err") is None
-    received_lamports, src, dst = _extract_sol_transfer_summary(tx_res, (store_wallet or "").strip())
+    received_lamports, src, dst = _extract_sol_transfer_summary(
+        tx_res, (store_wallet or "").strip(), forensic=True
+    )
     amt_sol = round(received_lamports / 1e9, 6)
     res.update({
         "found": True,
@@ -435,7 +617,9 @@ async def _inspect_xlm_tx(tx_id: str, store_wallet: str = "") -> dict[str, Any]:
 
     tx_data = bundle.get("tx") or {}
     ok_flag = tx_data.get("successful") is True
-    stroops, src, dst, memo_text = _extract_xlm_transfer_summary(bundle, (store_wallet or "").strip())
+    stroops, src, dst, memo_text = _extract_xlm_transfer_summary(
+        bundle, (store_wallet or "").strip(), forensic=True
+    )
     amt_xlm = round(stroops / 10_000_000, 6)
     res.update({
         "found": True,
@@ -473,12 +657,12 @@ async def inspect_blockchain_transaction(
     rates_toman: dict[str, int] | None = None,
 ) -> dict[str, Any]:
     """Inspect a transaction across supported networks using a uniform dispatch table."""
-    clean_id = (tx_id or "").strip()
+    clean_id, url_hint = extract_tx_id_from_input(tx_id)
     if not clean_id:
         return {"ok": False, "error": "لطفاً شناسه تراکنش (TxID / Hash) را وارد نمایید."}
 
     req_net = (network or "auto").strip().upper()
-    resolved_net = detect_tx_network(clean_id) if req_net in ("AUTO", "") else req_net
+    resolved_net = (url_hint or detect_tx_network(clean_id)) if req_net in ("AUTO", "") else req_net
     inspector_fn = _NETWORK_INSPECTORS.get(resolved_net)
     if not inspector_fn:
         return {"ok": False, "error": f"شبکه {resolved_net} پشتیبانی نمی‌شود."}

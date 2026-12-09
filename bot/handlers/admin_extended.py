@@ -765,7 +765,11 @@ async def admin_tx_verify_inspect(message: Message, bot: Bot, session: AsyncSess
     tx_id = (message.text or "").strip()
     if not tx_id:
         return
-    from bot.services.crypto.tx_inspector import _ton_hash_to_hex, inspect_blockchain_transaction
+    from bot.services.crypto.tx_inspector import (
+        _ton_hash_candidates,
+        extract_tx_id_from_input,
+        inspect_blockchain_transaction,
+    )
 
     store = await get_store_settings(session)
     wallets = {k: str(getattr(store, f"{k.lower()}_wallet_address", "") or "").strip() for k in ("TON", "TRX", "POL", "BNB", "DOGE", "SOL", "XRP", "XLM")}
@@ -776,7 +780,10 @@ async def admin_tx_verify_inspect(message: Message, bot: Bot, session: AsyncSess
         await message.answer(f"❌ {escape(str(res.get('error') or 'تراکنش یافت نشد.'))}", parse_mode="HTML")
         return
 
-    cands = {tx_id, tx_id.lower(), _ton_hash_to_hex(tx_id)}
+    clean_tx_id, _ = extract_tx_id_from_input(tx_id)
+    cands = {tx_id, clean_tx_id} | _ton_hash_candidates(clean_tx_id)
+    if res.get("tx_hash"):
+        cands |= _ton_hash_candidates(str(res["tx_hash"]))
     used = (await session.execute(select(CryptoInvoice).where(CryptoInvoice.tx_hash.in_([c for c in cands if c])).limit(1))).scalar_one_or_none()
     used_txt = f"⚠️ قبلاً در فاکتور #{used.id} (کاربر {used.telegram_id}) ثبت شده!" if used else "✅ قابل قبول (تکراری نیست)"
     await message.answer(
