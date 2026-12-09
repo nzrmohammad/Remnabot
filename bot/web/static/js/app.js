@@ -3741,6 +3741,22 @@ function _syncUserAppearanceControls() {
   });
   window.applyIconPackToRoot?.(document);
   window.ensureIconPackObserver?.();
+
+  const curBarPal = typeof window.getUserChartBarPalette === 'function'
+    ? window.getUserChartBarPalette()
+    : { id: (localStorage.getItem('remna_chart_bar_color') || 'ocean'), name: 'آبی اقیانوسی', nameEn: 'Ocean Blue' };
+  const barSub = $('userChartBarColorSubtext');
+  if (barSub) {
+    barSub.innerText = _appIsEn()
+      ? `Active color: ${curBarPal.nameEn || curBarPal.id}`
+      : `رنگ فعال: ${curBarPal.name || 'آبی اقیانوسی'}`;
+  }
+  document.querySelectorAll('.chart-bar-color-swatch').forEach((btn) => {
+    const isAct = btn.getAttribute('data-bar-color') === curBarPal.id;
+    btn.classList.toggle('ring-2', isAct);
+    btn.classList.toggle('ring-offset-2', isAct);
+    btn.classList.toggle('ring-cyan-500', isAct);
+  });
 }
 
 function _refreshReportsVisualsIfReady() {
@@ -3783,6 +3799,33 @@ window.setUserChartFlagMode = function(mode, showFeedback = true) {
       norm === 'flags'
         ? _appTr('✅ نمایش پرچم کشور روی نمودارهای میله‌ای فعال شد.', '✅ Country flags enabled on usage bar charts.')
         : _appTr('✅ نمودارهای میله‌ای روی حالت ساده تنظیم شد.', '✅ Bar charts switched to simple mode.'),
+      'success'
+    );
+    window.reportPersonalizationQuestAction?.();
+  }
+};
+
+window.setUserChartBarColor = function(colorKey, showFeedback = true) {
+  const palettes = window.CHART_BAR_PALETTES || {
+    ocean: { id: 'ocean', name: 'آبی اقیانوسی', nameEn: 'Ocean Blue' },
+    emerald: { id: 'emerald', name: 'سبز زمردی', nameEn: 'Emerald' },
+    violet: { id: 'violet', name: 'بنفش کهکشانی', nameEn: 'Violet' },
+    amber: { id: 'amber', name: 'کهربایی طلایی', nameEn: 'Amber' },
+    rose: { id: 'rose', name: 'یاقوتی رز', nameEn: 'Rose' },
+    cyan: { id: 'cyan', name: 'فیروزه‌ای', nameEn: 'Teal Cyan' },
+  };
+  const raw = String(colorKey || '').trim().toLowerCase();
+  const pal = Object.prototype.hasOwnProperty.call(palettes, raw) ? palettes[raw] : palettes.ocean;
+  try { localStorage.setItem('remna_chart_bar_color', pal.id); } catch (_) {}
+  _syncUserAppearanceControls();
+  window.hapticFeedback?.('selection');
+  _refreshReportsVisualsIfReady();
+  if (showFeedback) {
+    showToast(
+      _appTr(
+        `🎨 رنگ ستون نمودارها به «${pal.name}» تغییر یافت.`,
+        `🎨 Chart bar color changed to ${pal.nameEn}.`
+      ),
       'success'
     );
     window.reportPersonalizationQuestAction?.();

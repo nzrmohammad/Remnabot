@@ -382,6 +382,7 @@
     chart_flags_d: 'Display server country flags above chart bars',
     chart_flags_simple_btn: 'Simple',
     chart_flags_on_btn: 'With Flags',
+    chart_bar_color_t: 'Usage Chart Bar Color',
     settings_sec_title: 'Subscription & Link Security',
     settings_sec_sub: 'Auto-renew, link reset & regeneration',
     settings_sec_desc: 'If your subscription link was leaked or stops updating, revoke it immediately and issue a fresh private link.',

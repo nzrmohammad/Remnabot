@@ -541,7 +541,7 @@ async function updateCustomPlanCalculation() {
         const lightIc = _shopIcon('lightbulb', 'w-3.5 h-3.5 shrink-0 inline-block align-middle');
         nextTierHintEl.innerHTML = _shopIsEn()
           ? `${lightIc} Add <b class="num-bidi font-sans" dir="ltr">${escapeHtml(needTraffic)}</b> more to unlock <b class="num-bidi font-sans" dir="ltr">${toEnglishDigits(nextTierPct)}%</b> volume discount!`
-          : `${lightIc} با افزودن <b class="num-bidi font-sans" dir="ltr">${toEnglishDigits(needGb)} گیگ</b> دیگر، شامل پله <b class="num-bidi font-sans" dir="ltr">${toEnglishDigits(nextTierPct)}%</b> تخفیف حجمی می‌شوید!`;
+          : `${lightIc} با افزودن <b class="num-bidi font-sans" dir="ltr">${toEnglishDigits(needGb)}</b> گیگ دیگر، شامل پله <b class="num-bidi font-sans" dir="ltr">${toEnglishDigits(nextTierPct)}%</b> تخفیف حجمی می‌شوید!`;
         nextTierHintEl.classList.remove('hidden');
       } else {
         nextTierHintEl.classList.add('hidden');

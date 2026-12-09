@@ -477,6 +477,22 @@
                 <button type="button" id="chartFlagModeSimpleBtn" data-act="setUserChartFlagMode" data-arg="simple" data-i18n="chart_flags_simple_btn" class="px-2.5 py-1 text-[11px] rounded-md font-medium transition t-muted hover:t-main">ساده</button>
               </div>
             </div>
+
+            <!-- Report Bar Chart Color Theme Swatches (رنگ ستون میله‌های نمودار مصرف) -->
+            <div id="userChartBarColorRow" class="flex flex-col gap-2.5 py-1 border-t border-card-border pt-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/sparkles.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="chart_bar_color_t">رنگ میله‌های نمودار مصرف</span></span>
+                <span id="userChartBarColorSubtext" class="text-[11px] t-muted font-medium">رنگ فعال: آبی اقیانوسی</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 pt-0.5" dir="ltr">
+                <button type="button" data-bar-color="ocean" data-act="setUserChartBarColor" data-arg="ocean" class="chart-bar-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="آبی اقیانوسی" aria-label="آبی اقیانوسی"></button>
+                <button type="button" data-bar-color="emerald" data-act="setUserChartBarColor" data-arg="emerald" class="chart-bar-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="سبز زمردی" aria-label="سبز زمردی"></button>
+                <button type="button" data-bar-color="violet" data-act="setUserChartBarColor" data-arg="violet" class="chart-bar-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="بنفش کهکشانی" aria-label="بنفش کهکشانی"></button>
+                <button type="button" data-bar-color="amber" data-act="setUserChartBarColor" data-arg="amber" class="chart-bar-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="کهربایی طلایی" aria-label="کهربایی طلایی"></button>
+                <button type="button" data-bar-color="rose" data-act="setUserChartBarColor" data-arg="rose" class="chart-bar-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="یاقوتی رز" aria-label="یاقوتی رز"></button>
+                <button type="button" data-bar-color="cyan" data-act="setUserChartBarColor" data-arg="cyan" class="chart-bar-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="فیروزه‌ای" aria-label="فیروزه‌ای"></button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -552,7 +568,7 @@
             </div>
 
             <!-- Granular Clean Scopes List (Shown underneath master toggle) -->
-            <div id="cleanReportsScopesBox" class="pt-2 pr-3 space-y-1 transition-opacity duration-200">
+            <div id="cleanReportsScopesBox" class="card-inset rounded-xl p-2.5 border border-card-border space-y-1 transition-opacity duration-200">
               <div class="text-[11px] font-semibold t-muted px-2 pb-0.5" data-i18n="set_clean_scopes_title">شخصی‌سازی موارد قابل پاکسازی:</div>
               <div class="grid grid-cols-1 gap-1 text-[11px]">
                 <label class="flex items-center justify-between gap-2.5 px-2 py-1 rounded-xl hover:bg-slate-500/5 transition-colors cursor-pointer">

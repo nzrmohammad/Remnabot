@@ -1799,17 +1799,20 @@ html.theme-light .user-wallet-card-face * {
   transform: scale(0.92);
 }
 
-.wallet-card-color-swatch {
+.wallet-card-color-swatch,
+.chart-bar-color-swatch {
   cursor: pointer;
   position: relative;
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
-.wallet-card-color-swatch:hover {
+.wallet-card-color-swatch:hover,
+.chart-bar-color-swatch:hover {
   transform: scale(1.15);
 }
 
-.wallet-card-color-swatch:active {
+.wallet-card-color-swatch:active,
+.chart-bar-color-swatch:active {
   transform: scale(0.92);
 }
 
@@ -1924,6 +1927,13 @@ html.vkb-open #adminContentArea {
 .wallet-card-color-swatch[data-color="red"] { background: radial-gradient(circle, #e53935, #b71c1c); }
 .wallet-card-color-swatch[data-color="purple"] { background: radial-gradient(circle, #8e24aa, #4a148c); }
 .wallet-card-color-swatch[data-color="yellow"] { background: radial-gradient(circle, #fb8c00, #bf360c); }
+
+.chart-bar-color-swatch[data-bar-color="ocean"] { background: radial-gradient(circle, #38bdf8, #0369a1); }
+.chart-bar-color-swatch[data-bar-color="emerald"] { background: radial-gradient(circle, #34d399, #059669); }
+.chart-bar-color-swatch[data-bar-color="violet"] { background: radial-gradient(circle, #a78bfa, #7c3aed); }
+.chart-bar-color-swatch[data-bar-color="amber"] { background: radial-gradient(circle, #fbbf24, #d97706); }
+.chart-bar-color-swatch[data-bar-color="rose"] { background: radial-gradient(circle, #fb7185, #e11d48); }
+.chart-bar-color-swatch[data-bar-color="cyan"] { background: radial-gradient(circle, #2dd4bf, #0d9488); }
 
 .user-wallet-sparkle[data-sp="f1"] { top: 45%; left: 34%; }
 .user-wallet-sparkle[data-sp="f2"] { top: 56%; left: 18%; }

@@ -58,11 +58,90 @@ function _getChartFlagEntry(cc, chart) {
   return entry;
 }
 
+const CHART_BAR_PALETTES = {
+  ocean: {
+    id: 'ocean',
+    name: 'آبی اقیانوسی',
+    nameEn: 'Ocean Blue',
+    lightFill: 'rgba(3, 105, 161, 0.80)',
+    lightBorder: '#0369a1',
+    darkFill: 'rgba(56, 189, 248, 0.82)',
+    darkBorder: '#38bdf8',
+  },
+  emerald: {
+    id: 'emerald',
+    name: 'سبز زمردی',
+    nameEn: 'Emerald',
+    lightFill: 'rgba(5, 150, 105, 0.80)',
+    lightBorder: '#059669',
+    darkFill: 'rgba(16, 185, 129, 0.82)',
+    darkBorder: '#34d399',
+  },
+  violet: {
+    id: 'violet',
+    name: 'بنفش کهکشانی',
+    nameEn: 'Violet',
+    lightFill: 'rgba(124, 58, 237, 0.80)',
+    lightBorder: '#7c3aed',
+    darkFill: 'rgba(139, 92, 246, 0.82)',
+    darkBorder: '#a78bfa',
+  },
+  amber: {
+    id: 'amber',
+    name: 'کهربایی طلایی',
+    nameEn: 'Amber',
+    lightFill: 'rgba(217, 119, 6, 0.82)',
+    lightBorder: '#d97706',
+    darkFill: 'rgba(245, 158, 11, 0.84)',
+    darkBorder: '#fbbf24',
+  },
+  rose: {
+    id: 'rose',
+    name: 'یاقوتی رز',
+    nameEn: 'Rose',
+    lightFill: 'rgba(225, 29, 72, 0.80)',
+    lightBorder: '#e11d48',
+    darkFill: 'rgba(244, 63, 94, 0.82)',
+    darkBorder: '#fb7185',
+  },
+  cyan: {
+    id: 'cyan',
+    name: 'فیروزه‌ای',
+    nameEn: 'Teal Cyan',
+    lightFill: 'rgba(13, 148, 136, 0.80)',
+    lightBorder: '#0d9488',
+    darkFill: 'rgba(45, 212, 191, 0.82)',
+    darkBorder: '#2dd4bf',
+  },
+};
+
+function getUserChartBarColorKey() {
+  try {
+    const raw = String(localStorage.getItem('remna_chart_bar_color') || '').trim().toLowerCase();
+    return Object.prototype.hasOwnProperty.call(CHART_BAR_PALETTES, raw) ? raw : 'ocean';
+  } catch (_) {
+    return 'ocean';
+  }
+}
+
+function getUserChartBarPalette(isLight = false) {
+  const key = getUserChartBarColorKey();
+  const pal = CHART_BAR_PALETTES[key] || CHART_BAR_PALETTES.ocean;
+  return {
+    ...pal,
+    fill: isLight ? pal.lightFill : pal.darkFill,
+    border: isLight ? pal.lightBorder : pal.darkBorder,
+  };
+}
+
 function _formatHourRangeLabel(lbl, isEn) {
   const s = toEnglishDigits(String(lbl ?? '')).trim();
-  if (isEn) return s;
   const m = s.match(/^(\d{1,2})\s*-\s*(\d{1,2})$/);
-  return m ? `${m[2]}-${m[1]}` : s;
+  if (!m) return s;
+  const lo = Math.min(Number(m[1]), Number(m[2]));
+  const hi = Math.max(Number(m[1]), Number(m[2]));
+  const range = `${String(lo).padStart(2, '0')}-${String(hi).padStart(2, '0')}`;
+  return isEn ? range : `\u2066${range}\u2069`;
 }
 
 const _barCountryFlagsPlugin = {
@@ -193,10 +272,11 @@ async function renderBarChart(containerId, totals, labels, isMonthly = false, co
 
   const isLight = document.documentElement.classList.contains('theme-light');
   const tokens = typeof getChartThemeTokens === 'function' ? getChartThemeTokens(isLight) : null;
+  const barPal = getUserChartBarPalette(isLight);
   const textColor = tokens ? tokens.tick : (isLight ? '#475569' : '#94a3b8');
   const gridColor = tokens ? tokens.grid : (isLight ? 'rgba(148, 163, 184, 0.28)' : 'rgba(148, 163, 184, 0.14)');
-  const borderColor = tokens ? tokens.accent : (isLight ? '#0369a1' : '#38bdf8');
-  const mainColor = isLight ? 'rgba(3, 105, 161, 0.8)' : 'rgba(56, 189, 248, 0.82)';
+  const borderColor = barPal.border;
+  const mainColor = barPal.fill;
 
   // Clean English data & labels
   const cleanData = (totals || []).map(v => {
@@ -778,3 +858,6 @@ window.renderLineCurveChart = renderLineCurveChart;
 window.renderTrafficSplit = renderTrafficSplit;
 window.renderBurnRate = renderBurnRate;
 window.ensureChart = ensureChart;
+window.CHART_BAR_PALETTES = CHART_BAR_PALETTES;
+window.getUserChartBarColorKey = getUserChartBarColorKey;
+window.getUserChartBarPalette = getUserChartBarPalette;

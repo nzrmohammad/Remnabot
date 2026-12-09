@@ -770,10 +770,10 @@ async def test_wave9_clean_report_scopes_and_invoice_cleanup(session_factory):
     for s in CLEAN_REPORT_SCOPES:
         assert f'data-clean-scope="{s}"' in tab_prof
 
-    # Clean-scopes sub-list must blend seamlessly inside parent settings box (no outer border/box or row dividers)
+    # Clean-scopes sub-list has a subtle outer frame (card-inset + border-card-border) without row dividers (border-t)
     scopes_block = tab_prof[tab_prof.index('id="cleanReportsScopesBox"'):tab_prof.index('<!-- Toggle: Lucky Wheel Reminder -->')]
-    assert "card-inset" not in scopes_block
-    assert "border-card-border" not in scopes_block
+    assert "card-inset" in scopes_block
+    assert "border-card-border" in scopes_block
     assert "border-t" not in scopes_block
 
     # Full crypto market alert omits diff/percentage suffix e.g. (222- ت (%0.6-)) for all symbols
@@ -1003,12 +1003,20 @@ async def test_wave10_webhook_bot_username_snapshots_cleanup_and_nightly_retenti
     comp_css = (_ROOT / "bot/web/static/css/components.css").read_text(encoding="utf-8")
     assert "#birthdayModal" in comp_css and "#birthdayModal .bday-pane" in comp_css
 
-    # 7. Checkout pay link result: no #code header, full-width input with icon-only copy + Telegram buttons on right, icon-left service title in share text
+    # 7. Checkout pay link result: transparent icon-only buttons, full-width input, icon-left service title in share text
     com_html = (_ROOT / "bot/web/templates/partials/app/commerce_modals.html").read_text(encoding="utf-8")
     pay_res_block = com_html[com_html.index('id="checkoutSharePayLinkResult"'):com_html.index('id="cancelCheckoutBtn"')]
     assert "checkoutSharePayLinkCode" not in pay_res_block
     assert "absolute right-1.5" in pay_res_block
     assert 'id="checkoutCopyPayLinkBtn"' in pay_res_block and 'id="checkoutTgForwardPayLinkBtn"' in pay_res_block
+    assert "bg-transparent border-0" in pay_res_block
     assert "/static/img/icons/copy.svg" in pay_res_block
     shop_js = (_ROOT / "bot/web/static/js/shop.js").read_text(encoding="utf-8")
     assert "iconPosition: isEn ? 'right' : 'left'" in shop_js
+    assert ">${toEnglishDigits(needGb)}</b> گیگ" in shop_js
+    charts_js = (_ROOT / "bot/web/static/js/charts.js").read_text(encoding="utf-8")
+    assert "CHART_BAR_PALETTES" in charts_js
+    assert "getUserChartBarPalette" in charts_js
+    assert "Math.min(Number(m[1]), Number(m[2]))" in charts_js
+    prof_html = (_ROOT / "bot/web/templates/partials/app/tab_profile.html").read_text(encoding="utf-8")
+    assert 'id="userChartBarColorRow"' in prof_html and 'data-act="setUserChartBarColor"' in prof_html
