@@ -792,6 +792,32 @@ html.iconpack-telegram img[src*="/icons/telegram/"] {
   filter: none;
 }
 
+/* Telegram iOS Squircle: remove redundant outer square frame on icon buttons & modal close */
+html.iconpack-telegram .modal-close-btn,
+html.iconpack-telegram :is(#themeToggle, #openSupportBtn, #reloadBtn, .btn-icon) {
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  padding: 0.125rem;
+}
+
+html.iconpack-telegram .modal-close-btn:hover,
+html.iconpack-telegram :is(#themeToggle, #openSupportBtn, #reloadBtn, .btn-icon):hover {
+  background-color: transparent;
+  border-color: transparent;
+  transform: scale(1.06);
+}
+
+html.iconpack-telegram .modal-close-btn .ui-icon-img {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+html.iconpack-telegram :is(#themeToggle, #openSupportBtn, #reloadBtn, .btn-icon) .ui-icon-img {
+  width: 1.875rem;
+  height: 1.875rem;
+}
+
 .nav-btn .nav-icon-pill .ui-icon-img,
 .admin-nav-btn .nav-icon-pill .ui-icon-img {
   opacity: 0.55;

@@ -2167,8 +2167,43 @@ test('icons.js defaults to telegram pack and resolves new semantic icons cleanly
   vm.runInContext(iconsSrc, ctx);
   assert.strictEqual(win.getUserIconPack(), 'telegram');
   assert(win.resolveUiIconSrc('medal_gold').startsWith('/static/img/icons/telegram/medal-gold.svg'));
+  assert(win.resolveUiIconSrc('close').includes('telegram/close.svg?v=tg3'));
   assert(win.resolveUiIconSrc('email').startsWith('/static/img/icons/telegram/email.svg'));
   assert(win.resolveUiIconSrc('tv').startsWith('/static/img/icons/telegram/tv.svg'));
+});
+
+test('renderSmartRenewalAdvisor hides custom button when suggested GB is below custom_plan min_gb', () => {
+  const engSrc = fs.readFileSync(path.resolve(__dirname, '../..', 'bot/web/static/js/engagement.js'), 'utf8');
+  const box = { innerHTML: '', classList: { add() {}, remove() {} } };
+  const ctx = vm.createContext({
+    URLSearchParams,
+    location: { search: '' },
+    document: { getElementById: (id) => (id === 'smartRenewalAdvisorBox' ? box : null) },
+    escapeHtml,
+    uiIcon: (n) => `<i class="${n}"></i>`,
+    getAppLanguage: () => 'fa',
+    fmtTraffic: (v) => `${v} GB`,
+    window: { addEventListener() {}, location: { search: '' } },
+  });
+  ctx.global = ctx;
+  ctx.window = ctx;
+  vm.runInContext(engSrc, ctx);
+  ctx.renderEngagementFeatures({
+    has_active_sub: true,
+    custom_plan_settings: { enabled: true, squad_authorized: true, min_gb: 200, max_gb: 500, min_days: 15, max_days: 180 },
+    active_sub: { burn_rate: { advisor: { title: 't', summary: 's', cta_label: 'go', recommended_gb: 80, recommended_days: 30, can_apply_custom: false } } },
+    quests: { items: [] },
+    active_giveaways: [],
+  });
+  assert(!box.innerHTML.includes('applySmartRenewalAdvisor'), 'should hide custom CTA when recommended_gb < min_gb');
+  ctx.renderEngagementFeatures({
+    has_active_sub: true,
+    custom_plan_settings: { enabled: true, squad_authorized: true, min_gb: 200, max_gb: 500, min_days: 15, max_days: 180 },
+    active_sub: { burn_rate: { advisor: { title: 't', summary: 's', cta_label: 'go', recommended_gb: 240, recommended_days: 30, can_apply_custom: true } } },
+    quests: { items: [] },
+    active_giveaways: [],
+  });
+  assert(box.innerHTML.includes('applySmartRenewalAdvisor'), 'should show custom CTA when recommended_gb >= min_gb');
 });
 
 (async () => {

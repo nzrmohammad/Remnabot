@@ -413,7 +413,7 @@ TELEGRAM_SPECS: dict[str, tuple[str, list[tuple[str, str]]]] = {
     "check": ("#34C759", [("f7", "checkmark-circle-fill")]),
     "chevron-down": ("#636366", [("f7", "chevron-down")]),
     "clock": ("#636366", [("f7", "clock-fill")]),
-    "close": ("#FF3B30", [("f7", "xmark-circle-fill")]),
+    "close": ("#FF3B30", [("f7", "xmark")]),
     "cloud": ("#32ADE6", [("f7", "cloud-fill")]),
     "coins": ("#FF9500", [("f7", "money-dollar-circle-fill")]),
     "copy": ("#636366", [("f7", "doc-on-doc-fill")]),
@@ -541,10 +541,11 @@ def _write_telegram_pack() -> None:
         w = chosen.get("width") or def_w
         h = chosen.get("height") or def_h
         body = chosen["body"].replace("currentColor", "#ffffff")
+        pad, box = (4.5, 23) if key == "close" else (5.5, 21)
         svg = (
             f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">'
             f'<rect x="0.5" y="0.5" width="31" height="31" rx="8.5" ry="8.5" fill="{bg_hex}"/>'
-            f'<svg x="5.5" y="5.5" width="21" height="21" viewBox="0 0 {w} {h}" fill="#ffffff">{body}</svg>'
+            f'<svg x="{pad}" y="{pad}" width="{box}" height="{box}" viewBox="0 0 {w} {h}" fill="#ffffff">{body}</svg>'
             f'</svg>'
         )
         (out_dir / f"{key}.svg").write_text(svg, encoding="utf-8")

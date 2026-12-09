@@ -217,22 +217,37 @@ def _strict_positive_int(raw: Any) -> int | None:
     return None
 
 
+def _cs_int(obj: Any, primary_attr: str, fallback_attr: str, default: int) -> int:
+    val = getattr(obj, primary_attr, None)
+    if val is None:
+        val = getattr(obj, fallback_attr, None)
+    try:
+        return int(val) if val is not None else default
+    except (TypeError, ValueError):
+        return default
+
+
 def compute_renewal_advisor(
     burn_rate: dict[str, Any] | None,
     sub: dict[str, Any] | None = None,
     custom_settings: Any | None = None,
     lang: str = "fa",
+    custom_squad_authorized: bool | None = None,
 ) -> dict[str, Any]:
     """Compute data-driven Custom Plan sliders recommendation from 3-day burn rate."""
     norm_lang = normalize_lang(lang)
     is_en = norm_lang == "en"
     br = burn_rate if isinstance(burn_rate, dict) else {}
 
-    min_gb = max(1, int(getattr(custom_settings, "min_gb", 5) or 5))
-    max_gb = max(min_gb, int(getattr(custom_settings, "max_gb", 300) or 300))
-    min_days = max(1, int(getattr(custom_settings, "min_days", 10) or 10))
-    max_days = max(min_days, int(getattr(custom_settings, "max_days", 180) or 180))
-    custom_enabled = bool(getattr(custom_settings, "enabled", getattr(custom_settings, "custom_plan_enabled", True)))
+    min_gb = max(1, _cs_int(custom_settings, "custom_plan_min_gb", "min_gb", 5))
+    max_gb = max(min_gb, _cs_int(custom_settings, "custom_plan_max_gb", "max_gb", 300))
+    min_days = max(1, _cs_int(custom_settings, "custom_plan_min_days", "min_days", 10))
+    max_days = max(min_days, _cs_int(custom_settings, "custom_plan_max_days", "max_days", 180))
+    raw_enabled = getattr(custom_settings, "custom_plan_enabled", None)
+    if raw_enabled is None:
+        raw_enabled = getattr(custom_settings, "enabled", True)
+    custom_enabled = bool(raw_enabled)
+    squad_ok = True if custom_squad_authorized is None else bool(custom_squad_authorized)
 
     avg_daily = float(br.get("avg_daily_gb") or 0.0)
     status = str(br.get("status") or "idle")
@@ -244,8 +259,8 @@ def compute_renewal_advisor(
     proj_days = float(proj_days_raw) if proj_days_raw is not None else None
 
     def _round_slider_gb(raw_gb: float) -> int:
-        stepped = int(math.ceil(max(float(min_gb), raw_gb) / 5.0) * 5)
-        return max(min_gb, min(max_gb, stepped))
+        stepped = int(math.ceil(max(5.0, float(raw_gb)) / 5.0) * 5)
+        return max(5, min(max_gb, stepped))
 
     def _clamp_days(raw_days: int) -> int:
         stepped = int(math.ceil(max(float(min_days), float(raw_days)) / 5.0) * 5)
@@ -271,7 +286,7 @@ def compute_renewal_advisor(
             else f"با توجه به میانگین {daily_frag}، بسته {rec_gb} گیگابایت و {rec_days} روز بهترین انتخاب مطمئن شماست."
         )
     elif status == "fast":
-        shortfall = max(min_gb, (avg_daily * max(days_left, 30) * 1.2) - max(0.0, remaining_gb))
+        shortfall = max(5.0, (avg_daily * max(days_left, 30) * 1.2) - max(0.0, remaining_gb))
         rec_gb = _round_slider_gb(max(avg_daily * 30 * 1.3 + 5, shortfall + 10))
         title = "Prevent Early Depletion" if is_en else "پیشگیری از اتمام زودهنگام"
         summary = (
@@ -296,9 +311,12 @@ def compute_renewal_advisor(
             else f"مصرف اخیر پایین بوده است؛ بسته اقتصادی {rec_gb} گیگابایت و {rec_days} روز برایتان آماده شد."
         )
 
+    in_custom_range = bool(min_gb <= rec_gb <= max_gb and min_days <= rec_days <= max_days)
+    can_apply_custom = bool(custom_enabled and squad_ok and in_custom_range)
+
     # Surface dashboard alert only when exhausted or genuinely running low on data
     show_dashboard_alert = bool(
-        custom_enabled
+        can_apply_custom
         and (
             status == "exhausted"
             or (
@@ -314,6 +332,9 @@ def compute_renewal_advisor(
         "recommended_gb": rec_gb,
         "recommended_days": rec_days,
         "custom_plan_enabled": custom_enabled,
+        "can_apply_custom": can_apply_custom,
+        "custom_min_gb": min_gb,
+        "custom_max_gb": max_gb,
         "show_dashboard_alert": show_dashboard_alert,
         "title": title,
         "summary": summary,

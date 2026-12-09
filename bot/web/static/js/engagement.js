@@ -69,6 +69,9 @@
     if (typeof window.switchShopCategory === 'function') {
       window.switchShopCategory('custom');
     }
+    if (typeof window.initCustomPlanBuilder === 'function') {
+      window.initCustomPlanBuilder();
+    }
     const gbSlider = document.getElementById('customPlanGbSlider');
     const daysSlider = document.getElementById('customPlanDaysSlider');
     if (gbSlider && Number.isFinite(Number(recGb))) {
@@ -81,9 +84,7 @@
       const maxD = Number(daysSlider.max || 180);
       daysSlider.value = String(Math.max(minD, Math.min(maxD, Math.round(Number(recDays)))));
     }
-    if (typeof window.initCustomPlanBuilder === 'function') {
-      window.initCustomPlanBuilder();
-    } else if (typeof window.updateCustomPlanCalculation === 'function') {
+    if (typeof window.updateCustomPlanCalculation === 'function') {
       window.updateCustomPlanCalculation();
     }
     const builder = document.getElementById('customPlanBuilderContainer');
@@ -113,7 +114,16 @@
 
     const recGb = Number(advisor.recommended_gb || 30);
     const recDays = Number(advisor.recommended_days || 30);
-    const canCustom = advisor.custom_plan_enabled !== false;
+    const cps = data?.custom_plan_settings || window.lastUserData?.custom_plan_settings;
+    const minGb = Number(cps?.min_gb ?? advisor.custom_min_gb ?? 1);
+    const maxGb = Number(cps?.max_gb ?? advisor.custom_max_gb ?? 10000);
+    const minDays = Number(cps?.min_days ?? 1);
+    const maxDays = Number(cps?.max_days ?? 3650);
+    const inCustomRange = recGb >= minGb && recGb <= maxGb && recDays >= minDays && recDays <= maxDays;
+    const canCustom = advisor.custom_plan_enabled !== false
+      && advisor.can_apply_custom !== false
+      && (!cps || (cps.enabled !== false && cps.squad_authorized !== false))
+      && inCustomRange;
 
     if (analyticsBox) {
       analyticsBox.classList.remove('hidden');

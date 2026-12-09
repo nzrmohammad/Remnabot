@@ -41,7 +41,7 @@
   function resolveUiIconSrc(name, version = ICON_VERSION) {
     const clean = normalizeIconName(name);
     const pack = getUserIconPack();
-    const v = encodeURIComponent(version || ICON_VERSION);
+    const v = encodeURIComponent(pack === 'telegram' ? 'tg3' : (version || ICON_VERSION));
     if (pack !== 'fluent' && !SHARED_UNIVERSAL_ICONS.has(clean)) {
       return `${ICON_BASE_PATH}/${pack}/${clean}.svg?v=${v}`;
     }
@@ -63,7 +63,7 @@
       if (!m) return;
       const file = normalizeIconName(m[2]);
       if (SHARED_UNIVERSAL_ICONS.has(file)) return;
-      const verSuffix = m[3] ? `?${m[3]}` : '';
+      const verSuffix = pack === 'telegram' ? '?v=tg3' : (m[3] ? `?${m[3]}` : '');
       const targetSrc = pack === 'fluent'
         ? `/static/img/icons/${file}.svg${verSuffix}`
         : `/static/img/icons/${pack}/${file}.svg${verSuffix}`;

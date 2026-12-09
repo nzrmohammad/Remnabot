@@ -90,6 +90,35 @@ def test_smart_renewal_advisor_recommendations():
     )
     assert idle_en["recommended_gb"] == 30
     assert "Apply in Custom Plan" == idle_en["cta_label"]
+    assert idle_en["can_apply_custom"] is True
+
+    # StoreSettings with custom_plan_min_gb=200: natural suggestion below 200 GB disables custom button
+    high_min_store = SimpleNamespace(
+        custom_plan_enabled=True,
+        custom_plan_min_gb=200,
+        custom_plan_max_gb=500,
+        custom_plan_min_days=15,
+        custom_plan_max_days=180,
+    )
+    below_min = compute_renewal_advisor(
+        {"avg_daily_gb": 1.87, "status": "fast", "days_left_plan": 20, "projected_days": 5.0},
+        {"days_left": 20, "traffic_remaining_gb": 9.0, "traffic_total_gb": 50.0},
+        custom_settings=high_min_store,
+        lang="fa",
+    )
+    assert below_min["recommended_gb"] < 200
+    assert below_min["custom_min_gb"] == 200
+    assert below_min["can_apply_custom"] is False
+    assert below_min["show_dashboard_alert"] is False
+
+    above_min = compute_renewal_advisor(
+        {"avg_daily_gb": 6.5, "status": "fast", "days_left_plan": 20, "projected_days": 1.5},
+        {"days_left": 20, "traffic_remaining_gb": 8.0, "traffic_total_gb": 200.0},
+        custom_settings=high_min_store,
+        lang="fa",
+    )
+    assert above_min["recommended_gb"] >= 200
+    assert above_min["can_apply_custom"] is True
 
 
 def test_leaderboard_champion_badge():

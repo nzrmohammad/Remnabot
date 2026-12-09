@@ -1063,6 +1063,7 @@ async def _get_user_me_uncached(
                 active_sub,
                 custom_settings=store_settings,
                 lang=user_lang,
+                custom_squad_authorized=custom_plan_squad_authorized,
             )
 
         leaderboard_badge = (

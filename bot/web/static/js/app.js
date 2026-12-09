@@ -5026,7 +5026,7 @@ function hydrateUserInterface(data) {
           upsellCard.innerHTML = `
             <div class="card-inset rounded-xl p-2.5 border border-amber-500/35 s-warn-soft flex items-center justify-between gap-2 text-[11px]">
               <div class="min-w-0 space-y-0.5">
-                <span class="badge s-warn-soft text-[10px] font-bold">${escapeHtml(upsell.badge || '')}</span>
+                <span class="badge s-warn-soft text-[10px] font-bold inline-flex items-center gap-1">${uiIcon('warning', 'w-3.5 h-3.5 shrink-0')}<span>${escapeHtml(upsell.badge || '')}</span></span>
                 <b class="t-main block truncate">${escapeHtml(upsell.title)}</b>
                 <span class="t-muted block text-[10.5px] leading-snug">${escapeHtml(upsell.subtitle || '')}</span>
               </div>
