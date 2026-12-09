@@ -528,7 +528,7 @@ async def test_bot_server_status_includes_country_name(session_factory):
 
 def test_solar_and_lucide_icon_packs_present_and_wired():
     icons_dir = Path("bot/web/static/img/icons")
-    for pack_dir_name in ("solar", "lucide", "phosphor", "mingcute"):
+    for pack_dir_name in ("solar", "lucide", "phosphor", "mingcute", "telegram"):
         pdir = icons_dir / pack_dir_name
         assert pdir.is_dir(), f"Missing {pack_dir_name} icon dir"
         for core_icon in (
@@ -552,11 +552,12 @@ def test_solar_and_lucide_icon_packs_present_and_wired():
         "iconPackLucideBtn",
         "iconPackPhosphorBtn",
         "iconPackMingcuteBtn",
+        "iconPackTelegramBtn",
     ):
         assert f'id="{btn_id}"' in profile_html
     assert "setUserIconPack" in Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
     icons_js = Path("bot/web/static/js/icons.js").read_text(encoding="utf-8")
-    assert "'phosphor'" in icons_js and "'mingcute'" in icons_js
+    assert "'phosphor'" in icons_js and "'mingcute'" in icons_js and "'telegram'" in icons_js
 
 
 @pytest.mark.anyio

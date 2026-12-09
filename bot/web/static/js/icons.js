@@ -7,7 +7,7 @@
 
   const ICON_VERSION = 'ri4';
   const ICON_BASE_PATH = '/static/img/icons';
-  const VALID_ICON_PACKS = new Set(['fluent', 'solar', 'lucide', 'phosphor', 'mingcute']);
+  const VALID_ICON_PACKS = new Set(['fluent', 'solar', 'lucide', 'phosphor', 'mingcute', 'telegram']);
   const SHARED_UNIVERSAL_ICONS = new Set([
     'bnb', 'doge', 'polygon', 'sol', 'ton', 'tron', 'xlm', 'xrp',
   ]);
@@ -59,7 +59,7 @@
     scope.querySelectorAll('img[src*="/static/img/icons/"]').forEach(el => imgs.push(el));
     imgs.forEach((img) => {
       const curSrc = img.getAttribute('src') || '';
-      const m = curSrc.match(/^(?:https?:\/\/[^/]+)?(\/static\/img\/icons\/)(?:(?:solar|lucide|phosphor|mingcute)\/)?([a-zA-Z0-9_-]+)\.svg(?:\?([^#]*))?/);
+      const m = curSrc.match(/^(?:https?:\/\/[^/]+)?(\/static\/img\/icons\/)(?:(?:solar|lucide|phosphor|mingcute|telegram)\/)?([a-zA-Z0-9_-]+)\.svg(?:\?([^#]*))?/);
       if (!m) return;
       const file = normalizeIconName(m[2]);
       if (SHARED_UNIVERSAL_ICONS.has(file)) return;

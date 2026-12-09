@@ -3749,7 +3749,7 @@ function _syncUserAppearanceControls() {
   else _applySegmentedPillState(simpleBtn, flagsBtn);
 
   const pack = typeof window.getUserIconPack === 'function' ? window.getUserIconPack() : 'lucide';
-  document.documentElement.classList.remove('iconpack-fluent', 'iconpack-solar', 'iconpack-lucide', 'iconpack-phosphor', 'iconpack-mingcute');
+  document.documentElement.classList.remove('iconpack-fluent', 'iconpack-solar', 'iconpack-lucide', 'iconpack-phosphor', 'iconpack-mingcute', 'iconpack-telegram');
   document.documentElement.classList.add(`iconpack-${pack}`);
   const activePackCls = 'px-1.5 py-1 text-[10.5px] rounded-md font-bold transition bg-blue-600 text-white shadow-sm truncate';
   const inactivePackCls = 'px-1.5 py-1 text-[10.5px] rounded-md font-medium transition t-muted hover:t-main truncate';
@@ -3759,6 +3759,7 @@ function _syncUserAppearanceControls() {
     ['lucide', $('iconPackLucideBtn')],
     ['phosphor', $('iconPackPhosphorBtn')],
     ['mingcute', $('iconPackMingcuteBtn')],
+    ['telegram', $('iconPackTelegramBtn')],
   ].forEach(([pKey, btn]) => {
     if (!btn) return;
     const isAct = pKey === pack;
@@ -3880,7 +3881,7 @@ window.setUserChartMeColor = function(colorKey, showFeedback = true) {
 
 window.setUserIconPack = function(packName, showFeedback = true) {
   const raw = String(packName || '').trim().toLowerCase();
-  const norm = ['fluent', 'solar', 'lucide', 'phosphor', 'mingcute'].includes(raw) ? raw : 'lucide';
+  const norm = ['fluent', 'solar', 'lucide', 'phosphor', 'mingcute', 'telegram'].includes(raw) ? raw : 'lucide';
   try { localStorage.setItem('remna_user_icon_pack', norm); } catch (_) {}
   window.ensureIconPackObserver?.();
   _syncUserAppearanceControls();
@@ -3892,6 +3893,7 @@ window.setUserIconPack = function(packName, showFeedback = true) {
       lucide: _appTr('لوسید خطی (Lucide Minimal)', 'Lucide Minimal'),
       phosphor: _appTr('فسفر دورنگ (Phosphor Duotone)', 'Phosphor Duotone'),
       mingcute: _appTr('مینگ‌کیوت (MingCute)', 'MingCute'),
+      telegram: _appTr('تلگرام (Telegram iOS)', 'Telegram iOS'),
     };
     showToast(
       _appTr(`✅ پک آیکون به «${labelMap[norm]}» تغییر یافت.`, `✅ Icon pack switched to ${labelMap[norm]}.`),

@@ -354,11 +354,157 @@ MINGCUTE_MAP: dict[str, list[str]] = {
 
 
 def _fetch_iconify_collection(prefix: str, icon_names: list[str]) -> dict:
+    if not icon_names:
+        return {}
     unique = ",".join(sorted(set(icon_names)))
     url = f"https://api.iconify.design/{prefix}.json?icons={unique}"
     req = urllib.request.Request(url, headers={"User-Agent": "RemnabotIconBuilder/1.0"})
     with urllib.request.urlopen(req, timeout=25) as resp:
         return json.loads(resp.read().decode("utf-8"))
+
+
+# Telegram iOS Settings squircle spec: key -> (squircle_bg_hex, [(prefix, icon_name), ...])
+TELEGRAM_SPECS: dict[str, tuple[str, list[tuple[str, str]]]] = {
+    "antenna": ("#0EA5E9", [("f7", "antenna-radiowaves-left-right")]),
+    "arrow-left": ("#636366", [("f7", "arrow-left")]),
+    "award": ("#FF9500", [("f7", "rosette"), ("fluent", "ribbon-star-24-filled")]),
+    "ban": ("#FF3B30", [("f7", "nosign"), ("f7", "minus-circle-fill")]),
+    "bell": ("#FF3B30", [("f7", "bell-fill")]),
+    "cake": ("#FF2D55", [("fluent", "food-cake-24-filled"), ("f7", "gift-fill")]),
+    "calendar": ("#007AFF", [("f7", "calendar")]),
+    "cart": ("#34C759", [("f7", "cart-fill")]),
+    "chat": ("#FF9500", [("f7", "bubble-left-bubble-right-fill")]),
+    "check": ("#34C759", [("f7", "checkmark-circle-fill")]),
+    "chevron-down": ("#636366", [("f7", "chevron-down")]),
+    "clock": ("#636366", [("f7", "clock-fill")]),
+    "close": ("#FF3B30", [("f7", "xmark-circle-fill")]),
+    "coins": ("#FF9500", [("f7", "money-dollar-circle-fill")]),
+    "copy": ("#636366", [("f7", "doc-on-doc-fill")]),
+    "credit-card": ("#34C759", [("f7", "creditcard-fill")]),
+    "credit_card": ("#34C759", [("f7", "creditcard-fill")]),
+    "cross": ("#FF3B30", [("f7", "xmark-circle-fill")]),
+    "crown": ("#FF9500", [("fluent", "crown-24-filled")]),
+    "dashboard": ("#007AFF", [("f7", "square-grid-2x2-fill")]),
+    "database": ("#5856D6", [("fluent", "database-24-filled")]),
+    "desktop": ("#32ADE6", [("f7", "desktopcomputer")]),
+    "diamond": ("#32ADE6", [("fluent", "diamond-24-filled")]),
+    "download": ("#007AFF", [("f7", "arrow-down-circle-fill")]),
+    "edit": ("#5856D6", [("f7", "pencil-circle-fill")]),
+    "faq": ("#5856D6", [("fluent", "question-circle-24-filled")]),
+    "finance": ("#34C759", [("f7", "money-dollar-circle-fill")]),
+    "flame": ("#FF9500", [("f7", "flame-fill")]),
+    "gamepad": ("#AF52DE", [("f7", "gamecontroller-fill")]),
+    "gift": ("#FF2D55", [("f7", "gift-fill")]),
+    "globe": ("#AF52DE", [("f7", "globe")]),
+    "image": ("#AF52DE", [("f7", "photo-fill")]),
+    "inbox": ("#007AFF", [("f7", "tray-fill")]),
+    "key": ("#34C759", [("fluent", "key-24-filled")]),
+    "layers": ("#007AFF", [("f7", "square-stack-3d-up-fill")]),
+    "lightbulb": ("#F59E0B", [("f7", "lightbulb-fill")]),
+    "lightning": ("#F59E0B", [("f7", "bolt-fill")]),
+    "link": ("#007AFF", [("f7", "link")]),
+    "lock-shield": ("#34C759", [("f7", "lock-shield-fill")]),
+    "lock_shield": ("#34C759", [("f7", "lock-shield-fill")]),
+    "moon": ("#5856D6", [("f7", "moon-fill")]),
+    "nodes": ("#32ADE6", [("fluent", "server-24-filled")]),
+    "package": ("#FF9500", [("f7", "cube-box-fill"), ("f7", "archivebox-fill")]),
+    "pause": ("#636366", [("f7", "pause-circle-fill")]),
+    "phone": ("#32ADE6", [("f7", "device-phone-portrait")]),
+    "photo": ("#AF52DE", [("f7", "photo-fill")]),
+    "pie-chart": ("#3B5BDB", [("f7", "chart-pie-fill")]),
+    "plans": ("#007AFF", [("f7", "bag-fill")]),
+    "play-btn": ("#32ADE6", [("f7", "play-circle-fill")]),
+    "play": ("#32ADE6", [("f7", "play-fill")]),
+    "plus": ("#007AFF", [("f7", "plus-circle-fill")]),
+    "profile": ("#007AFF", [("f7", "person-crop-circle-fill")]),
+    "qr": ("#48484A", [("f7", "qrcode")]),
+    "receipt": ("#34C759", [("f7", "doc-text-fill")]),
+    "recycle": ("#34C759", [("f7", "arrow-2-circlepath-circle-fill")]),
+    "reports": ("#3B5BDB", [("f7", "chart-bar-fill"), ("f7", "chart-pie-fill")]),
+    "rocket": ("#0EA5E9", [("fluent", "rocket-24-filled")]),
+    "route": ("#32ADE6", [("f7", "compass-fill")]),
+    "router": ("#32ADE6", [("f7", "wifi")]),
+    "search": ("#636366", [("f7", "search")]),
+    "settings": ("#636366", [("f7", "gear-alt-fill")]),
+    "share": ("#007AFF", [("f7", "paperplane-fill")]),
+    "shield": ("#34C759", [("f7", "checkmark-shield-fill")]),
+    "shop": ("#FF9500", [("f7", "bag-fill")]),
+    "signal": ("#0EA5E9", [("f7", "waveform-path-ecg")]),
+    "sparkles": ("#AF52DE", [("f7", "sparkles")]),
+    "star": ("#F59E0B", [("f7", "star-fill")]),
+    "sun": ("#FF9500", [("f7", "sun-max-fill")]),
+    "sunrise": ("#FF9500", [("f7", "sunrise-fill")]),
+    "sunset": ("#FF6B00", [("f7", "sunset-fill")]),
+    "support": ("#007AFF", [("f7", "headphones")]),
+    "sync": ("#32ADE6", [("f7", "arrow-2-circlepath")]),
+    "ticket": ("#FF2D55", [("f7", "ticket-fill")]),
+    "trash": ("#FF3B30", [("f7", "trash-fill")]),
+    "trophy": ("#FF9500", [("fluent", "trophy-24-filled")]),
+    "tutorial": ("#007AFF", [("f7", "book-fill")]),
+    "users": ("#007AFF", [("f7", "person-2-fill")]),
+    "wallet": ("#34C759", [("f7", "creditcard-fill")]),
+    "warning": ("#FF9500", [("f7", "exclamationmark-triangle-fill")]),
+    "wheel": ("#AF52DE", [("f7", "circle-grid-hex-fill"), ("f7", "sparkles")]),
+    "wifi": ("#007AFF", [("f7", "wifi")]),
+    "zap": ("#F59E0B", [("f7", "bolt-fill")]),
+    "medal-gold": ("#F59E0B", [("f7", "rosette"), ("fluent", "ribbon-star-24-filled")]),
+    "medal-silver": ("#64748B", [("f7", "rosette"), ("fluent", "ribbon-star-24-filled")]),
+    "medal-bronze": ("#D97706", [("f7", "rosette"), ("fluent", "ribbon-star-24-filled")]),
+    "android": ("#34C759", [("simple-icons", "android")]),
+    "ios": ("#3A3A3C", [("f7", "logo-apple"), ("simple-icons", "apple")]),
+    "macos": ("#3A3A3C", [("simple-icons", "macos")]),
+    "windows": ("#0078D4", [("f7", "logo-windows"), ("simple-icons", "windows")]),
+    "linux": ("#48484A", [("simple-icons", "linux")]),
+    "github": ("#24292E", [("f7", "logo-github"), ("simple-icons", "github")]),
+}
+
+
+def _write_telegram_pack() -> None:
+    """Build Telegram iOS style squircle SVGs (vibrant rounded-square badge + crisp white glyph)."""
+    by_prefix: dict[str, list[str]] = {}
+    for _, candidates in TELEGRAM_SPECS.values():
+        for prefix, icon_name in candidates:
+            by_prefix.setdefault(prefix, []).append(icon_name)
+
+    fetched: dict[str, dict] = {}
+    for prefix, names in by_prefix.items():
+        fetched[prefix] = _fetch_iconify_collection(prefix, names)
+
+    out_dir = ICONS_DIR / "telegram"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    written = 0
+    missing = []
+    for key, (bg_hex, candidates) in TELEGRAM_SPECS.items():
+        chosen = None
+        def_w = 24
+        def_h = 24
+        for prefix, icon_name in candidates:
+            pdata = fetched.get(prefix) or {}
+            icons = pdata.get("icons") or {}
+            aliases = pdata.get("aliases") or {}
+            def_w = pdata.get("width") or 24
+            def_h = pdata.get("height") or 24
+            if icon_name in icons:
+                chosen = icons[icon_name]
+                break
+            if icon_name in aliases and aliases[icon_name].get("parent") in icons:
+                chosen = icons[aliases[icon_name]["parent"]]
+                break
+        if not chosen:
+            missing.append((key, candidates))
+            continue
+        w = chosen.get("width") or def_w
+        h = chosen.get("height") or def_h
+        body = chosen["body"].replace("currentColor", "#ffffff")
+        svg = (
+            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">'
+            f'<rect x="0.5" y="0.5" width="31" height="31" rx="8.5" ry="8.5" fill="{bg_hex}"/>'
+            f'<svg x="5.5" y="5.5" width="21" height="21" viewBox="0 0 {w} {h}" fill="#ffffff">{body}</svg>'
+            f'</svg>'
+        )
+        (out_dir / f"{key}.svg").write_text(svg, encoding="utf-8")
+        written += 1
+    print(f"[telegram] written={written}, missing={missing}")
 
 
 def _write_pack(pack_name: str, prefix: str, mapping: dict[str, list[str]], color: str) -> None:
@@ -400,10 +546,17 @@ def _write_pack(pack_name: str, prefix: str, mapping: dict[str, list[str]], colo
 
 
 if __name__ == "__main__":
+    import sys
+
+    if "--only-telegram" in sys.argv:
+        _write_telegram_pack()
+        raise SystemExit(0)
+
     _write_pack("solar", "solar", SOLAR_MAP, color="#0ea5e9")
     _write_pack("lucide", "lucide", LUCIDE_MAP, color="#0f172a")
     _write_pack("phosphor", "ph", PHOSPHOR_MAP, color="#0ea5e9")
     _write_pack("mingcute", "mingcute", MINGCUTE_MAP, color="#0f172a")
+    _write_telegram_pack()
 
     # Medal icons per pack (Gold, Silver, Bronze with metallic stroke/duotone hues)
     medal_colors = {

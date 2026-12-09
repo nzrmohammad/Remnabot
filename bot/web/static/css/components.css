@@ -787,7 +787,8 @@ img[src*="github.svg"],
 }
 
 html.theme-light img[src*="github.svg"]:not(.icon-white),
-html.theme-light .icon-github:not(.icon-white) {
+html.theme-light .icon-github:not(.icon-white),
+html.iconpack-telegram img[src*="/icons/telegram/"] {
   filter: none;
 }
 
