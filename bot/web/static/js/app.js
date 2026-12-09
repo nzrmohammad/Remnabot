@@ -3707,6 +3707,32 @@ function isChartBarFlagsEnabled() {
   return getUserChartFlagMode() !== 'simple';
 }
 
+const _CHART_COLOR_GROUPS = [
+  { group: 'bar', storageKey: 'remna_chart_bar_color', defaultKey: 'ocean', subId: 'userChartBarColorSubtext', labelFa: 'رنگ ستون نمودارها', labelEn: 'Chart bar color' },
+  { group: 'top1', storageKey: 'remna_chart_top1_color', defaultKey: 'amber', subId: 'userChartTop1ColorSubtext', labelFa: 'رنگ ستون نفر اول', labelEn: 'Top #1 bar color' },
+  { group: 'me', storageKey: 'remna_chart_me_color', defaultKey: 'emerald', subId: 'userChartMeColorSubtext', labelFa: 'رنگ ستون شما', labelEn: 'Your bar color' },
+];
+
+function _resolveChartPaletteMeta(storageKey, defaultKey) {
+  if (typeof window.getChartBarPaletteByKey === 'function') {
+    return window.getChartBarPaletteByKey(storageKey, defaultKey);
+  }
+  const fallback = {
+    ocean: { id: 'ocean', name: 'آبی اقیانوسی', nameEn: 'Ocean Blue' },
+    emerald: { id: 'emerald', name: 'سبز زمردی', nameEn: 'Emerald' },
+    violet: { id: 'violet', name: 'بنفش کهکشانی', nameEn: 'Violet' },
+    amber: { id: 'amber', name: 'کهربایی طلایی', nameEn: 'Amber' },
+    rose: { id: 'rose', name: 'یاقوتی رز', nameEn: 'Rose' },
+    cyan: { id: 'cyan', name: 'فیروزه‌ای', nameEn: 'Teal Cyan' },
+  };
+  let key = defaultKey;
+  try {
+    const raw = String(localStorage.getItem(storageKey) || '').trim().toLowerCase();
+    if (Object.prototype.hasOwnProperty.call(fallback, raw)) key = raw;
+  } catch (_) {}
+  return fallback[key] || fallback[defaultKey] || fallback.ocean;
+}
+
 function _syncUserAppearanceControls() {
   const isDastkhat = getUserFont() === 'dastkhat';
   document.documentElement.classList.toggle('font-dastkhat', isDastkhat);
@@ -3742,32 +3768,6 @@ function _syncUserAppearanceControls() {
   window.applyIconPackToRoot?.(document);
   window.ensureIconPackObserver?.();
 
-const _CHART_COLOR_GROUPS = [
-  { group: 'bar', storageKey: 'remna_chart_bar_color', defaultKey: 'ocean', subId: 'userChartBarColorSubtext', labelFa: 'رنگ ستون نمودارها', labelEn: 'Chart bar color' },
-  { group: 'top1', storageKey: 'remna_chart_top1_color', defaultKey: 'amber', subId: 'userChartTop1ColorSubtext', labelFa: 'رنگ ستون نفر اول', labelEn: 'Top #1 bar color' },
-  { group: 'me', storageKey: 'remna_chart_me_color', defaultKey: 'emerald', subId: 'userChartMeColorSubtext', labelFa: 'رنگ ستون شما', labelEn: 'Your bar color' },
-];
-
-function _resolveChartPaletteMeta(storageKey, defaultKey) {
-  if (typeof window.getChartBarPaletteByKey === 'function') {
-    return window.getChartBarPaletteByKey(storageKey, defaultKey);
-  }
-  const fallback = {
-    ocean: { id: 'ocean', name: 'آبی اقیانوسی', nameEn: 'Ocean Blue' },
-    emerald: { id: 'emerald', name: 'سبز زمردی', nameEn: 'Emerald' },
-    violet: { id: 'violet', name: 'بنفش کهکشانی', nameEn: 'Violet' },
-    amber: { id: 'amber', name: 'کهربایی طلایی', nameEn: 'Amber' },
-    rose: { id: 'rose', name: 'یاقوتی رز', nameEn: 'Rose' },
-    cyan: { id: 'cyan', name: 'فیروزه‌ای', nameEn: 'Teal Cyan' },
-  };
-  let key = defaultKey;
-  try {
-    const raw = String(localStorage.getItem(storageKey) || '').trim().toLowerCase();
-    if (Object.prototype.hasOwnProperty.call(fallback, raw)) key = raw;
-  } catch (_) {}
-  return fallback[key] || fallback[defaultKey] || fallback.ocean;
-}
-
   _CHART_COLOR_GROUPS.forEach((cfg) => {
     const pal = _resolveChartPaletteMeta(cfg.storageKey, cfg.defaultKey);
     const subEl = $(cfg.subId);
@@ -3781,6 +3781,7 @@ function _resolveChartPaletteMeta(storageKey, defaultKey) {
       btn.classList.toggle('ring-2', isAct);
       btn.classList.toggle('ring-offset-2', isAct);
       btn.classList.toggle('ring-cyan-500', isAct);
+      btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
     });
   });
 }
@@ -3851,6 +3852,7 @@ function _setChartPaletteSetting(groupKey, colorKey, showFeedback = true) {
   try { localStorage.setItem(cfg.storageKey, pal.id); } catch (_) {}
   _syncUserAppearanceControls();
   window.hapticFeedback?.('selection');
+  window.playSubtleSound?.('color_switch');
   _refreshReportsVisualsIfReady();
   if (showFeedback) {
     showToast(

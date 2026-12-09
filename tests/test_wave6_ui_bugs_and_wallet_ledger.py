@@ -1025,3 +1025,53 @@ async def test_wave10_webhook_bot_username_snapshots_cleanup_and_nightly_retenti
     assert 'id="userChartBarColorRow"' in prof_html and 'data-act="setUserChartBarColor"' in prof_html
     assert 'id="userChartTop1ColorRow"' in prof_html and 'data-act="setUserChartTop1Color"' in prof_html
     assert 'id="userChartMeColorRow"' in prof_html and 'data-act="setUserChartMeColor"' in prof_html
+    appearance_box = prof_html[prof_html.index('id="userBoxWalletSettings"'):prof_html.index('id="userBoxReports"')]
+    for section_key in ('data-i18n="app_look_section_t"', 'data-i18n="wallet_section_t"', 'data-i18n="charts_section_t"'):
+        assert section_key in appearance_box
+    app_js = (_ROOT / "bot/web/static/js/app.js").read_text(encoding="utf-8")
+    assert app_js.index("const _CHART_COLOR_GROUPS = [") < app_js.index("function _syncUserAppearanceControls(")
+
+
+@pytest.mark.anyio
+async def test_infra_billing_alert_deletes_previous_message_for_same_server(session_factory):
+    """Before sending a fresh Infra Billing alert for the same server, delete prior alert message in topic."""
+    import json
+    from datetime import datetime, timedelta, timezone
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock, patch
+
+    from bot.db.repositories.app_setting_repo import AppSettingRepository
+    from bot.services.node_monitor import _PANEL_BILLING_ALERTED, check_nodes_billing_due_dates
+
+    _PANEL_BILLING_ALERTED.clear()
+    async with session_factory() as s:
+        await AppSettingRepository(s).set(
+            "node_billing_alert_messages",
+            json.dumps({"infra-srv-1": {"chat_id": -100555, "message_id": 8841}}),
+        )
+        await s.commit()
+
+    soon_iso = (datetime.now(timezone.utc) + timedelta(days=2)).strftime("%Y-%m-%dT00:00:00Z")
+    rw = AsyncMock()
+    rw.get_infra_billing_nodes = AsyncMock(
+        return_value=[{"uuid": "bn-1", "nodeUuid": "infra-srv-1", "nextBillingAt": soon_iso, "provider": {"name": "Hetzner"}}]
+    )
+    rw.get_nodes = AsyncMock(return_value=[{"uuid": "infra-srv-1", "name": "DE-Infra"}])
+
+    bot = AsyncMock()
+    bot.delete_message = AsyncMock()
+    bot.send_message = AsyncMock(return_value=SimpleNamespace(chat=SimpleNamespace(id=-100555), message_id=9102))
+
+    with patch("bot.services.node_monitor.get_settings") as mock_cfg:
+        mock_cfg.return_value.ADMIN_CHAT_ID = -100555
+        mock_cfg.return_value.ADMIN_TOPIC_NODES = 12
+        mock_cfg.return_value.ADMIN_TOPIC_ALERTS = 12
+        mock_cfg.return_value.ADMIN_IDS = [123]
+        mock_cfg.return_value.TIMEZONE = "Asia/Tehran"
+        await check_nodes_billing_due_dates(bot, session_factory, remnawave=rw)
+
+    bot.delete_message.assert_awaited_once_with(chat_id=-100555, message_id=8841)
+    assert bot.send_message.called
+    async with session_factory() as s:
+        stored = json.loads(await AppSettingRepository(s).get("node_billing_alert_messages"))
+        assert stored["infra-srv-1"] == {"chat_id": -100555, "message_id": 9102}

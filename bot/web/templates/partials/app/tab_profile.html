@@ -379,150 +379,174 @@
             </div>
             <img src="/static/img/icons/chevron-down.svg?v=fl2" class="settings-box-chevron ui-icon-img w-4 h-4 shrink-0 t-muted transition-transform duration-200" width="16" height="16" alt="" />
           </div>
-          <div id="userBoxWalletSettings" class="settings-box-body p-4 pt-1 border-t border-card-border space-y-2.5 text-xs hidden">
-            <!-- Sound Effects Toggle (افکت‌های صوتی لمسی) -->
-            <div class="flex items-center justify-between py-1">
-              <div>
-                <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/bell.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="set_sound_t">افکت‌های صوتی لمسی</span></span>
-                <span class="text-[11px] t-muted" data-i18n="set_sound_d">پخش صدای ملایم لمس، کپی و جوایز</span>
+          <div id="userBoxWalletSettings" class="settings-box-body p-3.5 pt-2.5 border-t border-card-border space-y-3 text-xs hidden">
+            <!-- Group 1: ظاهر و تایپوگرافی -->
+            <div class="space-y-2.5">
+              <div class="text-[10.5px] font-bold t-muted flex items-center gap-1.5 px-0.5">
+                <img src="/static/img/icons/sparkles.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block opacity-80" width="14" height="14" alt="" />
+                <span data-i18n="app_look_section_t">ظاهر و تایپوگرافی</span>
               </div>
-              <label dir="ltr" class="relative inline-flex items-center cursor-pointer">
-                <input type="checkbox" id="settingToggleSoundFx" class="sr-only switch-checkbox" checked data-change="toggleSoundFx" data-arg="$checked">
-                <div class="switch-label w-11 h-6 bg-slate-700 rounded-full transition-colors duration-200 flex items-center px-0.5">
-                  <div class="switch-ball w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200"></div>
+
+              <!-- App Font Switcher -->
+              <div class="flex items-center justify-between gap-2 py-1">
+                <div class="min-w-0">
+                  <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/sparkles.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="font_setting_t">فونت رابط کاربری</span></span>
+                  <span class="text-[11px] t-muted block mt-0.5" data-i18n="font_setting_d">انتخاب بین فونت رسمی وزیرمتن و فونت دستخط</span>
                 </div>
-              </label>
-            </div>
-
-            <!-- Wallet Card Style Toggle (نمایش گرافیکی کارت کیف پول) -->
-            <div class="flex items-center justify-between py-1 border-t border-card-border pt-2">
-              <div>
-                <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/credit-card.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="set_wallet_graphic_t">نمایش گرافیکی کارت کیف پول</span></span>
-                <span class="text-[11px] t-muted" data-i18n="set_wallet_graphic_d">نمایش کارت سه‌بعدی متالیک به جای کادر ساده</span>
-              </div>
-              <label dir="ltr" class="relative inline-flex items-center cursor-pointer">
-                <input type="checkbox" id="settingToggleWalletCardView" class="sr-only switch-checkbox" checked data-change="toggleWalletCardView" data-arg="$checked">
-                <div class="switch-label w-11 h-6 bg-slate-700 rounded-full transition-colors duration-200 flex items-center px-0.5">
-                  <div class="switch-ball w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200"></div>
+                <div class="flex items-center gap-1 card-inset p-0.5 rounded-lg shrink-0" role="group" aria-label="انتخاب فونت">
+                  <button type="button" id="fontVazirBtn" data-act="setUserFont" data-arg="vazirmatn" data-i18n="font_vazir_btn" class="px-2.5 py-1 text-[11px] rounded-md font-medium transition t-muted hover:t-main">وزیرمتن</button>
+                  <button type="button" id="fontDastkhatBtn" data-act="setUserFont" data-arg="dastkhat" data-i18n="font_dastkhat_btn" class="px-2.5 py-1 text-[11px] rounded-md font-bold transition bg-blue-600 text-white shadow-sm">دستخط</button>
                 </div>
-              </label>
-            </div>
+              </div>
 
-            <!-- Currency Trigger (واحد پول نمایش کیف پول) -->
-            <div class="flex items-center justify-between py-1 border-t border-card-border pt-2">
-              <div>
-                <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/coins.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="set_currency_t">واحد پول نمایش کیف پول</span></span>
-                <span id="userCurrencySubtext" class="text-[11px] t-muted">واحد اصلی: تومان (IRT)</span>
+              <!-- Icon Pack Switcher -->
+              <div class="flex flex-col gap-2 py-1 border-t border-card-border pt-2">
+                <div class="min-w-0">
+                  <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/layers.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="icon_pack_t">سبک آیکون‌ها</span></span>
+                  <span class="text-[11px] t-muted block mt-0.5" data-i18n="icon_pack_d">انتخاب پک فلوئنت، سولار، لوسید، فسفر یا مینگ‌کیوت</span>
+                </div>
+                <div class="grid grid-cols-5 gap-0.5 card-inset p-0.5 rounded-lg w-full text-center" dir="ltr" role="group" aria-label="انتخاب پک آیکون">
+                  <button type="button" id="iconPackFluentBtn" data-act="setUserIconPack" data-arg="fluent" data-i18n="icon_pack_fluent_btn" class="px-1.5 py-1 text-[10.5px] rounded-md font-medium transition t-muted hover:t-main truncate">Fluent</button>
+                  <button type="button" id="iconPackSolarBtn" data-act="setUserIconPack" data-arg="solar" data-i18n="icon_pack_solar_btn" class="px-1.5 py-1 text-[10.5px] rounded-md font-medium transition t-muted hover:t-main truncate">Solar</button>
+                  <button type="button" id="iconPackLucideBtn" data-act="setUserIconPack" data-arg="lucide" data-i18n="icon_pack_lucide_btn" class="px-1.5 py-1 text-[10.5px] rounded-md font-bold transition bg-blue-600 text-white shadow-sm truncate">Lucide</button>
+                  <button type="button" id="iconPackPhosphorBtn" data-act="setUserIconPack" data-arg="phosphor" data-i18n="icon_pack_phosphor_btn" class="px-1.5 py-1 text-[10.5px] rounded-md font-medium transition t-muted hover:t-main truncate">Phosphor</button>
+                  <button type="button" id="iconPackMingcuteBtn" data-act="setUserIconPack" data-arg="mingcute" data-i18n="icon_pack_mingcute_btn" class="px-1.5 py-1 text-[10.5px] rounded-md font-medium transition t-muted hover:t-main truncate">MingCute</button>
+                </div>
               </div>
-              <div class="flex items-center gap-2 relative">
-                <input type="hidden" id="userCurrencyInput" value="toman">
-                <button id="userCurrencyTriggerBtn" type="button" data-act="openWalletCurrencyModal" class="card-inset hover:border-cyan-500/50 t-accent text-[11px] rounded-lg px-2.5 py-1 outline-none font-sans font-bold flex items-center gap-1 transition active:scale-95 shadow-sm">
-                  <span id="userCurrencyDisplay">تومان</span>
-                  <img src="/static/img/icons/settings.svg?v=fl2" class="ui-icon-img w-3 h-3 shrink-0" width="12" height="12" alt="" aria-hidden="true" />
-                </button>
-              </div>
-            </div>
 
-            <!-- Card Color Swatches (رنگ کارت سه‌بعدی کیف پول) -->
-            <div id="userWalletColorRow" class="flex flex-col gap-2.5 py-1 border-t border-card-border pt-2">
-              <div class="flex items-center justify-between gap-2">
-                <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/sparkles.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="set_wallet_color_t">رنگ کارت کیف پول</span></span>
-                <span id="userWalletColorSubtext" class="text-[11px] t-muted font-medium">طرح فعال: آبی رویال</span>
-              </div>
-              <div class="flex items-center justify-between gap-2 pt-0.5" dir="ltr">
-                <button type="button" data-color="blue" data-act="setUserWalletCardColor" data-arg="blue" class="wallet-card-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="آبی رویال" aria-label="آبی رویال"></button>
-                <button type="button" data-color="black" data-act="setUserWalletCardColor" data-arg="black" class="wallet-card-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="مشکی کربن" aria-label="مشکی کربن"></button>
-                <button type="button" data-color="green" data-act="setUserWalletCardColor" data-arg="green" class="wallet-card-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="سبز یشمی" aria-label="سبز یشمی"></button>
-                <button type="button" data-color="red" data-act="setUserWalletCardColor" data-arg="red" class="wallet-card-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="قرمز یاقوتی" aria-label="قرمز یاقوتی"></button>
-                <button type="button" data-color="purple" data-act="setUserWalletCardColor" data-arg="purple" class="wallet-card-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="بنفش نئونی" aria-label="بنفش نئونی"></button>
-                <button type="button" data-color="yellow" data-act="setUserWalletCardColor" data-arg="yellow" class="wallet-card-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="طلایی متالیک" aria-label="طلایی متالیک"></button>
-              </div>
-            </div>
-
-            <!-- App Font Switcher (فونت رابط کاربری) -->
-            <div class="flex items-center justify-between gap-2 py-1 border-t border-card-border pt-2">
-              <div class="min-w-0">
-                <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/sparkles.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="font_setting_t">فونت رابط کاربری</span></span>
-                <span class="text-[11px] t-muted block mt-0.5" data-i18n="font_setting_d">انتخاب بین فونت رسمی وزیرمتن و فونت دستخط</span>
-              </div>
-              <div class="flex items-center gap-1 card-inset p-0.5 rounded-lg shrink-0" role="group" aria-label="انتخاب فونت">
-                <button type="button" id="fontVazirBtn" data-act="setUserFont" data-arg="vazirmatn" data-i18n="font_vazir_btn" class="px-2.5 py-1 text-[11px] rounded-md font-medium transition t-muted hover:t-main">وزیرمتن</button>
-                <button type="button" id="fontDastkhatBtn" data-act="setUserFont" data-arg="dastkhat" data-i18n="font_dastkhat_btn" class="px-2.5 py-1 text-[11px] rounded-md font-bold transition bg-blue-600 text-white shadow-sm">دستخط</button>
+              <!-- Sound Effects Toggle -->
+              <div class="flex items-center justify-between py-1 border-t border-card-border pt-2">
+                <div>
+                  <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/bell.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="set_sound_t">افکت‌های صوتی لمسی</span></span>
+                  <span class="text-[11px] t-muted block mt-0.5" data-i18n="set_sound_d">پخش صدای ملایم لمس، کپی و جوایز</span>
+                </div>
+                <label dir="ltr" class="relative inline-flex items-center cursor-pointer">
+                  <input type="checkbox" id="settingToggleSoundFx" class="sr-only switch-checkbox" checked data-change="toggleSoundFx" data-arg="$checked">
+                  <div class="switch-label w-11 h-6 bg-slate-700 rounded-full transition-colors duration-200 flex items-center px-0.5">
+                    <div class="switch-ball w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200"></div>
+                  </div>
+                </label>
               </div>
             </div>
 
-            <!-- Icon Pack Switcher (پک آیکون برنامه) -->
-            <div class="flex flex-col gap-2 py-1 border-t border-card-border pt-2">
-              <div class="min-w-0">
-                <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/layers.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="icon_pack_t">سبک آیکون‌ها</span></span>
-                <span class="text-[11px] t-muted block mt-0.5" data-i18n="icon_pack_d">انتخاب پک فلوئنت، سولار، لوسید، فسفر یا مینگ‌کیوت</span>
+            <!-- Group 2: کیف پول و واحد ارزی -->
+            <div class="border-t border-card-border pt-3 space-y-2.5">
+              <div class="text-[10.5px] font-bold t-muted flex items-center gap-1.5 px-0.5">
+                <img src="/static/img/icons/wallet.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block opacity-80" width="14" height="14" alt="" />
+                <span data-i18n="wallet_section_t">کیف پول و واحد ارزی</span>
               </div>
-              <div class="grid grid-cols-5 gap-0.5 card-inset p-0.5 rounded-lg w-full text-center" dir="ltr" role="group" aria-label="انتخاب پک آیکون">
-                <button type="button" id="iconPackFluentBtn" data-act="setUserIconPack" data-arg="fluent" data-i18n="icon_pack_fluent_btn" class="px-1.5 py-1 text-[10.5px] rounded-md font-medium transition t-muted hover:t-main truncate">Fluent</button>
-                <button type="button" id="iconPackSolarBtn" data-act="setUserIconPack" data-arg="solar" data-i18n="icon_pack_solar_btn" class="px-1.5 py-1 text-[10.5px] rounded-md font-medium transition t-muted hover:t-main truncate">Solar</button>
-                <button type="button" id="iconPackLucideBtn" data-act="setUserIconPack" data-arg="lucide" data-i18n="icon_pack_lucide_btn" class="px-1.5 py-1 text-[10.5px] rounded-md font-bold transition bg-blue-600 text-white shadow-sm truncate">Lucide</button>
-                <button type="button" id="iconPackPhosphorBtn" data-act="setUserIconPack" data-arg="phosphor" data-i18n="icon_pack_phosphor_btn" class="px-1.5 py-1 text-[10.5px] rounded-md font-medium transition t-muted hover:t-main truncate">Phosphor</button>
-                <button type="button" id="iconPackMingcuteBtn" data-act="setUserIconPack" data-arg="mingcute" data-i18n="icon_pack_mingcute_btn" class="px-1.5 py-1 text-[10.5px] rounded-md font-medium transition t-muted hover:t-main truncate">MingCute</button>
+
+              <!-- Wallet Card Style Toggle -->
+              <div class="flex items-center justify-between py-1">
+                <div>
+                  <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/credit-card.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="set_wallet_graphic_t">نمایش گرافیکی کارت کیف پول</span></span>
+                  <span class="text-[11px] t-muted block mt-0.5" data-i18n="set_wallet_graphic_d">نمایش کارت سه‌بعدی متالیک به جای کادر ساده</span>
+                </div>
+                <label dir="ltr" class="relative inline-flex items-center cursor-pointer">
+                  <input type="checkbox" id="settingToggleWalletCardView" class="sr-only switch-checkbox" checked data-change="toggleWalletCardView" data-arg="$checked">
+                  <div class="switch-label w-11 h-6 bg-slate-700 rounded-full transition-colors duration-200 flex items-center px-0.5">
+                    <div class="switch-ball w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200"></div>
+                  </div>
+                </label>
+              </div>
+
+              <!-- Currency Trigger -->
+              <div class="flex items-center justify-between py-1 border-t border-card-border pt-2">
+                <div>
+                  <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/coins.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="set_currency_t">واحد پول نمایش کیف پول</span></span>
+                  <span id="userCurrencySubtext" class="text-[11px] t-muted block mt-0.5">واحد اصلی: تومان (IRT)</span>
+                </div>
+                <div class="flex items-center gap-2 relative">
+                  <input type="hidden" id="userCurrencyInput" value="toman">
+                  <button id="userCurrencyTriggerBtn" type="button" data-act="openWalletCurrencyModal" class="card-inset hover:border-cyan-500/50 t-accent text-[11px] rounded-lg px-2.5 py-1 outline-none font-sans font-bold flex items-center gap-1 transition active:scale-95 shadow-sm">
+                    <span id="userCurrencyDisplay">تومان</span>
+                    <img src="/static/img/icons/settings.svg?v=fl2" class="ui-icon-img w-3 h-3 shrink-0" width="12" height="12" alt="" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+
+              <!-- Card Color Swatches -->
+              <div id="userWalletColorRow" class="flex items-center justify-between gap-2 py-1 border-t border-card-border pt-2">
+                <div class="min-w-0">
+                  <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/credit-card.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="set_wallet_color_t">رنگ کارت کیف پول</span></span>
+                  <span id="userWalletColorSubtext" class="text-[10.5px] t-muted block mt-0.5 truncate">طرح فعال: آبی رویال</span>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0" dir="ltr">
+                  <button type="button" data-color="blue" data-act="setUserWalletCardColor" data-arg="blue" class="wallet-card-color-swatch w-5 h-5 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="آبی رویال" aria-label="آبی رویال"></button>
+                  <button type="button" data-color="black" data-act="setUserWalletCardColor" data-arg="black" class="wallet-card-color-swatch w-5 h-5 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="مشکی کربن" aria-label="مشکی کربن"></button>
+                  <button type="button" data-color="green" data-act="setUserWalletCardColor" data-arg="green" class="wallet-card-color-swatch w-5 h-5 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="سبز یشمی" aria-label="سبز یشمی"></button>
+                  <button type="button" data-color="red" data-act="setUserWalletCardColor" data-arg="red" class="wallet-card-color-swatch w-5 h-5 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="قرمز یاقوتی" aria-label="قرمز یاقوتی"></button>
+                  <button type="button" data-color="purple" data-act="setUserWalletCardColor" data-arg="purple" class="wallet-card-color-swatch w-5 h-5 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="بنفش نئونی" aria-label="بنفش نئونی"></button>
+                  <button type="button" data-color="yellow" data-act="setUserWalletCardColor" data-arg="yellow" class="wallet-card-color-swatch w-5 h-5 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="طلایی متالیک" aria-label="طلایی متالیک"></button>
+                </div>
               </div>
             </div>
 
-            <!-- Report Bar Chart Country Flags Switch (حالت نمایش پرچم در نمودار گزارش) -->
-            <div class="flex items-center justify-between gap-2 py-1 border-t border-card-border pt-2">
-              <div class="min-w-0">
-                <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/reports.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="chart_flags_t">ظاهر نمودارهای میله‌ای</span></span>
-                <span class="text-[11px] t-muted block mt-0.5" data-i18n="chart_flags_d">نمایش پرچم کشور روی میله‌های مصرف در گزارش‌ها</span>
+            <!-- Group 3: نمودارهای مصرف و برترین‌ها -->
+            <div class="border-t border-card-border pt-3 space-y-2.5">
+              <div class="text-[10.5px] font-bold t-muted flex items-center gap-1.5 px-0.5">
+                <img src="/static/img/icons/reports.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block opacity-80" width="14" height="14" alt="" />
+                <span data-i18n="charts_section_t">نمودارهای مصرف و برترین‌ها</span>
               </div>
-              <div class="flex items-center gap-1 card-inset p-0.5 rounded-lg shrink-0" role="group" aria-label="حالت نمودار میله‌ای">
-                <button type="button" id="chartFlagModeFlagsBtn" data-act="setUserChartFlagMode" data-arg="flags" data-i18n="chart_flags_on_btn" class="px-2.5 py-1 text-[11px] rounded-md font-bold transition bg-blue-600 text-white shadow-sm">با پرچم</button>
-                <button type="button" id="chartFlagModeSimpleBtn" data-act="setUserChartFlagMode" data-arg="simple" data-i18n="chart_flags_simple_btn" class="px-2.5 py-1 text-[11px] rounded-md font-medium transition t-muted hover:t-main">ساده</button>
-              </div>
-            </div>
 
-            <!-- Report Bar Chart Color Theme Swatches (رنگ ستون میله‌های نمودار مصرف و برترین‌ها) -->
-            <div id="userChartBarColorRow" class="flex flex-col gap-2.5 py-1 border-t border-card-border pt-2">
-              <div class="flex items-center justify-between gap-2">
-                <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/sparkles.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="chart_bar_color_t">رنگ میله‌های نمودار مصرف</span></span>
-                <span id="userChartBarColorSubtext" class="text-[11px] t-muted font-medium">رنگ فعال: آبی اقیانوسی</span>
+              <!-- Report Bar Chart Country Flags Switch -->
+              <div class="flex items-center justify-between gap-2 py-1">
+                <div class="min-w-0">
+                  <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/reports.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="chart_flags_t">ظاهر نمودارهای میله‌ای</span></span>
+                  <span class="text-[11px] t-muted block mt-0.5" data-i18n="chart_flags_d">نمایش پرچم کشور روی میله‌های مصرف در گزارش‌ها</span>
+                </div>
+                <div class="flex items-center gap-1 card-inset p-0.5 rounded-lg shrink-0" role="group" aria-label="حالت نمودار میله‌ای">
+                  <button type="button" id="chartFlagModeFlagsBtn" data-act="setUserChartFlagMode" data-arg="flags" data-i18n="chart_flags_on_btn" class="px-2.5 py-1 text-[11px] rounded-md font-bold transition bg-blue-600 text-white shadow-sm">با پرچم</button>
+                  <button type="button" id="chartFlagModeSimpleBtn" data-act="setUserChartFlagMode" data-arg="simple" data-i18n="chart_flags_simple_btn" class="px-2.5 py-1 text-[11px] rounded-md font-medium transition t-muted hover:t-main">ساده</button>
+                </div>
               </div>
-              <div class="flex items-center justify-between gap-2 pt-0.5" dir="ltr">
-                <button type="button" data-color-group="bar" data-color-key="ocean" data-act="setUserChartBarColor" data-arg="ocean" class="chart-bar-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="آبی اقیانوسی" aria-label="آبی اقیانوسی"></button>
-                <button type="button" data-color-group="bar" data-color-key="emerald" data-act="setUserChartBarColor" data-arg="emerald" class="chart-bar-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="سبز زمردی" aria-label="سبز زمردی"></button>
-                <button type="button" data-color-group="bar" data-color-key="violet" data-act="setUserChartBarColor" data-arg="violet" class="chart-bar-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="بنفش کهکشانی" aria-label="بنفش کهکشانی"></button>
-                <button type="button" data-color-group="bar" data-color-key="amber" data-act="setUserChartBarColor" data-arg="amber" class="chart-bar-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="کهربایی طلایی" aria-label="کهربایی طلایی"></button>
-                <button type="button" data-color-group="bar" data-color-key="rose" data-act="setUserChartBarColor" data-arg="rose" class="chart-bar-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="یاقوتی رز" aria-label="یاقوتی رز"></button>
-                <button type="button" data-color-group="bar" data-color-key="cyan" data-act="setUserChartBarColor" data-arg="cyan" class="chart-bar-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="فیروزه‌ای" aria-label="فیروزه‌ای"></button>
-              </div>
-            </div>
 
-            <!-- Leaderboard Top #1 Highlight Color Swatches (رنگ ستون نفر اول) -->
-            <div id="userChartTop1ColorRow" class="flex flex-col gap-2.5 py-1 border-t border-card-border pt-2">
-              <div class="flex items-center justify-between gap-2">
-                <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/crown.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="chart_top1_color_t">رنگ ستون نفر اول (برترین‌ها)</span></span>
-                <span id="userChartTop1ColorSubtext" class="text-[11px] t-muted font-medium">رنگ فعال: کهربایی طلایی</span>
+              <!-- Usage Bar Chart Color -->
+              <div id="userChartBarColorRow" class="flex items-center justify-between gap-2 py-1 border-t border-card-border pt-2">
+                <div class="min-w-0">
+                  <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/sparkles.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="chart_bar_color_t">رنگ میله‌های نمودار مصرف</span></span>
+                  <span id="userChartBarColorSubtext" class="text-[10.5px] t-muted block mt-0.5 truncate">رنگ فعال: آبی اقیانوسی</span>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0" dir="ltr">
+                  <button type="button" data-color-group="bar" data-color-key="ocean" data-act="setUserChartBarColor" data-arg="ocean" class="chart-bar-color-swatch w-5 h-5 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="آبی اقیانوسی" aria-label="آبی اقیانوسی"></button>
+                  <button type="button" data-color-group="bar" data-color-key="emerald" data-act="setUserChartBarColor" data-arg="emerald" class="chart-bar-color-swatch w-5 h-5 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="سبز زمردی" aria-label="سبز زمردی"></button>
+                  <button type="button" data-color-group="bar" data-color-key="violet" data-act="setUserChartBarColor" data-arg="violet" class="chart-bar-color-swatch w-5 h-5 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="بنفش کهکشانی" aria-label="بنفش کهکشانی"></button>
+                  <button type="button" data-color-group="bar" data-color-key="amber" data-act="setUserChartBarColor" data-arg="amber" class="chart-bar-color-swatch w-5 h-5 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="کهربایی طلایی" aria-label="کهربایی طلایی"></button>
+                  <button type="button" data-color-group="bar" data-color-key="rose" data-act="setUserChartBarColor" data-arg="rose" class="chart-bar-color-swatch w-5 h-5 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="یاقوتی رز" aria-label="یاقوتی رز"></button>
+                  <button type="button" data-color-group="bar" data-color-key="cyan" data-act="setUserChartBarColor" data-arg="cyan" class="chart-bar-color-swatch w-5 h-5 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="فیروزه‌ای" aria-label="فیروزه‌ای"></button>
+                </div>
               </div>
-              <div class="flex items-center justify-between gap-2 pt-0.5" dir="ltr">
-                <button type="button" data-color-group="top1" data-color-key="ocean" data-act="setUserChartTop1Color" data-arg="ocean" class="chart-bar-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="آبی اقیانوسی" aria-label="آبی اقیانوسی"></button>
-                <button type="button" data-color-group="top1" data-color-key="emerald" data-act="setUserChartTop1Color" data-arg="emerald" class="chart-bar-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="سبز زمردی" aria-label="سبز زمردی"></button>
-                <button type="button" data-color-group="top1" data-color-key="violet" data-act="setUserChartTop1Color" data-arg="violet" class="chart-bar-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="بنفش کهکشانی" aria-label="بنفش کهکشانی"></button>
-                <button type="button" data-color-group="top1" data-color-key="amber" data-act="setUserChartTop1Color" data-arg="amber" class="chart-bar-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="کهربایی طلایی" aria-label="کهربایی طلایی"></button>
-                <button type="button" data-color-group="top1" data-color-key="rose" data-act="setUserChartTop1Color" data-arg="rose" class="chart-bar-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="یاقوتی رز" aria-label="یاقوتی رز"></button>
-                <button type="button" data-color-group="top1" data-color-key="cyan" data-act="setUserChartTop1Color" data-arg="cyan" class="chart-bar-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="فیروزه‌ای" aria-label="فیروزه‌ای"></button>
-              </div>
-            </div>
 
-            <!-- Leaderboard Self Highlight Color Swatches (رنگ ستون شما) -->
-            <div id="userChartMeColorRow" class="flex flex-col gap-2.5 py-1 border-t border-card-border pt-2">
-              <div class="flex items-center justify-between gap-2">
-                <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/profile.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="chart_me_color_t">رنگ ستون شما (برترین‌ها)</span></span>
-                <span id="userChartMeColorSubtext" class="text-[11px] t-muted font-medium">رنگ فعال: سبز زمردی</span>
+              <!-- Leaderboard Top #1 Highlight Color -->
+              <div id="userChartTop1ColorRow" class="flex items-center justify-between gap-2 py-1 border-t border-card-border pt-2">
+                <div class="min-w-0">
+                  <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/crown.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="chart_top1_color_t">رنگ ستون نفر اول (برترین‌ها)</span></span>
+                  <span id="userChartTop1ColorSubtext" class="text-[10.5px] t-muted block mt-0.5 truncate">رنگ فعال: کهربایی طلایی</span>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0" dir="ltr">
+                  <button type="button" data-color-group="top1" data-color-key="ocean" data-act="setUserChartTop1Color" data-arg="ocean" class="chart-bar-color-swatch w-5 h-5 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="آبی اقیانوسی" aria-label="آبی اقیانوسی"></button>
+                  <button type="button" data-color-group="top1" data-color-key="emerald" data-act="setUserChartTop1Color" data-arg="emerald" class="chart-bar-color-swatch w-5 h-5 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="سبز زمردی" aria-label="سبز زمردی"></button>
+                  <button type="button" data-color-group="top1" data-color-key="violet" data-act="setUserChartTop1Color" data-arg="violet" class="chart-bar-color-swatch w-5 h-5 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="بنفش کهکشانی" aria-label="بنفش کهکشانی"></button>
+                  <button type="button" data-color-group="top1" data-color-key="amber" data-act="setUserChartTop1Color" data-arg="amber" class="chart-bar-color-swatch w-5 h-5 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="کهربایی طلایی" aria-label="کهربایی طلایی"></button>
+                  <button type="button" data-color-group="top1" data-color-key="rose" data-act="setUserChartTop1Color" data-arg="rose" class="chart-bar-color-swatch w-5 h-5 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="یاقوتی رز" aria-label="یاقوتی رز"></button>
+                  <button type="button" data-color-group="top1" data-color-key="cyan" data-act="setUserChartTop1Color" data-arg="cyan" class="chart-bar-color-swatch w-5 h-5 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="فیروزه‌ای" aria-label="فیروزه‌ای"></button>
+                </div>
               </div>
-              <div class="flex items-center justify-between gap-2 pt-0.5" dir="ltr">
-                <button type="button" data-color-group="me" data-color-key="ocean" data-act="setUserChartMeColor" data-arg="ocean" class="chart-bar-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="آبی اقیانوسی" aria-label="آبی اقیانوسی"></button>
-                <button type="button" data-color-group="me" data-color-key="emerald" data-act="setUserChartMeColor" data-arg="emerald" class="chart-bar-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="سبز زمردی" aria-label="سبز زمردی"></button>
-                <button type="button" data-color-group="me" data-color-key="violet" data-act="setUserChartMeColor" data-arg="violet" class="chart-bar-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="بنفش کهکشانی" aria-label="بنفش کهکشانی"></button>
-                <button type="button" data-color-group="me" data-color-key="amber" data-act="setUserChartMeColor" data-arg="amber" class="chart-bar-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="کهربایی طلایی" aria-label="کهربایی طلایی"></button>
-                <button type="button" data-color-group="me" data-color-key="rose" data-act="setUserChartMeColor" data-arg="rose" class="chart-bar-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="یاقوتی رز" aria-label="یاقوتی رز"></button>
-                <button type="button" data-color-group="me" data-color-key="cyan" data-act="setUserChartMeColor" data-arg="cyan" class="chart-bar-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="فیروزه‌ای" aria-label="فیروزه‌ای"></button>
+
+              <!-- Leaderboard Self Highlight Color -->
+              <div id="userChartMeColorRow" class="flex items-center justify-between gap-2 py-1 border-t border-card-border pt-2">
+                <div class="min-w-0">
+                  <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/profile.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="chart_me_color_t">رنگ ستون شما (برترین‌ها)</span></span>
+                  <span id="userChartMeColorSubtext" class="text-[10.5px] t-muted block mt-0.5 truncate">رنگ فعال: سبز زمردی</span>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0" dir="ltr">
+                  <button type="button" data-color-group="me" data-color-key="ocean" data-act="setUserChartMeColor" data-arg="ocean" class="chart-bar-color-swatch w-5 h-5 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="آبی اقیانوسی" aria-label="آبی اقیانوسی"></button>
+                  <button type="button" data-color-group="me" data-color-key="emerald" data-act="setUserChartMeColor" data-arg="emerald" class="chart-bar-color-swatch w-5 h-5 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="سبز زمردی" aria-label="سبز زمردی"></button>
+                  <button type="button" data-color-group="me" data-color-key="violet" data-act="setUserChartMeColor" data-arg="violet" class="chart-bar-color-swatch w-5 h-5 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="بنفش کهکشانی" aria-label="بنفش کهکشانی"></button>
+                  <button type="button" data-color-group="me" data-color-key="amber" data-act="setUserChartMeColor" data-arg="amber" class="chart-bar-color-swatch w-5 h-5 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="کهربایی طلایی" aria-label="کهربایی طلایی"></button>
+                  <button type="button" data-color-group="me" data-color-key="rose" data-act="setUserChartMeColor" data-arg="rose" class="chart-bar-color-swatch w-5 h-5 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="یاقوتی رز" aria-label="یاقوتی رز"></button>
+                  <button type="button" data-color-group="me" data-color-key="cyan" data-act="setUserChartMeColor" data-arg="cyan" class="chart-bar-color-swatch w-5 h-5 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="فیروزه‌ای" aria-label="فیروزه‌ای"></button>
+                </div>
               </div>
             </div>
           </div>

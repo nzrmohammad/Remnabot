@@ -8,6 +8,7 @@ Monitors nodes every 2 minutes:
 """
 import asyncio
 import html
+import json
 import logging
 from datetime import datetime, timezone
 from typing import Any
@@ -46,18 +47,22 @@ async def _save_cached_json(cache: Any, key: str, value: dict[str, Any], ttl_sec
             pass
 
 
-async def _notify_admins(bot: Bot, text: str, session_factory: Any = None) -> bool:
-    """Send alert message to the dedicated alerts topic in the admin group, fallback to super admins."""
+async def _notify_admins_msg(bot: Bot, text: str, session_factory: Any = None) -> Any:
+    """Send alert message to the dedicated alerts topic in the admin group, returning the Message or None."""
     settings = get_settings()
     from bot.services.admin_notifier import send_admin_topic_notification
-    msg = await send_admin_topic_notification(
+    return await send_admin_topic_notification(
         bot=bot,
         text=text,
         kind="nodes",
         session_factory=session_factory,
         settings=settings,
     )
-    return msg is not None
+
+
+async def _notify_admins(bot: Bot, text: str, session_factory: Any = None) -> bool:
+    """Send alert message to the dedicated alerts topic in the admin group, fallback to super admins."""
+    return (await _notify_admins_msg(bot, text, session_factory=session_factory)) is not None
 
 
 def _format_node_offline_msg(flag: str, safe_name: str, safe_address: str, online_users: int, timestamp: str) -> str:
@@ -282,6 +287,52 @@ async def check_nodes_health_once(
 _PANEL_BILLING_ALERTED: dict[str, str] = {}
 
 
+_BILLING_ALERTS_MSG_KEY = "node_billing_alert_messages"
+
+
+async def _load_billing_alert_msgs(app_repo: Any) -> dict[str, dict[str, int]]:
+    """Load persisted {server_key: {chat_id, message_id}} mapping for due-date reminders."""
+    try:
+        raw = await app_repo.get(_BILLING_ALERTS_MSG_KEY)
+        if raw:
+            parsed = json.loads(raw)
+            if isinstance(parsed, dict):
+                return {str(k): v for k, v in parsed.items() if isinstance(v, dict)}
+    except Exception:
+        pass
+    return {}
+
+
+async def _send_billing_due_notice(
+    bot: Bot,
+    text: str,
+    server_key: str,
+    app_repo: Any,
+    msg_map: dict[str, dict[str, int]],
+    session_factory: Any = None,
+) -> bool:
+    """Delete previous billing alert message for the same server (if any), send fresh alert, and persist IDs."""
+    prev = msg_map.get(server_key)
+    if isinstance(prev, dict):
+        prev_cid, prev_mid = prev.get("chat_id"), prev.get("message_id")
+        if isinstance(prev_cid, int) and isinstance(prev_mid, int):
+            try:
+                await bot.delete_message(chat_id=prev_cid, message_id=prev_mid)
+            except Exception:
+                pass
+
+    sent_msg = await _notify_admins_msg(bot, text, session_factory=session_factory)
+    if sent_msg is None:
+        return False
+
+    cid = getattr(getattr(sent_msg, "chat", None), "id", None)
+    mid = getattr(sent_msg, "message_id", None)
+    if isinstance(cid, int) and isinstance(mid, int):
+        msg_map[server_key] = {"chat_id": cid, "message_id": mid}
+        await app_repo.set(_BILLING_ALERTS_MSG_KEY, json.dumps(msg_map))
+    return True
+
+
 async def check_nodes_billing_due_dates(
     bot: Bot, session_factory: Any, remnawave: Any = None
 ) -> None:
@@ -289,6 +340,7 @@ async def check_nodes_billing_due_dates(
     if not session_factory:
         return
     try:
+        from bot.db.repositories.app_setting_repo import AppSettingRepository
         from bot.db.repositories.node_cost_repo import NodeCostRepository
         from bot.web.admin_overview_nodes import (
             extract_panel_billing_map,
@@ -317,6 +369,8 @@ async def check_nodes_billing_due_dates(
 
         async with session_factory() as session:
             repo = NodeCostRepository(session)
+            app_repo = AppSettingRepository(session)
+            billing_msg_map = await _load_billing_alert_msgs(app_repo)
             all_local = await repo.list_all()
             local_by_uuid = {str(n.node_uuid): n for n in all_local}
 
@@ -366,7 +420,10 @@ async def check_nodes_billing_due_dates(
                     f"وضعیت: {status_text}\n\n"
                     f"لطفاً جهت جلوگیری از مسدود شدن یا حذف سرور نسبت به پرداخت فاکتور اقدام فرمایید."
                 )
-                delivered = await _notify_admins(bot, msg, session_factory=session_factory)
+                server_key = str(node.node_uuid or f"name:{node.node_name or node.node_id}")
+                delivered = await _send_billing_due_notice(
+                    bot, msg, server_key, app_repo, billing_msg_map, session_factory=session_factory
+                )
                 if delivered:
                     await repo.mark_alert_sent(node.node_uuid, True)
                 else:
@@ -398,7 +455,9 @@ async def check_nodes_billing_due_dates(
                     f"وضعیت: {status_text}\n\n"
                     f"لطفاً جهت جلوگیری از مسدود شدن سرور نسبت به ثبت پرداخت و تمدید اقدام فرمایید."
                 )
-                if await _notify_admins(bot, msg, session_factory=session_factory):
+                if await _send_billing_due_notice(
+                    bot, msg, str(nuuid), app_repo, billing_msg_map, session_factory=session_factory
+                ):
                     _PANEL_BILLING_ALERTED[nuuid] = due_date_str
                     if len(_PANEL_BILLING_ALERTED) > 256:
                         _PANEL_BILLING_ALERTED.pop(next(iter(_PANEL_BILLING_ALERTED)), None)

@@ -2092,6 +2092,71 @@ test('flashSaveFeedback & utils.js unified copy feedback trigger haptic and gree
   assert.strictEqual(mockBtn.innerHTML, '<span>Save</span>');
 });
 
+test('chart bar, leaderboard top1 and self color setters execute at module scope and persist swatches', () => {
+  const appSrc = fs.readFileSync(path.resolve(__dirname, '../..', 'bot/web/static/js/app.js'), 'utf8');
+  const start = appSrc.indexOf('const _CHART_COLOR_GROUPS = [');
+  const end = appSrc.indexOf('window.setUserIconPack = function(', start);
+  assert(start !== -1 && end !== -1, 'chart color group helpers should be outside _syncUserAppearanceControls');
+  assert(start < appSrc.indexOf('function _syncUserAppearanceControls('), '_CHART_COLOR_GROUPS must precede _syncUserAppearanceControls');
+  const store = new Map();
+  const makeSwatch = (group, key) => {
+    const classes = new Set();
+    const attrs = { 'data-color-group': group, 'data-color-key': key };
+    return {
+      getAttribute: (k) => attrs[k] ?? null,
+      setAttribute: (k, v) => { attrs[k] = String(v); },
+      classList: {
+        toggle: (c, force) => (force ? classes.add(c) : classes.delete(c)),
+        contains: (c) => classes.has(c),
+      },
+    };
+  };
+  const swatches = [
+    makeSwatch('bar', 'ocean'), makeSwatch('bar', 'emerald'),
+    makeSwatch('top1', 'amber'), makeSwatch('top1', 'rose'),
+    makeSwatch('me', 'emerald'), makeSwatch('me', 'cyan'),
+  ];
+  const els = {
+    userChartBarColorSubtext: { innerText: '' },
+    userChartTop1ColorSubtext: { innerText: '' },
+    userChartMeColorSubtext: { innerText: '' },
+  };
+  const noopCls = { toggle() {}, add() {}, remove() {} };
+  const ctx = vm.createContext({
+    localStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) },
+    $: (id) => els[id] || null,
+    _appIsEn: () => false,
+    _appTr: (fa) => fa,
+    getUserFont: () => 'vazirmatn',
+    isChartBarFlagsEnabled: () => true,
+    _applySegmentedPillState: () => {},
+    isTabVisible: () => false,
+    _dirtyTabs: { reports: false },
+    showToast: () => {},
+    document: {
+      documentElement: { classList: noopCls },
+      querySelectorAll: (sel) => {
+        const m = sel.match(/data-color-group="([^"]+)"/);
+        return m ? swatches.filter((s) => s.getAttribute('data-color-group') === m[1]) : [];
+      },
+    },
+    window: { hapticFeedback: () => {}, playSubtleSound: () => {} },
+  });
+  vm.runInContext(appSrc.slice(start, end), ctx);
+  ctx.window.setUserChartBarColor('emerald');
+  ctx.window.setUserChartTop1Color('rose');
+  ctx.window.setUserChartMeColor('cyan');
+  assert.strictEqual(store.get('remna_chart_bar_color'), 'emerald');
+  assert.strictEqual(store.get('remna_chart_top1_color'), 'rose');
+  assert.strictEqual(store.get('remna_chart_me_color'), 'cyan');
+  assert(els.userChartBarColorSubtext.innerText.includes('سبز زمردی'));
+  assert(els.userChartTop1ColorSubtext.innerText.includes('یاقوتی رز'));
+  assert(els.userChartMeColorSubtext.innerText.includes('فیروزه‌ای'));
+  assert.strictEqual(swatches[1].classList.contains('ring-2'), true);
+  assert.strictEqual(swatches[3].classList.contains('ring-2'), true);
+  assert.strictEqual(swatches[5].classList.contains('ring-2'), true);
+});
+
 (async () => {
   for (const t of testsQueue) {
     try {
