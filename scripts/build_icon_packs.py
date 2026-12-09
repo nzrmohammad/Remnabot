@@ -416,7 +416,7 @@ TELEGRAM_SPECS: dict[str, tuple[str, list[tuple[str, str]]]] = {
     "close": ("#FF3B30", [("f7", "xmark")]),
     "cloud": ("#32ADE6", [("f7", "cloud-fill")]),
     "coins": ("#FF9500", [("f7", "money-dollar-circle-fill")]),
-    "copy": ("#636366", [("f7", "doc-on-doc-fill")]),
+    "copy": ("#636366", [("f7", "doc-on-doc"), ("f7", "doc-on-doc-fill")]),
     "cpu": ("#32ADE6", [("fluent", "developer-board-24-filled"), ("f7", "gear-alt-fill")]),
     "credit-card": ("#34C759", [("f7", "creditcard-fill")]),
     "credit_card": ("#34C759", [("f7", "creditcard-fill")]),
@@ -455,7 +455,7 @@ TELEGRAM_SPECS: dict[str, tuple[str, list[tuple[str, str]]]] = {
     "plans": ("#007AFF", [("f7", "bag-fill")]),
     "play-btn": ("#32ADE6", [("f7", "play-circle-fill")]),
     "play": ("#32ADE6", [("f7", "play-fill")]),
-    "plus": ("#007AFF", [("f7", "plus-circle-fill")]),
+    "plus": ("#007AFF", [("f7", "plus"), ("f7", "plus-circle-fill")]),
     "power": ("#FF3B30", [("f7", "power")]),
     "profile": ("#007AFF", [("f7", "person-crop-circle-fill")]),
     "qr": ("#48484A", [("f7", "qrcode")]),
@@ -504,8 +504,11 @@ TELEGRAM_SPECS: dict[str, tuple[str, list[tuple[str, str]]]] = {
 }
 
 
+_TELEGRAM_CHROME_KEYS = {"arrow-left", "chevron-down", "copy", "plus", "qr", "search", "sync"}
+
+
 def _write_telegram_pack() -> None:
-    """Build Telegram iOS style squircle SVGs (vibrant rounded-square badge + crisp white glyph)."""
+    """Build Telegram iOS style squircle SVGs + borderless mono glyphs for chrome & solid CTA buttons."""
     by_prefix: dict[str, list[str]] = {}
     for _, candidates in TELEGRAM_SPECS.values():
         for prefix, icon_name in candidates:
@@ -516,7 +519,9 @@ def _write_telegram_pack() -> None:
         fetched[prefix] = _fetch_iconify_collection(prefix, names)
 
     out_dir = ICONS_DIR / "telegram"
+    mono_dir = out_dir / "mono"
     out_dir.mkdir(parents=True, exist_ok=True)
+    mono_dir.mkdir(parents=True, exist_ok=True)
     written = 0
     missing = []
     for key, (bg_hex, candidates) in TELEGRAM_SPECS.items():
@@ -540,15 +545,25 @@ def _write_telegram_pack() -> None:
             continue
         w = chosen.get("width") or def_w
         h = chosen.get("height") or def_h
-        body = chosen["body"].replace("currentColor", "#ffffff")
-        pad, box = (4.5, 23) if key == "close" else (5.5, 21)
-        svg = (
-            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">'
-            f'<rect x="0.5" y="0.5" width="31" height="31" rx="8.5" ry="8.5" fill="{bg_hex}"/>'
-            f'<svg x="{pad}" y="{pad}" width="{box}" height="{box}" viewBox="0 0 {w} {h}" fill="#ffffff">{body}</svg>'
-            f'</svg>'
+        body_mono = chosen["body"].replace("currentColor", "#0f172a")
+        mono_svg = (
+            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" '
+            f'width="{w}" height="{h}" fill="#0f172a">{body_mono}</svg>'
         )
-        (out_dir / f"{key}.svg").write_text(svg, encoding="utf-8")
+        (mono_dir / f"{key}.svg").write_text(mono_svg, encoding="utf-8")
+
+        if key in _TELEGRAM_CHROME_KEYS:
+            (out_dir / f"{key}.svg").write_text(mono_svg, encoding="utf-8")
+        else:
+            body = chosen["body"].replace("currentColor", "#ffffff")
+            pad, box = (4.5, 23) if key == "close" else (5.5, 21)
+            svg = (
+                f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">'
+                f'<rect x="0.5" y="0.5" width="31" height="31" rx="8.5" ry="8.5" fill="{bg_hex}"/>'
+                f'<svg x="{pad}" y="{pad}" width="{box}" height="{box}" viewBox="0 0 {w} {h}" fill="#ffffff">{body}</svg>'
+                f'</svg>'
+            )
+            (out_dir / f"{key}.svg").write_text(svg, encoding="utf-8")
         written += 1
     for key, (bg_hex, rank_path) in {
         "medal-gold": ("#F59E0B", "M16.4 13.6v9.2h-1.8v-7l-1.9 1.2v-1.7l2.1-1.7h1.6Z"),

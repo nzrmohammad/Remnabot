@@ -38,10 +38,20 @@
     }
   }
 
+  const _SOLID_CTA_SEL = '.btn-primary, .btn-danger, .btn-autoconnect-app, .btn-metamask, .btn-solana, .admin-subtab-btn.is-active, .topup-method-tab.bg-blue-600, #startSpeedTestBtn, .bg-blue-600, .bg-emerald-600, .bg-indigo-600, .bg-pink-600, .bg-sky-600, .bg-rose-600, .bg-cyan-600, .bg-teal-600, .bg-red-600, .bg-purple-600, .bg-violet-600, [class*="from-blue-600"], [class*="from-indigo-600"], [class*="from-emerald-600"], [class*="from-teal-600"], [class*="from-cyan-600"], [class*="from-sky-600"], [class*="from-pink-600"], [class*="from-rose-600"], [class*="from-red-600"], [class*="from-purple-600"], [class*="from-violet-600"]';
+  const _KEEP_SQUIRCLE_SEL = '.modal-close-btn, #themeToggle, #openSupportBtn, #reloadBtn, [id^="shopCategoryBtn-"], [id^="repSub"], [id^="appShowcaseTab_"]';
+
+  function _needsTelegramMonoGlyph(img) {
+    if (!img || typeof img.closest !== 'function') return false;
+    if (img.classList?.contains('brightness-0') || img.classList?.contains('icon-white')) return true;
+    if (img.closest(_KEEP_SQUIRCLE_SEL)) return false;
+    return Boolean(img.closest(_SOLID_CTA_SEL));
+  }
+
   function resolveUiIconSrc(name, version = ICON_VERSION) {
     const clean = normalizeIconName(name);
     const pack = getUserIconPack();
-    const v = encodeURIComponent(pack === 'telegram' ? 'tg3' : (version || ICON_VERSION));
+    const v = encodeURIComponent(pack === 'telegram' ? 'tg4' : (version || ICON_VERSION));
     if (pack !== 'fluent' && !SHARED_UNIVERSAL_ICONS.has(clean)) {
       return `${ICON_BASE_PATH}/${pack}/${clean}.svg?v=${v}`;
     }
@@ -59,14 +69,15 @@
     scope.querySelectorAll('img[src*="/static/img/icons/"]').forEach(el => imgs.push(el));
     imgs.forEach((img) => {
       const curSrc = img.getAttribute('src') || '';
-      const m = curSrc.match(/^(?:https?:\/\/[^/]+)?(\/static\/img\/icons\/)(?:(?:solar|lucide|phosphor|mingcute|telegram)\/)?([a-zA-Z0-9_-]+)\.svg(?:\?([^#]*))?/);
+      const m = curSrc.match(/^(?:https?:\/\/[^/]+)?(\/static\/img\/icons\/)(?:(?:solar|lucide|phosphor|mingcute|telegram(?:\/mono)?)\/)?([a-zA-Z0-9_-]+)\.svg(?:\?([^#]*))?/);
       if (!m) return;
       const file = normalizeIconName(m[2]);
       if (SHARED_UNIVERSAL_ICONS.has(file)) return;
-      const verSuffix = pack === 'telegram' ? '?v=tg3' : (m[3] ? `?${m[3]}` : '');
+      const verSuffix = pack === 'telegram' ? '?v=tg4' : (m[3] ? `?${m[3]}` : '');
+      const subDir = pack === 'telegram' && _needsTelegramMonoGlyph(img) ? 'telegram/mono' : pack;
       const targetSrc = pack === 'fluent'
         ? `/static/img/icons/${file}.svg${verSuffix}`
-        : `/static/img/icons/${pack}/${file}.svg${verSuffix}`;
+        : `/static/img/icons/${subDir}/${file}.svg${verSuffix}`;
       if (curSrc !== targetSrc) {
         img.setAttribute('src', targetSrc);
       }

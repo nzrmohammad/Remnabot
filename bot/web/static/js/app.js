@@ -4678,18 +4678,20 @@ function hydrateUserInterface(data) {
 
     const rewardTrafficText = fmtTraffic(refRewardGb, { html: false });
     if (refRewardBadge) {
+      const giftIco = uiIcon('gift', 'w-3.5 h-3.5 shrink-0 inline-block align-middle');
+      const coinIco = uiIcon('coins', 'w-3.5 h-3.5 shrink-0 inline-block align-middle');
       if (refCommissionPct > 0 && refRewardGb > 0) {
         refRewardBadge.innerHTML = isEn
-          ? `🎁 ${rewardTrafficText} + <span dir="ltr" class="inline-block font-sans num-bidi">${toEnglishDigits(refCommissionPct)}%</span> commission / invite`
-          : `🎁 ${toEnglishDigits(refRewardGb)} گیگ + <span dir="ltr" class="inline-block font-sans num-bidi">${toEnglishDigits(refCommissionPct)}%</span> پورسانت به ازای دعوت`;
+          ? `${giftIco}<span>${rewardTrafficText} + <span dir="ltr" class="inline-block font-sans num-bidi">${toEnglishDigits(refCommissionPct)}%</span> commission / invite</span>`
+          : `${giftIco}<span>${toEnglishDigits(refRewardGb)} گیگ + <span dir="ltr" class="inline-block font-sans num-bidi">${toEnglishDigits(refCommissionPct)}%</span> پورسانت به ازای دعوت</span>`;
       } else if (refCommissionPct > 0) {
         refRewardBadge.innerHTML = isEn
-          ? `💰 <span dir="ltr" class="inline-block font-sans num-bidi">${toEnglishDigits(refCommissionPct)}%</span> cash commission per invite`
-          : `💰 <span dir="ltr" class="inline-block font-sans num-bidi">${toEnglishDigits(refCommissionPct)}%</span> پورسانت نقدی به ازای هر دعوت`;
+          ? `${coinIco}<span><span dir="ltr" class="inline-block font-sans num-bidi">${toEnglishDigits(refCommissionPct)}%</span> cash commission per invite</span>`
+          : `${coinIco}<span><span dir="ltr" class="inline-block font-sans num-bidi">${toEnglishDigits(refCommissionPct)}%</span> پورسانت نقدی به ازای هر دعوت</span>`;
       } else {
-        refRewardBadge.innerText = isEn
-          ? `🎁 ${rewardTrafficText} gift per invite`
-          : `🎁 ${toEnglishDigits(refRewardGb)} گیگابایت هدیه به ازای هر دعوت`;
+        refRewardBadge.innerHTML = isEn
+          ? `${giftIco}<span>${rewardTrafficText} gift per invite</span>`
+          : `${giftIco}<span>${toEnglishDigits(refRewardGb)} گیگابایت هدیه به ازای هر دعوت</span>`;
       }
     }
 

@@ -558,6 +558,9 @@ def test_solar_and_lucide_icon_packs_present_and_wired():
     assert "<circle cx=\"16\" cy=\"18.2\"" in (icons_dir / "telegram" / "medal-gold.svg").read_text(encoding="utf-8")
     assert "<circle cx=\"16\" cy=\"18.2\"" in (icons_dir / "telegram" / "medal-silver.svg").read_text(encoding="utf-8")
     assert "<circle cx=\"16\" cy=\"18.2\"" in (icons_dir / "telegram" / "medal-bronze.svg").read_text(encoding="utf-8")
+    assert "<rect" not in (icons_dir / "telegram" / "chevron-down.svg").read_text(encoding="utf-8")
+    assert "<rect" not in (icons_dir / "telegram" / "arrow-left.svg").read_text(encoding="utf-8")
+    assert (icons_dir / "telegram" / "mono" / "zap.svg").is_file()
 
     profile_html = Path("bot/web/templates/partials/app/tab_profile.html").read_text(encoding="utf-8")
     for btn_id in (

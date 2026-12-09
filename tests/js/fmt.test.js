@@ -2167,9 +2167,30 @@ test('icons.js defaults to telegram pack and resolves new semantic icons cleanly
   vm.runInContext(iconsSrc, ctx);
   assert.strictEqual(win.getUserIconPack(), 'telegram');
   assert(win.resolveUiIconSrc('medal_gold').startsWith('/static/img/icons/telegram/medal-gold.svg'));
-  assert(win.resolveUiIconSrc('close').includes('telegram/close.svg?v=tg3'));
+  assert(win.resolveUiIconSrc('close').includes('telegram/close.svg?v=tg4'));
   assert(win.resolveUiIconSrc('email').startsWith('/static/img/icons/telegram/email.svg'));
   assert(win.resolveUiIconSrc('tv').startsWith('/static/img/icons/telegram/tv.svg'));
+
+  // Solid CTA button uses telegram/mono glyph while modal-close stays full squircle
+  const ctaAttrs = { src: '/static/img/icons/zap.svg?v=fl2' };
+  const closeAttrs = { src: '/static/img/icons/close.svg?v=fl2' };
+  const ctaImg = {
+    tagName: 'IMG',
+    classList: { contains: () => false },
+    getAttribute: (k) => ctaAttrs[k] ?? null,
+    setAttribute: (k, v) => { ctaAttrs[k] = v; },
+    closest: (sel) => sel.includes('.btn-primary'),
+  };
+  const closeImg = {
+    tagName: 'IMG',
+    classList: { contains: () => false },
+    getAttribute: (k) => closeAttrs[k] ?? null,
+    setAttribute: (k, v) => { closeAttrs[k] = v; },
+    closest: (sel) => sel.includes('.modal-close-btn'),
+  };
+  win.applyIconPackToRoot({ querySelectorAll: () => [ctaImg, closeImg] });
+  assert(ctaAttrs.src.includes('/icons/telegram/mono/zap.svg?v=tg4'));
+  assert(closeAttrs.src.includes('/icons/telegram/close.svg?v=tg4'));
 });
 
 test('renderSmartRenewalAdvisor hides custom button when suggested GB is below custom_plan min_gb', () => {

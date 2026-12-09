@@ -792,30 +792,15 @@ html.iconpack-telegram img[src*="/icons/telegram/"] {
   filter: none;
 }
 
-/* Telegram iOS Squircle: remove redundant outer square frame on icon buttons & modal close */
-html.iconpack-telegram .modal-close-btn,
-html.iconpack-telegram :is(#themeToggle, #openSupportBtn, #reloadBtn, .btn-icon) {
-  background-color: transparent;
-  border-color: transparent;
-  box-shadow: none;
-  padding: 0.125rem;
-}
-
-html.iconpack-telegram .modal-close-btn:hover,
-html.iconpack-telegram :is(#themeToggle, #openSupportBtn, #reloadBtn, .btn-icon):hover {
-  background-color: transparent;
-  border-color: transparent;
-  transform: scale(1.06);
-}
-
+/* Telegram iOS Squircle: preserve framed header/close buttons with balanced icon sizing */
 html.iconpack-telegram .modal-close-btn .ui-icon-img {
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 1.25rem;
+  height: 1.25rem;
 }
 
 html.iconpack-telegram :is(#themeToggle, #openSupportBtn, #reloadBtn, .btn-icon) .ui-icon-img {
-  width: 1.875rem;
-  height: 1.875rem;
+  width: 1.0625rem;
+  height: 1.0625rem;
 }
 
 .nav-btn .nav-icon-pill .ui-icon-img,
@@ -834,14 +819,20 @@ html.iconpack-telegram :is(#themeToggle, #openSupportBtn, #reloadBtn, .btn-icon)
   transform: scale(1.08);
 }
 
-/* Theme-safe rendering for Solar / Phosphor (Duotone) & Lucide / MingCute (Line) icon packs */
+/* Theme-safe rendering for Solar / Phosphor (Duotone), Lucide / MingCute (Line), & Telegram mono/chrome glyphs */
 html.iconpack-lucide:not(.theme-light) img.ui-icon-img[src*="/icons/lucide/"]:not([src*="medal-"]),
-html.iconpack-mingcute:not(.theme-light) img.ui-icon-img[src*="/icons/mingcute/"]:not([src*="medal-"]) {
+html.iconpack-mingcute:not(.theme-light) img.ui-icon-img[src*="/icons/mingcute/"]:not([src*="medal-"]),
+html.iconpack-telegram:not(.theme-light) img.ui-icon-img:is([src*="/icons/telegram/mono/"], [src*="/icons/telegram/chevron-down.svg"], [src*="/icons/telegram/arrow-left.svg"], [src*="/icons/telegram/copy.svg"], [src*="/icons/telegram/qr.svg"], [src*="/icons/telegram/sync.svg"], [src*="/icons/telegram/search.svg"], [src*="/icons/telegram/plus.svg"]) {
   filter: brightness(0) invert(0.92);
 }
 
+html.theme-light.iconpack-telegram .settings-box-chevron {
+  opacity: 0.62;
+}
+
 html.iconpack-lucide:not(.theme-light) :is(.text-slate-900, .text-slate-950) img.ui-icon-img[src*="/icons/lucide/"],
-html.iconpack-mingcute:not(.theme-light) :is(.text-slate-900, .text-slate-950) img.ui-icon-img[src*="/icons/mingcute/"] {
+html.iconpack-mingcute:not(.theme-light) :is(.text-slate-900, .text-slate-950) img.ui-icon-img[src*="/icons/mingcute/"],
+html.iconpack-telegram:not(.theme-light) :is(.text-slate-900, .text-slate-950) img.ui-icon-img[src*="/icons/telegram/mono/"] {
   filter: none;
 }
 
@@ -852,10 +843,13 @@ html.iconpack-phosphor:not(.theme-light) :is(.text-slate-900, .text-slate-950) i
 
 html.iconpack-lucide :is(.user-wallet-card-front, .surface-dark, .on-dark, .blu-card-face, .bg-\[var\(--c-success\)\]) img.ui-icon-img[src*="/icons/lucide/"]:not([src*="medal-"]),
 html.iconpack-mingcute :is(.user-wallet-card-front, .surface-dark, .on-dark, .blu-card-face, .bg-\[var\(--c-success\)\]) img.ui-icon-img[src*="/icons/mingcute/"]:not([src*="medal-"]),
+html.iconpack-telegram :is(.user-wallet-card-front, .surface-dark, .on-dark, .blu-card-face, .bg-\[var\(--c-success\)\]) img.ui-icon-img:is([src*="/icons/telegram/mono/"], [src*="/icons/telegram/sync.svg"], [src*="/icons/telegram/copy.svg"]),
 html.theme-light.iconpack-lucide #startSpeedTestBtn img.ui-icon-img[src*="/icons/lucide/"],
 html.theme-light.iconpack-mingcute #startSpeedTestBtn img.ui-icon-img[src*="/icons/mingcute/"],
+html.theme-light.iconpack-telegram #startSpeedTestBtn img.ui-icon-img[src*="/icons/telegram/mono/"],
 html.theme-light.iconpack-lucide :is(.btn-primary, .btn-danger, .btn-autoconnect-app, .btn-metamask, .btn-solana, [class*="btn-plan-"], .admin-subtab-btn.is-active, .topup-method-tab.bg-blue-600, .tutorial-os-tab.bg-cyan-600, .admin-app-os-tab.bg-cyan-600, .bg-blue-600, .bg-emerald-600, .bg-indigo-600, .bg-pink-600, .bg-sky-600, .bg-rose-600, .bg-cyan-600, .bg-teal-600, .bg-red-600, .bg-purple-600, .bg-violet-600, [class*="from-blue-600"], [class*="from-indigo-600"], [class*="from-emerald-600"], [class*="from-teal-600"], [class*="from-cyan-600"], [class*="from-sky-600"], [class*="from-pink-600"], [class*="from-rose-600"], [class*="from-red-600"], [class*="from-purple-600"], [class*="from-violet-600"]) img.ui-icon-img[src*="/icons/lucide/"],
 html.theme-light.iconpack-mingcute :is(.btn-primary, .btn-danger, .btn-autoconnect-app, .btn-metamask, .btn-solana, [class*="btn-plan-"], .admin-subtab-btn.is-active, .topup-method-tab.bg-blue-600, .tutorial-os-tab.bg-cyan-600, .admin-app-os-tab.bg-cyan-600, .bg-blue-600, .bg-emerald-600, .bg-indigo-600, .bg-pink-600, .bg-sky-600, .bg-rose-600, .bg-cyan-600, .bg-teal-600, .bg-red-600, .bg-purple-600, .bg-violet-600, [class*="from-blue-600"], [class*="from-indigo-600"], [class*="from-emerald-600"], [class*="from-teal-600"], [class*="from-cyan-600"], [class*="from-sky-600"], [class*="from-pink-600"], [class*="from-rose-600"], [class*="from-red-600"], [class*="from-purple-600"], [class*="from-violet-600"]) img.ui-icon-img[src*="/icons/mingcute/"],
+html.iconpack-telegram :is(.btn-primary, .btn-danger, .btn-autoconnect-app, .btn-metamask, .btn-solana, .admin-subtab-btn.is-active, .topup-method-tab.bg-blue-600, .bg-blue-600, .bg-emerald-600, .bg-indigo-600, .bg-pink-600, .bg-sky-600, .bg-rose-600, .bg-cyan-600, .bg-teal-600, .bg-red-600, .bg-purple-600, .bg-violet-600, [class*="from-blue-600"], [class*="from-indigo-600"], [class*="from-emerald-600"], [class*="from-teal-600"], [class*="from-cyan-600"], [class*="from-sky-600"], [class*="from-pink-600"], [class*="from-rose-600"], [class*="from-red-600"], [class*="from-purple-600"], [class*="from-violet-600"]) img.ui-icon-img:is([src*="/icons/telegram/mono/"], [src*="/icons/telegram/arrow-left.svg"], [src*="/icons/telegram/sync.svg"], [src*="/icons/telegram/copy.svg"], [src*="/icons/telegram/plus.svg"]),
 html.theme-light.iconpack-solar #startSpeedTestBtn img.ui-icon-img[src*="/icons/solar/"],
 html.theme-light.iconpack-phosphor #startSpeedTestBtn img.ui-icon-img[src*="/icons/phosphor/"],
 html.iconpack-solar :is(.btn-primary, .btn-danger, .btn-autoconnect-app, .btn-metamask, .btn-solana, [class*="btn-plan-"], .admin-subtab-btn.is-active, .topup-method-tab.bg-blue-600, .tutorial-os-tab.bg-cyan-600, .admin-app-os-tab.bg-cyan-600, .user-wallet-card-front, .surface-dark, .on-dark, .blu-card-face, .bg-\[var\(--c-success\)\], .bg-blue-600, .bg-emerald-600, .bg-indigo-600, .bg-pink-600, .bg-sky-600, .bg-rose-600, .bg-cyan-600, .bg-teal-600, .bg-red-600, .bg-purple-600, .bg-violet-600, [class*="from-blue-600"], [class*="from-indigo-600"], [class*="from-emerald-600"], [class*="from-teal-600"], [class*="from-cyan-600"], [class*="from-sky-600"], [class*="from-pink-600"], [class*="from-rose-600"], [class*="from-red-600"], [class*="from-purple-600"], [class*="from-violet-600"]) img.ui-icon-img[src*="/icons/solar/"],
