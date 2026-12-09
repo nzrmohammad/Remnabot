@@ -20,6 +20,7 @@ from bot.services.crypto.tx_inspector import (
     _ton_hash_candidates,
     detect_tx_network,
     extract_tx_id_from_input,
+    format_ton_friendly_address,
     inspect_blockchain_transaction,
     normalize_ton_address_canonical,
 )
@@ -499,18 +500,22 @@ async def test_ton_highload_event_resolution_url_extract_and_base64_candidates()
     async def _fake_shared(*_args, **_kwargs):
         yield _FakeSession()
 
+    dst_uq = "UQDRW8BgQwwhTvo_Vi9m3j0Bmv2FAmV6UquzdQLSOpbWcg55"
+    assert format_ton_friendly_address(dst_raw) == dst_uq
+    assert normalize_ton_address_canonical(dst_uq) == dst_raw
+
     with patch("bot.services.crypto.tx_inspector.shared_http_session", _fake_shared):
         res = await inspect_blockchain_transaction(
             f"https://tonviewer.com/transaction/{root_hash}",
             network="auto",
-            store_wallets={"TON": dst_raw},
+            store_wallets={"TON": dst_uq},
             rates_toman={"TON": 400_000},
         )
 
     assert res["found"] is True and res["confirmed"] is True
     assert res["network"] == "TON"
-    assert res["from_address"] == cex_raw
-    assert res["to_address"] == dst_raw
+    assert res["from_address"].startswith(("UQ", "EQ"))
+    assert res["to_address"] == dst_uq
     assert res["matched_store_wallet"] is True
     assert res["tx_hash"] == leaf_hash
     assert res["comment"] == "PAY123"

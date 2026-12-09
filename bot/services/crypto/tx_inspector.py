@@ -107,6 +107,41 @@ def normalize_ton_address_canonical(addr: str) -> str:
     return s.lower()
 
 
+def _ton_crc16(payload: bytes) -> bytes:
+    """Compute TON CRC16-CCITT (XMODEM) checksum for user-friendly addresses."""
+    crc = 0
+    for b in payload:
+        crc ^= b << 8
+        for _ in range(8):
+            crc = ((crc << 1) ^ 0x1021) & 0xFFFF if (crc & 0x8000) else ((crc << 1) & 0xFFFF)
+    return crc.to_bytes(2, "big")
+
+
+def format_ton_friendly_address(
+    addr: str,
+    *,
+    bounceable: bool = False,
+    prefer_matching: str = "",
+) -> str:
+    """Convert raw TON 'wc:hex' address to user-friendly UQ/EQ base64url, preserving matching friendly form."""
+    s = (addr or "").strip()
+    if not s:
+        return ""
+    pref = (prefer_matching or "").strip()
+    if pref and len(pref) == 48 and ":" not in pref:
+        if normalize_ton_address_canonical(pref) == normalize_ton_address_canonical(s):
+            return pref
+    if ":" not in s:
+        return s
+    parts = s.split(":", 1)
+    if not (parts[0].lstrip("-").isdigit() and re.fullmatch(r"[0-9a-fA-F]{64}", parts[1])):
+        return s
+    wc = int(parts[0])
+    if wc < -128 or wc > 127:
+        return s
+    tag = 0x11 if bounceable else 0x51
+    body = bytes([tag, wc & 0xFF]) + bytes.fromhex(parts[1])
+    return base64.urlsafe_b64encode(body + _ton_crc16(body)).decode("ascii")
 def _format_ts(sec_or_ms: int | float | None) -> str | None:
     if not sec_or_ms:
         return None
@@ -267,8 +302,11 @@ async def _inspect_ton_tx(tx_id: str, store_wallet: str = "") -> dict[str, Any]:
                             amount_ton = round(nano / 1e9, 6)
                             res["amount"] = amount_ton
                             res["amount_formatted"] = f"{amount_ton:g} TON"
-                            res["from_address"] = _ton_addr_from_obj(transfer.get("sender"))
-                            res["to_address"] = _ton_addr_from_obj(transfer.get("recipient"))
+                            res["from_address"] = format_ton_friendly_address(_ton_addr_from_obj(transfer.get("sender")))
+                            res["to_address"] = format_ton_friendly_address(
+                                _ton_addr_from_obj(transfer.get("recipient")),
+                                prefer_matching=store_wallet,
+                            )
                             res["matched_store_wallet"] = _match_wallet("TON", res["to_address"], store_wallet)
                             if transfer.get("comment"):
                                 res["comment"] = str(transfer["comment"])
@@ -297,8 +335,11 @@ async def _inspect_ton_tx(tx_id: str, store_wallet: str = "") -> dict[str, Any]:
                         res["amount"] = amount_ton
                         res["amount_formatted"] = f"{amount_ton:g} TON"
 
-                        res["from_address"] = _ton_addr_from_obj(target_msg.get("source"))
-                        res["to_address"] = _ton_addr_from_obj(target_msg.get("destination") or data.get("account"))
+                        res["from_address"] = format_ton_friendly_address(_ton_addr_from_obj(target_msg.get("source")))
+                        res["to_address"] = format_ton_friendly_address(
+                            _ton_addr_from_obj(target_msg.get("destination") or data.get("account")),
+                            prefer_matching=store_wallet,
+                        )
                         res["matched_store_wallet"] = _match_wallet("TON", res["to_address"], store_wallet)
 
                         decoded_body = target_msg.get("decoded_body") or {}
@@ -326,7 +367,10 @@ async def _inspect_ton_tx(tx_id: str, store_wallet: str = "") -> dict[str, Any]:
                         "tx_hash": tx_h,
                         "amount": amount_ton,
                         "amount_formatted": f"{amount_ton:g} TON",
-                        "to_address": str(tx.get("destination") or store_wallet),
+                        "to_address": format_ton_friendly_address(
+                            str(tx.get("destination") or store_wallet),
+                            prefer_matching=store_wallet,
+                        ),
                         "matched_store_wallet": True,
                         "comment": str(tx.get("comment") or ""),
                         "timestamp_iso": _format_ts(tx.get("utime")),
