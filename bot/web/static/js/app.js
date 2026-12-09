@@ -2775,7 +2775,7 @@ function renderTutorialApps(osKey) {
                   ${app.badges.map(b => {
                     const hasTv = /📺|\btv\b/i.test(String(b));
                     const cleanBadge = String(b || '').replace(/[\u{1F300}-\u{1FAFF}]/gu, '').trim();
-                    return `<span class="text-[9px] px-1.5 py-0.5 rounded-md s-accent-soft border border-cyan-500/30 text-cyan-700 dark:text-cyan-300 font-medium inline-flex items-center gap-1">${hasTv ? uiIcon('desktop', 'w-2.5 h-2.5 shrink-0') : ''}${escapeHtml(cleanBadge || b)}</span>`;
+                    return `<span class="text-[9px] px-1.5 py-0.5 rounded-md s-accent-soft border border-cyan-500/30 text-cyan-700 dark:text-cyan-300 font-medium inline-flex items-center gap-1">${hasTv ? uiIcon('tv', 'w-2.5 h-2.5 shrink-0') : ''}${escapeHtml(cleanBadge || b)}</span>`;
                   }).join('')}
                 </div>
               ` : ''}
@@ -2783,9 +2783,9 @@ function renderTutorialApps(osKey) {
           </div>
           <!-- Right side: Recommended/Alternative/Third badge + Tutorial button -->
           <div class="flex items-center gap-1.5 flex-shrink-0">
-            ${app.isRecommended ? `<span class="medal-pulse-gold inline-flex items-center justify-center leading-none bg-transparent border-0 shadow-none flex-shrink-0" title="${_appTr('پیشنهادی', 'Recommended')}"><img src="/static/img/icons/medal-gold.svg?v=fl2" class="ui-icon-img w-6 h-6 shrink-0" width="24" height="24" alt="${_appTr('پیشنهادی', 'Recommended')}" /></span>` : ''}
-            ${app.isAlternative ? `<span class="medal-pulse-silver inline-flex items-center justify-center leading-none bg-transparent border-0 shadow-none flex-shrink-0" title="${_appTr('جایگزین', 'Alternative')}"><img src="/static/img/icons/medal-silver.svg?v=fl2" class="ui-icon-img w-6 h-6 shrink-0" width="24" height="24" alt="${_appTr('جایگزین', 'Alternative')}" /></span>` : ''}
-            ${app.isThird ? `<span class="medal-pulse-bronze inline-flex items-center justify-center leading-none bg-transparent border-0 shadow-none flex-shrink-0" title="${_appTr('رتبه سوم', '3rd Choice')}"><img src="/static/img/icons/medal-bronze.svg?v=fl2" class="ui-icon-img w-6 h-6 shrink-0" width="24" height="24" alt="${_appTr('رتبه سوم', '3rd Choice')}" /></span>` : ''}
+            ${app.isRecommended ? `<span class="medal-pulse-gold inline-flex items-center justify-center leading-none bg-transparent border-0 shadow-none flex-shrink-0" title="${_appTr('پیشنهادی', 'Recommended')}">${uiIcon('medal_gold', 'w-6 h-6 shrink-0')}</span>` : ''}
+            ${app.isAlternative ? `<span class="medal-pulse-silver inline-flex items-center justify-center leading-none bg-transparent border-0 shadow-none flex-shrink-0" title="${_appTr('جایگزین', 'Alternative')}">${uiIcon('medal_silver', 'w-6 h-6 shrink-0')}</span>` : ''}
+            ${app.isThird ? `<span class="medal-pulse-bronze inline-flex items-center justify-center leading-none bg-transparent border-0 shadow-none flex-shrink-0" title="${_appTr('رتبه سوم', '3rd Choice')}">${uiIcon('medal_bronze', 'w-6 h-6 shrink-0')}</span>` : ''}
             ${tutorialBtnHtml}
           </div>
         </div>
@@ -3748,7 +3748,7 @@ function _syncUserAppearanceControls() {
   if (flagsOn) _applySegmentedPillState(flagsBtn, simpleBtn);
   else _applySegmentedPillState(simpleBtn, flagsBtn);
 
-  const pack = typeof window.getUserIconPack === 'function' ? window.getUserIconPack() : 'lucide';
+  const pack = typeof window.getUserIconPack === 'function' ? window.getUserIconPack() : 'telegram';
   document.documentElement.classList.remove('iconpack-fluent', 'iconpack-solar', 'iconpack-lucide', 'iconpack-phosphor', 'iconpack-mingcute', 'iconpack-telegram');
   document.documentElement.classList.add(`iconpack-${pack}`);
   const activePackCls = 'px-1.5 py-1 text-[10.5px] rounded-md font-bold transition bg-blue-600 text-white shadow-sm truncate';
@@ -3881,7 +3881,7 @@ window.setUserChartMeColor = function(colorKey, showFeedback = true) {
 
 window.setUserIconPack = function(packName, showFeedback = true) {
   const raw = String(packName || '').trim().toLowerCase();
-  const norm = ['fluent', 'solar', 'lucide', 'phosphor', 'mingcute', 'telegram'].includes(raw) ? raw : 'lucide';
+  const norm = ['fluent', 'solar', 'lucide', 'phosphor', 'mingcute', 'telegram'].includes(raw) ? raw : 'telegram';
   try { localStorage.setItem('remna_user_icon_pack', norm); } catch (_) {}
   window.ensureIconPackObserver?.();
   _syncUserAppearanceControls();

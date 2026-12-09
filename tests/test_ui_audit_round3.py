@@ -952,7 +952,7 @@ def test_wave2_animations_smart_shop_and_invoice_png_only_watermark():
     assert "_ALLOWED_EMAIL_DOMAINS" in app_js
     assert "prof_email_hint" not in app_html
     assert "استریک" not in tools_js
-    assert "medal-gold.svg" in app_js and "medal-silver.svg" in app_js and "medal-bronze.svg" in app_js
+    assert ("medal-gold.svg" in app_js or "uiIcon('medal_gold'" in app_js) and ("medal-silver.svg" in app_js or "uiIcon('medal_silver'" in app_js) and ("medal-bronze.svg" in app_js or "uiIcon('medal_bronze'" in app_js)
     assert 'data-recommended-plan="1"' not in shop_js
     assert "_buildTutorialCodeBlockHtml" in app_js and "_buildTutorialLinkChipHtml" in app_js
     assert "tut-step-code" in Path("bot/web/static/js/admin_settings.js").read_text(encoding="utf-8")

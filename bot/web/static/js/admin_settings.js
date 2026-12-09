@@ -2361,10 +2361,12 @@
             : `${g.prize_value} بلیت گردونه`;
           const winnersHtml = Array.isArray(g.winners) && g.winners.length
             ? `<div class="pt-2 border-t border-card-border space-y-1.5">
-                <div class="text-[11px] font-bold t-success">🏆 لیست برندگان قرعه‌کشی:</div>
+                <div class="text-[11px] font-bold t-success flex items-center gap-1.5">${typeof window.uiIcon === 'function' ? window.uiIcon('trophy', 'w-4 h-4 shrink-0') : '🏆'}<span>لیست برندگان قرعه‌کشی:</span></div>
                 <div class="space-y-1">${g.winners.map((w, idx) => {
-                  const medals = ['🥇', '🥈', '🥉'];
-                  const badge = idx < 3 ? medals[idx] : `#${idx + 1}`;
+                  const medalKeys = ['medal_gold', 'medal_silver', 'medal_bronze'];
+                  const badge = idx < 3 && typeof window.uiIcon === 'function'
+                    ? window.uiIcon(medalKeys[idx], 'w-4 h-4 shrink-0')
+                    : `#${idx + 1}`;
                   const wName = escapeHtml(String(w.name || `User ${w.telegram_id || ''}`));
                   const rawUname = String(w.username || '').replace(/^@+/, '').trim();
                   const unameHtml = rawUname
@@ -2372,7 +2374,7 @@
                     : '<span class="text-[10.5px] t-muted">بدون یوزرنیم</span>';
                   const tidStr = escapeHtml(String(w.telegram_id || '—'));
                   return `<div class="card-inset px-2.5 py-1.5 rounded-xl border border-card-border flex flex-wrap items-center justify-start gap-1 text-[11px] text-left" dir="ltr">
-                    <b class="t-main shrink-0 inline-flex items-center gap-1" dir="ltr"><span>${badge}</span><span dir="auto">${wName}</span></b>
+                    <b class="t-main shrink-0 inline-flex items-center gap-1" dir="ltr">${badge}<span dir="auto">${wName}</span></b>
                     <span class="t-muted shrink-0">-</span>
                     <span dir="ltr" class="inline-block bidi-isolate font-sans num-bidi t-muted text-[10.5px] shrink-0">${tidStr}</span>
                     <span class="t-muted shrink-0">-</span>
@@ -2389,6 +2391,7 @@
                 <button type="button" data-act="adminActions.cancelGiveaway" data-arg="${Number(g.id)}" class="btn btn-secondary px-2 py-1 rounded-lg text-[10.5px] t-danger">لغو</button>
               </div>`
             : '';
+          const _pillIco = (k, fb) => (typeof window.uiIcon === 'function' ? window.uiIcon(k, 'w-3.5 h-3.5 shrink-0') : fb);
           return `
             <div class="card p-3 rounded-2xl border border-card-border space-y-2.5 text-xs">
               <div class="flex items-center justify-between gap-2">
@@ -2399,10 +2402,10 @@
                 </div>
               </div>
               <div class="flex flex-wrap items-center gap-1.5 text-[10.5px] t-muted">
-                <span class="px-2 py-0.5 rounded-lg card-inset border border-card-border inline-flex items-center gap-1">🎁 ${escapeHtml(prizeTxt)}</span>
-                <span class="px-2 py-0.5 rounded-lg card-inset border border-card-border inline-flex items-center gap-1">🏆 ${Number(g.max_winners)} برنده</span>
-                <span class="px-2 py-0.5 rounded-lg card-inset border border-card-border inline-flex items-center gap-1">👥 ${Number(g.entries_count)} شرکت‌کننده</span>
-                <span class="px-2 py-0.5 rounded-lg card-inset border border-card-border inline-flex items-center gap-1 whitespace-nowrap">⏳ <span dir="ltr" class="font-sans num-bidi">${escapeHtml(g.ends_at_display || '')}</span></span>
+                <span class="px-2 py-0.5 rounded-lg card-inset border border-card-border inline-flex items-center gap-1">${_pillIco('gift', '🎁')} ${escapeHtml(prizeTxt)}</span>
+                <span class="px-2 py-0.5 rounded-lg card-inset border border-card-border inline-flex items-center gap-1">${_pillIco('trophy', '🏆')} ${Number(g.max_winners)} برنده</span>
+                <span class="px-2 py-0.5 rounded-lg card-inset border border-card-border inline-flex items-center gap-1">${_pillIco('users', '👥')} ${Number(g.entries_count)} شرکت‌کننده</span>
+                <span class="px-2 py-0.5 rounded-lg card-inset border border-card-border inline-flex items-center gap-1 whitespace-nowrap">${_pillIco('clock', '⏳')} <span dir="ltr" class="font-sans num-bidi">${escapeHtml(g.ends_at_display || '')}</span></span>
               </div>
               ${actionsHtml}
               ${winnersHtml}

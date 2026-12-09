@@ -260,7 +260,7 @@ def test_ui_fixes_markup_and_js_contracts():
     # 7. Recommended & alternative app icons in app.js are gold/silver SVG medals with no tinted circular background
     assert 'bg-amber-500/25' not in app_js
     assert 'bg-sky-500/20' not in app_js
-    assert "medal-gold.svg" in app_js and """title="${_appTr('پیشنهادی', 'Recommended')}">""" in app_js
+    assert ("medal-gold.svg" in app_js or "uiIcon('medal_gold'" in app_js) and """title="${_appTr('پیشنهادی', 'Recommended')}">""" in app_js
     assert "medal-silver.svg" in app_js and """title="${_appTr('جایگزین', 'Alternative')}">""" in app_js
 
     # 8. Admin devices modal: overflow guards, no IP copy icon in devices tab, create user squad mandatory & HWID placeholder

@@ -43,17 +43,17 @@ def test_header_theme_before_support_and_lucide_default():
     icons_js = Path("bot/web/static/js/icons.js").read_text(encoding="utf-8")
     profile_html = Path("bot/web/templates/partials/app/tab_profile.html").read_text(encoding="utf-8")
 
-    assert "? savedPack : 'lucide'" in bootstrap_js
-    assert ": 'lucide';" in icons_js
-    assert 'id="iconPackLucideBtn"' in profile_html
-    lucide_line = [ln for ln in profile_html.splitlines() if 'id="iconPackLucideBtn"' in ln][0]
-    assert "bg-blue-600 text-white" in lucide_line
+    assert "? savedPack : 'telegram'" in bootstrap_js
+    assert ": 'telegram';" in icons_js
+    assert 'id="iconPackTelegramBtn"' in profile_html
+    tg_line = [ln for ln in profile_html.splitlines() if 'id="iconPackTelegramBtn"' in ln][0]
+    assert "bg-blue-600 text-white" in tg_line
 
 
 def test_share_and_all_ui_icons_exist_in_solar_and_lucide():
     icons_dir = Path("bot/web/static/img/icons")
     assert (icons_dir / "share.svg").exists()
-    for pack in ("solar", "lucide"):
+    for pack in ("solar", "lucide", "telegram"):
         for name in (
             "share.svg",
             "play-btn.svg",

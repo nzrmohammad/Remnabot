@@ -542,8 +542,22 @@ def test_solar_and_lucide_icon_packs_present_and_wired():
             "medal-silver.svg",
             "medal-bronze.svg",
             "github.svg",
+            "email.svg",
+            "tv.svg",
+            "cloud.svg",
+            "gauge.svg",
+            "cpu.svg",
+            "power.svg",
+            "verified.svg",
+            "send.svg",
+            "trend.svg",
         ):
             assert (pdir / core_icon).is_file(), f"Missing {pack_dir_name}/{core_icon}"
+            assert (icons_dir / core_icon).is_file(), f"Missing root {core_icon}"
+
+    assert "<circle cx=\"16\" cy=\"18.2\"" in (icons_dir / "telegram" / "medal-gold.svg").read_text(encoding="utf-8")
+    assert "<circle cx=\"16\" cy=\"18.2\"" in (icons_dir / "telegram" / "medal-silver.svg").read_text(encoding="utf-8")
+    assert "<circle cx=\"16\" cy=\"18.2\"" in (icons_dir / "telegram" / "medal-bronze.svg").read_text(encoding="utf-8")
 
     profile_html = Path("bot/web/templates/partials/app/tab_profile.html").read_text(encoding="utf-8")
     for btn_id in (

@@ -2542,8 +2542,8 @@ def test_latest_ui_refinements():
     assert "wheel-streak-note" in wheel_text
     assert "html.theme-light .wheel-streak-note" in css_text
 
-    # 4. App guide modal: gold/silver SVG medal badges without background (localized title)
-    assert """medal-gold.svg""" in app_js and """title="${_appTr('پیشنهادی', 'Recommended')}">""" in app_js
+    # 4. App guide modal: gold/silver/bronze icon-pack medals without background (localized title)
+    assert ("medal-gold.svg" in app_js or "uiIcon('medal_gold'" in app_js) and """title="${_appTr('پیشنهادی', 'Recommended')}">""" in app_js
     assert """medal-silver.svg""" in app_js and """title="${_appTr('جایگزین', 'Alternative')}">""" in app_js
 
     # 5. Admin crypto refresh button border and force refresh

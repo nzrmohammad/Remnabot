@@ -32,9 +32,9 @@
   function getUserIconPack() {
     try {
       const p = String(localStorage.getItem('remna_user_icon_pack') || '').trim().toLowerCase();
-      return VALID_ICON_PACKS.has(p) ? p : 'lucide';
+      return VALID_ICON_PACKS.has(p) ? p : 'telegram';
     } catch (_) {
-      return 'lucide';
+      return 'telegram';
     }
   }
 

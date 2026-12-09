@@ -2157,6 +2157,20 @@ test('chart bar, leaderboard top1 and self color setters execute at module scope
   assert.strictEqual(swatches[5].classList.contains('ring-2'), true);
 });
 
+test('icons.js defaults to telegram pack and resolves new semantic icons cleanly', () => {
+  const iconsSrc = fs.readFileSync(path.resolve(__dirname, '../..', 'bot/web/static/js/icons.js'), 'utf8');
+  const win = {};
+  const ctx = vm.createContext({
+    localStorage: { getItem: () => null },
+    window: win,
+  });
+  vm.runInContext(iconsSrc, ctx);
+  assert.strictEqual(win.getUserIconPack(), 'telegram');
+  assert(win.resolveUiIconSrc('medal_gold').startsWith('/static/img/icons/telegram/medal-gold.svg'));
+  assert(win.resolveUiIconSrc('email').startsWith('/static/img/icons/telegram/email.svg'));
+  assert(win.resolveUiIconSrc('tv').startsWith('/static/img/icons/telegram/tv.svg'));
+});
+
 (async () => {
   for (const t of testsQueue) {
     try {

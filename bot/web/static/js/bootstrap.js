@@ -41,7 +41,7 @@
 
     const savedPack = String(localStorage.getItem('remna_user_icon_pack') || '').toLowerCase();
     const validPacks = ['fluent', 'solar', 'lucide', 'phosphor', 'mingcute', 'telegram'];
-    const normPack = validPacks.includes(savedPack) ? savedPack : 'lucide';
+    const normPack = validPacks.includes(savedPack) ? savedPack : 'telegram';
     root.classList.remove('iconpack-fluent', 'iconpack-solar', 'iconpack-lucide', 'iconpack-phosphor', 'iconpack-mingcute', 'iconpack-telegram');
     root.classList.add(`iconpack-${normPack}`);
   } catch (e) {}
