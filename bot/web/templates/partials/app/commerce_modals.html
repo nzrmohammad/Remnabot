@@ -101,18 +101,16 @@
           <div id="checkoutSharePayLinkResult" class="hidden card-inset p-2.5 rounded-xl border border-cyan-500/35 space-y-2 text-[11px]">
             <div class="flex items-center justify-between gap-2">
               <span class="font-bold t-accent" data-i18n="share_pay_link_ready">لینک پرداخت اشتراکی آماده شد (24 ساعت):</span>
-            </div>
-            <div class="relative w-full" dir="ltr">
-              <input id="checkoutSharePayLinkInput" type="text" readonly dir="ltr" class="input-base w-full pl-2.5 pr-16 py-2 rounded-lg text-[11px] font-sans outline-none select-all" />
-              <div class="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
-                <button id="checkoutCopyPayLinkBtn" type="button" class="w-7 h-7 rounded-md bg-transparent border-0 shadow-none outline-none t-accent hover:opacity-80 flex items-center justify-center transition active:scale-90" title="کپی لینک پرداخت" aria-label="کپی لینک پرداخت">
+              <div class="flex items-center gap-1 shrink-0" dir="ltr">
+                <button id="checkoutCopyPayLinkBtn" type="button" class="w-6 h-6 rounded-md bg-transparent border-0 shadow-none outline-none t-accent hover:opacity-80 flex items-center justify-center transition active:scale-90" title="کپی لینک پرداخت" aria-label="کپی لینک پرداخت">
                   <img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
                 </button>
-                <button id="checkoutTgForwardPayLinkBtn" type="button" class="w-7 h-7 rounded-md bg-transparent border-0 shadow-none outline-none t-accent hover:opacity-80 flex items-center justify-center transition active:scale-90" title="ارسال در تلگرام" aria-label="ارسال در تلگرام">
+                <button id="checkoutTgForwardPayLinkBtn" type="button" class="w-6 h-6 rounded-md bg-transparent border-0 shadow-none outline-none t-accent hover:opacity-80 flex items-center justify-center transition active:scale-90" title="ارسال در تلگرام" aria-label="ارسال در تلگرام">
                   <img src="/static/img/icons/chat.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
                 </button>
               </div>
             </div>
+            <input id="checkoutSharePayLinkInput" type="text" readonly dir="ltr" class="input-base w-full px-2.5 py-2 rounded-lg text-[11px] font-sans outline-none select-all" />
           </div>
           <button id="cancelCheckoutBtn" class="btn btn-secondary w-full py-2 text-xs font-medium" data-act="closeModal" data-arg="checkoutConfirmModal" data-i18n="cancel_btn">
             انصراف

@@ -478,19 +478,51 @@
               </div>
             </div>
 
-            <!-- Report Bar Chart Color Theme Swatches (رنگ ستون میله‌های نمودار مصرف) -->
+            <!-- Report Bar Chart Color Theme Swatches (رنگ ستون میله‌های نمودار مصرف و برترین‌ها) -->
             <div id="userChartBarColorRow" class="flex flex-col gap-2.5 py-1 border-t border-card-border pt-2">
               <div class="flex items-center justify-between gap-2">
                 <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/sparkles.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="chart_bar_color_t">رنگ میله‌های نمودار مصرف</span></span>
                 <span id="userChartBarColorSubtext" class="text-[11px] t-muted font-medium">رنگ فعال: آبی اقیانوسی</span>
               </div>
               <div class="flex items-center justify-between gap-2 pt-0.5" dir="ltr">
-                <button type="button" data-bar-color="ocean" data-act="setUserChartBarColor" data-arg="ocean" class="chart-bar-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="آبی اقیانوسی" aria-label="آبی اقیانوسی"></button>
-                <button type="button" data-bar-color="emerald" data-act="setUserChartBarColor" data-arg="emerald" class="chart-bar-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="سبز زمردی" aria-label="سبز زمردی"></button>
-                <button type="button" data-bar-color="violet" data-act="setUserChartBarColor" data-arg="violet" class="chart-bar-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="بنفش کهکشانی" aria-label="بنفش کهکشانی"></button>
-                <button type="button" data-bar-color="amber" data-act="setUserChartBarColor" data-arg="amber" class="chart-bar-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="کهربایی طلایی" aria-label="کهربایی طلایی"></button>
-                <button type="button" data-bar-color="rose" data-act="setUserChartBarColor" data-arg="rose" class="chart-bar-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="یاقوتی رز" aria-label="یاقوتی رز"></button>
-                <button type="button" data-bar-color="cyan" data-act="setUserChartBarColor" data-arg="cyan" class="chart-bar-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="فیروزه‌ای" aria-label="فیروزه‌ای"></button>
+                <button type="button" data-color-group="bar" data-color-key="ocean" data-act="setUserChartBarColor" data-arg="ocean" class="chart-bar-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="آبی اقیانوسی" aria-label="آبی اقیانوسی"></button>
+                <button type="button" data-color-group="bar" data-color-key="emerald" data-act="setUserChartBarColor" data-arg="emerald" class="chart-bar-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="سبز زمردی" aria-label="سبز زمردی"></button>
+                <button type="button" data-color-group="bar" data-color-key="violet" data-act="setUserChartBarColor" data-arg="violet" class="chart-bar-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="بنفش کهکشانی" aria-label="بنفش کهکشانی"></button>
+                <button type="button" data-color-group="bar" data-color-key="amber" data-act="setUserChartBarColor" data-arg="amber" class="chart-bar-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="کهربایی طلایی" aria-label="کهربایی طلایی"></button>
+                <button type="button" data-color-group="bar" data-color-key="rose" data-act="setUserChartBarColor" data-arg="rose" class="chart-bar-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="یاقوتی رز" aria-label="یاقوتی رز"></button>
+                <button type="button" data-color-group="bar" data-color-key="cyan" data-act="setUserChartBarColor" data-arg="cyan" class="chart-bar-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="فیروزه‌ای" aria-label="فیروزه‌ای"></button>
+              </div>
+            </div>
+
+            <!-- Leaderboard Top #1 Highlight Color Swatches (رنگ ستون نفر اول) -->
+            <div id="userChartTop1ColorRow" class="flex flex-col gap-2.5 py-1 border-t border-card-border pt-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/crown.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="chart_top1_color_t">رنگ ستون نفر اول (برترین‌ها)</span></span>
+                <span id="userChartTop1ColorSubtext" class="text-[11px] t-muted font-medium">رنگ فعال: کهربایی طلایی</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 pt-0.5" dir="ltr">
+                <button type="button" data-color-group="top1" data-color-key="ocean" data-act="setUserChartTop1Color" data-arg="ocean" class="chart-bar-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="آبی اقیانوسی" aria-label="آبی اقیانوسی"></button>
+                <button type="button" data-color-group="top1" data-color-key="emerald" data-act="setUserChartTop1Color" data-arg="emerald" class="chart-bar-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="سبز زمردی" aria-label="سبز زمردی"></button>
+                <button type="button" data-color-group="top1" data-color-key="violet" data-act="setUserChartTop1Color" data-arg="violet" class="chart-bar-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="بنفش کهکشانی" aria-label="بنفش کهکشانی"></button>
+                <button type="button" data-color-group="top1" data-color-key="amber" data-act="setUserChartTop1Color" data-arg="amber" class="chart-bar-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="کهربایی طلایی" aria-label="کهربایی طلایی"></button>
+                <button type="button" data-color-group="top1" data-color-key="rose" data-act="setUserChartTop1Color" data-arg="rose" class="chart-bar-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="یاقوتی رز" aria-label="یاقوتی رز"></button>
+                <button type="button" data-color-group="top1" data-color-key="cyan" data-act="setUserChartTop1Color" data-arg="cyan" class="chart-bar-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="فیروزه‌ای" aria-label="فیروزه‌ای"></button>
+              </div>
+            </div>
+
+            <!-- Leaderboard Self Highlight Color Swatches (رنگ ستون شما) -->
+            <div id="userChartMeColorRow" class="flex flex-col gap-2.5 py-1 border-t border-card-border pt-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/profile.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="chart_me_color_t">رنگ ستون شما (برترین‌ها)</span></span>
+                <span id="userChartMeColorSubtext" class="text-[11px] t-muted font-medium">رنگ فعال: سبز زمردی</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 pt-0.5" dir="ltr">
+                <button type="button" data-color-group="me" data-color-key="ocean" data-act="setUserChartMeColor" data-arg="ocean" class="chart-bar-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="آبی اقیانوسی" aria-label="آبی اقیانوسی"></button>
+                <button type="button" data-color-group="me" data-color-key="emerald" data-act="setUserChartMeColor" data-arg="emerald" class="chart-bar-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="سبز زمردی" aria-label="سبز زمردی"></button>
+                <button type="button" data-color-group="me" data-color-key="violet" data-act="setUserChartMeColor" data-arg="violet" class="chart-bar-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="بنفش کهکشانی" aria-label="بنفش کهکشانی"></button>
+                <button type="button" data-color-group="me" data-color-key="amber" data-act="setUserChartMeColor" data-arg="amber" class="chart-bar-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="کهربایی طلایی" aria-label="کهربایی طلایی"></button>
+                <button type="button" data-color-group="me" data-color-key="rose" data-act="setUserChartMeColor" data-arg="rose" class="chart-bar-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="یاقوتی رز" aria-label="یاقوتی رز"></button>
+                <button type="button" data-color-group="me" data-color-key="cyan" data-act="setUserChartMeColor" data-arg="cyan" class="chart-bar-color-swatch w-7 h-7 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="فیروزه‌ای" aria-label="فیروزه‌ای"></button>
               </div>
             </div>
           </div>
@@ -568,46 +600,46 @@
             </div>
 
             <!-- Granular Clean Scopes List (Shown underneath master toggle) -->
-            <div id="cleanReportsScopesBox" class="card-inset rounded-xl p-2.5 border border-card-border space-y-1 transition-opacity duration-200">
-              <div class="text-[11px] font-semibold t-muted px-2 pb-0.5" data-i18n="set_clean_scopes_title">شخصی‌سازی موارد قابل پاکسازی:</div>
+            <div id="cleanReportsScopesBox" class="bg-transparent rounded-xl -mx-2.5 px-2.5 py-2 border border-card-border space-y-1 transition-opacity duration-200">
+              <div class="text-[11px] font-semibold t-muted pb-0.5" data-i18n="set_clean_scopes_title">شخصی‌سازی موارد قابل پاکسازی:</div>
               <div class="grid grid-cols-1 gap-1 text-[11px]">
-                <label class="flex items-center justify-between gap-2.5 px-2 py-1 rounded-xl hover:bg-slate-500/5 transition-colors cursor-pointer">
-                  <span class="t-main flex items-center gap-2 min-w-0"><img src="/static/img/icons/reports.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block opacity-85" width="14" height="14" alt="" /><span data-i18n="set_clean_scope_reports">گزارش‌های دوره‌ای (شبانه، هفتگی، ماهانه)</span></span>
+                <label class="flex items-center justify-between gap-2.5 py-1 rounded-lg hover:bg-slate-500/5 transition-colors cursor-pointer">
+                  <span class="t-main flex items-center gap-1.5 min-w-0"><img src="/static/img/icons/reports.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block opacity-85" width="16" height="16" alt="" /><span data-i18n="set_clean_scope_reports">گزارش‌های دوره‌ای (شبانه، هفتگی، ماهانه)</span></span>
                   <span dir="ltr" class="relative inline-flex items-center shrink-0">
                     <input type="checkbox" id="settingCleanScope_reports" data-clean-scope="reports" class="sr-only switch-checkbox">
                     <span class="switch-label switch-sm rounded-full flex items-center"><span class="switch-ball rounded-full"></span></span>
                   </span>
                 </label>
-                <label class="flex items-center justify-between gap-2.5 px-2 py-1 rounded-xl hover:bg-slate-500/5 transition-colors cursor-pointer">
-                  <span class="t-main flex items-center gap-2 min-w-0"><img src="/static/img/icons/bell.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block opacity-85" width="14" height="14" alt="" /><span data-i18n="set_clean_scope_alerts">هشدارهای حجم، دستگاه، انقضا و تمدید خودکار</span></span>
+                <label class="flex items-center justify-between gap-2.5 py-1 rounded-lg hover:bg-slate-500/5 transition-colors cursor-pointer">
+                  <span class="t-main flex items-center gap-1.5 min-w-0"><img src="/static/img/icons/bell.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block opacity-85" width="16" height="16" alt="" /><span data-i18n="set_clean_scope_alerts">هشدارهای حجم، دستگاه، انقضا و تمدید خودکار</span></span>
                   <span dir="ltr" class="relative inline-flex items-center shrink-0">
                     <input type="checkbox" id="settingCleanScope_alerts" data-clean-scope="alerts" class="sr-only switch-checkbox">
                     <span class="switch-label switch-sm rounded-full flex items-center"><span class="switch-ball rounded-full"></span></span>
                   </span>
                 </label>
-                <label class="flex items-center justify-between gap-2.5 px-2 py-1 rounded-xl hover:bg-slate-500/5 transition-colors cursor-pointer">
-                  <span class="t-main flex items-center gap-2 min-w-0"><img src="/static/img/icons/receipt.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block opacity-85" width="14" height="14" alt="" /><span data-i18n="set_clean_scope_invoices">فاکتورهای رسمی خرید و تمدید</span></span>
+                <label class="flex items-center justify-between gap-2.5 py-1 rounded-lg hover:bg-slate-500/5 transition-colors cursor-pointer">
+                  <span class="t-main flex items-center gap-1.5 min-w-0"><img src="/static/img/icons/receipt.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block opacity-85" width="16" height="16" alt="" /><span data-i18n="set_clean_scope_invoices">فاکتورهای رسمی خرید و تمدید</span></span>
                   <span dir="ltr" class="relative inline-flex items-center shrink-0">
                     <input type="checkbox" id="settingCleanScope_invoices" data-clean-scope="invoices" class="sr-only switch-checkbox">
                     <span class="switch-label switch-sm rounded-full flex items-center"><span class="switch-ball rounded-full"></span></span>
                   </span>
                 </label>
-                <label class="flex items-center justify-between gap-2.5 px-2 py-1 rounded-xl hover:bg-slate-500/5 transition-colors cursor-pointer">
-                  <span class="t-main flex items-center gap-2 min-w-0"><img src="/static/img/icons/nodes.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block opacity-85" width="14" height="14" alt="" /><span data-i18n="set_clean_scope_maintenance">اطلاعیه‌های وضعیت سرورها</span></span>
+                <label class="flex items-center justify-between gap-2.5 py-1 rounded-lg hover:bg-slate-500/5 transition-colors cursor-pointer">
+                  <span class="t-main flex items-center gap-1.5 min-w-0"><img src="/static/img/icons/nodes.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block opacity-85" width="16" height="16" alt="" /><span data-i18n="set_clean_scope_maintenance">اطلاعیه‌های وضعیت سرورها</span></span>
                   <span dir="ltr" class="relative inline-flex items-center shrink-0">
                     <input type="checkbox" id="settingCleanScope_maintenance" data-clean-scope="maintenance" class="sr-only switch-checkbox">
                     <span class="switch-label switch-sm rounded-full flex items-center"><span class="switch-ball rounded-full"></span></span>
                   </span>
                 </label>
-                <label class="flex items-center justify-between gap-2.5 px-2 py-1 rounded-xl hover:bg-slate-500/5 transition-colors cursor-pointer">
-                  <span class="t-main flex items-center gap-2 min-w-0"><img src="/static/img/icons/wheel.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block opacity-85" width="14" height="14" alt="" /><span data-i18n="set_clean_scope_wheel">جوایز و یادآور گردونه شانس</span></span>
+                <label class="flex items-center justify-between gap-2.5 py-1 rounded-lg hover:bg-slate-500/5 transition-colors cursor-pointer">
+                  <span class="t-main flex items-center gap-1.5 min-w-0"><img src="/static/img/icons/wheel.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block opacity-85" width="16" height="16" alt="" /><span data-i18n="set_clean_scope_wheel">جوایز و یادآور گردونه شانس</span></span>
                   <span dir="ltr" class="relative inline-flex items-center shrink-0">
                     <input type="checkbox" id="settingCleanScope_wheel" data-clean-scope="wheel" class="sr-only switch-checkbox">
                     <span class="switch-label switch-sm rounded-full flex items-center"><span class="switch-ball rounded-full"></span></span>
                   </span>
                 </label>
-                <label class="flex items-center justify-between gap-2.5 px-2 py-1 rounded-xl hover:bg-slate-500/5 transition-colors cursor-pointer">
-                  <span class="t-main flex items-center gap-2 min-w-0"><img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block opacity-85" width="14" height="14" alt="" /><span data-i18n="set_clean_scope_promotions">تخفیف‌ها، قرعه‌کشی و تبریک تولد</span></span>
+                <label class="flex items-center justify-between gap-2.5 py-1 rounded-lg hover:bg-slate-500/5 transition-colors cursor-pointer">
+                  <span class="t-main flex items-center gap-1.5 min-w-0"><img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block opacity-85" width="16" height="16" alt="" /><span data-i18n="set_clean_scope_promotions">تخفیف‌ها، قرعه‌کشی و تبریک تولد</span></span>
                   <span dir="ltr" class="relative inline-flex items-center shrink-0">
                     <input type="checkbox" id="settingCleanScope_promotions" data-clean-scope="promotions" class="sr-only switch-checkbox">
                     <span class="switch-label switch-sm rounded-full flex items-center"><span class="switch-ball rounded-full"></span></span>

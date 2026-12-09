@@ -3742,29 +3742,60 @@ function _syncUserAppearanceControls() {
   window.applyIconPackToRoot?.(document);
   window.ensureIconPackObserver?.();
 
-  const curBarPal = typeof window.getUserChartBarPalette === 'function'
-    ? window.getUserChartBarPalette()
-    : { id: (localStorage.getItem('remna_chart_bar_color') || 'ocean'), name: 'آبی اقیانوسی', nameEn: 'Ocean Blue' };
-  const barSub = $('userChartBarColorSubtext');
-  if (barSub) {
-    barSub.innerText = _appIsEn()
-      ? `Active color: ${curBarPal.nameEn || curBarPal.id}`
-      : `رنگ فعال: ${curBarPal.name || 'آبی اقیانوسی'}`;
+const _CHART_COLOR_GROUPS = [
+  { group: 'bar', storageKey: 'remna_chart_bar_color', defaultKey: 'ocean', subId: 'userChartBarColorSubtext', labelFa: 'رنگ ستون نمودارها', labelEn: 'Chart bar color' },
+  { group: 'top1', storageKey: 'remna_chart_top1_color', defaultKey: 'amber', subId: 'userChartTop1ColorSubtext', labelFa: 'رنگ ستون نفر اول', labelEn: 'Top #1 bar color' },
+  { group: 'me', storageKey: 'remna_chart_me_color', defaultKey: 'emerald', subId: 'userChartMeColorSubtext', labelFa: 'رنگ ستون شما', labelEn: 'Your bar color' },
+];
+
+function _resolveChartPaletteMeta(storageKey, defaultKey) {
+  if (typeof window.getChartBarPaletteByKey === 'function') {
+    return window.getChartBarPaletteByKey(storageKey, defaultKey);
   }
-  document.querySelectorAll('.chart-bar-color-swatch').forEach((btn) => {
-    const isAct = btn.getAttribute('data-bar-color') === curBarPal.id;
-    btn.classList.toggle('ring-2', isAct);
-    btn.classList.toggle('ring-offset-2', isAct);
-    btn.classList.toggle('ring-cyan-500', isAct);
+  const fallback = {
+    ocean: { id: 'ocean', name: 'آبی اقیانوسی', nameEn: 'Ocean Blue' },
+    emerald: { id: 'emerald', name: 'سبز زمردی', nameEn: 'Emerald' },
+    violet: { id: 'violet', name: 'بنفش کهکشانی', nameEn: 'Violet' },
+    amber: { id: 'amber', name: 'کهربایی طلایی', nameEn: 'Amber' },
+    rose: { id: 'rose', name: 'یاقوتی رز', nameEn: 'Rose' },
+    cyan: { id: 'cyan', name: 'فیروزه‌ای', nameEn: 'Teal Cyan' },
+  };
+  let key = defaultKey;
+  try {
+    const raw = String(localStorage.getItem(storageKey) || '').trim().toLowerCase();
+    if (Object.prototype.hasOwnProperty.call(fallback, raw)) key = raw;
+  } catch (_) {}
+  return fallback[key] || fallback[defaultKey] || fallback.ocean;
+}
+
+  _CHART_COLOR_GROUPS.forEach((cfg) => {
+    const pal = _resolveChartPaletteMeta(cfg.storageKey, cfg.defaultKey);
+    const subEl = $(cfg.subId);
+    if (subEl) {
+      subEl.innerText = _appIsEn()
+        ? `Active color: ${pal.nameEn || pal.id}`
+        : `رنگ فعال: ${pal.name}`;
+    }
+    document.querySelectorAll(`.chart-bar-color-swatch[data-color-group="${cfg.group}"]`).forEach((btn) => {
+      const isAct = btn.getAttribute('data-color-key') === pal.id;
+      btn.classList.toggle('ring-2', isAct);
+      btn.classList.toggle('ring-offset-2', isAct);
+      btn.classList.toggle('ring-cyan-500', isAct);
+    });
   });
 }
 
 function _refreshReportsVisualsIfReady() {
-  if (!window.lastUserData?.active_sub && !window.cachedPeakHoursSub) return;
+  if (!window.lastUserData?.active_sub && !window.cachedPeakHoursSub && !window._cachedUserLeaderboardData) return;
   if (isTabVisible('tab-reports')) {
-    try { renderReportsCharts(); } catch (_) {}
+    if (window.lastUserData?.active_sub) {
+      try { renderReportsCharts(); } catch (_) {}
+    }
     if (window.cachedPeakHoursSub && typeof window.updateUserPeakHoursView === 'function') {
       try { window.updateUserPeakHoursView(window.cachedPeakHoursSub); } catch (_) {}
+    }
+    if (typeof window.renderUserLeaderboard === 'function') {
+      try { window.renderUserLeaderboard(); } catch (_) {}
     }
   } else {
     _dirtyTabs.reports = true;
@@ -3805,7 +3836,8 @@ window.setUserChartFlagMode = function(mode, showFeedback = true) {
   }
 };
 
-window.setUserChartBarColor = function(colorKey, showFeedback = true) {
+function _setChartPaletteSetting(groupKey, colorKey, showFeedback = true) {
+  const cfg = _CHART_COLOR_GROUPS.find(c => c.group === groupKey) || _CHART_COLOR_GROUPS[0];
   const palettes = window.CHART_BAR_PALETTES || {
     ocean: { id: 'ocean', name: 'آبی اقیانوسی', nameEn: 'Ocean Blue' },
     emerald: { id: 'emerald', name: 'سبز زمردی', nameEn: 'Emerald' },
@@ -3815,21 +3847,33 @@ window.setUserChartBarColor = function(colorKey, showFeedback = true) {
     cyan: { id: 'cyan', name: 'فیروزه‌ای', nameEn: 'Teal Cyan' },
   };
   const raw = String(colorKey || '').trim().toLowerCase();
-  const pal = Object.prototype.hasOwnProperty.call(palettes, raw) ? palettes[raw] : palettes.ocean;
-  try { localStorage.setItem('remna_chart_bar_color', pal.id); } catch (_) {}
+  const pal = Object.prototype.hasOwnProperty.call(palettes, raw) ? palettes[raw] : (palettes[cfg.defaultKey] || palettes.ocean);
+  try { localStorage.setItem(cfg.storageKey, pal.id); } catch (_) {}
   _syncUserAppearanceControls();
   window.hapticFeedback?.('selection');
   _refreshReportsVisualsIfReady();
   if (showFeedback) {
     showToast(
       _appTr(
-        `🎨 رنگ ستون نمودارها به «${pal.name}» تغییر یافت.`,
-        `🎨 Chart bar color changed to ${pal.nameEn}.`
+        `🎨 ${cfg.labelFa} به «${pal.name}» تغییر یافت.`,
+        `🎨 ${cfg.labelEn} changed to ${pal.nameEn}.`
       ),
       'success'
     );
     window.reportPersonalizationQuestAction?.();
   }
+}
+
+window.setUserChartBarColor = function(colorKey, showFeedback = true) {
+  _setChartPaletteSetting('bar', colorKey, showFeedback);
+};
+
+window.setUserChartTop1Color = function(colorKey, showFeedback = true) {
+  _setChartPaletteSetting('top1', colorKey, showFeedback);
+};
+
+window.setUserChartMeColor = function(colorKey, showFeedback = true) {
+  _setChartPaletteSetting('me', colorKey, showFeedback);
 };
 
 window.setUserIconPack = function(packName, showFeedback = true) {

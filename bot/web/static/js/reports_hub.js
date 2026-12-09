@@ -1043,16 +1043,24 @@ async function renderUserLeaderboard(leaderboardData, period = currentUserLbPeri
 
   const labels = top20.map(u => u.username);
   const values = top20.map(u => u.used_gb);
+  const isLightTheme = document.documentElement.classList.contains('theme-light');
+  const lbColors = typeof window.getUserLeaderboardColors === 'function'
+    ? window.getUserLeaderboardColors(isLightTheme)
+    : {
+        base: { fill: 'rgba(56, 189, 248, 0.72)', border: '#38bdf8' },
+        top1: { fill: 'rgba(245, 158, 11, 0.85)', border: '#fbbf24' },
+        me: { fill: 'rgba(16, 185, 129, 0.85)', border: '#10b981' },
+      };
 
   const bgColors = top20.map((u, i) => {
-    if (u.is_me) return 'rgba(16, 185, 129, 0.85)';
-    if (i === 0) return 'rgba(245, 158, 11, 0.85)';
-    return 'rgba(99, 102, 241, 0.45)';
+    if (u.is_me) return lbColors.me.fill;
+    if (i === 0) return lbColors.top1.fill;
+    return lbColors.base.fill;
   });
   const borderColors = top20.map((u, i) => {
-    if (u.is_me) return '#10b981';
-    if (i === 0) return '#fbbf24';
-    return '#818cf8';
+    if (u.is_me) return lbColors.me.border;
+    if (i === 0) return lbColors.top1.border;
+    return lbColors.base.border;
   });
   const borderWidths = top20.map((u, i) => (u.is_me || i === 0 ? 2 : 1));
 
@@ -1070,7 +1078,7 @@ async function renderUserLeaderboard(leaderboardData, period = currentUserLbPeri
     return;
   }
 
-  const isLight = document.documentElement.classList.contains('theme-light');
+  const isLight = isLightTheme;
   const gridColor = isLight ? 'rgba(0, 0, 0, 0.05)' : 'rgba(255, 255, 255, 0.05)';
   const tickColor = isLight ? '#475569' : '#94a3b8';
 

@@ -115,22 +115,33 @@ const CHART_BAR_PALETTES = {
   },
 };
 
-function getUserChartBarColorKey() {
+function getChartBarPaletteByKey(storageKey, defaultKey = 'ocean', isLight = false) {
+  let key = defaultKey;
   try {
-    const raw = String(localStorage.getItem('remna_chart_bar_color') || '').trim().toLowerCase();
-    return Object.prototype.hasOwnProperty.call(CHART_BAR_PALETTES, raw) ? raw : 'ocean';
-  } catch (_) {
-    return 'ocean';
-  }
-}
-
-function getUserChartBarPalette(isLight = false) {
-  const key = getUserChartBarColorKey();
-  const pal = CHART_BAR_PALETTES[key] || CHART_BAR_PALETTES.ocean;
+    const raw = String(localStorage.getItem(storageKey) || '').trim().toLowerCase();
+    if (Object.prototype.hasOwnProperty.call(CHART_BAR_PALETTES, raw)) key = raw;
+  } catch (_) {}
+  const pal = CHART_BAR_PALETTES[key] || CHART_BAR_PALETTES[defaultKey] || CHART_BAR_PALETTES.ocean;
   return {
     ...pal,
     fill: isLight ? pal.lightFill : pal.darkFill,
     border: isLight ? pal.lightBorder : pal.darkBorder,
+  };
+}
+
+function getUserChartBarColorKey() {
+  return getChartBarPaletteByKey('remna_chart_bar_color', 'ocean').id;
+}
+
+function getUserChartBarPalette(isLight = false) {
+  return getChartBarPaletteByKey('remna_chart_bar_color', 'ocean', isLight);
+}
+
+function getUserLeaderboardColors(isLight = false) {
+  return {
+    base: getChartBarPaletteByKey('remna_chart_bar_color', 'ocean', isLight),
+    top1: getChartBarPaletteByKey('remna_chart_top1_color', 'amber', isLight),
+    me: getChartBarPaletteByKey('remna_chart_me_color', 'emerald', isLight),
   };
 }
 
@@ -859,5 +870,7 @@ window.renderTrafficSplit = renderTrafficSplit;
 window.renderBurnRate = renderBurnRate;
 window.ensureChart = ensureChart;
 window.CHART_BAR_PALETTES = CHART_BAR_PALETTES;
+window.getChartBarPaletteByKey = getChartBarPaletteByKey;
 window.getUserChartBarColorKey = getUserChartBarColorKey;
 window.getUserChartBarPalette = getUserChartBarPalette;
+window.getUserLeaderboardColors = getUserLeaderboardColors;

@@ -770,9 +770,9 @@ async def test_wave9_clean_report_scopes_and_invoice_cleanup(session_factory):
     for s in CLEAN_REPORT_SCOPES:
         assert f'data-clean-scope="{s}"' in tab_prof
 
-    # Clean-scopes sub-list has a subtle outer frame (card-inset + border-card-border) without row dividers (border-t)
+    # Clean-scopes sub-list has a transparent outer frame (border + border-card-border, no card-inset bg) without row dividers
     scopes_block = tab_prof[tab_prof.index('id="cleanReportsScopesBox"'):tab_prof.index('<!-- Toggle: Lucky Wheel Reminder -->')]
-    assert "card-inset" in scopes_block
+    assert "bg-transparent" in scopes_block and "card-inset" not in scopes_block
     assert "border-card-border" in scopes_block
     assert "border-t" not in scopes_block
 
@@ -1003,11 +1003,11 @@ async def test_wave10_webhook_bot_username_snapshots_cleanup_and_nightly_retenti
     comp_css = (_ROOT / "bot/web/static/css/components.css").read_text(encoding="utf-8")
     assert "#birthdayModal" in comp_css and "#birthdayModal .bday-pane" in comp_css
 
-    # 7. Checkout pay link result: transparent icon-only buttons, full-width input, icon-left service title in share text
+    # 7. Checkout pay link result: transparent icon-only buttons on header left, full-width input, icon-left service title in share text
     com_html = (_ROOT / "bot/web/templates/partials/app/commerce_modals.html").read_text(encoding="utf-8")
     pay_res_block = com_html[com_html.index('id="checkoutSharePayLinkResult"'):com_html.index('id="cancelCheckoutBtn"')]
     assert "checkoutSharePayLinkCode" not in pay_res_block
-    assert "absolute right-1.5" in pay_res_block
+    assert pay_res_block.index('id="checkoutCopyPayLinkBtn"') < pay_res_block.index('id="checkoutSharePayLinkInput"')
     assert 'id="checkoutCopyPayLinkBtn"' in pay_res_block and 'id="checkoutTgForwardPayLinkBtn"' in pay_res_block
     assert "bg-transparent border-0" in pay_res_block
     assert "/static/img/icons/copy.svg" in pay_res_block
@@ -1017,6 +1017,11 @@ async def test_wave10_webhook_bot_username_snapshots_cleanup_and_nightly_retenti
     charts_js = (_ROOT / "bot/web/static/js/charts.js").read_text(encoding="utf-8")
     assert "CHART_BAR_PALETTES" in charts_js
     assert "getUserChartBarPalette" in charts_js
+    assert "getUserLeaderboardColors" in charts_js
     assert "Math.min(Number(m[1]), Number(m[2]))" in charts_js
+    reports_hub_js = (_ROOT / "bot/web/static/js/reports_hub.js").read_text(encoding="utf-8")
+    assert "getUserLeaderboardColors" in reports_hub_js
     prof_html = (_ROOT / "bot/web/templates/partials/app/tab_profile.html").read_text(encoding="utf-8")
     assert 'id="userChartBarColorRow"' in prof_html and 'data-act="setUserChartBarColor"' in prof_html
+    assert 'id="userChartTop1ColorRow"' in prof_html and 'data-act="setUserChartTop1Color"' in prof_html
+    assert 'id="userChartMeColorRow"' in prof_html and 'data-act="setUserChartMeColor"' in prof_html
