@@ -807,24 +807,32 @@ html.theme-light .icon-github:not(.icon-white) {
   transform: scale(1.08);
 }
 
-/* Theme-safe rendering for Solar (Duotone) & Lucide (Minimal Line) icon packs */
-html.iconpack-lucide:not(.theme-light) img.ui-icon-img[src*="/icons/lucide/"]:not([src*="medal-"]) {
+/* Theme-safe rendering for Solar / Phosphor (Duotone) & Lucide / MingCute (Line) icon packs */
+html.iconpack-lucide:not(.theme-light) img.ui-icon-img[src*="/icons/lucide/"]:not([src*="medal-"]),
+html.iconpack-mingcute:not(.theme-light) img.ui-icon-img[src*="/icons/mingcute/"]:not([src*="medal-"]) {
   filter: brightness(0) invert(0.92);
 }
 
-html.iconpack-lucide:not(.theme-light) :is(.text-slate-900, .text-slate-950) img.ui-icon-img[src*="/icons/lucide/"] {
+html.iconpack-lucide:not(.theme-light) :is(.text-slate-900, .text-slate-950) img.ui-icon-img[src*="/icons/lucide/"],
+html.iconpack-mingcute:not(.theme-light) :is(.text-slate-900, .text-slate-950) img.ui-icon-img[src*="/icons/mingcute/"] {
   filter: none;
 }
 
-html.iconpack-solar:not(.theme-light) :is(.text-slate-900, .text-slate-950) img.ui-icon-img[src*="/icons/solar/"] {
+html.iconpack-solar:not(.theme-light) :is(.text-slate-900, .text-slate-950) img.ui-icon-img[src*="/icons/solar/"],
+html.iconpack-phosphor:not(.theme-light) :is(.text-slate-900, .text-slate-950) img.ui-icon-img[src*="/icons/phosphor/"] {
   filter: brightness(0);
 }
 
 html.iconpack-lucide :is(.user-wallet-card-front, .surface-dark, .on-dark, .blu-card-face, .bg-\[var\(--c-success\)\]) img.ui-icon-img[src*="/icons/lucide/"]:not([src*="medal-"]),
+html.iconpack-mingcute :is(.user-wallet-card-front, .surface-dark, .on-dark, .blu-card-face, .bg-\[var\(--c-success\)\]) img.ui-icon-img[src*="/icons/mingcute/"]:not([src*="medal-"]),
 html.theme-light.iconpack-lucide #startSpeedTestBtn img.ui-icon-img[src*="/icons/lucide/"],
+html.theme-light.iconpack-mingcute #startSpeedTestBtn img.ui-icon-img[src*="/icons/mingcute/"],
 html.theme-light.iconpack-lucide :is(.btn-primary, .btn-danger, .btn-autoconnect-app, .btn-metamask, .btn-solana, [class*="btn-plan-"], .admin-subtab-btn.is-active, .topup-method-tab.bg-blue-600, .tutorial-os-tab.bg-cyan-600, .admin-app-os-tab.bg-cyan-600, .bg-blue-600, .bg-emerald-600, .bg-indigo-600, .bg-pink-600, .bg-sky-600, .bg-rose-600, .bg-cyan-600, .bg-teal-600, .bg-red-600, .bg-purple-600, .bg-violet-600, [class*="from-blue-600"], [class*="from-indigo-600"], [class*="from-emerald-600"], [class*="from-teal-600"], [class*="from-cyan-600"], [class*="from-sky-600"], [class*="from-pink-600"], [class*="from-rose-600"], [class*="from-red-600"], [class*="from-purple-600"], [class*="from-violet-600"]) img.ui-icon-img[src*="/icons/lucide/"],
+html.theme-light.iconpack-mingcute :is(.btn-primary, .btn-danger, .btn-autoconnect-app, .btn-metamask, .btn-solana, [class*="btn-plan-"], .admin-subtab-btn.is-active, .topup-method-tab.bg-blue-600, .tutorial-os-tab.bg-cyan-600, .admin-app-os-tab.bg-cyan-600, .bg-blue-600, .bg-emerald-600, .bg-indigo-600, .bg-pink-600, .bg-sky-600, .bg-rose-600, .bg-cyan-600, .bg-teal-600, .bg-red-600, .bg-purple-600, .bg-violet-600, [class*="from-blue-600"], [class*="from-indigo-600"], [class*="from-emerald-600"], [class*="from-teal-600"], [class*="from-cyan-600"], [class*="from-sky-600"], [class*="from-pink-600"], [class*="from-rose-600"], [class*="from-red-600"], [class*="from-purple-600"], [class*="from-violet-600"]) img.ui-icon-img[src*="/icons/mingcute/"],
 html.theme-light.iconpack-solar #startSpeedTestBtn img.ui-icon-img[src*="/icons/solar/"],
-html.iconpack-solar :is(.btn-primary, .btn-danger, .btn-autoconnect-app, .btn-metamask, .btn-solana, [class*="btn-plan-"], .admin-subtab-btn.is-active, .topup-method-tab.bg-blue-600, .tutorial-os-tab.bg-cyan-600, .admin-app-os-tab.bg-cyan-600, .user-wallet-card-front, .surface-dark, .on-dark, .blu-card-face, .bg-\[var\(--c-success\)\], .bg-blue-600, .bg-emerald-600, .bg-indigo-600, .bg-pink-600, .bg-sky-600, .bg-rose-600, .bg-cyan-600, .bg-teal-600, .bg-red-600, .bg-purple-600, .bg-violet-600, [class*="from-blue-600"], [class*="from-indigo-600"], [class*="from-emerald-600"], [class*="from-teal-600"], [class*="from-cyan-600"], [class*="from-sky-600"], [class*="from-pink-600"], [class*="from-rose-600"], [class*="from-red-600"], [class*="from-purple-600"], [class*="from-violet-600"]) img.ui-icon-img[src*="/icons/solar/"] {
+html.theme-light.iconpack-phosphor #startSpeedTestBtn img.ui-icon-img[src*="/icons/phosphor/"],
+html.iconpack-solar :is(.btn-primary, .btn-danger, .btn-autoconnect-app, .btn-metamask, .btn-solana, [class*="btn-plan-"], .admin-subtab-btn.is-active, .topup-method-tab.bg-blue-600, .tutorial-os-tab.bg-cyan-600, .admin-app-os-tab.bg-cyan-600, .user-wallet-card-front, .surface-dark, .on-dark, .blu-card-face, .bg-\[var\(--c-success\)\], .bg-blue-600, .bg-emerald-600, .bg-indigo-600, .bg-pink-600, .bg-sky-600, .bg-rose-600, .bg-cyan-600, .bg-teal-600, .bg-red-600, .bg-purple-600, .bg-violet-600, [class*="from-blue-600"], [class*="from-indigo-600"], [class*="from-emerald-600"], [class*="from-teal-600"], [class*="from-cyan-600"], [class*="from-sky-600"], [class*="from-pink-600"], [class*="from-rose-600"], [class*="from-red-600"], [class*="from-purple-600"], [class*="from-violet-600"]) img.ui-icon-img[src*="/icons/solar/"],
+html.iconpack-phosphor :is(.btn-primary, .btn-danger, .btn-autoconnect-app, .btn-metamask, .btn-solana, [class*="btn-plan-"], .admin-subtab-btn.is-active, .topup-method-tab.bg-blue-600, .tutorial-os-tab.bg-cyan-600, .admin-app-os-tab.bg-cyan-600, .user-wallet-card-front, .surface-dark, .on-dark, .blu-card-face, .bg-\[var\(--c-success\)\], .bg-blue-600, .bg-emerald-600, .bg-indigo-600, .bg-pink-600, .bg-sky-600, .bg-rose-600, .bg-cyan-600, .bg-teal-600, .bg-red-600, .bg-purple-600, .bg-violet-600, [class*="from-blue-600"], [class*="from-indigo-600"], [class*="from-emerald-600"], [class*="from-teal-600"], [class*="from-cyan-600"], [class*="from-sky-600"], [class*="from-pink-600"], [class*="from-rose-600"], [class*="from-red-600"], [class*="from-purple-600"], [class*="from-violet-600"]) img.ui-icon-img[src*="/icons/phosphor/"] {
   filter: brightness(0) invert(1);
 }
 
@@ -1109,8 +1117,8 @@ html.theme-light #adminNavBottom {
 .admin-subtab-btn[aria-selected="true"] svg {
   color: var(--on-accent);
 }
-html:not(.iconpack-lucide):not(.iconpack-solar) .admin-subtab-btn.is-active .ui-icon-img,
-html:not(.iconpack-lucide):not(.iconpack-solar) .admin-subtab-btn[aria-selected="true"] .ui-icon-img {
+html:not(.iconpack-lucide):not(.iconpack-solar):not(.iconpack-phosphor):not(.iconpack-mingcute) .admin-subtab-btn.is-active .ui-icon-img,
+html:not(.iconpack-lucide):not(.iconpack-solar):not(.iconpack-phosphor):not(.iconpack-mingcute) .admin-subtab-btn[aria-selected="true"] .ui-icon-img {
   filter: none;
 }
 

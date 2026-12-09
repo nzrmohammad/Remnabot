@@ -528,18 +528,35 @@ async def test_bot_server_status_includes_country_name(session_factory):
 
 def test_solar_and_lucide_icon_packs_present_and_wired():
     icons_dir = Path("bot/web/static/img/icons")
-    solar_dir = icons_dir / "solar"
-    lucide_dir = icons_dir / "lucide"
-    assert solar_dir.is_dir() and lucide_dir.is_dir()
-    for core_icon in ("dashboard.svg", "wallet.svg", "shop.svg", "profile.svg", "reports.svg", "shield.svg"):
-        assert (solar_dir / core_icon).is_file(), f"Missing solar/{core_icon}"
-        assert (lucide_dir / core_icon).is_file(), f"Missing lucide/{core_icon}"
+    for pack_dir_name in ("solar", "lucide", "phosphor", "mingcute"):
+        pdir = icons_dir / pack_dir_name
+        assert pdir.is_dir(), f"Missing {pack_dir_name} icon dir"
+        for core_icon in (
+            "dashboard.svg",
+            "wallet.svg",
+            "shop.svg",
+            "profile.svg",
+            "reports.svg",
+            "shield.svg",
+            "medal-gold.svg",
+            "medal-silver.svg",
+            "medal-bronze.svg",
+            "github.svg",
+        ):
+            assert (pdir / core_icon).is_file(), f"Missing {pack_dir_name}/{core_icon}"
 
     profile_html = Path("bot/web/templates/partials/app/tab_profile.html").read_text(encoding="utf-8")
-    assert 'id="iconPackFluentBtn"' in profile_html
-    assert 'id="iconPackSolarBtn"' in profile_html
-    assert 'id="iconPackLucideBtn"' in profile_html
+    for btn_id in (
+        "iconPackFluentBtn",
+        "iconPackSolarBtn",
+        "iconPackLucideBtn",
+        "iconPackPhosphorBtn",
+        "iconPackMingcuteBtn",
+    ):
+        assert f'id="{btn_id}"' in profile_html
     assert "setUserIconPack" in Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
+    icons_js = Path("bot/web/static/js/icons.js").read_text(encoding="utf-8")
+    assert "'phosphor'" in icons_js and "'mingcute'" in icons_js
 
 
 @pytest.mark.anyio

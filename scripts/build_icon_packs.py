@@ -182,6 +182,176 @@ LUCIDE_MAP: dict[str, list[str]] = {
     "zap": ["zap"],
 }
 
+PHOSPHOR_MAP: dict[str, list[str]] = {
+    "antenna": ["broadcast-duotone", "cell-tower-duotone", "radio-duotone"],
+    "arrow-left": ["arrow-left-duotone"],
+    "award": ["medal-duotone", "trophy-duotone"],
+    "ban": ["prohibit-duotone", "minus-circle-duotone"],
+    "bell": ["bell-duotone", "bell-ringing-duotone"],
+    "cake": ["cake-duotone"],
+    "calendar": ["calendar-duotone", "calendar-blank-duotone"],
+    "cart": ["shopping-cart-duotone"],
+    "chat": ["chat-circle-dots-duotone", "chat-teardrop-dots-duotone"],
+    "check": ["check-circle-duotone", "seal-check-duotone"],
+    "chevron-down": ["caret-down-duotone", "caret-circle-down-duotone"],
+    "clock": ["clock-duotone", "timer-duotone"],
+    "close": ["x-circle-duotone"],
+    "coins": ["coins-duotone", "currency-circle-dollar-duotone"],
+    "copy": ["copy-duotone"],
+    "credit-card": ["credit-card-duotone"],
+    "credit_card": ["credit-card-duotone"],
+    "cross": ["x-circle-duotone", "prohibit-duotone"],
+    "crown": ["crown-duotone", "crown-simple-duotone"],
+    "dashboard": ["squares-four-duotone", "house-duotone"],
+    "database": ["database-duotone"],
+    "desktop": ["monitor-duotone", "desktop-duotone"],
+    "diamond": ["diamond-duotone"],
+    "download": ["download-simple-duotone", "cloud-arrow-down-duotone"],
+    "edit": ["pencil-simple-duotone", "note-pencil-duotone"],
+    "faq": ["question-duotone"],
+    "finance": ["bank-duotone", "money-duotone"],
+    "flame": ["flame-duotone", "fire-duotone"],
+    "gamepad": ["game-controller-duotone"],
+    "gift": ["gift-duotone"],
+    "globe": ["globe-duotone", "globe-hemisphere-west-duotone"],
+    "image": ["image-duotone"],
+    "inbox": ["tray-duotone", "envelope-simple-duotone"],
+    "key": ["key-duotone"],
+    "layers": ["stack-duotone"],
+    "lightbulb": ["lightbulb-duotone"],
+    "lightning": ["lightning-duotone"],
+    "link": ["link-duotone", "link-simple-duotone"],
+    "lock-shield": ["shield-warning-duotone", "lock-key-duotone"],
+    "lock_shield": ["shield-warning-duotone", "lock-key-duotone"],
+    "moon": ["moon-duotone", "moon-stars-duotone"],
+    "nodes": ["hard-drives-duotone", "cpu-duotone"],
+    "package": ["package-duotone"],
+    "pause": ["pause-circle-duotone"],
+    "phone": ["device-mobile-duotone"],
+    "photo": ["image-duotone", "camera-duotone"],
+    "pie-chart": ["chart-pie-duotone", "chart-pie-slice-duotone"],
+    "plans": ["package-duotone", "shopping-bag-duotone"],
+    "play-btn": ["play-circle-duotone"],
+    "play": ["play-duotone"],
+    "plus": ["plus-circle-duotone"],
+    "profile": ["user-circle-duotone", "user-duotone"],
+    "qr": ["qr-code-duotone"],
+    "receipt": ["receipt-duotone"],
+    "recycle": ["recycle-duotone", "arrows-clockwise-duotone"],
+    "reports": ["chart-bar-duotone", "chart-line-up-duotone"],
+    "rocket": ["rocket-launch-duotone", "rocket-duotone"],
+    "route": ["path-duotone", "compass-duotone"],
+    "router": ["wifi-high-duotone", "graph-duotone"],
+    "search": ["magnifying-glass-duotone"],
+    "settings": ["gear-duotone", "sliders-duotone"],
+    "share": ["share-network-duotone"],
+    "shield": ["shield-check-duotone"],
+    "shop": ["storefront-duotone", "shopping-bag-open-duotone"],
+    "signal": ["cell-signal-full-duotone", "pulse-duotone"],
+    "sparkles": ["sparkle-duotone"],
+    "star": ["star-duotone"],
+    "sun": ["sun-duotone"],
+    "sunrise": ["sun-horizon-duotone"],
+    "sunset": ["sun-horizon-duotone"],
+    "support": ["headphones-duotone", "lifebuoy-duotone"],
+    "sync": ["arrows-clockwise-duotone"],
+    "ticket": ["ticket-duotone"],
+    "trash": ["trash-duotone"],
+    "trophy": ["trophy-duotone"],
+    "tutorial": ["book-open-duotone"],
+    "users": ["users-duotone", "users-three-duotone"],
+    "wallet": ["wallet-duotone"],
+    "warning": ["warning-duotone"],
+    "wheel": ["aperture-duotone", "spinner-duotone"],
+    "wifi": ["wifi-high-duotone"],
+    "zap": ["lightning-duotone"],
+}
+
+MINGCUTE_MAP: dict[str, list[str]] = {
+    "antenna": ["antenna-line", "signal-line", "wifi-line"],
+    "arrow-left": ["arrow-left-line"],
+    "award": ["medal-line", "award-line", "trophy-line"],
+    "ban": ["forbid-circle-line", "close-circle-line"],
+    "bell": ["notification-line", "bell-ringing-line"],
+    "cake": ["cake-line", "gift-line"],
+    "calendar": ["calendar-line", "calendar-2-line"],
+    "cart": ["shopping-cart-2-line", "shopping-cart-1-line"],
+    "chat": ["chat-3-line", "message-3-line"],
+    "check": ["check-circle-line"],
+    "chevron-down": ["down-line", "down-small-line"],
+    "clock": ["time-line", "alarm-1-line"],
+    "close": ["close-circle-line", "close-line"],
+    "coins": ["coin-line", "currency-dollar-line"],
+    "copy": ["copy-2-line", "copy-line"],
+    "credit-card": ["bank-card-line"],
+    "credit_card": ["bank-card-line"],
+    "cross": ["close-circle-line", "forbid-circle-line"],
+    "crown": ["vip-1-line", "crown-line"],
+    "dashboard": ["dashboard-line", "home-4-line"],
+    "database": ["database-line", "server-2-line"],
+    "desktop": ["computer-line", "monitor-line"],
+    "diamond": ["diamond-2-line", "diamond-line"],
+    "download": ["download-2-line", "download-line"],
+    "edit": ["edit-2-line", "pencil-line"],
+    "faq": ["question-line"],
+    "finance": ["bank-line", "wallet-4-line"],
+    "flame": ["fire-line", "flame-line"],
+    "gamepad": ["game-2-line", "game-1-line"],
+    "gift": ["gift-line"],
+    "globe": ["world-2-line", "earth-line"],
+    "image": ["pic-line", "photo-album-line"],
+    "inbox": ["inbox-line", "mail-line"],
+    "key": ["key-2-line", "key-1-line"],
+    "layers": ["layers-line"],
+    "lightbulb": ["bulb-line", "light-line"],
+    "lightning": ["flash-line", "lightning-line"],
+    "link": ["link-2-line", "link-line"],
+    "lock-shield": ["shield-line", "lock-line"],
+    "lock_shield": ["shield-line", "lock-line"],
+    "moon": ["moon-line", "moon-stars-line"],
+    "nodes": ["server-line", "cpu-line"],
+    "package": ["package-line", "box-2-line"],
+    "pause": ["pause-circle-line"],
+    "phone": ["cellphone-line", "smartphone-line"],
+    "photo": ["pic-line", "camera-line"],
+    "pie-chart": ["chart-pie-line", "pie-chart-line"],
+    "plans": ["shopping-bag-2-line", "box-3-line"],
+    "play-btn": ["play-circle-line"],
+    "play": ["play-line"],
+    "plus": ["add-circle-line", "add-line"],
+    "profile": ["user-3-line", "user-2-line"],
+    "qr": ["qrcode-line"],
+    "receipt": ["bill-line", "receipt-line"],
+    "recycle": ["recycle-line", "refresh-2-line"],
+    "reports": ["chart-bar-line", "chart-line-line"],
+    "rocket": ["rocket-line"],
+    "route": ["route-line", "compass-line"],
+    "router": ["router-modem-line", "wifi-line"],
+    "search": ["search-line", "search-2-line"],
+    "settings": ["settings-3-line", "settings-1-line"],
+    "share": ["share-forward-line", "share-2-line"],
+    "shield": ["shield-shape-line", "shield-line"],
+    "shop": ["store-line", "shopping-bag-1-line"],
+    "signal": ["signal-line", "chart-vertical-line"],
+    "sparkles": ["sparkles-line", "magic-2-line"],
+    "star": ["star-line"],
+    "sun": ["sun-line"],
+    "sunrise": ["sunrise-line", "sun-line"],
+    "sunset": ["sunset-line", "sun-line"],
+    "support": ["headphone-line", "service-line"],
+    "sync": ["refresh-2-line", "refresh-1-line"],
+    "ticket": ["coupon-line", "ticket-line"],
+    "trash": ["delete-2-line", "delete-line"],
+    "trophy": ["trophy-line"],
+    "tutorial": ["book-2-line", "book-6-line"],
+    "users": ["group-line", "user-add-line"],
+    "wallet": ["wallet-4-line", "wallet-line"],
+    "warning": ["alert-line", "warning-line"],
+    "wheel": ["steering-wheel-line", "refresh-3-line", "disc-line"],
+    "wifi": ["wifi-line"],
+    "zap": ["flash-line", "lightning-line"],
+}
+
 
 def _fetch_iconify_collection(prefix: str, icon_names: list[str]) -> dict:
     unique = ",".join(sorted(set(icon_names)))
@@ -232,6 +402,8 @@ def _write_pack(pack_name: str, prefix: str, mapping: dict[str, list[str]], colo
 if __name__ == "__main__":
     _write_pack("solar", "solar", SOLAR_MAP, color="#0ea5e9")
     _write_pack("lucide", "lucide", LUCIDE_MAP, color="#0f172a")
+    _write_pack("phosphor", "ph", PHOSPHOR_MAP, color="#0ea5e9")
+    _write_pack("mingcute", "mingcute", MINGCUTE_MAP, color="#0f172a")
 
     # Medal icons per pack (Gold, Silver, Bronze with metallic stroke/duotone hues)
     medal_colors = {
@@ -239,26 +411,26 @@ if __name__ == "__main__":
         "medal-silver": "#94a3b8",
         "medal-bronze": "#d97706",
     }
-    solar_medals = _fetch_iconify_collection("solar", ["medal-ribbons-star-bold-duotone"])
-    lucide_medals = _fetch_iconify_collection("lucide", ["medal"])
-    s_icon = (solar_medals.get("icons") or {}).get("medal-ribbons-star-bold-duotone")
-    l_icon = (lucide_medals.get("icons") or {}).get("medal")
-    for m_key, m_color in medal_colors.items():
-        if s_icon:
-            w = s_icon.get("width") or 24
-            h = s_icon.get("height") or 24
-            body = s_icon["body"].replace("currentColor", m_color)
+    pack_medal_sources = [
+        ("solar", "solar", "medal-ribbons-star-bold-duotone"),
+        ("lucide", "lucide", "medal"),
+        ("phosphor", "ph", "medal-duotone"),
+        ("mingcute", "mingcute", "medal-line"),
+    ]
+    for pack_dir, prefix, icon_name in pack_medal_sources:
+        fetched = _fetch_iconify_collection(prefix, [icon_name])
+        icon_def = (fetched.get("icons") or {}).get(icon_name)
+        if not icon_def:
+            continue
+        w = icon_def.get("width") or 24
+        h = icon_def.get("height") or 24
+        for m_key, m_color in medal_colors.items():
+            body = icon_def["body"].replace("currentColor", m_color)
             svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}">{body}</svg>'
-            (ICONS_DIR / "solar" / f"{m_key}.svg").write_text(svg, encoding="utf-8")
-        if l_icon:
-            w = l_icon.get("width") or 24
-            h = l_icon.get("height") or 24
-            body = l_icon["body"].replace("currentColor", m_color)
-            svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}">{body}</svg>'
-            (ICONS_DIR / "lucide" / f"{m_key}.svg").write_text(svg, encoding="utf-8")
-    print("[medals] updated solar & lucide gold/silver/bronze")
+            (ICONS_DIR / pack_dir / f"{m_key}.svg").write_text(svg, encoding="utf-8")
+    print("[medals] updated solar, lucide, phosphor & mingcute gold/silver/bronze")
 
-    # Remaining OS & GitHub brand icons for Solar & Lucide
+    # Remaining OS & GitHub brand icons across all packs
     si_map = {
         "android": "android",
         "ios": "apple",
@@ -269,26 +441,29 @@ if __name__ == "__main__":
     }
     si_data = _fetch_iconify_collection("simple-icons", list(si_map.values()))
     lu_gh = _fetch_iconify_collection("lucide", ["github"])
+    ph_gh = _fetch_iconify_collection("ph", ["github-logo-duotone"])
+    mc_gh = _fetch_iconify_collection("mingcute", ["github-line"])
     si_icons = si_data.get("icons") or {}
+    brand_packs = [
+        ("solar", "#0ea5e9", None),
+        ("lucide", "#0f172a", (lu_gh.get("icons") or {}).get("github")),
+        ("phosphor", "#0ea5e9", (ph_gh.get("icons") or {}).get("github-logo-duotone")),
+        ("mingcute", "#0f172a", (mc_gh.get("icons") or {}).get("github-line")),
+    ]
     for out_key, si_key in si_map.items():
         s_def = si_icons.get(si_key)
-        if s_def:
-            w = s_def.get("width") or 24
-            h = s_def.get("height") or 24
-            body_solar = s_def["body"].replace("currentColor", "#0ea5e9")
-            (ICONS_DIR / "solar" / f"{out_key}.svg").write_text(
-                f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}">{body_solar}</svg>',
+        if not s_def:
+            continue
+        for pack_dir, color, custom_gh in brand_packs:
+            src_def = custom_gh if (out_key == "github" and custom_gh) else s_def
+            w = src_def.get("width") or 24
+            h = src_def.get("height") or 24
+            body = src_def["body"].replace("currentColor", color)
+            (ICONS_DIR / pack_dir / f"{out_key}.svg").write_text(
+                f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}">{body}</svg>',
                 encoding="utf-8",
             )
-            l_def = (lu_gh.get("icons") or {}).get("github") if out_key == "github" else s_def
-            lw = l_def.get("width") or 24
-            lh = l_def.get("height") or 24
-            body_lu = l_def["body"].replace("currentColor", "#0f172a")
-            (ICONS_DIR / "lucide" / f"{out_key}.svg").write_text(
-                f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {lw} {lh}" width="{lw}" height="{lh}">{body_lu}</svg>',
-                encoding="utf-8",
-            )
-    print("[brands] updated solar & lucide OS/github icons")
+    print("[brands] updated solar, lucide, phosphor & mingcute OS/github icons")
 
     share_root = ICONS_DIR / "share.svg"
     if not share_root.exists():

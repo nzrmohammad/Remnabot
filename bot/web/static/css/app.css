@@ -38,18 +38,18 @@ html.theme-light .speedtest-entry-btn {
 }
 
 /* Active blue button icons keep full-color artwork in default Fluent pack only */
-html:not(.iconpack-lucide):not(.iconpack-solar) #shopCategoryBtn-full.bg-blue-600 img,
-html:not(.iconpack-lucide):not(.iconpack-solar) #shopCategoryBtn-traffic.bg-blue-600 img,
-html:not(.iconpack-lucide):not(.iconpack-solar) #shopCategoryBtn-time.bg-blue-600 img,
-html:not(.iconpack-lucide):not(.iconpack-solar) #shopCategoryBtn-custom.bg-blue-600 img,
-html:not(.iconpack-lucide):not(.iconpack-solar) #repSubDaily.bg-blue-600 img,
-html:not(.iconpack-lucide):not(.iconpack-solar) #repSubNightly.bg-blue-600 img,
-html:not(.iconpack-lucide):not(.iconpack-solar) #repSubWeekly.bg-blue-600 img,
-html:not(.iconpack-lucide):not(.iconpack-solar) #repSubMonthly.bg-blue-600 img,
-html:not(.iconpack-lucide):not(.iconpack-solar) #repSubAnalytics.bg-blue-600 img,
-html:not(.iconpack-lucide):not(.iconpack-solar) #appShowcaseTab_screenshots.bg-blue-600 img,
-html:not(.iconpack-lucide):not(.iconpack-solar) #appShowcaseTab_guide.bg-blue-600 img,
-html:not(.iconpack-lucide):not(.iconpack-solar) #appShowcaseTab_download.bg-blue-600 img {
+html:not(.iconpack-lucide):not(.iconpack-solar):not(.iconpack-phosphor):not(.iconpack-mingcute) #shopCategoryBtn-full.bg-blue-600 img,
+html:not(.iconpack-lucide):not(.iconpack-solar):not(.iconpack-phosphor):not(.iconpack-mingcute) #shopCategoryBtn-traffic.bg-blue-600 img,
+html:not(.iconpack-lucide):not(.iconpack-solar):not(.iconpack-phosphor):not(.iconpack-mingcute) #shopCategoryBtn-time.bg-blue-600 img,
+html:not(.iconpack-lucide):not(.iconpack-solar):not(.iconpack-phosphor):not(.iconpack-mingcute) #shopCategoryBtn-custom.bg-blue-600 img,
+html:not(.iconpack-lucide):not(.iconpack-solar):not(.iconpack-phosphor):not(.iconpack-mingcute) #repSubDaily.bg-blue-600 img,
+html:not(.iconpack-lucide):not(.iconpack-solar):not(.iconpack-phosphor):not(.iconpack-mingcute) #repSubNightly.bg-blue-600 img,
+html:not(.iconpack-lucide):not(.iconpack-solar):not(.iconpack-phosphor):not(.iconpack-mingcute) #repSubWeekly.bg-blue-600 img,
+html:not(.iconpack-lucide):not(.iconpack-solar):not(.iconpack-phosphor):not(.iconpack-mingcute) #repSubMonthly.bg-blue-600 img,
+html:not(.iconpack-lucide):not(.iconpack-solar):not(.iconpack-phosphor):not(.iconpack-mingcute) #repSubAnalytics.bg-blue-600 img,
+html:not(.iconpack-lucide):not(.iconpack-solar):not(.iconpack-phosphor):not(.iconpack-mingcute) #appShowcaseTab_screenshots.bg-blue-600 img,
+html:not(.iconpack-lucide):not(.iconpack-solar):not(.iconpack-phosphor):not(.iconpack-mingcute) #appShowcaseTab_guide.bg-blue-600 img,
+html:not(.iconpack-lucide):not(.iconpack-solar):not(.iconpack-phosphor):not(.iconpack-mingcute) #appShowcaseTab_download.bg-blue-600 img {
   filter: none;
 }
 html.theme-light .speedtest-title,
