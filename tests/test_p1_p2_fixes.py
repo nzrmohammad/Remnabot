@@ -209,13 +209,46 @@ async def test_html_escaping_in_admin_replies_wallet_and_menu_truncation(session
     assert not truncated.endswith("<")
     assert truncated.count("<code>") == truncated.count("</code>")
 
-    # Menu render_menu suppresses TelegramForbiddenError cleanly
+    # Menu render_menu suppresses TelegramForbiddenError cleanly and retries once on TelegramNetworkError
+    from aiogram.exceptions import TelegramNetworkError
+
     blocked_bot = AsyncMock()
     blocked_bot.edit_message_text = AsyncMock(
         side_effect=TelegramForbiddenError(method=MagicMock(), message="bot was blocked by the user")
     )
     fake_user = SimpleNamespace(telegram_id=3002, menu_message_id=99)
     await render_menu(blocked_bot, fake_user, MagicMock(), "Hello")
+
+    flaky_bot = AsyncMock()
+    flaky_bot.edit_message_text = AsyncMock(
+        side_effect=[
+            TelegramNetworkError(method=MagicMock(), message="Connection reset by peer"),
+            None,
+        ]
+    )
+    with patch("bot.services.menu.asyncio.sleep", AsyncMock()):
+        await render_menu(flaky_bot, fake_user, MagicMock(), "Hello retry")
+    assert flaky_bot.edit_message_text.await_count == 2
+
+    # Persistent network reset does not raise unhandled error to caller and is suppressed in error_reporter
+    dead_bot = AsyncMock()
+    dead_bot.edit_message_text = AsyncMock(
+        side_effect=TelegramNetworkError(method=MagicMock(), message="Connection reset by peer")
+    )
+    with patch("bot.services.menu.asyncio.sleep", AsyncMock()):
+        await render_menu(dead_bot, fake_user, MagicMock(), "Down")
+    assert dead_bot.edit_message_text.await_count == 2
+
+    from bot.services.error_reporter import report_error
+
+    alert_bot = AsyncMock()
+    await report_error(
+        bot=alert_bot,
+        session_factory=MagicMock(),
+        exc=TelegramNetworkError(method=MagicMock(), message="Connection reset by peer"),
+        context="Callback: menu:gift",
+    )
+    alert_bot.send_message.assert_not_called()
 
 
 @pytest.mark.anyio

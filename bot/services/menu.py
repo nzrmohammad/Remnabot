@@ -12,7 +12,12 @@ from html.parser import HTMLParser
 from typing import Any
 
 from aiogram import Bot
-from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError, TelegramRetryAfter
+from aiogram.exceptions import (
+    TelegramBadRequest,
+    TelegramForbiddenError,
+    TelegramNetworkError,
+    TelegramRetryAfter,
+)
 from aiogram.types import InlineKeyboardMarkup, Message
 
 from bot.db.models import User
@@ -62,8 +67,20 @@ def _truncate_telegram_html(text: str, limit: int = 4000) -> str:
 async def delete_message_silently(bot: Bot, chat_id: int, message_id: int | None) -> None:
     if message_id is None:
         return
-    with contextlib.suppress(TelegramBadRequest, TelegramForbiddenError):
+    with contextlib.suppress(TelegramBadRequest, TelegramForbiddenError, TelegramNetworkError, ConnectionError, TimeoutError):
         await bot.delete_message(chat_id=chat_id, message_id=message_id)
+
+
+async def _call_tg_with_retry(fn: Any, *args: Any, retry_delay: float = 0.35, **kwargs: Any) -> Any:
+    """Execute a Telegram Bot API call with 1 automatic retry on rate limits or transient socket resets."""
+    try:
+        return await fn(*args, **kwargs)
+    except TelegramRetryAfter as exc:
+        await asyncio.sleep(exc.retry_after)
+        return await fn(*args, **kwargs)
+    except (TelegramNetworkError, ConnectionError, TimeoutError, OSError):
+        await asyncio.sleep(retry_delay)
+        return await fn(*args, **kwargs)
 
 
 async def render_menu(
@@ -78,7 +95,8 @@ async def render_menu(
 
     if user.menu_message_id is not None:
         try:
-            await bot.edit_message_text(
+            await _call_tg_with_retry(
+                bot.edit_message_text,
                 chat_id=user.telegram_id,
                 message_id=user.menu_message_id,
                 text=text,
@@ -88,38 +106,27 @@ async def render_menu(
         except TelegramForbiddenError:
             logger.debug("Cannot edit menu for %s: user blocked bot", user.telegram_id)
             return
-        except TelegramRetryAfter as exc:
-            await asyncio.sleep(exc.retry_after)
-            with contextlib.suppress(Exception):
-                await bot.edit_message_text(
-                    chat_id=user.telegram_id,
-                    message_id=user.menu_message_id,
-                    text=text,
-                    reply_markup=reply_markup,
-                )
-                return
         except TelegramBadRequest as exc:
             # "message is not modified" → nothing to do
             if "message is not modified" in str(exc):
                 return
             # message was deleted / too old → fall through and resend
+        except (TelegramNetworkError, TelegramRetryAfter, ConnectionError, TimeoutError, OSError) as exc:
+            logger.warning("Transient network failure editing menu for %s: %s", user.telegram_id, exc)
+            return
 
     try:
-        msg: Message = await bot.send_message(
-            chat_id=user.telegram_id, text=text, reply_markup=reply_markup
+        msg: Message = await _call_tg_with_retry(
+            bot.send_message,
+            chat_id=user.telegram_id,
+            text=text,
+            reply_markup=reply_markup,
         )
         await user_repo.set_menu_message_id(user, msg.message_id)
     except TelegramForbiddenError:
         logger.debug("Cannot send menu to %s: user blocked bot", user.telegram_id)
-    except TelegramRetryAfter as exc:
-        await asyncio.sleep(exc.retry_after)
-        try:
-            msg = await bot.send_message(
-                chat_id=user.telegram_id, text=text, reply_markup=reply_markup
-            )
-            await user_repo.set_menu_message_id(user, msg.message_id)
-        except TelegramForbiddenError:
-            logger.debug("Cannot send menu to %s after retry: user blocked bot", user.telegram_id)
+    except (TelegramNetworkError, TelegramRetryAfter, ConnectionError, TimeoutError, OSError) as exc:
+        logger.warning("Transient network failure sending menu to %s: %s", user.telegram_id, exc)
 
 
 async def reset_menu(
@@ -136,12 +143,17 @@ async def reset_menu(
     text = _truncate_telegram_html(text, limit=4000)
     await delete_message_silently(bot, user.telegram_id, user.menu_message_id)
     try:
-        msg = await bot.send_message(
-            chat_id=user.telegram_id, text=text, reply_markup=reply_markup
+        msg = await _call_tg_with_retry(
+            bot.send_message,
+            chat_id=user.telegram_id,
+            text=text,
+            reply_markup=reply_markup,
         )
         await user_repo.set_menu_message_id(user, msg.message_id)
     except TelegramForbiddenError:
         logger.debug("Cannot reset menu for %s: user blocked bot", user.telegram_id)
+    except (TelegramNetworkError, TelegramRetryAfter, ConnectionError, TimeoutError, OSError) as exc:
+        logger.warning("Transient network failure resetting menu for %s: %s", user.telegram_id, exc)
 
 
 CLEAN_REPORT_SCOPES: tuple[str, ...] = (

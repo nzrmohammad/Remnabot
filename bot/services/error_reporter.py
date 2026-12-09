@@ -188,6 +188,10 @@ async def report_error(
     ctx_lower = str(context).lower()
     if "failed to fetch updates" in exc_msg_lower or "getupdates" in exc_msg_lower:
         return
+    if exc_type == "TelegramNetworkError" and any(
+        p in exc_msg_lower for p in ("connection reset by peer", "server disconnected")
+    ):
+        return
 
     is_polling_or_aiogram = any(
         k in ctx_lower for k in ("dispatcher", "getupdates", "polling", "aiogram")
