@@ -390,6 +390,7 @@
     traffic_transfer_gb_lbl: 'Amount (GB):',
     traffic_transfer_submit_btn: 'Transfer Data Now',
     share_pay_link_btn: 'Ask a Friend to Pay (Share Link)',
+    share_pay_link_ready: 'Shared payment link ready (24h):',
     shared_pay_link_title: 'Shared Payment Request',
     shared_pay_link_confirm_btn: 'Pay From My Wallet',
 

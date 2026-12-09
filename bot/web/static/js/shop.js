@@ -1287,7 +1287,6 @@ async function openCheckoutConfirmModal(plan) {
   const sharePayBtn = document.getElementById('checkoutSharePayLinkBtn');
   const sharePayResult = document.getElementById('checkoutSharePayLinkResult');
   const sharePayInput = document.getElementById('checkoutSharePayLinkInput');
-  const sharePayCodeEl = document.getElementById('checkoutSharePayLinkCode');
   const copyPayBtn = document.getElementById('checkoutCopyPayLinkBtn');
   const tgPayBtn = document.getElementById('checkoutTgForwardPayLinkBtn');
   if (sharePayResult) sharePayResult.classList.add('hidden');
@@ -1315,7 +1314,6 @@ async function openCheckoutConfirmModal(plan) {
         }
         if (res?.ok && linkObj?.share_url) {
           if (sharePayInput) sharePayInput.value = linkObj.share_url;
-          if (sharePayCodeEl) sharePayCodeEl.innerText = `#${linkObj.code || ''}`;
           if (sharePayResult) sharePayResult.classList.remove('hidden');
           if (copyPayBtn) {
             copyPayBtn.onclick = () => {
@@ -1324,9 +1322,14 @@ async function openCheckoutConfirmModal(plan) {
           }
           if (tgPayBtn) {
             tgPayBtn.onclick = () => {
+              const rawPlanName = String(linkObj.service_name || plan.name || '').trim();
+              const isEn = typeof window.getAppLanguage === 'function' ? window.getAppLanguage() === 'en' : false;
+              const formattedPlanName = typeof formatPlanTitle === 'function'
+                ? formatPlanTitle(rawPlanName, { plainText: true, raw: true, iconPosition: isEn ? 'right' : 'left' })
+                : rawPlanName;
               const txt = _shopTr(
-                `لطفاً این سرویس (${linkObj.service_name || plan.name}) به مبلغ ${Number(linkObj.amount || 0).toLocaleString('en-US')} تومان را برایم پرداخت کن:`,
-                `Please pay for my plan (${linkObj.service_name || plan.name}) - ${Number(linkObj.amount || 0).toLocaleString('en-US')} Toman:`
+                `لطفاً این سرویس (${formattedPlanName}) به مبلغ ${Number(linkObj.amount || 0).toLocaleString('en-US')} تومان را برایم پرداخت کن:`,
+                `Please pay for my plan (${formattedPlanName}) - ${Number(linkObj.amount || 0).toLocaleString('en-US')} Toman:`
               );
               const tgShare = `https://t.me/share/url?url=${encodeURIComponent(linkObj.share_url)}&text=${encodeURIComponent(txt)}`;
               if (window.Telegram?.WebApp?.openTelegramLink) window.Telegram.WebApp.openTelegramLink(tgShare);

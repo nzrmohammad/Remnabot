@@ -1002,3 +1002,13 @@ async def test_wave10_webhook_bot_username_snapshots_cleanup_and_nightly_retenti
     assert "switch-sm" in scopes_block
     comp_css = (_ROOT / "bot/web/static/css/components.css").read_text(encoding="utf-8")
     assert "#birthdayModal" in comp_css and "#birthdayModal .bday-pane" in comp_css
+
+    # 7. Checkout pay link result: no #code header, full-width input with icon-only copy + Telegram buttons on right, icon-left service title in share text
+    com_html = (_ROOT / "bot/web/templates/partials/app/commerce_modals.html").read_text(encoding="utf-8")
+    pay_res_block = com_html[com_html.index('id="checkoutSharePayLinkResult"'):com_html.index('id="cancelCheckoutBtn"')]
+    assert "checkoutSharePayLinkCode" not in pay_res_block
+    assert "absolute right-1.5" in pay_res_block
+    assert 'id="checkoutCopyPayLinkBtn"' in pay_res_block and 'id="checkoutTgForwardPayLinkBtn"' in pay_res_block
+    assert "/static/img/icons/copy.svg" in pay_res_block
+    shop_js = (_ROOT / "bot/web/static/js/shop.js").read_text(encoding="utf-8")
+    assert "iconPosition: isEn ? 'right' : 'left'" in shop_js
