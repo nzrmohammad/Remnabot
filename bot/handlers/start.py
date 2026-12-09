@@ -409,17 +409,27 @@ async def back_to_welcome(
 
 @router.chat_member()
 async def on_channel_member_updated(
-    event: ChatMemberUpdated, bot: Bot, user_repo: UserRepository, session,
+    event: ChatMemberUpdated,
+    bot: Bot,
+    user_repo: UserRepository,
+    session,
+    state: FSMContext | None = None,
 ):
-    """Notify registered users if they leave the mandatory join-gate channel."""
+    """Handle users leaving or joining the mandatory join-gate channel."""
+    from bot.common.helpers import pop_pending_join_gate, set_pending_join_gate
+    from bot.web.cache import invalidate_user_cache
+
     old_status = getattr(event.old_chat_member, "status", None)
     new_status = getattr(event.new_chat_member, "status", None)
     target_user = getattr(event.new_chat_member, "user", None)
     if target_user is None or getattr(target_user, "is_bot", False):
         return
-    if old_status not in ("member", "administrator", "creator", "restricted"):
-        return
-    if new_status not in ("left", "kicked"):
+
+    member_statuses = ("member", "administrator", "creator", "restricted")
+    non_member_statuses = ("left", "kicked")
+    is_leave = old_status in member_statuses and new_status in non_member_statuses
+    is_join = old_status in non_member_statuses and new_status in member_statuses
+    if not (is_leave or is_join):
         return
 
     tg_id = target_user.id
@@ -437,19 +447,61 @@ async def on_channel_member_updated(
     if db_user is None or getattr(db_user, "is_banned", False):
         return
 
-    # Clear cached TMA dashboard across all accounts so join gate blocks immediately
-    from bot.web.cache import invalidate_user_cache
-
     bot_cache = getattr(bot, "cache", None)
     with contextlib.suppress(Exception):
         await invalidate_user_cache(bot_cache, tg_id)
 
+    lang = db_user.language or "fa"
+    if is_join:
+        pending = await pop_pending_join_gate(bot_cache, tg_id)
+        if pending == "trial" and getattr(store_settings, "trial_enabled", False):
+            from aiogram.fsm.storage.base import StorageKey
+
+            from bot.handlers.shop_trial import advance_after_trial_join
+
+            user_fsm = None
+            if state is not None and getattr(state, "storage", None) is not None:
+                user_fsm = FSMContext(
+                    storage=state.storage,
+                    key=StorageKey(bot_id=bot.id, chat_id=tg_id, user_id=tg_id),
+                )
+            with contextlib.suppress(Exception):
+                await advance_after_trial_join(bot, db_user, user_repo, store_settings, user_fsm)
+                await session.commit()
+        elif pending == "wheel":
+            from aiogram.utils.keyboard import InlineKeyboardBuilder
+
+            kb = InlineKeyboardBuilder()
+            kb.button(
+                text="🎡 ورود به گردونه شانس" if lang == "fa" else "🎡 Open Lucky Wheel",
+                callback_data="menu:wheel",
+            )
+            with contextlib.suppress(Exception):
+                await bot.send_message(
+                    tg_id,
+                    "✅ <b>عضویت شما در کانال تأیید شد!</b>\nاکنون می‌توانید گردونه شانس را بچرخانید:"
+                    if lang == "fa"
+                    else "✅ <b>Membership verified!</b>\nYou can now spin the Lucky Wheel:",
+                    reply_markup=kb.as_markup(),
+                    parse_mode="HTML",
+                )
+        elif pending == "left":
+            with contextlib.suppress(Exception):
+                await bot.send_message(
+                    tg_id,
+                    "✅ <b>عضویت مجدد شما در کانال تأیید شد!</b>\nدسترسی شما به امکانات ربات و مینی‌اپ دوباره فعال شد."
+                    if lang == "fa"
+                    else "✅ <b>Welcome back!</b>\nYour access to bot and Mini App features has been restored.",
+                    parse_mode="HTML",
+                )
+        return
+
+    await set_pending_join_gate(bot_cache, tg_id, "left", ttl_seconds=86400 * 7)
     channel_url = format_channel_link(gate_channel)
     from aiogram.utils.keyboard import InlineKeyboardBuilder
     kb = InlineKeyboardBuilder()
     if channel_url:
         kb.button(text="📢 عضویت مجدد در کانال", url=channel_url)
-    lang = db_user.language or "fa"
     text = (
         "⚠️ <b>خروج از کانال رسمی</b>\n\n"
         "شما از کانال اجباری ربات خارج شدید؛ بنابراین دسترسی به امکانات ربات و مینی‌اپ موقتاً متوقف شده است.\n"

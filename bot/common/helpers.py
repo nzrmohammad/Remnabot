@@ -1,6 +1,7 @@
 """Common text parsing and sanitization utilities."""
 
 import logging
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -110,6 +111,60 @@ def matches_channel(chat, configured_channel: str) -> bool:
         return chat_id == cfg
     chat_username = (getattr(chat, "username", None) or "").strip().lower()
     return bool(chat_username and chat_username == cfg.lstrip("@").lower())
+
+
+_PENDING_JOIN_GATES: dict[int, str] = {}
+
+
+async def set_pending_join_gate(cache: Any, user_id: int, scope: str, ttl_seconds: int = 1800) -> None:
+    """Remember why a user was paused at the join gate so joining the channel auto-resumes their flow."""
+    _PENDING_JOIN_GATES[int(user_id)] = scope
+    if len(_PENDING_JOIN_GATES) > 2048:
+        _PENDING_JOIN_GATES.pop(next(iter(_PENDING_JOIN_GATES)), None)
+    if cache and hasattr(cache, "set"):
+        try:
+            await cache.set(f"join_gate_pending:{int(user_id)}", scope, ttl_seconds=ttl_seconds)
+        except Exception:
+            pass
+
+
+async def pop_pending_join_gate(cache: Any, user_id: int) -> str | None:
+    """Retrieve and clear any pending join-gate action for user_id."""
+    uid = int(user_id)
+    val = _PENDING_JOIN_GATES.pop(uid, None)
+    if cache and hasattr(cache, "get"):
+        try:
+            cached = await cache.get(f"join_gate_pending:{uid}")
+            if isinstance(cached, str) and cached:
+                val = cached
+            if hasattr(cache, "delete"):
+                await cache.delete(f"join_gate_pending:{uid}")
+        except Exception:
+            pass
+    return val
+
+
+def build_join_gate_keyboard(
+    channel: str,
+    lang: str,
+    *,
+    check_cb: str,
+    back_cb: str,
+    back_label: str,
+):
+    """Build standard forced-channel keyboard: Join URL, Verify button, and Back."""
+    from aiogram.utils.keyboard import InlineKeyboardBuilder
+
+    is_en = (lang or "fa").lower().startswith("en")
+    kb = InlineKeyboardBuilder()
+    kb.button(text="📢 Join Channel" if is_en else "📢 عضویت در کانال", url=format_channel_link(channel))
+    kb.button(
+        text="✅ Joined — Verify" if is_en else "✅ عضو شدم و بررسی عضویت",
+        callback_data=check_cb,
+    )
+    kb.button(text=back_label, callback_data=back_cb)
+    kb.adjust(1)
+    return kb.as_markup()
 
 
 def get_node_daily_bytes(n: dict) -> int:

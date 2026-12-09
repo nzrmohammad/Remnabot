@@ -3,6 +3,7 @@ import logging
 import re
 from datetime import datetime, timedelta, timezone
 from html import escape
+from typing import Any
 
 from aiogram import Bot, F, Router
 from aiogram.fsm.context import FSMContext
@@ -90,6 +91,62 @@ async def request_done_notify(
     await call.answer(t("fa", "request_done_admin") if notified else t("fa", "support_failed"))
 
 
+async def _render_trial_join_gate(
+    bot: Bot,
+    user: Any,
+    user_repo: UserRepository,
+    channel: str,
+    lang: str,
+) -> None:
+    from bot.common.helpers import build_join_gate_keyboard, set_pending_join_gate
+
+    await set_pending_join_gate(getattr(bot, "cache", None), user.telegram_id, "trial")
+    markup = build_join_gate_keyboard(
+        channel,
+        lang,
+        check_cb="service:check_join",
+        back_cb="nav:welcome",
+        back_label=t(lang, "btn_back"),
+    )
+    msg_text = (
+        "⚠️ <b>Channel Membership Required</b>\n\nPlease join our official channel first to receive your free trial account, then tap Verify below."
+        if (lang or "fa").lower().startswith("en")
+        else "⚠️ <b>عضویت در کانال الزامی است</b>\n\nجهت دریافت اکانت تست رایگان، لطفاً ابتدا در کانال رسمی ما عضو شوید؛ پس از عضویت این مرحله به‌صورت خودکار باز می‌شود یا دکمه «بررسی عضویت» را بزنید."
+    )
+    await render_menu(bot, user, user_repo, msg_text, markup)
+
+
+async def advance_after_trial_join(
+    bot: Bot,
+    user: Any,
+    user_repo: UserRepository,
+    store: Any,
+    state: FSMContext | None = None,
+) -> None:
+    """Render the trial username prompt (or already-claimed notice) once channel membership is confirmed."""
+    lang = user.language or "fa"
+    if user.has_claimed_trial:
+        kb = InlineKeyboardBuilder()
+        kb.button(text=t(lang, "btn_services"), callback_data="menu:services")
+        kb.button(text=t(lang, "btn_back"), callback_data="nav:welcome")
+        kb.adjust(1)
+        await render_menu(bot, user, user_repo, t(lang, "trial_already_claimed"), kb.as_markup())
+        return
+
+    if state is not None:
+        await state.set_state(ServiceRequestStates.waiting_trial_username)
+    kb = InlineKeyboardBuilder()
+    kb.button(text=t(lang, "btn_cancel"), callback_data="nav:welcome")
+    kb.adjust(1)
+    text = t(
+        lang,
+        "trial_prompt_username",
+        traffic=store.trial_traffic_gb,
+        days=store.trial_duration_days,
+    )
+    await render_menu(bot, user, user_repo, text, kb.as_markup())
+
+
 @router.callback_query(F.data == "service:new")
 async def service_new_request(
     call: CallbackQuery, bot: Bot, user_repo: UserRepository,
@@ -105,44 +162,14 @@ async def service_new_request(
     store = await get_store_settings(session)
     if store.trial_enabled:
         if getattr(store, "join_gate_enabled", False) and getattr(store, "join_gate_channel", ""):
-            from bot.common.helpers import check_channel_membership, format_channel_link
+            from bot.common.helpers import check_channel_membership
             is_member = await check_channel_membership(bot, store.join_gate_channel, user.telegram_id)
             if not is_member:
-                channel_link = format_channel_link(store.join_gate_channel)
-                kb = InlineKeyboardBuilder()
-                kb.button(text="📢 عضویت در کانال", url=channel_link)
-                kb.button(text=t(lang, "btn_back"), callback_data="nav:welcome")
-                kb.adjust(1)
-                await render_menu(
-                    bot,
-                    user,
-                    user_repo,
-                    "⚠️ <b>عضویت در کانال الزامی است</b>\n\nجهت دریافت اکانت تست رایگان، لطفاً ابتدا در کانال رسمی ما عضو شوید و سپس مجدداً اقدام نمایید.",
-                    kb.as_markup(),
-                )
+                await _render_trial_join_gate(bot, user, user_repo, store.join_gate_channel, lang)
                 await call.answer()
                 return
 
-        if user.has_claimed_trial:
-            kb = InlineKeyboardBuilder()
-            kb.button(text=t(lang, "btn_services"), callback_data="menu:services")
-            kb.button(text=t(lang, "btn_back"), callback_data="nav:welcome")
-            kb.adjust(1)
-            await render_menu(bot, user, user_repo, t(lang, "trial_already_claimed"), kb.as_markup())
-            await call.answer()
-            return
-
-        await state.set_state(ServiceRequestStates.waiting_trial_username)
-        kb = InlineKeyboardBuilder()
-        kb.button(text=t(lang, "btn_cancel"), callback_data="nav:welcome")
-        kb.adjust(1)
-        text = t(
-            lang,
-            "trial_prompt_username",
-            traffic=store.trial_traffic_gb,
-            days=store.trial_duration_days,
-        )
-        await render_menu(bot, user, user_repo, text, kb.as_markup())
+        await advance_after_trial_join(bot, user, user_repo, store, state)
         await call.answer()
         return
 
@@ -153,6 +180,50 @@ async def service_new_request(
     kb.adjust(1)
     await render_menu(bot, user, user_repo, t(lang, "request_prompt"), kb.as_markup())
     await call.answer()
+
+
+@router.callback_query(F.data == "service:check_join")
+async def service_check_join(
+    call: CallbackQuery,
+    bot: Bot,
+    user_repo: UserRepository,
+    session: AsyncSession,
+    state: FSMContext,
+):
+    """Verify channel membership manually when user taps the check button on trial join gate."""
+    from bot.common.helpers import check_channel_membership, pop_pending_join_gate
+    from bot.web.cache import invalidate_user_cache
+
+    user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
+    lang = user.language or "fa"
+    store = await get_store_settings(session)
+    gate_ch = (getattr(store, "join_gate_channel", "") or "").strip()
+
+    if getattr(store, "join_gate_enabled", False) and gate_ch:
+        is_member = await check_channel_membership(bot, gate_ch, user.telegram_id)
+        if not is_member:
+            err_msg = (
+                "❌ You haven't joined the channel yet! Please join first, then tap Verify."
+                if lang.lower().startswith("en")
+                else "❌ هنوز عضو کانال نشده‌اید! لطفاً ابتدا در کانال عضو شوید و سپس بررسی عضویت را بزنید."
+            )
+            await call.answer(err_msg, show_alert=True)
+            return
+
+    await pop_pending_join_gate(getattr(bot, "cache", None), user.telegram_id)
+    try:
+        await invalidate_user_cache(getattr(bot, "cache", None), user.telegram_id)
+    except Exception:
+        pass
+    await call.answer("✅ Membership verified!" if lang.lower().startswith("en") else "✅ عضویت شما تأیید شد!")
+    if store.trial_enabled:
+        await advance_after_trial_join(bot, user, user_repo, store, state)
+    else:
+        await state.set_state(ServiceRequestStates.waiting_text)
+        kb = InlineKeyboardBuilder()
+        kb.button(text=t(lang, "btn_cancel"), callback_data="nav:welcome")
+        kb.adjust(1)
+        await render_menu(bot, user, user_repo, t(lang, "request_prompt"), kb.as_markup())
 
 
 @router.message(ServiceRequestStates.waiting_trial_username)

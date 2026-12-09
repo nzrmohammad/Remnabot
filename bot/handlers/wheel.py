@@ -144,16 +144,23 @@ async def wheel_spin_action(
         if not res.get("ok"):
             err_code = res.get("code")
             if err_code == "channel_required" and res.get("channel_url"):
-                kb = InlineKeyboardBuilder()
-                kb.button(text="📢 عضویت در کانال", url=res["channel_url"])
-                kb.button(text="🎡 بازگشت به گردونه", callback_data="menu:wheel")
-                kb.adjust(1)
+                from bot.common.helpers import build_join_gate_keyboard, set_pending_join_gate
+
+                wheel_lang = user.language or "fa"
+                await set_pending_join_gate(cache or getattr(bot, "cache", None), user.telegram_id, "wheel")
+                markup = build_join_gate_keyboard(
+                    res["channel_url"],
+                    wheel_lang,
+                    check_cb="wheel:check_join",
+                    back_cb="menu:wheel",
+                    back_label="🎡 بازگشت به گردونه" if wheel_lang == "fa" else "🎡 Back to Wheel",
+                )
                 await render_menu(
                     bot,
                     user,
                     user_repo,
-                    "⚠️ <b>عضویت در کانال الزامی است:</b>\n\nبرای چرخاندن گردونه ابتدا در کانال ما عضو شوید.",
-                    kb.as_markup(),
+                    "⚠️ <b>عضویت در کانال الزامی است:</b>\n\nبرای چرخاندن گردونه ابتدا در کانال ما عضو شوید؛ پس از عضویت می‌توانید دکمه بررسی را بزنید.",
+                    markup,
                 )
                 await call.answer()
                 return
@@ -226,6 +233,42 @@ async def wheel_spin_action(
                 await cache.release_lock(spin_lock_key, spin_token)
             elif hasattr(cache, "delete"):
                 await cache.delete(spin_lock_key)
+
+
+@router.callback_query(F.data == "wheel:check_join")
+async def wheel_check_join(
+    call: CallbackQuery,
+    bot: Bot,
+    user_repo: UserRepository,
+    session: AsyncSession,
+    cache: FastCache | None = None,
+    state: FSMContext | None = None,
+):
+    """Verify channel membership from the Lucky Wheel join gate and resume."""
+    from bot.common.helpers import check_channel_membership, pop_pending_join_gate
+    from bot.services.app_settings import get_store_settings
+    from bot.web.cache import invalidate_user_cache
+
+    user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
+    lang = user.language or "fa"
+    store = await get_store_settings(session)
+    gate_ch = (getattr(store, "join_gate_channel", "") or "").strip()
+    if getattr(store, "join_gate_enabled", False) and gate_ch:
+        if not await check_channel_membership(bot, gate_ch, user.telegram_id):
+            await call.answer(
+                "❌ هنوز عضو کانال نشده‌اید! لطفاً ابتدا عضو شوید." if lang == "fa" else "❌ Please join the channel first.",
+                show_alert=True,
+            )
+            return
+
+    eff_cache = cache or getattr(bot, "cache", None)
+    await pop_pending_join_gate(eff_cache, user.telegram_id)
+    try:
+        await invalidate_user_cache(eff_cache, user.telegram_id)
+    except Exception:
+        pass
+    await call.answer("✅ عضویت شما تأیید شد!" if lang == "fa" else "✅ Membership verified!")
+    await wheel_hub(call, bot, user_repo, session, cache=cache, state=state)
 
 
 @router.callback_query(F.data == "wheel:prizes")

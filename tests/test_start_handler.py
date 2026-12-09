@@ -1,4 +1,4 @@
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
@@ -100,4 +100,60 @@ async def test_cmd_start_auto_verifies_existing_panel_user_and_hides_login_butto
         sent_args = bot.send_message.call_args
         assert sent_args.args[0] == 11223344
         assert "خروج از کانال" in sent_args.args[1]
+
+        # 3. Trial join gate exposes verify button and auto-advances when user joins the channel
+        from bot.handlers.shop_trial import (
+            ServiceRequestStates,
+            service_check_join,
+            service_new_request,
+        )
+
+        session.add(AppSetting(key="trial_enabled", value="1"))
+        await session.flush()
+
+        call = MagicMock()
+        call.from_user = MagicMock(id=11223344, username="auto_user")
+        call.answer = AsyncMock()
+        trial_state = MagicMock()
+        trial_state.clear = AsyncMock()
+        trial_state.set_state = AsyncMock()
+        trial_state.storage = MagicMock()
+        trial_state.storage.set_state = AsyncMock()
+
+        bot.edit_message_text = AsyncMock()
+        with patch("bot.common.helpers.check_channel_membership", AsyncMock(return_value=False)):
+            await service_new_request(call=call, bot=bot, user_repo=user_repo, session=session, state=trial_state)
+            gate_kb = bot.edit_message_text.call_args.kwargs["reply_markup"]
+            gate_cbs = [b.callback_data for row in gate_kb.inline_keyboard for b in row if b.callback_data]
+            assert "service:check_join" in gate_cbs
+
+            # Clicking verify while still not joined shows alert
+            call.answer.reset_mock()
+            await service_check_join(call=call, bot=bot, user_repo=user_repo, session=session, state=trial_state)
+            assert call.answer.call_args.kwargs.get("show_alert") is True
+
+        # Joining the channel via chat_member automatically advances trial menu & private FSM state
+        bot.edit_message_text.reset_mock()
+        bot.id = 999
+        join_event = SimpleNamespace(
+            chat=SimpleNamespace(id=-100999888, username="RemnaTestChannel"),
+            old_chat_member=SimpleNamespace(status="left"),
+            new_chat_member=SimpleNamespace(
+                status="member",
+                user=SimpleNamespace(id=11223344, is_bot=False),
+            ),
+        )
+        await on_channel_member_updated(
+            join_event, bot=bot, user_repo=user_repo, session=session, state=trial_state
+        )
+        assert bot.edit_message_text.called
+        trial_state.storage.set_state.assert_awaited()
+        set_key = trial_state.storage.set_state.call_args.kwargs["key"]
+        assert set_key.chat_id == 11223344 and set_key.user_id == 11223344
+
+        # Manual verify after joining also transitions cleanly into waiting_trial_username
+        trial_state.set_state.reset_mock()
+        with patch("bot.common.helpers.check_channel_membership", AsyncMock(return_value=True)):
+            await service_check_join(call=call, bot=bot, user_repo=user_repo, session=session, state=trial_state)
+        trial_state.set_state.assert_awaited_once_with(ServiceRequestStates.waiting_trial_username)
 
