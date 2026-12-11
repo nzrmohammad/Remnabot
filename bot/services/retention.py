@@ -139,6 +139,8 @@ async def check_retention_for_session(
         )
 
         days_display = max(1, int(round(min_days_expired)))
+        from bot.services.menu import append_tma_open_button
+
         kb = InlineKeyboardBuilder()
         quick_btn_text = (
             f"⚡ تمدید با تخفیف {discount_pct}٪"
@@ -148,7 +150,10 @@ async def check_retention_for_session(
         kb.button(text=quick_btn_text, callback_data=f"svc:ret:{code}")
         kb.button(text=t(lang, "btn_services"), callback_data="menu:services")
         kb.button(text=t(lang, "btn_back_to_menu"), callback_data="nav:main_menu")
-        kb.adjust(1, 2)
+        if append_tma_open_button(kb, lang, path="/app?tab=shop"):
+            kb.adjust(1, 2, 1)
+        else:
+            kb.adjust(1, 2)
 
         if lang == "fa":
             msg = (

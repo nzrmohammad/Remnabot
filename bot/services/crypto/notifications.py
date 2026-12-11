@@ -87,13 +87,20 @@ async def notify_crypto_credit(
         store = await get_store_settings(session)
 
         if send_user:
+            from bot.services.menu import build_tma_open_markup
+
             user_msg = (
                 f"✅ <b>شارژ موفق حساب با {currency_fa} ({currency_code})</b>\n\n"
                 f"{emoji} مقدار واریزی: <code>{amount_crypto} {currency_code}</code>\n"
                 f"💰 مبلغ شارژ: <b>{amount_toman:,} تومان</b>\n"
                 f"👛 موجودی جدید: <b>{new_bal:,} تومان</b>"
             )
-            await bot.send_message(invoice.telegram_id, user_msg)
+            tma_kb = build_tma_open_markup("fa", path="/app?tab=wallet")
+            await bot.send_message(
+                invoice.telegram_id,
+                user_msg,
+                **({"reply_markup": tma_kb} if tma_kb is not None else {}),
+            )
 
         if settings.ADMIN_CHAT_ID:
             topic_id = (

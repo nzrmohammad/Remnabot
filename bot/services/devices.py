@@ -86,10 +86,13 @@ async def check_account_new_devices(
             device_model=d.get("deviceModel"),
         )
 
+        from bot.services.menu import append_tma_open_button
+
         kb = InlineKeyboardBuilder()
         panic_label = "🚫 حذف دستگاه + تعویض لینک" if lang == "fa" else "🚫 Remove Device + Revoke Link"
         kb.button(text=panic_label, callback_data=f"acc:devkill:{dev_row.id}")
         kb.button(text=t(lang, "btn_devices"), callback_data=f"acc:devices:{account_id}")
+        append_tma_open_button(kb, lang, path="/app")
         menu_label = "🏠 منوی اصلی" if lang == "fa" else "🏠 Main Menu"
         kb.button(text=menu_label, callback_data="nav:main_menu")
         kb.adjust(1)

@@ -213,6 +213,7 @@ async def process_auto_renewals(
                                 try:
                                     from bot.db.repositories.report_repo import ReportRepository
                                     from bot.services.menu import (
+                                        build_tma_open_markup,
                                         is_clean_scope_enabled,
                                         send_clean_user_notice,
                                     )
@@ -224,6 +225,7 @@ async def process_auto_renewals(
                                         "⚠️ <b>اطلاعیه تمدید خودکار اشتراک</b>\n\n"
                                         "اعتبار سرویس شما رو به اتمام است، اما بسته قبلی شما در حال حاضر در فروشگاه فعال نمی‌باشد.\n\n"
                                         "موجودی کیف پول شما دست‌نخورده باقی مانده است. جهت تمدید سرویس، لطفاً وارد مینی‌اپ شده و یک پلن جدید انتخاب فرمایید.",
+                                        reply_markup=build_tma_open_markup("fa", path="/app?tab=shop"),
                                         cache=cache,
                                         cache_key=f"clean:auto_renew:{tid}:{acc_id}",
                                         clean_enabled=is_clean_scope_enabled(rep_p, "alerts"),
@@ -262,6 +264,7 @@ async def process_auto_renewals(
                                 try:
                                     from bot.db.repositories.report_repo import ReportRepository
                                     from bot.services.menu import (
+                                        build_tma_open_markup,
                                         is_clean_scope_enabled,
                                         send_clean_user_notice,
                                     )
@@ -275,6 +278,7 @@ async def process_auto_renewals(
                                         f"💳 مبلغ پرداختی: <b>{final_price:,} تومان</b>\n"
                                         f"👛 موجودی باقیمانده: <b>{pur_res.new_balance:,} تومان</b>\n\n"
                                         f"از همراهی و اعتماد شما سپاسگزاریم.",
+                                        reply_markup=build_tma_open_markup("fa", path="/app"),
                                         cache=cache,
                                         cache_key=f"clean:auto_renew:{tid}:{acc_id}",
                                         clean_enabled=is_clean_scope_enabled(rep_p, "alerts"),
@@ -327,12 +331,15 @@ async def process_auto_renewals(
                                 )
                                 kb_short.button(text=topup_label, callback_data=f"wallet:short:{shortage}")
                                 kb_short.button(text=t(lang, "btn_wallet"), callback_data="alert:goto:wallet")
-                                kb_short.adjust(1)
                                 from bot.db.repositories.report_repo import ReportRepository
                                 from bot.services.menu import (
+                                    append_tma_open_button,
                                     is_clean_scope_enabled,
                                     send_clean_user_notice,
                                 )
+
+                                append_tma_open_button(kb_short, lang, path="/app?tab=wallet")
+                                kb_short.adjust(1)
 
                                 rep_p = await ReportRepository(session).get_settings(tid)
                                 await send_clean_user_notice(

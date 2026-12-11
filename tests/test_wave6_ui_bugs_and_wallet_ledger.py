@@ -728,20 +728,21 @@ async def test_wave9_clean_report_scopes_and_invoice_cleanup(session_factory):
         prefs = await repo.get_settings(88955)
         for scope_name in CLEAN_REPORT_SCOPES:
             assert is_clean_scope_enabled(prefs, scope_name) is True
+        await session.commit()
 
-        # Disable invoices cleanup via post_user_settings endpoint
-        req = make_mocked_request(
-            "POST",
-            "/api/user/settings",
-            app={"session_factory": session_factory, "cache": _MemCache()},
-        )
-        req.json = AsyncMock(return_value={"key": "clean_scope_invoices", "value": False})
-        with patch("bot.web.user_nodes.require_user", return_value=({"id": 88955, "username": "scope_user"}, None)):
-            resp = await post_user_settings(req)
-        assert resp.status == 200
-        payload = json.loads(resp.text)
-        assert payload["settings"]["clean_scopes"]["invoices"] is False
-        assert payload["settings"]["clean_scopes"]["reports"] is True
+    # Disable invoices cleanup via post_user_settings endpoint outside prior DB transaction
+    req = make_mocked_request(
+        "POST",
+        "/api/user/settings",
+        app={"session_factory": session_factory, "cache": _MemCache()},
+    )
+    req.json = AsyncMock(return_value={"key": "clean_scope_invoices", "value": False})
+    with patch("bot.web.user_nodes.require_user", return_value=({"id": 88955, "username": "scope_user"}, None)):
+        resp = await post_user_settings(req)
+    assert resp.status == 200
+    payload = json.loads(resp.text)
+    assert payload["settings"]["clean_scopes"]["invoices"] is False
+    assert payload["settings"]["clean_scopes"]["reports"] is True
 
     # Verify invoice auto-clean deletes prior message when enabled and keeps when disabled
     bot_inv = AsyncMock()

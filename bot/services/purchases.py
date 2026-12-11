@@ -985,7 +985,14 @@ async def maybe_reward_referrer(
                 f"<b>{commission_toman:,} Toman</b> credited to your wallet!"
             )
         if parts:
-            await bot.send_message(inviter_tid, "\n\n".join(parts))
+            from bot.services.menu import build_tma_open_markup
+
+            tma_kb = build_tma_open_markup(inv_lang, path="/app?tab=profile")
+            await bot.send_message(
+                inviter_tid,
+                "\n\n".join(parts),
+                **({"reply_markup": tma_kb} if tma_kb is not None else {}),
+            )
     except Exception:
         logger.exception("Failed to notify inviter %s of referral reward", inviter_tid)
 

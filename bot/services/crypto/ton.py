@@ -327,9 +327,13 @@ async def verify_and_process_payments(bot: Any, session_factory: Any) -> int:
                         user = await user_repo.get_by_telegram_id(live_inv.telegram_id)
                         lang = user.language if user else "fa"
                         from aiogram.utils.keyboard import InlineKeyboardBuilder
+
+                        from bot.services.menu import append_tma_open_button
+
                         kb = InlineKeyboardBuilder()
                         buy_text = "🛍 خرید سرویس" if lang == "fa" else "🛍 Buy Service"
                         kb.button(text=buy_text, callback_data="menu:services")
+                        append_tma_open_button(kb, lang, path="/app?tab=wallet")
                         kb.button(
                             text=t(lang, "btn_back_to_menu") if lang == "fa" else "🏠 Main Menu",
                             callback_data="nav:main_menu",

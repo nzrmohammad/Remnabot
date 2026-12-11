@@ -195,7 +195,7 @@ async def _send_monthly_for_user(
     if not text:
         return
 
-    from bot.services.menu import is_clean_scope_enabled
+    from bot.services.menu import build_tma_open_markup, is_clean_scope_enabled
 
     clean_on = bool(prefs) and is_clean_scope_enabled(prefs, "reports")
     target_msg_id = getattr(prefs, "last_monthly_message_id", None)
@@ -205,8 +205,13 @@ async def _send_monthly_for_user(
         except Exception as exc:
             logger.warning("Failed to delete last monthly message %s: %s", target_msg_id, exc)
 
+    tma_kb = build_tma_open_markup(user.language or "fa", path="/app?tab=reports")
     try:
-        sent_msg = await bot.send_message(user.telegram_id, text)
+        sent_msg = await bot.send_message(
+            user.telegram_id,
+            text,
+            **({"reply_markup": tma_kb} if tma_kb is not None else {}),
+        )
         if clean_on and sent_msg:
             prefs.last_monthly_message_id = sent_msg.message_id
     except TelegramAPIError as exc:

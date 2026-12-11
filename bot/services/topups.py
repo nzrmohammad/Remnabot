@@ -68,17 +68,25 @@ async def decide_topup(
             amount=fmt(topup.amount), balance=fmt(new_balance),
         )
         note = t("fa", "admin_topup_done")
+        from bot.services.menu import append_tma_open_button
+
         if user_lang == "fa":
             kb.button(text=t(user_lang, "btn_services"), callback_data="menu:services")
             kb.button(text=t(user_lang, "btn_wallet"), callback_data="menu:wallet")
         else:
             kb.button(text=t(user_lang, "btn_wallet"), callback_data="menu:wallet")
             kb.button(text=t(user_lang, "btn_services"), callback_data="menu:services")
-        kb.adjust(2)
+        if append_tma_open_button(kb, user_lang, path="/app?tab=wallet"):
+            kb.adjust(2, 1)
+        else:
+            kb.adjust(2)
     else:
+        from bot.services.menu import append_tma_open_button
+
         user_text = t(user_lang, "topup_rejected_user", amount=fmt(topup.amount))
         note = t("fa", "admin_topup_rejected")
         kb.button(text=t(user_lang, "btn_support"), callback_data="menu:support")
+        append_tma_open_button(kb, user_lang, path="/app?tab=wallet")
         kb.adjust(1)
 
     if admin_id is not None:

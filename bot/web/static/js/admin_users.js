@@ -23,9 +23,9 @@
       const livePrefix = c?.is_live ? 'متصل به: ' : 'آخرین اتصال: ';
       const titleText = `${livePrefix}${code}${nodeLabel}`;
       const pillCls = c?.is_live
-        ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-700 dark:text-emerald-300'
-        : 'card-inset border-card-border t-muted opacity-80';
-      return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full border text-[10px] font-bold font-sans shrink-0 ${pillCls}" title="${escapeHtml(titleText)}" dir="ltr">${renderFlagHtml(code, 'w-3.5 h-2.5 inline-block rounded-[2px] object-cover')}<span>${escapeHtml(code)}</span></span>`;
+        ? 'bg-emerald-500/15 border-emerald-500/35'
+        : 'card-inset border-card-border opacity-80';
+      return `<span class="inline-flex items-center justify-center p-1 rounded-md border shrink-0 ${pillCls}" title="${escapeHtml(titleText)}" aria-label="${escapeHtml(titleText)}">${renderFlagHtml(code, 'w-4 h-3 inline-block rounded-[2px] object-cover')}</span>`;
     }).join('');
   }
   const showConfirmModal = (opts) => (window.showConfirmModal || window.adminActions?.showConfirmModal || ((o) => Promise.resolve(window.confirm(o?.message || 'آیا مطمئن هستید؟'))))(opts);

@@ -52,7 +52,7 @@
 
 Remnabot provides a production-grade Telegram client portal and administrative operations suite:
 
-- **👤 Unified Client Hub, Reseller Mode & 3-Tier Partner Program**: Multi-subscription management under a single Telegram ID with per-account auto-renew overrides, one-step free trial provisioning, forced channel **Join-Gate Verification & Auto-Resume** on join (`on_channel_member_updated`), HWID device monitoring with 1-tap panic revoke, smart protocol config filtering, custom username creation, persistent bilingual localization (Persian & English), live **Telegram Avatar & Profile Name Sync**, integrated **Reseller Mode** (wholesale discounts & custom white-label receipt branding), and configurable **3-Tier Affiliate / Partner Commissions** (automatic tiered sales commission progression up to `80%` with optional paying-invite qualification).
+- **👤 Unified Client Hub, Reseller Mode & 4-Tier Partner Program**: Multi-subscription management under a single Telegram ID with per-account auto-renew overrides, one-step free trial provisioning, forced channel **Join-Gate Verification & Auto-Resume** on join (`on_channel_member_updated`), HWID device monitoring with 1-tap panic revoke, smart protocol config filtering, custom username creation, persistent bilingual localization (Persian & English), live **Telegram Avatar & Profile Name Sync**, integrated **Reseller Mode** (wholesale discounts & custom white-label receipt branding), and configurable **4-Tier Affiliate / Partner Commissions** (automatic tiered sales commission progression up to `50%` with optional paying-invite qualification).
 - **📱 Next-Gen Telegram Mini App (TMA)**: High-performance, mobile-native client web application with lazy endpoint hydration (`/api/user/me?mode=fast` + `/api/user/transactions` + `/api/user/leaderboard`), FastCache (in-memory + Redis cache-aside), native haptics, tokenized dark/light themes (`tokens.css`), **6 switchable UI icon packs** (**Telegram iOS Squircle** default with custom ranked medals + mono CTA glyphs, **Fluent 3D**, **Solar Duotone**, **Lucide**, **Phosphor Duotone**, **MingCute** via `scripts/build_icon_packs.py`), **Dastkhat / Vazirmatn** typography switcher, customizable **Chart & Leaderboard Color Swatches**, Toman equivalent sub-labels, **Shared Pay-for-a-Friend Payment Links**, contextual 1-tap **Upgrade / Add-on Upsell** recommendations, offline **Iranian Shetab Card BIN Lookup** badges, and adaptive bilingual dates (**Jalali** in FA / **Gregorian** in EN).
 - **🚀 Real-Time Speedtest Engine**: Zero-bloat client-server benchmark streaming non-compressible binary chunks with adaptive chunk sizing for slow & fast links, RFC 3550 Jitter, and median Ping.
 - **⚡ Flash Sale Engine, Gamified Lucky Wheel & VIP Perks**: Scheduled countdown **Flash Sales** with optional minimum-GB qualification across Shop, Custom Plans, and Telegram Bot checkout, daily bilingual wheel spins with streak bonuses, VIP tier perks (extra grace days, monthly free wheel tickets, VIP priority support), scheduled **Giveaways**, and **Weekly Missions** (`300,000` Toman top-up & `5x` weekly spins).
@@ -180,6 +180,12 @@ Remnabot features a dynamic client app recommendation and sync engine. Administr
 ## 🏛 Project Architecture
 
 Remnabot is engineered with a clean, decoupled layer architecture ensuring high concurrency, fault tolerance, and clear separation of concerns:
+
+<p align="center">
+
+[![Architecture diagram of nzrmohammad/remnabot](https://gitdiagram.com/nzrmohammad/remnabot/diagram.png)](https://gitdiagram.com/nzrmohammad/remnabot?utm_source=readme&utm_medium=picture)
+
+</p>
 
 ```text
 remnawave-bot/

@@ -138,7 +138,7 @@ async def _send_nightly_for_user(
         f"{SEPARATOR}\n" + f"\n{SEPARATOR}\n".join(blocks)
     )
 
-    from bot.services.menu import is_clean_scope_enabled
+    from bot.services.menu import build_tma_open_markup, is_clean_scope_enabled
 
     clean_on = bool(prefs) and is_clean_scope_enabled(prefs, "reports")
     target_msg_id = getattr(prefs, "last_nightly_message_id", None) or (prefs.last_report_message_id if prefs else None)
@@ -148,8 +148,13 @@ async def _send_nightly_for_user(
         except Exception as exc:
             logger.warning("Failed to delete last nightly message %s: %s", target_msg_id, exc)
 
+    tma_kb = build_tma_open_markup(lang, path="/app?tab=reports")
     try:
-        sent_msg = await bot.send_message(user.telegram_id, text)
+        sent_msg = await bot.send_message(
+            user.telegram_id,
+            text,
+            **({"reply_markup": tma_kb} if tma_kb is not None else {}),
+        )
         if clean_on and sent_msg:
             prefs.last_nightly_message_id = sent_msg.message_id
             prefs.last_report_message_id = sent_msg.message_id

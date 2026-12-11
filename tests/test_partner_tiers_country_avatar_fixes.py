@@ -247,11 +247,12 @@ async def test_admin_users_includes_connected_country_flags(session_factory) -> 
 
 
 @pytest.mark.anyio
-async def test_partner_three_tier_commissions_admin_api_and_payout(session_factory) -> None:
+async def test_partner_four_tier_commissions_admin_api_and_payout(session_factory) -> None:
     tiers_json = sanitize_partner_tiers_json([
-        {"min_invites": 5, "commission_pct": 15},
-        {"min_invites": 25, "commission_pct": 25},
-        {"min_invites": 100, "commission_pct": 40},
+        {"min_invites": 5, "commission_pct": 10},
+        {"min_invites": 25, "commission_pct": 20},
+        {"min_invites": 50, "commission_pct": 35},
+        {"min_invites": 100, "commission_pct": 50},
     ])
     fake_store = StoreSettings(
         card_number="",
@@ -274,9 +275,10 @@ async def test_partner_three_tier_commissions_admin_api_and_payout(session_facto
     assert s_low["effective_commission_percent"] == 5
     assert s_low["next_tier"]["min_invites"] == 5
 
-    s_t3 = resolve_partner_status(100, fake_store)
-    assert s_t3["effective_commission_percent"] == 40
-    assert s_t3["current_tier"]["level"] == 3
+    s_t4 = resolve_partner_status(100, fake_store)
+    assert s_t4["effective_commission_percent"] == 50
+    assert s_t4["current_tier"]["level"] == 4
+    assert len(s_t4["tiers"]) == 4
 
     # Seed DB: 2 paying invites + 1 unpaid dummy invite (should not count when only_paying=True), tier1 at min=2 -> 40%
     async with session_factory() as s:
@@ -300,8 +302,9 @@ async def test_partner_three_tier_commissions_admin_api_and_payout(session_facto
             "referral_partner_tiers_json",
             sanitize_partner_tiers_json([
                 {"min_invites": 2, "commission_pct": 40},
-                {"min_invites": 50, "commission_pct": 55},
-                {"min_invites": 100, "commission_pct": 70},
+                {"min_invites": 25, "commission_pct": 45},
+                {"min_invites": 50, "commission_pct": 48},
+                {"min_invites": 100, "commission_pct": 50},
             ]),
         )
         await s.commit()
@@ -323,7 +326,7 @@ async def test_partner_three_tier_commissions_admin_api_and_payout(session_facto
         w = (await s.execute(select(Wallet).where(Wallet.telegram_id == 9001))).scalar_one()
         assert w.balance == 40_000
 
-    # Admin API settings save & get round-trip
+    # Admin API settings save & get round-trip (clamps max at 50% across 4 tiers)
     admin_app = {"bot_token": "123:abc", "admin_ids": [1], "is_dev": True, "session_factory": session_factory, "cache": FastCache()}
     req_post = make_mocked_request("POST", "/api/admin/settings", app=admin_app)
     req_post.json = AsyncMock(
@@ -331,9 +334,10 @@ async def test_partner_three_tier_commissions_admin_api_and_payout(session_facto
             "referral_partner_tiers_enabled": True,
             "referral_partner_only_paying": False,
             "referral_partner_tiers_json": [
-                {"min_invites": 10, "commission_pct": 15},
-                {"min_invites": 30, "commission_pct": 25},
-                {"min_invites": 100, "commission_pct": 95},  # clamped cleanly to 80%
+                {"min_invites": 10, "commission_pct": 10},
+                {"min_invites": 25, "commission_pct": 20},
+                {"min_invites": 50, "commission_pct": 35},
+                {"min_invites": 100, "commission_pct": 95},  # clamped cleanly to 50%
             ],
         }
     )
@@ -347,12 +351,24 @@ async def test_partner_three_tier_commissions_admin_api_and_payout(session_facto
     assert s_data["referral_partner_tiers_enabled"] is True
     assert s_data["referral_partner_only_paying"] is False
     saved_tiers = json.loads(s_data["referral_partner_tiers_json"])
-    assert saved_tiers[2]["min_invites"] == 100
-    assert saved_tiers[2]["commission_pct"] == 80
+    assert len(saved_tiers) == 4
+    assert saved_tiers[3]["min_invites"] == 100
+    assert saved_tiers[3]["commission_pct"] == 50
 
-    # UI wiring smoke check
+    # UI wiring, Mini App button helper, flag-only pill & dashboard renew checks
+    from bot.services.menu import build_tma_open_markup
+
+    tma_kb = build_tma_open_markup("fa", web_app_url="https://app.example.com", path="/app?tab=wallet")
+    assert tma_kb is not None
+    assert "مشاهده در مینی‌اپ" in tma_kb.inline_keyboard[0][0].text
+
     admin_html = Path("bot/web/templates/admin.html").read_text(encoding="utf-8")
     tab_profile = Path("bot/web/templates/partials/app/tab_profile.html").read_text(encoding="utf-8")
+    app_js = Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
+    admin_users_js = Path("bot/web/static/js/admin_users.js").read_text(encoding="utf-8")
     assert "settingRefPartnerTiersEnabled" in admin_html
-    assert "settingPartnerTier3Pct" in admin_html
+    assert "settingPartnerTier4Pct" in admin_html
     assert "profilePartnerProgramBox" in tab_profile
+    assert "تمدید سریع همین سرویس" not in app_js
+    assert '.nav-btn[data-tab="tab-shop"]' in app_js
+    assert "<span>${escapeHtml(code)}</span>" not in admin_users_js

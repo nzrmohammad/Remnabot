@@ -3202,9 +3202,10 @@
         partnerOnlyPayingSwitch.checked = s.referral_partner_only_paying ?? true;
       }
       const defaultPartnerTiers = [
-        { min_invites: 10, commission_pct: 15 },
-        { min_invites: 30, commission_pct: 25 },
-        { min_invites: 100, commission_pct: 40 },
+        { min_invites: 10, commission_pct: 10 },
+        { min_invites: 25, commission_pct: 20 },
+        { min_invites: 50, commission_pct: 35 },
+        { min_invites: 100, commission_pct: 50 },
       ];
       let parsedPartnerTiers = defaultPartnerTiers;
       if (s.referral_partner_tiers_json) {
@@ -3212,15 +3213,18 @@
           const decoded = typeof s.referral_partner_tiers_json === 'string'
             ? JSON.parse(s.referral_partner_tiers_json)
             : s.referral_partner_tiers_json;
-          if (Array.isArray(decoded) && decoded.length >= 3) parsedPartnerTiers = decoded;
+          if (Array.isArray(decoded) && decoded.length >= 4) parsedPartnerTiers = decoded;
+          else if (Array.isArray(decoded) && decoded.length > 0) {
+            parsedPartnerTiers = defaultPartnerTiers.map((def, idx) => decoded[idx] || def);
+          }
         } catch (e) {}
       }
-      [1, 2, 3].forEach((lvl, idx) => {
+      [1, 2, 3, 4].forEach((lvl, idx) => {
         const tierObj = parsedPartnerTiers[idx] || defaultPartnerTiers[idx];
         const minInp = $(`settingPartnerTier${lvl}Min`);
         const pctInp = $(`settingPartnerTier${lvl}Pct`);
         if (minInp) minInp.value = tierObj.min_invites ?? defaultPartnerTiers[idx].min_invites;
-        if (pctInp) pctInp.value = tierObj.commission_pct ?? defaultPartnerTiers[idx].commission_pct;
+        if (pctInp) pctInp.value = Math.min(50, tierObj.commission_pct ?? defaultPartnerTiers[idx].commission_pct);
       });
 
       const supContact = $('settingSupportContact');
@@ -3594,21 +3598,28 @@
           name_fa: 'همکار برنزی',
           name_en: 'Bronze Partner',
           min_invites: Math.max(1, parseInt($('settingPartnerTier1Min')?.value || '10', 10) || 10),
-          commission_pct: Math.min(80, Math.max(0, parseInt($('settingPartnerTier1Pct')?.value || '15', 10) || 0)),
+          commission_pct: Math.min(50, Math.max(0, parseInt($('settingPartnerTier1Pct')?.value || '10', 10) || 0)),
         },
         {
           id: 'silver',
           name_fa: 'همکار نقره‌ای',
           name_en: 'Silver Partner',
-          min_invites: Math.max(1, parseInt($('settingPartnerTier2Min')?.value || '30', 10) || 30),
-          commission_pct: Math.min(80, Math.max(0, parseInt($('settingPartnerTier2Pct')?.value || '25', 10) || 0)),
+          min_invites: Math.max(1, parseInt($('settingPartnerTier2Min')?.value || '25', 10) || 25),
+          commission_pct: Math.min(50, Math.max(0, parseInt($('settingPartnerTier2Pct')?.value || '20', 10) || 0)),
         },
         {
           id: 'gold',
           name_fa: 'همکار طلایی',
           name_en: 'Gold Partner',
-          min_invites: Math.max(1, parseInt($('settingPartnerTier3Min')?.value || '100', 10) || 100),
-          commission_pct: Math.min(80, Math.max(0, parseInt($('settingPartnerTier3Pct')?.value || '40', 10) || 0)),
+          min_invites: Math.max(1, parseInt($('settingPartnerTier3Min')?.value || '50', 10) || 50),
+          commission_pct: Math.min(50, Math.max(0, parseInt($('settingPartnerTier3Pct')?.value || '35', 10) || 0)),
+        },
+        {
+          id: 'diamond',
+          name_fa: 'همکار الماس',
+          name_en: 'Diamond Partner',
+          min_invites: Math.max(1, parseInt($('settingPartnerTier4Min')?.value || '100', 10) || 100),
+          commission_pct: Math.min(50, Math.max(0, parseInt($('settingPartnerTier4Pct')?.value || '50', 10) || 0)),
         },
       ]),
       support_contact: $('settingSupportContact')?.value?.trim() || '',

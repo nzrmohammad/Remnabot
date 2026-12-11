@@ -4217,7 +4217,7 @@ function renderReferralCommissionStat(data = window.lastUserData) {
   const user = data?.user || {};
   const isEn = _appIsEn();
   const refEarnedComm = Number(user.referral_earned_commission ?? 0);
-  const refCommissionPct = Math.max(0, Math.min(80, Number(data?.referral_effective_commission_percent ?? data?.referral_commission_percent ?? 0)));
+  const refCommissionPct = Math.max(0, Math.min(50, Number(data?.referral_effective_commission_percent ?? data?.referral_commission_percent ?? 0)));
   const refStatsGrid = document.getElementById('profileReferralStatsGrid');
   const refCommBox = document.getElementById('profileReferralCommissionStatBox');
   const refCommWrap = document.getElementById('profileReferralCommissionWrap');
@@ -4655,7 +4655,7 @@ function hydrateUserInterface(data) {
     const refEarnedComm = Number(user.referral_earned_commission ?? 0);
     const refRewardGb = Math.max(0, Number(data.referral_reward_gb ?? 0));
     const partnerData = data.referral_partner || null;
-    const refCommissionPct = Math.max(0, Math.min(80, Number(data.referral_effective_commission_percent ?? data.referral_commission_percent ?? 0)));
+    const refCommissionPct = Math.max(0, Math.min(50, Number(data.referral_effective_commission_percent ?? data.referral_commission_percent ?? 0)));
     const refRenewCommission = Boolean(data.referral_renew_commission_enabled);
     if (refCountEl) {
       refCountEl.innerHTML = `<span class="font-sans font-bold">${toEnglishDigits(refCount)}</span> <span class="font-sans">${_appTr('نفر', refCount === 1 ? 'user' : 'users')}</span>`;
@@ -4758,15 +4758,16 @@ function hydrateUserInterface(data) {
           const tiersList = Array.isArray(partnerData.tiers) ? partnerData.tiers : [];
           tiersGrid.innerHTML = tiersList.map((tier) => {
             const cls = tier.is_current
-              ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-              : (tier.unlocked
-                ? 'border-cyan-500/40 bg-cyan-500/10 t-main'
-                : 'border-card-border card text-slate-400 opacity-80');
+              ? 'text-emerald-600 dark:text-emerald-300 font-extrabold'
+              : (tier.unlocked ? 't-main font-bold' : 't-muted opacity-80');
             const minTxt = `${toEnglishDigits(tier.min_invites)}+`;
             const pctTxt = `${toEnglishDigits(tier.commission_pct)}%`;
-            return `<div class="rounded-lg border p-1.5 ${cls}">
-              <div class="text-[11px] font-bold leading-tight">${escapeHtml(tier.icon || '')} ${escapeHtml(tier.name || '')}</div>
-              <div class="text-[10px] font-sans mt-0.5 num-bidi" dir="ltr">${minTxt} → <b>${pctTxt}</b></div>
+            const activeBadge = tier.is_current
+              ? `<span class="text-[10px] font-bold text-emerald-600 dark:text-emerald-300">${_appTr('(فعلی)', '(Current)')}</span>`
+              : '';
+            return `<div class="py-1.5 flex items-center justify-between gap-2 ${cls}">
+              <span class="text-[11px] flex items-center gap-1 min-w-0 truncate">${escapeHtml(tier.icon || '')} <span>${escapeHtml(tier.name || '')}</span> ${activeBadge}</span>
+              <span class="text-[11px] font-sans num-bidi shrink-0" dir="ltr">${minTxt} → <b>${pctTxt}</b></span>
             </div>`;
           }).join('');
         }
@@ -5144,7 +5145,7 @@ function hydrateUserInterface(data) {
             <button type="button" id="dashboardQuickRenewBtn" class="w-full rounded-xl px-3 py-2 text-[11px] font-bold flex items-center justify-between gap-2 border transition active:scale-[0.99] ${isUrgent ? 's-danger-soft border-rose-500/40' : 's-warn-soft border-amber-500/40'}">
               <span class="flex items-center gap-1.5 truncate">
                 <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
-                <span class="truncate">${_appTr('تمدید سریع همین سرویس', 'Quick Renew')} ${accLabel ? `(${accLabel})` : ''} · ${escapeHtml(reasonTxt)}</span>
+                <span class="truncate">${_appTr('تمدید همین سرویس', 'Renew This Service')} ${accLabel ? `(${accLabel})` : ''} · ${escapeHtml(reasonTxt)}</span>
               </span>
               <span class="underline shrink-0">${_appTr('تمدید ←', 'Renew →')}</span>
             </button>
@@ -5153,9 +5154,36 @@ function hydrateUserInterface(data) {
           const qrBtn = $('dashboardQuickRenewBtn');
           if (qrBtn) {
             qrBtn.onclick = () => {
-              window.currentAccountId = sub.id || window.currentAccountId;
-              const shopNav = document.querySelector('.nav-btn[data-target="tab-shop"]');
-              shopNav?.click();
+              const targetId = sub.id || window.currentAccountId;
+              window.currentAccountId = targetId;
+              const plansList = Array.isArray(window.lastUserData?.plans) ? window.lastUserData.plans : [];
+              const customEnabled = Boolean(window.lastUserData?.custom_plan_settings?.enabled ?? window.storeSettings?.custom_plan_settings?.enabled);
+              const shopNav = document.querySelector('.nav-btn[data-tab="tab-shop"]');
+              if (!plansList.length && !customEnabled) {
+                showToast(_appTr(
+                  '⚠️ در حال حاضر بسته‌ای برای تمدید در فروشگاه فعال نیست؛ لطفاً با پشتیبانی در ارتباط باشید.',
+                  '⚠️ No renewal plans are currently active in the shop; please contact support.',
+                ));
+                if (typeof hapticFeedback === 'function') hapticFeedback('warning');
+                return;
+              }
+              if (shopNav) {
+                shopNav.click();
+              } else if (typeof window.switchTab === 'function') {
+                window.switchTab('tab-shop');
+              }
+              if (typeof window.switchShopCategory === 'function' && plansList.length) {
+                window.switchShopCategory('full', true);
+              }
+              const subName = sub.username || '';
+              showToast(_appTr(
+                subName
+                  ? `✨ اشتراک «${subName}» برای تمدید انتخاب شد؛ بسته مورد نظر خود را انتخاب نمایید.`
+                  : '✨ بسته مورد نظر خود را برای تمدید سرویس انتخاب نمایید.',
+                subName
+                  ? `✨ Account "${subName}" selected for renewal; please choose a plan.`
+                  : '✨ Please select a plan to renew your service.',
+              ));
               if (typeof hapticFeedback === 'function') hapticFeedback('impact');
             };
           }

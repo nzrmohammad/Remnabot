@@ -552,10 +552,14 @@ async def _process_incoming_sms_inner(
                 f"🆔 شناسه فاکتور: <code>{invoice.invoice_uuid}</code>\n\n"
                 "🎉 حساب شما به‌صورت آنی شارژ شد و می‌توانید از خدمات استفاده نمایید."
             )
+            from bot.services.menu import build_tma_open_markup
+
+            tma_kb = build_tma_open_markup("fa", path="/app?tab=wallet")
             await bot.send_message(
                 chat_id=invoice.telegram_id,
                 text=user_msg,
                 parse_mode="HTML",
+                **({"reply_markup": tma_kb} if tma_kb is not None else {}),
             )
         except Exception as exc:
             logger.warning("Failed to send user confirmation msg for invoice %s: %s", invoice.invoice_uuid, exc)

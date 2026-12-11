@@ -336,3 +336,59 @@ async def show(
     text = "\n".join(lines) if isinstance(lines, (list, tuple)) else str(lines)
     await render_menu(bot, user, user_repo, text, kb)
 
+
+def resolve_tma_webapp_url(web_app_url: str | None = None, path: str = "/app") -> str | None:
+    """Build versioned Mini App URL from explicit URL or Settings.WEBAPP_URL."""
+    base = str(web_app_url or "").strip()
+    if not base:
+        try:
+            from bot.config import get_settings
+
+            base = str(getattr(get_settings(), "WEBAPP_URL", "") or "").strip()
+        except Exception:
+            base = ""
+    if not base:
+        return None
+    try:
+        from bot.web.server import build_versioned_tma_url
+
+        return build_versioned_tma_url(base, path) or None
+    except Exception:
+        return f"{base.rstrip('/')}{path}"
+
+
+def append_tma_open_button(
+    kb: Any,
+    lang: str = "fa",
+    *,
+    web_app_url: str | None = None,
+    path: str = "/app",
+    label: str | None = None,
+) -> bool:
+    """Append a Mini App WebApp button onto an InlineKeyboardBuilder when WEBAPP_URL is configured."""
+    tma_url = resolve_tma_webapp_url(web_app_url, path=path)
+    if not tma_url:
+        return False
+    from aiogram.types import WebAppInfo
+
+    btn_text = label or ("📱 مشاهده در مینی‌اپ" if (lang or "fa") == "fa" else "📱 Open in Mini App")
+    kb.button(text=btn_text, web_app=WebAppInfo(url=tma_url))
+    return True
+
+
+def build_tma_open_markup(
+    lang: str = "fa",
+    *,
+    web_app_url: str | None = None,
+    path: str = "/app",
+    label: str | None = None,
+) -> InlineKeyboardMarkup | None:
+    """Build a single-button InlineKeyboardMarkup opening the Mini App when configured."""
+    from aiogram.utils.keyboard import InlineKeyboardBuilder
+
+    kb = InlineKeyboardBuilder()
+    if not append_tma_open_button(kb, lang, web_app_url=web_app_url, path=path, label=label):
+        return None
+    kb.adjust(1)
+    return kb.as_markup()
+

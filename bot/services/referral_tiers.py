@@ -1,4 +1,4 @@
-"""Single Source of Truth (SSOT) for 3-Tier Affiliate / Partner Commission Levels."""
+"""Single Source of Truth (SSOT) for 4-Tier Affiliate / Partner Commission Levels."""
 from __future__ import annotations
 
 import json
@@ -12,7 +12,7 @@ DEFAULT_PARTNER_TIERS: tuple[dict[str, Any], ...] = (
         "name_fa": "همکار برنزی",
         "name_en": "Bronze Partner",
         "min_invites": 10,
-        "commission_pct": 15,
+        "commission_pct": 10,
     },
     {
         "level": 2,
@@ -20,8 +20,8 @@ DEFAULT_PARTNER_TIERS: tuple[dict[str, Any], ...] = (
         "icon": "🥈",
         "name_fa": "همکار نقره‌ای",
         "name_en": "Silver Partner",
-        "min_invites": 30,
-        "commission_pct": 25,
+        "min_invites": 25,
+        "commission_pct": 20,
     },
     {
         "level": 3,
@@ -29,14 +29,23 @@ DEFAULT_PARTNER_TIERS: tuple[dict[str, Any], ...] = (
         "icon": "🥇",
         "name_fa": "همکار طلایی",
         "name_en": "Gold Partner",
+        "min_invites": 50,
+        "commission_pct": 35,
+    },
+    {
+        "level": 4,
+        "id": "diamond",
+        "icon": "💎",
+        "name_fa": "همکار الماس",
+        "name_en": "Diamond Partner",
         "min_invites": 100,
-        "commission_pct": 40,
+        "commission_pct": 50,
     },
 )
 
 
 def parse_partner_tiers(raw: str | list[Any] | None) -> list[dict[str, Any]]:
-    """Parse and normalize exactly 3 sorted partner tiers from JSON or list input."""
+    """Parse and normalize 4 sorted partner tiers from JSON or list input (max 50% commission)."""
     parsed_items: list[Any] = []
     if isinstance(raw, list):
         parsed_items = raw
@@ -61,7 +70,7 @@ def parse_partner_tiers(raw: str | list[Any] | None) -> list[dict[str, Any]]:
             comm_pct = int(default_tier["commission_pct"])
 
         min_inv = max(1, min(100_000, min_inv))
-        comm_pct = max(0, min(80, comm_pct))
+        comm_pct = max(0, min(50, comm_pct))
         name_fa = str(src.get("name_fa") or default_tier["name_fa"]).strip()[:32] or default_tier["name_fa"]
         name_en = str(src.get("name_en") or default_tier["name_en"]).strip()[:32] or default_tier["name_en"]
         tiers.append({

@@ -167,13 +167,18 @@ async def birthday_sweep_loop(
                         )
                     try:
                         from bot.db.repositories.report_repo import ReportRepository
-                        from bot.services.menu import is_clean_scope_enabled, send_clean_user_notice
+                        from bot.services.menu import (
+                            build_tma_open_markup,
+                            is_clean_scope_enabled,
+                            send_clean_user_notice,
+                        )
 
                         rep_prefs = await ReportRepository(session).get_settings(user.telegram_id)
                         await send_clean_user_notice(
                             bot,
                             user.telegram_id,
                             congrats_text,
+                            reply_markup=build_tma_open_markup(getattr(user, "language", None) or "fa", path="/app?tab=shop"),
                             cache=getattr(bot, "__dict__", {}).get("cache"),
                             cache_key=f"clean:birthday:{user.telegram_id}",
                             clean_enabled=is_clean_scope_enabled(rep_prefs, "promotions"),

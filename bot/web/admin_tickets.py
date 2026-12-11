@@ -257,8 +257,16 @@ async def post_admin_reply_ticket(request: web.Request) -> web.Response:
 
     bot = request.app["bot"]
     msg_formatted = f"💬 <b>پاسخ پشتیبانی به پیام شما:</b>\n\n{escape(reply_text)}"
+    from bot.services.menu import build_tma_open_markup
+
+    tma_kb = build_tma_open_markup("fa", path="/app")
     try:
-        await bot.send_message(chat_id=target_id, text=msg_formatted, parse_mode="HTML")
+        await bot.send_message(
+            chat_id=target_id,
+            text=msg_formatted,
+            parse_mode="HTML",
+            **({"reply_markup": tma_kb} if tma_kb is not None else {}),
+        )
     except Exception as exc:
         logger.warning("Failed to send reply to user %s: %s", target_id, exc)
         return web.json_response({"ok": False, "error": f"خطا در ارسال به تلگرام: {exc}"}, status=500)
