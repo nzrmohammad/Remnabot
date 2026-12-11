@@ -9,7 +9,14 @@ from aiogram.exceptions import TelegramAPIError
 from bot.common import SEPARATOR
 from bot.db.models import ReportSettings, User
 from bot.locales.texts import t
-from bot.services.formatting import country_flag, format_date, format_datetime, human_bytes
+from bot.services.formatting import (
+    _human_bytes_plain,
+    country_flag,
+    format_date,
+    format_datetime,
+    human_bytes,
+    ltr_frag,
+)
 from bot.services.remnawave import RemnawaveClient
 from bot.services.reports.common import (
     _weekday_name,
@@ -120,12 +127,12 @@ async def _weekly_text_for_user(
                 acc_lines.append("")
                 acc_lines.append(t(lang, "weekly_day", day=d_name, date=date_str))
                 rows = sorted(day_rows.get(day, []), key=lambda x: x[1], reverse=True)
-                parts = [f"{lbl} {human_bytes(val)}" for lbl, val in rows if val > 0]
-                rtl_mark = "\u200f" if lang == "fa" else ""
+                parts = [ltr_frag(f"{lbl} {_human_bytes_plain(val)}") for lbl, val in rows if val > 0]
+                total_frag = ltr_frag(_human_bytes_plain(total))
                 if parts:
-                    acc_lines.append(f"{rtl_mark}{human_bytes(total)} : {' • '.join(parts)}")
+                    acc_lines.append(f"\u200e{total_frag} : {' • '.join(parts)}")
                 else:
-                    acc_lines.append(f"{rtl_mark}{human_bytes(total)}")
+                    acc_lines.append(f"\u200e{total_frag}")
 
             acc_lines.append("")
             acc_lines.append(t(lang, "weekly_total", total=human_bytes(acc_week_total)))

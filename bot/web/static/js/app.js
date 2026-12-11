@@ -5404,7 +5404,6 @@ function hydrateUserInterface(data) {
           const edText = _appIsEn() ? `Exp ${toEnglishDigits(edVal)}d` : `انقضا ${toEnglishDigits(edVal)} روز`;
           return `
             <div class="flex items-center justify-between gap-2 py-1.5 border-t border-card-border first:border-t-0 first:pt-0 text-[11px]">
-              <span class="font-bold t-main font-sans truncate min-w-0 flex-1" dir="ltr">${escapeHtml(acc.username || aid)}</span>
               <div class="flex items-center gap-1.5 shrink-0">
                 <button type="button" data-act="openAlertPickerModal" data-arg="per_traffic:${escapeHtml(aid)}" class="px-2 py-1 rounded-lg border border-card-border bg-transparent hover:border-cyan-500/50 t-accent font-sans font-bold transition active:scale-95 whitespace-nowrap">
                   ${escapeHtml(tpText)}
@@ -5413,6 +5412,7 @@ function hydrateUserInterface(data) {
                   ${escapeHtml(edText)}
                 </button>
               </div>
+              <span class="font-bold t-main font-sans truncate min-w-0 flex-1 text-left" dir="ltr">${escapeHtml(acc.username || aid)}</span>
             </div>`;
         }).join('');
       }

@@ -1057,6 +1057,8 @@ async def test_user_weekly_report_formatting_and_alignment():
     # Thursday was peak with ~6.35 GB (2GB + 4.35GB)
     assert "پنج‌شنبه" in text
     assert "پرمصرف‌ترین روزت <b>پنج‌شنبه</b> بود" in text
+    assert "\u200f" not in text
+    assert "\u200e\u20664.00 GB\u2069" in text
 
 
 @pytest.mark.anyio
