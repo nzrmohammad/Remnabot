@@ -537,11 +537,23 @@ if (typeof window !== 'undefined') {
 // Centralized Single Source of Truth (SSOT) for User Subscription Status Badges
 function renderUserStatusBadge(u, options = {}) {
   const iconOnly = Boolean(options && options.iconOnly);
+  const outlineOnly = Boolean(options && options.outlineOnly);
+  const OUTLINE_CLS = {
+    'badge-success': 'border-emerald-500/45 text-emerald-500',
+    'badge-warn': 'border-amber-500/45 text-amber-500',
+    'badge-danger': 'border-rose-500/45 text-rose-500',
+    'badge-info': 'border-sky-500/45 text-sky-500',
+    'badge-neutral': 'border-card-border t-muted',
+  };
   const mk = (cls, iconName, faText, enText, fallbackDot = false) => {
     const label = _utilsTr(faText, enText);
     const iconHtml = fallbackDot
       ? '<span class="w-2 h-2 rounded-full bg-slate-400 inline-block shrink-0"></span>'
       : uiIcon(iconName, 'w-3 h-3 shrink-0');
+    if (iconOnly && outlineOnly) {
+      const oCls = OUTLINE_CLS[cls] || OUTLINE_CLS['badge-neutral'];
+      return `<span class="inline-flex items-center justify-center p-1 rounded-md border bg-transparent shrink-0 ${oCls}" title="${label}" aria-label="${label}">${iconHtml}</span>`;
+    }
     if (iconOnly) {
       return `<span class="badge ${cls} badge-icon-only inline-flex items-center justify-center shrink-0" title="${label}" aria-label="${label}">${iconHtml}</span>`;
     }
@@ -561,6 +573,10 @@ function renderUserStatusBadge(u, options = {}) {
   if (isExpired) return mk('badge-danger', 'cross', 'منقضی', 'Expired');
   if (rawStatus === 'ACTIVE') return mk('badge-success', 'check', 'فعال', 'Active');
   if (rawStatus) {
+    if (iconOnly && outlineOnly) {
+      const safeRaw = escapeHtml(rawStatus);
+      return `<span class="inline-flex items-center justify-center p-1 rounded-md border bg-transparent shrink-0 border-sky-500/45 text-sky-500" title="${safeRaw}" aria-label="${safeRaw}">${uiIcon('profile', 'w-3 h-3 shrink-0')}</span>`;
+    }
     if (iconOnly) {
       const safeRaw = escapeHtml(rawStatus);
       return `<span class="badge badge-info badge-icon-only inline-flex items-center justify-center shrink-0" title="${safeRaw}" aria-label="${safeRaw}">${uiIcon('profile', 'w-3 h-3 shrink-0')}</span>`;

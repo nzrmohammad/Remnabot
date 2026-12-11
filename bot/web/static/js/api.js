@@ -1032,6 +1032,10 @@ const api = {
     return this.get(`/api/admin/tools/asn-prefixes?asn=${encodeURIComponent(asn)}`);
   },
 
+  async getAdminUserReferrals(telegramId) {
+    return this.get('/api/admin/user/referrals', { telegram_id: telegramId });
+  },
+
   async getSystemHealth(forceRefresh = false) {
     return this.get('/api/admin/system-health' + (forceRefresh ? '?refresh=1' : ''));
   },

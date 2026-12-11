@@ -22,6 +22,7 @@ from bot.web.admin_users_actions import (
 from bot.web.admin_users_detail import (
     get_admin_sessions_explorer,
     get_admin_user_hwid_devices,
+    get_admin_user_referrals,
     get_admin_user_sessions,
     get_admin_user_srh,
     post_admin_user_delete_hwid,
@@ -34,6 +35,7 @@ from bot.web.admin_users_list import (
 __all__ = [
     "get_admin_sessions_explorer",
     "get_admin_user_hwid_devices",
+    "get_admin_user_referrals",
     "get_admin_user_sessions",
     "get_admin_user_srh",
     "get_admin_users",

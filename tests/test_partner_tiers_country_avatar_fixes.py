@@ -511,3 +511,92 @@ async def test_user_me_last_service_id_and_today_commissions(session_factory) ->
     assert payload["referral_partner"]["today_commission"] == 30_000
     assert len(payload["referral_partner"]["recent_commissions"]) == 1
     assert payload["referral_partner"]["recent_commissions"][0]["amount"] == 30_000
+    assert payload["active_sub"]["auto_renew_price"] == 150_000
+    assert payload["active_sub"]["auto_renew_shortage"] == 100_000
+
+
+@pytest.mark.anyio
+async def test_accounting_export_partners_and_ledger_csv(session_factory) -> None:
+    from bot.db.models import ReferralReward, WalletLedger
+    from bot.web.admin_topups import get_admin_accounting_export_csv
+
+    async with session_factory() as s:
+        s.add(User(telegram_id=7101, username="p_master", full_name="Partner Master", is_reseller=True, reseller_discount_pct=20))
+        s.add(User(telegram_id=7102, username="p_buyer", full_name="Buyer", referred_by_id=7101))
+        await s.flush()
+        s.add(Order(telegram_id=7102, service_name="Gold", amount=250_000, status=OrderStatus.PAID))
+        s.add(ReferralReward(inviter_id=7101, referee_id=7102, reward_gb=2, commission_toman=50_000, applied=True))
+        s.add(WalletLedger(telegram_id=7101, amount=50_000, balance_after=50_000, reason="referral_commission", reference="ord#1"))
+        await s.commit()
+
+    app = {"session_factory": session_factory, "bot_token": "123:abc", "admin_ids": [1], "is_dev": True, "cache": FastCache()}
+    req_p = make_mocked_request("GET", "/api/admin/accounting/export.csv?kind=partners&days=30", app=app)
+    resp_p = await get_admin_accounting_export_csv(req_p)
+    assert resp_p.status == 200
+    csv_p = resp_p.body.decode("utf-8-sig")
+    assert "PRT-7101" in csv_p
+    assert "Invites=1; PaidOrders=1; SalesToman=250000" in csv_p
+    assert "50000" in csv_p
+
+    req_l = make_mocked_request("GET", "/api/admin/accounting/export.csv?kind=ledger&days=30", app=app)
+    resp_l = await get_admin_accounting_export_csv(req_l)
+    assert resp_l.status == 200
+    assert "referral_commission" in resp_l.body.decode("utf-8-sig")
+
+
+@pytest.mark.anyio
+async def test_admin_user_referrals_revenue_split_and_ui_wiring(session_factory) -> None:
+    from datetime import datetime, timezone
+
+    from bot.db.models import ReferralReward
+    from bot.web.admin_overview_nodes import calc_cluster_kpis
+    from bot.web.admin_users_detail import get_admin_user_referrals
+
+    async with session_factory() as s:
+        s.add(User(telegram_id=7200, username="root_inv", full_name="Root Inviter"))
+        s.add(User(telegram_id=7201, username="mid_partner", full_name="Mid Partner", referred_by_id=7200))
+        s.add(User(telegram_id=7202, username="leaf_buyer", full_name="Leaf Buyer", referred_by_id=7201))
+        await s.flush()
+        s.add(Order(telegram_id=7202, service_name="New Plan", amount=120_000, is_renewal=False, status=OrderStatus.PAID))
+        s.add(Order(telegram_id=7202, service_name="Renew Plan", amount=80_000, is_renewal=True, status=OrderStatus.PAID))
+        s.add(ReferralReward(inviter_id=7201, referee_id=7202, reward_gb=1, commission_toman=20_000, applied=True))
+        await s.commit()
+
+    app = {"session_factory": session_factory, "bot_token": "123:abc", "admin_ids": [1], "is_dev": True, "cache": FastCache()}
+    req_ref = make_mocked_request("GET", "/api/admin/user/referrals?telegram_id=7201", app=app)
+    resp_ref = await get_admin_user_referrals(req_ref)
+    assert resp_ref.status == 200
+    ref_data = json.loads(resp_ref.text)
+    assert ref_data["referred_by"]["telegram_id"] == 7200
+    assert ref_data["total_invites"] == 1
+    assert ref_data["total_sales_toman"] == 200_000
+    assert ref_data["total_commission_toman"] == 20_000
+
+    remna_mock = MagicMock()
+    remna_mock.get_nodes = AsyncMock(return_value=[])
+    async with session_factory() as s:
+        kpis, *_ = await calc_cluster_kpis(
+            s,
+            remna_mock,
+            datetime.now(timezone.utc),
+            panel_snapshot={"panel_users": [], "nodes": [], "stats": {}},
+        )
+    assert kpis["new_sales_30d_toman"] == 120_000
+    assert kpis["renewals_30d_toman"] == 80_000
+    assert kpis["top_partners"][0]["telegram_id"] == 7201
+
+    components_css = Path("bot/web/static/css/components.css").read_text(encoding="utf-8")
+    tab_profile = Path("bot/web/templates/partials/app/tab_profile.html").read_text(encoding="utf-8")
+    tab_wallet = Path("bot/web/templates/partials/app/tab_wallet.html").read_text(encoding="utf-8")
+    admin_users_js = Path("bot/web/static/js/admin_users.js").read_text(encoding="utf-8")
+    app_js = Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
+    assert "profile-badge-live" in components_css
+    assert "profile-badge-live" in tab_profile
+    assert "walletCreateVoucherBtn" in tab_wallet
+    assert "bg-transparent border-emerald-500/45" in admin_users_js
+    assert "bg-emerald-500/15" not in admin_users_js
+    assert "outlineOnly: true" in admin_users_js
+    assert "+${toEnglishDigits(tier.min_invites)}" in app_js
+    assert "%${toEnglishDigits(tier.commission_pct)}" in app_js
+    assert "openSubHealthCheckModal" in app_js
+    assert "dashboardAutoRenewWarnBar" in app_js

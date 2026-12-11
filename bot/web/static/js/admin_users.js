@@ -23,8 +23,8 @@
       const livePrefix = c?.is_live ? 'متصل به: ' : 'آخرین اتصال: ';
       const titleText = `${livePrefix}${code}${nodeLabel}`;
       const pillCls = c?.is_live
-        ? 'bg-emerald-500/15 border-emerald-500/35'
-        : 'card-inset border-card-border opacity-80';
+        ? 'bg-transparent border-emerald-500/45'
+        : 'bg-transparent border-card-border opacity-85';
       return `<span class="inline-flex items-center justify-center p-1 rounded-md border shrink-0 ${pillCls}" title="${escapeHtml(titleText)}" aria-label="${escapeHtml(titleText)}">${renderFlagHtml(code, 'w-4 h-3 inline-block rounded-[2px] object-cover')}</span>`;
     }).join('');
   }
@@ -144,11 +144,11 @@
       const initial = (displayName || String(u.telegram_id))[0].toUpperCase();
       const p = u.panel_account;
 
-      const statusBadge = renderUserStatusBadge(u, { iconOnly: true });
+      const statusBadge = renderUserStatusBadge(u, { iconOnly: true, outlineOnly: true });
 
       const isExpiring = u.is_expiring || (p && p.exists && !u.is_disabled && !u.is_expired && ((p.days_left !== null && p.days_left > 0 && p.days_left <= 3) || (p.remaining_traffic_gb >= 0 && p.remaining_traffic_gb <= 2.0 && p.limit_traffic_gb > 0)));
       const expiringBadgeHtml = isExpiring
-        ? `<span class="badge badge-warn badge-icon-only inline-flex items-center justify-center animate-pulse flex-shrink-0" title="هشدار: حجم یا زمان رو به اتمام است" aria-label="رو به اتمام">${uiIcon('warning', 'w-3 h-3 shrink-0')}</span>`
+        ? `<span class="inline-flex items-center justify-center p-1 rounded-md border border-amber-500/45 text-amber-500 bg-transparent animate-pulse flex-shrink-0" title="هشدار: حجم یا زمان رو به اتمام است" aria-label="رو به اتمام">${uiIcon('warning', 'w-3 h-3 shrink-0')}</span>`
         : '';
 
       let serviceLineHtml = `
@@ -293,7 +293,7 @@
         partnerSummary && (Number(partnerSummary.invites_count || 0) > 0 || Number(partnerSummary.earned_commission || 0) > 0 || u.is_reseller)
       );
       const partnerBadgeHtml = hasPartnerStats
-        ? `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold s-success-soft border border-emerald-500/30 inline-flex items-center gap-1 shrink-0" dir="rtl" title="دعوت: ${formatNumber(partnerSummary.invites_count || 0)} | پورسانت کل: ${formatNumber(partnerSummary.earned_commission || 0)} تومان"><span>${escapeHtml(partnerSummary.tier_icon || '🤝')}</span><span>${escapeHtml(partnerSummary.tier_name || 'همکار')}</span><span dir="ltr" class="font-sans num-bidi">${Number(partnerSummary.effective_commission_percent || 0)}%</span></span>`
+        ? `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-transparent text-emerald-600 dark:text-emerald-400 border border-emerald-500/40 inline-flex items-center gap-1 shrink-0" dir="rtl" title="دعوت: ${formatNumber(partnerSummary.invites_count || 0)} | پورسانت کل: ${formatNumber(partnerSummary.earned_commission || 0)} تومان"><span>${escapeHtml(partnerSummary.tier_icon || '🤝')}</span><span>${escapeHtml(partnerSummary.tier_name || 'همکار')}</span><span dir="ltr" class="font-sans num-bidi">%${Number(partnerSummary.effective_commission_percent || 0)}</span></span>`
         : '';
 
       return `
@@ -675,7 +675,7 @@ async applyUserModification() {
       }
 
       // Status Badge (Unified SSOT, icon-only)
-      const statusBadge = renderUserStatusBadge(user, { iconOnly: true });
+      const statusBadge = renderUserStatusBadge(user, { iconOnly: true, outlineOnly: true });
       const statusBadgeElem = $('userProfModalStatusBadge');
       if (statusBadgeElem) statusBadgeElem.innerHTML = statusBadge;
 
@@ -844,6 +844,50 @@ async applyUserModification() {
 
       // Always open in view mode
       this.toggleUserProfileEdit(false);
+
+      // Load Referrer & Invited Users summary into profile modal
+      const refTextEl = $('userProfModalReferrerText');
+      const refStatsEl = $('userProfModalRefStatsRow');
+      const refListEl = $('userProfModalRefList');
+      if (refTextEl) refTextEl.textContent = 'معرف: —';
+      if (refStatsEl) refStatsEl.textContent = 'در حال دریافت...';
+      if (refListEl) refListEl.innerHTML = '';
+      if (typeof window.api?.getAdminUserReferrals === 'function') {
+        const targetTid = user.telegram_id;
+        window.api.getAdminUserReferrals(targetTid).then((refRes) => {
+          if (!currentProfileTarget || String(currentProfileTarget.telegram_id) !== String(targetTid)) return;
+          if (!refRes || !refRes.ok) {
+            if (refStatsEl) refStatsEl.textContent = 'اطلاعات دعوت در دسترس نیست.';
+            return;
+          }
+          if (refTextEl) {
+            const rb = refRes.referred_by;
+            refTextEl.textContent = rb
+              ? `معرف: ${rb.username ? `@${rb.username}` : rb.full_name} (${rb.telegram_id})`
+              : 'معرف: ندارد';
+          }
+          if (refStatsEl) {
+            const invC = formatNumber(refRes.total_invites || 0);
+            const salesC = formatNumber(refRes.total_sales_toman || 0);
+            const commC = formatNumber(refRes.total_commission_toman || 0);
+            refStatsEl.innerHTML = `<span class="t-main font-bold">${invC} دعوت</span> · فروش: <span class="t-accent font-sans num-bidi">${salesC} ت</span> · پورسانت: <span class="t-success font-sans num-bidi">${commC} ت</span>`;
+          }
+          if (refListEl) {
+            const rows = Array.isArray(refRes.referrals) ? refRes.referrals : [];
+            refListEl.innerHTML = rows.length
+              ? rows.slice(0, 6).map((r) => {
+                  const lbl = r.username ? `@${r.username}` : (r.full_name || String(r.telegram_id));
+                  const st = r.is_paying
+                    ? `<span class="t-success font-sans num-bidi">${formatNumber(r.paid_total || 0)} ت</span>`
+                    : '<span class="t-muted">بدون خرید</span>';
+                  return `<div class="flex items-center justify-between gap-2 py-0.5"><span class="truncate t-main" dir="ltr">${escapeHtml(lbl)}</span>${st}</div>`;
+                }).join('')
+              : '<span class="t-muted">هنوز کاربری را دعوت نکرده است.</span>';
+          }
+        }).catch(() => {
+          if (refStatsEl) refStatsEl.textContent = 'خطا در دریافت اطلاعات دعوت';
+        });
+      }
 
       // Open Modal
       const modal = $('userProfileModal');

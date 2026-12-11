@@ -749,6 +749,49 @@ async def _get_user_me_uncached(
                 logger.debug("Partner commission ledger strip skipped: %s", comm_err)
         partner_status["today_commission"] = today_commission
         partner_status["recent_commissions"] = recent_commissions
+        total_inv = int(referrals_count or 0)
+        partner_status["total_invites"] = total_inv
+        partner_status["conversion_pct"] = (
+            min(100, round((qualified_invites_cnt / total_inv) * 100))
+            if total_inv > 0
+            else 0
+        )
+        recent_referrals: list[dict[str, Any]] = []
+        if total_inv > 0:
+            try:
+                ref_users = (
+                    await session.execute(
+                        select(User)
+                        .where(User.referred_by_id == telegram_id)
+                        .order_by(User.created_at.desc(), User.id.desc())
+                        .limit(6)
+                    )
+                ).scalars().all()
+                r_ids = [int(r.telegram_id) for r in ref_users if getattr(r, "telegram_id", None) is not None]
+                paid_ref_ids: set[int] = set()
+                if r_ids:
+                    p_rows = (
+                        await session.execute(
+                            select(Order.telegram_id)
+                            .where(
+                                Order.telegram_id.in_(r_ids),
+                                Order.status == OrderStatus.PAID.value,
+                            )
+                            .distinct()
+                        )
+                    ).scalars().all()
+                    paid_ref_ids = {int(uid) for uid in p_rows if uid is not None}
+                for r in ref_users:
+                    rtid = int(r.telegram_id)
+                    c_at = getattr(r, "created_at", None)
+                    recent_referrals.append({
+                        "label": f"***{str(rtid)[-4:]}",
+                        "is_qualified": rtid in paid_ref_ids,
+                        "created_at_jalali": _format_jalali_dt(c_at, tz_name) if c_at else "",
+                    })
+            except Exception as ref_err:
+                logger.debug("Recent referrals summary skipped: %s", ref_err)
+        partner_status["recent_referrals"] = recent_referrals
 
         try:
             services_res = await session.execute(
@@ -1085,6 +1128,30 @@ async def _get_user_me_uncached(
                     else ("اسکواد اختصاصی" if s.squad_uuid else "بدون اسکواد")
                 ),
             })
+        plans_by_id = {int(p["id"]): p for p in plans_data if p.get("id") is not None}
+        raw_hwid_map = {int(s.id): s.hwid_limit for s in raw_services if getattr(s, "id", None) is not None}
+        bal_int = int(wallet_balance or 0)
+        for acc_item in accounts_list or []:
+            if isinstance(acc_item, dict):
+                l_sid = acc_item.get("last_service_id")
+                matched_p = plans_by_id.get(int(l_sid)) if l_sid is not None else None
+                ar_price = int(matched_p["price"]) if matched_p else None
+                acc_item["auto_renew_price"] = ar_price
+                acc_item["auto_renew_shortage"] = max(0, ar_price - bal_int) if ar_price is not None else 0
+        if isinstance(active_sub, dict):
+            l_sid = active_sub.get("last_service_id")
+            matched_p = plans_by_id.get(int(l_sid)) if l_sid is not None else None
+            ar_price = int(matched_p["price"]) if matched_p else None
+            active_sub["auto_renew_price"] = ar_price
+            active_sub["auto_renew_shortage"] = max(0, ar_price - bal_int) if ar_price is not None else 0
+            p_hwid = (
+                active_primary.get("hwidDeviceLimit") or active_primary.get("hwid_device_limit")
+                if isinstance(active_primary, dict)
+                else None
+            )
+            srv_hwid = raw_hwid_map.get(int(l_sid)) if l_sid is not None else None
+            active_sub["hwid_limit"] = int(p_hwid or srv_hwid or 0) or None
+
         is_invite_only = False
         is_adm = bool(user_auth.get("is_admin", False))
         if not is_adm:

@@ -230,6 +230,31 @@
       const mRev = $('adminMonthlyRevenue');
       if (mRev) animateCountUp(mRev, m.monthly_revenue_toman || 0);
 
+      const splitRow = $('adminRevenueSplitRow');
+      if (splitRow) {
+        const newAmt = Number(m.new_sales_30d_toman || 0);
+        const renAmt = Number(m.renewals_30d_toman || 0);
+        if (newAmt > 0 || renAmt > 0) {
+          splitRow.innerHTML = `<span class="t-accent font-bold">جدید: <b class="font-sans num-bidi">${formatNumber(newAmt)}</b></span><span>·</span><span class="t-success font-bold">تمدید: <b class="font-sans num-bidi">${formatNumber(renAmt)}</b></span>`;
+          splitRow.classList.remove('hidden');
+        } else {
+          splitRow.classList.add('hidden');
+        }
+      }
+
+      const topPartnersRow = $('adminTopPartnersRow');
+      if (topPartnersRow) {
+        const topP = Array.isArray(m.top_partners) ? m.top_partners : [];
+        if (topP.length) {
+          const best = topP[0];
+          const pName = best.username ? `@${best.username}` : (best.full_name || String(best.telegram_id));
+          topPartnersRow.innerHTML = `<span>🏆 همکار برتر:</span> <b dir="ltr" class="t-main">${escapeHtml(pName)}</b> <span class="t-success font-sans num-bidi">(${formatNumber(best.commission_toman || 0)} ت)</span>`;
+          topPartnersRow.classList.remove('hidden');
+        } else {
+          topPartnersRow.classList.add('hidden');
+        }
+      }
+
       const iCost = $('adminTotalInfraCost');
       if (iCost) animateCountUp(iCost, m.total_infra_cost_toman || 0);
 

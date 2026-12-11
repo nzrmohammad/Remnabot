@@ -475,7 +475,7 @@ async def get_admin_accounting_export_csv(request: web.Request) -> web.StreamRes
     except (TypeError, ValueError):
         days = 30
 
-    safe_kind = kind if kind in {"all", "orders", "topups", "card_auto", "crypto"} else "all"
+    safe_kind = kind if kind in {"all", "orders", "topups", "card_auto", "crypto", "ledger", "partners"} else "all"
     filename = f"remnabot_accounting_{safe_kind}_{days}d.csv"
     headers = {
         "Content-Disposition": f'attachment; filename="{filename}"',

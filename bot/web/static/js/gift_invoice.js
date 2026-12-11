@@ -86,16 +86,17 @@ function syncGiftModalCurrencyUI() {
 }
 window.syncGiftModalCurrencyUI = syncGiftModalCurrencyUI;
 
-async function openGiftModal() {
+async function openGiftModal(initialDelivery = 'DIRECT') {
   if (typeof window.ensureHtmlPartial === 'function') {
     await window.ensureHtmlPartial('app', 'commerce_modals');
   }
   const modal = $('giftModal');
   if (!modal) return;
+  const mode = String(initialDelivery || '').toUpperCase() === 'LINK' ? 'LINK' : 'DIRECT';
   modal.classList.remove('hidden');
   switchGiftModalTab('new');
   setGiftType('BALANCE');
-  setGiftDeliveryType('DIRECT');
+  setGiftDeliveryType(mode);
   populateGiftServices();
   syncGiftModalCurrencyUI();
   $('giftCreatedSuccessBox')?.classList.add('hidden');

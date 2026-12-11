@@ -520,6 +520,69 @@ async def calc_cluster_kpis(
     )
     monthly_revenue = int(rev_30d_res.scalar_one() or 0)
 
+    split_30d_rows = (
+        await session.execute(
+            select(
+                Order.is_renewal,
+                func.count(Order.id),
+                func.coalesce(func.sum(Order.amount), 0),
+            )
+            .where(
+                Order.created_at >= thirty_days_ago_utc,
+                Order.status == "paid",
+            )
+            .group_by(Order.is_renewal)
+        )
+    ).all()
+    new_sales_30d_toman = 0
+    renewals_30d_toman = 0
+    new_orders_30d_count = 0
+    renew_orders_30d_count = 0
+    for is_ren, ord_cnt, ord_sum in split_30d_rows:
+        if bool(is_ren):
+            renew_orders_30d_count += int(ord_cnt or 0)
+            renewals_30d_toman += int(ord_sum or 0)
+        else:
+            new_orders_30d_count += int(ord_cnt or 0)
+            new_sales_30d_toman += int(ord_sum or 0)
+
+    top_partners: list[dict[str, Any]] = []
+    try:
+        from bot.db.models import ReferralReward
+
+        tp_rows = (
+            await session.execute(
+                select(
+                    ReferralReward.inviter_id,
+                    func.count(ReferralReward.id),
+                    func.coalesce(func.sum(ReferralReward.commission_toman), 0),
+                )
+                .where(ReferralReward.created_at >= thirty_days_ago_utc)
+                .group_by(ReferralReward.inviter_id)
+                .order_by(func.coalesce(func.sum(ReferralReward.commission_toman), 0).desc())
+                .limit(3)
+            )
+        ).all()
+        tp_ids = [int(r[0]) for r in tp_rows if r[0] is not None]
+        tp_users_map: dict[int, User] = {}
+        if tp_ids:
+            u_res = await session.execute(select(User).where(User.telegram_id.in_(tp_ids)))
+            tp_users_map = {int(u.telegram_id): u for u in u_res.scalars().all()}
+        for inv_id, rw_cnt, comm_sum in tp_rows:
+            if inv_id is None:
+                continue
+            tid = int(inv_id)
+            u_obj = tp_users_map.get(tid)
+            top_partners.append({
+                "telegram_id": tid,
+                "username": getattr(u_obj, "username", None) or "",
+                "full_name": getattr(u_obj, "full_name", None) or (f"@{u_obj.username}" if (u_obj and u_obj.username) else f"کاربر {tid}"),
+                "rewards_count": int(rw_cnt or 0),
+                "commission_toman": int(comm_sum or 0),
+            })
+    except Exception:
+        top_partners = []
+
     node_cost_repo = NodeCostRepository(session)
     all_node_costs = await node_cost_repo.list_all()
     costs_by_uuid = {str(c.node_uuid): c for c in all_node_costs}
@@ -542,6 +605,11 @@ async def calc_cluster_kpis(
         "pending_topups": pending_topups,
         "open_tickets": 0,
         "monthly_revenue_toman": monthly_revenue,
+        "new_sales_30d_toman": new_sales_30d_toman,
+        "renewals_30d_toman": renewals_30d_toman,
+        "new_orders_30d_count": new_orders_30d_count,
+        "renew_orders_30d_count": renew_orders_30d_count,
+        "top_partners": top_partners,
         "total_infra_cost_toman": total_infra_cost_toman,
         "total_infra_cost_eur": total_infra_cost_eur,
         "net_profit_toman": net_profit_toman,

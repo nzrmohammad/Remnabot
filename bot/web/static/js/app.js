@@ -4450,8 +4450,8 @@ function hydrateUserInterface(data) {
     const hasActiveSub = Boolean(sub && data.has_active_sub && (sub.status === 'ACTIVE' || !sub.status));
     if (profStatusBadge) {
       if (hasActiveSub) {
-        profStatusBadge.innerHTML = `<span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500 inline-block shadow-sm"></span><span>${_appTr('کاربر فعال', 'Active User')}</span></span>`;
-        profStatusBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-transparent text-emerald-600 dark:text-emerald-400 border border-emerald-500/40 inline-flex items-center gap-1.5';
+        profStatusBadge.innerHTML = `<span class="inline-flex items-center gap-1.5"><span class="relative flex h-2 w-2 shrink-0"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500 shadow-sm"></span></span><span>${_appTr('کاربر فعال', 'Active User')}</span></span>`;
+        profStatusBadge.className = 'profile-badge-live px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-transparent text-emerald-600 dark:text-emerald-400 border border-emerald-500/45 inline-flex items-center gap-1.5';
       } else {
         profStatusBadge.innerHTML = `<span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-500 inline-block shadow-sm"></span><span>${_appTr('بدون سرویس فعال', 'No Active Plan')}</span></span>`;
         profStatusBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-transparent text-amber-600 dark:text-amber-400 border border-amber-500/40 inline-flex items-center gap-1.5';
@@ -4461,7 +4461,7 @@ function hydrateUserInterface(data) {
     if (profAuthBadge) {
       if (hasPhone) {
         profAuthBadge.innerHTML = `<span class="inline-flex items-center gap-1.5"><img src="/static/img/icons/shield.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /><span>${_appTr('حساب تأییدشده', 'Verified Account')}</span></span>`;
-        profAuthBadge.className = 'px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-transparent text-emerald-600 dark:text-emerald-400 border border-emerald-500/40 inline-flex items-center gap-1.5 transition';
+        profAuthBadge.className = 'profile-badge-live px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-transparent text-emerald-600 dark:text-emerald-400 border border-emerald-500/45 inline-flex items-center gap-1.5 transition';
       } else {
         profAuthBadge.innerHTML = `<span class="inline-flex items-center gap-1.5"><img src="/static/img/icons/warning.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /><span>${_appTr('نیازمند احراز شماره', 'Verification Needed')}</span></span>`;
         profAuthBadge.className = 'px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-transparent text-amber-600 dark:text-amber-400 border border-amber-500/40 inline-flex items-center gap-1.5 transition';
@@ -4764,7 +4764,9 @@ function hydrateUserInterface(data) {
             ? `${curTier.icon || ''} ${curTier.name || ''}`.trim()
             : _appTr('برنامه همکاری در فروش (سطح پایه)', 'Affiliate Partner Program');
         }
-        if (pctBadge) pctBadge.innerText = `${toEnglishDigits(effPct)}%`;
+        if (pctBadge) {
+          pctBadge.innerText = isEn ? `${toEnglishDigits(effPct)}%` : `%${toEnglishDigits(effPct)}`;
+        }
         if (progBar) progBar.style.width = `${pPct}%`;
         if (progTxt) {
           if (nxtTier) {
@@ -4774,7 +4776,7 @@ function hydrateUserInterface(data) {
               : _appTr('دعوت موفق', 'invites');
             progTxt.innerHTML = isEn
               ? `<span class="font-sans">${toEnglishDigits(qInv)} / ${toEnglishDigits(nxtTier.min_invites)}</span> ${qualLabel} — <span class="font-sans font-bold">${toEnglishDigits(rem)}</span> more for ${escapeHtml(nxtTier.icon || '')} <b>${escapeHtml(nxtTier.name || '')} (${toEnglishDigits(nxtTier.commission_pct)}%)</b>`
-              : `<span class="font-sans font-bold">${toEnglishDigits(qInv)} از ${toEnglishDigits(nxtTier.min_invites)}</span> ${qualLabel} — <span class="font-sans font-bold">${toEnglishDigits(rem)}</span> نفر مانده تا ${escapeHtml(nxtTier.icon || '')} <b>${escapeHtml(nxtTier.name || '')} (${toEnglishDigits(nxtTier.commission_pct)}٪)</b>`;
+              : `<span class="font-sans font-bold">${toEnglishDigits(qInv)} از ${toEnglishDigits(nxtTier.min_invites)}</span> ${qualLabel} — <span class="font-sans font-bold">${toEnglishDigits(rem)}</span> نفر مانده تا ${escapeHtml(nxtTier.icon || '')} <b>${escapeHtml(nxtTier.name || '')} (<span dir="ltr" class="inline-block font-sans">%${toEnglishDigits(nxtTier.commission_pct)}</span>)</b>`;
           } else {
             progTxt.innerText = _appTr('تبریک! به بالاترین سطح همکاری رسیده‌اید.', 'Congrats! Highest partner level unlocked.');
           }
@@ -4785,14 +4787,15 @@ function hydrateUserInterface(data) {
             const cls = tier.is_current
               ? 'text-emerald-600 dark:text-emerald-300 font-extrabold'
               : (tier.unlocked ? 't-main font-bold' : 't-muted opacity-80');
-            const minTxt = `${toEnglishDigits(tier.min_invites)}+`;
-            const pctTxt = `${toEnglishDigits(tier.commission_pct)}%`;
             const activeBadge = tier.is_current
               ? `<span class="text-[10px] font-bold text-emerald-600 dark:text-emerald-300">${_appTr('(فعلی)', '(Current)')}</span>`
               : '';
+            const rightSpecHtml = isEn
+              ? `<span class="text-[11px] font-sans num-bidi shrink-0" dir="ltr">+${toEnglishDigits(tier.min_invites)} → <b>${toEnglishDigits(tier.commission_pct)}%</b></span>`
+              : `<span class="text-[11px] font-sans shrink-0 inline-flex items-center gap-1" dir="rtl"><span dir="ltr" class="font-bold num-bidi">+${toEnglishDigits(tier.min_invites)}</span><span>کاربر ←</span><b dir="ltr" class="num-bidi">%${toEnglishDigits(tier.commission_pct)}</b></span>`;
             return `<div class="py-1.5 flex items-center justify-between gap-2 ${cls}">
               <span class="text-[11px] flex items-center gap-1 min-w-0 truncate">${escapeHtml(tier.icon || '')} <span>${escapeHtml(tier.name || '')}</span> ${activeBadge}</span>
-              <span class="text-[11px] font-sans num-bidi shrink-0" dir="ltr">${minTxt} → <b>${pctTxt}</b></span>
+              ${rightSpecHtml}
             </div>`;
           }).join('');
         }
@@ -4825,6 +4828,40 @@ function hydrateUserInterface(data) {
             }
           } else {
             dailyStrip.classList.add('hidden');
+          }
+        }
+        const funnelBar = document.getElementById('profilePartnerFunnelBar');
+        if (funnelBar) {
+          const totInv = Number(partnerData.total_invites ?? 0);
+          const convPct = Number(partnerData.conversion_pct ?? 0);
+          const recentRefs = Array.isArray(partnerData.recent_referrals) ? partnerData.recent_referrals : [];
+          if (totInv > 0 || recentRefs.length > 0) {
+            funnelBar.classList.remove('hidden');
+            const fLbl = document.getElementById('profilePartnerFunnelLabel');
+            const convBadge = document.getElementById('profilePartnerConversionBadge');
+            const refListEl = document.getElementById('profilePartnerRecentReferrals');
+            if (fLbl) {
+              fLbl.innerText = isEn
+                ? `Funnel: ${toEnglishDigits(qInv)} / ${toEnglishDigits(totInv)} paying`
+                : `قیف تبدیل: ${toEnglishDigits(qInv)} خریدار از ${toEnglishDigits(totInv)} دعوت`;
+            }
+            if (convBadge) {
+              convBadge.innerText = isEn ? `${toEnglishDigits(convPct)}%` : `%${toEnglishDigits(convPct)}`;
+            }
+            if (refListEl) {
+              refListEl.innerHTML = recentRefs.slice(0, 5).map((rf) => {
+                const badgeCls = rf.is_qualified ? 't-success' : 't-muted';
+                const statusTxt = rf.is_qualified
+                  ? _appTr('تاییدشده ✅', 'Paid ✅')
+                  : _appTr('در انتظار خرید ⏳', 'Pending ⏳');
+                return `<div class="flex items-center justify-between gap-2">
+                  <span class="t-main font-sans num-bidi" dir="ltr">${escapeHtml(rf.label || '')}</span>
+                  <span class="${badgeCls} font-medium shrink-0">${statusTxt}</span>
+                </div>`;
+              }).join('');
+            }
+          } else {
+            funnelBar.classList.add('hidden');
           }
         }
       } else {
@@ -5256,6 +5293,36 @@ function hydrateUserInterface(data) {
           }
         } else {
           quickRenewBar.classList.add('hidden');
+        }
+      }
+
+      const arWarnBar = $('dashboardAutoRenewWarnBar');
+      if (arWarnBar) {
+        const shortageVal = Number(sub.auto_renew_shortage || 0);
+        if (sub.auto_renew && shortageVal > 0) {
+          const shortDisp = typeof fmtMoney === 'function' ? fmtMoney(shortageVal) : `${toEnglishDigits(shortageVal)} ${_appTr('تومان', 'Toman')}`;
+          arWarnBar.innerHTML = `
+            <div class="rounded-xl px-3 py-2 text-[11px] flex items-center justify-between gap-2 border border-amber-500/40 s-warn-soft">
+              <span class="flex items-center gap-1.5 min-w-0">
+                <img src="/static/img/icons/warning.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+                <span class="truncate font-bold">${_appTr(`تمدید خودکار فعال است؛ کسری موجودی: ${shortDisp}`, `Auto-renew active; shortage: ${shortDisp}`)}</span>
+              </span>
+              <button type="button" id="dashboardShortageTopupBtn" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-[10.5px] shrink-0 transition active:scale-95">
+                ${_appTr('شارژ مابه‌التفاوت', 'Top Up Diff')}
+              </button>
+            </div>
+          `;
+          arWarnBar.classList.remove('hidden');
+          const topDiffBtn = $('dashboardShortageTopupBtn');
+          if (topDiffBtn) {
+            topDiffBtn.onclick = () => {
+              if (typeof window.openTopupModal === 'function') window.openTopupModal(shortageVal);
+              if (typeof hapticFeedback === 'function') hapticFeedback('impact');
+            };
+          }
+        } else {
+          arWarnBar.classList.add('hidden');
+          arWarnBar.innerHTML = '';
         }
       }
 
@@ -6454,6 +6521,84 @@ function openSupportContact() {
   }
 }
 window.openSupportContact = openSupportContact;
+
+async function openSubHealthCheckModal() {
+  if (typeof window.ensureHtmlPartial === 'function') {
+    await window.ensureHtmlPartial('app', 'account_modals');
+  }
+  const modal = $('subHealthCheckModal');
+  const body = $('subHealthCheckBody');
+  const actionsEl = $('subHealthCheckActions');
+  if (!modal || !body) return;
+  modal.classList.remove('hidden');
+  body.innerHTML = `<div class="py-4 text-center t-muted">${_appTr('در حال بررسی سلامت سرویس...', 'Checking subscription health...')}</div>`;
+  hapticFeedback('impact');
+
+  const d = window.lastUserData || {};
+  const sub = d.active_sub;
+  if (!sub) {
+    body.innerHTML = `<div class="p-3 rounded-xl border border-amber-500/35 s-warn-soft font-bold text-center">${_appTr('سرویس فعالی برای بررسی یافت نشد.', 'No active subscription found.')}</div>`;
+    return;
+  }
+
+  const devCount = Number(sub.devices_count ?? (Array.isArray(sub.devices) ? sub.devices.length : 0));
+  const hwidLim = Number(sub.hwid_limit || 0);
+  const devFull = hwidLim > 0 && devCount >= hwidLim;
+  const isActive = (sub.status || 'ACTIVE').toUpperCase() === 'ACTIVE';
+  const hasUrl = Boolean(sub.subscription_url && String(sub.subscription_url).startsWith('http'));
+  const maintNotice = d.squad_maintenance_notice;
+  const rows = [
+    {
+      ok: isActive,
+      title: _appTr('وضعیت اشتراک', 'Subscription Status'),
+      detail: isActive
+        ? _appTr(`فعال (${toEnglishDigits(sub.days_left ?? '∞')} روز مانده)`, `Active (${toEnglishDigits(sub.days_left ?? '∞')} days left)`)
+        : String(sub.status || 'INACTIVE'),
+    },
+    {
+      ok: !devFull,
+      title: _appTr('دستگاه‌های متصل (HWID)', 'Connected Devices (HWID)'),
+      detail: hwidLim > 0
+        ? _appTr(`${toEnglishDigits(devCount)} از ${toEnglishDigits(hwidLim)} دستگاه`, `${toEnglishDigits(devCount)} / ${toEnglishDigits(hwidLim)} devices`)
+        : _appTr(`${toEnglishDigits(devCount)} دستگاه (نامحدود)`, `${toEnglishDigits(devCount)} devices (Unlimited)`),
+    },
+    {
+      ok: !maintNotice,
+      title: _appTr('وضعیت سرورهای اشتراک', 'Infrastructure Status'),
+      detail: maintNotice
+        ? escapeHtml(maintNotice.message || _appTr('عملیات نگهداری فعال', 'Maintenance Notice Active'))
+        : _appTr('پایدار و بدون اختلال', 'Operational'),
+    },
+    {
+      ok: hasUrl,
+      title: _appTr('لینک اشتراک', 'Subscription Link'),
+      detail: hasUrl ? _appTr('معتبر و آماده اتصال', 'Valid & ready') : _appTr('نیازمند صدور مجدد', 'Needs regeneration'),
+    },
+  ];
+
+  body.innerHTML = rows.map((r) => `
+    <div class="card-inset p-2.5 rounded-xl border ${r.ok ? 'border-emerald-500/30' : 'border-amber-500/40'} flex items-center justify-between gap-2">
+      <span class="t-main font-bold">${r.title}</span>
+      <span class="${r.ok ? 't-success' : 't-warn'} font-bold text-[11px] text-left">${r.ok ? '✓ ' : '⚠ '}${r.detail}</span>
+    </div>
+  `).join('');
+
+  if (actionsEl) {
+    const closeBtnHtml = `<button type="button" data-act="closeModal" data-arg="subHealthCheckModal" class="btn btn-secondary flex-1 py-2 text-xs font-bold">${_appTr('بستن', 'Close')}</button>`;
+    const extraBtnHtml = devFull
+      ? `<button type="button" id="subHealthManageDevBtn" class="btn btn-primary flex-1 py-2 text-xs font-bold">${_appTr('مدیریت دستگاه‌ها', 'Manage Devices')}</button>`
+      : '';
+    actionsEl.innerHTML = extraBtnHtml + closeBtnHtml;
+    const devBtn = $('subHealthManageDevBtn');
+    if (devBtn) {
+      devBtn.onclick = () => {
+        if (typeof closeModal === 'function') closeModal('subHealthCheckModal');
+        $('manageDevicesBtn')?.click() || window.openDevicesModal?.();
+      };
+    }
+  }
+}
+window.openSubHealthCheckModal = openSubHealthCheckModal;
 
 async function checkJoinGateMembership() {
   const btn = $('joinGateRecheckBtn');

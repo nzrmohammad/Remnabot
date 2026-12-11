@@ -25,6 +25,24 @@ logger = logging.getLogger(__name__)
 
 _ONLINE_CACHE: tuple[set[int], set[str], float] = (set(), set(), 0.0)
 _ONLINE_COUNTRIES_CACHE: dict[str, list[dict[str, str]]] = {}
+_PANEL_WARM_TASK: asyncio.Task[Any] | None = None
+
+
+async def _warm_panel_users_cache(remnawave: Any, cache: Any) -> None:
+    """Refresh Remnawave panel user snapshot in the background (SWR) without blocking requests."""
+    import time
+
+    try:
+        raw_panel = await asyncio.wait_for(remnawave.get_all_panel_users(), timeout=8.0)
+        if isinstance(raw_panel, list) and raw_panel and cache and hasattr(cache, "set"):
+            await cache.set("tma:all_panel_users", raw_panel, ttl_seconds=180)
+            await cache.set("tma:all_panel_users:ts", time.time(), ttl_seconds=180)
+        if hasattr(remnawave, "get_nodes") and cache and hasattr(cache, "set"):
+            raw_nodes = await asyncio.wait_for(remnawave.get_nodes(), timeout=5.0)
+            if isinstance(raw_nodes, list):
+                await cache.set("tma:cluster:nodes_overview", raw_nodes, ttl_seconds=180)
+    except Exception as exc:
+        logger.debug("Background panel cache warm skipped: %s", exc)
 
 
 def _merge_country_entry(
@@ -565,6 +583,9 @@ async def get_admin_users(request: web.Request) -> web.Response:
     force_refresh = request.query.get("refresh") in ("1", "true")
     now_utc = datetime.now(timezone.utc)
 
+    global _PANEL_WARM_TASK
+    import time
+
     all_panel: list[dict[str, Any]] | None = None
     if cache and hasattr(cache, "get") and not force_refresh:
         for ck, extract in (
@@ -576,6 +597,14 @@ async def get_admin_users(request: web.Request) -> web.Response:
                 ext = extract(raw_c)
                 if isinstance(ext, list) and ext:
                     all_panel = ext
+                    if ck == "tma:all_panel_users":
+                        try:
+                            cached_ts = await cache.get("tma:all_panel_users:ts")
+                            if cached_ts is not None and (time.time() - float(cached_ts)) > 35.0:
+                                if _PANEL_WARM_TASK is None or _PANEL_WARM_TASK.done():
+                                    _PANEL_WARM_TASK = asyncio.create_task(_warm_panel_users_cache(remnawave, cache))
+                        except Exception:
+                            pass
                     break
             except Exception:
                 pass
@@ -588,7 +617,8 @@ async def get_admin_users(request: web.Request) -> web.Response:
                 all_panel = raw_panel
                 if cache and hasattr(cache, "set") and all_panel:
                     try:
-                        await cache.set("tma:all_panel_users", all_panel, ttl_seconds=45)
+                        await cache.set("tma:all_panel_users", all_panel, ttl_seconds=180)
+                        await cache.set("tma:all_panel_users:ts", time.time(), ttl_seconds=180)
                     except Exception:
                         pass
         except Exception:

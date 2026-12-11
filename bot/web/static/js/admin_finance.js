@@ -99,6 +99,7 @@ async handleTopup(topup_id, approved) {
         card_auto: 'کارت آنی خودکار',
         crypto: 'رمزارزها',
         ledger: 'دفتر کل کیف پول',
+        partners: 'عملکرد همکاران و فروش',
       };
       const norm = Object.prototype.hasOwnProperty.call(labels, kind) ? kind : 'all';
       if ($('adminCsvExportKind')) $('adminCsvExportKind').value = norm;

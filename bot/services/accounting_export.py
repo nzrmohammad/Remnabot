@@ -7,10 +7,19 @@ from collections.abc import AsyncIterator
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from bot.db.models import CardAutoInvoice, CryptoInvoice, Order, Topup, User, WalletLedger
+from bot.db.models import (
+    CardAutoInvoice,
+    CryptoInvoice,
+    Order,
+    OrderStatus,
+    ReferralReward,
+    Topup,
+    User,
+    WalletLedger,
+)
 
 _DANGEROUS_CSV_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 _CSV_HEADERS = [
@@ -64,7 +73,7 @@ async def iter_accounting_csv_chunks(
 ) -> AsyncIterator[tuple[bytes, int]]:
     """Yield UTF-8 CSV byte chunks row-by-row via paginated DB batches to bound memory usage."""
     clean_kind = str(kind or "all").strip().lower()
-    if clean_kind not in {"all", "orders", "topups", "card_auto", "crypto", "ledger"}:
+    if clean_kind not in {"all", "orders", "topups", "card_auto", "crypto", "ledger", "partners"}:
         clean_kind = "all"
 
     try:
@@ -73,6 +82,90 @@ async def iter_accounting_csv_chunks(
         days_val = 30
     cutoff = datetime.now(timezone.utc) - timedelta(days=days_val) if days_val > 0 else None
     step = max(50, min(2000, int(batch_size or 500)))
+
+    if clean_kind == "partners":
+        partner_headers = [
+            "Kind",
+            "Partner_ID",
+            "Joined_UTC",
+            "Telegram_ID",
+            "Username",
+            "Summary",
+            "Commission_Toman",
+            "Role",
+        ]
+        yield ("\ufeff" + _format_csv_rows([partner_headers])).encode("utf-8"), 0
+
+        partners_res = await session.execute(
+            select(User)
+            .where(
+                or_(
+                    User.is_reseller.is_(True),
+                    User.telegram_id.in_(
+                        select(User.referred_by_id).where(User.referred_by_id.is_not(None))
+                    ),
+                )
+            )
+            .order_by(User.created_at.desc(), User.id.desc())
+        )
+        partner_users = list(partners_res.scalars().all())
+        if not partner_users:
+            return
+        ptids = [int(u.telegram_id) for u in partner_users]
+        inv_res = await session.execute(
+            select(User.referred_by_id, func.count(User.id))
+            .where(User.referred_by_id.in_(ptids))
+            .group_by(User.referred_by_id)
+        )
+        inv_map = {int(tid): int(cnt or 0) for tid, cnt in inv_res.all() if tid is not None}
+
+        rw_stmt = (
+            select(ReferralReward.inviter_id, func.coalesce(func.sum(ReferralReward.commission_toman), 0))
+            .where(ReferralReward.inviter_id.in_(ptids))
+            .group_by(ReferralReward.inviter_id)
+        )
+        if cutoff is not None:
+            rw_stmt = rw_stmt.where(ReferralReward.created_at >= cutoff)
+        rw_map = {int(tid): int(tot or 0) for tid, tot in (await session.execute(rw_stmt)).all() if tid is not None}
+
+        sales_stmt = (
+            select(User.referred_by_id, func.count(Order.id), func.coalesce(func.sum(Order.amount), 0))
+            .join(User, User.telegram_id == Order.telegram_id)
+            .where(
+                User.referred_by_id.in_(ptids),
+                Order.status == OrderStatus.PAID.value,
+            )
+            .group_by(User.referred_by_id)
+        )
+        if cutoff is not None:
+            sales_stmt = sales_stmt.where(Order.created_at >= cutoff)
+        sales_map = {
+            int(tid): (int(cnt or 0), int(amt or 0))
+            for tid, cnt, amt in (await session.execute(sales_stmt)).all()
+            if tid is not None
+        }
+
+        csv_rows: list[list[str]] = []
+        for u in partner_users:
+            tid = int(u.telegram_id)
+            inv_cnt = inv_map.get(tid, 0)
+            ord_cnt, sales_amt = sales_map.get(tid, (0, 0))
+            comm_amt = rw_map.get(tid, 0)
+            role_lbl = "reseller_partner" if (getattr(u, "is_reseller", False) and inv_cnt > 0) else ("reseller" if getattr(u, "is_reseller", False) else "partner")
+            desc = f"Invites={inv_cnt}; PaidOrders={ord_cnt}; SalesToman={sales_amt}; ResellerDisc={int(getattr(u, 'reseller_discount_pct', 0) or 0)}%"
+            csv_rows.append([
+                "partner",
+                f"PRT-{tid}",
+                _norm_utc(getattr(u, "created_at", None)).strftime("%Y-%m-%d %H:%M:%S"),
+                str(tid),
+                _safe_csv_cell(getattr(u, "username", "") or ""),
+                _safe_csv_cell(desc),
+                str(comm_amt),
+                role_lbl,
+            ])
+        if csv_rows:
+            yield _format_csv_rows(csv_rows).encode("utf-8"), len(csv_rows)
+        return
 
     yield ("\ufeff" + _format_csv_rows([_CSV_HEADERS])).encode("utf-8"), 0
 

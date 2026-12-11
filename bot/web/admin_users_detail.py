@@ -5,8 +5,10 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from aiohttp import web
+from sqlalchemy import func, select
 
-from bot.web.admin_common import _check_admin
+from bot.db.models import Order, OrderStatus, ReferralReward, User
+from bot.web.admin_common import _check_admin, db_session
 
 try:
     import jdatetime
@@ -394,3 +396,127 @@ async def get_admin_user_srh(request: web.Request) -> web.Response:
         })
 
     return web.json_response({"ok": True, "data": formatted, "count": len(formatted)})
+
+
+async def get_admin_user_referrals(request: web.Request) -> web.Response:
+    """Return inviter attribution and invited referrals summary for a user in Admin Inspector."""
+    admin = _check_admin(request)
+    if not admin:
+        return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
+
+    raw_tid = _clean_query_ident(
+        request.query.get("telegram_id") or request.query.get("id") or request.query.get("user_id")
+    )
+    if not raw_tid or not str(raw_tid).isdigit():
+        return web.json_response({"ok": False, "error": "شناسه کاربر نامعتبر است."}, status=400)
+    tid = int(raw_tid)
+
+    async with db_session(request) as session:
+        user_obj = (
+            await session.execute(select(User).where(User.telegram_id == tid))
+        ).scalar_one_or_none()
+        if not user_obj:
+            return web.json_response({"ok": False, "error": "کاربر یافت نشد."}, status=404)
+
+        referred_by = None
+        if getattr(user_obj, "referred_by_id", None):
+            inviter_id = int(user_obj.referred_by_id)
+            inviter = (
+                await session.execute(select(User).where(User.telegram_id == inviter_id))
+            ).scalar_one_or_none()
+            referred_by = {
+                "telegram_id": inviter_id,
+                "username": getattr(inviter, "username", None) or "",
+                "full_name": getattr(inviter, "full_name", None) or f"کاربر {inviter_id}",
+            }
+
+        referees_res = await session.execute(
+            select(User)
+            .where(User.referred_by_id == tid)
+            .order_by(User.created_at.desc(), User.id.desc())
+            .limit(15)
+        )
+        referees = list(referees_res.scalars().all())
+
+        total_invites = int(
+            (
+                await session.execute(
+                    select(func.count(User.id)).where(User.referred_by_id == tid)
+                )
+            ).scalar_one()
+            or 0
+        )
+
+        rtids = [int(r.telegram_id) for r in referees]
+        sales_map: dict[int, int] = {}
+        comm_map: dict[int, int] = {}
+        if rtids:
+            ord_rows = (
+                await session.execute(
+                    select(Order.telegram_id, func.coalesce(func.sum(Order.amount), 0))
+                    .where(
+                        Order.telegram_id.in_(rtids),
+                        Order.status == OrderStatus.PAID.value,
+                    )
+                    .group_by(Order.telegram_id)
+                )
+            ).all()
+            sales_map = {int(uid): int(tot or 0) for uid, tot in ord_rows}
+
+            rw_rows = (
+                await session.execute(
+                    select(ReferralReward.referee_id, func.coalesce(func.sum(ReferralReward.commission_toman), 0))
+                    .where(
+                        ReferralReward.inviter_id == tid,
+                        ReferralReward.referee_id.in_(rtids),
+                    )
+                    .group_by(ReferralReward.referee_id)
+                )
+            ).all()
+            comm_map = {int(rid): int(c_sum or 0) for rid, c_sum in rw_rows}
+
+        total_sales = int(
+            (
+                await session.execute(
+                    select(func.coalesce(func.sum(Order.amount), 0))
+                    .join(User, User.telegram_id == Order.telegram_id)
+                    .where(
+                        User.referred_by_id == tid,
+                        Order.status == OrderStatus.PAID.value,
+                    )
+                )
+            ).scalar_one()
+            or 0
+        )
+        total_commission = int(
+            (
+                await session.execute(
+                    select(func.coalesce(func.sum(ReferralReward.commission_toman), 0)).where(
+                        ReferralReward.inviter_id == tid
+                    )
+                )
+            ).scalar_one()
+            or 0
+        )
+
+        items = []
+        for r in referees:
+            r_tid = int(r.telegram_id)
+            spent = sales_map.get(r_tid, 0)
+            items.append({
+                "telegram_id": r_tid,
+                "username": getattr(r, "username", None) or "",
+                "full_name": getattr(r, "full_name", None) or (f"@{r.username}" if getattr(r, "username", None) else f"کاربر {r_tid}"),
+                "paid_total": spent,
+                "commission_earned": comm_map.get(r_tid, 0),
+                "is_paying": spent > 0,
+            })
+
+        return web.json_response({
+            "ok": True,
+            "referred_by": referred_by,
+            "total_invites": total_invites,
+            "total_sales_toman": total_sales,
+            "total_commission_toman": total_commission,
+            "referrals": items,
+        })

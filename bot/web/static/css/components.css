@@ -501,6 +501,28 @@ html.theme-light .badge-optional {
   color: var(--text-subtle);
 }
 
+@keyframes profileBadgeGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.14); }
+  50% { box-shadow: 0 0 12px 1px rgba(16, 185, 129, 0.28); }
+}
+.profile-badge-live {
+  position: relative;
+  overflow: hidden;
+  animation: profileBadgeGlow 2.8s ease-in-out infinite;
+}
+.profile-badge-live::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.28) 50%, transparent 70%);
+  transform: translateX(-120%);
+  animation: shimmerSweep 3.8s ease-in-out infinite;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .profile-badge-live, .profile-badge-live::after { animation: none; }
+}
+
 /* --- Copyable Code & Technical Data Chip --- */
 .code-chip {
   display: inline-flex;
