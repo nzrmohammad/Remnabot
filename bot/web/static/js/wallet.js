@@ -608,7 +608,11 @@ window.renderUserWalletCard = function(userData) {
   const tgId = String(user?.telegram_id || tgUser?.id || user?.id || '').trim();
   window.lastUserTgId = tgId;
 
-  const rawName = (user?.first_name ? `${user.first_name} ${user.last_name || ''}` : (tgUser?.first_name ? `${tgUser.first_name} ${tgUser.last_name || ''}` : (user?.username || 'REMNA VIP'))).trim().toUpperCase();
+  const customCardName = String(user?.card_invoice_name || window.lastUserData?.settings?.card_invoice_name || '').trim();
+  const rawName = (
+    customCardName
+    || (user?.first_name ? `${user.first_name} ${user.last_name || ''}` : (tgUser?.first_name ? `${tgUser.first_name} ${tgUser.last_name || ''}` : (user?.username || 'REMNA VIP')))
+  ).trim().toUpperCase();
 
   if (cardNameEl) {
     cardNameEl.innerText = rawName || 'REMNA VIP';

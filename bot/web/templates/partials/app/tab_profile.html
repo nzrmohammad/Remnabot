@@ -9,7 +9,7 @@
                 U
               </div>
             </div>
-            <span class="absolute bottom-0 right-0 bg-emerald-500 text-white rounded-full p-0.5 border-2 border-card-border flex items-center justify-center pointer-events-none"><img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></span>
+            <span class="avatar-check-pulse absolute bottom-0 right-0 bg-emerald-500 text-white rounded-full p-0.5 border-2 border-card-border flex items-center justify-center pointer-events-none"><img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></span>
           </div>
 
           <h3 id="profileFullName" class="text-base font-extrabold t-main">کاربر گرامی</h3>
@@ -424,8 +424,23 @@
                 <span data-i18n="app_look_section_t">ظاهر و تایپوگرافی</span>
               </div>
 
+              <!-- Accent Color Switcher -->
+              <div id="userAccentColorRow" class="flex items-center justify-between gap-2 py-1">
+                <div class="min-w-0">
+                  <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/sparkles.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="accent_color_t">رنگ اصلی برنامه</span></span>
+                  <span id="userAccentColorSubtext" class="text-[10.5px] t-muted block mt-0.5 truncate" data-i18n="accent_color_d">رنگ دکمه‌ها، تب‌های فعال و هایلایت‌های کل مینی‌اپ</span>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0" dir="ltr" role="group" aria-label="Accent color">
+                  <button type="button" data-accent-key="blue" data-act="setUserAccentColor" data-arg="blue" class="user-accent-swatch accent-swatch-blue w-5 h-5 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="آبی اقیانوسی" aria-label="آبی اقیانوسی"></button>
+                  <button type="button" data-accent-key="emerald" data-act="setUserAccentColor" data-arg="emerald" class="user-accent-swatch accent-swatch-emerald w-5 h-5 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="سبز زمردی" aria-label="سبز زمردی"></button>
+                  <button type="button" data-accent-key="purple" data-act="setUserAccentColor" data-arg="purple" class="user-accent-swatch accent-swatch-purple w-5 h-5 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="بنفش کهکشانی" aria-label="بنفش کهکشانی"></button>
+                  <button type="button" data-accent-key="amber" data-act="setUserAccentColor" data-arg="amber" class="user-accent-swatch accent-swatch-amber w-5 h-5 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="کهربایی طلایی" aria-label="کهربایی طلایی"></button>
+                  <button type="button" data-accent-key="rose" data-act="setUserAccentColor" data-arg="rose" class="user-accent-swatch accent-swatch-rose w-5 h-5 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="یاقوتی رز" aria-label="یاقوتی رز"></button>
+                </div>
+              </div>
+
               <!-- App Font Switcher -->
-              <div class="flex items-center justify-between gap-2 py-1">
+              <div class="flex items-center justify-between gap-2 py-1 border-t border-card-border pt-2">
                 <div class="min-w-0">
                   <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/sparkles.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="font_setting_t">فونت رابط کاربری</span></span>
                   <span class="text-[11px] t-muted block mt-0.5" data-i18n="font_setting_d">انتخاب بین فونت رسمی وزیرمتن و فونت دستخط</span>
@@ -464,6 +479,76 @@
                     <div class="switch-ball w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200"></div>
                   </div>
                 </label>
+              </div>
+
+              <!-- Haptic Profile Switcher -->
+              <div class="flex items-center justify-between gap-2 py-1 border-t border-card-border pt-2">
+                <div class="min-w-0">
+                  <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="haptic_profile_t">سطح بازخورد ویبره</span></span>
+                  <span class="text-[10.5px] t-muted block mt-0.5" data-i18n="haptic_profile_d">لرزش ملایم گوشی هنگام کلیک‌ها، خرید و خطاها</span>
+                </div>
+                <div class="flex items-center gap-1 card-inset p-0.5 rounded-lg shrink-0" role="group" aria-label="Haptic Profile">
+                  <button type="button" id="hapticAllBtn" data-act="setUserHapticProfile" data-arg="all" data-i18n="haptic_all_btn" class="px-2 py-1 text-[10.5px] rounded-md font-bold transition bg-blue-600 text-white shadow-sm">کامل</button>
+                  <button type="button" id="hapticImportantBtn" data-act="setUserHapticProfile" data-arg="important" data-i18n="haptic_important_btn" class="px-2 py-1 text-[10.5px] rounded-md font-medium transition t-muted hover:t-main">فقط مهم</button>
+                  <button type="button" id="hapticOffBtn" data-act="setUserHapticProfile" data-arg="off" data-i18n="haptic_off_btn" class="px-2 py-1 text-[10.5px] rounded-md font-medium transition t-muted hover:t-main">خاموش</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Group 1.5: داشبورد و فرمت نمایش (Gauge, Units & Dates) -->
+            <div class="border-t border-card-border pt-3 space-y-2.5">
+              <div class="text-[10.5px] font-bold t-muted flex items-center gap-1.5 px-0.5">
+                <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block opacity-80" width="14" height="14" alt="" />
+                <span data-i18n="dashboard_display_section_t">داشبورد و فرمت نمایش داده‌ها</span>
+              </div>
+
+              <!-- Gauge Metric Mode -->
+              <div class="flex items-center justify-between gap-2 py-1">
+                <div class="min-w-0">
+                  <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="gauge_mode_t">عدد مرکزی حلقه مصرف</span></span>
+                  <span class="text-[10.5px] t-muted block mt-0.5" data-i18n="gauge_mode_d">نمایش درصد و حجم باقی‌مانده یا مقدار مصرف‌شده</span>
+                </div>
+                <div class="flex items-center gap-1 card-inset p-0.5 rounded-lg shrink-0" role="group" aria-label="Gauge Mode">
+                  <button type="button" id="gaugeModeRemainingBtn" data-act="setUserGaugeMode" data-arg="remaining" data-i18n="gauge_mode_remaining_btn" class="px-2 py-1 text-[10.5px] rounded-md font-bold transition bg-blue-600 text-white shadow-sm">باقی‌مانده</button>
+                  <button type="button" id="gaugeModeUsedBtn" data-act="setUserGaugeMode" data-arg="used" data-i18n="gauge_mode_used_btn" class="px-2 py-1 text-[10.5px] rounded-md font-medium transition t-muted hover:t-main">مصرف‌شده</button>
+                </div>
+              </div>
+
+              <!-- Gauge Visual Style -->
+              <div class="flex items-center justify-between gap-2 py-1 border-t border-card-border pt-2">
+                <div class="min-w-0">
+                  <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/sparkles.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="gauge_style_t">استایل حلقه داشبورد</span></span>
+                  <span class="text-[10.5px] t-muted block mt-0.5" data-i18n="gauge_style_d">انتخاب ظاهر استاندارد، نئونی یا مینیمال</span>
+                </div>
+                <div class="flex items-center gap-1 card-inset p-0.5 rounded-lg shrink-0" role="group" aria-label="Gauge Style">
+                  <button type="button" id="gaugeStyleStandardBtn" data-act="setUserGaugeStyle" data-arg="standard" data-i18n="gauge_style_std_btn" class="px-2 py-1 text-[10.5px] rounded-md font-bold transition bg-blue-600 text-white shadow-sm">استاندارد</button>
+                  <button type="button" id="gaugeStyleNeonBtn" data-act="setUserGaugeStyle" data-arg="neon" data-i18n="gauge_style_neon_btn" class="px-2 py-1 text-[10.5px] rounded-md font-medium transition t-muted hover:t-main">نئونی</button>
+                  <button type="button" id="gaugeStyleMinimalBtn" data-act="setUserGaugeStyle" data-arg="minimal" data-i18n="gauge_style_min_btn" class="px-2 py-1 text-[10.5px] rounded-md font-medium transition t-muted hover:t-main">مینیمال</button>
+                </div>
+              </div>
+
+              <!-- Traffic Units Mode -->
+              <div class="flex items-center justify-between gap-2 py-1 border-t border-card-border pt-2">
+                <div class="min-w-0">
+                  <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/layers.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="unit_format_t">واحد نمایش ترافیک</span></span>
+                  <span class="text-[10.5px] t-muted block mt-0.5" data-i18n="unit_format_d">تبدیل خودکار بالای 1024 گیگ به ترابایت یا نمایش ثابت GB</span>
+                </div>
+                <div class="flex items-center gap-1 card-inset p-0.5 rounded-lg shrink-0" role="group" aria-label="Unit Format">
+                  <button type="button" id="unitFormatAutoBtn" data-act="setUserUnitFormat" data-arg="auto" data-i18n="unit_auto_btn" class="px-2 py-1 text-[10.5px] rounded-md font-bold transition bg-blue-600 text-white shadow-sm">خودکار</button>
+                  <button type="button" id="unitFormatGbBtn" data-act="setUserUnitFormat" data-arg="gb_only" data-i18n="unit_gb_btn" class="px-2 py-1 text-[10.5px] rounded-md font-medium transition t-muted hover:t-main">فقط GB</button>
+                </div>
+              </div>
+
+              <!-- Expiry Date Priority -->
+              <div class="flex items-center justify-between gap-2 py-1 border-t border-card-border pt-2">
+                <div class="min-w-0">
+                  <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/calendar.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="date_format_t">اولویت نمایش انقضا</span></span>
+                  <span class="text-[10.5px] t-muted block mt-0.5" data-i18n="date_format_d">نمایش روزهای باقیمانده یا تاریخ تقویمی در باکس اصلی</span>
+                </div>
+                <div class="flex items-center gap-1 card-inset p-0.5 rounded-lg shrink-0" role="group" aria-label="Date Priority">
+                  <button type="button" id="dateFormatDaysBtn" data-act="setUserDateFormat" data-arg="days_first" data-i18n="date_days_btn" class="px-2 py-1 text-[10.5px] rounded-md font-bold transition bg-blue-600 text-white shadow-sm">تعداد روز</button>
+                  <button type="button" id="dateFormatDateBtn" data-act="setUserDateFormat" data-arg="date_first" data-i18n="date_date_btn" class="px-2 py-1 text-[10.5px] rounded-md font-medium transition t-muted hover:t-main">تاریخ دقیق</button>
+                </div>
               </div>
             </div>
 
@@ -723,6 +808,20 @@
                 </div>
               </label>
             </div>
+
+            <!-- Toggle: Silent Bot Alerts -->
+            <div class="flex items-center justify-between py-1 border-t border-card-border pt-2 gap-2">
+              <div class="min-w-0">
+                <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/moon.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="set_silent_bot_t">ارسال بی‌صدا (بدون نوتیفیکیشن)</span></span>
+                <span class="text-[11px] t-muted block mt-0.5" data-i18n="set_silent_bot_d">ارسال گزارش‌ها و هشدارهای تلگرام به‌صورت سایلنت بدون ویبره و زنگ</span>
+              </div>
+              <label dir="ltr" class="relative inline-flex items-center cursor-pointer shrink-0">
+                <input type="checkbox" id="settingToggleSilentBotAlerts" class="sr-only switch-checkbox">
+                <div class="switch-label w-11 h-6 bg-slate-700 rounded-full transition-colors duration-200 flex items-center px-0.5">
+                  <div class="switch-ball w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200"></div>
+                </div>
+              </label>
+            </div>
           </div>
         </div>
 
@@ -795,6 +894,65 @@
                   <div class="switch-ball w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200"></div>
                 </div>
               </label>
+            </div>
+
+            <!-- Per-Account Alert Thresholds -->
+            <div class="border-t border-card-border pt-2.5 space-y-2">
+              <div>
+                <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/layers.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="per_acc_alerts_t">آستانه هشدار مجزا برای هر اشتراک</span></span>
+                <span class="text-[10.5px] t-muted block mt-0.5" data-i18n="per_acc_alerts_d">در صورت تمایل برای هر اکانت درصد حجم و روز انقضای متفاوت تنظیم کنید</span>
+              </div>
+              <div id="perAccountAlertsBox" class="space-y-2"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3.5. Box: هویت فاکتور، کارت و جدول برترین‌ها -->
+        <div class="settings-box shadow transition-all">
+          <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between cursor-pointer select-none transition" data-act="toggleSettingsBox" data-arg="userBoxIdentityPrefs">
+            <div class="flex items-center gap-2.5">
+              <div class="w-5 h-5 flex items-center justify-center flex-shrink-0">
+                <img src="/static/img/icons/receipt.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
+              </div>
+              <div>
+                <b class="text-xs t-main block" data-i18n="settings_identity_title">نام کارت، فاکتور و جدول برترین‌ها</b>
+                <span class="text-[11px] t-muted block mt-0.5" data-i18n="settings_identity_sub">نام دلخواه روی فاکتور رسمی و حریم خصوصی در رتبه‌بندی</span>
+              </div>
+            </div>
+            <img src="/static/img/icons/chevron-down.svg?v=fl2" class="settings-box-chevron ui-icon-img w-4 h-4 shrink-0 t-muted transition-transform duration-200" width="16" height="16" alt="" />
+          </div>
+          <div id="userBoxIdentityPrefs" class="settings-box-body p-4 pt-2 border-t border-card-border space-y-3 text-xs hidden">
+            <!-- Custom Name on Card & Official Invoice -->
+            <div class="space-y-1.5">
+              <label for="cardInvoiceNameInput" class="t-main font-medium flex items-center gap-1.5">
+                <img src="/static/img/icons/credit-card.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" />
+                <span data-i18n="card_invoice_name_t">نام روی کارت کیف پول و فاکتور رسمی</span>
+              </label>
+              <p class="text-[10.5px] t-muted leading-snug" data-i18n="card_invoice_name_d">در صورت خالی گذاشتن، نام اکانت تلگرام شما روی کارت سه‌بعدی و فاکتورها درج می‌شود.</p>
+              <div class="flex items-center gap-2 pt-0.5">
+                <input type="text" id="cardInvoiceNameInput" maxlength="48" class="input-base flex-1 px-3 py-1.5 text-xs rounded-xl" placeholder="مثال: شرکت آرمان / Mohammad" data-i18n-placeholder="card_invoice_name_ph">
+                <button type="button" id="saveCardInvoiceNameBtn" data-act="saveCardInvoiceName" class="btn btn-primary px-3 py-1.5 rounded-xl text-xs font-bold shrink-0" data-i18n="save_btn">ذخیره</button>
+              </div>
+            </div>
+
+            <!-- Leaderboard Display Alias Mode -->
+            <div class="border-t border-card-border pt-2.5 space-y-2">
+              <div>
+                <span class="t-main font-medium flex items-center gap-1.5">
+                  <img src="/static/img/icons/crown.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" />
+                  <span data-i18n="lb_alias_mode_t">نام نمایشی در جدول برترین‌ها</span>
+                </span>
+                <span class="text-[10.5px] t-muted block mt-0.5" data-i18n="lb_alias_mode_d">انتخاب کنید در رتبه‌بندی پرمصرف‌ترین کاربران چطور نمایش داده شوید</span>
+              </div>
+              <div class="grid grid-cols-3 gap-1 card-inset p-1 rounded-lg w-full text-center" role="group" aria-label="Leaderboard Display Mode">
+                <button type="button" id="lbModeTelegramBtn" data-act="setUserLeaderboardMode" data-arg="telegram" data-i18n="lb_mode_tg_btn" class="px-2 py-1 text-[10.5px] rounded-md font-bold transition bg-blue-600 text-white shadow-sm">پیش‌فرض</button>
+                <button type="button" id="lbModeAliasBtn" data-act="setUserLeaderboardMode" data-arg="alias" data-i18n="lb_mode_alias_btn" class="px-2 py-1 text-[10.5px] rounded-md font-medium transition t-muted hover:t-main">نام مستعار</button>
+                <button type="button" id="lbModeAnonBtn" data-act="setUserLeaderboardMode" data-arg="anonymous" data-i18n="lb_mode_anon_btn" class="px-2 py-1 text-[10.5px] rounded-md font-medium transition t-muted hover:t-main">ناشناس</button>
+              </div>
+              <div id="leaderboardAliasWrap" class="hidden flex items-center gap-2 pt-0.5">
+                <input type="text" id="leaderboardAliasInput" maxlength="32" class="input-base flex-1 px-3 py-1.5 text-xs rounded-xl" placeholder="نام مستعار دلخواه (حداکثر 32 کاراکتر)" data-i18n-placeholder="lb_alias_ph">
+                <button type="button" id="saveLeaderboardAliasBtn" data-act="saveLeaderboardAliasName" class="btn btn-primary px-3 py-1.5 rounded-xl text-xs font-bold shrink-0" data-i18n="save_btn">ذخیره</button>
+              </div>
             </div>
           </div>
         </div>

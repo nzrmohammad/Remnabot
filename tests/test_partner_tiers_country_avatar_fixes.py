@@ -591,8 +591,11 @@ async def test_admin_user_referrals_revenue_split_and_ui_wiring(session_factory)
     admin_users_js = Path("bot/web/static/js/admin_users.js").read_text(encoding="utf-8")
     app_js = Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
     assert "profile-badge-live" in components_css
+    assert "avatar-check-pulse" in components_css
     assert "profile-badge-live" in tab_profile
-    assert "walletCreateVoucherBtn" in tab_wallet
+    assert "avatar-check-pulse" in tab_profile
+    assert "walletCreateVoucherBtn" not in tab_wallet
+    assert "تولید کد هدیه از موجودی کیف پول" not in tab_wallet
     assert "bg-transparent border-emerald-500/45" in admin_users_js
     assert "bg-emerald-500/15" not in admin_users_js
     assert "outlineOnly: true" in admin_users_js
@@ -666,3 +669,153 @@ async def test_auto_renew_shortage_notify_toggle_and_clean_dm(session_factory) -
     sent_text = bot_mock.send_message.await_args.kwargs.get("text") or ""
     assert "60,000 تومان کم دارید" in sent_text
     assert await cache.get(f"clean:expiry:{tid}:701") == 901
+
+
+@pytest.mark.anyio
+async def test_user_personalization_prefs_end_to_end(session_factory) -> None:
+    from datetime import datetime, timedelta, timezone
+
+    from bot.db.models import Order, OrderStatus, Service
+    from bot.services.alerts import process_panel_account_alerts
+    from bot.services.invoice_service import get_order_invoice_data
+    from bot.services.menu import send_clean_user_notice
+    from bot.services.user_preferences import get_user_prefs
+    from bot.web.user_nodes import post_user_settings
+    from bot.web.user_profile import _build_user_leaderboard_payload
+
+    bot_token = "123456:ABCDEF-test-token"
+    tid = 88991
+    async with session_factory() as s:
+        s.add(User(telegram_id=tid, username="pref_owner", full_name="Real Owner", language="fa"))
+        await s.commit()
+
+    cache = FastCache()
+    app = {
+        "session_factory": session_factory,
+        "bot_token": bot_token,
+        "admin_ids": [],
+        "is_dev": False,
+        "cache": cache,
+        "settings": SimpleNamespace(TIMEZONE="Asia/Tehran", IRAN_PROXY=""),
+    }
+    init_data = generate_valid_init_data(bot_token, {"id": tid, "username": "pref_owner", "first_name": "Real"})
+
+    req = make_mocked_request("POST", "/api/user/settings", headers={"X-Telegram-Init-Data": init_data}, app=app)
+    req.json = AsyncMock(return_value={
+        "accent_color": "emerald",
+        "gauge_mode": "used",
+        "gauge_style": "neon",
+        "unit_format": "gb_only",
+        "date_format": "date_first",
+        "haptic_profile": "important",
+        "silent_bot_alerts": True,
+        "leaderboard_alias_mode": "alias",
+        "leaderboard_alias_name": "TurboFox",
+        "card_invoice_name": "شرکت آلفا",
+        "account_alerts": {"901": {"traffic_percent": 50, "expire_days": 5}},
+    })
+    resp = await post_user_settings(req)
+    assert resp.status == 200
+    body = json.loads(resp.text)
+    assert body["settings"]["accent_color"] == "emerald"
+    assert body["settings"]["gauge_mode"] == "used"
+    assert body["settings"]["silent_bot_alerts"] is True
+    assert body["settings"]["card_invoice_name"] == "شرکت آلفا"
+
+    # 1. Silent alert flag in cache causes disable_notification=True
+    bot_mock = MagicMock(cache=cache, send_message=AsyncMock(return_value=SimpleNamespace(message_id=77)))
+    await send_clean_user_notice(bot_mock, tid, "test silent", clean_enabled=False)
+    assert bot_mock.send_message.await_args.kwargs.get("disable_notification") is True
+
+    # 2. Custom invoice buyer name overrides Telegram full_name
+    async with session_factory() as s:
+        srv = Service(name="Pro", price=150_000, duration_days=30, traffic_gb=50, is_active=True)
+        s.add(srv)
+        await s.flush()
+        o = Order(
+            telegram_id=tid,
+            service_id=srv.id,
+            service_name="Pro",
+            amount=150_000,
+            duration_days=30,
+            traffic_gb=50,
+            status=OrderStatus.PAID,
+        )
+        s.add(o)
+        await s.commit()
+        inv = await get_order_invoice_data(s, o.id, tid)
+        assert inv is not None
+        assert inv["buyer"]["name"] == "شرکت آلفا"
+
+    # 3. Leaderboard alias respected without exposing raw username
+    pbw = {
+        "daily": {"all_users": [{"id": 901, "telegram_id": tid, "username": "pref_owner", "daily_gb": 12.5}], "gb_key": "daily_gb"},
+        "nightly": {"all_users": [], "gb_key": "yesterday_gb"},
+        "weekly": {"all_users": [], "gb_key": "week_gb"},
+        "monthly_30d": {"all_users": [], "gb_key": "month_30d_gb"},
+        "available_months": [],
+        "calendar_months": {},
+        "gregorian_months": {},
+        "gregorian_available_months": [],
+        "monthly": {"all_users": []},
+    }
+    lb = _build_user_leaderboard_payload(
+        pbw,
+        [{"id": 901}],
+        tid,
+        "901",
+        {"id": 901},
+        "fa",
+        alias_map={str(tid): {"leaderboard_alias_mode": "alias", "leaderboard_alias_name": "TurboFox"}},
+    )
+    assert lb["daily"]["top_20"][0]["username"] == "TurboFox (شما)"
+    lb_anon = _build_user_leaderboard_payload(
+        pbw,
+        [{"id": 901}],
+        tid,
+        "901",
+        {"id": 901},
+        "en",
+        alias_map={str(tid): {"leaderboard_alias_mode": "anonymous", "leaderboard_alias_name": ""}},
+    )
+    assert lb_anon["daily"]["top_20"][0]["username"] == "Anonymous (You)"
+
+    # 4. Per-account alert threshold override (50% triggers even though global is 90%)
+    async with session_factory() as s:
+        loaded_prefs = await get_user_prefs(s, tid, cache=cache)
+        alert_repo = MagicMock(
+            get_state=AsyncMock(return_value=SimpleNamespace(traffic_alerted=False, expire_alerted=False)),
+        )
+        bot_alert = MagicMock(cache=cache, send_message=AsyncMock(return_value=SimpleNamespace(message_id=88)))
+        acc = {
+            "id": 901,
+            "username": "acc901",
+            "status": "ACTIVE",
+            "usedTrafficBytes": 60 * (1024**3),
+            "trafficLimitBytes": 100 * (1024**3),
+            "expireAt": (datetime.now(timezone.utc) + timedelta(days=20)).isoformat(),
+        }
+        notified = await process_panel_account_alerts(
+            bot_alert,
+            tid,
+            "fa",
+            SimpleNamespace(traffic_percent=90, expire_days=3),
+            acc,
+            alert_repo,
+            datetime.now(timezone.utc),
+            clean_enabled=False,
+            user_prefs=loaded_prefs,
+        )
+        assert notified is True
+        assert alert_repo.get_state.return_value.traffic_alerted is True
+
+    # 5. UI asset assertions
+    tokens_css = Path("bot/web/static/css/tokens.css").read_text(encoding="utf-8")
+    tab_profile = Path("bot/web/templates/partials/app/tab_profile.html").read_text(encoding="utf-8")
+    app_js = Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
+    assert 'html[data-accent="emerald"]' in tokens_css
+    assert "userBoxIdentityPrefs" in tab_profile
+    assert "settingToggleSilentBotAlerts" in tab_profile
+    assert "perAccountAlertsBox" in tab_profile
+    assert "formatDeviceKindLabel" in app_js
+    assert "s-warn-soft" not in app_js[app_js.index("dashboardQuickRenewBar"):app_js.index("gaugeProgress")]

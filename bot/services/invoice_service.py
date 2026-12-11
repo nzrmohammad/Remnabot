@@ -12,6 +12,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from bot.db.models import Order, OrderStatus, User
+from bot.services.user_preferences import get_user_prefs
 
 logger = logging.getLogger(__name__)
 
@@ -82,10 +83,13 @@ async def get_order_invoice_data(
             time_jalali = "—"
             invoice_number = f"TOP-0000-{topup.id:05d}"
 
+        user_prefs = await get_user_prefs(session, topup.telegram_id)
+        custom_buyer = str(user_prefs.get("card_invoice_name") or "").strip()
         user_fallback = f"User {topup.telegram_id}" if is_en else f"کاربر {topup.telegram_id}"
         buyer_name = (
-            user.full_name or (f"@{user.username}" if user.username else user_fallback)
-        ) if user else user_fallback
+            custom_buyer
+            or (user.full_name or (f"@{user.username}" if user.username else user_fallback) if user else user_fallback)
+        )
         phone = (user.phone_number or "—") if user else "—"
 
         raw_st = (topup.status or "pending").lower()
@@ -176,10 +180,13 @@ async def get_order_invoice_data(
         time_jalali = "—"
         invoice_number = f"INV-0000-{order.id:05d}"
 
+    user_prefs = await get_user_prefs(session, order.telegram_id)
+    custom_buyer = str(user_prefs.get("card_invoice_name") or "").strip()
     user_fallback = f"User {order.telegram_id}" if is_en else f"کاربر {order.telegram_id}"
     buyer_name = (
-        user.full_name or (f"@{user.username}" if user.username else user_fallback)
-    ) if user else user_fallback
+        custom_buyer
+        or (user.full_name or (f"@{user.username}" if user.username else user_fallback) if user else user_fallback)
+    )
     phone = (user.phone_number or "—") if user else "—"
 
     traffic_gb = int(order.traffic_gb or 0)

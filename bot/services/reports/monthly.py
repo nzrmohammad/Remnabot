@@ -195,7 +195,11 @@ async def _send_monthly_for_user(
     if not text:
         return
 
-    from bot.services.menu import build_tma_open_markup, is_clean_scope_enabled
+    from bot.services.menu import (
+        build_tma_open_markup,
+        is_clean_scope_enabled,
+        is_silent_alert_user,
+    )
 
     clean_on = bool(prefs) and is_clean_scope_enabled(prefs, "reports")
     target_msg_id = getattr(prefs, "last_monthly_message_id", None)
@@ -206,11 +210,16 @@ async def _send_monthly_for_user(
             logger.warning("Failed to delete last monthly message %s: %s", target_msg_id, exc)
 
     tma_kb = build_tma_open_markup(user.language or "fa", path="/app?tab=reports")
+    send_kwargs: dict = {}
+    if tma_kb is not None:
+        send_kwargs["reply_markup"] = tma_kb
+    if await is_silent_alert_user(getattr(bot, "cache", None), bot, user.telegram_id):
+        send_kwargs["disable_notification"] = True
     try:
         sent_msg = await bot.send_message(
             user.telegram_id,
             text,
-            **({"reply_markup": tma_kb} if tma_kb is not None else {}),
+            **send_kwargs,
         )
         if clean_on and sent_msg:
             prefs.last_monthly_message_id = sent_msg.message_id

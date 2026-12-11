@@ -206,11 +206,27 @@ async def post_user_settings(request: web.Request) -> web.Response:
             alert_settings.expire_days = 3 if body["expire_warning"] else 0
 
         from bot.db.repositories.app_setting_repo import AppSettingRepository
+        from bot.services.user_preferences import get_user_prefs, update_user_prefs
 
         pref_repo = AppSettingRepository(session)
         pref_key = f"user_pref:{telegram_id}:auto_renew_shortage_notify"
         if "auto_renew_shortage_notify" in body:
             await pref_repo.set(pref_key, "1" if body["auto_renew_shortage_notify"] else "0")
+
+        ext_pref_keys = (
+            "accent_color",
+            "gauge_mode",
+            "gauge_style",
+            "unit_format",
+            "date_format",
+            "haptic_profile",
+            "silent_bot_alerts",
+            "leaderboard_alias_mode",
+            "leaderboard_alias_name",
+            "card_invoice_name",
+            "account_alerts",
+        )
+        pref_updates: dict = {k: body[k] for k in ext_pref_keys if k in body}
 
         # 2. Key-value pair style {key: "...", value: ...}
         if key == "nightly":
@@ -244,6 +260,14 @@ async def post_user_settings(request: web.Request) -> web.Response:
                 alert_settings.expire_days = max(0, min(30, int(value)))
             except (ValueError, TypeError):
                 pass
+        elif isinstance(key, str) and key in ext_pref_keys:
+            pref_updates[key] = value
+
+        user_prefs_data = (
+            await update_user_prefs(session, telegram_id, pref_updates, cache=cache)
+            if pref_updates
+            else await get_user_prefs(session, telegram_id, cache=cache)
+        )
 
         from bot.services.menu import parse_clean_scopes
         from bot.web.cache import invalidate_user_cache
@@ -267,6 +291,7 @@ async def post_user_settings(request: web.Request) -> web.Response:
                 "traffic_percent": alert_settings.traffic_percent if alert_settings.traffic_percent > 0 else 80,
                 "expire_days": alert_settings.expire_days if alert_settings.expire_days > 0 else 3,
                 "auto_renew_shortage_notify": (ar_shortage_val != "0"),
+                **user_prefs_data,
             },
         })
 

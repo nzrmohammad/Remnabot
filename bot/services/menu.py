@@ -208,6 +208,17 @@ async def _save_cached_notice(msg: Any, cache: Any, cache_key: str | None, ttl_s
                 await cache.set(cache_key, msg_id, ttl_seconds=ttl_seconds)
 
 
+async def is_silent_alert_user(cache: Any, bot: Any, chat_id: int) -> bool:
+    """Return True when the user enabled silent Telegram delivery for reports & alerts."""
+    eff_cache = cache if cache is not None else getattr(bot, "cache", None)
+    if not eff_cache or not hasattr(eff_cache, "get"):
+        return False
+    with contextlib.suppress(Exception):
+        val = await eff_cache.get(f"silent_alerts:{int(chat_id)}")
+        return val in (True, 1, "1", "true", "True")
+    return False
+
+
 async def send_clean_user_notice(
     bot: Bot,
     chat_id: int,
@@ -220,15 +231,19 @@ async def send_clean_user_notice(
     ttl_seconds: int = 86400 * 30,
     parse_mode: str | None = None,
     positional: bool = False,
+    silent: bool | None = None,
 ) -> Message | None:
     """Send a user notification, deleting the prior lifecycle notice first when clean_reports is enabled."""
     text = _truncate_telegram_html(text, limit=4000)
     if clean_enabled:
         await _delete_cached_notice(bot, chat_id, cache, cache_key)
 
+    is_silent = silent if silent is not None else await is_silent_alert_user(cache, bot, chat_id)
     send_kwargs: dict[str, Any] = {"reply_markup": reply_markup}
     if parse_mode is not None:
         send_kwargs["parse_mode"] = parse_mode
+    if is_silent:
+        send_kwargs["disable_notification"] = True
     msg = (
         await bot.send_message(chat_id, text, **send_kwargs)
         if positional
@@ -251,17 +266,22 @@ async def send_clean_user_photo(
     clean_enabled: bool = True,
     ttl_seconds: int = 86400 * 30,
     parse_mode: str | None = "HTML",
+    silent: bool | None = None,
 ) -> Message | None:
     """Send a photo notice to a user, optionally cleaning prior cached notice when enabled."""
     if clean_enabled:
         await _delete_cached_notice(bot, chat_id, cache, cache_key)
-    msg = await bot.send_photo(
-        chat_id=chat_id,
-        photo=photo,
-        caption=caption,
-        reply_markup=reply_markup,
-        parse_mode=parse_mode,
-    )
+    is_silent = silent if silent is not None else await is_silent_alert_user(cache, bot, chat_id)
+    photo_kwargs: dict[str, Any] = {
+        "chat_id": chat_id,
+        "photo": photo,
+        "caption": caption,
+        "reply_markup": reply_markup,
+        "parse_mode": parse_mode,
+    }
+    if is_silent:
+        photo_kwargs["disable_notification"] = True
+    msg = await bot.send_photo(**photo_kwargs)
     if clean_enabled:
         await _save_cached_notice(msg, cache, cache_key, ttl_seconds)
     return msg

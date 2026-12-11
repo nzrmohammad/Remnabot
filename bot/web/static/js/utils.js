@@ -923,7 +923,18 @@ function launchCelebrationConfetti(targetContainer = null) {
 }
 
 // Telegram Haptic Feedback (Single Source of Truth)
+function getUserHapticProfile() {
+  try {
+    const raw = String(localStorage.getItem('user_haptic_profile') || '').trim().toLowerCase();
+    if (raw === 'important' || raw === 'off') return raw;
+  } catch (_) {}
+  return 'all';
+}
+
 function hapticFeedback(type = 'success') {
+  const profile = getUserHapticProfile();
+  if (profile === 'off') return;
+  if (profile === 'important' && (type === 'light' || type === 'selection')) return;
   const hf = typeof window !== 'undefined' ? window.Telegram?.WebApp?.HapticFeedback : null;
   if (!hf) return;
   try {
@@ -940,6 +951,7 @@ function hapticFeedback(type = 'success') {
 }
 if (typeof window !== 'undefined') {
   window.hapticFeedback = hapticFeedback;
+  window.getUserHapticProfile = getUserHapticProfile;
 }
 const MAX_AVATAR_BLOB_CACHE = 50;
 const MAX_QR_BLOB_CACHE = 30;
@@ -2261,8 +2273,17 @@ function bindModal(modalId, closeBtnId) {
 /**
  * Single Source of Truth (SSOT) Traffic Parser & Formatter with BiDi Isolation.
  */
+function isGbOnlyUnitMode() {
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem('user_unit_format') === 'gb_only';
+  } catch (_) {
+    return false;
+  }
+}
+
 function fmtTrafficValue(val, isBytes = false) {
   if (val === null || val === undefined || val === '') return null;
+  const gbOnly = isGbOnlyUnitMode();
   let num = 0;
   let unit = 'GB';
 
@@ -2274,6 +2295,10 @@ function fmtTrafficValue(val, isBytes = false) {
     if (match) {
       num = parseFloat(match[1].replace(/,/g, '')) || 0;
       unit = (match[2] || 'GB').toUpperCase();
+      if (gbOnly && unit === 'TB') {
+        num = num * 1024;
+        unit = 'GB';
+      }
     } else {
       num = parseFloat(trimmed.replace(/,/g, '')) || 0;
     }
@@ -2286,10 +2311,10 @@ function fmtTrafficValue(val, isBytes = false) {
       const GB_BYTES = 1073741824;    // 1024^3
       const MB_BYTES = 1048576;       // 1024^2
 
-      if (num >= TB_BYTES) {
+      if (!gbOnly && num >= TB_BYTES) {
         num = num / TB_BYTES;
         unit = 'TB';
-      } else if (num >= GB_BYTES) {
+      } else if (num >= GB_BYTES || (gbOnly && num >= 104857600)) {
         num = num / GB_BYTES;
         unit = 'GB';
       } else if (num >= MB_BYTES || num > 0) {
@@ -2301,10 +2326,10 @@ function fmtTrafficValue(val, isBytes = false) {
       }
     } else {
       // Value in Gigabytes
-      if (num >= 1024) {
+      if (!gbOnly && num >= 1024) {
         num = num / 1024;
         unit = 'TB';
-      } else if (num > 0 && num < 0.1) {
+      } else if (!gbOnly && num > 0 && num < 0.1) {
         num = num * 1024;
         unit = 'MB';
       } else {
@@ -2556,6 +2581,33 @@ function parseDeviceMeta(d = {}) {
     addedDate: formatDeviceDate(addedRaw),
     updatedDate: formatDeviceDate(updatedRaw),
   };
+}
+
+function formatDeviceKindLabel(meta = {}, rawDevice = {}) {
+  const isEn = _utilsIsEn();
+  const hay = `${meta.model || ''} ${meta.resolvedOs || ''} ${meta.ua || ''} ${rawDevice.platform || ''}`.toLowerCase();
+  let kindLabel = isEn ? 'Device' : 'دستگاه';
+  if (/ipad|tablet|tab\b|sm-t|xiaomi pad/i.test(hay)) {
+    kindLabel = isEn ? 'Tablet' : 'تبلت';
+  } else if (/iphone|android|mobile|pixel|galaxy|sm-s|sm-a|redmi|poco|xiaomi|oneplus|huawei|honor|realme|oppo|vivo|nokia|nothing/i.test(hay)) {
+    kindLabel = isEn ? 'Mobile' : 'گوشی موبایل';
+  } else if (/windows|macbook|imac|macos|darwin|laptop|desktop|pc\b|linux|ubuntu|fedora|arch/i.test(hay)) {
+    kindLabel = isEn ? 'Laptop / PC' : 'لپ‌تاپ / دسکتاپ';
+  } else if (/openwrt|router|mikrotik|asuswrt|padavan/i.test(hay)) {
+    kindLabel = isEn ? 'Router' : 'روتر';
+  }
+  const cleanModel = String(meta.model || '').trim();
+  const genericWords = new Set(['connected device', 'دستگاه متصل', 'unknown', '']);
+  if (cleanModel && !genericWords.has(cleanModel.toLowerCase())) {
+    if (cleanModel.toLowerCase() === (meta.resolvedOs || '').toLowerCase()) {
+      return `${kindLabel} (${cleanModel})`;
+    }
+    return `${kindLabel} · ${cleanModel}`;
+  }
+  return meta.resolvedOs ? `${kindLabel} (${meta.resolvedOs})` : kindLabel;
+}
+if (typeof window !== 'undefined') {
+  window.formatDeviceKindLabel = formatDeviceKindLabel;
 }
 
 if (typeof window !== 'undefined') {
@@ -3630,6 +3682,9 @@ if (typeof module !== 'undefined' && module.exports) {
     fmtCompact,
     formatDeviceDate,
     parseDeviceMeta,
+    formatDeviceKindLabel,
+    hapticFeedback,
+    getUserHapticProfile,
     getDonutPalette,
     getChartThemeTokens,
     syncTelegramThemeParams,

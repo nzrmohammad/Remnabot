@@ -3713,6 +3713,79 @@ const _CHART_COLOR_GROUPS = [
   { group: 'me', storageKey: 'remna_chart_me_color', defaultKey: 'emerald', subId: 'userChartMeColorSubtext', labelFa: 'رنگ ستون شما', labelEn: 'Your bar color' },
 ];
 
+const _ACCENT_META = {
+  blue: { fa: 'آبی اقیانوسی', en: 'Ocean Blue' },
+  emerald: { fa: 'سبز زمردی', en: 'Emerald' },
+  purple: { fa: 'بنفش کهکشانی', en: 'Purple' },
+  amber: { fa: 'کهربایی طلایی', en: 'Amber' },
+  rose: { fa: 'یاقوتی رز', en: 'Rose' },
+};
+
+function _applyMultiPillState(entries, activeKey) {
+  const activeCls = 'px-2 py-1 text-[10.5px] rounded-md font-bold transition bg-blue-600 text-white shadow-sm';
+  const inactiveCls = 'px-2 py-1 text-[10.5px] rounded-md font-medium transition t-muted hover:t-main';
+  entries.forEach(([key, btn]) => {
+    if (!btn) return;
+    const isAct = key === activeKey;
+    btn.className = isAct ? activeCls : inactiveCls;
+    btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
+  });
+}
+
+function _readPrefLS(lsKey, validSet, fallback) {
+  try {
+    const raw = String(localStorage.getItem(lsKey) || '').trim().toLowerCase();
+    if (validSet.includes(raw)) return raw;
+  } catch (_) {}
+  return fallback;
+}
+
+function _applyAccentColorToRoot(accentKey) {
+  const root = document.documentElement;
+  if (!root) return;
+  if (['emerald', 'purple', 'amber', 'rose'].includes(accentKey)) {
+    if (typeof root.setAttribute === 'function') root.setAttribute('data-accent', accentKey);
+  } else if (typeof root.removeAttribute === 'function') {
+    root.removeAttribute('data-accent');
+  }
+}
+
+function _persistUserPref(key, val) {
+  if (window.lastUserData?.settings) {
+    window.lastUserData.settings[key] = val;
+  }
+  if (window.api?.saveSetting) {
+    Promise.resolve(window.api.saveSetting(key, val)).catch(() => {});
+  }
+}
+
+function _syncUserPersonalizationFromServer(settings) {
+  if (!settings || typeof settings !== 'object') return;
+  const syncMap = [
+    ['accent_color', 'remna_user_accent', ['blue', 'emerald', 'purple', 'amber', 'rose']],
+    ['gauge_mode', 'user_gauge_mode', ['remaining', 'used']],
+    ['gauge_style', 'user_gauge_style', ['standard', 'neon', 'minimal']],
+    ['unit_format', 'user_unit_format', ['auto', 'gb_only']],
+    ['date_format', 'user_date_format', ['days_first', 'date_first']],
+    ['haptic_profile', 'user_haptic_profile', ['all', 'important', 'off']],
+    ['leaderboard_alias_mode', 'user_lb_alias_mode', ['telegram', 'alias', 'anonymous']],
+  ];
+  syncMap.forEach(([srvKey, lsKey, valid]) => {
+    const v = String(settings[srvKey] || '').trim().toLowerCase();
+    if (valid.includes(v)) {
+      try { localStorage.setItem(lsKey, v); } catch (_) {}
+    }
+  });
+  const cardNameInp = $('cardInvoiceNameInput');
+  if (cardNameInp && typeof settings.card_invoice_name === 'string' && document.activeElement !== cardNameInp) {
+    cardNameInp.value = settings.card_invoice_name;
+  }
+  const aliasInp = $('leaderboardAliasInput');
+  if (aliasInp && typeof settings.leaderboard_alias_name === 'string' && document.activeElement !== aliasInp) {
+    aliasInp.value = settings.leaderboard_alias_name;
+  }
+}
+
 function _resolveChartPaletteMeta(storageKey, defaultKey) {
   if (typeof window.getChartBarPaletteByKey === 'function') {
     return window.getChartBarPaletteByKey(storageKey, defaultKey);
@@ -3785,6 +3858,50 @@ function _syncUserAppearanceControls() {
       btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
     });
   });
+
+  // Accent color swatches + CSS token root attribute
+  const accentKey = _readPrefLS('remna_user_accent', ['blue', 'emerald', 'purple', 'amber', 'rose'], 'blue');
+  _applyAccentColorToRoot(accentKey);
+  const accentMeta = _ACCENT_META[accentKey] || _ACCENT_META.blue;
+  const accentSub = $('userAccentColorSubtext');
+  if (accentSub && _appIsEn()) {
+    accentSub.innerText = `Active theme accent: ${accentMeta.en}`;
+  } else if (accentSub) {
+    accentSub.innerText = `رنگ فعال: ${accentMeta.fa} (دکمه‌ها و تب‌های کل برنامه)`;
+  }
+  document.querySelectorAll('.user-accent-swatch[data-accent-key]').forEach((btn) => {
+    const isAct = btn.getAttribute('data-accent-key') === accentKey;
+    btn.classList.toggle('ring-2', isAct);
+    btn.classList.toggle('ring-offset-2', isAct);
+    btn.classList.toggle('ring-cyan-500', isAct);
+    btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
+  });
+
+  // Gauge mode, Gauge style, Units, Date Priority, Haptics & Leaderboard Alias
+  const gMode = _readPrefLS('user_gauge_mode', ['remaining', 'used'], 'remaining');
+  _applyMultiPillState([['remaining', $('gaugeModeRemainingBtn')], ['used', $('gaugeModeUsedBtn')]], gMode);
+
+  const gStyle = _readPrefLS('user_gauge_style', ['standard', 'neon', 'minimal'], 'standard');
+  _applyMultiPillState([['standard', $('gaugeStyleStandardBtn')], ['neon', $('gaugeStyleNeonBtn')], ['minimal', $('gaugeStyleMinimalBtn')]], gStyle);
+  const gaugeCardEl = $('dashboardSubGaugeCard');
+  if (gaugeCardEl) {
+    gaugeCardEl.classList.toggle('gauge-style-neon', gStyle === 'neon');
+    gaugeCardEl.classList.toggle('gauge-style-minimal', gStyle === 'minimal');
+  }
+
+  const uFmt = _readPrefLS('user_unit_format', ['auto', 'gb_only'], 'auto');
+  _applyMultiPillState([['auto', $('unitFormatAutoBtn')], ['gb_only', $('unitFormatGbBtn')]], uFmt);
+
+  const dFmt = _readPrefLS('user_date_format', ['days_first', 'date_first'], 'days_first');
+  _applyMultiPillState([['days_first', $('dateFormatDaysBtn')], ['date_first', $('dateFormatDateBtn')]], dFmt);
+
+  const hProf = _readPrefLS('user_haptic_profile', ['all', 'important', 'off'], 'all');
+  _applyMultiPillState([['all', $('hapticAllBtn')], ['important', $('hapticImportantBtn')], ['off', $('hapticOffBtn')]], hProf);
+
+  const lbMode = _readPrefLS('user_lb_alias_mode', ['telegram', 'alias', 'anonymous'], 'telegram');
+  _applyMultiPillState([['telegram', $('lbModeTelegramBtn')], ['alias', $('lbModeAliasBtn')], ['anonymous', $('lbModeAnonBtn')]], lbMode);
+  const lbWrap = $('leaderboardAliasWrap');
+  if (lbWrap) lbWrap.classList.toggle('hidden', lbMode !== 'alias');
 }
 
 function _refreshReportsVisualsIfReady() {
@@ -3900,6 +4017,178 @@ window.setUserIconPack = function(packName, showFeedback = true) {
       'success'
     );
     window.reportPersonalizationQuestAction?.();
+  }
+};
+
+window.setUserAccentColor = function(accentKey, showFeedback = true) {
+  const norm = ['blue', 'emerald', 'purple', 'amber', 'rose'].includes(String(accentKey || '').toLowerCase())
+    ? String(accentKey).toLowerCase()
+    : 'blue';
+  try { localStorage.setItem('remna_user_accent', norm); } catch (_) {}
+  _syncUserAppearanceControls();
+  window.hapticFeedback?.('selection');
+  _persistUserPref('accent_color', norm);
+  if (showFeedback) {
+    const meta = _ACCENT_META[norm] || _ACCENT_META.blue;
+    showToast(_appTr(`🎨 رنگ اصلی برنامه به «${meta.fa}» تغییر یافت.`, `🎨 Accent color set to ${meta.en}.`), 'success');
+    window.reportPersonalizationQuestAction?.();
+  }
+};
+
+function _rehydrateDashboardPrefsChange() {
+  if (!window.lastUserData) return;
+  try {
+    hydrateUserInterface(window.lastUserData);
+    _refreshReportsVisualsIfReady();
+  } catch (_) {}
+}
+
+window.setUserGaugeMode = function(mode, showFeedback = true) {
+  const norm = String(mode || '').toLowerCase() === 'used' ? 'used' : 'remaining';
+  try { localStorage.setItem('user_gauge_mode', norm); } catch (_) {}
+  _syncUserAppearanceControls();
+  _rehydrateDashboardPrefsChange();
+  window.hapticFeedback?.('selection');
+  _persistUserPref('gauge_mode', norm);
+  if (showFeedback) {
+    showToast(
+      norm === 'used'
+        ? _appTr('✅ حلقه داشبورد روی نمایش «مصرف‌شده» تنظیم شد.', '✅ Gauge switched to consumed traffic.')
+        : _appTr('✅ حلقه داشبورد روی نمایش «باقی‌مانده» تنظیم شد.', '✅ Gauge switched to remaining traffic.'),
+      'success'
+    );
+  }
+};
+
+window.setUserGaugeStyle = function(styleName, showFeedback = true) {
+  const raw = String(styleName || '').toLowerCase();
+  const norm = ['standard', 'neon', 'minimal'].includes(raw) ? raw : 'standard';
+  try { localStorage.setItem('user_gauge_style', norm); } catch (_) {}
+  _syncUserAppearanceControls();
+  window.hapticFeedback?.('selection');
+  _persistUserPref('gauge_style', norm);
+  if (showFeedback) {
+    const mapFa = { standard: 'استاندارد', neon: 'نئونی', minimal: 'مینیمال' };
+    showToast(_appTr(`✨ استایل حلقه روی «${mapFa[norm]}» قرار گرفت.`, `✨ Gauge style set to ${norm}.`), 'success');
+  }
+};
+
+window.setUserUnitFormat = function(fmt, showFeedback = true) {
+  const norm = String(fmt || '').toLowerCase() === 'gb_only' ? 'gb_only' : 'auto';
+  try { localStorage.setItem('user_unit_format', norm); } catch (_) {}
+  _syncUserAppearanceControls();
+  _rehydrateDashboardPrefsChange();
+  window.hapticFeedback?.('selection');
+  _persistUserPref('unit_format', norm);
+  if (showFeedback) {
+    showToast(
+      norm === 'gb_only'
+        ? _appTr('✅ واحد نمایش حجم روی «فقط GB» تنظیم شد.', '✅ Traffic units fixed to GB.')
+        : _appTr('✅ واحد نمایش حجم روی «خودکار (GB / TB)» تنظیم شد.', '✅ Traffic units set to Auto (GB / TB).'),
+      'success'
+    );
+  }
+};
+
+window.setUserDateFormat = function(fmt, showFeedback = true) {
+  const norm = String(fmt || '').toLowerCase() === 'date_first' ? 'date_first' : 'days_first';
+  try { localStorage.setItem('user_date_format', norm); } catch (_) {}
+  _syncUserAppearanceControls();
+  _rehydrateDashboardPrefsChange();
+  window.hapticFeedback?.('selection');
+  _persistUserPref('date_format', norm);
+  if (showFeedback) {
+    showToast(
+      norm === 'date_first'
+        ? _appTr('✅ تاریخ دقیق انقضا در اولویت نمایش قرار گرفت.', '✅ Exact expiry date prioritized.')
+        : _appTr('✅ تعداد روز باقیمانده در اولویت نمایش قرار گرفت.', '✅ Remaining days prioritized.'),
+      'success'
+    );
+  }
+};
+
+window.setUserHapticProfile = function(profile, showFeedback = true) {
+  const raw = String(profile || '').toLowerCase();
+  const norm = ['all', 'important', 'off'].includes(raw) ? raw : 'all';
+  try { localStorage.setItem('user_haptic_profile', norm); } catch (_) {}
+  _syncUserAppearanceControls();
+  if (norm !== 'off') window.hapticFeedback?.('impact');
+  _persistUserPref('haptic_profile', norm);
+  if (showFeedback) {
+    const faMap = { all: 'کامل', important: 'فقط اقدامات مهم', off: 'خاموش' };
+    showToast(_appTr(`📳 بازخورد ویبره روی حالت «${faMap[norm]}» تنظیم شد.`, `📳 Haptic profile set to ${norm}.`), 'success');
+  }
+};
+
+window.saveCardInvoiceName = async function() {
+  const inp = $('cardInvoiceNameInput');
+  const val = String(inp?.value || '').trim().slice(0, 48);
+  if (!window.api?.saveSetting) return;
+  try {
+    const res = await window.api.saveSetting('card_invoice_name', val);
+    if (res && res.ok) {
+      if (window.lastUserData?.user) window.lastUserData.user.card_invoice_name = val;
+      if (window.lastUserData?.settings) window.lastUserData.settings.card_invoice_name = val;
+      if (window.lastUserData?.user && typeof window.updateWalletCard === 'function') {
+        window.updateWalletCard(window.lastUserData.user);
+      }
+      window.hapticFeedback?.('success');
+      showToast(
+        val
+          ? _appTr(`✅ نام «${val}» روی کارت کیف پول و فاکتورها ثبت شد.`, `✅ Name "${val}" saved for card & invoices.`)
+          : _appTr('✅ نام کارت و فاکتور به پیش‌فرض تلگرام بازگشت.', '✅ Card & invoice name reset to Telegram default.'),
+        'success'
+      );
+    } else {
+      showToast(_appTr('❌ خطا در ذخیره نام کارت و فاکتور.', '❌ Failed to save card & invoice name.'), 'error');
+    }
+  } catch (_) {
+    showToast(_appTr('خطا در برقراری ارتباط با سرور.', 'Server connection error.'), 'error');
+  }
+};
+
+window.setUserLeaderboardMode = async function(mode) {
+  const raw = String(mode || '').toLowerCase();
+  const norm = ['telegram', 'alias', 'anonymous'].includes(raw) ? raw : 'telegram';
+  try { localStorage.setItem('user_lb_alias_mode', norm); } catch (_) {}
+  _syncUserAppearanceControls();
+  window.hapticFeedback?.('selection');
+  try {
+    const res = await window.api?.saveSetting?.('leaderboard_alias_mode', norm);
+    if (res && res.ok) {
+      if (window.lastUserData?.settings) window.lastUserData.settings.leaderboard_alias_mode = norm;
+      const faMap = { telegram: 'نام پیش‌فرض تلگرام', alias: 'نام مستعار دلخواه', anonymous: 'ناشناس' };
+      showToast(_appTr(`🏆 حالت نمایش در جدول برترین‌ها: ${faMap[norm]}`, `🏆 Leaderboard mode set to ${norm}.`), 'success');
+      window._cachedUserLeaderboardData = null;
+    }
+  } catch (_) {}
+};
+
+window.saveLeaderboardAliasName = async function() {
+  const inp = $('leaderboardAliasInput');
+  const val = String(inp?.value || '').trim().slice(0, 32);
+  if (!val) {
+    showToast(_appTr('لطفاً یک نام مستعار معتبر وارد کنید.', 'Please enter a valid alias.'), 'warning');
+    return;
+  }
+  try {
+    const res = await window.api?.saveSetting?.('leaderboard_alias_name', val);
+    if (res && res.ok) {
+      try { localStorage.setItem('user_lb_alias_mode', 'alias'); } catch (_) {}
+      await window.api?.saveSetting?.('leaderboard_alias_mode', 'alias');
+      if (window.lastUserData?.settings) {
+        window.lastUserData.settings.leaderboard_alias_name = val;
+        window.lastUserData.settings.leaderboard_alias_mode = 'alias';
+      }
+      _syncUserAppearanceControls();
+      window.hapticFeedback?.('success');
+      window._cachedUserLeaderboardData = null;
+      showToast(_appTr(`✅ نام مستعار «${val}» در جدول برترین‌ها ذخیره شد.`, `✅ Leaderboard alias "${val}" saved.`), 'success');
+    } else {
+      showToast(_appTr('❌ خطا در ذخیره نام مستعار.', '❌ Failed to save leaderboard alias.'), 'error');
+    }
+  } catch (_) {
+    showToast(_appTr('خطا در برقراری ارتباط با سرور.', 'Server connection error.'), 'error');
   }
 };
 
@@ -4880,6 +5169,7 @@ function hydrateUserInterface(data) {
       { id: 'settingToggleLowTraffic', key: 'low_traffic', defaultVal: true },
       { id: 'settingToggleExpireWarning', key: 'expire_warning', defaultVal: true },
       { id: 'settingToggleAutoRenewShortage', key: 'auto_renew_shortage_notify', defaultVal: true },
+      { id: 'settingToggleSilentBotAlerts', key: 'silent_bot_alerts', defaultVal: false },
     ];
 
     togglesMap.forEach(({ id, key, defaultVal }) => {
@@ -5064,6 +5354,76 @@ function hydrateUserInterface(data) {
 
     updateAlertSubtexts(settings.traffic_percent || 80, settings.expire_days || 3);
 
+    // Per-Account Custom Alert Thresholds Editor
+    const perAccBox = $('perAccountAlertsBox');
+    if (perAccBox) {
+      const accList = Array.isArray(data.accounts) ? data.accounts : [];
+      const accMap = (settings.account_alerts && typeof settings.account_alerts === 'object') ? settings.account_alerts : {};
+      if (!accList.length) {
+        perAccBox.innerHTML = `<div class="text-[11px] t-muted text-center py-2">${_appTr('اشتراکی برای تنظیم اختصاصی یافت نشد.', 'No subscriptions available for per-account overrides.')}</div>`;
+      } else {
+        perAccBox.innerHTML = accList.map((acc) => {
+          const aid = String(acc.id || '');
+          const ov = accMap[aid] || {};
+          const tpVal = ov.traffic_percent !== undefined ? ov.traffic_percent : '';
+          const edVal = ov.expire_days !== undefined ? ov.expire_days : '';
+          return `
+            <div class="card-inset rounded-xl p-2.5 border border-card-border space-y-2 text-[11px]">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-bold t-main font-sans truncate" dir="ltr">${escapeHtml(acc.username || aid)}</span>
+                <span class="text-[10px] t-muted">${ov.traffic_percent !== undefined || ov.expire_days !== undefined ? _appTr('تنظیم اختصاصی فعال', 'Custom active') : _appTr('مطابق پیش‌فرض', 'Using global')}</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <label class="space-y-0.5 block">
+                  <span class="text-[10px] t-muted block">${_appTr('هشدار حجم (%)', 'Traffic (%)')}</span>
+                  <input type="number" min="0" max="99" placeholder="${settings.traffic_percent || 80}" value="${escapeHtml(String(tpVal))}" data-per-acc-tp="${escapeHtml(aid)}" class="input-base w-full px-2 py-1 text-xs rounded-lg font-sans" dir="ltr">
+                </label>
+                <label class="space-y-0.5 block">
+                  <span class="text-[10px] t-muted block">${_appTr('روز مانده به انقضا', 'Expire (days)')}</span>
+                  <input type="number" min="0" max="30" placeholder="${settings.expire_days || 3}" value="${escapeHtml(String(edVal))}" data-per-acc-ed="${escapeHtml(aid)}" class="input-base w-full px-2 py-1 text-xs rounded-lg font-sans" dir="ltr">
+                </label>
+              </div>
+              <div class="flex items-center justify-end gap-1.5">
+                <button type="button" data-per-acc-reset="${escapeHtml(aid)}" class="btn btn-secondary px-2 py-1 rounded-lg text-[10.5px] font-medium">${_appTr('بازنشانی', 'Reset')}</button>
+                <button type="button" data-per-acc-save="${escapeHtml(aid)}" class="btn btn-primary px-2.5 py-1 rounded-lg text-[10.5px] font-bold">${_appTr('ثبت آستانه', 'Save')}</button>
+              </div>
+            </div>`;
+        }).join('');
+        perAccBox.querySelectorAll('[data-per-acc-save]').forEach((btn) => {
+          btn.onclick = async () => {
+            const aid = btn.getAttribute('data-per-acc-save');
+            const tpInp = perAccBox.querySelector(`[data-per-acc-tp="${aid}"]`);
+            const edInp = perAccBox.querySelector(`[data-per-acc-ed="${aid}"]`);
+            const entry = {};
+            if (tpInp && String(tpInp.value).trim() !== '') entry.traffic_percent = Math.max(0, Math.min(99, parseInt(tpInp.value, 10) || 0));
+            if (edInp && String(edInp.value).trim() !== '') entry.expire_days = Math.max(0, Math.min(30, parseInt(edInp.value, 10) || 0));
+            const payloadVal = Object.keys(entry).length ? entry : null;
+            const res = await window.api?.saveSetting?.('account_alerts', { [aid]: payloadVal });
+            if (res && res.ok) {
+              if (window.lastUserData) window.lastUserData.settings = res.settings || window.lastUserData.settings;
+              window.hapticFeedback?.('success');
+              showToast(_appTr('✅ آستانه هشدار این اشتراک ذخیره شد.', '✅ Per-account alert threshold saved.'), 'success');
+              if (window.lastUserData) hydrateUserInterface(window.lastUserData);
+            } else {
+              showToast(_appTr('❌ خطا در ذخیره آستانه اشتراک.', '❌ Failed to save threshold.'), 'error');
+            }
+          };
+        });
+        perAccBox.querySelectorAll('[data-per-acc-reset]').forEach((btn) => {
+          btn.onclick = async () => {
+            const aid = btn.getAttribute('data-per-acc-reset');
+            const res = await window.api?.saveSetting?.('account_alerts', { [aid]: null });
+            if (res && res.ok) {
+              if (window.lastUserData) window.lastUserData.settings = res.settings || window.lastUserData.settings;
+              window.hapticFeedback?.('selection');
+              showToast(_appTr('🔄 آستانه این اشتراک به حالت پیش‌فرض برگشت.', '🔄 Account alert threshold reset to global.'), 'success');
+              if (window.lastUserData) hydrateUserInterface(window.lastUserData);
+            }
+          };
+        });
+      }
+    }
+
     // Wallet Display Currency Selector Sync
     if (typeof window.syncWalletCurrencySelectorUi === 'function') {
       window.syncWalletCurrencySelectorUi();
@@ -5098,6 +5458,7 @@ function hydrateUserInterface(data) {
     if (window.toggleWalletCardView) {
       window.toggleWalletCardView(isGraphicWallet, false);
     }
+    _syncUserPersonalizationFromServer(settings);
     _syncUserAppearanceControls();
     window.ensureIconPackObserver?.();
   });
@@ -5134,46 +5495,76 @@ function hydrateUserInterface(data) {
       if (subAccordionCard) subAccordionCard.classList.remove('hidden');
       if (noSubCard) noSubCard.classList.add('hidden');
 
+      const gaugeMode = _readPrefLS('user_gauge_mode', ['remaining', 'used'], 'remaining');
+      const isUsedMode = gaugeMode === 'used';
+      const unitFmt = _readPrefLS('user_unit_format', ['auto', 'gb_only'], 'auto');
+      const dateFmt = _readPrefLS('user_date_format', ['days_first', 'date_first'], 'days_first');
+
+      const gTopLabel = $('dashboardGaugeTopLabel');
+      if (gTopLabel) gTopLabel.innerText = isUsedMode ? _appTr('مصرف‌شده', 'Used') : _appTr('مانده', 'Left');
+      const gMainLabel = $('dashboardGaugeLabel');
+      if (gMainLabel) gMainLabel.innerText = isUsedMode ? _appTr('مصرف‌شده', 'Used') : _appTr('باقی‌مانده', 'Remaining');
+
       const remainEl = $('dashboardRemainingTraffic');
       if (remainEl) {
-        const rawRem = sub.traffic_remaining_gb;
-        const remNum = (rawRem === null || rawRem === undefined || rawRem === 'نامحدود' || rawRem === 'Unlimited')
+        const rawMetric = isUsedMode ? (sub.traffic_used_gb ?? 0) : sub.traffic_remaining_gb;
+        const metricNum = (rawMetric === null || rawMetric === undefined || rawMetric === 'نامحدود' || rawMetric === 'Unlimited')
           ? NaN
-          : parseFloat(toEnglishDigits(rawRem));
-        if (Number.isFinite(remNum) && typeof animateCountUpOnce === 'function') {
-          animateCountUpOnce(remainEl, remNum, (val) => fmtTraffic(val, { html: false }), {
+          : parseFloat(toEnglishDigits(rawMetric));
+        const modeSig = `${gaugeMode}:${unitFmt}`;
+        if (remainEl.dataset.prefSig !== modeSig) {
+          remainEl.dataset.prefSig = modeSig;
+          remainEl.innerText = fmtTraffic(rawMetric, { html: false });
+        } else if (Number.isFinite(metricNum) && typeof animateCountUpOnce === 'function') {
+          animateCountUpOnce(remainEl, metricNum, (val) => fmtTraffic(val, { html: false }), {
             duration: 650,
-            decimals: remNum % 1 !== 0 ? 2 : 0,
+            decimals: metricNum % 1 !== 0 ? 2 : 0,
           });
         } else {
-          remainEl.innerText = fmtTraffic(rawRem, { html: false });
+          remainEl.innerText = fmtTraffic(rawMetric, { html: false });
         }
       }
 
+      const rawRemPct = Math.round(sub.percent_remaining ?? 100);
+      const isUnlimTraffic = sub.traffic_total_gb === 'نامحدود' || sub.traffic_total_gb === 'Unlimited';
+      const displayPct = isUsedMode ? (isUnlimTraffic ? 0 : Math.max(0, Math.min(100, 100 - rawRemPct))) : Math.max(0, Math.min(100, rawRemPct));
       const pctEl = $('dashboardPercentRemaining');
       if (pctEl) {
-        const remPct = Math.round(sub.percent_remaining ?? 100);
-        if (typeof animateCountUpOnce === 'function') {
-          animateCountUpOnce(pctEl, remPct, (val) => `${toEnglishDigits(Math.round(val))}%`, { duration: 650 });
+        if (pctEl.dataset.gaugeModeSig !== gaugeMode) {
+          pctEl.dataset.gaugeModeSig = gaugeMode;
+          pctEl.innerText = `${toEnglishDigits(displayPct)}%`;
+        } else if (typeof animateCountUpOnce === 'function') {
+          animateCountUpOnce(pctEl, displayPct, (val) => `${toEnglishDigits(Math.round(val))}%`, { duration: 650 });
         } else {
-          pctEl.innerText = `${toEnglishDigits(remPct)}%`;
+          pctEl.innerText = `${toEnglishDigits(displayPct)}%`;
         }
       }
 
       const pillEl = $('dashboardUsagePill');
       if (pillEl) pillEl.innerText = `${fmtTraffic(sub.traffic_used_gb ?? 0, { html: false })} / ${fmtTraffic(sub.traffic_total_gb ?? 0, { html: false })}`;
 
+      const expDisplayVal = _appIsEn()
+        ? (sub.expire_gregorian || (sub.expire_at ? window.formatLocalizedDate?.(sub.expire_at) : '') || '')
+        : toEnglishDigits(sub.expire_jalali || '');
       const dLeft = sub.days_left ?? 0;
+      const daysText = _appIsEn() ? `${dLeft} ${dLeft === 1 ? 'day' : 'days'}` : `${dLeft} روز`;
       const daysEl = $('dashboardDaysLeft');
       if (daysEl) {
-        const dNum = Number(dLeft);
-        if (Number.isFinite(dNum) && typeof animateCountUpOnce === 'function') {
-          animateCountUpOnce(daysEl, dNum, (val) => {
-            const n = Math.round(val);
-            return _appIsEn() ? `${n} ${n === 1 ? 'day' : 'days'}` : `${n} روز`;
-          }, { duration: 600 });
+        if (dateFmt === 'date_first') {
+          daysEl.innerText = expDisplayVal ? toEnglishDigits(expDisplayVal) : _appTr('نامحدود', 'Unlimited');
         } else {
-          daysEl.innerText = _appIsEn() ? `${dLeft} ${dLeft === 1 ? 'day' : 'days'}` : `${dLeft} روز`;
+          const dNum = Number(dLeft);
+          if (daysEl.dataset.dateFmtSig !== dateFmt) {
+            daysEl.dataset.dateFmtSig = dateFmt;
+            daysEl.innerText = daysText;
+          } else if (Number.isFinite(dNum) && typeof animateCountUpOnce === 'function') {
+            animateCountUpOnce(daysEl, dNum, (val) => {
+              const n = Math.round(val);
+              return _appIsEn() ? `${n} ${n === 1 ? 'day' : 'days'}` : `${n} روز`;
+            }, { duration: 600 });
+          } else {
+            daysEl.innerText = daysText;
+          }
         }
       }
 
@@ -5213,12 +5604,13 @@ function hydrateUserInterface(data) {
 
       const expireEl = $('dashboardExpireDate');
       if (expireEl) {
-        const expDisplay = _appIsEn()
-          ? (sub.expire_gregorian || (sub.expire_at ? window.formatLocalizedDate?.(sub.expire_at) : '') || '')
-          : toEnglishDigits(sub.expire_jalali || '');
-        expireEl.innerText = expDisplay
-          ? (_appIsEn() ? `Until ${toEnglishDigits(expDisplay)}` : `تا ${expDisplay}`)
-          : _appTr('نامحدود', 'Unlimited');
+        if (dateFmt === 'date_first') {
+          expireEl.innerText = _appIsEn() ? `${daysText} remaining` : `${daysText} باقیمانده`;
+        } else {
+          expireEl.innerText = expDisplayVal
+            ? (_appIsEn() ? `Until ${toEnglishDigits(expDisplayVal)}` : `تا ${expDisplayVal}`)
+            : _appTr('نامحدود', 'Unlimited');
+        }
       }
 
       const todayEl = $('dashboardTodayUsed');
@@ -5236,7 +5628,7 @@ function hydrateUserInterface(data) {
             ? _appTr(`فقط ${Math.max(0, remDays)} روز از اشتراک باقی مانده`, `Only ${Math.max(0, remDays)} days left`)
             : _appTr('کمتر از 15% از حجم سرویس باقی مانده', 'Under 15% data quota left');
           quickRenewBar.innerHTML = `
-            <div class="card-inset rounded-xl p-2.5 border ${isUrgent ? 'border-rose-500/40 s-danger-soft' : 'border-amber-500/40 s-warn-soft'} flex items-center justify-between gap-2.5 text-[11px]">
+            <div class="bg-transparent rounded-xl p-2.5 border ${isUrgent ? 'border-rose-500/45' : 'border-amber-500/45'} flex items-center justify-between gap-2.5 text-[11px]">
               <div class="flex items-start gap-2 min-w-0 flex-1">
                 <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 mt-0.5" width="16" height="16" alt="" />
                 <div class="min-w-0 space-y-0.5 text-start">
@@ -5308,7 +5700,7 @@ function hydrateUserInterface(data) {
         if (sub.auto_renew && shortageVal > 0) {
           const shortDisp = typeof fmtMoney === 'function' ? fmtMoney(shortageVal) : `${toEnglishDigits(shortageVal)} ${_appTr('تومان', 'Toman')}`;
           arWarnBar.innerHTML = `
-            <div class="card-inset rounded-xl p-2.5 text-[11px] flex items-center justify-between gap-2.5 border border-amber-500/40 s-warn-soft">
+            <div class="bg-transparent rounded-xl p-2.5 text-[11px] flex items-center justify-between gap-2.5 border border-amber-500/45">
               <div class="flex items-start gap-2 min-w-0 flex-1">
                 <img src="/static/img/icons/warning.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 mt-0.5" width="16" height="16" alt="" />
                 <div class="min-w-0 space-y-0.5 text-start">
@@ -5337,8 +5729,9 @@ function hydrateUserInterface(data) {
 
       if (gaugeProgress) {
         const circumference = 314.15;
-        const pct = Math.max(0, Math.min(100, sub.percent_remaining ?? 100));
-        const offset = circumference - (circumference * (pct / 100));
+        const healthPct = Math.max(0, Math.min(100, sub.percent_remaining ?? 100));
+        const ringPct = isUsedMode ? (isUnlimTraffic ? 0 : Math.max(0, Math.min(100, 100 - healthPct))) : healthPct;
+        const offset = circumference - (circumference * (ringPct / 100));
         const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
         if (!gaugeProgress.dataset.gaugePainted && !reduced && typeof requestAnimationFrame === 'function') {
           gaugeProgress.style.strokeDashoffset = circumference;
@@ -5354,9 +5747,9 @@ function hydrateUserInterface(data) {
         }
 
         // Dynamic color transition as remaining traffic decreases
-        if (pct <= 15) {
+        if (healthPct <= 15) {
           gaugeProgress.setAttribute('stroke', 'url(#gradientDanger)');
-        } else if (pct <= 35) {
+        } else if (healthPct <= 35) {
           gaugeProgress.setAttribute('stroke', 'url(#gradientWarn)');
         } else {
           gaugeProgress.setAttribute('stroke', 'url(#gradientMain)');
@@ -5494,6 +5887,12 @@ function hydrateUserInterface(data) {
           </div>
         ` : '';
 
+        const devKindLabel = typeof window.formatDeviceKindLabel === 'function'
+          ? window.formatDeviceKindLabel(meta, d)
+          : String(model || '').trim();
+        const isMobileDev = /گوشی|تبلت|mobile|tablet/i.test(devKindLabel);
+        const devIconSrc = isMobileDev ? '/static/img/icons/phone.svg?v=fl2' : '/static/img/icons/desktop.svg?v=fl2';
+
         return `
           <div class="card-inset rounded-xl p-3 border border-card-border space-y-2 text-xs">
             <div class="flex items-center justify-between gap-2">
@@ -5511,7 +5910,7 @@ function hydrateUserInterface(data) {
               </button>
             </div>
 
-            <!-- Device Meta: OS, IP, Added, Updated -->
+            <!-- Device Meta: OS, IP, Model, Added, Updated -->
             <div class="pt-1.5 border-t border-card-border text-[11px] font-sans space-y-1">
               ${resolvedOs ? `
                 <div class="flex items-center justify-between t-muted">
@@ -5523,6 +5922,12 @@ function hydrateUserInterface(data) {
                 <span class="flex items-center gap-1"><img src="/static/img/icons/globe.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span>${_appTr('آی‌پی:', 'IP:')}</span></span>
                 <span class="font-sans font-bold t-accent num-bidi" dir="ltr">${escapeHtml(ip)}</span>
               </div>
+              ${devKindLabel ? `
+                <div class="flex items-center justify-between t-muted">
+                  <span class="flex items-center gap-1"><img src="${devIconSrc}" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span>${_appTr('نوع و مدل:', 'Device:')}</span></span>
+                  <span class="font-sans font-medium t-main truncate max-w-[65%]" dir="auto">${escapeHtml(devKindLabel)}</span>
+                </div>
+              ` : ''}
               ${addedHtml}
               ${updatedHtml}
             </div>

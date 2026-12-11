@@ -14,6 +14,9 @@ const {
   fmtCompact,
   escapeHtml,
   parseDeviceMeta,
+  formatDeviceKindLabel,
+  hapticFeedback,
+  getUserHapticProfile,
   syncTelegramThemeParams,
   nativeConfirm,
   formatDisplayMoneyParts,
@@ -2225,6 +2228,60 @@ test('renderSmartRenewalAdvisor hides custom button when suggested GB is below c
     active_giveaways: [],
   });
   assert(box.innerHTML.includes('applySmartRenewalAdvisor'), 'should show custom CTA when recommended_gb >= min_gb');
+});
+
+test('personalization: gb_only unit format, haptic profiles, and formatDeviceKindLabel work cleanly', () => {
+  const store = {};
+  global.localStorage = {
+    getItem: (k) => (k in store ? store[k] : null),
+    setItem: (k, v) => { store[k] = String(v); },
+  };
+  let calls = [];
+  global.window = {
+    isAppEn: () => false,
+    Telegram: {
+      WebApp: {
+        HapticFeedback: {
+          impactOccurred: (lvl) => calls.push(`impact:${lvl}`),
+          selectionChanged: () => calls.push('selection'),
+          notificationOccurred: (t) => calls.push(`notify:${t}`),
+        },
+      },
+    },
+  };
+  try {
+    // 1. unit_format = auto -> TB, gb_only -> stays GB
+    assert.strictEqual(fmtTraffic(2048, { html: false }), '2 TB');
+    store.user_unit_format = 'gb_only';
+    assert.strictEqual(fmtTraffic(2048, { html: false }), '2048 GB');
+    assert.strictEqual(fmtTraffic('1.5 TB', { html: false }), '1536 GB');
+
+    // 2. haptic_profile filtering
+    hapticFeedback('selection');
+    hapticFeedback('success');
+    assert.deepStrictEqual(calls, ['selection', 'notify:success']);
+
+    calls = [];
+    store.user_haptic_profile = 'important';
+    hapticFeedback('selection');
+    hapticFeedback('light');
+    hapticFeedback('impact');
+    assert.deepStrictEqual(calls, ['impact:medium']);
+
+    calls = [];
+    store.user_haptic_profile = 'off';
+    hapticFeedback('success');
+    assert.deepStrictEqual(calls, []);
+
+    // 3. formatDeviceKindLabel classifies mobile & laptop cleanly
+    const mob = formatDeviceKindLabel({ model: 'iPhone 15 Pro', resolvedOs: 'iOS', ua: 'Happ/2.1' }, {});
+    assert(mob.includes('گوشی') && mob.includes('iPhone 15 Pro'), `unexpected mobile label: ${mob}`);
+    const lap = formatDeviceKindLabel({ model: 'Windows', resolvedOs: 'Windows 11', ua: 'v2rayN/6.0' }, {});
+    assert(lap.includes('لپ‌تاپ'), `unexpected laptop label: ${lap}`);
+  } finally {
+    delete global.window;
+    delete global.localStorage;
+  }
 });
 
 (async () => {

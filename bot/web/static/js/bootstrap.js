@@ -44,6 +44,13 @@
     const normPack = validPacks.includes(savedPack) ? savedPack : 'telegram';
     root.classList.remove('iconpack-fluent', 'iconpack-solar', 'iconpack-lucide', 'iconpack-phosphor', 'iconpack-mingcute', 'iconpack-telegram');
     root.classList.add(`iconpack-${normPack}`);
+
+    const savedAccent = String(localStorage.getItem('remna_user_accent') || '').toLowerCase();
+    if (['emerald', 'purple', 'amber', 'rose'].includes(savedAccent)) {
+      root.setAttribute('data-accent', savedAccent);
+    } else {
+      root.removeAttribute('data-accent');
+    }
   } catch (e) {}
 
   setTimeout(() => {

@@ -108,6 +108,7 @@ async def process_panel_account_alerts(
     clean_enabled: bool = True,
     is_depleted_event: bool = False,
     cache=None,
+    user_prefs: dict | None = None,
 ) -> bool:
     """Evaluate traffic and expiry alerts for one Remnawave account (shared by poller and webhook)."""
     account_id = account.get("id")
@@ -120,6 +121,16 @@ async def process_panel_account_alerts(
     state = await alert_repo.get_state(str(account_id), telegram_id)
     username = escape(str(account.get("username", "—")))
     effective_cache = cache if cache is not None else getattr(bot, "cache", None)
+    if user_prefs is None and getattr(alert_repo, "session", None) is not None:
+        try:
+            from bot.services.user_preferences import get_user_prefs
+
+            user_prefs = await get_user_prefs(alert_repo.session, telegram_id, cache=effective_cache)
+        except Exception:
+            user_prefs = None
+    from bot.services.user_preferences import resolve_account_alert_thresholds
+
+    eff_traffic_percent, eff_expire_days = resolve_account_alert_thresholds(user_prefs, prefs, account_id)
     sent_any = False
 
     # ---- traffic ------------------------------------------------- #
@@ -152,9 +163,9 @@ async def process_panel_account_alerts(
                         await effective_cache.set(depleted_cache_key, 1, ttl_seconds=86400 * 7)
                     except Exception:
                         pass
-    elif prefs.traffic_percent > 0 and limit > 0:
+    elif eff_traffic_percent > 0 and limit > 0:
         percent = used / limit * 100
-        if percent >= prefs.traffic_percent:
+        if percent >= eff_traffic_percent:
             if not state.traffic_alerted:
                 text = t(
                     lang,
@@ -190,10 +201,10 @@ async def process_panel_account_alerts(
 
     # ---- expiry --------------------------------------------------- #
     expire_at = parse_iso(account.get("expireAt"))
-    if prefs.expire_days > 0 and expire_at is not None:
+    if eff_expire_days > 0 and expire_at is not None:
         diff_sec = (expire_at - now).total_seconds()
         days_left = int(diff_sec // 86400) if diff_sec >= 0 else int(diff_sec / 86400)
-        if 0 <= days_left <= prefs.expire_days:
+        if 0 <= days_left <= eff_expire_days:
             if not state.expire_alerted:
                 date_str = format_date(expire_at.astimezone(now.tzinfo), lang)
                 if days_left >= 1:
@@ -222,7 +233,7 @@ async def process_panel_account_alerts(
                 ):
                     state.expire_alerted = True
                     sent_any = True
-        elif days_left > prefs.expire_days:
+        elif days_left > eff_expire_days:
             # renewed → re-arm
             state.expire_alerted = False
 
@@ -241,7 +252,16 @@ async def _check_user(
     clean_enabled: bool = True,
 ) -> None:
     prefs = await alert_repo.get_settings(user.telegram_id)
-    if prefs.traffic_percent <= 0 and prefs.expire_days <= 0:
+    user_prefs = None
+    if getattr(alert_repo, "session", None) is not None:
+        try:
+            from bot.services.user_preferences import get_user_prefs
+
+            user_prefs = await get_user_prefs(alert_repo.session, user.telegram_id, cache=getattr(bot, "cache", None))
+        except Exception:
+            user_prefs = None
+    has_acc_overrides = bool(isinstance(user_prefs, dict) and user_prefs.get("account_alerts"))
+    if prefs.traffic_percent <= 0 and prefs.expire_days <= 0 and not has_acc_overrides:
         return
 
     if accounts is None:
@@ -261,6 +281,7 @@ async def _check_user(
             now,
             web_app_url=web_app_url,
             clean_enabled=clean_enabled,
+            user_prefs=user_prefs,
         )
 
 

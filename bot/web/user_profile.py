@@ -199,8 +199,9 @@ def _build_user_leaderboard_payload(
     req_account_id: str | None,
     active_primary: dict[str, Any] | None,
     user_lang: str,
+    alias_map: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Build anonymized Top-20 user leaderboard payload across periods without exposing raw usernames."""
+    """Build anonymized Top-20 user leaderboard payload across periods respecting user alias preferences."""
     if not isinstance(periodic_bw, dict):
         return {}
     my_user_ids = {str(p["id"]) for p in panel_users if isinstance(p, dict) and p.get("id")}
@@ -242,8 +243,17 @@ def _build_user_leaderboard_payload(
 
             if idx < 20 and used_val > 0:
                 raw_uname = u.get("username") or f"user_{u.get('id')}"
-                if is_me:
-                    display_name = f"{raw_uname} ({'You' if user_lang == 'en' else 'شما'})"
+                alias_pref = (alias_map or {}).get(u_tg_id or (str(telegram_id) if is_me else "")) or {}
+                alias_mode = str(alias_pref.get("leaderboard_alias_mode") or "telegram")
+                alias_name = str(alias_pref.get("leaderboard_alias_name") or "").strip()
+                you_suffix = f" ({'You' if user_lang == 'en' else 'شما'})"
+                if alias_mode == "anonymous":
+                    anon_base = "Anonymous" if user_lang == "en" else "کاربر ناشناس"
+                    display_name = f"{anon_base}{you_suffix}" if is_me else anon_base
+                elif alias_mode == "alias" and alias_name:
+                    display_name = f"{alias_name}{you_suffix}" if is_me else alias_name
+                elif is_me:
+                    display_name = f"{raw_uname}{you_suffix}"
                 elif len(raw_uname) > 4:
                     display_name = f"{raw_uname[:2]}***{raw_uname[-1]}"
                 else:
@@ -295,6 +305,46 @@ def _build_user_leaderboard_payload(
     else:
         out["monthly"] = _build_user_lb(periodic_bw.get("monthly", {}))
     return out
+
+
+async def _fetch_leaderboard_alias_map(
+    session: Any, periodic_bw: dict[str, Any] | None, extra_tid: int | None = None
+) -> dict[str, dict[str, Any]]:
+    """Batch-load leaderboard alias preferences for visible Top-20 users (zero N+1)."""
+    tids: set[str] = set()
+    if extra_tid is not None:
+        tids.add(str(int(extra_tid)))
+    if isinstance(periodic_bw, dict):
+        items: list[Any] = [
+            periodic_bw.get(k) for k in ("daily", "nightly", "weekly", "monthly_30d", "monthly")
+        ]
+        for grp in ("calendar_months", "gregorian_months"):
+            for m_val in (periodic_bw.get(grp) or {}).values():
+                items.append(m_val)
+                if isinstance(m_val, dict) and isinstance(m_val.get("weeks"), dict):
+                    items.extend(m_val["weeks"].values())
+        for lb_item in items:
+            if not isinstance(lb_item, dict):
+                continue
+            for u in (lb_item.get("all_users") or [])[:20]:
+                tg_id = str(u.get("telegram_id") or "").strip()
+                if tg_id.isdigit():
+                    tids.add(tg_id)
+    if not tids:
+        return {}
+    try:
+        from bot.db.models import AppSetting
+        from bot.services.user_preferences import USER_PREFS_PREFIX, sanitize_user_prefs
+
+        keys = [f"{USER_PREFS_PREFIX}{tid}" for tid in tids]
+        res = await session.execute(select(AppSetting).where(AppSetting.key.in_(keys)))
+        out: dict[str, dict[str, Any]] = {}
+        for row in res.scalars().all():
+            tid_key = str(row.key).removeprefix(USER_PREFS_PREFIX)
+            out[tid_key] = sanitize_user_prefs(row.value)
+        return out
+    except Exception:
+        return {}
 
 
 async def _fetch_user_perks_and_settings(
@@ -410,7 +460,15 @@ async def _fetch_user_perks_and_settings(
     except Exception as exc:
         logger.debug("Failed to verify user coupons in DB for %s: %s", telegram_id, exc)
 
-    settings_combined = {**rep_settings_data, **alert_settings_data}
+    from bot.services.user_preferences import default_user_prefs, get_user_prefs
+
+    user_prefs_data = default_user_prefs()
+    try:
+        user_prefs_data = await get_user_prefs(session, telegram_id, cache=cache)
+    except Exception as exc:
+        logger.warning("Failed to fetch extended user prefs for %s: %s", telegram_id, exc)
+
+    settings_combined = {**rep_settings_data, **alert_settings_data, **user_prefs_data}
 
     total_gift_traffic = 0.0
     try:
@@ -1264,8 +1322,9 @@ async def _get_user_me_uncached(
         if include_leaderboard and periodic_bw_task is not None:
             try:
                 periodic_bw = await periodic_bw_task or {}
+                alias_map = await _fetch_leaderboard_alias_map(session, periodic_bw, extra_tid=telegram_id)
                 user_leaderboard = _build_user_leaderboard_payload(
-                    periodic_bw, panel_users, telegram_id, req_account_id, active_primary, user_lang
+                    periodic_bw, panel_users, telegram_id, req_account_id, active_primary, user_lang, alias_map=alias_map
                 )
             except Exception as lb_err:
                 logger.debug("Failed calculating user leaderboard: %s", lb_err)
@@ -1452,6 +1511,7 @@ async def _get_user_me_uncached(
                 "reseller_brand_name": raw_reseller_brand.strip() if isinstance(raw_reseller_brand, str) else "",
                 "reseller_stats": reseller_stats,
                 "card_theme": card_themes_data["selected"],
+                "card_invoice_name": user_settings.get("card_invoice_name", ""),
                 "leaderboard_badge": leaderboard_badge,
             },
             "settings": user_settings,
@@ -1820,8 +1880,9 @@ async def get_user_leaderboard(request: web.Request) -> web.Response:
                 panel_users[0] if isinstance(panel_users[0], dict) else None,
             )
 
+        alias_map = await _fetch_leaderboard_alias_map(session, periodic_bw, extra_tid=telegram_id)
         leaderboard_data = _build_user_leaderboard_payload(
-            periodic_bw, panel_users, telegram_id, req_account_id, active_primary, user_lang
+            periodic_bw, panel_users, telegram_id, req_account_id, active_primary, user_lang, alias_map=alias_map
         )
         badge = compute_leaderboard_champion_badge(leaderboard_data, lang=user_lang)
         await cache.set(
