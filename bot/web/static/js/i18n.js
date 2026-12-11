@@ -346,6 +346,8 @@
     settings_alerts_sub: 'Low-quota and expiration reminders',
     set_low_traffic_t: 'Low Traffic Alert',
     set_expire_t: 'Expiry Reminder',
+    set_ar_shortage_t: 'Auto-Renew Balance Reminder',
+    set_ar_shortage_d: 'Notify exact wallet shortage 24h before auto-renewal',
     set_wheel_t: 'Lucky Wheel Reminder',
     set_wheel_d: 'Notify when your 24h free spin resets',
     set_sound_t: 'Sound Effects',

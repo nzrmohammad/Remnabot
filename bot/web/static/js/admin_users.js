@@ -25,7 +25,7 @@
       const pillCls = c?.is_live
         ? 'bg-transparent border-emerald-500/45'
         : 'bg-transparent border-card-border opacity-85';
-      return `<span class="inline-flex items-center justify-center p-1 rounded-md border shrink-0 ${pillCls}" title="${escapeHtml(titleText)}" aria-label="${escapeHtml(titleText)}">${renderFlagHtml(code, 'w-4 h-3 inline-block rounded-[2px] object-cover')}</span>`;
+      return `<span class="inline-flex items-center justify-center h-[22px] px-1 rounded-md border shrink-0 ${pillCls}" title="${escapeHtml(titleText)}" aria-label="${escapeHtml(titleText)}">${renderFlagHtml(code, 'w-4 h-3 inline-block rounded-[2px] object-cover')}</span>`;
     }).join('');
   }
 
@@ -148,7 +148,7 @@
 
       const isExpiring = u.is_expiring || (p && p.exists && !u.is_disabled && !u.is_expired && ((p.days_left !== null && p.days_left > 0 && p.days_left <= 3) || (p.remaining_traffic_gb >= 0 && p.remaining_traffic_gb <= 2.0 && p.limit_traffic_gb > 0)));
       const expiringBadgeHtml = isExpiring
-        ? `<span class="inline-flex items-center justify-center p-1 rounded-md border border-amber-500/45 text-amber-500 bg-transparent animate-pulse flex-shrink-0" title="هشدار: حجم یا زمان رو به اتمام است" aria-label="رو به اتمام">${uiIcon('warning', 'w-3 h-3 shrink-0')}</span>`
+        ? `<span class="inline-flex items-center justify-center h-[22px] px-1 rounded-md border border-amber-500/45 text-amber-500 bg-transparent animate-pulse shrink-0" title="هشدار: حجم یا زمان رو به اتمام است" aria-label="رو به اتمام">${uiIcon('warning', 'w-3 h-3 shrink-0')}</span>`
         : '';
 
       let serviceLineHtml = `
@@ -289,11 +289,14 @@
       `;
 
       const partnerSummary = u.partner_summary || null;
-      const hasPartnerStats = Boolean(
-        partnerSummary && (Number(partnerSummary.invites_count || 0) > 0 || Number(partnerSummary.earned_commission || 0) > 0 || u.is_reseller)
+      const hasAffiliateStats = Boolean(
+        partnerSummary && (Number(partnerSummary.invites_count || 0) > 0 || Number(partnerSummary.earned_commission || 0) > 0)
       );
-      const partnerBadgeHtml = hasPartnerStats
-        ? `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-transparent text-emerald-600 dark:text-emerald-400 border border-emerald-500/40 inline-flex items-center gap-1 shrink-0" dir="rtl" title="دعوت: ${formatNumber(partnerSummary.invites_count || 0)} | پورسانت کل: ${formatNumber(partnerSummary.earned_commission || 0)} تومان"><span>${escapeHtml(partnerSummary.tier_icon || '🤝')}</span><span>${escapeHtml(partnerSummary.tier_name || 'همکار')}</span><span dir="ltr" class="font-sans num-bidi">%${Number(partnerSummary.effective_commission_percent || 0)}</span></span>`
+      const resellerBadgeHtml = u.is_reseller
+        ? `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-transparent text-purple-600 dark:text-purple-400 border border-purple-500/40 inline-flex items-center gap-1 shrink-0" dir="rtl" title="همکار فروش با تخفیف عمده"><span>🤝</span><span>همکار فروش</span>${Number(u.reseller_discount_pct || 0) > 0 ? `<span dir="ltr" class="font-sans num-bidi">%${Number(u.reseller_discount_pct || 0)}</span>` : ''}</span>`
+        : '';
+      const partnerBadgeHtml = hasAffiliateStats
+        ? `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-transparent text-emerald-600 dark:text-emerald-400 border border-emerald-500/40 inline-flex items-center gap-1 shrink-0" dir="rtl" title="دعوت: ${formatNumber(partnerSummary.invites_count || 0)} | پورسانت کل: ${formatNumber(partnerSummary.earned_commission || 0)} تومان"><span>${escapeHtml(partnerSummary.tier_icon || '🤝')}</span><span>${escapeHtml(partnerSummary.tier_name || 'معرف')}</span><span dir="ltr" class="font-sans num-bidi">%${Number(partnerSummary.effective_commission_percent || 0)}</span></span>`
         : '';
 
       return `
@@ -335,9 +338,9 @@
                   <span class="text-xs font-bold t-main truncate max-w-[120px] sm:max-w-[160px] group-hover:t-accent transition font-sans bidi-isolate" dir="ltr">
                     ${escapeHtml(displayName)}
                   </span>
-                  <div class="flex-shrink-0" dir="rtl">${statusBadge}</div>
-                  <div class="flex-shrink-0" dir="rtl">${expiringBadgeHtml}</div>
-                  <div class="flex-shrink-0 flex items-center gap-1" dir="ltr">${renderUserCountryFlagsHtml(u)}</div>
+                  <span class="flex items-center gap-1 shrink-0" dir="rtl">${statusBadge}${expiringBadgeHtml}</span>
+                  <span class="flex items-center gap-1 shrink-0" dir="ltr">${renderUserCountryFlagsHtml(u)}</span>
+                  ${resellerBadgeHtml}
                   ${partnerBadgeHtml}
                 </div>
               </div>
@@ -779,7 +782,7 @@ async applyUserModification() {
         if (user.is_reseller) {
           const pct = Number(user.reseller_discount_pct || 0);
           const rIc = typeof window.uiIcon === 'function' ? window.uiIcon('users', 'w-3 h-3 shrink-0') : '🤝';
-          resBadge.innerHTML = `<span class="inline-flex items-center gap-1">${rIc}<span>${pct > 0 ? `همکار (${pct}٪)` : 'همکار فروش'}</span></span>`;
+          resBadge.innerHTML = `<span class="inline-flex items-center gap-1" dir="rtl">${rIc}<span>همکار فروش</span>${pct > 0 ? `<span dir="ltr" class="font-sans num-bidi">(%${pct})</span>` : ''}</span>`;
           resBadge.classList.remove('hidden');
         } else {
           resBadge.classList.add('hidden');
@@ -870,7 +873,7 @@ async applyUserModification() {
             const invC = formatNumber(refRes.total_invites || 0);
             const salesC = formatNumber(refRes.total_sales_toman || 0);
             const commC = formatNumber(refRes.total_commission_toman || 0);
-            refStatsEl.innerHTML = `<span class="t-main font-bold">${invC} دعوت</span> · فروش: <span class="t-accent font-sans num-bidi">${salesC} ت</span> · پورسانت: <span class="t-success font-sans num-bidi">${commC} ت</span>`;
+            refStatsEl.innerHTML = `<span dir="rtl" class="inline-flex flex-wrap items-center gap-1.5"><span class="t-main font-bold">${invC} دعوت</span><span>·</span><span>فروش: <span dir="ltr" class="t-accent font-sans font-bold num-bidi">${salesC}</span> <span>ت</span></span><span>·</span><span>پورسانت: <span dir="ltr" class="t-success font-sans font-bold num-bidi">${commC}</span> <span>ت</span></span></span>`;
           }
           if (refListEl) {
             const rows = Array.isArray(refRes.referrals) ? refRes.referrals : [];
@@ -878,7 +881,7 @@ async applyUserModification() {
               ? rows.slice(0, 6).map((r) => {
                   const lbl = r.username ? `@${r.username}` : (r.full_name || String(r.telegram_id));
                   const st = r.is_paying
-                    ? `<span class="t-success font-sans num-bidi">${formatNumber(r.paid_total || 0)} ت</span>`
+                    ? `<span dir="rtl" class="t-success inline-flex items-center gap-1 shrink-0"><span dir="ltr" class="font-sans num-bidi">${formatNumber(r.paid_total || 0)}</span><span>ت</span></span>`
                     : '<span class="t-muted">بدون خرید</span>';
                   return `<div class="flex items-center justify-between gap-2 py-0.5"><span class="truncate t-main" dir="ltr">${escapeHtml(lbl)}</span>${st}</div>`;
                 }).join('')

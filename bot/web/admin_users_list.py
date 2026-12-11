@@ -410,7 +410,8 @@ async def _fetch_partner_summaries(
                 "earned_commission": earned_comm,
                 "earned_gb": gb_map.get(tid, 0),
                 "effective_commission_percent": int(p_status.get("effective_commission_percent") or 0),
-                "tier_name": cur_tier.get("name_fa") or ("همکار" if getattr(u, "is_reseller", False) else ""),
+                "reseller_discount_pct": int(getattr(u, "reseller_discount_pct", 0) or 0) if getattr(u, "is_reseller", False) else 0,
+                "tier_name": cur_tier.get("name_fa") or "",
                 "tier_icon": cur_tier.get("icon") or "",
             }
         return out

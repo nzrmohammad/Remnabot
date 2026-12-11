@@ -288,6 +288,14 @@ async def process_panel_account_expiry(
 
     # --- pre-expiry reminders -------------------------- #
     if days_left in remind_days and state.last_days_left != days_left:
+        # Avoid duplicate DM when an auto-renew shortage notice was already sent in the last 24h
+        if cache and days_left in (0, 1):
+            try:
+                if await cache.get(f"auto_renew_low_bal:{user.telegram_id}:{account_id}"):
+                    state.last_days_left = days_left
+                    return False
+            except Exception:
+                pass
         try:
             await send_clean_user_notice(
                 bot,

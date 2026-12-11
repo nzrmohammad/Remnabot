@@ -552,7 +552,7 @@ function renderUserStatusBadge(u, options = {}) {
       : uiIcon(iconName, 'w-3 h-3 shrink-0');
     if (iconOnly && outlineOnly) {
       const oCls = OUTLINE_CLS[cls] || OUTLINE_CLS['badge-neutral'];
-      return `<span class="inline-flex items-center justify-center p-1 rounded-md border bg-transparent shrink-0 ${oCls}" title="${label}" aria-label="${label}">${iconHtml}</span>`;
+      return `<span class="inline-flex items-center justify-center h-[22px] px-1 rounded-md border bg-transparent shrink-0 ${oCls}" title="${label}" aria-label="${label}">${iconHtml}</span>`;
     }
     if (iconOnly) {
       return `<span class="badge ${cls} badge-icon-only inline-flex items-center justify-center shrink-0" title="${label}" aria-label="${label}">${iconHtml}</span>`;

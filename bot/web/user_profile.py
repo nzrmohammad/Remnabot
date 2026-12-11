@@ -355,14 +355,26 @@ async def _fetch_user_perks_and_settings(
     except Exception as exc:
         logger.warning("Failed to fetch report settings for %s: %s", telegram_id, exc)
 
-    alert_settings_data = {"low_traffic": True, "expire_warning": True, "traffic_percent": 80, "expire_days": 3}
+    alert_settings_data = {
+        "low_traffic": True,
+        "expire_warning": True,
+        "traffic_percent": 80,
+        "expire_days": 3,
+        "auto_renew_shortage_notify": True,
+    }
     try:
+        from bot.db.repositories.app_setting_repo import AppSettingRepository
+
         alert_settings = await AlertRepository(session).get_settings(telegram_id)
+        ar_shortage_raw = await AppSettingRepository(session).get(
+            f"user_pref:{telegram_id}:auto_renew_shortage_notify"
+        )
         alert_settings_data = {
             "low_traffic": bool(alert_settings.traffic_percent > 0),
             "expire_warning": bool(alert_settings.expire_days > 0),
             "traffic_percent": alert_settings.traffic_percent if alert_settings.traffic_percent > 0 else 80,
             "expire_days": alert_settings.expire_days if alert_settings.expire_days > 0 else 3,
+            "auto_renew_shortage_notify": (ar_shortage_raw != "0"),
         }
     except Exception as exc:
         logger.warning("Failed to fetch alert settings for %s: %s", telegram_id, exc)

@@ -782,6 +782,20 @@
                 </label>
               </div>
             </div>
+
+            <!-- Toggle: Auto-Renew Balance Shortage Reminder (24h prior) -->
+            <div class="flex items-center justify-between py-1 border-t border-card-border pt-2 gap-2">
+              <div class="min-w-0">
+                <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/wallet.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="set_ar_shortage_t">یادآور کسری تمدید خودکار</span></span>
+                <span class="text-[11px] t-muted block mt-0.5" data-i18n="set_ar_shortage_d">اعلام مبلغ کسری 24 ساعت قبل از تمدید خودکار</span>
+              </div>
+              <label dir="ltr" class="relative inline-flex items-center cursor-pointer shrink-0">
+                <input type="checkbox" id="settingToggleAutoRenewShortage" class="sr-only switch-checkbox" checked>
+                <div class="switch-label w-11 h-6 bg-slate-700 rounded-full transition-colors duration-200 flex items-center px-0.5">
+                  <div class="switch-ball w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200"></div>
+                </div>
+              </label>
+            </div>
           </div>
         </div>
 

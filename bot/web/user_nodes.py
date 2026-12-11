@@ -205,6 +205,13 @@ async def post_user_settings(request: web.Request) -> web.Response:
         elif "expire_warning" in body:
             alert_settings.expire_days = 3 if body["expire_warning"] else 0
 
+        from bot.db.repositories.app_setting_repo import AppSettingRepository
+
+        pref_repo = AppSettingRepository(session)
+        pref_key = f"user_pref:{telegram_id}:auto_renew_shortage_notify"
+        if "auto_renew_shortage_notify" in body:
+            await pref_repo.set(pref_key, "1" if body["auto_renew_shortage_notify"] else "0")
+
         # 2. Key-value pair style {key: "...", value: ...}
         if key == "nightly":
             rep_settings.nightly = bool(value)
@@ -225,6 +232,8 @@ async def post_user_settings(request: web.Request) -> web.Response:
             alert_settings.traffic_percent = 80 if value else 0
         elif key == "expire_warning":
             alert_settings.expire_days = 3 if value else 0
+        elif key == "auto_renew_shortage_notify":
+            await pref_repo.set(pref_key, "1" if value else "0")
         elif key == "traffic_percent":
             try:
                 alert_settings.traffic_percent = max(0, min(99, int(value)))
@@ -239,6 +248,7 @@ async def post_user_settings(request: web.Request) -> web.Response:
         from bot.services.menu import parse_clean_scopes
         from bot.web.cache import invalidate_user_cache
 
+        ar_shortage_val = await pref_repo.get(pref_key)
         await session.commit()
         await invalidate_user_cache(cache, telegram_id)
 
@@ -256,6 +266,7 @@ async def post_user_settings(request: web.Request) -> web.Response:
                 "expire_warning": bool(alert_settings.expire_days > 0),
                 "traffic_percent": alert_settings.traffic_percent if alert_settings.traffic_percent > 0 else 80,
                 "expire_days": alert_settings.expire_days if alert_settings.expire_days > 0 else 3,
+                "auto_renew_shortage_notify": (ar_shortage_val != "0"),
             },
         })
 

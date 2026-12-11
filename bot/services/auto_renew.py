@@ -315,6 +315,13 @@ async def process_auto_renewals(
                         low_bal_key = f"auto_renew_low_bal:{tid}:{acc_id}"
                         already_warned = bool(cache and await cache.get(low_bal_key))
                         if not already_warned and bot:
+                            from bot.db.repositories.app_setting_repo import AppSettingRepository
+
+                            pref_val = await AppSettingRepository(session).get(
+                                f"user_pref:{tid}:auto_renew_shortage_notify"
+                            )
+                            if pref_val == "0":
+                                continue
                             if cache:
                                 await cache.set(low_bal_key, "1", ttl_seconds=86400)
                             try:
@@ -338,24 +345,33 @@ async def process_auto_renewals(
                                     send_clean_user_notice,
                                 )
 
-                                append_tma_open_button(kb_short, lang, path="/app?tab=wallet")
+                                append_tma_open_button(kb_short, lang, path=f"/app?tab=wallet&topup={shortage}")
                                 kb_short.adjust(1)
 
                                 rep_p = await ReportRepository(session).get_settings(tid)
+                                acc_label = escape(str(acc.get("username") or acc_id or "—"))
+                                dm_text = (
+                                    f"⏳ <b>برای تمدید خودکار فردا {shortage:,} تومان کم دارید</b>\n\n"
+                                    f"👤 سرویس: <code>{acc_label}</code>\n"
+                                    f"📦 پلن مورد نیاز: <b>{escape(str(service.name))}</b> ({final_price:,} تومان)\n"
+                                    f"👛 موجودی فعلی: <b>{balance:,} تومان</b>\n\n"
+                                    f"👇 همین حالا مابه‌التفاوت را شارژ کنید تا سرویس بدون قطعی تمدید شود:"
+                                    if lang == "fa"
+                                    else (
+                                        f"⏳ <b>You need {shortage:,} more Toman for tomorrow's auto-renewal</b>\n\n"
+                                        f"👤 Account: <code>{acc_label}</code>\n"
+                                        f"📦 Plan: <b>{escape(str(service.name))}</b> ({final_price:,} Toman)\n"
+                                        f"👛 Current balance: <b>{balance:,} Toman</b>\n\n"
+                                        f"👇 Top up the difference now to prevent interruption:"
+                                    )
+                                )
                                 await send_clean_user_notice(
                                     bot,
                                     tid,
-                                    (
-                                        f"⚠️ <b>هشدار تمدید خودکار اشتراک</b>\n\n"
-                                        f"اعتبار سرویس شما رو به اتمام است اما موجودی کیف پول شما جهت تمدید خودکار کافی نمی‌باشد.\n\n"
-                                        f"📦 پلن مورد نیاز: <b>{escape(str(service.name))}</b> ({final_price:,} تومان)\n"
-                                        f"👛 موجودی فعلی شما: <b>{balance:,} تومان</b>\n"
-                                        f"کسری موجودی: <b>{shortage:,} تومان</b>\n\n"
-                                        f"👇 برای جلوگیری از قطعی، همین حالا فقط مبلغ کسری را شارژ کنید:"
-                                    ),
+                                    dm_text,
                                     reply_markup=kb_short.as_markup(),
                                     cache=cache,
-                                    cache_key=f"clean:auto_renew:{tid}:{acc_id}",
+                                    cache_key=f"clean:expiry:{tid}:{acc_id}",
                                     clean_enabled=is_clean_scope_enabled(rep_p, "alerts"),
                                 )
                             except Exception:

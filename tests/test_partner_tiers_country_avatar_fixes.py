@@ -600,3 +600,69 @@ async def test_admin_user_referrals_revenue_split_and_ui_wiring(session_factory)
     assert "%${toEnglishDigits(tier.commission_pct)}" in app_js
     assert "openSubHealthCheckModal" in app_js
     assert "dashboardAutoRenewWarnBar" in app_js
+    assert "settingToggleAutoRenewShortage" in tab_profile
+    assert "h-[22px]" in admin_users_js
+    assert "resellerBadgeHtml" in admin_users_js
+
+
+@pytest.mark.anyio
+async def test_auto_renew_shortage_notify_toggle_and_clean_dm(session_factory) -> None:
+    from datetime import datetime, timedelta, timezone
+
+    from bot.db.models import Service
+    from bot.services.auto_renew import process_auto_renewals
+    from bot.web.user_nodes import post_user_settings
+
+    bot_token = "123456:ABCDEF-test-token"
+    tid = 88001
+    async with session_factory() as s:
+        s.add(User(telegram_id=tid, username="ar_user", full_name="AR User", auto_renew=True))
+        s.add(Wallet(telegram_id=tid, balance=40_000))
+        srv = Service(name="Silver", price=100_000, duration_days=30, traffic_gb=50, is_active=True)
+        s.add(srv)
+        await s.flush()
+        s.add(Order(telegram_id=tid, service_id=srv.id, service_name="Silver", amount=100_000, duration_days=30, traffic_gb=50, panel_user_id=701, panel_username="ar_acc", status=OrderStatus.PAID))
+        await s.commit()
+
+    cache = FastCache()
+    app = {
+        "session_factory": session_factory,
+        "bot_token": bot_token,
+        "admin_ids": [],
+        "is_dev": False,
+        "cache": cache,
+        "settings": SimpleNamespace(TIMEZONE="Asia/Tehran", IRAN_PROXY=""),
+    }
+    init_data = generate_valid_init_data(bot_token, {"id": tid, "username": "ar_user", "first_name": "AR"})
+
+    # Disable auto_renew_shortage_notify via settings API
+    req_off = make_mocked_request("POST", "/api/user/settings", headers={"X-Telegram-Init-Data": init_data}, app=app)
+    req_off.json = AsyncMock(return_value={"key": "auto_renew_shortage_notify", "value": False})
+    resp_off = await post_user_settings(req_off)
+    assert resp_off.status == 200
+    assert json.loads(resp_off.text)["settings"]["auto_renew_shortage_notify"] is False
+
+    exp_soon = (datetime.now(timezone.utc) + timedelta(hours=18)).isoformat()
+    remna_mock = MagicMock()
+    remna_mock.get_users_by_telegram_id = AsyncMock(return_value=[
+        {"id": 701, "username": "ar_acc", "status": "ACTIVE", "expireAt": exp_soon, "trafficLimitBytes": 50 * (1024**3)}
+    ])
+    bot_mock = MagicMock(send_message=AsyncMock(return_value=SimpleNamespace(message_id=901)), delete_message=AsyncMock())
+
+    # While disabled -> no shortage DM sent
+    await process_auto_renewals(bot_mock, session_factory, remna_mock, cache=cache)
+    assert bot_mock.send_message.await_count == 0
+
+    # Re-enable and clear 1h attempt dedup -> DM sent with shortage & clean key clean:expiry:{tid}:701
+    req_on = make_mocked_request("POST", "/api/user/settings", headers={"X-Telegram-Init-Data": init_data}, app=app)
+    req_on.json = AsyncMock(return_value={"key": "auto_renew_shortage_notify", "value": True})
+    resp_on = await post_user_settings(req_on)
+    assert resp_on.status == 200
+    assert json.loads(resp_on.text)["settings"]["auto_renew_shortage_notify"] is True
+    await cache.delete(f"auto_renew_attempt:{tid}:701")
+
+    await process_auto_renewals(bot_mock, session_factory, remna_mock, cache=cache)
+    assert bot_mock.send_message.await_count == 1
+    sent_text = bot_mock.send_message.await_args.kwargs.get("text") or ""
+    assert "60,000 تومان کم دارید" in sent_text
+    assert await cache.get(f"clean:expiry:{tid}:701") == 901

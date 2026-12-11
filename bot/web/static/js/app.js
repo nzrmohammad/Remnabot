@@ -4879,6 +4879,7 @@ function hydrateUserInterface(data) {
       { id: 'settingToggleWheelNotify', key: 'wheel_notify', defaultVal: true },
       { id: 'settingToggleLowTraffic', key: 'low_traffic', defaultVal: true },
       { id: 'settingToggleExpireWarning', key: 'expire_warning', defaultVal: true },
+      { id: 'settingToggleAutoRenewShortage', key: 'auto_renew_shortage_notify', defaultVal: true },
     ];
 
     togglesMap.forEach(({ id, key, defaultVal }) => {
@@ -5235,13 +5236,18 @@ function hydrateUserInterface(data) {
             ? _appTr(`فقط ${Math.max(0, remDays)} روز از اشتراک باقی مانده`, `Only ${Math.max(0, remDays)} days left`)
             : _appTr('کمتر از 15% از حجم سرویس باقی مانده', 'Under 15% data quota left');
           quickRenewBar.innerHTML = `
-            <button type="button" id="dashboardQuickRenewBtn" class="w-full rounded-xl px-3 py-2 text-[11px] font-bold flex items-center justify-between gap-2 border transition active:scale-[0.99] ${isUrgent ? 's-danger-soft border-rose-500/40' : 's-warn-soft border-amber-500/40'}">
-              <span class="flex items-center gap-1.5 truncate">
-                <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
-                <span class="truncate">${_appTr('تمدید همین سرویس', 'Renew This Service')} ${accLabel ? `(${accLabel})` : ''} · ${escapeHtml(reasonTxt)}</span>
-              </span>
-              <span class="underline shrink-0">${_appTr('تمدید ←', 'Renew →')}</span>
-            </button>
+            <div class="card-inset rounded-xl p-2.5 border ${isUrgent ? 'border-rose-500/40 s-danger-soft' : 'border-amber-500/40 s-warn-soft'} flex items-center justify-between gap-2.5 text-[11px]">
+              <div class="flex items-start gap-2 min-w-0 flex-1">
+                <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 mt-0.5" width="16" height="16" alt="" />
+                <div class="min-w-0 space-y-0.5 text-start">
+                  <b class="t-main block font-bold leading-snug">${_appTr('تمدید همین سرویس', 'Renew This Service')}${accLabel ? ` (${accLabel})` : ''}</b>
+                  <span class="t-muted block text-[10.5px] leading-snug">${escapeHtml(reasonTxt)}</span>
+                </div>
+              </div>
+              <button type="button" id="dashboardQuickRenewBtn" class="btn btn-primary px-3 py-1.5 rounded-xl font-bold text-[11px] shrink-0 active:scale-95">
+                ${_appTr('تمدید', 'Renew')}
+              </button>
+            </div>
           `;
           quickRenewBar.classList.remove('hidden');
           const qrBtn = $('dashboardQuickRenewBtn');
@@ -5302,13 +5308,16 @@ function hydrateUserInterface(data) {
         if (sub.auto_renew && shortageVal > 0) {
           const shortDisp = typeof fmtMoney === 'function' ? fmtMoney(shortageVal) : `${toEnglishDigits(shortageVal)} ${_appTr('تومان', 'Toman')}`;
           arWarnBar.innerHTML = `
-            <div class="rounded-xl px-3 py-2 text-[11px] flex items-center justify-between gap-2 border border-amber-500/40 s-warn-soft">
-              <span class="flex items-center gap-1.5 min-w-0">
-                <img src="/static/img/icons/warning.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
-                <span class="truncate font-bold">${_appTr(`تمدید خودکار فعال است؛ کسری موجودی: ${shortDisp}`, `Auto-renew active; shortage: ${shortDisp}`)}</span>
-              </span>
-              <button type="button" id="dashboardShortageTopupBtn" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-[10.5px] shrink-0 transition active:scale-95">
-                ${_appTr('شارژ مابه‌التفاوت', 'Top Up Diff')}
+            <div class="card-inset rounded-xl p-2.5 text-[11px] flex items-center justify-between gap-2.5 border border-amber-500/40 s-warn-soft">
+              <div class="flex items-start gap-2 min-w-0 flex-1">
+                <img src="/static/img/icons/warning.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 mt-0.5" width="16" height="16" alt="" />
+                <div class="min-w-0 space-y-0.5 text-start">
+                  <b class="t-main block font-bold leading-snug">${_appTr('کسری موجودی تمدید خودکار', 'Auto-Renew Balance Shortage')}</b>
+                  <span class="t-muted block text-[10.5px] leading-snug">${_appTr(`مبلغ کسری دوره بعد: ${shortDisp}`, `Amount needed next cycle: ${shortDisp}`)}</span>
+                </div>
+              </div>
+              <button type="button" id="dashboardShortageTopupBtn" class="btn btn-primary px-2.5 py-1.5 rounded-xl font-bold text-[11px] shrink-0 active:scale-95">
+                ${_appTr('شارژ کسری', 'Top Up')}
               </button>
             </div>
           `;
@@ -6308,9 +6317,16 @@ function initApp() {
 
   safeRun('syncUserDataWithApi', syncUserDataWithApi);
 
-  const reqTab = new URLSearchParams(window.location.search).get('tab');
+  const urlSearch = new URLSearchParams(window.location.search);
+  const reqTab = urlSearch.get('tab');
+  const reqTopupAmt = parseInt(urlSearch.get('topup') || '0', 10);
   if (reqTab && ['dashboard', 'reports', 'shop', 'wallet', 'profile'].includes(reqTab)) {
-    setTimeout(() => switchTab(`tab-${reqTab}`), 40);
+    setTimeout(() => {
+      switchTab(`tab-${reqTab}`);
+      if (reqTab === 'wallet' && Number.isFinite(reqTopupAmt) && reqTopupAmt > 0 && typeof window.openTopupModal === 'function') {
+        setTimeout(() => window.openTopupModal(reqTopupAmt), 180);
+      }
+    }, 40);
   }
 }
 window.initApp = initApp;
