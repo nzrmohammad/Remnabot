@@ -366,9 +366,148 @@ async def test_partner_four_tier_commissions_admin_api_and_payout(session_factor
     tab_profile = Path("bot/web/templates/partials/app/tab_profile.html").read_text(encoding="utf-8")
     app_js = Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
     admin_users_js = Path("bot/web/static/js/admin_users.js").read_text(encoding="utf-8")
+    shop_js = Path("bot/web/static/js/shop.js").read_text(encoding="utf-8")
     assert "settingRefPartnerTiersEnabled" in admin_html
     assert "settingPartnerTier4Pct" in admin_html
+    assert 'data-filter="partners"' in admin_html
+    assert "adminUsersCountryChips" in admin_html
     assert "profilePartnerProgramBox" in tab_profile
+    assert "profilePartnerDailyStrip" in tab_profile
+    assert "copyReferralPromoBtn" in tab_profile
     assert "تمدید سریع همین سرویس" not in app_js
     assert '.nav-btn[data-tab="tab-shop"]' in app_js
+    assert "openShopPlanCheckoutById" in app_js
+    assert "window.openShopPlanCheckoutById = openShopPlanCheckoutById;" in shop_js
     assert "<span>${escapeHtml(code)}</span>" not in admin_users_js
+
+
+@pytest.mark.anyio
+async def test_alert_repository_concurrent_get_no_integrity_error(tmp_path) -> None:
+    from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+
+    from bot.db.models import Base
+    from bot.db.repositories.alert_repo import AlertRepository
+
+    db_file = tmp_path / "test_alert_race.db"
+    engine = create_async_engine(f"sqlite+aiosqlite:///{db_file}")
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    local_sf = async_sessionmaker(engine, expire_on_commit=False)
+
+    tid = 77112233
+    try:
+        async with local_sf() as s:
+            s.add(User(telegram_id=tid, username="alert_usr", full_name="Alert User"))
+            await s.commit()
+
+        async def _worker() -> None:
+            async with local_sf() as s:
+                repo = AlertRepository(s)
+                settings_row = await repo.get_settings(tid)
+                state_row = await repo.get_state("acc-100", tid)
+                assert settings_row.telegram_id == tid
+                assert state_row.account_id == "acc-100"
+                await s.commit()
+
+        await asyncio.gather(_worker(), _worker())
+    finally:
+        await engine.dispose()
+
+
+@pytest.mark.anyio
+async def test_admin_users_partners_and_country_filters(session_factory) -> None:
+    from bot.db.models import ReferralReward
+
+    async with session_factory() as s:
+        s.add(User(telegram_id=6001, username="p_leader", full_name="Partner Leader", is_reseller=False))
+        s.add(User(telegram_id=6002, username="normal_u", full_name="Normal User", referred_by_id=6001))
+        await s.flush()
+        s.add(Order(telegram_id=6002, service_name="Gold", amount=200_000, status=OrderStatus.PAID))
+        s.add(ReferralReward(inviter_id=6001, referee_id=6002, reward_gb=1, commission_toman=20_000, applied=True))
+        await s.commit()
+
+    panel_users = [
+        {"id": 10, "uuid": "p-10", "telegramId": 6001, "username": "u6001", "status": "ACTIVE", "lastConnectedNode": {"countryCode": "DE", "nodeName": "Frankfurt 1"}},
+        {"id": 11, "uuid": "p-11", "telegramId": 6002, "username": "u6002", "status": "ACTIVE", "lastConnectedNode": {"countryCode": "NL", "nodeName": "Amsterdam 1"}},
+    ]
+    remna_mock = MagicMock()
+    remna_mock.get_all_panel_users = AsyncMock(return_value=panel_users)
+    remna_mock.get_live_sessions_explorer = AsyncMock(return_value={"sessions": []})
+    remna_mock.get_hwid_devices_stats = AsyncMock(return_value=[])
+    remna_mock.get_nodes = AsyncMock(return_value=[])
+
+    _ONLINE_COUNTRIES_CACHE.clear()
+    app = {"remnawave": remna_mock, "session_factory": session_factory, "bot_token": "123:abc", "admin_ids": [1], "is_dev": True, "cache": FastCache()}
+
+    req_partners = make_mocked_request("GET", "/api/admin/users?filter=partners", app=app)
+    resp_p = await get_admin_users(req_partners)
+    assert resp_p.status == 200
+    data_p = json.loads(resp_p.text)
+    assert [u["telegram_id"] for u in data_p["users"]] == [6001]
+    assert data_p["users"][0]["partner_summary"]["invites_count"] == 1
+    assert data_p["users"][0]["partner_summary"]["earned_commission"] == 20_000
+    assert {c["code"] for c in data_p["available_countries"]} >= {"DE", "NL"}
+
+    req_country = make_mocked_request("GET", "/api/admin/users?country=DE", app=app)
+    resp_c = await get_admin_users(req_country)
+    assert resp_c.status == 200
+    data_c = json.loads(resp_c.text)
+    assert [u["telegram_id"] for u in data_c["users"]] == [6001]
+
+
+@pytest.mark.anyio
+async def test_user_me_last_service_id_and_today_commissions(session_factory) -> None:
+    from bot.db.models import Service, WalletLedger
+
+    bot_token = "123456:ABCDEF-test-token"
+    tid = 81001
+    async with session_factory() as s:
+        s.add(User(telegram_id=tid, username="renewer", full_name="Renewer"))
+        s.add(Wallet(telegram_id=tid, balance=50_000))
+        srv_full = Service(name="🥇 Gold 50GB", price=150_000, duration_days=30, traffic_gb=50, is_active=True)
+        srv_addon = Service(name="⚡ +5GB", price=25_000, duration_days=0, traffic_gb=5, badge="traffic", is_active=True)
+        s.add_all([srv_full, srv_addon])
+        await s.flush()
+        full_id, addon_id = int(srv_full.id), int(srv_addon.id)
+        s.add(Order(telegram_id=tid, service_id=full_id, service_name=srv_full.name, amount=150_000, duration_days=30, traffic_gb=50, panel_user_id=501, panel_username="acc_501", status=OrderStatus.PAID))
+        s.add(Order(telegram_id=tid, service_id=addon_id, service_name=srv_addon.name, amount=25_000, duration_days=0, traffic_gb=5, panel_user_id=501, panel_username="acc_501", status=OrderStatus.PAID))
+        s.add(WalletLedger(telegram_id=tid, amount=30_000, balance_after=50_000, reason="referral_commission", reference="order#77"))
+        await AppSettingRepository(s).set("referral_partner_tiers_enabled", "1")
+        await AppSettingRepository(s).set("referral_commission_percent", "10")
+        await s.commit()
+
+    remna_mock = MagicMock()
+    remna_mock.get_users_by_telegram_id = AsyncMock(return_value=[
+        {
+            "id": 501,
+            "uuid": "uuid-501",
+            "username": "acc_501",
+            "status": "ACTIVE",
+            "trafficLimitBytes": 50 * (1024**3),
+            "usedTrafficBytes": 45 * (1024**3),
+            "userTraffic": {"usedTrafficBytes": 45 * (1024**3)},
+        }
+    ])
+    remna_mock.get_nodes = AsyncMock(return_value=[])
+    remna_mock.get_user_hwid_devices = AsyncMock(return_value=[])
+    remna_mock.get_user_bandwidth_stats = AsyncMock(return_value=[])
+    app = {
+        "remnawave": remna_mock,
+        "session_factory": session_factory,
+        "bot_token": bot_token,
+        "admin_ids": [],
+        "is_dev": False,
+        "cache": FastCache(),
+        "settings": SimpleNamespace(TIMEZONE="Asia/Tehran", IRAN_PROXY=""),
+    }
+
+    init_data = generate_valid_init_data(bot_token, {"id": tid, "username": "renewer", "first_name": "Renewer"})
+    req = make_mocked_request("GET", "/api/user/me", headers={"X-Telegram-Init-Data": init_data}, app=app)
+    resp = await get_user_me(req)
+    assert resp.status == 200
+    payload = json.loads(resp.text)["data"]
+    assert payload["active_sub"]["last_service_id"] == full_id
+    assert payload["accounts"][0]["last_service_id"] == full_id
+    assert payload["referral_partner"]["today_commission"] == 30_000
+    assert len(payload["referral_partner"]["recent_commissions"]) == 1
+    assert payload["referral_partner"]["recent_commissions"][0]["amount"] == 30_000

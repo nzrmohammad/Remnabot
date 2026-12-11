@@ -538,6 +538,10 @@
               <img src="/static/img/icons/ban.svg?v=fl2" class="ui-icon-img w-3 h-3 shrink-0" width="12" height="12" alt="" />
               <span>مسدود شده</span>
             </button>
+            <button class="user-filter-btn px-2.5 py-1 rounded-xl card-inset t-main hover:t-accent font-bold transition flex items-center gap-1" data-filter="partners">
+              <img src="/static/img/icons/users.svg?v=fl2" class="ui-icon-img w-3 h-3 shrink-0" width="12" height="12" alt="" />
+              <span>همکاران</span>
+            </button>
           </div>
 
           <!-- Quick Sort Strip (بیشترین مصرف / نزدیک‌ترین انقضا / بیشترین موجودی) -->
@@ -556,6 +560,9 @@
               <span>بیشترین موجودی</span>
             </button>
           </div>
+
+          <!-- Dynamic Country Filter Chips (فیلتر پرچم کشور متصل) -->
+          <div id="adminUsersCountryChips" class="hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[11px] whitespace-nowrap pb-0.5" dir="rtl"></div>
         </div>
 
         <!-- Dynamic User List Container -->

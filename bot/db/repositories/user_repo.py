@@ -307,13 +307,29 @@ class UserRepository:
         if existing:
             existing.enabled = bool(enabled)
         else:
-            self.session.add(
-                AccountAutoRenew(
-                    telegram_id=telegram_id,
-                    panel_account_id=acc_key,
-                    enabled=bool(enabled),
-                )
-            )
+            from sqlalchemy.exc import IntegrityError
+
+            try:
+                async with self.session.begin_nested():
+                    self.session.add(
+                        AccountAutoRenew(
+                            telegram_id=telegram_id,
+                            panel_account_id=acc_key,
+                            enabled=bool(enabled),
+                        )
+                    )
+                    await self.session.flush()
+            except IntegrityError:
+                existing = (
+                    await self.session.execute(
+                        select(AccountAutoRenew).where(
+                            AccountAutoRenew.telegram_id == telegram_id,
+                            AccountAutoRenew.panel_account_id == acc_key,
+                        )
+                    )
+                ).scalar_one_or_none()
+                if existing:
+                    existing.enabled = bool(enabled)
         await self.session.flush()
         return bool(enabled)
 

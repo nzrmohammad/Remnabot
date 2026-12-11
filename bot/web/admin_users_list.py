@@ -6,11 +6,14 @@ from datetime import datetime, timezone
 from typing import Any
 
 from aiohttp import web
+from sqlalchemy import and_, exists, func, or_, select
 
 from bot.common.helpers import get_limit_bytes, get_used_bytes
-from bot.db.models import AdminLog, User
+from bot.db.models import AdminLog, Order, OrderStatus, ReferralReward, User
 from bot.db.repositories.user_repo import UserRepository
+from bot.services.app_settings import get_store_settings
 from bot.services.formatting import country_flag
+from bot.services.referral_tiers import resolve_partner_status
 from bot.web.admin_common import _check_admin, db_session
 
 try:
@@ -260,6 +263,144 @@ def _classify_panel_account(panel_users: list[dict[str, Any]], now_utc: datetime
     }
 
 
+def _resolve_user_connected_countries(
+    telegram_id: int,
+    panel_users: list[dict[str, Any]],
+    *,
+    is_online: bool = False,
+    nodes_by_uuid: dict[str, dict[str, Any]] | None = None,
+) -> list[dict[str, Any]]:
+    """Collect deduplicated live or last-connected country flags for a user."""
+    connected_countries: list[dict[str, Any]] = []
+    seen_cc: set[str] = set()
+    for c_item in _ONLINE_COUNTRIES_CACHE.get(f"tg:{telegram_id}", []):
+        cc_val = c_item.get("code") or ""
+        if cc_val and cc_val not in seen_cc:
+            seen_cc.add(cc_val)
+            connected_countries.append({**c_item, "is_live": True})
+    for acc in panel_users:
+        acc_keys = [
+            str(acc.get("id") or "").lower(),
+            str(acc.get("uuid") or "").lower(),
+            str(acc.get("shortId") or "").lower(),
+            str(acc.get("username") or "").lower(),
+        ]
+        for k in acc_keys:
+            if not k:
+                continue
+            for c_item in _ONLINE_COUNTRIES_CACHE.get(k, []):
+                cc_val = c_item.get("code") or ""
+                if cc_val and cc_val not in seen_cc:
+                    seen_cc.add(cc_val)
+                    connected_countries.append({**c_item, "is_live": True})
+        if not connected_countries:
+            last_node = acc.get("lastConnectedNode") if isinstance(acc.get("lastConnectedNode"), dict) else {}
+            last_uuid = str(
+                last_node.get("uuid")
+                or last_node.get("nodeUuid")
+                or (acc.get("userTraffic") or {}).get("lastConnectedNodeUuid")
+                or acc.get("lastConnectedNodeUuid")
+                or ""
+            ).strip().lower()
+            node_meta = (nodes_by_uuid or {}).get(last_uuid, {}) if last_uuid else {}
+            fallback_cc = str(last_node.get("countryCode") or node_meta.get("countryCode") or "").strip().upper()
+            fallback_name = str(last_node.get("nodeName") or last_node.get("name") or node_meta.get("name") or "").strip()
+            if len(fallback_cc) == 2 and fallback_cc.isalpha() and fallback_cc not in seen_cc:
+                seen_cc.add(fallback_cc)
+                connected_countries.append({
+                    "code": fallback_cc,
+                    "flag": country_flag(fallback_cc),
+                    "node": fallback_name,
+                    "is_live": bool(is_online),
+                })
+    return connected_countries
+
+
+async def _fetch_partner_summaries(
+    session: Any,
+    users: list[User],
+    store_settings: Any,
+) -> dict[int, dict[str, Any]]:
+    """Batch-load referral counts, commissions, and partner tier status for a page of users."""
+    tids = [int(u.telegram_id) for u in users if getattr(u, "telegram_id", None) is not None]
+    if not tids:
+        return {}
+    try:
+        invites_res = await session.execute(
+            select(User.referred_by_id, func.count(User.id))
+            .where(User.referred_by_id.in_(tids))
+            .group_by(User.referred_by_id)
+        )
+        invites_map = {int(tid): int(cnt or 0) for tid, cnt in invites_res.all() if tid is not None}
+
+        rewards_res = await session.execute(
+            select(
+                ReferralReward.inviter_id,
+                func.coalesce(func.sum(ReferralReward.commission_toman), 0),
+                func.coalesce(func.sum(ReferralReward.reward_gb), 0),
+            )
+            .where(ReferralReward.inviter_id.in_(tids))
+            .group_by(ReferralReward.inviter_id)
+        )
+        comm_map: dict[int, int] = {}
+        gb_map: dict[int, int] = {}
+        for inv_id, comm_sum, gb_sum in rewards_res.all():
+            if inv_id is not None:
+                comm_map[int(inv_id)] = int(comm_sum or 0)
+                gb_map[int(inv_id)] = int(gb_sum or 0)
+
+        tiers_enabled = bool(getattr(store_settings, "referral_partner_tiers_enabled", False))
+        only_paying = bool(getattr(store_settings, "referral_partner_only_paying", True))
+        qualified_map = dict(invites_map)
+        if tiers_enabled and only_paying and invites_map:
+            has_paid_order = exists(
+                select(Order.id).where(
+                    Order.telegram_id == User.telegram_id,
+                    Order.status == OrderStatus.PAID.value,
+                )
+            )
+            has_reward = exists(
+                select(ReferralReward.id).where(
+                    ReferralReward.inviter_id == User.referred_by_id,
+                    ReferralReward.referee_id == User.telegram_id,
+                    ReferralReward.applied.is_(True),
+                )
+            )
+            q_res = await session.execute(
+                select(User.referred_by_id, func.count(User.id))
+                .where(
+                    User.referred_by_id.in_(tids),
+                    or_(has_paid_order, has_reward),
+                )
+                .group_by(User.referred_by_id)
+            )
+            qualified_map = {int(tid): int(cnt or 0) for tid, cnt in q_res.all() if tid is not None}
+
+        out: dict[int, dict[str, Any]] = {}
+        for u in users:
+            tid = int(u.telegram_id)
+            inv_cnt = invites_map.get(tid, 0)
+            earned_comm = comm_map.get(tid, 0)
+            if inv_cnt <= 0 and earned_comm <= 0 and not bool(getattr(u, "is_reseller", False)):
+                continue
+            q_cnt = qualified_map.get(tid, 0) if (tiers_enabled and only_paying) else inv_cnt
+            p_status = resolve_partner_status(q_cnt, store_settings, lang="fa")
+            cur_tier = p_status.get("current_tier") or {}
+            out[tid] = {
+                "invites_count": inv_cnt,
+                "qualified_invites": q_cnt,
+                "earned_commission": earned_comm,
+                "earned_gb": gb_map.get(tid, 0),
+                "effective_commission_percent": int(p_status.get("effective_commission_percent") or 0),
+                "tier_name": cur_tier.get("name_fa") or ("همکار" if getattr(u, "is_reseller", False) else ""),
+                "tier_icon": cur_tier.get("icon") or "",
+            }
+        return out
+    except Exception as exc:
+        logger.debug("Partner summary aggregation skipped: %s", exc)
+        return {}
+
+
 def _serialize_user_item(
     u: User,
     panel_users: list[dict[str, Any]],
@@ -269,6 +410,7 @@ def _serialize_user_item(
     status_filter: str,
     active_uids: set[str] | None = None,
     nodes_by_uuid: dict[str, dict[str, Any]] | None = None,
+    partner_map: dict[int, dict[str, Any]] | None = None,
 ) -> dict[str, Any] | None:
     """Format single user record and apply status filtering."""
     info = _classify_panel_account(panel_users, now_utc)
@@ -333,48 +475,12 @@ def _serialize_user_item(
         except Exception:
             pass
 
-    connected_countries: list[dict[str, Any]] = []
-    seen_cc: set[str] = set()
-    for c_item in _ONLINE_COUNTRIES_CACHE.get(f"tg:{u.telegram_id}", []):
-        cc_val = c_item.get("code") or ""
-        if cc_val and cc_val not in seen_cc:
-            seen_cc.add(cc_val)
-            connected_countries.append({**c_item, "is_live": True})
-    for acc in panel_users:
-        acc_keys = [
-            str(acc.get("id") or "").lower(),
-            str(acc.get("uuid") or "").lower(),
-            str(acc.get("shortId") or "").lower(),
-            str(acc.get("username") or "").lower(),
-        ]
-        for k in acc_keys:
-            if not k:
-                continue
-            for c_item in _ONLINE_COUNTRIES_CACHE.get(k, []):
-                cc_val = c_item.get("code") or ""
-                if cc_val and cc_val not in seen_cc:
-                    seen_cc.add(cc_val)
-                    connected_countries.append({**c_item, "is_live": True})
-        if not connected_countries:
-            last_node = acc.get("lastConnectedNode") if isinstance(acc.get("lastConnectedNode"), dict) else {}
-            last_uuid = str(
-                last_node.get("uuid")
-                or last_node.get("nodeUuid")
-                or (acc.get("userTraffic") or {}).get("lastConnectedNodeUuid")
-                or acc.get("lastConnectedNodeUuid")
-                or ""
-            ).strip().lower()
-            node_meta = (nodes_by_uuid or {}).get(last_uuid, {}) if last_uuid else {}
-            fallback_cc = str(last_node.get("countryCode") or node_meta.get("countryCode") or "").strip().upper()
-            fallback_name = str(last_node.get("nodeName") or last_node.get("name") or node_meta.get("name") or "").strip()
-            if len(fallback_cc) == 2 and fallback_cc.isalpha() and fallback_cc not in seen_cc:
-                seen_cc.add(fallback_cc)
-                connected_countries.append({
-                    "code": fallback_cc,
-                    "flag": country_flag(fallback_cc),
-                    "node": fallback_name,
-                    "is_live": bool(is_online),
-                })
+    connected_countries = _resolve_user_connected_countries(
+        u.telegram_id,
+        panel_users,
+        is_online=is_online,
+        nodes_by_uuid=nodes_by_uuid,
+    )
 
     return {
         "telegram_id": u.telegram_id,
@@ -396,6 +502,7 @@ def _serialize_user_item(
         "is_reseller": bool(getattr(u, "is_reseller", False)),
         "reseller_discount_pct": int(getattr(u, "reseller_discount_pct", 0) or 0),
         "reseller_brand_name": getattr(u, "reseller_brand_name", None) or "",
+        "partner_summary": (partner_map or {}).get(int(u.telegram_id)) if getattr(u, "telegram_id", None) is not None else None,
         "created_at": u.created_at.isoformat() if getattr(u, "created_at", None) else None,
         "created_at_jalali": user_reg_jalali,
         "panel_account": {
@@ -442,6 +549,8 @@ async def get_admin_users(request: web.Request) -> web.Response:
 
     query = request.query.get("q", "").strip()
     status_filter = request.query.get("filter", "all")
+    raw_country = request.query.get("country", "").strip().upper()
+    country_filter = raw_country if (len(raw_country) == 2 and raw_country.isalpha()) else ""
     sort_by = request.query.get("sort", "default").strip().lower()
     if sort_by not in ("default", "balance", "usage", "expiry"):
         sort_by = "default"
@@ -490,6 +599,25 @@ async def get_admin_users(request: web.Request) -> web.Response:
     if all_panel:
         panel_by_tid, all_mapped = _map_panel_users_by_tid(all_panel)
 
+    nodes_by_uuid: dict[str, dict[str, Any]] = {}
+    raw_nodes = None
+    if cache and hasattr(cache, "get"):
+        try:
+            raw_nodes = await cache.get("tma:cluster:nodes_overview")
+        except Exception:
+            raw_nodes = None
+    if raw_nodes is None and hasattr(remnawave, "get_nodes"):
+        try:
+            raw_nodes = await asyncio.wait_for(remnawave.get_nodes(), timeout=4.0)
+            if isinstance(raw_nodes, list) and cache and hasattr(cache, "set"):
+                await cache.set("tma:cluster:nodes_overview", raw_nodes, ttl_seconds=60)
+        except Exception:
+            raw_nodes = None
+    if isinstance(raw_nodes, list):
+        for rn in raw_nodes:
+            if isinstance(rn, dict) and rn.get("uuid"):
+                nodes_by_uuid[str(rn["uuid"]).strip().lower()] = rn
+
     condition = None
     use_fallback_status_scan = False
     if not query and status_filter in ("expiring", "expired", "disabled"):
@@ -510,11 +638,39 @@ async def get_admin_users(request: web.Request) -> web.Response:
     async with db_session(request) as session:
         user_repo = UserRepository(session)
         online_ids, active_uids = await _extract_online_data(remnawave, panel_users=all_panel or [])
+        store_settings = await get_store_settings(session)
 
         if status_filter == "banned":
             condition = User.is_banned.is_(True)
         elif status_filter == "online":
             condition = User.telegram_id.in_(list(online_ids)) if online_ids else User.telegram_id.in_([-1])
+        elif status_filter == "partners":
+            condition = or_(
+                User.is_reseller.is_(True),
+                User.telegram_id.in_(
+                    select(User.referred_by_id).where(User.referred_by_id.is_not(None))
+                ),
+            )
+
+        if country_filter and not query and not use_fallback_status_scan:
+            country_tids: set[int] = set()
+            for cache_key, c_list in _ONLINE_COUNTRIES_CACHE.items():
+                if cache_key.startswith("tg:") and any(c.get("code") == country_filter for c in c_list):
+                    tid_raw = cache_key[3:]
+                    if tid_raw.isdigit():
+                        country_tids.add(int(tid_raw))
+            if panel_by_tid is not None:
+                for tid_k, p_accs in panel_by_tid.items():
+                    resolved_cc = _resolve_user_connected_countries(
+                        tid_k, p_accs, is_online=(tid_k in online_ids), nodes_by_uuid=nodes_by_uuid
+                    )
+                    if any(c.get("code") == country_filter for c in resolved_cc):
+                        country_tids.add(tid_k)
+            if panel_by_tid is not None or country_tids:
+                c_cond = User.telegram_id.in_(list(country_tids) or [-1])
+                condition = and_(condition, c_cond) if condition is not None else c_cond
+            else:
+                use_fallback_status_scan = True
 
         if query:
             total = await user_repo.count_search(query)
@@ -523,7 +679,7 @@ async def get_admin_users(request: web.Request) -> web.Response:
         elif use_fallback_status_scan:
             # Bound fallback scan to avoid loading 10k+ unmapped rows into memory
             fallback_cap = min(500, offset + limit * 5)
-            users = await user_repo.list_paginated(0, fallback_cap, None)
+            users = await user_repo.list_paginated(0, fallback_cap, condition)
             total = 0
             balances = await user_repo.balances_for([u.telegram_id for u in users])
         elif sort_by != "default":
@@ -552,6 +708,8 @@ async def get_admin_users(request: web.Request) -> web.Response:
             users = await user_repo.list_paginated(offset, limit, condition)
             balances = await user_repo.balances_for([u.telegram_id for u in users])
 
+        partner_map = await _fetch_partner_summaries(session, users, store_settings)
+
     if panel_by_tid is not None and all_mapped:
         panel_fetch_results = [panel_by_tid.get(u.telegram_id, []) for u in users]
     else:
@@ -569,25 +727,6 @@ async def get_admin_users(request: web.Request) -> web.Response:
 
         panel_fetch_results = await asyncio.gather(*[_fetch_single_panel(u.telegram_id) for u in users])
 
-    nodes_by_uuid: dict[str, dict[str, Any]] = {}
-    raw_nodes = None
-    if cache and hasattr(cache, "get"):
-        try:
-            raw_nodes = await cache.get("tma:cluster:nodes_overview")
-        except Exception:
-            raw_nodes = None
-    if raw_nodes is None and hasattr(remnawave, "get_nodes"):
-        try:
-            raw_nodes = await asyncio.wait_for(remnawave.get_nodes(), timeout=4.0)
-            if isinstance(raw_nodes, list) and cache and hasattr(cache, "set"):
-                await cache.set("tma:cluster:nodes_overview", raw_nodes, ttl_seconds=60)
-        except Exception:
-            raw_nodes = None
-    if isinstance(raw_nodes, list):
-        for rn in raw_nodes:
-            if isinstance(rn, dict) and rn.get("uuid"):
-                nodes_by_uuid[str(rn["uuid"]).strip().lower()] = rn
-
     user_items = []
     for u, p_users in zip(users, panel_fetch_results, strict=True):
         item = _serialize_user_item(
@@ -599,15 +738,53 @@ async def get_admin_users(request: web.Request) -> web.Response:
             status_filter,
             active_uids,
             nodes_by_uuid=nodes_by_uuid,
+            partner_map=partner_map,
         )
         if item is not None:
+            if country_filter and (query or use_fallback_status_scan):
+                if not any(c.get("code") == country_filter for c in item.get("connected_countries") or []):
+                    continue
             user_items.append(item)
 
-    if use_fallback_status_scan:
+    if use_fallback_status_scan or (country_filter and query):
         total = len(user_items)
         user_items = user_items[offset : offset + limit]
 
-    return web.json_response({"ok": True, "users": user_items, "total": total, "page": page, "limit": limit})
+    country_sets: dict[str, set[str]] = {}
+    for c_key, c_list in _ONLINE_COUNTRIES_CACHE.items():
+        if not c_key.startswith("tg:"):
+            continue
+        for c_item in c_list:
+            cc_val = str(c_item.get("code") or "").strip().upper()
+            if len(cc_val) == 2 and cc_val.isalpha():
+                country_sets.setdefault(cc_val, set()).add(c_key)
+    if panel_by_tid:
+        for tid_k, p_accs in panel_by_tid.items():
+            for c_item in _resolve_user_connected_countries(
+                tid_k, p_accs, is_online=(tid_k in online_ids), nodes_by_uuid=nodes_by_uuid
+            ):
+                cc_val = str(c_item.get("code") or "").strip().upper()
+                if len(cc_val) == 2 and cc_val.isalpha():
+                    country_sets.setdefault(cc_val, set()).add(f"tg:{tid_k}")
+    for item in user_items:
+        for c_item in item.get("connected_countries") or []:
+            cc_val = str(c_item.get("code") or "").strip().upper()
+            if len(cc_val) == 2 and cc_val.isalpha():
+                country_sets.setdefault(cc_val, set()).add(f"tg:{item['telegram_id']}")
+
+    available_countries = [
+        {"code": cc_val, "count": len(keys)}
+        for cc_val, keys in sorted(country_sets.items(), key=lambda kv: (-len(kv[1]), kv[0]))
+    ][:10]
+
+    return web.json_response({
+        "ok": True,
+        "users": user_items,
+        "total": total,
+        "page": page,
+        "limit": limit,
+        "available_countries": available_countries,
+    })
 
 
 async def post_admin_users_bulk_action(request: web.Request) -> web.Response:

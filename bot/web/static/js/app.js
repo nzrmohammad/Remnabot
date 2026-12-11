@@ -4035,6 +4035,31 @@ function setupProfileHandlers() {
     }
     hapticFeedback('impact');
   });
+
+  _bindClickOnce($('copyReferralPromoBtn'), async () => {
+    const link = $('profileReferralLinkInput')?.value || '';
+    if (!link || link.includes('در حال') || link.includes('Loading')) return;
+    const lastData = window.lastUserData || {};
+    const storeTitle = lastData.store_name || (lastData.bot_username ? `@${lastData.bot_username}` : 'VPN');
+    const hasTrial = Boolean(lastData.trial_enabled);
+    const promoText = _appIsEn()
+      ? [
+          `🚀 Fast & stable internet with ${storeTitle}`,
+          hasTrial ? '🎁 Claim a free trial right after joining!' : '⚡ Instant activation + live traffic dashboard',
+          `🔗 Start now: ${link}`,
+        ].join('\n')
+      : [
+          `🚀 اینترنت آزاد، پرسرعت و پایدار با ${storeTitle}`,
+          hasTrial ? '🎁 همین الان تست رایگان دریافت کن!' : '⚡ تحویل آنی + پنل مدیریت حرفه‌ای مصرف',
+          `🔗 لینک عضویت اختصاصی:\n${link}`,
+        ].join('\n');
+    await copyToClipboard(
+      promoText,
+      _appTr('✅ متن تبلیغاتی آماده با لینک شما کپی شد.', '✅ Ready promo message copied with your invite link.'),
+      'success',
+      $('copyReferralPromoBtn'),
+    );
+  });
 }
 
 
@@ -4771,6 +4796,37 @@ function hydrateUserInterface(data) {
             </div>`;
           }).join('');
         }
+        const dailyStrip = document.getElementById('profilePartnerDailyStrip');
+        if (dailyStrip) {
+          const todayComm = Number(partnerData.today_commission ?? 0);
+          const recentList = Array.isArray(partnerData.recent_commissions) ? partnerData.recent_commissions : [];
+          if (todayComm > 0 || recentList.length > 0) {
+            dailyStrip.classList.remove('hidden');
+            const todayLbl = document.getElementById('profilePartnerTodayLabel');
+            const todayAmtEl = document.getElementById('profilePartnerTodayAmount');
+            const recentEl = document.getElementById('profilePartnerRecentList');
+            if (todayLbl) todayLbl.innerText = _appTr('پورسانت امروز:', 'Today Commission:');
+            if (todayAmtEl) {
+              todayAmtEl.innerText = typeof fmtMoney === 'function'
+                ? fmtMoney(todayComm)
+                : `${toEnglishDigits(todayComm)} ${_appTr('تومان', 'Toman')}`;
+            }
+            if (recentEl) {
+              recentEl.innerHTML = recentList.slice(0, 3).map((rc) => {
+                const amtTxt = typeof fmtMoney === 'function'
+                  ? `+${fmtMoney(Number(rc.amount || 0))}`
+                  : `+${toEnglishDigits(rc.amount || 0)} ${_appTr('تومان', 'Toman')}`;
+                const dtTxt = toEnglishDigits(rc.created_at_jalali || rc.reference || '');
+                return `<div class="flex items-center justify-between gap-2 t-muted">
+                  <span dir="ltr" class="font-sans num-bidi truncate">${escapeHtml(dtTxt)}</span>
+                  <span dir="ltr" class="font-sans font-bold t-success num-bidi shrink-0">${escapeHtml(amtTxt)}</span>
+                </div>`;
+              }).join('');
+            }
+          } else {
+            dailyStrip.classList.add('hidden');
+          }
+        }
       } else {
         partnerBox.classList.add('hidden');
       }
@@ -5153,7 +5209,7 @@ function hydrateUserInterface(data) {
           quickRenewBar.classList.remove('hidden');
           const qrBtn = $('dashboardQuickRenewBtn');
           if (qrBtn) {
-            qrBtn.onclick = () => {
+            qrBtn.onclick = async () => {
               const targetId = sub.id || window.currentAccountId;
               window.currentAccountId = targetId;
               const plansList = Array.isArray(window.lastUserData?.plans) ? window.lastUserData.plans : [];
@@ -5167,10 +5223,21 @@ function hydrateUserInterface(data) {
                 if (typeof hapticFeedback === 'function') hapticFeedback('warning');
                 return;
               }
+              const lastServiceId = sub.last_service_id;
+              const matchedPlan = lastServiceId
+                ? plansList.find((p) => String(p.id) === String(lastServiceId))
+                : null;
               if (shopNav) {
                 shopNav.click();
               } else if (typeof window.switchTab === 'function') {
                 window.switchTab('tab-shop');
+              }
+              if (matchedPlan && typeof window.openShopPlanCheckoutById === 'function') {
+                const opened = await window.openShopPlanCheckoutById(matchedPlan.id, { targetAccountId: targetId });
+                if (opened) {
+                  if (typeof hapticFeedback === 'function') hapticFeedback('impact');
+                  return;
+                }
               }
               if (typeof window.switchShopCategory === 'function' && plansList.length) {
                 window.switchShopCategory('full', true);

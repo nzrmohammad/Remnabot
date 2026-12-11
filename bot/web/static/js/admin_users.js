@@ -28,6 +28,37 @@
       return `<span class="inline-flex items-center justify-center p-1 rounded-md border shrink-0 ${pillCls}" title="${escapeHtml(titleText)}" aria-label="${escapeHtml(titleText)}">${renderFlagHtml(code, 'w-4 h-3 inline-block rounded-[2px] object-cover')}</span>`;
     }).join('');
   }
+
+  function renderAdminUsersCountryChips(countries) {
+    const box = $('adminUsersCountryChips');
+    if (!box) return;
+    const list = Array.isArray(countries) ? countries.filter(c => c && c.code) : [];
+    if (!list.length && !currentCountry) {
+      box.innerHTML = '';
+      box.classList.add('hidden');
+      return;
+    }
+    const items = [...list];
+    if (currentCountry && !items.some(c => String(c.code || '').toUpperCase() === currentCountry)) {
+      items.unshift({ code: currentCountry, count: 0 });
+    }
+    const allCls = !currentCountry
+      ? 'bg-blue-600 text-white border-blue-500 shadow-sm'
+      : 'card-inset t-main hover:t-accent border-[var(--card-border)]';
+    const allBtn = `<button type="button" data-act="adminActions.setUsersCountry" data-arg="" class="px-2.5 py-1 rounded-xl font-bold transition flex items-center gap-1 border shrink-0 ${allCls}"><span>همه کشورها</span></button>`;
+    const chipBtns = items.map(c => {
+      const cc = String(c.code || '').toUpperCase();
+      const active = currentCountry === cc;
+      const cls = active
+        ? 'bg-blue-600 text-white border-blue-500 shadow-sm'
+        : 'card-inset t-main hover:t-accent border-[var(--card-border)]';
+      const cnt = Number(c.count || 0);
+      const cntBadge = cnt > 0 ? `<span class="font-sans num-bidi opacity-85">${formatNumber(cnt)}</span>` : '';
+      return `<button type="button" data-act="adminActions.setUsersCountry" data-arg="${escapeHtml(cc)}" class="px-2 py-1 rounded-xl font-bold transition inline-flex items-center gap-1.5 border shrink-0 ${cls}" title="${escapeHtml(cc)}">${renderFlagHtml(cc, 'w-4 h-3 inline-block rounded-[2px] object-cover')}${cntBadge}</button>`;
+    }).join('');
+    box.innerHTML = allBtn + chipBtns;
+    box.classList.remove('hidden');
+  }
   const showConfirmModal = (opts) => (window.showConfirmModal || window.adminActions?.showConfirmModal || ((o) => Promise.resolve(window.confirm(o?.message || 'آیا مطمئن هستید؟'))))(opts);
   const showOperationReportModal = (opts) => (window.showOperationReportModal || window.adminActions?.showOperationReportModal || ((o) => { if (window.showToast) window.showToast(o?.title || 'عملیات ثبت شد'); }))(opts);
   window.adminActions = window.adminActions || {};
@@ -36,6 +67,7 @@
   let currentFilter = 'all';
   let currentSearch = '';
   let currentSort = 'default';
+  let currentCountry = '';
   let currentModifyTarget = null;
   let currentHwidTarget = null;
   window.selectedAdminUsers = window.selectedAdminUsers || new Set();
@@ -59,6 +91,7 @@
       };
       if (currentSearch) params.q = currentSearch;
       if (currentSort && currentSort !== 'default') params.sort = currentSort;
+      if (currentCountry) params.country = currentCountry;
 
       const res = await window.api.getAdminUsers(params);
       if (!res || !res.ok) {
@@ -66,6 +99,7 @@
         return;
       }
 
+      renderAdminUsersCountryChips(res.available_countries || []);
       renderUsersList(res.users || []);
 
       // Pagination Controls with Dynamic Visibility
@@ -254,6 +288,14 @@
         </div>
       `;
 
+      const partnerSummary = u.partner_summary || null;
+      const hasPartnerStats = Boolean(
+        partnerSummary && (Number(partnerSummary.invites_count || 0) > 0 || Number(partnerSummary.earned_commission || 0) > 0 || u.is_reseller)
+      );
+      const partnerBadgeHtml = hasPartnerStats
+        ? `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold s-success-soft border border-emerald-500/30 inline-flex items-center gap-1 shrink-0" dir="rtl" title="دعوت: ${formatNumber(partnerSummary.invites_count || 0)} | پورسانت کل: ${formatNumber(partnerSummary.earned_commission || 0)} تومان"><span>${escapeHtml(partnerSummary.tier_icon || '🤝')}</span><span>${escapeHtml(partnerSummary.tier_name || 'همکار')}</span><span dir="ltr" class="font-sans num-bidi">${Number(partnerSummary.effective_commission_percent || 0)}%</span></span>`
+        : '';
+
       return `
         <div class="card rounded-2xl p-3.5 border ${isSelected ? 'border-teal-500/80 shadow-[0_0_12px_rgba(20,184,166,0.2)]' : 'border-card-border'} space-y-2.5 shadow transition relative">
           <div class="flex items-center justify-between gap-3">
@@ -296,6 +338,7 @@
                   <div class="flex-shrink-0" dir="rtl">${statusBadge}</div>
                   <div class="flex-shrink-0" dir="rtl">${expiringBadgeHtml}</div>
                   <div class="flex-shrink-0 flex items-center gap-1" dir="ltr">${renderUserCountryFlagsHtml(u)}</div>
+                  ${partnerBadgeHtml}
                 </div>
               </div>
             </div>
@@ -391,6 +434,12 @@
 
   // User Actions
   Object.assign(window.adminActions, {
+    setUsersCountry(countryCode = '') {
+      const next = String(countryCode || '').trim().toUpperCase();
+      currentCountry = currentCountry === next ? '' : next;
+      fetchAdminUsers(1);
+      if (window.hapticFeedback) window.hapticFeedback('impact');
+    },
 // Unified Modify User (Volume & Duration)
     async openModifyUser(telegram_id, username = '', name = '') {
       if (typeof window.ensureHtmlPartial === 'function') {
@@ -724,7 +773,7 @@ async applyUserModification() {
       const createdElem = $('userProfModalCreatedAt');
       if (createdElem) createdElem.innerText = user.created_at_jalali ? user.created_at_jalali : (user.created_at ? user.created_at.slice(0, 10) : 'نامشخص');
 
-      // Reseller badge
+      // Reseller & Partner tier badges
       const resBadge = $('userProfModalResellerBadge');
       if (resBadge) {
         if (user.is_reseller) {
@@ -734,6 +783,19 @@ async applyUserModification() {
           resBadge.classList.remove('hidden');
         } else {
           resBadge.classList.add('hidden');
+        }
+      }
+      const partnerBadge = $('userProfModalPartnerBadge');
+      if (partnerBadge) {
+        const ps = user.partner_summary;
+        if (ps && (Number(ps.invites_count || 0) > 0 || Number(ps.earned_commission || 0) > 0)) {
+          const tierTxt = ps.tier_name ? `${ps.tier_name}` : 'معرف';
+          const invTxt = formatNumber(ps.invites_count || 0);
+          const commTxt = formatNumber(ps.earned_commission || 0);
+          partnerBadge.innerHTML = `<span>${escapeHtml(ps.tier_icon || '🤝')}</span><span>${escapeHtml(tierTxt)}</span><span dir="ltr" class="font-sans num-bidi">${Number(ps.effective_commission_percent || 0)}%</span><span>(${invTxt} دعوت · ${commTxt} ت)</span>`;
+          partnerBadge.classList.remove('hidden');
+        } else {
+          partnerBadge.classList.add('hidden');
         }
       }
 

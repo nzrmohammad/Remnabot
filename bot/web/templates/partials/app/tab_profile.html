@@ -340,6 +340,13 @@
               </div>
               <p id="profilePartnerProgressText" class="text-[10px] t-muted leading-relaxed"></p>
               <div id="profilePartnerTiersGrid" class="divide-y divide-[var(--card-border)] pt-0.5 text-xs"></div>
+              <div id="profilePartnerDailyStrip" class="hidden pt-2 border-t border-card-border space-y-1.5 text-[11px]">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="t-muted font-medium" id="profilePartnerTodayLabel">پورسانت امروز:</span>
+                  <span id="profilePartnerTodayAmount" class="font-bold font-sans t-success num-bidi" dir="ltr">0</span>
+                </div>
+                <div id="profilePartnerRecentList" class="space-y-1 text-[10.5px]"></div>
+              </div>
             </div>
 
             <div class="space-y-1">
@@ -352,9 +359,14 @@
               </div>
             </div>
 
-            <button id="shareReferralLinkBtn" type="button" class="w-full bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs py-2 rounded-xl transition flex items-center justify-center gap-1.5 shadow active:scale-[0.98]">
-              <img src="/static/img/icons/chat.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /> <span data-i18n="prof_ref_share_btn">ارسال به دوستان در تلگرام</span>
-            </button>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="shareReferralLinkBtn" type="button" class="w-full bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs py-2 px-2 rounded-xl transition flex items-center justify-center gap-1.5 shadow active:scale-[0.98]">
+                <img src="/static/img/icons/chat.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /> <span data-i18n="prof_ref_share_btn" class="truncate">ارسال به دوستان</span>
+              </button>
+              <button id="copyReferralPromoBtn" type="button" class="w-full btn-secondary font-bold text-xs py-2 px-2 rounded-xl transition flex items-center justify-center gap-1.5 active:scale-[0.98]">
+                <img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span data-i18n="prof_ref_promo_copy_btn" class="truncate">متن تبلیغاتی آماده</span>
+              </button>
+            </div>
 
             <div class="card-inset rounded-xl p-2.5 border border-card-border flex items-start gap-2 text-[11px] t-muted leading-relaxed">
               <img src="/static/img/icons/lightbulb.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 mt-0.5" width="16" height="16" alt="" aria-hidden="true" />

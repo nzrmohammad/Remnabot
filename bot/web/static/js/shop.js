@@ -795,6 +795,19 @@ function renderShopPlans(data) {
   renderFilteredShopPlans();
 }
 
+function _computePlanEffectivePrice(p) {
+  const basePrice = Number(p?.price || 0);
+  let discountVal = 0;
+  if (window.activeCoupon) {
+    if (window.activeCoupon.discount_percent > 0) {
+      discountVal = Math.round(basePrice * window.activeCoupon.discount_percent / 100);
+    } else if (window.activeCoupon.discount_amount > 0) {
+      discountVal = Number(window.activeCoupon.discount_amount || 0);
+    }
+  }
+  return { discountVal, finalPrice: Math.max(0, basePrice - discountVal) };
+}
+
 function renderFilteredShopPlans() {
   const shopContainer = document.getElementById('shopPlansContainer');
   const couponSection = document.getElementById('shopCouponSection');
@@ -918,15 +931,7 @@ function renderFilteredShopPlans() {
     const hasFlashDiscount = Boolean(p.flash_discount_percent && p.flash_discount_percent > 0 && p.original_price && p.original_price > p.price);
     const originalPriceToDisplay = (hasLoyaltyDiscount || hasFlashDiscount) ? p.original_price : p.price;
 
-    let discountVal = 0;
-    if (window.activeCoupon) {
-      if (window.activeCoupon.discount_percent > 0) {
-        discountVal = Math.round(p.price * window.activeCoupon.discount_percent / 100);
-      } else if (window.activeCoupon.discount_amount > 0) {
-        discountVal = window.activeCoupon.discount_amount;
-      }
-    }
-    const finalPrice = Math.max(0, p.price - discountVal);
+    const { discountVal, finalPrice } = _computePlanEffectivePrice(p);
     const hasAnyDiscount = hasLoyaltyDiscount || hasFlashDiscount || (discountVal > 0);
     const finalDisp = _shopMoneyParts(finalPrice);
     const origDisp = _shopMoneyParts(originalPriceToDisplay || 0);
@@ -1350,6 +1355,26 @@ async function openCheckoutConfirmModal(plan) {
 
   openModal('checkoutConfirmModal');
 }
+
+async function openShopPlanCheckoutById(serviceId, options = {}) {
+  const targetId = options?.targetAccountId ?? window.currentAccountId;
+  if (targetId) window.currentAccountId = targetId;
+  const allPlans = (cachedPlansData?.plans?.length ? cachedPlansData.plans : window.lastUserData?.plans) || [];
+  const p = allPlans.find((item) => String(item.id) === String(serviceId));
+  if (!p) return false;
+  const { finalPrice } = _computePlanEffectivePrice(p);
+  await openCheckoutConfirmModal({
+    id: String(p.id),
+    price: finalPrice,
+    name: p.name,
+    traffic: Number(p.traffic_gb || 0),
+    days: Number(p.duration_days || 0),
+    badge: String(p.badge || '').toLowerCase().trim(),
+    squad_uuid: String(p.squad_uuid || '').trim(),
+  });
+  return true;
+}
+window.openShopPlanCheckoutById = openShopPlanCheckoutById;
 window.openCheckoutConfirmModal = openCheckoutConfirmModal;
 
 async function openShopGuidanceModal({ title, badgeText, badgeClass, heroIcon = null, tone = 'cyan', message, actionText, onAction, secondaryText = _shopTr('انصراف', 'Cancel'), onSecondary = null, allowHtml = false }) {

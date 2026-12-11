@@ -28,9 +28,12 @@ from bot.common.links import resolve_bot_username
 from bot.db.models import (
     Coupon,
     CouponUsage,
+    Order,
+    OrderStatus,
     Service,
     User,
     Wallet,
+    WalletLedger,
 )
 from bot.db.repositories.alert_repo import AlertRepository
 from bot.db.repositories.referral_repo import ReferralRepository
@@ -705,6 +708,48 @@ async def _get_user_me_uncached(
         )
         partner_status = resolve_partner_status(qualified_invites_cnt, store_settings, lang=user_lang)
 
+        tz_name = getattr(settings, "TIMEZONE", "Asia/Tehran")
+        now_dt = now_tz(tz_name)
+        today_commission = 0
+        recent_commissions: list[dict[str, Any]] = []
+        if (
+            partner_status.get("enabled")
+            or referral_earned_commission > 0
+            or int(getattr(store_settings, "referral_commission_percent", 0) or 0) > 0
+        ):
+            try:
+                today_start_utc = now_dt.replace(hour=0, minute=0, second=0, microsecond=0).astimezone(timezone.utc)
+                today_comm_res = await session.execute(
+                    select(func.coalesce(func.sum(WalletLedger.amount), 0)).where(
+                        WalletLedger.telegram_id == telegram_id,
+                        WalletLedger.reason == "referral_commission",
+                        WalletLedger.amount > 0,
+                        WalletLedger.created_at >= today_start_utc,
+                    )
+                )
+                today_commission = int(today_comm_res.scalar_one() or 0)
+                recent_comm_res = await session.execute(
+                    select(WalletLedger)
+                    .where(
+                        WalletLedger.telegram_id == telegram_id,
+                        WalletLedger.reason == "referral_commission",
+                        WalletLedger.amount > 0,
+                    )
+                    .order_by(WalletLedger.created_at.desc(), WalletLedger.id.desc())
+                    .limit(5)
+                )
+                for row in recent_comm_res.scalars().all():
+                    c_at = getattr(row, "created_at", None)
+                    recent_commissions.append({
+                        "amount": int(getattr(row, "amount", 0) or 0),
+                        "reference": str(getattr(row, "reference", "") or ""),
+                        "created_at_jalali": _format_jalali_dt(c_at, tz_name) if c_at else "",
+                    })
+            except Exception as comm_err:
+                logger.debug("Partner commission ledger strip skipped: %s", comm_err)
+        partner_status["today_commission"] = today_commission
+        partner_status["recent_commissions"] = recent_commissions
+
         try:
             services_res = await session.execute(
                 select(Service).where(
@@ -730,8 +775,6 @@ async def _get_user_me_uncached(
 
         plans_data = []
 
-        tz_name = getattr(settings, "TIMEZONE", "Asia/Tehran")
-        now_dt = now_tz(tz_name)
         now_j = jdatetime.datetime.fromgregorian(datetime=now_dt)
         today_jalali_str = f"{now_j.year}/{now_j.month:02d}/{now_j.day:02d}"
         today_gregorian_str = now_dt.strftime("%Y-%m-%d")
@@ -807,14 +850,67 @@ async def _get_user_me_uncached(
             account_auto_map = await user_repo.get_account_auto_renew_map(telegram_id)
         except Exception:
             account_auto_map = {}
+
+        active_all_ids = {int(s.id) for s in raw_services if getattr(s, "id", None) is not None}
+        active_full_ids = {
+            int(s.id)
+            for s in raw_services
+            if getattr(s, "id", None) is not None
+            and not (
+                (int(getattr(s, "traffic_gb", 0) or 0) > 0 and int(getattr(s, "duration_days", 0) or 0) == 0)
+                or (int(getattr(s, "duration_days", 0) or 0) > 0 and int(getattr(s, "traffic_gb", 0) or 0) == 0)
+                or str(getattr(s, "badge", "") or "").lower() in ("traffic", "time")
+            )
+        }
+        recent_paid_orders: list[Order] = []
+        if active_all_ids:
+            try:
+                ord_res = await session.execute(
+                    select(Order)
+                    .where(
+                        Order.telegram_id == telegram_id,
+                        Order.status == OrderStatus.PAID.value,
+                        Order.service_id.is_not(None),
+                    )
+                    .order_by(Order.created_at.desc(), Order.id.desc())
+                    .limit(25)
+                )
+                recent_paid_orders = list(ord_res.scalars().all())
+            except Exception as ord_err:
+                logger.debug("Last service lookup skipped: %s", ord_err)
+
+        def _pick_last_service_id(target_id: Any, target_username: str) -> int | None:
+            tid_str = str(target_id or "").strip()
+            uname_low = str(target_username or "").strip().lower()
+            # 1. Exact account match, preferring full plans over traffic/time add-ons
+            for candidate_pool in (active_full_ids, active_all_ids):
+                for o in recent_paid_orders:
+                    sid = int(o.service_id) if getattr(o, "service_id", None) is not None else None
+                    if sid not in candidate_pool:
+                        continue
+                    o_pid = str(getattr(o, "panel_user_id", "") or "").strip()
+                    o_uname = str(getattr(o, "panel_username", "") or "").strip().lower()
+                    if (tid_str and o_pid and o_pid == tid_str) or (uname_low and o_uname and o_uname == uname_low):
+                        return sid
+            # 2. Fallback to user's latest paid full/active order when single account or order lacks panel_user_id
+            if len(accounts_list or []) <= 1:
+                for candidate_pool in (active_full_ids, active_all_ids):
+                    for o in recent_paid_orders:
+                        sid = int(o.service_id) if getattr(o, "service_id", None) is not None else None
+                        if sid in candidate_pool:
+                            return sid
+            return None
+
         default_auto_renew = bool(getattr(db_user, "auto_renew", False))
         for acc_item in accounts_list or []:
             if isinstance(acc_item, dict):
                 acc_key = str(acc_item.get("id") or "")
                 acc_item["auto_renew"] = account_auto_map.get(acc_key, default_auto_renew)
+                acc_item["last_service_id"] = _pick_last_service_id(acc_item.get("id"), acc_item.get("username") or "")
         if isinstance(active_sub, dict):
             act_key = str(active_sub.get("id") or "")
             active_sub["auto_renew"] = account_auto_map.get(act_key, default_auto_renew)
+            active_sub["last_service_id"] = _pick_last_service_id(active_sub.get("id"), active_sub.get("username") or "")
 
         active_primary = None
         if panel_users:
@@ -1193,8 +1289,6 @@ async def _get_user_me_uncached(
         reseller_stats = None
         if is_reseller_flag:
             try:
-                from bot.db.models import Order, OrderStatus
-
                 res_agg = (
                     await session.execute(
                         select(func.count(Order.id), func.coalesce(func.sum(Order.amount), 0)).where(
