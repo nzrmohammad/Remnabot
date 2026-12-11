@@ -2171,16 +2171,14 @@ html.theme-light .skeleton-line {
 }
 
 /* Dashboard Gauge Visual Modes & Accent Swatches */
-.gauge-style-neon {
-  border-color: var(--c-accent-border);
-  box-shadow: var(--shadow-accent);
+.gauge-style-segmented svg circle:first-child {
+  stroke-dasharray: 8 4;
+  stroke-width: 11;
+  opacity: 0.55;
 }
-.gauge-style-neon #gaugeProgress {
-  filter: drop-shadow(0 0 10px var(--c-accent));
-  stroke-width: 10.5;
-}
-.gauge-style-neon #dashboardPercentRemaining {
-  text-shadow: 0 0 16px var(--c-accent-border);
+.gauge-style-segmented #gaugeProgress {
+  stroke-linecap: butt;
+  stroke-width: 7;
 }
 .gauge-style-minimal {
   box-shadow: none;

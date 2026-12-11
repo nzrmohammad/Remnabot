@@ -719,6 +719,7 @@ async def test_user_personalization_prefs_end_to_end(session_factory) -> None:
     body = json.loads(resp.text)
     assert body["settings"]["accent_color"] == "emerald"
     assert body["settings"]["gauge_mode"] == "used"
+    assert body["settings"]["gauge_style"] == "segmented"
     assert body["settings"]["silent_bot_alerts"] is True
     assert body["settings"]["card_invoice_name"] == "شرکت آلفا"
 
@@ -818,12 +819,13 @@ async def test_user_personalization_prefs_end_to_end(session_factory) -> None:
     assert 'html[data-accent="emerald"]' in tokens_css
     assert "userBoxIdentityPrefs" in tab_profile
     assert "appSubtabBtn-appearance" in tab_profile
+    assert "gaugeStyleSegmentedBtn" in tab_profile
     assert tab_profile.index("settingToggleSilentBotAlerts") < tab_profile.index("cleanReportsScopesBox")
     assert tab_profile.index("settingToggleWheelNotify") < tab_profile.index("cleanReportsScopesBox")
     assert "perAccountAlertsBox" in tab_profile
     assert "per_traffic:" in app_js
     assert "_tabScrollMemory" in app_js
-    assert "formatDeviceKindLabel" in app_js
+    assert "مطابق پیش‌فرض" not in app_js
     assert "s-warn-soft" not in app_js[app_js.index("dashboardQuickRenewBar"):app_js.index("gaugeProgress")]
     assert "badge-optional" in users_modals[users_modals.index("userProfEditResellerBrand"):users_modals.index("userProfEditResellerBrand") + 220]
     assert "expBadgeElem.classList.toggle('hidden'" in admin_users_js

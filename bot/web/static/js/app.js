@@ -3771,14 +3771,15 @@ function _syncUserPersonalizationFromServer(settings) {
   const syncMap = [
     ['accent_color', 'remna_user_accent', ['blue', 'emerald', 'purple', 'amber', 'rose']],
     ['gauge_mode', 'user_gauge_mode', ['remaining', 'used']],
-    ['gauge_style', 'user_gauge_style', ['standard', 'neon', 'minimal']],
+    ['gauge_style', 'user_gauge_style', ['standard', 'segmented', 'minimal']],
     ['unit_format', 'user_unit_format', ['auto', 'gb_only']],
     ['date_format', 'user_date_format', ['days_first', 'date_first']],
     ['haptic_profile', 'user_haptic_profile', ['all', 'important', 'off']],
     ['leaderboard_alias_mode', 'user_lb_alias_mode', ['telegram', 'alias', 'anonymous']],
   ];
   syncMap.forEach(([srvKey, lsKey, valid]) => {
-    const v = String(settings[srvKey] || '').trim().toLowerCase();
+    let v = String(settings[srvKey] || '').trim().toLowerCase();
+    if (srvKey === 'gauge_style' && v === 'neon') v = 'segmented';
     if (valid.includes(v)) {
       try { localStorage.setItem(lsKey, v); } catch (_) {}
     }
@@ -3888,11 +3889,11 @@ function _syncUserAppearanceControls() {
   const gMode = _readPrefLS('user_gauge_mode', ['remaining', 'used'], 'remaining');
   _applyMultiPillState([['remaining', $('gaugeModeRemainingBtn')], ['used', $('gaugeModeUsedBtn')]], gMode);
 
-  const gStyle = _readPrefLS('user_gauge_style', ['standard', 'neon', 'minimal'], 'standard');
-  _applyMultiPillState([['standard', $('gaugeStyleStandardBtn')], ['neon', $('gaugeStyleNeonBtn')], ['minimal', $('gaugeStyleMinimalBtn')]], gStyle);
+  const gStyle = _readPrefLS('user_gauge_style', ['standard', 'segmented', 'minimal'], 'standard');
+  _applyMultiPillState([['standard', $('gaugeStyleStandardBtn')], ['segmented', $('gaugeStyleSegmentedBtn')], ['minimal', $('gaugeStyleMinimalBtn')]], gStyle);
   const gaugeCardEl = $('dashboardSubGaugeCard');
   if (gaugeCardEl) {
-    gaugeCardEl.classList.toggle('gauge-style-neon', gStyle === 'neon');
+    gaugeCardEl.classList.toggle('gauge-style-segmented', gStyle === 'segmented');
     gaugeCardEl.classList.toggle('gauge-style-minimal', gStyle === 'minimal');
   }
 
@@ -4054,9 +4055,9 @@ window.setUserAccentColor = function(accentKey, showFeedback = true) {
     ? String(accentKey).toLowerCase()
     : 'blue';
   try { localStorage.setItem('remna_user_accent', norm); } catch (_) {}
+  _persistUserPref('accent_color', norm);
   _syncUserAppearanceControls();
   window.hapticFeedback?.('selection');
-  _persistUserPref('accent_color', norm);
   if (showFeedback) {
     const meta = _ACCENT_META[norm] || _ACCENT_META.blue;
     showToast(_appTr(`🎨 رنگ اصلی برنامه به «${meta.fa}» تغییر یافت.`, `🎨 Accent color set to ${meta.en}.`), 'success');
@@ -4075,10 +4076,10 @@ function _rehydrateDashboardPrefsChange() {
 window.setUserGaugeMode = function(mode, showFeedback = true) {
   const norm = String(mode || '').toLowerCase() === 'used' ? 'used' : 'remaining';
   try { localStorage.setItem('user_gauge_mode', norm); } catch (_) {}
+  _persistUserPref('gauge_mode', norm);
   _syncUserAppearanceControls();
   _rehydrateDashboardPrefsChange();
   window.hapticFeedback?.('selection');
-  _persistUserPref('gauge_mode', norm);
   if (showFeedback) {
     showToast(
       norm === 'used'
@@ -4090,14 +4091,15 @@ window.setUserGaugeMode = function(mode, showFeedback = true) {
 };
 
 window.setUserGaugeStyle = function(styleName, showFeedback = true) {
-  const raw = String(styleName || '').toLowerCase();
-  const norm = ['standard', 'neon', 'minimal'].includes(raw) ? raw : 'standard';
+  let raw = String(styleName || '').toLowerCase();
+  if (raw === 'neon') raw = 'segmented';
+  const norm = ['standard', 'segmented', 'minimal'].includes(raw) ? raw : 'standard';
   try { localStorage.setItem('user_gauge_style', norm); } catch (_) {}
+  _persistUserPref('gauge_style', norm);
   _syncUserAppearanceControls();
   window.hapticFeedback?.('selection');
-  _persistUserPref('gauge_style', norm);
   if (showFeedback) {
-    const mapFa = { standard: 'استاندارد', neon: 'نئونی', minimal: 'مینیمال' };
+    const mapFa = { standard: 'استاندارد', segmented: 'مدرج', minimal: 'مینیمال' };
     showToast(_appTr(`✨ استایل حلقه روی «${mapFa[norm]}» قرار گرفت.`, `✨ Gauge style set to ${norm}.`), 'success');
   }
 };
@@ -4105,10 +4107,10 @@ window.setUserGaugeStyle = function(styleName, showFeedback = true) {
 window.setUserUnitFormat = function(fmt, showFeedback = true) {
   const norm = String(fmt || '').toLowerCase() === 'gb_only' ? 'gb_only' : 'auto';
   try { localStorage.setItem('user_unit_format', norm); } catch (_) {}
+  _persistUserPref('unit_format', norm);
   _syncUserAppearanceControls();
   _rehydrateDashboardPrefsChange();
   window.hapticFeedback?.('selection');
-  _persistUserPref('unit_format', norm);
   if (showFeedback) {
     showToast(
       norm === 'gb_only'
@@ -4122,10 +4124,10 @@ window.setUserUnitFormat = function(fmt, showFeedback = true) {
 window.setUserDateFormat = function(fmt, showFeedback = true) {
   const norm = String(fmt || '').toLowerCase() === 'date_first' ? 'date_first' : 'days_first';
   try { localStorage.setItem('user_date_format', norm); } catch (_) {}
+  _persistUserPref('date_format', norm);
   _syncUserAppearanceControls();
   _rehydrateDashboardPrefsChange();
   window.hapticFeedback?.('selection');
-  _persistUserPref('date_format', norm);
   if (showFeedback) {
     showToast(
       norm === 'date_first'
@@ -4140,9 +4142,9 @@ window.setUserHapticProfile = function(profile, showFeedback = true) {
   const raw = String(profile || '').toLowerCase();
   const norm = ['all', 'important', 'off'].includes(raw) ? raw : 'all';
   try { localStorage.setItem('user_haptic_profile', norm); } catch (_) {}
+  _persistUserPref('haptic_profile', norm);
   _syncUserAppearanceControls();
   if (norm !== 'off') window.hapticFeedback?.('impact');
-  _persistUserPref('haptic_profile', norm);
   if (showFeedback) {
     const faMap = { all: 'کامل', important: 'فقط اقدامات مهم', off: 'خاموش' };
     showToast(_appTr(`📳 بازخورد ویبره روی حالت «${faMap[norm]}» تنظیم شد.`, `📳 Haptic profile set to ${norm}.`), 'success');
@@ -5383,7 +5385,7 @@ function hydrateUserInterface(data) {
 
     updateAlertSubtexts(settings.traffic_percent || 80, settings.expire_days || 3);
 
-    // Per-Account Custom Alert Thresholds (Preset Picker Triggers)
+    // Per-Account Custom Alert Thresholds (Compact single-line rows, preset picker triggers)
     const perAccBox = $('perAccountAlertsBox');
     if (perAccBox) {
       const accList = Array.isArray(data.accounts) ? data.accounts : [];
@@ -5391,39 +5393,25 @@ function hydrateUserInterface(data) {
       const globTp = settings.traffic_percent || 80;
       const globEd = settings.expire_days || 3;
       if (!accList.length) {
-        perAccBox.innerHTML = `<div class="text-[11px] t-muted text-center py-2">${_appTr('اشتراکی برای تنظیم اختصاصی یافت نشد.', 'No subscriptions available for per-account overrides.')}</div>`;
+        perAccBox.innerHTML = `<div class="text-[11px] t-muted text-center py-1">${_appTr('اشتراکی برای تنظیم اختصاصی یافت نشد.', 'No subscriptions available for per-account overrides.')}</div>`;
       } else {
         perAccBox.innerHTML = accList.map((acc) => {
           const aid = String(acc.id || '');
           const ov = accMap[aid] || {};
-          const hasCustomTp = ov.traffic_percent !== undefined;
-          const hasCustomEd = ov.expire_days !== undefined;
-          const tpLabel = hasCustomTp ? `${toEnglishDigits(ov.traffic_percent)}%` : _appTr(`پیش‌فرض (${toEnglishDigits(globTp)}%)`, `Default (${globTp}%)`);
-          const edLabel = hasCustomEd
-            ? (_appIsEn() ? `${toEnglishDigits(ov.expire_days)}d` : `${toEnglishDigits(ov.expire_days)} روز`)
-            : (_appIsEn() ? `Default (${globEd}d)` : `پیش‌فرض (${toEnglishDigits(globEd)} روز)`);
-          const isCustomized = hasCustomTp || hasCustomEd;
+          const tpVal = ov.traffic_percent !== undefined ? ov.traffic_percent : globTp;
+          const edVal = ov.expire_days !== undefined ? ov.expire_days : globEd;
+          const tpText = _appIsEn() ? `Data ${toEnglishDigits(tpVal)}%` : `حجم ${toEnglishDigits(tpVal)}%`;
+          const edText = _appIsEn() ? `Exp ${toEnglishDigits(edVal)}d` : `انقضا ${toEnglishDigits(edVal)} روز`;
           return `
-            <div class="card-inset rounded-xl p-2.5 border border-card-border space-y-2 text-[11px]">
-              <div class="flex items-center justify-between gap-2">
-                <span class="font-bold t-main font-sans truncate" dir="ltr">${escapeHtml(acc.username || aid)}</span>
-                <span class="text-[10px] ${isCustomized ? 't-accent font-bold' : 't-muted'}">${isCustomized ? _appTr('تنظیم اختصاصی فعال', 'Custom active') : _appTr('مطابق پیش‌فرض', 'Using global')}</span>
-              </div>
-              <div class="flex items-center justify-between gap-2 flex-wrap">
-                <div class="flex items-center gap-1.5">
-                  <span class="text-[10.5px] t-muted">${_appTr('حجم:', 'Data:')}</span>
-                  <button type="button" data-act="openAlertPickerModal" data-arg="per_traffic:${escapeHtml(aid)}" class="card-inset hover:border-cyan-500/50 t-accent text-[11px] rounded-lg px-2 py-1 font-sans font-bold flex items-center gap-1 transition active:scale-95 shadow-2xs">
-                    <span>${escapeHtml(tpLabel)}</span>
-                    <img src="/static/img/icons/settings.svg?v=fl2" class="ui-icon-img w-3 h-3 shrink-0" width="12" height="12" alt="" />
-                  </button>
-                </div>
-                <div class="flex items-center gap-1.5">
-                  <span class="text-[10.5px] t-muted">${_appTr('انقضا:', 'Expiry:')}</span>
-                  <button type="button" data-act="openAlertPickerModal" data-arg="per_expire:${escapeHtml(aid)}" class="card-inset hover:border-amber-500/50 t-warn text-[11px] rounded-lg px-2 py-1 font-sans font-bold flex items-center gap-1 transition active:scale-95 shadow-2xs">
-                    <span>${escapeHtml(edLabel)}</span>
-                    <img src="/static/img/icons/settings.svg?v=fl2" class="ui-icon-img w-3 h-3 shrink-0" width="12" height="12" alt="" />
-                  </button>
-                </div>
+            <div class="flex items-center justify-between gap-2 py-1.5 border-t border-card-border first:border-t-0 first:pt-0 text-[11px]">
+              <span class="font-bold t-main font-sans truncate min-w-0 flex-1" dir="ltr">${escapeHtml(acc.username || aid)}</span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-act="openAlertPickerModal" data-arg="per_traffic:${escapeHtml(aid)}" class="px-2 py-1 rounded-lg border border-card-border bg-transparent hover:border-cyan-500/50 t-accent font-sans font-bold transition active:scale-95 whitespace-nowrap">
+                  ${escapeHtml(tpText)}
+                </button>
+                <button type="button" data-act="openAlertPickerModal" data-arg="per_expire:${escapeHtml(aid)}" class="px-2 py-1 rounded-lg border border-card-border bg-transparent hover:border-amber-500/50 t-warn font-sans font-bold transition active:scale-95 whitespace-nowrap">
+                  ${escapeHtml(edText)}
+                </button>
               </div>
             </div>`;
         }).join('');
@@ -5895,12 +5883,6 @@ function hydrateUserInterface(data) {
           </div>
         ` : '';
 
-        const devKindLabel = typeof window.formatDeviceKindLabel === 'function'
-          ? window.formatDeviceKindLabel(meta, d)
-          : String(model || '').trim();
-        const isMobileDev = /گوشی|تبلت|mobile|tablet/i.test(devKindLabel);
-        const devIconSrc = isMobileDev ? '/static/img/icons/phone.svg?v=fl2' : '/static/img/icons/desktop.svg?v=fl2';
-
         return `
           <div class="card-inset rounded-xl p-3 border border-card-border space-y-2 text-xs">
             <div class="flex items-center justify-between gap-2">
@@ -5918,7 +5900,7 @@ function hydrateUserInterface(data) {
               </button>
             </div>
 
-            <!-- Device Meta: OS, IP, Model, Added, Updated -->
+            <!-- Device Meta: OS, IP, Added, Updated -->
             <div class="pt-1.5 border-t border-card-border text-[11px] font-sans space-y-1">
               ${resolvedOs ? `
                 <div class="flex items-center justify-between t-muted">
@@ -5930,12 +5912,6 @@ function hydrateUserInterface(data) {
                 <span class="flex items-center gap-1"><img src="/static/img/icons/globe.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span>${_appTr('آی‌پی:', 'IP:')}</span></span>
                 <span class="font-sans font-bold t-accent num-bidi" dir="ltr">${escapeHtml(ip)}</span>
               </div>
-              ${devKindLabel ? `
-                <div class="flex items-center justify-between t-muted">
-                  <span class="flex items-center gap-1"><img src="${devIconSrc}" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span>${_appTr('نوع و مدل:', 'Device:')}</span></span>
-                  <span class="font-sans font-medium t-main truncate max-w-[65%]" dir="auto">${escapeHtml(devKindLabel)}</span>
-                </div>
-              ` : ''}
               ${addedHtml}
               ${updatedHtml}
             </div>

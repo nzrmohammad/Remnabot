@@ -11,7 +11,7 @@ SILENT_ALERT_CACHE_PREFIX = "silent_alerts:"
 
 VALID_ACCENT_COLORS = ("blue", "emerald", "purple", "amber", "rose")
 VALID_GAUGE_MODES = ("remaining", "used")
-VALID_GAUGE_STYLES = ("standard", "neon", "minimal")
+VALID_GAUGE_STYLES = ("standard", "segmented", "minimal")
 VALID_LEADERBOARD_MODES = ("telegram", "alias", "anonymous")
 VALID_UNIT_FORMATS = ("auto", "gb_only")
 VALID_DATE_FORMATS = ("days_first", "date_first")
@@ -50,8 +50,11 @@ def sanitize_user_prefs(raw: Any) -> dict[str, Any]:
         prefs["accent_color"] = str(raw["accent_color"]).lower()
     if str(raw.get("gauge_mode") or "").lower() in VALID_GAUGE_MODES:
         prefs["gauge_mode"] = str(raw["gauge_mode"]).lower()
-    if str(raw.get("gauge_style") or "").lower() in VALID_GAUGE_STYLES:
-        prefs["gauge_style"] = str(raw["gauge_style"]).lower()
+    raw_gs = str(raw.get("gauge_style") or "").lower()
+    if raw_gs == "neon":
+        raw_gs = "segmented"
+    if raw_gs in VALID_GAUGE_STYLES:
+        prefs["gauge_style"] = raw_gs
     if str(raw.get("unit_format") or "").lower() in VALID_UNIT_FORMATS:
         prefs["unit_format"] = str(raw["unit_format"]).lower()
     if str(raw.get("date_format") or "").lower() in VALID_DATE_FORMATS:

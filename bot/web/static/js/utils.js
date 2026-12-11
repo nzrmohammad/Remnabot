@@ -2501,76 +2501,6 @@ function formatDeviceDate(isoStr) {
   return String(isoStr);
 }
 
-const DEVICE_MODEL_ALIASES = {
-  // Realme
-  RMX3700: 'Realme GT Neo 5 SE',
-  RMX3706: 'Realme GT Neo 5',
-  RMX3840: 'Realme GT 5 Pro',
-  RMX3820: 'Realme GT 5',
-  RMX3851: 'Realme GT 6',
-  RMX3853: 'Realme GT 6T',
-  RMX3370: 'Realme GT Neo 2',
-  RMX3561: 'Realme GT Neo 3',
-  RMX3563: 'Realme GT Neo 3 150W',
-  RMX3301: 'Realme GT 2 Pro',
-  // Samsung Galaxy
-  'SM-S928': 'Samsung Galaxy S24 Ultra',
-  'SM-S926': 'Samsung Galaxy S24+',
-  'SM-S921': 'Samsung Galaxy S24',
-  'SM-S918': 'Samsung Galaxy S23 Ultra',
-  'SM-S916': 'Samsung Galaxy S23+',
-  'SM-S911': 'Samsung Galaxy S23',
-  'SM-S908': 'Samsung Galaxy S22 Ultra',
-  'SM-A556': 'Samsung Galaxy A55 5G',
-  'SM-A546': 'Samsung Galaxy A54 5G',
-  'SM-A536': 'Samsung Galaxy A53 5G',
-  'SM-A356': 'Samsung Galaxy A35 5G',
-  'SM-A346': 'Samsung Galaxy A34 5G',
-  'SM-A256': 'Samsung Galaxy A25 5G',
-  'SM-A155': 'Samsung Galaxy A15',
-  // Xiaomi / Redmi / POCO
-  '24069PC21G': 'POCO F6',
-  '23113RKC6G': 'POCO F6 Pro',
-  '23049PCD8G': 'POCO F5',
-  '23013PC75G': 'POCO F5 Pro',
-  '23122PCD1G': 'POCO X6 Pro 5G',
-  '2312DRA50G': 'Redmi Note 13 Pro 5G',
-  '23129RAA4G': 'Redmi Note 13',
-  '23021RAA2Y': 'Redmi Note 12',
-  '22111317PG': 'POCO X5 Pro 5G',
-  '2201116TG': 'Redmi Note 11 Pro 5G',
-  '23116PN5BC': 'Xiaomi 14',
-  '2210132G': 'Xiaomi 13 Pro',
-  // Apple iPhone / iPad identifiers
-  'IPHONE17,1': 'iPhone 16 Pro',
-  'IPHONE17,2': 'iPhone 16 Pro Max',
-  'IPHONE17,3': 'iPhone 16',
-  'IPHONE17,4': 'iPhone 16 Plus',
-  'IPHONE16,1': 'iPhone 15 Pro',
-  'IPHONE16,2': 'iPhone 15 Pro Max',
-  'IPHONE15,4': 'iPhone 15',
-  'IPHONE15,5': 'iPhone 15 Plus',
-  'IPHONE15,2': 'iPhone 14 Pro',
-  'IPHONE15,3': 'iPhone 14 Pro Max',
-  'IPHONE14,2': 'iPhone 13 Pro',
-  'IPHONE14,3': 'iPhone 13 Pro Max',
-  'IPHONE14,5': 'iPhone 13',
-};
-
-function resolveReadableDeviceModel(rawModel) {
-  const txt = String(rawModel || '').trim();
-  if (!txt) return '';
-  const up = txt.toUpperCase();
-  if (Object.prototype.hasOwnProperty.call(DEVICE_MODEL_ALIASES, up)) {
-    return DEVICE_MODEL_ALIASES[up];
-  }
-  const smMatch = up.match(/^(SM-[A-Z]\d{3})/);
-  if (smMatch && Object.prototype.hasOwnProperty.call(DEVICE_MODEL_ALIASES, smMatch[1])) {
-    return DEVICE_MODEL_ALIASES[smMatch[1]];
-  }
-  return txt;
-}
-
 function parseDeviceMeta(d = {}) {
   const rawPlatform = String(d.platform || d.os || '')
     .replace(/\b(windows\s+1[01])\s+10\.0(?:\.\d+)*\b/gi, '$1')
@@ -2610,8 +2540,7 @@ function parseDeviceMeta(d = {}) {
   else if (pCheck.includes('mac') || pCheck.includes('darwin')) icon = '🍏';
   else if (pCheck.includes('linux')) icon = '🐧';
 
-  const rawModel = d.deviceModel || d.model || d.brand || rawPlatform || _utilsTr('دستگاه متصل', 'Connected Device');
-  const model = resolveReadableDeviceModel(rawModel) || rawModel;
+  const model = d.deviceModel || d.model || d.brand || rawPlatform || _utilsTr('دستگاه متصل', 'Connected Device');
   const ip = d.requestIp || d.ip || d.lastIp || d.clientIp || '—';
   const hwid = d.hwid || d.id || '';
 
@@ -2652,32 +2581,6 @@ function parseDeviceMeta(d = {}) {
     addedDate: formatDeviceDate(addedRaw),
     updatedDate: formatDeviceDate(updatedRaw),
   };
-}
-
-function formatDeviceKindLabel(meta = {}, rawDevice = {}) {
-  const isEn = _utilsIsEn();
-  const hay = `${meta.model || ''} ${meta.resolvedOs || ''} ${meta.ua || ''} ${rawDevice.platform || ''}`.toLowerCase();
-  let kindLabel = isEn ? 'Device' : 'دستگاه';
-  if (/ipad|tablet|tab\b|sm-t|xiaomi pad/i.test(hay)) {
-    kindLabel = isEn ? 'Tablet' : 'تبلت';
-  } else if (/iphone|android|mobile|pixel|galaxy|realme|rmx|sm-s|sm-a|redmi|poco|xiaomi|oneplus|huawei|honor|realme|oppo|vivo|nokia|nothing/i.test(hay)) {
-    kindLabel = isEn ? 'Mobile' : 'گوشی';
-  } else if (/windows|macbook|imac|macos|darwin|laptop|desktop|pc\b|linux|ubuntu|fedora|arch/i.test(hay)) {
-    kindLabel = isEn ? 'Laptop / PC' : 'لپ‌تاپ / دسکتاپ';
-  } else if (/openwrt|router|mikrotik|asuswrt|padavan/i.test(hay)) {
-    kindLabel = isEn ? 'Router' : 'روتر';
-  }
-  const rawModel = String(meta.model || rawDevice.deviceModel || rawDevice.model || '').trim();
-  const cleanModel = resolveReadableDeviceModel(rawModel) || rawModel;
-  const genericWords = new Set(['connected device', 'دستگاه متصل', 'unknown', '']);
-  if (cleanModel && !genericWords.has(cleanModel.toLowerCase())) {
-    return cleanModel;
-  }
-  return meta.resolvedOs ? `${kindLabel} (${meta.resolvedOs})` : kindLabel;
-}
-if (typeof window !== 'undefined') {
-  window.formatDeviceKindLabel = formatDeviceKindLabel;
-  window.resolveReadableDeviceModel = resolveReadableDeviceModel;
 }
 
 if (typeof window !== 'undefined') {
@@ -3752,7 +3655,6 @@ if (typeof module !== 'undefined' && module.exports) {
     fmtCompact,
     formatDeviceDate,
     parseDeviceMeta,
-    formatDeviceKindLabel,
     hapticFeedback,
     getUserHapticProfile,
     getDonutPalette,
