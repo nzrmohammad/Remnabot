@@ -2171,15 +2171,28 @@ html.theme-light .skeleton-line {
 }
 
 /* Dashboard Gauge Visual Modes & Accent Swatches */
+.gauge-style-neon {
+  border-color: var(--c-accent-border);
+  box-shadow: var(--shadow-accent);
+}
 .gauge-style-neon #gaugeProgress {
-  filter: drop-shadow(0 0 8px var(--c-accent));
+  filter: drop-shadow(0 0 10px var(--c-accent));
   stroke-width: 10.5;
 }
+.gauge-style-neon #dashboardPercentRemaining {
+  text-shadow: 0 0 16px var(--c-accent-border);
+}
+.gauge-style-minimal {
+  box-shadow: none;
+}
 .gauge-style-minimal svg circle:first-child {
-  opacity: 0.32;
+  opacity: 0.45;
+  stroke-width: 2;
+  stroke-dasharray: 2 3;
 }
 .gauge-style-minimal #gaugeProgress {
-  stroke-width: 6.5;
+  stroke: var(--c-accent);
+  stroke-width: 3.5;
 }
 .accent-swatch-blue { background-color: #0284c7; }
 .accent-swatch-emerald { background-color: #10b981; }

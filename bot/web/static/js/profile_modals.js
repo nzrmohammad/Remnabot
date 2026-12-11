@@ -239,14 +239,26 @@ async function openAlertPickerModal(type) {
   if (!modal || !listEl) return;
   const isEn = _appIsEn();
 
-  if (type === 'traffic') {
-    if (titleEl) titleEl.innerText = _appTr('تنظیم درصد هشدار مصرف ترافیک', 'Data Usage Alert Threshold');
+  const rawType = String(type || '');
+  const isPerAccTraffic = rawType.startsWith('per_traffic:');
+  const isPerAccExpire = rawType.startsWith('per_expire:');
+  const accId = (isPerAccTraffic || isPerAccExpire) ? rawType.split(':').slice(1).join(':') : '';
+
+  if (type === 'traffic' || isPerAccTraffic) {
+    if (titleEl) {
+      titleEl.innerText = isPerAccTraffic
+        ? _appTr('درصد هشدار ترافیک این اشتراک', 'Subscription Data Alert Threshold')
+        : _appTr('تنظیم درصد هشدار مصرف ترافیک', 'Data Usage Alert Threshold');
+    }
     if (subEl) subEl.innerText = _appTr('هنگامی که مصرف بسته به این درصد برسد، ربات پیام هشدار ارسال می‌کند.', 'Receive a bot alert when your data usage reaches this percentage.');
     if (iconBox) {
       iconBox.className = 'w-10 h-10 rounded-xl bg-cyan-500/20 t-accent border border-cyan-500/30 flex items-center justify-center text-lg flex-shrink-0';
       iconBox.innerHTML = '<img src="/static/img/icons/warning.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />';
     }
-    const currentVal = parseInt($('settingTrafficPercentSelect')?.value || '80', 10);
+    const perAccOv = accId ? (window.lastUserData?.settings?.account_alerts?.[accId] || {}) : {};
+    const currentVal = isPerAccTraffic
+      ? (perAccOv.traffic_percent !== undefined ? Number(perAccOv.traffic_percent) : -1)
+      : parseInt($('settingTrafficPercentSelect')?.value || '80', 10);
     const options = isEn
       ? [
           { val: 70, label: '70% — Early Alert', desc: 'Send alert when 70% of data quota is used' },
@@ -264,25 +276,40 @@ async function openAlertPickerModal(type) {
           { val: 90, label: '90% — نزدیک به پایان کامل', desc: 'هشدار فوری هنگام باقی‌ماندن 10% حجم' },
           { val: 95, label: '95% — هشدار اضطراری', desc: 'آخرین فرصت پیش از قطع دسترسی اینترنت' },
         ];
+    if (isPerAccTraffic) {
+      const globTp = window.lastUserData?.settings?.traffic_percent || 80;
+      options.unshift({
+        val: -1,
+        label: _appTr(`پیش‌فرض سراسری (${globTp}%)`, `Use Global Default (${globTp}%)`),
+        desc: _appTr('پیروی از تنظیم کلی هشدار حجم', 'Follow global traffic warning setting'),
+      });
+    }
     listEl.innerHTML = options.map(opt => `
-      <div data-act="selectAlertSetting" data-args='["traffic", ${Number(opt.val)}]' class="alert-picker-option cursor-pointer p-2.5 rounded-xl border transition flex items-center justify-between ${opt.val === currentVal ? 'active-alert-opt s-accent-soft' : 'card-inset t-main hover:border-slate-500'}">
+      <div data-act="selectAlertSetting" data-args='${escapeHtml(JSON.stringify([rawType, Number(opt.val)]))}' class="alert-picker-option cursor-pointer p-2.5 rounded-xl border transition flex items-center justify-between ${opt.val === currentVal ? 'active-alert-opt s-accent-soft' : 'card-inset t-main hover:border-slate-500'}">
         <div>
-          <b class="text-xs block">${opt.label}</b>
-          <span class="text-[11px] t-muted block mt-0.5">${opt.desc}</span>
+          <b class="text-xs block">${escapeHtml(opt.label)}</b>
+          <span class="text-[11px] t-muted block mt-0.5">${escapeHtml(opt.desc)}</span>
         </div>
         <div class="w-6 h-6 rounded-full flex items-center justify-center border transition-all ${opt.val === currentVal ? 'bg-cyan-500 border-cyan-500 text-white shadow-xs' : 'border-card-border bg-slate-500/5'}">
           ${opt.val === currentVal ? '<svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
         </div>
       </div>
     `).join('');
-  } else if (type === 'expire') {
-    if (titleEl) titleEl.innerText = _appTr('تنظیم زمان هشدار پایان اعتبار سرویس', 'Expiry Reminder Timing');
+  } else if (type === 'expire' || isPerAccExpire) {
+    if (titleEl) {
+      titleEl.innerText = isPerAccExpire
+        ? _appTr('مهلت هشدار انقضای این اشتراک', 'Subscription Expiry Reminder Timing')
+        : _appTr('تنظیم زمان هشدار پایان اعتبار سرویس', 'Expiry Reminder Timing');
+    }
     if (subEl) subEl.innerText = _appTr('چند روز مانده به پایان مدت اشتراک پیام یادآوری تمدید ارسال شود؟', 'How many days before expiration should the bot remind you?');
     if (iconBox) {
       iconBox.className = 'w-10 h-10 rounded-xl s-warn-soft border flex items-center justify-center text-lg flex-shrink-0';
       iconBox.innerHTML = '<img src="/static/img/icons/clock.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />';
     }
-    const currentVal = parseInt($('settingExpireDaysSelect')?.value || '3', 10);
+    const perAccOv = accId ? (window.lastUserData?.settings?.account_alerts?.[accId] || {}) : {};
+    const currentVal = isPerAccExpire
+      ? (perAccOv.expire_days !== undefined ? Number(perAccOv.expire_days) : -1)
+      : parseInt($('settingExpireDaysSelect')?.value || '3', 10);
     const options = isEn
       ? [
           { val: 1, label: '1 day before expiry', desc: 'Send reminder on your final day of validity' },
@@ -298,11 +325,19 @@ async function openAlertPickerModal(type) {
           { val: 5, label: '5 روز قبل از پایان', desc: 'اطلاع‌رسانی زودهنگام 5 روز مانده به انقضا' },
           { val: 7, label: '7 روز قبل از پایان', desc: 'اطلاع‌رسانی یک هفته قبل از اتمام زمان سرویس' },
         ];
+    if (isPerAccExpire) {
+      const globEd = window.lastUserData?.settings?.expire_days || 3;
+      options.unshift({
+        val: -1,
+        label: _appTr(`پیش‌فرض سراسری (${globEd} روز)`, `Use Global Default (${globEd}d)`),
+        desc: _appTr('پیروی از تنظیم کلی هشدار انقضا', 'Follow global expiry reminder setting'),
+      });
+    }
     listEl.innerHTML = options.map(opt => `
-      <div data-act="selectAlertSetting" data-args='["expire", ${Number(opt.val)}]' class="alert-picker-option cursor-pointer p-2.5 rounded-xl border transition flex items-center justify-between ${opt.val === currentVal ? 'active-alert-opt s-warn-soft' : 'card-inset t-main hover:border-slate-500'}">
+      <div data-act="selectAlertSetting" data-args='${escapeHtml(JSON.stringify([rawType, Number(opt.val)]))}' class="alert-picker-option cursor-pointer p-2.5 rounded-xl border transition flex items-center justify-between ${opt.val === currentVal ? 'active-alert-opt s-warn-soft' : 'card-inset t-main hover:border-slate-500'}">
         <div>
-          <b class="text-xs block">${opt.label}</b>
-          <span class="text-[11px] t-muted block mt-0.5">${opt.desc}</span>
+          <b class="text-xs block">${escapeHtml(opt.label)}</b>
+          <span class="text-[11px] t-muted block mt-0.5">${escapeHtml(opt.desc)}</span>
         </div>
         <div class="w-6 h-6 rounded-full flex items-center justify-center border transition-all ${opt.val === currentVal ? 'bg-amber-500 border-amber-500 text-white shadow-xs' : 'border-card-border bg-slate-500/5'}">
           ${opt.val === currentVal ? '<svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
@@ -324,6 +359,41 @@ window.closeAlertThresholdModal = closeAlertThresholdModal;
 async function selectAlertSetting(type, val) {
   closeAlertThresholdModal();
   const isEn = _appIsEn();
+  const rawType = String(type || '');
+  if (rawType.startsWith('per_traffic:') || rawType.startsWith('per_expire:')) {
+    const isTp = rawType.startsWith('per_traffic:');
+    const accId = rawType.split(':').slice(1).join(':');
+    const curMap = { ...(window.lastUserData?.settings?.account_alerts || {}) };
+    const nextOv = { ...(curMap[accId] || {}) };
+    const fieldKey = isTp ? 'traffic_percent' : 'expire_days';
+    if (Number(val) < 0) {
+      delete nextOv[fieldKey];
+    } else {
+      nextOv[fieldKey] = Number(val);
+    }
+    const payloadVal = Object.keys(nextOv).length ? nextOv : null;
+    try {
+      const res = await window.api?.saveSetting?.('account_alerts', { [accId]: payloadVal });
+      if (res && res.ok) {
+        if (window.lastUserData) window.lastUserData.settings = res.settings || window.lastUserData.settings;
+        hapticFeedback('success');
+        showToast(
+          Number(val) < 0
+            ? _appTr('🔄 آستانه این اشتراک به پیش‌فرض سراسری برگشت.', '🔄 Subscription alert reset to global default.')
+            : _appTr('✅ آستانه هشدار اختصاصی اشتراک ذخیره شد.', '✅ Per-account alert threshold saved.'),
+          'success'
+        );
+        if (window.lastUserData && typeof window.hydrateUserInterface === 'function') {
+          window.hydrateUserInterface(window.lastUserData);
+        }
+      } else {
+        showToast(_appTr('❌ خطا در ذخیره آستانه اشتراک.', '❌ Failed to save threshold.'), 'error');
+      }
+    } catch (_) {
+      showToast(_appTr('خطا در برقراری ارتباط با سرور.', 'Server connection error.'));
+    }
+    return;
+  }
 
   if (type === 'traffic') {
     const hiddenInp = $('settingTrafficPercentSelect');

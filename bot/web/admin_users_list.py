@@ -79,6 +79,8 @@ async def _extract_online_data(
 
     online_ids: set[int] = set()
     active_uids: set[str] = set()
+    live_countries_map: dict[str, list[dict[str, str]]] = {}
+    session_countries_map: dict[str, list[dict[str, str]]] = {}
     countries_map: dict[str, list[dict[str, str]]] = {}
     try:
         async def _safe_live_exp():
@@ -125,9 +127,9 @@ async def _extract_online_data(
                         cc = nc.get("countryCode") or nc.get("country_code")
                         nname = nc.get("nodeName") or nc.get("name") or ""
                         if uid:
-                            _merge_country_entry(countries_map, str(uid).lower(), cc, nname)
+                            _merge_country_entry(live_countries_map, str(uid).lower(), cc, nname)
                         if uname:
-                            _merge_country_entry(countries_map, str(uname).lower(), cc, nname)
+                            _merge_country_entry(live_countries_map, str(uname).lower(), cc, nname)
 
         # 2. Check active sessions endpoints if any
         for s in sessions:
@@ -163,9 +165,9 @@ async def _extract_online_data(
             sess_node = s.get("nodeName") or node_obj.get("name") or ""
             if sess_cc:
                 if tid:
-                    _merge_country_entry(countries_map, f"tg:{tid}", sess_cc, sess_node)
+                    _merge_country_entry(session_countries_map, f"tg:{tid}", sess_cc, sess_node)
                 if uid:
-                    _merge_country_entry(countries_map, str(uid).lower(), sess_cc, sess_node)
+                    _merge_country_entry(session_countries_map, str(uid).lower(), sess_cc, sess_node)
 
         # 3. Check HWID devices
         if isinstance(hwid_devs, list):
@@ -207,6 +209,14 @@ async def _extract_online_data(
                         pass
     except Exception as exc:
         logger.warning("Failed fetching online sessions for admin: %s", exc)
+
+    # Prefer authoritative real-time node scan (`live_countries_map`) over potentially stale `sessions`
+    if session_countries_map:
+        for sk, s_items in session_countries_map.items():
+            if sk not in live_countries_map:
+                countries_map[sk] = s_items
+    for lk, l_items in live_countries_map.items():
+        countries_map[lk] = l_items
 
     _ONLINE_CACHE = (online_ids, active_uids, now)
     _ONLINE_COUNTRIES_CACHE.clear()
@@ -291,11 +301,7 @@ def _resolve_user_connected_countries(
     """Collect deduplicated live or last-connected country flags for a user."""
     connected_countries: list[dict[str, Any]] = []
     seen_cc: set[str] = set()
-    for c_item in _ONLINE_COUNTRIES_CACHE.get(f"tg:{telegram_id}", []):
-        cc_val = c_item.get("code") or ""
-        if cc_val and cc_val not in seen_cc:
-            seen_cc.add(cc_val)
-            connected_countries.append({**c_item, "is_live": True})
+    # First pass: prioritize per-account live scan entries over tg-wide session fallbacks
     for acc in panel_users:
         acc_keys = [
             str(acc.get("id") or "").lower(),
@@ -311,7 +317,14 @@ def _resolve_user_connected_countries(
                 if cc_val and cc_val not in seen_cc:
                     seen_cc.add(cc_val)
                     connected_countries.append({**c_item, "is_live": True})
-        if not connected_countries:
+    if not connected_countries:
+        for c_item in _ONLINE_COUNTRIES_CACHE.get(f"tg:{telegram_id}", []):
+            cc_val = c_item.get("code") or ""
+            if cc_val and cc_val not in seen_cc:
+                seen_cc.add(cc_val)
+                connected_countries.append({**c_item, "is_live": True})
+    if not connected_countries:
+        for acc in panel_users:
             last_node = acc.get("lastConnectedNode") if isinstance(acc.get("lastConnectedNode"), dict) else {}
             last_uuid = str(
                 last_node.get("uuid")

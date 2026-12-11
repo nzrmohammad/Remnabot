@@ -2273,10 +2273,14 @@ test('personalization: gb_only unit format, haptic profiles, and formatDeviceKin
     hapticFeedback('success');
     assert.deepStrictEqual(calls, []);
 
-    // 3. formatDeviceKindLabel classifies mobile & laptop cleanly
+    // 3. formatDeviceKindLabel resolves Realme GT Neo 5 SE from RMX3700 without category prefix
     const mob = formatDeviceKindLabel({ model: 'iPhone 15 Pro', resolvedOs: 'iOS', ua: 'Happ/2.1' }, {});
-    assert(mob.includes('گوشی') && mob.includes('iPhone 15 Pro'), `unexpected mobile label: ${mob}`);
-    const lap = formatDeviceKindLabel({ model: 'Windows', resolvedOs: 'Windows 11', ua: 'v2rayN/6.0' }, {});
+    assert.strictEqual(mob, 'iPhone 15 Pro');
+    const rmx = formatDeviceKindLabel({ model: 'RMX3700', resolvedOs: 'Android', ua: 'v2rayNG/1.8' }, {});
+    assert.strictEqual(rmx, 'Realme GT Neo 5 SE');
+    const parsedRmx = parseDeviceMeta({ deviceModel: 'RMX3700', platform: 'Android' });
+    assert.strictEqual(parsedRmx.model, 'Realme GT Neo 5 SE');
+    const lap = formatDeviceKindLabel({ resolvedOs: 'Windows 11', ua: 'v2rayN/6.0' }, {});
     assert(lap.includes('لپ‌تاپ'), `unexpected laptop label: ${lap}`);
   } finally {
     delete global.window;

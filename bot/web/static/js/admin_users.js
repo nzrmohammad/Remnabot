@@ -680,17 +680,24 @@ async applyUserModification() {
       // Status Badge (Unified SSOT, icon-only)
       const statusBadge = renderUserStatusBadge(user, { iconOnly: true, outlineOnly: true });
       const statusBadgeElem = $('userProfModalStatusBadge');
-      if (statusBadgeElem) statusBadgeElem.innerHTML = statusBadge;
+      if (statusBadgeElem) {
+        statusBadgeElem.innerHTML = statusBadge;
+        statusBadgeElem.classList.toggle('hidden', !statusBadge);
+      }
 
       const expBadgeElem = $('userProfModalExpiringBadge');
       if (expBadgeElem) {
-        expBadgeElem.innerHTML = (user.is_expiring && !user.is_disabled)
+        const showExp = Boolean(user.is_expiring && !user.is_disabled);
+        expBadgeElem.innerHTML = showExp
           ? `<span class="badge badge-warn !px-1.5 !py-1 inline-flex items-center justify-center animate-pulse shrink-0" title="هشدار: حجم یا زمان رو به اتمام است" aria-label="رو به اتمام">${uiIcon('warning', 'w-3 h-3 shrink-0')}</span>`
           : '';
+        expBadgeElem.classList.toggle('hidden', !showExp);
       }
       const countryFlagsElem = $('userProfModalCountryFlags');
       if (countryFlagsElem) {
-        countryFlagsElem.innerHTML = renderUserCountryFlagsHtml(user);
+        const flagsHtml = renderUserCountryFlagsHtml(user);
+        countryFlagsElem.innerHTML = flagsHtml;
+        countryFlagsElem.classList.toggle('hidden', !flagsHtml);
       }
 
       // Username
@@ -873,7 +880,7 @@ async applyUserModification() {
             const invC = formatNumber(refRes.total_invites || 0);
             const salesC = formatNumber(refRes.total_sales_toman || 0);
             const commC = formatNumber(refRes.total_commission_toman || 0);
-            refStatsEl.innerHTML = `<span dir="rtl" class="inline-flex flex-wrap items-center gap-1.5"><span class="t-main font-bold">${invC} دعوت</span><span>·</span><span>فروش: <span dir="ltr" class="t-accent font-sans font-bold num-bidi">${salesC}</span> <span>ت</span></span><span>·</span><span>پورسانت: <span dir="ltr" class="t-success font-sans font-bold num-bidi">${commC}</span> <span>ت</span></span></span>`;
+            refStatsEl.innerHTML = `<span dir="rtl" class="inline-flex flex-wrap items-center gap-1.5"><span class="t-main font-bold">${invC} دعوت</span><span>·</span><span>فروش: <span dir="ltr" class="inline-flex items-center gap-1 font-sans font-bold t-accent"><span>ت</span><span class="num-bidi">${salesC}</span></span></span><span>·</span><span>پورسانت: <span dir="ltr" class="inline-flex items-center gap-1 font-sans font-bold t-success"><span>ت</span><span class="num-bidi">${commC}</span></span></span></span>`;
           }
           if (refListEl) {
             const rows = Array.isArray(refRes.referrals) ? refRes.referrals : [];
@@ -881,9 +888,9 @@ async applyUserModification() {
               ? rows.slice(0, 6).map((r) => {
                   const lbl = r.username ? `@${r.username}` : (r.full_name || String(r.telegram_id));
                   const st = r.is_paying
-                    ? `<span dir="rtl" class="t-success inline-flex items-center gap-1 shrink-0"><span dir="ltr" class="font-sans num-bidi">${formatNumber(r.paid_total || 0)}</span><span>ت</span></span>`
-                    : '<span class="t-muted">بدون خرید</span>';
-                  return `<div class="flex items-center justify-between gap-2 py-0.5"><span class="truncate t-main" dir="ltr">${escapeHtml(lbl)}</span>${st}</div>`;
+                    ? `<span dir="ltr" class="t-success inline-flex items-center gap-1 shrink-0 font-sans"><span>ت</span><span class="num-bidi">${formatNumber(r.paid_total || 0)}</span></span>`
+                    : '<span class="t-muted shrink-0">بدون خرید</span>';
+                  return `<div class="flex items-center justify-between gap-2 py-0.5">${st}<span class="truncate t-main font-sans num-bidi" dir="ltr">${escapeHtml(lbl)}</span></div>`;
                 }).join('')
               : '<span class="t-muted">هنوز کاربری را دعوت نکرده است.</span>';
           }

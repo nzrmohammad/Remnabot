@@ -351,11 +351,17 @@ function renderReportsCharts(sub) {
 window.renderReportsCharts = renderReportsCharts;
 
 let _lastSwitchSeq = 0;
+const _tabScrollMemory = {};
 async function switchTab(targetId) {
   if (!targetId || window.isSystemBlocked) return;
   const currentSeq = ++_lastSwitchSeq;
   const navButtons = document.querySelectorAll('.nav-btn');
   const tabPanes = document.querySelectorAll('.tab-pane');
+  const contentAreaEl = document.getElementById('contentArea');
+  const prevPane = Array.from(tabPanes).find(p => !p.classList.contains('hidden'));
+  if (prevPane && prevPane.id !== targetId && contentAreaEl) {
+    _tabScrollMemory[prevPane.id] = contentAreaEl.scrollTop || 0;
+  }
   const alreadyVisible = Array.from(tabPanes).some(p => p.id === targetId && !p.classList.contains('hidden'));
 
   if (!alreadyVisible) {
@@ -388,7 +394,8 @@ async function switchTab(targetId) {
   if (!alreadyVisible) {
     await nextFrame();
     if (currentSeq !== _lastSwitchSeq) return;
-    document.getElementById('contentArea')?.scrollTo({ top: 0, behavior: 'instant' });
+    const savedY = targetId === 'tab-profile' ? (_tabScrollMemory[targetId] || 0) : 0;
+    contentAreaEl?.scrollTo({ top: savedY, behavior: 'instant' });
   }
 
   if (targetId === 'tab-shop') {
@@ -3902,6 +3909,20 @@ function _syncUserAppearanceControls() {
   _applyMultiPillState([['telegram', $('lbModeTelegramBtn')], ['alias', $('lbModeAliasBtn')], ['anonymous', $('lbModeAnonBtn')]], lbMode);
   const lbWrap = $('leaderboardAliasWrap');
   if (lbWrap) lbWrap.classList.toggle('hidden', lbMode !== 'alias');
+
+  const activeSubtab = _readPrefLS('remna_appearance_subtab', ['appearance', 'display', 'wallet', 'charts'], 'appearance');
+  const actTabCls = 'px-1.5 py-1.5 text-[10.5px] rounded-lg font-bold transition bg-blue-600 text-white shadow-sm truncate';
+  const inactTabCls = 'px-1.5 py-1.5 text-[10.5px] rounded-lg font-medium transition t-muted hover:t-main truncate';
+  ['appearance', 'display', 'wallet', 'charts'].forEach((k) => {
+    const btn = $(`appSubtabBtn-${k}`);
+    const pane = $(`appSubpane-${k}`);
+    const isAct = k === activeSubtab;
+    if (btn) {
+      btn.className = isAct ? actTabCls : inactTabCls;
+      btn.setAttribute('aria-selected', isAct ? 'true' : 'false');
+    }
+    if (pane) pane.classList.toggle('hidden', !isAct);
+  });
 }
 
 function _refreshReportsVisualsIfReady() {
@@ -4018,6 +4039,14 @@ window.setUserIconPack = function(packName, showFeedback = true) {
     );
     window.reportPersonalizationQuestAction?.();
   }
+};
+
+window.setUserAppearanceSubtab = function(tabKey) {
+  const raw = String(tabKey || '').toLowerCase();
+  const norm = ['appearance', 'display', 'wallet', 'charts'].includes(raw) ? raw : 'appearance';
+  try { localStorage.setItem('remna_appearance_subtab', norm); } catch (_) {}
+  _syncUserAppearanceControls();
+  window.hapticFeedback?.('selection');
 };
 
 window.setUserAccentColor = function(accentKey, showFeedback = true) {
@@ -5144,8 +5173,8 @@ function hydrateUserInterface(data) {
                   ? _appTr('تاییدشده ✅', 'Paid ✅')
                   : _appTr('در انتظار خرید ⏳', 'Pending ⏳');
                 return `<div class="flex items-center justify-between gap-2">
-                  <span class="t-main font-sans num-bidi" dir="ltr">${escapeHtml(rf.label || '')}</span>
                   <span class="${badgeCls} font-medium shrink-0">${statusTxt}</span>
+                  <span class="t-main font-sans num-bidi truncate" dir="ltr">${escapeHtml(rf.label || '')}</span>
                 </div>`;
               }).join('');
             }
@@ -5354,73 +5383,50 @@ function hydrateUserInterface(data) {
 
     updateAlertSubtexts(settings.traffic_percent || 80, settings.expire_days || 3);
 
-    // Per-Account Custom Alert Thresholds Editor
+    // Per-Account Custom Alert Thresholds (Preset Picker Triggers)
     const perAccBox = $('perAccountAlertsBox');
     if (perAccBox) {
       const accList = Array.isArray(data.accounts) ? data.accounts : [];
       const accMap = (settings.account_alerts && typeof settings.account_alerts === 'object') ? settings.account_alerts : {};
+      const globTp = settings.traffic_percent || 80;
+      const globEd = settings.expire_days || 3;
       if (!accList.length) {
         perAccBox.innerHTML = `<div class="text-[11px] t-muted text-center py-2">${_appTr('اشتراکی برای تنظیم اختصاصی یافت نشد.', 'No subscriptions available for per-account overrides.')}</div>`;
       } else {
         perAccBox.innerHTML = accList.map((acc) => {
           const aid = String(acc.id || '');
           const ov = accMap[aid] || {};
-          const tpVal = ov.traffic_percent !== undefined ? ov.traffic_percent : '';
-          const edVal = ov.expire_days !== undefined ? ov.expire_days : '';
+          const hasCustomTp = ov.traffic_percent !== undefined;
+          const hasCustomEd = ov.expire_days !== undefined;
+          const tpLabel = hasCustomTp ? `${toEnglishDigits(ov.traffic_percent)}%` : _appTr(`پیش‌فرض (${toEnglishDigits(globTp)}%)`, `Default (${globTp}%)`);
+          const edLabel = hasCustomEd
+            ? (_appIsEn() ? `${toEnglishDigits(ov.expire_days)}d` : `${toEnglishDigits(ov.expire_days)} روز`)
+            : (_appIsEn() ? `Default (${globEd}d)` : `پیش‌فرض (${toEnglishDigits(globEd)} روز)`);
+          const isCustomized = hasCustomTp || hasCustomEd;
           return `
             <div class="card-inset rounded-xl p-2.5 border border-card-border space-y-2 text-[11px]">
               <div class="flex items-center justify-between gap-2">
                 <span class="font-bold t-main font-sans truncate" dir="ltr">${escapeHtml(acc.username || aid)}</span>
-                <span class="text-[10px] t-muted">${ov.traffic_percent !== undefined || ov.expire_days !== undefined ? _appTr('تنظیم اختصاصی فعال', 'Custom active') : _appTr('مطابق پیش‌فرض', 'Using global')}</span>
+                <span class="text-[10px] ${isCustomized ? 't-accent font-bold' : 't-muted'}">${isCustomized ? _appTr('تنظیم اختصاصی فعال', 'Custom active') : _appTr('مطابق پیش‌فرض', 'Using global')}</span>
               </div>
-              <div class="grid grid-cols-2 gap-2">
-                <label class="space-y-0.5 block">
-                  <span class="text-[10px] t-muted block">${_appTr('هشدار حجم (%)', 'Traffic (%)')}</span>
-                  <input type="number" min="0" max="99" placeholder="${settings.traffic_percent || 80}" value="${escapeHtml(String(tpVal))}" data-per-acc-tp="${escapeHtml(aid)}" class="input-base w-full px-2 py-1 text-xs rounded-lg font-sans" dir="ltr">
-                </label>
-                <label class="space-y-0.5 block">
-                  <span class="text-[10px] t-muted block">${_appTr('روز مانده به انقضا', 'Expire (days)')}</span>
-                  <input type="number" min="0" max="30" placeholder="${settings.expire_days || 3}" value="${escapeHtml(String(edVal))}" data-per-acc-ed="${escapeHtml(aid)}" class="input-base w-full px-2 py-1 text-xs rounded-lg font-sans" dir="ltr">
-                </label>
-              </div>
-              <div class="flex items-center justify-end gap-1.5">
-                <button type="button" data-per-acc-reset="${escapeHtml(aid)}" class="btn btn-secondary px-2 py-1 rounded-lg text-[10.5px] font-medium">${_appTr('بازنشانی', 'Reset')}</button>
-                <button type="button" data-per-acc-save="${escapeHtml(aid)}" class="btn btn-primary px-2.5 py-1 rounded-lg text-[10.5px] font-bold">${_appTr('ثبت آستانه', 'Save')}</button>
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[10.5px] t-muted">${_appTr('حجم:', 'Data:')}</span>
+                  <button type="button" data-act="openAlertPickerModal" data-arg="per_traffic:${escapeHtml(aid)}" class="card-inset hover:border-cyan-500/50 t-accent text-[11px] rounded-lg px-2 py-1 font-sans font-bold flex items-center gap-1 transition active:scale-95 shadow-2xs">
+                    <span>${escapeHtml(tpLabel)}</span>
+                    <img src="/static/img/icons/settings.svg?v=fl2" class="ui-icon-img w-3 h-3 shrink-0" width="12" height="12" alt="" />
+                  </button>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[10.5px] t-muted">${_appTr('انقضا:', 'Expiry:')}</span>
+                  <button type="button" data-act="openAlertPickerModal" data-arg="per_expire:${escapeHtml(aid)}" class="card-inset hover:border-amber-500/50 t-warn text-[11px] rounded-lg px-2 py-1 font-sans font-bold flex items-center gap-1 transition active:scale-95 shadow-2xs">
+                    <span>${escapeHtml(edLabel)}</span>
+                    <img src="/static/img/icons/settings.svg?v=fl2" class="ui-icon-img w-3 h-3 shrink-0" width="12" height="12" alt="" />
+                  </button>
+                </div>
               </div>
             </div>`;
         }).join('');
-        perAccBox.querySelectorAll('[data-per-acc-save]').forEach((btn) => {
-          btn.onclick = async () => {
-            const aid = btn.getAttribute('data-per-acc-save');
-            const tpInp = perAccBox.querySelector(`[data-per-acc-tp="${aid}"]`);
-            const edInp = perAccBox.querySelector(`[data-per-acc-ed="${aid}"]`);
-            const entry = {};
-            if (tpInp && String(tpInp.value).trim() !== '') entry.traffic_percent = Math.max(0, Math.min(99, parseInt(tpInp.value, 10) || 0));
-            if (edInp && String(edInp.value).trim() !== '') entry.expire_days = Math.max(0, Math.min(30, parseInt(edInp.value, 10) || 0));
-            const payloadVal = Object.keys(entry).length ? entry : null;
-            const res = await window.api?.saveSetting?.('account_alerts', { [aid]: payloadVal });
-            if (res && res.ok) {
-              if (window.lastUserData) window.lastUserData.settings = res.settings || window.lastUserData.settings;
-              window.hapticFeedback?.('success');
-              showToast(_appTr('✅ آستانه هشدار این اشتراک ذخیره شد.', '✅ Per-account alert threshold saved.'), 'success');
-              if (window.lastUserData) hydrateUserInterface(window.lastUserData);
-            } else {
-              showToast(_appTr('❌ خطا در ذخیره آستانه اشتراک.', '❌ Failed to save threshold.'), 'error');
-            }
-          };
-        });
-        perAccBox.querySelectorAll('[data-per-acc-reset]').forEach((btn) => {
-          btn.onclick = async () => {
-            const aid = btn.getAttribute('data-per-acc-reset');
-            const res = await window.api?.saveSetting?.('account_alerts', { [aid]: null });
-            if (res && res.ok) {
-              if (window.lastUserData) window.lastUserData.settings = res.settings || window.lastUserData.settings;
-              window.hapticFeedback?.('selection');
-              showToast(_appTr('🔄 آستانه این اشتراک به حالت پیش‌فرض برگشت.', '🔄 Account alert threshold reset to global.'), 'success');
-              if (window.lastUserData) hydrateUserInterface(window.lastUserData);
-            }
-          };
-        });
       }
     }
 
@@ -5550,8 +5556,10 @@ function hydrateUserInterface(data) {
       const daysText = _appIsEn() ? `${dLeft} ${dLeft === 1 ? 'day' : 'days'}` : `${dLeft} روز`;
       const daysEl = $('dashboardDaysLeft');
       if (daysEl) {
-        if (dateFmt === 'date_first') {
-          daysEl.innerText = expDisplayVal ? toEnglishDigits(expDisplayVal) : _appTr('نامحدود', 'Unlimited');
+        if (dateFmt === 'days_first') {
+          daysEl.innerText = expDisplayVal
+            ? (_appIsEn() ? `Until ${toEnglishDigits(expDisplayVal)}` : `تا ${toEnglishDigits(expDisplayVal)}`)
+            : _appTr('نامحدود', 'Unlimited');
         } else {
           const dNum = Number(dLeft);
           if (daysEl.dataset.dateFmtSig !== dateFmt) {
@@ -5604,11 +5612,11 @@ function hydrateUserInterface(data) {
 
       const expireEl = $('dashboardExpireDate');
       if (expireEl) {
-        if (dateFmt === 'date_first') {
+        if (dateFmt === 'days_first') {
           expireEl.innerText = _appIsEn() ? `${daysText} remaining` : `${daysText} باقیمانده`;
         } else {
           expireEl.innerText = expDisplayVal
-            ? (_appIsEn() ? `Until ${toEnglishDigits(expDisplayVal)}` : `تا ${expDisplayVal}`)
+            ? (_appIsEn() ? `Until ${toEnglishDigits(expDisplayVal)}` : `تا ${toEnglishDigits(expDisplayVal)}`)
             : _appTr('نامحدود', 'Unlimited');
         }
       }

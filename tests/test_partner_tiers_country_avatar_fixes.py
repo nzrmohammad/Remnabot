@@ -812,10 +812,18 @@ async def test_user_personalization_prefs_end_to_end(session_factory) -> None:
     # 5. UI asset assertions
     tokens_css = Path("bot/web/static/css/tokens.css").read_text(encoding="utf-8")
     tab_profile = Path("bot/web/templates/partials/app/tab_profile.html").read_text(encoding="utf-8")
+    users_modals = Path("bot/web/templates/partials/admin/users_modals.html").read_text(encoding="utf-8")
+    admin_users_js = Path("bot/web/static/js/admin_users.js").read_text(encoding="utf-8")
     app_js = Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
     assert 'html[data-accent="emerald"]' in tokens_css
     assert "userBoxIdentityPrefs" in tab_profile
-    assert "settingToggleSilentBotAlerts" in tab_profile
+    assert "appSubtabBtn-appearance" in tab_profile
+    assert tab_profile.index("settingToggleSilentBotAlerts") < tab_profile.index("cleanReportsScopesBox")
+    assert tab_profile.index("settingToggleWheelNotify") < tab_profile.index("cleanReportsScopesBox")
     assert "perAccountAlertsBox" in tab_profile
+    assert "per_traffic:" in app_js
+    assert "_tabScrollMemory" in app_js
     assert "formatDeviceKindLabel" in app_js
     assert "s-warn-soft" not in app_js[app_js.index("dashboardQuickRenewBar"):app_js.index("gaugeProgress")]
+    assert "badge-optional" in users_modals[users_modals.index("userProfEditResellerBrand"):users_modals.index("userProfEditResellerBrand") + 220]
+    assert "expBadgeElem.classList.toggle('hidden'" in admin_users_js

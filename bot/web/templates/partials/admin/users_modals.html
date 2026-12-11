@@ -34,8 +34,8 @@
             <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
               <b id="userProfModalFullName" class="text-sm font-extrabold t-main truncate max-w-[175px]" dir="ltr">نام کاربر</b>
               <span id="userProfModalStatusBadge" class="inline-flex items-center shrink-0" dir="rtl"></span>
-              <span id="userProfModalExpiringBadge" class="inline-flex items-center shrink-0" dir="rtl"></span>
-              <span id="userProfModalCountryFlags" class="inline-flex items-center gap-1 shrink-0" dir="ltr"></span>
+              <span id="userProfModalExpiringBadge" class="hidden inline-flex items-center shrink-0" dir="rtl"></span>
+              <span id="userProfModalCountryFlags" class="hidden inline-flex items-center gap-1 shrink-0" dir="ltr"></span>
               <span id="userProfModalResellerBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold s-purple-soft border inline-flex items-center gap-1" dir="rtl"><img src="/static/img/icons/users.svg?v=fl2" class="ui-icon-img w-3 h-3 shrink-0" width="12" height="12" alt="" /><span>همکار فروش</span></span>
               <span id="userProfModalPartnerBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold s-success-soft border border-emerald-500/30 inline-flex items-center gap-1" dir="rtl"></span>
             </div>
@@ -217,7 +217,10 @@
                 <input type="number" id="userProfEditResellerDiscount" min="0" max="50" dir="ltr" placeholder="20" class="input-base text-xs font-sans num-bidi" />
               </div>
               <div>
-                <label for="userProfEditResellerBrand" class="text-[11px] t-muted font-medium block mb-1">نام برند رسید (اختیاری)</label>
+                <div class="flex items-center justify-between gap-1.5 mb-1">
+                  <label for="userProfEditResellerBrand" class="text-[11px] t-muted font-medium">نام برند رسید</label>
+                  <span class="badge-optional">اختیاری</span>
+                </div>
                 <input type="text" id="userProfEditResellerBrand" maxlength="64" placeholder="مثلاً: NetPlus" class="input-base text-xs" />
               </div>
             </div>

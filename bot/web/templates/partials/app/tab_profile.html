@@ -417,8 +417,16 @@
             <img src="/static/img/icons/chevron-down.svg?v=fl2" class="settings-box-chevron ui-icon-img w-4 h-4 shrink-0 t-muted transition-transform duration-200" width="16" height="16" alt="" />
           </div>
           <div id="userBoxWalletSettings" class="settings-box-body p-3.5 pt-2.5 border-t border-card-border space-y-3 text-xs hidden">
+            <!-- Compact Sub-tabs inside Appearance & Wallet -->
+            <div class="grid grid-cols-4 gap-1 card-inset p-1 rounded-xl w-full text-center" role="tablist" aria-label="Appearance Sections">
+              <button type="button" id="appSubtabBtn-appearance" data-act="setUserAppearanceSubtab" data-arg="appearance" data-i18n="app_subtab_appearance" class="px-1.5 py-1.5 text-[10.5px] rounded-lg font-bold transition bg-blue-600 text-white shadow-sm truncate">ظاهر</button>
+              <button type="button" id="appSubtabBtn-display" data-act="setUserAppearanceSubtab" data-arg="display" data-i18n="app_subtab_display" class="px-1.5 py-1.5 text-[10.5px] rounded-lg font-medium transition t-muted hover:t-main truncate">داشبورد</button>
+              <button type="button" id="appSubtabBtn-wallet" data-act="setUserAppearanceSubtab" data-arg="wallet" data-i18n="app_subtab_wallet" class="px-1.5 py-1.5 text-[10.5px] rounded-lg font-medium transition t-muted hover:t-main truncate">کیف پول</button>
+              <button type="button" id="appSubtabBtn-charts" data-act="setUserAppearanceSubtab" data-arg="charts" data-i18n="app_subtab_charts" class="px-1.5 py-1.5 text-[10.5px] rounded-lg font-medium transition t-muted hover:t-main truncate">نمودارها</button>
+            </div>
+
             <!-- Group 1: ظاهر و تایپوگرافی -->
-            <div class="space-y-2.5">
+            <div id="appSubpane-appearance" data-appearance-pane="appearance" class="space-y-2.5">
               <div class="text-[10.5px] font-bold t-muted flex items-center gap-1.5 px-0.5">
                 <img src="/static/img/icons/sparkles.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block opacity-80" width="14" height="14" alt="" />
                 <span data-i18n="app_look_section_t">ظاهر و تایپوگرافی</span>
@@ -496,7 +504,7 @@
             </div>
 
             <!-- Group 1.5: داشبورد و فرمت نمایش (Gauge, Units & Dates) -->
-            <div class="border-t border-card-border pt-3 space-y-2.5">
+            <div id="appSubpane-display" data-appearance-pane="display" class="space-y-2.5 hidden">
               <div class="text-[10.5px] font-bold t-muted flex items-center gap-1.5 px-0.5">
                 <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block opacity-80" width="14" height="14" alt="" />
                 <span data-i18n="dashboard_display_section_t">داشبورد و فرمت نمایش داده‌ها</span>
@@ -543,7 +551,7 @@
               <div class="flex items-center justify-between gap-2 py-1 border-t border-card-border pt-2">
                 <div class="min-w-0">
                   <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/calendar.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="date_format_t">اولویت نمایش انقضا</span></span>
-                  <span class="text-[10.5px] t-muted block mt-0.5" data-i18n="date_format_d">نمایش روزهای باقیمانده یا تاریخ تقویمی در باکس اصلی</span>
+                  <span class="text-[10.5px] t-muted block mt-0.5" data-i18n="date_format_d">نمایش تعداد روز یا تاریخ دقیق در حلقه اصلی داشبورد</span>
                 </div>
                 <div class="flex items-center gap-1 card-inset p-0.5 rounded-lg shrink-0" role="group" aria-label="Date Priority">
                   <button type="button" id="dateFormatDaysBtn" data-act="setUserDateFormat" data-arg="days_first" data-i18n="date_days_btn" class="px-2 py-1 text-[10.5px] rounded-md font-bold transition bg-blue-600 text-white shadow-sm">تعداد روز</button>
@@ -553,7 +561,7 @@
             </div>
 
             <!-- Group 2: کیف پول و واحد ارزی -->
-            <div class="border-t border-card-border pt-3 space-y-2.5">
+            <div id="appSubpane-wallet" data-appearance-pane="wallet" class="space-y-2.5 hidden">
               <div class="text-[10.5px] font-bold t-muted flex items-center gap-1.5 px-0.5">
                 <img src="/static/img/icons/wallet.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block opacity-80" width="14" height="14" alt="" />
                 <span data-i18n="wallet_section_t">کیف پول و واحد ارزی</span>
@@ -606,7 +614,7 @@
             </div>
 
             <!-- Group 3: نمودارهای مصرف و برترین‌ها -->
-            <div class="border-t border-card-border pt-3 space-y-2.5">
+            <div id="appSubpane-charts" data-appearance-pane="charts" class="space-y-2.5 hidden">
               <div class="text-[10.5px] font-bold t-muted flex items-center gap-1.5 px-0.5">
                 <img src="/static/img/icons/reports.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block opacity-80" width="14" height="14" alt="" />
                 <span data-i18n="charts_section_t">نمودارهای مصرف و برترین‌ها</span>
@@ -732,6 +740,34 @@
               </label>
             </div>
 
+            <!-- Toggle: Lucky Wheel Reminder -->
+            <div class="flex items-center justify-between py-1 border-t border-card-border pt-2">
+              <div>
+                <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/wheel.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="set_wheel_t">یادآور گردونه شانس</span></span>
+                <span class="text-[11px] t-muted" data-i18n="set_wheel_d">پیام یادآوری تلگرام به محض اتمام 24 ساعت</span>
+              </div>
+              <label dir="ltr" class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" id="settingToggleWheelNotify" class="sr-only switch-checkbox">
+                <div class="switch-label w-11 h-6 bg-slate-700 rounded-full transition-colors duration-200 flex items-center px-0.5">
+                  <div class="switch-ball w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200"></div>
+                </div>
+              </label>
+            </div>
+
+            <!-- Toggle: Silent Bot Alerts -->
+            <div class="flex items-center justify-between py-1 border-t border-card-border pt-2 gap-2">
+              <div class="min-w-0">
+                <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/moon.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="set_silent_bot_t">ارسال بی‌صدا (بدون نوتیفیکیشن)</span></span>
+                <span class="text-[11px] t-muted block mt-0.5" data-i18n="set_silent_bot_d">ارسال گزارش‌ها و هشدارهای تلگرام به‌صورت سایلنت بدون ویبره و زنگ</span>
+              </div>
+              <label dir="ltr" class="relative inline-flex items-center cursor-pointer shrink-0">
+                <input type="checkbox" id="settingToggleSilentBotAlerts" class="sr-only switch-checkbox">
+                <div class="switch-label w-11 h-6 bg-slate-700 rounded-full transition-colors duration-200 flex items-center px-0.5">
+                  <div class="switch-ball w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200"></div>
+                </div>
+              </label>
+            </div>
+
             <!-- Toggle: Auto Clean Old Reports -->
             <div class="flex items-center justify-between py-1 border-t border-card-border pt-2">
               <div>
@@ -793,34 +829,6 @@
                   </span>
                 </label>
               </div>
-            </div>
-
-            <!-- Toggle: Lucky Wheel Reminder -->
-            <div class="flex items-center justify-between py-1 border-t border-card-border pt-2">
-              <div>
-                <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/wheel.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="set_wheel_t">یادآور گردونه شانس</span></span>
-                <span class="text-[11px] t-muted" data-i18n="set_wheel_d">پیام یادآوری تلگرام به محض اتمام 24 ساعت</span>
-              </div>
-              <label dir="ltr" class="relative inline-flex items-center cursor-pointer">
-                <input type="checkbox" id="settingToggleWheelNotify" class="sr-only switch-checkbox">
-                <div class="switch-label w-11 h-6 bg-slate-700 rounded-full transition-colors duration-200 flex items-center px-0.5">
-                  <div class="switch-ball w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200"></div>
-                </div>
-              </label>
-            </div>
-
-            <!-- Toggle: Silent Bot Alerts -->
-            <div class="flex items-center justify-between py-1 border-t border-card-border pt-2 gap-2">
-              <div class="min-w-0">
-                <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/moon.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="set_silent_bot_t">ارسال بی‌صدا (بدون نوتیفیکیشن)</span></span>
-                <span class="text-[11px] t-muted block mt-0.5" data-i18n="set_silent_bot_d">ارسال گزارش‌ها و هشدارهای تلگرام به‌صورت سایلنت بدون ویبره و زنگ</span>
-              </div>
-              <label dir="ltr" class="relative inline-flex items-center cursor-pointer shrink-0">
-                <input type="checkbox" id="settingToggleSilentBotAlerts" class="sr-only switch-checkbox">
-                <div class="switch-label w-11 h-6 bg-slate-700 rounded-full transition-colors duration-200 flex items-center px-0.5">
-                  <div class="switch-ball w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200"></div>
-                </div>
-              </label>
             </div>
           </div>
         </div>

@@ -772,7 +772,7 @@ async def test_wave9_clean_report_scopes_and_invoice_cleanup(session_factory):
         assert f'data-clean-scope="{s}"' in tab_prof
 
     # Clean-scopes sub-list has a transparent outer frame (border + border-card-border, no card-inset bg) without row dividers
-    scopes_block = tab_prof[tab_prof.index('id="cleanReportsScopesBox"'):tab_prof.index('<!-- Toggle: Lucky Wheel Reminder -->')]
+    scopes_block = tab_prof[tab_prof.index('id="cleanReportsScopesBox"'):tab_prof.index('<!-- 3. Box:')]
     assert "bg-transparent" in scopes_block and "card-inset" not in scopes_block
     assert "border-card-border" in scopes_block
     assert "border-t" not in scopes_block
@@ -998,7 +998,7 @@ async def test_wave10_webhook_bot_username_snapshots_cleanup_and_nightly_retenti
     rep_html = (_ROOT / "bot/web/templates/partials/app/tab_reports.html").read_text(encoding="utf-8")
     assert 'data-i18n="rep_weekly_badge">7 روز اخیر</span>' in rep_html
     tab_prof = (_ROOT / "bot/web/templates/partials/app/tab_profile.html").read_text(encoding="utf-8")
-    scopes_block = tab_prof[tab_prof.index('id="cleanReportsScopesBox"'):tab_prof.index('<!-- Toggle: Lucky Wheel Reminder -->')]
+    scopes_block = tab_prof[tab_prof.index('id="cleanReportsScopesBox"'):tab_prof.index('<!-- 3. Box:')]
     assert "/static/img/icons/" in scopes_block
     assert "switch-sm" in scopes_block
     comp_css = (_ROOT / "bot/web/static/css/components.css").read_text(encoding="utf-8")
