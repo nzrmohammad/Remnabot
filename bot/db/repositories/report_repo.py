@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from bot.db.models import ReportSettings, User
@@ -13,19 +14,50 @@ class ReportRepository:
     def __init__(self, session: AsyncSession):
         self.session = session
 
+    async def _insert_missing_settings(self, telegram_ids: list[int]) -> None:
+        """Atomically insert default ReportSettings rows without failing on concurrent inserts."""
+        if not telegram_ids:
+            return
+        vals = [{"telegram_id": int(tid)} for tid in telegram_ids]
+        dialect_name = self.session.bind.dialect.name if self.session.bind else ""
+        if dialect_name == "postgresql":
+            from sqlalchemy.dialects.postgresql import insert as pg_insert
+            stmt = pg_insert(ReportSettings).values(vals).on_conflict_do_nothing(index_elements=["telegram_id"])
+            await self.session.execute(stmt)
+            return
+        if dialect_name == "sqlite":
+            from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+            stmt = sqlite_insert(ReportSettings).values(vals).on_conflict_do_nothing(index_elements=["telegram_id"])
+            await self.session.execute(stmt)
+            return
+        for row_vals in vals:
+            try:
+                async with self.session.begin_nested():
+                    self.session.add(ReportSettings(**row_vals))
+                    await self.session.flush()
+            except IntegrityError:
+                pass
+
     async def get_settings(self, telegram_id: int) -> ReportSettings:
+        tid = int(telegram_id)
         result = await self.session.execute(
-            select(ReportSettings).where(ReportSettings.telegram_id == telegram_id)
+            select(ReportSettings).where(ReportSettings.telegram_id == tid)
         )
         settings = result.scalar_one_or_none()
         if settings is None:
-            settings = ReportSettings(telegram_id=telegram_id)
-            self.session.add(settings)
-            await self.session.flush()
+            await self._insert_missing_settings([tid])
+            result = await self.session.execute(
+                select(ReportSettings).where(ReportSettings.telegram_id == tid)
+            )
+            settings = result.scalar_one_or_none()
+            if settings is None:
+                settings = ReportSettings(telegram_id=tid)
+                self.session.add(settings)
+                await self.session.flush()
         return settings
 
     async def get_or_create_settings_map(self, telegram_ids: list[int]) -> dict[int, ReportSettings]:
-        """Batch-load ReportSettings for a set of users, seeding defaults for missing rows in one pass."""
+        """Batch-load ReportSettings for a set of users, seeding defaults for missing rows in one race-safe pass."""
         unique_ids = list({int(tid) for tid in telegram_ids})
         if not unique_ids:
             return {}
@@ -35,11 +67,15 @@ class ReportRepository:
             )
         ).scalars().all()
         by_tid = {int(row.telegram_id): row for row in existing_rows}
-        missing_rows = [ReportSettings(telegram_id=tid) for tid in unique_ids if tid not in by_tid]
-        if missing_rows:
-            self.session.add_all(missing_rows)
-            await self.session.flush()
-            for row in missing_rows:
+        missing_ids = [tid for tid in unique_ids if tid not in by_tid]
+        if missing_ids:
+            await self._insert_missing_settings(missing_ids)
+            refetched = (
+                await self.session.execute(
+                    select(ReportSettings).where(ReportSettings.telegram_id.in_(missing_ids))
+                )
+            ).scalars().all()
+            for row in refetched:
                 by_tid[int(row.telegram_id)] = row
         return by_tid
 

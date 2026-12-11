@@ -10,7 +10,24 @@
   const tg = window.Telegram?.WebApp;
   const formatNumber = window.formatNumber || (n => String(n));
   const getFlagEmoji = window.getFlagEmoji || (() => '🌐');
+  const renderFlagHtml = window.renderFlagHtml || ((c) => escapeHtml(getFlagEmoji(c)));
   const formatDateToJalali = window.formatDateToJalali || (d => d);
+
+  function renderUserCountryFlagsHtml(user) {
+    const items = Array.isArray(user?.connected_countries) ? user.connected_countries : [];
+    if (!items.length) return '';
+    return items.slice(0, 3).map((c) => {
+      const code = String(c?.code || '').trim().toUpperCase();
+      if (!code) return '';
+      const nodeLabel = c?.node ? ` (${String(c.node)})` : '';
+      const livePrefix = c?.is_live ? 'متصل به: ' : 'آخرین اتصال: ';
+      const titleText = `${livePrefix}${code}${nodeLabel}`;
+      const pillCls = c?.is_live
+        ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-700 dark:text-emerald-300'
+        : 'card-inset border-card-border t-muted opacity-80';
+      return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full border text-[10px] font-bold font-sans shrink-0 ${pillCls}" title="${escapeHtml(titleText)}" dir="ltr">${renderFlagHtml(code, 'w-3.5 h-2.5 inline-block rounded-[2px] object-cover')}<span>${escapeHtml(code)}</span></span>`;
+    }).join('');
+  }
   const showConfirmModal = (opts) => (window.showConfirmModal || window.adminActions?.showConfirmModal || ((o) => Promise.resolve(window.confirm(o?.message || 'آیا مطمئن هستید؟'))))(opts);
   const showOperationReportModal = (opts) => (window.showOperationReportModal || window.adminActions?.showOperationReportModal || ((o) => { if (window.showToast) window.showToast(o?.title || 'عملیات ثبت شد'); }))(opts);
   window.adminActions = window.adminActions || {};
@@ -278,6 +295,7 @@
                   </span>
                   <div class="flex-shrink-0" dir="rtl">${statusBadge}</div>
                   <div class="flex-shrink-0" dir="rtl">${expiringBadgeHtml}</div>
+                  <div class="flex-shrink-0 flex items-center gap-1" dir="ltr">${renderUserCountryFlagsHtml(u)}</div>
                 </div>
               </div>
             </div>
@@ -617,6 +635,10 @@ async applyUserModification() {
         expBadgeElem.innerHTML = (user.is_expiring && !user.is_disabled)
           ? `<span class="badge badge-warn !px-1.5 !py-1 inline-flex items-center justify-center animate-pulse shrink-0" title="هشدار: حجم یا زمان رو به اتمام است" aria-label="رو به اتمام">${uiIcon('warning', 'w-3 h-3 shrink-0')}</span>`
           : '';
+      }
+      const countryFlagsElem = $('userProfModalCountryFlags');
+      if (countryFlagsElem) {
+        countryFlagsElem.innerHTML = renderUserCountryFlagsHtml(user);
       }
 
       // Username

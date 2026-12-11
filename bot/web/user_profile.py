@@ -452,6 +452,46 @@ async def get_user_me(request: web.Request) -> web.Response:
         if req_explicit_query_lang and normalize_lang(req_explicit_query_lang) != normalize_lang(cached_lang):
             cached_data = None
         else:
+            if isinstance(cached_data, dict) and isinstance(cached_data.get("user"), dict):
+                c_user = dict(cached_data["user"])
+                a_fn = str(user_auth.get("first_name") or "").strip()
+                a_ln = str(user_auth.get("last_name") or "").strip()
+                a_full = f"{a_fn} {a_ln}".strip()
+                a_un = user_auth.get("username")
+                a_photo = str(user_auth.get("photo_url") or "")
+                changed_identity = (
+                    (a_full and c_user.get("full_name") != a_full)
+                    or ("username" in user_auth and c_user.get("username") != a_un)
+                    or (a_photo and c_user.get("photo_url") != a_photo)
+                )
+                if a_fn:
+                    c_user["first_name"] = a_fn
+                if a_ln:
+                    c_user["last_name"] = a_ln
+                if a_full:
+                    c_user["full_name"] = a_full
+                if "username" in user_auth:
+                    c_user["username"] = a_un
+                if a_photo:
+                    c_user["photo_url"] = a_photo
+                cached_data = {**cached_data, "user": c_user}
+                if changed_identity:
+                    try:
+                        async with db_session(request) as sync_sess:
+                            sync_repo = UserRepository(sync_sess)
+                            sync_u = await sync_repo.get_by_telegram_id(telegram_id)
+                            if sync_u is not None:
+                                dirty = False
+                                if a_full and getattr(sync_u, "full_name", None) != a_full:
+                                    sync_u.full_name = a_full
+                                    dirty = True
+                                if "username" in user_auth and getattr(sync_u, "username", None) != a_un:
+                                    sync_u.username = a_un
+                                    dirty = True
+                                if dirty:
+                                    await sync_sess.commit()
+                    except Exception:
+                        pass
             return web.json_response({"ok": True, "data": cached_data, "cached": True})
 
     # Coalesce concurrent cold-cache misses for the same user/account/locale (singleflight)
@@ -627,13 +667,19 @@ async def _get_user_me_uncached(
         first_name = user_auth.get("first_name", "")
         last_name = user_auth.get("last_name", "")
         auth_full_name = f"{first_name} {last_name}".strip() or None
-        db_user = await user_repo.get_or_create(telegram_id, user_auth.get("username"))
+        auth_username = user_auth.get("username")
+        db_user = await user_repo.get_or_create(telegram_id, auth_username)
+        db_dirty = False
         if auth_full_name and hasattr(db_user, "full_name") and getattr(db_user, "full_name", None) != auth_full_name:
             db_user.full_name = auth_full_name
-            if hasattr(session, "commit"):
-                commit_res = session.commit()
-                if inspect.isawaitable(commit_res):
-                    await commit_res
+            db_dirty = True
+        if "username" in user_auth and hasattr(db_user, "username") and getattr(db_user, "username", None) != auth_username:
+            db_user.username = auth_username
+            db_dirty = True
+        if db_dirty and hasattr(session, "commit"):
+            commit_res = session.commit()
+            if inspect.isawaitable(commit_res):
+                await commit_res
 
         explicit_query_lang = request.query.get("lang")
         db_lang = getattr(db_user, "language", None) if db_user is not None else None
@@ -649,6 +695,15 @@ async def _get_user_me_uncached(
         referral_earned_gb = await ref_repo.get_total_gb_earned(telegram_id)
         referral_earned_commission = await ref_repo.get_total_commission_earned(telegram_id)
         referral_reward_gb = store_settings.referral_reward_gb if store_settings.referral_enabled else 0
+        from bot.services.referral_tiers import resolve_partner_status
+
+        partner_only_paying = bool(getattr(store_settings, "referral_partner_only_paying", True))
+        qualified_invites_cnt = (
+            await ref_repo.get_qualified_invites_count(telegram_id, only_paying=partner_only_paying)
+            if getattr(store_settings, "referral_partner_tiers_enabled", False) is True
+            else referrals_count
+        )
+        partner_status = resolve_partner_status(qualified_invites_cnt, store_settings, lang=user_lang)
 
         try:
             services_res = await session.execute(
@@ -1179,6 +1234,8 @@ async def _get_user_me_uncached(
             "visual_tutorials": visual_tutorials,
             "referral_reward_gb": referral_reward_gb,
             "referral_commission_percent": int(getattr(store_settings, "referral_commission_percent", 0) or 0),
+            "referral_effective_commission_percent": int(partner_status.get("effective_commission_percent") or 0),
+            "referral_partner": partner_status,
             "referral_renew_commission_enabled": bool(getattr(store_settings, "referral_renew_commission_enabled", False)),
             "referral_enabled": store_settings.referral_enabled,
             "trial_enabled": bool(store_settings.trial_enabled),
@@ -1196,6 +1253,8 @@ async def _get_user_me_uncached(
             "user": {
                 "id": telegram_id,
                 "first_name": user_auth.get("first_name") or ("User" if user_lang == "en" else "کاربر"),
+                "last_name": user_auth.get("last_name") or "",
+                "full_name": auth_full_name or getattr(db_user, "full_name", None) or user_auth.get("first_name") or ("User" if user_lang == "en" else "کاربر"),
                 "username": user_auth.get("username"),
                 "wallet_balance": wallet_balance,
                 "referrals_count": referrals_count,

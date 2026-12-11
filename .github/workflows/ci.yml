@@ -9,6 +9,7 @@ on:
 jobs:
   test-and-verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     services:
       postgres:
         image: postgres:16-alpine
@@ -83,4 +84,4 @@ jobs:
           REMNAWAVE_BASE_URL: "https://mock-panel.local"
           REMNAWAVE_TOKEN: "mock_token"
         run: |
-          python -m pytest -v
+          python -m pytest -q --timeout=45 --durations=15

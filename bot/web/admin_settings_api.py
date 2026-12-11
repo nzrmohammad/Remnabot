@@ -84,6 +84,9 @@ async def get_admin_settings(request: web.Request) -> web.Response:
             "referral_reward_gb": store_settings.referral_reward_gb,
             "referral_commission_percent": store_settings.referral_commission_percent,
             "referral_renew_commission_enabled": store_settings.referral_renew_commission_enabled,
+            "referral_partner_tiers_enabled": store_settings.referral_partner_tiers_enabled,
+            "referral_partner_only_paying": store_settings.referral_partner_only_paying,
+            "referral_partner_tiers_json": store_settings.referral_partner_tiers_json,
             "support_contact": store_settings.support_contact,
             "support_direct_enabled": store_settings.support_direct_enabled,
             "topic_topups": store_settings.topic_topups,
@@ -257,7 +260,9 @@ async def post_admin_settings(request: web.Request) -> web.Response:
         # Boolean flags
         bool_keys = (
             "card_enabled", "card_auto_enabled", "card_manual_receipt_enabled", "crypto_enabled", "trial_enabled",
-            "referral_enabled", "referral_renew_commission_enabled", "support_direct_enabled", "maintenance",
+            "referral_enabled", "referral_renew_commission_enabled",
+            "referral_partner_tiers_enabled", "referral_partner_only_paying",
+            "support_direct_enabled", "maintenance",
             "stars_enabled", "trx_enabled", "pol_enabled",
             "bnb_enabled", "doge_enabled", "sol_enabled", "xrp_enabled", "xlm_enabled",
             "card_require_phone_verification", "card_phone_iran_only", "birthday_reward_enabled",
@@ -294,6 +299,7 @@ async def post_admin_settings(request: web.Request) -> web.Response:
             "custom_plan_min_gb", "custom_plan_max_gb", "custom_plan_min_days", "custom_plan_max_days",
             "custom_plan_extra_device_percent",
             "store_logo_url", "loyalty_tiers_json", "custom_plan_volume_tiers_json", "custom_plan_allowed_squads", "invoice_company_name",
+            "referral_partner_tiers_json",
             "visual_tutorials_json",
             "history_page_size",
             "timezone",
@@ -328,6 +334,9 @@ async def post_admin_settings(request: web.Request) -> web.Response:
                 elif rk == "telegram_proxies_json":
                     from bot.services.app_settings import sanitize_telegram_proxies_json
                     v = sanitize_telegram_proxies_json(str(v))
+                elif rk == "referral_partner_tiers_json":
+                    from bot.services.referral_tiers import sanitize_partner_tiers_json
+                    v = sanitize_partner_tiers_json(v)
                 await app_repo.set(rk, str(v).strip())
 
         if "referral_commission_percent" in body and body["referral_commission_percent"] is not None:

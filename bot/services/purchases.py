@@ -881,12 +881,18 @@ async def maybe_reward_referrer(
     )
     had_prior_attempt = prior_attempt_res.scalar_one_or_none() is not None
 
-    raw_pct = getattr(store, "referral_commission_percent", 0)
-    commission_pct = (
-        max(0, min(50, int(raw_pct)))
-        if isinstance(raw_pct, (int, str)) and not isinstance(raw_pct, bool) and str(raw_pct).lstrip("-").isdigit()
-        else 0
-    )
+    from bot.services.referral_tiers import resolve_partner_status
+
+    qual_only_paying = getattr(store, "referral_partner_only_paying", True)
+    only_paying_flag = qual_only_paying if isinstance(qual_only_paying, bool) else True
+    if getattr(store, "referral_partner_tiers_enabled", False) is True:
+        qualified_invites = await referral_repo.get_qualified_invites_count(
+            inviter_tid, only_paying=only_paying_flag
+        )
+    else:
+        qualified_invites = 0
+    partner_info = resolve_partner_status(qualified_invites, store)
+    commission_pct = int(partner_info.get("effective_commission_percent") or 0)
     raw_renew = getattr(store, "referral_renew_commission_enabled", False)
     commission_on_renew = raw_renew if isinstance(raw_renew, bool) else False
     commission_toman = 0
@@ -969,11 +975,13 @@ async def maybe_reward_referrer(
                     else "🎉 A friend you invited completed their purchase!\n\n🎫 <b>+1 Lucky Wheel spin ticket</b> has also been credited to your account!"
                 )
         if commission_toman > 0:
+            cur_tier = partner_info.get("current_tier") if isinstance(partner_info, dict) else None
+            tier_tag = f" • {cur_tier['icon']} {cur_tier['name_fa' if inv_lang == 'fa' else 'name_en']}" if cur_tier else ""
             parts.append(
-                f"💰 <b>پورسانت بازاریابی (Affiliate {commission_pct}%):</b> "
+                f"💰 <b>پورسانت بازاریابی (Affiliate {commission_pct}%{tier_tag}):</b> "
                 f"<b>{commission_toman:,} تومان</b> به کیف پول شما واریز شد!"
                 if inv_lang == "fa"
-                else f"💰 <b>Affiliate Commission ({commission_pct}%):</b> "
+                else f"💰 <b>Affiliate Commission ({commission_pct}%{tier_tag}):</b> "
                 f"<b>{commission_toman:,} Toman</b> credited to your wallet!"
             )
         if parts:

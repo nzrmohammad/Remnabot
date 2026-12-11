@@ -286,16 +286,26 @@ async def get_user_avatar(request: web.Request) -> web.Response:
         return web.Response(status=404)
 
     cors_headers = {
-        "Cache-Control": "public, max-age=604800",
+        "Cache-Control": "private, max-age=300, must-revalidate",
     }
 
     cache = request.app.get("cache")
     fallback_hash = hashlib.sha256(fallback_url.encode("utf-8")).hexdigest()[:32] if fallback_url else ""
-    cache_key = f"tma:avatar:v2:{telegram_id}" if telegram_id else f"tma:avatar:v2:url:{fallback_hash}"
+    base_key = f"tma:avatar:v3:{telegram_id}" if telegram_id else f"tma:avatar:v3:url:{fallback_hash}"
+    cache_key = f"{base_key}:{fallback_hash}" if (telegram_id and fallback_hash) else base_key
+    src_track_key = f"tma:avatar:src:{telegram_id}" if telegram_id else ""
+
+    if cache and telegram_id and fallback_hash:
+        prev_src = await cache.get(src_track_key)
+        if prev_src and prev_src != fallback_hash:
+            await cache.delete(base_key)
+            await cache.delete(f"{base_key}:{prev_src}")
+        await cache.set(src_track_key, fallback_hash, ttl_seconds=86400 * 7)
+
     if cache:
         cached_bytes = await cache.get(cache_key)
         if cached_bytes == b"EMPTY" and not fallback_url:
-            return web.Response(status=404, headers={"Cache-Control": "public, max-age=86400"})
+            return web.Response(status=404, headers={"Cache-Control": "private, max-age=180"})
         if cached_bytes and cached_bytes != b"EMPTY" and isinstance(cached_bytes, (bytes, bytearray)):
             return web.Response(
                 body=cached_bytes,
@@ -319,7 +329,7 @@ async def get_user_avatar(request: web.Request) -> web.Response:
                     img_bytes = stream.getvalue()
                     if img_bytes:
                         if cache:
-                            await cache.set(cache_key, img_bytes, ttl_seconds=86400 * 7)
+                            await cache.set(cache_key, img_bytes, ttl_seconds=900)
                         return web.Response(
                             body=img_bytes,
                             content_type="image/jpeg",
@@ -373,7 +383,7 @@ async def get_user_avatar(request: web.Request) -> web.Response:
                             img_bytes = await resp.read()
                             if img_bytes:
                                 if cache:
-                                    await cache.set(cache_key, img_bytes, ttl_seconds=86400 * 7)
+                                    await cache.set(cache_key, img_bytes, ttl_seconds=900)
                                 return web.Response(
                                     body=img_bytes,
                                     content_type=ctype,
@@ -384,8 +394,8 @@ async def get_user_avatar(request: web.Request) -> web.Response:
             logger.warning("Failed to proxy fallback avatar for %s: %s", telegram_id or 'unknown', exc)
 
     if cache and telegram_id:
-        await cache.set(cache_key, b"EMPTY", ttl_seconds=3600)
-    return web.Response(status=404, headers={"Cache-Control": "public, max-age=3600"})
+        await cache.set(cache_key, b"EMPTY", ttl_seconds=180)
+    return web.Response(status=404, headers={"Cache-Control": "private, max-age=180"})
 
 
 async def get_qr_code(request: web.Request) -> web.Response:

@@ -4217,7 +4217,7 @@ function renderReferralCommissionStat(data = window.lastUserData) {
   const user = data?.user || {};
   const isEn = _appIsEn();
   const refEarnedComm = Number(user.referral_earned_commission ?? 0);
-  const refCommissionPct = Math.max(0, Math.min(50, Number(data?.referral_commission_percent ?? 0)));
+  const refCommissionPct = Math.max(0, Math.min(80, Number(data?.referral_effective_commission_percent ?? data?.referral_commission_percent ?? 0)));
   const refStatsGrid = document.getElementById('profileReferralStatsGrid');
   const refCommBox = document.getElementById('profileReferralCommissionStatBox');
   const refCommWrap = document.getElementById('profileReferralCommissionWrap');
@@ -4295,7 +4295,7 @@ function hydrateUserInterface(data) {
 
     const usernameEl = $('headerUsername');
     if (usernameEl) {
-      usernameEl.innerText = sub?.username || user.username || user.first_name || _appTr('کاربر', 'User');
+      usernameEl.innerText = sub?.username || user.full_name || user.username || user.first_name || _appTr('کاربر', 'User');
     }
 
     const onlineCount = sub?.devices_count ?? (sub?.devices ? sub.devices.length : 0);
@@ -4318,7 +4318,10 @@ function hydrateUserInterface(data) {
     const profBirth = $('profileBirthDate');
     const profSub = $('profileSubStatus');
 
-    const userDisplayName = sub?.username || user.first_name || user.username || _appTr('کاربر گرامی', 'Valued User');
+    const tgFullName = tgUser
+      ? [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ').trim()
+      : '';
+    const userDisplayName = user.full_name || tgFullName || user.first_name || sub?.username || user.username || _appTr('کاربر گرامی', 'Valued User');
     if (profName) profName.innerText = userDisplayName;
     if (profUser) profUser.innerText = user.username ? `@${user.username}` : `${_appTr('شناسه:', 'ID:')} ${user.id || ''}`;
     if (profAvatar) profAvatar.innerText = userDisplayName.charAt(0).toUpperCase();
@@ -4651,7 +4654,8 @@ function hydrateUserInterface(data) {
     const refEarnedGb = Number(user.referral_earned_gb ?? 0);
     const refEarnedComm = Number(user.referral_earned_commission ?? 0);
     const refRewardGb = Math.max(0, Number(data.referral_reward_gb ?? 0));
-    const refCommissionPct = Math.max(0, Math.min(50, Number(data.referral_commission_percent ?? 0)));
+    const partnerData = data.referral_partner || null;
+    const refCommissionPct = Math.max(0, Math.min(80, Number(data.referral_effective_commission_percent ?? data.referral_commission_percent ?? 0)));
     const refRenewCommission = Boolean(data.referral_renew_commission_enabled);
     if (refCountEl) {
       refCountEl.innerHTML = `<span class="font-sans font-bold">${toEnglishDigits(refCount)}</span> <span class="font-sans">${_appTr('نفر', refCount === 1 ? 'user' : 'users')}</span>`;
@@ -4711,6 +4715,63 @@ function hydrateUserInterface(data) {
         refNoteEl.innerHTML = isEn
           ? `${notePrefix}Referral traffic rewards (${rewardTrafficText}) are credited once your invited friend completes their <b>first purchase</b>.`
           : `${notePrefix}با دعوت هر دوست، پس از <b>اولین خرید</b> اشتراک، ${toEnglishDigits(refRewardGb)} گیگابایت ترافیک هدیه به اکانت شما اضافه می‌شود.`;
+      }
+    }
+
+    const partnerBox = document.getElementById('profilePartnerProgramBox');
+    if (partnerBox) {
+      if (partnerData && partnerData.enabled) {
+        partnerBox.classList.remove('hidden');
+        const curLbl = document.getElementById('profilePartnerCurrentLabel');
+        const pctBadge = document.getElementById('profilePartnerPctBadge');
+        const progBar = document.getElementById('profilePartnerProgressBar');
+        const progTxt = document.getElementById('profilePartnerProgressText');
+        const tiersGrid = document.getElementById('profilePartnerTiersGrid');
+
+        const curTier = partnerData.current_tier;
+        const nxtTier = partnerData.next_tier;
+        const effPct = Number(partnerData.effective_commission_percent ?? refCommissionPct ?? 0);
+        const qInv = Number(partnerData.qualified_invites ?? 0);
+        const pPct = Math.max(0, Math.min(100, Number(partnerData.progress_pct ?? 0)));
+
+        if (curLbl) {
+          curLbl.innerText = curTier
+            ? `${curTier.icon || ''} ${curTier.name || ''}`.trim()
+            : _appTr('برنامه همکاری در فروش (سطح پایه)', 'Affiliate Partner Program');
+        }
+        if (pctBadge) pctBadge.innerText = `${toEnglishDigits(effPct)}%`;
+        if (progBar) progBar.style.width = `${pPct}%`;
+        if (progTxt) {
+          if (nxtTier) {
+            const rem = Number(partnerData.remaining_invites ?? 0);
+            const qualLabel = partnerData.only_paying
+              ? _appTr('خریدار معرفی‌شده', 'paying invites')
+              : _appTr('دعوت موفق', 'invites');
+            progTxt.innerHTML = isEn
+              ? `<span class="font-sans">${toEnglishDigits(qInv)} / ${toEnglishDigits(nxtTier.min_invites)}</span> ${qualLabel} — <span class="font-sans font-bold">${toEnglishDigits(rem)}</span> more for ${escapeHtml(nxtTier.icon || '')} <b>${escapeHtml(nxtTier.name || '')} (${toEnglishDigits(nxtTier.commission_pct)}%)</b>`
+              : `<span class="font-sans font-bold">${toEnglishDigits(qInv)} از ${toEnglishDigits(nxtTier.min_invites)}</span> ${qualLabel} — <span class="font-sans font-bold">${toEnglishDigits(rem)}</span> نفر مانده تا ${escapeHtml(nxtTier.icon || '')} <b>${escapeHtml(nxtTier.name || '')} (${toEnglishDigits(nxtTier.commission_pct)}٪)</b>`;
+          } else {
+            progTxt.innerText = _appTr('تبریک! به بالاترین سطح همکاری رسیده‌اید.', 'Congrats! Highest partner level unlocked.');
+          }
+        }
+        if (tiersGrid) {
+          const tiersList = Array.isArray(partnerData.tiers) ? partnerData.tiers : [];
+          tiersGrid.innerHTML = tiersList.map((tier) => {
+            const cls = tier.is_current
+              ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+              : (tier.unlocked
+                ? 'border-cyan-500/40 bg-cyan-500/10 t-main'
+                : 'border-card-border card text-slate-400 opacity-80');
+            const minTxt = `${toEnglishDigits(tier.min_invites)}+`;
+            const pctTxt = `${toEnglishDigits(tier.commission_pct)}%`;
+            return `<div class="rounded-lg border p-1.5 ${cls}">
+              <div class="text-[11px] font-bold leading-tight">${escapeHtml(tier.icon || '')} ${escapeHtml(tier.name || '')}</div>
+              <div class="text-[10px] font-sans mt-0.5 num-bidi" dir="ltr">${minTxt} → <b>${pctTxt}</b></div>
+            </div>`;
+          }).join('');
+        }
+      } else {
+        partnerBox.classList.add('hidden');
       }
     }
 
@@ -5853,12 +5914,13 @@ function initApp() {
     if (!tgUser) return;
     const name = tgUser.first_name || tgUser.username || '';
     if (name) {
+      const fullTgName = tgUser.first_name ? `${tgUser.first_name} ${tgUser.last_name || ''}`.trim() : name;
       const profName = $('profileFullName');
-      if (profName && (profName.innerText === 'کاربر گرامی' || profName.innerText === 'Valued User')) {
-        profName.innerText = tgUser.first_name ? `${tgUser.first_name} ${tgUser.last_name || ''}`.trim() : name;
+      if (profName && fullTgName) {
+        profName.innerText = fullTgName;
       }
       const profUser = $('profileUsername');
-      if (profUser && tgUser.username && profUser.innerText === '@user') {
+      if (profUser && tgUser.username) {
         profUser.innerText = `@${tgUser.username}`;
       }
       const profAvatar = $('profileAvatarInitial');

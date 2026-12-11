@@ -32,6 +32,9 @@ class StoreSettings:
     referral_reward_gb: int = 5
     referral_commission_percent: int = 0
     referral_renew_commission_enabled: bool = False
+    referral_partner_tiers_enabled: bool = False
+    referral_partner_only_paying: bool = True
+    referral_partner_tiers_json: str = ""
     support_direct_enabled: bool = True
     topic_crypto: int | None = None
     ton_wallet_address: str = ""
@@ -173,6 +176,9 @@ async def get_store_settings(session: AsyncSession) -> StoreSettings:
         referral_reward_gb=_int(values.get("referral_reward_gb"), 5),
         referral_commission_percent=max(0, min(50, _int(values.get("referral_commission_percent"), 0))),
         referral_renew_commission_enabled=_bool(values.get("referral_renew_commission_enabled"), False),
+        referral_partner_tiers_enabled=_bool(values.get("referral_partner_tiers_enabled"), False),
+        referral_partner_only_paying=_bool(values.get("referral_partner_only_paying"), True),
+        referral_partner_tiers_json=str(values.get("referral_partner_tiers_json") or "").strip(),
         support_direct_enabled=_bool(values.get("support_direct_enabled"), True),
         topic_crypto=_opt_int(values.get("topic_crypto"), env.ADMIN_TOPIC_CRYPTO),
         ton_wallet_address=values.get("ton_wallet_address", env.TON_WALLET_ADDRESS),

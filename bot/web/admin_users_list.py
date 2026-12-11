@@ -10,6 +10,7 @@ from aiohttp import web
 from bot.common.helpers import get_limit_bytes, get_used_bytes
 from bot.db.models import AdminLog, User
 from bot.db.repositories.user_repo import UserRepository
+from bot.services.formatting import country_flag
 from bot.web.admin_common import _check_admin, db_session
 
 try:
@@ -20,6 +21,27 @@ except ImportError:
 logger = logging.getLogger(__name__)
 
 _ONLINE_CACHE: tuple[set[int], set[str], float] = (set(), set(), 0.0)
+_ONLINE_COUNTRIES_CACHE: dict[str, list[dict[str, str]]] = {}
+
+
+def _merge_country_entry(
+    target_map: dict[str, list[dict[str, str]]],
+    key: str,
+    country_code: Any,
+    node_name: Any = "",
+) -> None:
+    """Attach deduplicated country flag metadata to an account lookup key."""
+    cc = str(country_code or "").strip().upper()
+    if len(cc) != 2 or not cc.isalpha() or not key:
+        return
+    bucket = target_map.setdefault(key, [])
+    if any(item.get("code") == cc for item in bucket):
+        return
+    bucket.append({
+        "code": cc,
+        "flag": country_flag(cc),
+        "node": str(node_name or "").strip(),
+    })
 
 
 async def _extract_online_data(
@@ -36,6 +58,7 @@ async def _extract_online_data(
 
     online_ids: set[int] = set()
     active_uids: set[str] = set()
+    countries_map: dict[str, list[dict[str, str]]] = {}
     try:
         async def _safe_live_exp():
             if not hasattr(remnawave, "get_live_sessions_explorer"):
@@ -70,11 +93,20 @@ async def _extract_online_data(
             for tu in user_list:
                 if isinstance(tu, dict):
                     uid = tu.get("userId") or tu.get("userUuid") or tu.get("id")
+                    uname = tu.get("username")
                     if uid:
                         active_uids.add(str(uid).lower())
-                    uname = tu.get("username")
                     if uname:
                         active_uids.add(str(uname).lower())
+                    for nc in (tu.get("nodeConnections") or []):
+                        if not isinstance(nc, dict):
+                            continue
+                        cc = nc.get("countryCode") or nc.get("country_code")
+                        nname = nc.get("nodeName") or nc.get("name") or ""
+                        if uid:
+                            _merge_country_entry(countries_map, str(uid).lower(), cc, nname)
+                        if uname:
+                            _merge_country_entry(countries_map, str(uname).lower(), cc, nname)
 
         # 2. Check active sessions endpoints if any
         for s in sessions:
@@ -105,6 +137,14 @@ async def _extract_online_data(
             )
             if uid:
                 active_uids.add(str(uid).lower())
+            node_obj = s.get("node") if isinstance(s.get("node"), dict) else {}
+            sess_cc = s.get("countryCode") or s.get("country_code") or node_obj.get("countryCode")
+            sess_node = s.get("nodeName") or node_obj.get("name") or ""
+            if sess_cc:
+                if tid:
+                    _merge_country_entry(countries_map, f"tg:{tid}", sess_cc, sess_node)
+                if uid:
+                    _merge_country_entry(countries_map, str(uid).lower(), sess_cc, sess_node)
 
         # 3. Check HWID devices
         if isinstance(hwid_devs, list):
@@ -148,6 +188,8 @@ async def _extract_online_data(
         logger.warning("Failed fetching online sessions for admin: %s", exc)
 
     _ONLINE_CACHE = (online_ids, active_uids, now)
+    _ONLINE_COUNTRIES_CACHE.clear()
+    _ONLINE_COUNTRIES_CACHE.update(countries_map)
     return online_ids, active_uids
 
 
@@ -226,6 +268,7 @@ def _serialize_user_item(
     now_utc: datetime,
     status_filter: str,
     active_uids: set[str] | None = None,
+    nodes_by_uuid: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any] | None:
     """Format single user record and apply status filtering."""
     info = _classify_panel_account(panel_users, now_utc)
@@ -290,6 +333,49 @@ def _serialize_user_item(
         except Exception:
             pass
 
+    connected_countries: list[dict[str, Any]] = []
+    seen_cc: set[str] = set()
+    for c_item in _ONLINE_COUNTRIES_CACHE.get(f"tg:{u.telegram_id}", []):
+        cc_val = c_item.get("code") or ""
+        if cc_val and cc_val not in seen_cc:
+            seen_cc.add(cc_val)
+            connected_countries.append({**c_item, "is_live": True})
+    for acc in panel_users:
+        acc_keys = [
+            str(acc.get("id") or "").lower(),
+            str(acc.get("uuid") or "").lower(),
+            str(acc.get("shortId") or "").lower(),
+            str(acc.get("username") or "").lower(),
+        ]
+        for k in acc_keys:
+            if not k:
+                continue
+            for c_item in _ONLINE_COUNTRIES_CACHE.get(k, []):
+                cc_val = c_item.get("code") or ""
+                if cc_val and cc_val not in seen_cc:
+                    seen_cc.add(cc_val)
+                    connected_countries.append({**c_item, "is_live": True})
+        if not connected_countries:
+            last_node = acc.get("lastConnectedNode") if isinstance(acc.get("lastConnectedNode"), dict) else {}
+            last_uuid = str(
+                last_node.get("uuid")
+                or last_node.get("nodeUuid")
+                or (acc.get("userTraffic") or {}).get("lastConnectedNodeUuid")
+                or acc.get("lastConnectedNodeUuid")
+                or ""
+            ).strip().lower()
+            node_meta = (nodes_by_uuid or {}).get(last_uuid, {}) if last_uuid else {}
+            fallback_cc = str(last_node.get("countryCode") or node_meta.get("countryCode") or "").strip().upper()
+            fallback_name = str(last_node.get("nodeName") or last_node.get("name") or node_meta.get("name") or "").strip()
+            if len(fallback_cc) == 2 and fallback_cc.isalpha() and fallback_cc not in seen_cc:
+                seen_cc.add(fallback_cc)
+                connected_countries.append({
+                    "code": fallback_cc,
+                    "flag": country_flag(fallback_cc),
+                    "node": fallback_name,
+                    "is_live": bool(is_online),
+                })
+
     return {
         "telegram_id": u.telegram_id,
         "username": u.username,
@@ -297,6 +383,8 @@ def _serialize_user_item(
         "wallet_balance": balances.get(u.telegram_id, 0),
         "is_banned": u.is_banned,
         "is_online": is_online,
+        "connected_countries": connected_countries,
+        "connected_flag": connected_countries[0]["flag"] if connected_countries else "",
         "is_expiring": is_expiring,
         "is_expired": is_expired,
         "is_limited": is_limited,
@@ -481,9 +569,37 @@ async def get_admin_users(request: web.Request) -> web.Response:
 
         panel_fetch_results = await asyncio.gather(*[_fetch_single_panel(u.telegram_id) for u in users])
 
+    nodes_by_uuid: dict[str, dict[str, Any]] = {}
+    raw_nodes = None
+    if cache and hasattr(cache, "get"):
+        try:
+            raw_nodes = await cache.get("tma:cluster:nodes_overview")
+        except Exception:
+            raw_nodes = None
+    if raw_nodes is None and hasattr(remnawave, "get_nodes"):
+        try:
+            raw_nodes = await asyncio.wait_for(remnawave.get_nodes(), timeout=4.0)
+            if isinstance(raw_nodes, list) and cache and hasattr(cache, "set"):
+                await cache.set("tma:cluster:nodes_overview", raw_nodes, ttl_seconds=60)
+        except Exception:
+            raw_nodes = None
+    if isinstance(raw_nodes, list):
+        for rn in raw_nodes:
+            if isinstance(rn, dict) and rn.get("uuid"):
+                nodes_by_uuid[str(rn["uuid"]).strip().lower()] = rn
+
     user_items = []
     for u, p_users in zip(users, panel_fetch_results, strict=True):
-        item = _serialize_user_item(u, p_users if isinstance(p_users, list) else [], balances, online_ids, now_utc, status_filter, active_uids)
+        item = _serialize_user_item(
+            u,
+            p_users if isinstance(p_users, list) else [],
+            balances,
+            online_ids,
+            now_utc,
+            status_filter,
+            active_uids,
+            nodes_by_uuid=nodes_by_uuid,
+        )
         if item is not None:
             user_items.append(item)
 

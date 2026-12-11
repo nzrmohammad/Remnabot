@@ -1667,6 +1667,68 @@
                 </div>
               </label>
             </div>
+
+            <!-- 3-Tier Partner Commission Program -->
+            <div class="pt-2.5 border-t border-[var(--card-border)] space-y-2.5">
+              <div class="flex items-center justify-between">
+                <div>
+                  <span class="t-main font-semibold block text-xs">همکاری در فروش <span dir="ltr" class="inline-block font-sans num-bidi">3</span> سطحی (پله‌ای)</span>
+                  <span class="text-[11px] t-muted">افزایش خودکار درصد پورسانت با رسیدن به تعداد دعوت مشخص (مثلاً <span dir="ltr" class="inline-block font-sans num-bidi">100</span> کاربر ← <span dir="ltr" class="inline-block font-sans num-bidi">40%</span>)</span>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer">
+                  <input type="checkbox" class="sr-only switch-checkbox" id="settingRefPartnerTiersEnabled">
+                  <div class="switch-label w-11 h-6 bg-slate-700 rounded-full transition-colors duration-200 flex items-center px-0.5">
+                    <div class="switch-ball w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200"></div>
+                  </div>
+                </label>
+              </div>
+
+              <div id="partnerTiersConfigWrap" class="hidden space-y-2">
+                <div class="flex items-center justify-between card-inset rounded-xl p-2.5 border border-card-border">
+                  <div>
+                    <span class="t-main font-semibold block text-[11px]">شمارش فقط دعوت‌های دارای خرید</span>
+                    <span class="text-[10px] t-muted">جلوگیری از ساخت اکانت فیک برای رسیدن به درصدهای بالا</span>
+                  </div>
+                  <label class="relative inline-flex items-center cursor-pointer">
+                    <input type="checkbox" class="sr-only switch-checkbox" id="settingRefPartnerOnlyPaying" checked>
+                    <div class="switch-label w-11 h-6 bg-slate-700 rounded-full transition-colors duration-200 flex items-center px-0.5">
+                      <div class="switch-ball w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200"></div>
+                    </div>
+                  </label>
+                </div>
+
+                <div class="grid grid-cols-1 gap-2">
+                  <div class="card-inset rounded-xl p-2.5 border border-card-border flex items-center justify-between gap-2">
+                    <span class="text-[11px] font-bold t-main shrink-0">🥉 سطح <span class="font-sans">1</span> (برنزی)</span>
+                    <div class="flex items-center gap-1.5">
+                      <input type="number" id="settingPartnerTier1Min" min="1" max="100000" dir="ltr" placeholder="10" class="input-base text-xs font-sans num-bidi w-20 text-center" aria-label="حداقل دعوت سطح 1" />
+                      <span class="text-[10px] t-muted">کاربر ←</span>
+                      <input type="number" id="settingPartnerTier1Pct" min="0" max="80" dir="ltr" placeholder="15" class="input-base text-xs font-sans num-bidi w-16 text-center text-emerald-600 dark:text-emerald-300 font-bold" aria-label="درصد پورسانت سطح 1" />
+                      <span class="text-[10px] t-muted font-sans">%</span>
+                    </div>
+                  </div>
+                  <div class="card-inset rounded-xl p-2.5 border border-card-border flex items-center justify-between gap-2">
+                    <span class="text-[11px] font-bold t-main shrink-0">🥈 سطح <span class="font-sans">2</span> (نقره‌ای)</span>
+                    <div class="flex items-center gap-1.5">
+                      <input type="number" id="settingPartnerTier2Min" min="1" max="100000" dir="ltr" placeholder="30" class="input-base text-xs font-sans num-bidi w-20 text-center" aria-label="حداقل دعوت سطح 2" />
+                      <span class="text-[10px] t-muted">کاربر ←</span>
+                      <input type="number" id="settingPartnerTier2Pct" min="0" max="80" dir="ltr" placeholder="25" class="input-base text-xs font-sans num-bidi w-16 text-center text-emerald-600 dark:text-emerald-300 font-bold" aria-label="درصد پورسانت سطح 2" />
+                      <span class="text-[10px] t-muted font-sans">%</span>
+                    </div>
+                  </div>
+                  <div class="card-inset rounded-xl p-2.5 border border-card-border flex items-center justify-between gap-2">
+                    <span class="text-[11px] font-bold t-main shrink-0">🥇 سطح <span class="font-sans">3</span> (طلایی)</span>
+                    <div class="flex items-center gap-1.5">
+                      <input type="number" id="settingPartnerTier3Min" min="1" max="100000" dir="ltr" placeholder="100" class="input-base text-xs font-sans num-bidi w-20 text-center" aria-label="حداقل دعوت سطح 3" />
+                      <span class="text-[10px] t-muted">کاربر ←</span>
+                      <input type="number" id="settingPartnerTier3Pct" min="0" max="80" dir="ltr" placeholder="40" class="input-base text-xs font-sans num-bidi w-16 text-center text-emerald-600 dark:text-emerald-300 font-bold" aria-label="درصد پورسانت سطح 3" />
+                      <span class="text-[10px] t-muted font-sans">%</span>
+                    </div>
+                  </div>
+                </div>
+                <span class="text-[10px] t-muted block">درصد پورسانت هر سطح تا <span dir="ltr" class="inline-block font-sans num-bidi">80%</span> قابل تنظیم است؛ اگر کاربری هنوز به سطح 1 نرسیده باشد، درصد پایه بالا اعمال می‌شود.</span>
+              </div>
+            </div>
           </div>
         </div>
 

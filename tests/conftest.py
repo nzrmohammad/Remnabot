@@ -74,7 +74,18 @@ async def shared_db_engine():
     if db_url.startswith("postgresql"):
         from sqlalchemy.pool import NullPool
 
-        engine = create_async_engine(db_url, poolclass=NullPool)
+        engine = create_async_engine(
+            db_url,
+            poolclass=NullPool,
+            connect_args={
+                "timeout": 10,
+                "command_timeout": 20,
+                "server_settings": {
+                    "lock_timeout": "4000",
+                    "statement_timeout": "15000",
+                },
+            },
+        )
         if not _pg_schema_ready:
             async with engine.begin() as conn:
                 await conn.run_sync(Base.metadata.create_all)

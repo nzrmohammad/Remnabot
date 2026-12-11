@@ -1,8 +1,8 @@
 """Repository for referral tracking and rewards."""
-from sqlalchemy import func, select, update
+from sqlalchemy import exists, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from bot.db.models import ReferralReward, User
+from bot.db.models import Order, OrderStatus, ReferralReward, User
 
 
 class ReferralRepository:
@@ -75,6 +75,31 @@ class ReferralRepository:
     async def get_invites_count(self, inviter_id: int) -> int:
         result = await self.session.execute(
             select(func.count(User.id)).where(User.referred_by_id == inviter_id)
+        )
+        return int(result.scalar_one())
+
+    async def get_qualified_invites_count(self, inviter_id: int, *, only_paying: bool = True) -> int:
+        """Count invited users qualifying for affiliate partner tier progression."""
+        if not only_paying:
+            return await self.get_invites_count(inviter_id)
+        has_paid_order = exists(
+            select(Order.id).where(
+                Order.telegram_id == User.telegram_id,
+                Order.status == OrderStatus.PAID.value,
+            )
+        )
+        has_reward = exists(
+            select(ReferralReward.id).where(
+                ReferralReward.inviter_id == inviter_id,
+                ReferralReward.referee_id == User.telegram_id,
+                ReferralReward.applied.is_(True),
+            )
+        )
+        result = await self.session.execute(
+            select(func.count(User.id)).where(
+                User.referred_by_id == inviter_id,
+                or_(has_paid_order, has_reward),
+            )
         )
         return int(result.scalar_one())
 

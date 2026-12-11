@@ -65,6 +65,128 @@ async def _notify_admins(bot: Bot, text: str, session_factory: Any = None) -> bo
     return (await _notify_admins_msg(bot, text, session_factory=session_factory)) is not None
 
 
+_DEFAULT_NOTIFY_ADMINS = _notify_admins
+
+
+_NODE_HEALTH_ALERTS_KEY = "node_health_alert_messages"
+
+
+async def _load_alert_msg_map(
+    store_key: str,
+    *,
+    app_repo: Any = None,
+    cache: Any = None,
+) -> dict[str, dict[str, int]]:
+    """Load persisted {item_key: {chat_id, message_id}} mapping from AppSetting or cache."""
+    if app_repo is not None:
+        try:
+            raw = await app_repo.get(store_key)
+            if raw:
+                parsed = json.loads(raw)
+                if isinstance(parsed, dict):
+                    return {str(k): v for k, v in parsed.items() if isinstance(v, dict)}
+        except Exception:
+            pass
+    if cache and hasattr(cache, "get"):
+        try:
+            cached = await cache.get(f"node_monitor:msg_map:{store_key}")
+            if isinstance(cached, dict):
+                return {str(k): v for k, v in cached.items() if isinstance(v, dict)}
+        except Exception:
+            pass
+    return {}
+
+
+async def _send_dedup_topic_alert(
+    bot: Bot,
+    text: str,
+    *,
+    store_key: str,
+    item_key: str,
+    session_factory: Any = None,
+    app_repo: Any = None,
+    msg_map: dict[str, dict[str, int]] | None = None,
+    cache: Any = None,
+) -> bool:
+    """Delete previous topic alert message for the same item/node, send fresh alert, and persist IDs."""
+    eff_cache = cache or getattr(bot, "cache", None)
+    loaded_map = msg_map
+    own_session = None
+    own_repo = app_repo
+    try:
+        if loaded_map is None:
+            if own_repo is None and session_factory:
+                try:
+                    from bot.db.repositories.app_setting_repo import AppSettingRepository
+                    own_session = session_factory()
+                    sess = await own_session.__aenter__()
+                    own_repo = AppSettingRepository(sess)
+                except Exception:
+                    own_session = None
+                    own_repo = None
+            loaded_map = await _load_alert_msg_map(store_key, app_repo=own_repo, cache=eff_cache)
+
+        prev = loaded_map.get(item_key)
+        if isinstance(prev, dict):
+            prev_cid, prev_mid = prev.get("chat_id"), prev.get("message_id")
+            if isinstance(prev_cid, int) and isinstance(prev_mid, int):
+                try:
+                    await bot.delete_message(chat_id=prev_cid, message_id=prev_mid)
+                except Exception:
+                    pass
+
+        sent_msg = None
+        if _notify_admins is not _DEFAULT_NOTIFY_ADMINS:
+            ok = await _notify_admins(bot, text, session_factory=session_factory)
+            return bool(ok)
+        sent_msg = await _notify_admins_msg(bot, text, session_factory=session_factory)
+        if sent_msg is None:
+            return False
+
+        cid = getattr(getattr(sent_msg, "chat", None), "id", None)
+        mid = getattr(sent_msg, "message_id", None)
+        if isinstance(cid, int) and isinstance(mid, int):
+            loaded_map[item_key] = {"chat_id": cid, "message_id": mid}
+            if eff_cache and hasattr(eff_cache, "set"):
+                try:
+                    await eff_cache.set(f"node_monitor:msg_map:{store_key}", loaded_map, ttl_seconds=86400 * 30)
+                except Exception:
+                    pass
+            if own_repo is not None:
+                try:
+                    await own_repo.set(store_key, json.dumps(loaded_map))
+                    if own_session is not None and hasattr(own_repo, "session"):
+                        await own_repo.session.commit()
+                except Exception:
+                    pass
+        return True
+    finally:
+        if own_session is not None:
+            try:
+                await own_session.__aexit__(None, None, None)
+            except Exception:
+                pass
+
+
+async def _notify_node_health_alert(
+    bot: Bot,
+    text: str,
+    node_id: str,
+    *,
+    session_factory: Any = None,
+    cache: Any = None,
+) -> bool:
+    """Send node offline/recovered alert to admin topic after deleting prior alert for that same node."""
+    return await _send_dedup_topic_alert(
+        bot,
+        text,
+        store_key=_NODE_HEALTH_ALERTS_KEY,
+        item_key=str(node_id or "unknown"),
+        session_factory=session_factory,
+        cache=cache,
+    )
+
+
 def _format_node_offline_msg(flag: str, safe_name: str, safe_address: str, online_users: int, timestamp: str) -> str:
     return (
         f"🚨 <b>هشدار قطعی سرور (Node Offline)</b>\n\n"
@@ -140,13 +262,13 @@ async def handle_node_webhook_event(
             state["is_offline"] = True
             state["last_alert_ts"] = now_ts
             msg = _format_node_offline_msg(flag, safe_name, safe_address, online_users, shamsi_time)
-            sent = await _notify_admins(bot, msg, session_factory=session_factory)
+            sent = await _notify_node_health_alert(bot, msg, node_id, session_factory=session_factory, cache=eff_cache)
     elif ev in ("node.connection_restored", "node.enabled"):
         if state.get("is_offline") or ev == "node.connection_restored":
             state["is_offline"] = False
             state["last_alert_ts"] = now_ts
             msg = _format_node_recovered_msg(flag, safe_name, safe_address, shamsi_time)
-            sent = await _notify_admins(bot, msg, session_factory=session_factory)
+            sent = await _notify_node_health_alert(bot, msg, node_id, session_factory=session_factory, cache=eff_cache)
     elif ev == "node.traffic_notify":
         try:
             limit_bytes = int(node_data.get("trafficLimitBytes") or 0)
@@ -222,7 +344,7 @@ async def check_nodes_health_once(
                 state["is_offline"] = True
                 state["last_alert_ts"] = now_ts
                 msg = _format_node_offline_msg(flag, safe_name, safe_address, online_users, shamsi_time)
-                await _notify_admins(bot, msg, session_factory=session_factory)
+                await _notify_node_health_alert(bot, msg, node_id, session_factory=session_factory, cache=eff_cache)
         else:
             # Node is connected
             if state["is_offline"]:
@@ -230,7 +352,7 @@ async def check_nodes_health_once(
                 state["is_offline"] = False
                 state["last_alert_ts"] = now_ts
                 msg = _format_node_recovered_msg(flag, safe_name, safe_address, shamsi_time)
-                await _notify_admins(bot, msg, session_factory=session_factory)
+                await _notify_node_health_alert(bot, msg, node_id, session_factory=session_factory, cache=eff_cache)
 
             # --- 2. Resource Overload Check (RAM / CPU > 90%) ---
             sys_info = n.get("system") or n.get("sys") or n.get("metrics") or {}
@@ -292,15 +414,7 @@ _BILLING_ALERTS_MSG_KEY = "node_billing_alert_messages"
 
 async def _load_billing_alert_msgs(app_repo: Any) -> dict[str, dict[str, int]]:
     """Load persisted {server_key: {chat_id, message_id}} mapping for due-date reminders."""
-    try:
-        raw = await app_repo.get(_BILLING_ALERTS_MSG_KEY)
-        if raw:
-            parsed = json.loads(raw)
-            if isinstance(parsed, dict):
-                return {str(k): v for k, v in parsed.items() if isinstance(v, dict)}
-    except Exception:
-        pass
-    return {}
+    return await _load_alert_msg_map(_BILLING_ALERTS_MSG_KEY, app_repo=app_repo)
 
 
 async def _send_billing_due_notice(
@@ -312,25 +426,15 @@ async def _send_billing_due_notice(
     session_factory: Any = None,
 ) -> bool:
     """Delete previous billing alert message for the same server (if any), send fresh alert, and persist IDs."""
-    prev = msg_map.get(server_key)
-    if isinstance(prev, dict):
-        prev_cid, prev_mid = prev.get("chat_id"), prev.get("message_id")
-        if isinstance(prev_cid, int) and isinstance(prev_mid, int):
-            try:
-                await bot.delete_message(chat_id=prev_cid, message_id=prev_mid)
-            except Exception:
-                pass
-
-    sent_msg = await _notify_admins_msg(bot, text, session_factory=session_factory)
-    if sent_msg is None:
-        return False
-
-    cid = getattr(getattr(sent_msg, "chat", None), "id", None)
-    mid = getattr(sent_msg, "message_id", None)
-    if isinstance(cid, int) and isinstance(mid, int):
-        msg_map[server_key] = {"chat_id": cid, "message_id": mid}
-        await app_repo.set(_BILLING_ALERTS_MSG_KEY, json.dumps(msg_map))
-    return True
+    return await _send_dedup_topic_alert(
+        bot,
+        text,
+        store_key=_BILLING_ALERTS_MSG_KEY,
+        item_key=server_key,
+        session_factory=session_factory,
+        app_repo=app_repo,
+        msg_map=msg_map,
+    )
 
 
 async def check_nodes_billing_due_dates(

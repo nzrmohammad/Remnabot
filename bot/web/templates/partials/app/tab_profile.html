@@ -330,6 +330,18 @@
               </div>
             </div>
 
+            <div id="profilePartnerProgramBox" class="hidden card-inset rounded-xl p-3 border border-emerald-500/30 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span id="profilePartnerCurrentLabel" class="text-[11px] font-extrabold t-main">--</span>
+                <span id="profilePartnerPctBadge" dir="ltr" class="px-2 py-0.5 rounded-full text-[10px] font-black font-sans s-success-soft border border-emerald-500/30 num-bidi">0%</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-slate-700/40 overflow-hidden">
+                <div id="profilePartnerProgressBar" class="w-0 h-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-300"></div>
+              </div>
+              <p id="profilePartnerProgressText" class="text-[10px] t-muted leading-relaxed"></p>
+              <div id="profilePartnerTiersGrid" class="grid grid-cols-3 gap-1.5 pt-0.5 text-center"></div>
+            </div>
+
             <div class="space-y-1">
               <span class="text-[11px] t-muted font-medium block" data-i18n="prof_ref_link_label">لینک اختصاصی دعوت:</span>
               <div class="ref-input-box card-inset flex items-center gap-1 rounded-lg py-1 px-1.5 border border-indigo-500/30">

@@ -3188,6 +3188,41 @@
       const refCommissionPct = $('settingRefCommissionPct');
       if (refCommissionPct) refCommissionPct.value = s.referral_commission_percent ?? 0;
 
+      const partnerTiersSwitch = $('settingRefPartnerTiersEnabled');
+      const partnerOnlyPayingSwitch = $('settingRefPartnerOnlyPaying');
+      const partnerWrap = $('partnerTiersConfigWrap');
+      if (partnerTiersSwitch) {
+        partnerTiersSwitch.checked = s.referral_partner_tiers_enabled ?? false;
+        if (partnerWrap) partnerWrap.classList.toggle('hidden', !partnerTiersSwitch.checked);
+        partnerTiersSwitch.onchange = () => {
+          if (partnerWrap) partnerWrap.classList.toggle('hidden', !partnerTiersSwitch.checked);
+        };
+      }
+      if (partnerOnlyPayingSwitch) {
+        partnerOnlyPayingSwitch.checked = s.referral_partner_only_paying ?? true;
+      }
+      const defaultPartnerTiers = [
+        { min_invites: 10, commission_pct: 15 },
+        { min_invites: 30, commission_pct: 25 },
+        { min_invites: 100, commission_pct: 40 },
+      ];
+      let parsedPartnerTiers = defaultPartnerTiers;
+      if (s.referral_partner_tiers_json) {
+        try {
+          const decoded = typeof s.referral_partner_tiers_json === 'string'
+            ? JSON.parse(s.referral_partner_tiers_json)
+            : s.referral_partner_tiers_json;
+          if (Array.isArray(decoded) && decoded.length >= 3) parsedPartnerTiers = decoded;
+        } catch (e) {}
+      }
+      [1, 2, 3].forEach((lvl, idx) => {
+        const tierObj = parsedPartnerTiers[idx] || defaultPartnerTiers[idx];
+        const minInp = $(`settingPartnerTier${lvl}Min`);
+        const pctInp = $(`settingPartnerTier${lvl}Pct`);
+        if (minInp) minInp.value = tierObj.min_invites ?? defaultPartnerTiers[idx].min_invites;
+        if (pctInp) pctInp.value = tierObj.commission_pct ?? defaultPartnerTiers[idx].commission_pct;
+      });
+
       const supContact = $('settingSupportContact');
       if (supContact) supContact.value = s.support_contact || '';
 
@@ -3551,6 +3586,31 @@
       trial_duration_days: parseInt($('settingTrialDays')?.value || '1', 10),
       referral_reward_gb: parseInt($('settingRefReward')?.value || '5', 10),
       referral_commission_percent: Math.min(50, Math.max(0, parseInt($('settingRefCommissionPct')?.value || '0', 10) || 0)),
+      referral_partner_tiers_enabled: $('settingRefPartnerTiersEnabled')?.checked ?? false,
+      referral_partner_only_paying: $('settingRefPartnerOnlyPaying')?.checked ?? true,
+      referral_partner_tiers_json: JSON.stringify([
+        {
+          id: 'bronze',
+          name_fa: 'همکار برنزی',
+          name_en: 'Bronze Partner',
+          min_invites: Math.max(1, parseInt($('settingPartnerTier1Min')?.value || '10', 10) || 10),
+          commission_pct: Math.min(80, Math.max(0, parseInt($('settingPartnerTier1Pct')?.value || '15', 10) || 0)),
+        },
+        {
+          id: 'silver',
+          name_fa: 'همکار نقره‌ای',
+          name_en: 'Silver Partner',
+          min_invites: Math.max(1, parseInt($('settingPartnerTier2Min')?.value || '30', 10) || 30),
+          commission_pct: Math.min(80, Math.max(0, parseInt($('settingPartnerTier2Pct')?.value || '25', 10) || 0)),
+        },
+        {
+          id: 'gold',
+          name_fa: 'همکار طلایی',
+          name_en: 'Gold Partner',
+          min_invites: Math.max(1, parseInt($('settingPartnerTier3Min')?.value || '100', 10) || 100),
+          commission_pct: Math.min(80, Math.max(0, parseInt($('settingPartnerTier3Pct')?.value || '40', 10) || 0)),
+        },
+      ]),
       support_contact: $('settingSupportContact')?.value?.trim() || '',
       topic_topups: parseTopicVal($('settingTopicTopups')?.value),
       topic_orders: parseTopicVal($('settingTopicOrders')?.value),

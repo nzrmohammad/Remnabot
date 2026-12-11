@@ -84,6 +84,7 @@ def sign_session_token(
     claims = {
         "id": int(user_data["id"]),
         "first_name": str(user_data.get("first_name") or ""),
+        "last_name": str(user_data.get("last_name") or ""),
         "username": user_data.get("username"),
         "photo_url": str(user_data.get("photo_url") or ""),
         "exp": exp,
@@ -123,6 +124,7 @@ def verify_session_token(token: str | None, bot_token: str) -> dict[str, Any] | 
         return {
             "id": uid,
             "first_name": str(claims.get("first_name") or ""),
+            "last_name": str(claims.get("last_name") or ""),
             "username": claims.get("username"),
             "photo_url": str(claims.get("photo_url") or ""),
         }
