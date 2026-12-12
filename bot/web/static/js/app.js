@@ -1349,7 +1349,7 @@ const CLIENT_APPS_DATA = {
     },
     {
       id: 'gozarbin',
-      name: 'Gozarbin (گذربین)',
+      name: 'Gozarbin',
       version: '5.9.7r1',
       desc: 'کلاینت هسته Rust (Aether) و sing-box مخصوص روترهای OpenWrt با رابط فارسی LuCI، تانل TUN و WARP',
       icon: '📡',
@@ -1360,7 +1360,7 @@ const CLIENT_APPS_DATA = {
     },
     {
       id: 'zirgozar',
-      name: 'Zirgozar (زیرگذر)',
+      name: 'Zirgozar',
       version: '5.9.21',
       desc: 'مرکز مدیریت جامع VPN برای روترهای OpenWrt با پشتیبانی از Xray، sing-box، WireGuard، AmneziaWG و Hysteria2',
       icon: '📡',
@@ -2351,27 +2351,23 @@ function _renderConnectionToolsTab(listContainer) {
 
   const summaryCardHtml = snap
     ? `
-      <div class="card-inset rounded-xl p-3 border border-card-border space-y-2" dir="${isEn ? 'ltr' : 'rtl'}">
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2 min-w-0">
-            <span class="w-8 h-8 rounded-xl s-accent-soft border border-cyan-500/30 flex items-center justify-center shrink-0">
+      <div role="button" tabindex="0" data-act="openPrivacyCheckModal" class="card-inset rounded-xl p-3 border border-card-border hover:border-cyan-500/45 transition cursor-pointer active:scale-[0.99]" dir="${isEn ? 'ltr' : 'rtl'}">
+        <div class="flex items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-9 h-9 rounded-xl s-accent-soft border border-cyan-500/30 flex items-center justify-center shrink-0">
               ${uiIcon('shield', 'w-4 h-4 shrink-0 t-accent')}
             </span>
             <div class="min-w-0">
               <b class="text-xs t-main font-bold block truncate">${escapeHtml(_appTr('آخرین بررسی شما', 'Last Security Check'))}</b>
-              <div class="flex items-center gap-1.5 text-[10.5px] t-muted mt-0.5 flex-wrap">
-                ${snapFlag ? `<span class="inline-flex items-center gap-1" dir="ltr">${snapFlag}<span class="font-sans font-semibold t-main">${escapeHtml(snap.ip || '--')}</span></span>` : `<span class="font-sans font-semibold t-main" dir="ltr">${escapeHtml(snap.ip || '--')}</span>`}
-                <span>·</span>
-                <span>${escapeHtml(_formatRelativeAge(snap.ts))}</span>
-              </div>
+              <span class="text-[10.5px] t-muted block mt-0.5">${escapeHtml(_formatRelativeAge(snap.ts))}</span>
             </div>
           </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <span class="font-sans font-black text-sm ${snapScoreTone}" dir="ltr">${escapeHtml(String(snap.score ?? 0))}%</span>
-            <button type="button" data-act="openPrivacyCheckModal" class="btn btn-primary px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1 shadow-xs">
-              ${uiIcon('sync', 'w-3 h-3 shrink-0 brightness-0 invert')}
-              <span>${escapeHtml(_appTr('بررسی', 'Scan'))}</span>
-            </button>
+          <div class="flex flex-col items-end gap-0.5 shrink-0">
+            <div class="inline-flex items-center gap-1.5" dir="ltr">
+              ${snapFlag}
+              <b class="font-sans text-xs font-bold t-main">${escapeHtml(snap.ip || '--')}</b>
+            </div>
+            <span class="font-sans font-black text-xs ${snapScoreTone}" dir="ltr">${escapeHtml(String(snap.score ?? 0))}%</span>
           </div>
         </div>
       </div>
@@ -2430,8 +2426,10 @@ function _renderConnectionToolsTab(listContainer) {
         <img data-tools-faq-chev="1" src="/static/img/icons/chevron-down.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 t-muted transition-transform duration-200" width="14" height="14" alt="" />
       </button>
       <div data-tools-faq-body="1" class="hidden px-3 pb-3 pt-1.5 space-y-2 border-t border-card-border text-[11px] t-muted leading-relaxed">
-        <p><b class="t-main">• ${_appTr('اگر با TUN روشن باز هم در سایت‌های .ir یا ربات IP ایران دیده می‌شود:', 'Why .ir sites show local IP even with TUN:')}:</b> ${_appTr('به‌خاطر قوانین مسیریابی (Routing Rules) برای باز ماندن سایت‌ها و بانک‌های ایرانی با VPN روشن، دامنه‌های .ir مستقیم عبور می‌کنند و نشانه نشت نیست.', 'Routing rules bypass .ir domains directly so local banking/sites work alongside VPN.')}</p>
-        <p><b class="t-main">• ${_appTr('چرا امتیاز Whoer مثلاً 65% یا 89% می‌شود؟', 'Why is score 65% or 89%?')}:</b> ${_appTr('در بیشتر مواقع صرفاً به‌خاطر اختلاف ساعت دستگاه (Asia/Tehran) با ساعت کشور سرور VPN است و هویت IP شما کاملاً امن است.', 'Usually caused only by device timezone differing from server timezone; IP tunnel remains secure.')}</p>
+        <p>${isEn
+          ? '<b class="t-main">• Why .ir sites show local IP even with TUN:</b> Routing rules bypass <span dir="ltr">.ir</span> domains directly so local banking and Iranian websites stay accessible with VPN active.'
+          : '• اگر با TUN روشن باز هم در سایت‌های <span dir="ltr" class="inline-block font-sans">.ir</span> یا ربات IP ایران دیده می‌شود به‌خاطر قوانین مسیریابی برای باز ماندن سایت‌ها و بانک‌های ایرانی با VPN روشن، دامنه‌های <span dir="ltr" class="inline-block font-sans">.ir</span> مستقیم عبور می‌کنند و نشانه نشت نیست.'}</p>
+        <p><b class="t-main">• ${_appTr('چرا امتیاز Whoer مثلاً 65% یا 89% می‌شود؟', 'Why is score 65% or 89%?')}:</b> ${_appTr('در بیشتر مواقع صرفاً به‌خاطر اختلاف ساعت دستگاه با ساعت کشور سرور VPN است و هویت IP شما کاملاً امن است.', 'Usually caused only by device timezone differing from server timezone; IP tunnel remains secure.')}</p>
         <p><b class="t-main">• ${_appTr('دیدن کشور دیگر (مثل آلمان/کلادفلر) در تست DNS:', 'Different country (e.g. Cloudflare DE) in DNS test:')}:</b> ${_appTr('کاملاً عادی است؛ یعنی درخواست DNS از طریق گره‌های امن بین‌المللی سرور پاسخ داده شده و به اپراتور ایران نشت نکرده است.', 'Normal Anycast DNS routing via secure global resolvers; zero local ISP DNS leak.')}</p>
       </div>
     </div>

@@ -731,6 +731,8 @@ Enables **real DNS resolver leak detection** inside the Mini App's **Privacy & L
    ```env
    DNS_LEAK_DOMAIN=leak.yourdomain.com
    DNS_LEAK_LOCAL_URL=http://host.docker.internal:8053   # Use http://127.0.0.1:8053 if running outside Docker
+   # Optional: Enable IP blacklist / abuse score inside the Privacy Check modal (Free tier: 1,000 checks/day rolling reset; cached 6h in Redis)
+   # ABUSEIPDB_API_KEY=your_abuseipdb_v2_api_key
    ```
    ```bash
    cd /opt/remnawave-bot && docker compose up -d bot
@@ -1091,6 +1093,7 @@ All primary credentials are configuration-driven via `.env` (see `.env.example`)
 | `WEB_APP_URL` | No | *(empty)* | Public HTTPS URL of your Mini App (enables WebApp buttons & `/open-client` smart links). |
 | `DNS_LEAK_DOMAIN` | No | *(empty)* | Optional delegated subdomain for self-hosted DNS leak detection (e.g. `leak.yourdomain.com`, installed via `sudo bash scripts/setup_dns_leak.sh --domain leak.yourdomain.com`). |
 | `DNS_LEAK_LOCAL_URL` | No | `http://127.0.0.1:8053` | Internal endpoint of `scripts/dns_leak_responder.py` (`http://host.docker.internal:8053` inside Docker; never exposed publicly). |
+| `ABUSEIPDB_API_KEY` | No | *(empty)* | Optional AbuseIPDB v2 API key to show real IP blacklist risk (`0–100%`) in Connection Check (free tier: 1,000 checks/day rolling limit, cached 6h per IP in Redis). |
 | `REMNAWAVE_DOCKER_NETWORK` | No | `remnawave-network` | Name of the external Docker bridge network shared with Remnawave / Nginx. |
 | `ADMIN_TOPIC_TOPUPS`..`SMS_LOGS` | No | *(empty)* | 11 optional Forum Topic IDs (`TOPUPS`, `ORDERS`, `SUPPORT`, `ALERTS`, `REPORTS`, `NODES`, `CRYPTO`, `ERRORS`, `BACKUPS`, `SMS_MANUAL`, `SMS_LOGS`). |
 | `CRYPTO_ENABLED` / `TON_*` | No | `false` | Enable TON payments (`TON_WALLET_ADDRESS`, `TON_RATE_TOMAN`). |

@@ -277,7 +277,15 @@
     return { os, browser };
   }
 
-  function _renderCheckRow({ icon, title, value = '', valueHtml = '', rowsList = null, detail = '', tone = 'success' }) {
+  function _ipWithFlagHtml(ip, cc) {
+    if (!ip) return _pcEsc('--');
+    const flag = (cc && typeof window.renderFlagHtml === 'function')
+      ? window.renderFlagHtml(cc, 'w-4 h-3 inline-block rounded-[2px] object-cover shrink-0')
+      : '';
+    return `<span class="inline-flex items-center gap-1.5" dir="ltr">${flag}<span>${_pcEsc(ip)}</span></span>`;
+  }
+
+  function _renderCheckRow({ icon, title, value = '', valueHtml = '', rowsList = null, detail = '', detailHtml = '', tone = 'success' }) {
     const toneMap = {
       success: { cls: 's-success-soft border-emerald-500/30', badge: _pcTr('سالم', 'Pass') },
       warn: { cls: 's-warn-soft border-amber-500/30', badge: _pcTr('توجه', 'Notice') },
@@ -290,7 +298,7 @@
       ? `<div class="card rounded-lg border border-card-border py-1 text-[11px] space-y-0.5">
           ${rowsList.map((r) => `
             <div class="flex items-center justify-between gap-2 px-2.5 py-1">
-              <span class="t-muted text-[10px] shrink-0">${_pcEsc(r.label)}</span>
+              <span class="t-muted text-[10px] shrink-0">${r.labelHtml ?? _pcEsc(r.label)}</span>
               <span class="font-semibold font-sans t-main text-left break-words" dir="${r.dir || 'auto'}">${r.html ?? _pcEsc(r.value ?? '--')}</span>
             </div>
           `).join('')}
@@ -299,6 +307,10 @@
           <span class="t-muted text-[10px] shrink-0">${_pcEsc(_pcTr('وضعیت:', 'Status:'))}</span>
           <span class="font-semibold font-sans t-main text-left break-all flex flex-wrap justify-end gap-1" dir="auto">${valueHtml || _pcEsc(value)}</span>
         </div>`;
+
+    const renderedDetail = detailHtml
+      ? `<p class="text-[10.5px] t-muted leading-snug">${detailHtml}</p>`
+      : (detail ? `<p class="text-[10.5px] t-muted leading-snug">${_pcEsc(detail)}</p>` : '');
 
     return `
       <div class="card-inset rounded-xl p-2.5 border border-card-border space-y-1.5">
@@ -310,7 +322,7 @@
           <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${t.cls}">${_pcEsc(t.badge)}</span>
         </div>
         ${bodyHtml}
-        ${detail ? `<p class="text-[10.5px] t-muted leading-snug">${_pcEsc(detail)}</p>` : ''}
+        ${renderedDetail}
       </div>
     `;
   }
@@ -405,16 +417,25 @@
           icon: 'route',
           title: _pcTr('مسیر اتصال و قوانین مسیریابی', 'Routing & Split-Tunneling'),
           rowsList: [
-            { label: _pcTr('مسیر ربات (.ir):', 'Bot Route (.ir):'), value: `${d.ip || '--'} (${d.country_code || 'IR'})`, dir: 'ltr' },
-            { label: _pcTr('اینترنت آزاد:', 'Global Exit:'), value: `${trace.ip} (${trace.country_code})`, dir: 'ltr' },
+            {
+              labelHtml: _pcIsEn() ? 'Bot Route (<span dir="ltr">.ir</span>):' : 'مسیر ربات (<span dir="ltr" class="inline-block font-sans">.ir</span>):',
+              html: _ipWithFlagHtml(d.ip, d.country_code || 'IR'),
+            },
+            {
+              label: _pcTr('اینترنت آزاد:', 'Global Exit:'),
+              html: _ipWithFlagHtml(trace.ip, trace.country_code),
+            },
           ],
-          detail: _pcTr(
-            'حتی با روشن بودن TUN، قانون مسیریابی کلاینت باعث می‌شود سایت‌های ایرانی (.ir) و ربات با IP ایران باز شوند تا سرویس‌های داخلی بدون اختلال کار کنند؛ اینترنت آزاد از سرور خارجی عبور می‌کند.',
-            'Even with TUN active, client routing rules send .ir domains direct while global internet routes through the VPN.'
-          ),
+          detailHtml: _pcIsEn()
+            ? 'Even with TUN active, client routing rules send <span dir="ltr">.ir</span> domains direct while global internet routes through the VPN.'
+            : 'حتی با روشن بودن TUN، قانون مسیریابی کلاینت باعث می‌شود سایت‌های ایرانی (<span dir="ltr" class="inline-block font-sans">.ir</span>) و ربات با IP ایران باز شوند تا سرویس‌های داخلی بدون اختلال کار کنند؛ اینترنت آزاد از سرور خارجی عبور می‌کند.',
           tone: 'warn',
         });
-        tips.push(_pcTr('اگر می‌خواهید تمام سایت‌های .ir هم از تونل رد شوند، در کلاینت VPN قانون عبور مستقیم دامنه‌های ایران (Bypass .ir) را موقتاً غیرفعال کنید.', 'Disable direct .ir routing rules in your VPN client if you also want .ir domains routed through the tunnel.'));
+        tips.push(
+          _pcIsEn()
+            ? 'Disable direct <span dir="ltr">.ir</span> routing rules in your VPN client if you also want <span dir="ltr">.ir</span> domains routed through the tunnel.'
+            : 'اگر می‌خواهید تمام سایت‌های <span dir="ltr" class="inline-block font-sans">.ir</span> هم از تونل رد شوند، در کلاینت VPN قانون عبور مستقیم دامنه‌های ایران (<span dir="ltr" class="inline-block font-sans">Bypass .ir</span>) را موقتاً غیرفعال کنید.'
+        );
       } else if (!d.ip || d.is_private) {
         score += 20;
         rows.push({
@@ -432,7 +453,7 @@
           detail: _pcTr('اتصال مستقیم با آی‌پی ایران است؛ VPN هنوز فعال نیست یا کل ترافیک بدون تونل عبور می‌کند.', 'Direct Iran IP detected; VPN is inactive or bypassed.'),
           tone: 'danger',
         });
-        tips.push(_pcTr('اگر VPN روشن است، در تنظیمات Happ / v2rayNG / Hiddify مطمئن شوید حالت TUN و مسیریابی کامل فعال است.', 'Ensure TUN mode or full app routing is enabled inside your VPN client.'));
+        tips.push(_pcEsc(_pcTr('اگر VPN روشن است، در تنظیمات Happ / v2rayNG / Hiddify مطمئن شوید حالت TUN و مسیریابی کامل فعال است.', 'Ensure TUN mode or full app routing is enabled inside your VPN client.')));
       } else {
         score += 40;
         if (trace.ok && trace.ip) {
@@ -443,8 +464,14 @@
             rowsList: sameExit
               ? [{ label: _pcTr('حالت تونل:', 'Tunnel Mode:'), value: _pcTr('یکپارچه (Full Tunnel)', 'Unified (Full Tunnel)') }]
               : [
-                  { label: _pcTr('مسیر ربات (.ir):', 'Bot Route (.ir):'), value: `${d.ip} (${d.country_code})`, dir: 'ltr' },
-                  { label: _pcTr('اینترنت آزاد:', 'Global Exit:'), value: `${trace.ip} (${trace.country_code})`, dir: 'ltr' },
+                  {
+                    labelHtml: _pcIsEn() ? 'Bot Route (<span dir="ltr">.ir</span>):' : 'مسیر ربات (<span dir="ltr" class="inline-block font-sans">.ir</span>):',
+                    html: _ipWithFlagHtml(d.ip, d.country_code),
+                  },
+                  {
+                    label: _pcTr('اینترنت آزاد:', 'Global Exit:'),
+                    html: _ipWithFlagHtml(trace.ip, trace.country_code),
+                  },
                 ],
             detail: sameExit
               ? _pcTr('تمام ترافیک وب و ربات از یک مسیر امن غیرایرانی عبور می‌کند.', 'All web and bot traffic passes through a single non-Iranian tunnel.')
@@ -488,7 +515,7 @@
           tone: 'warn',
         });
         if (!d.is_iran || isSplitIrBypass) {
-          tips.push(_pcTr('برای سایت‌های حساس به لوکیشن، ساعت/Timezone گوشی یا مرورگر را با کشور سرور هماهنگ کنید.', 'For geo-sensitive sites, align your device/browser timezone with the VPN server country.'));
+          tips.push(_pcEsc(_pcTr('برای سایت‌های حساس به لوکیشن، ساعت/Timezone گوشی یا مرورگر را با کشور سرور هماهنگ کنید.', 'For geo-sensitive sites, align your device/browser timezone with the VPN server country.')));
         }
       }
 
@@ -502,7 +529,7 @@
           detail: _pcTr('آی‌پی واقعی دیگری از طریق WebRTC دیده شد! ممکن است هویت اصلی شما لو برود.', 'Another public IP leaked via WebRTC!'),
           tone: 'danger',
         });
-        tips.push(_pcTr('در مرورگر/کلاینت VPN گزینه Prevent WebRTC Leak یا حالت TUN Mode را فعال کنید.', 'Enable WebRTC leak protection or full TUN mode in your VPN client.'));
+        tips.push(_pcEsc(_pcTr('در مرورگر/کلاینت VPN گزینه Prevent WebRTC Leak یا حالت TUN Mode را فعال کنید.', 'Enable WebRTC leak protection or full TUN mode in your VPN client.')));
       } else if (webrtc.virtualIps?.length > 0) {
         score += 20;
         rows.push({
@@ -574,7 +601,7 @@
             detail: _pcTr('DNS مخابرات/اپراتور ایران درخواست‌ها را پردازش کرده است (نشت DNS)!', 'Iranian ISP DNS resolver detected (DNS Leak)!'),
             tone: 'danger',
           });
-          tips.push(_pcTr('در تنظیمات کلاینت VPN خود گزینه FakeDNS / Route DNS را فعال و DNS ایران را از حالت مستقیم خارج کنید.', 'Enable FakeDNS / DNS routing inside your VPN client to prevent DNS leaks.'));
+          tips.push(_pcEsc(_pcTr('در تنظیمات کلاینت VPN خود گزینه FakeDNS / Route DNS را فعال و DNS ایران را از حالت مستقیم خارج کنید.', 'Enable FakeDNS / DNS routing inside your VPN client to prevent DNS leaks.')));
         } else {
           score += 20;
           rows.push({
@@ -627,32 +654,12 @@
         title: _pcTr('کیفیت و نوع IP', 'IP Quality & Type'),
         rowsList: qualityRows,
         detail: d.is_hosting && !d.is_proxy
-          ? _pcTr('آی‌پی دیتاسنتر طبیعی برای سرورهای VPN است (پرچم Proxy خاموش است).', 'Standard datacenter VPN server IP (clean proxy status).')
+          ? _pcTr('آی‌پی دیتاسنتر برای سرورهای VPN طبیعی است.', 'Standard datacenter VPN server IP.')
           : '',
         tone: d.is_proxy || Number(d.abuse_confidence_score || 0) >= 25 ? 'warn' : (d.is_iran && !isSplitIrBypass ? 'danger' : 'success'),
       });
 
-      // 8. Service Compatibility (AI & Streaming)
-      const effectiveCc = (isSplitIrBypass ? trace.country_code : (trace.country_code || d.country_code)) || '';
-      const restrictedGeo = ['IR', 'RU', 'CN', 'KP', 'SY'].includes(effectiveCc);
-      const aiOk = Boolean(effectiveCc && !restrictedGeo && !d.is_proxy);
-      rows.push({
-        icon: 'shield',
-        title: _pcTr('دسترسی سرویس‌ها و هوش مصنوعی', 'AI & Streaming Compatibility'),
-        rowsList: [
-          {
-            label: 'ChatGPT / Gemini:',
-            value: aiOk ? _pcTr('قابل دسترس ✅', 'Accessible ✅') : _pcTr('احتمال محدودیت ⚠️', 'May be restricted ⚠️'),
-          },
-          {
-            label: 'YouTube / Spotify:',
-            value: (!restrictedGeo && effectiveCc) ? `${_pcTr('فعال', 'Supported')} (${effectiveCc}) ✅` : _pcTr('نیازمند سرور خارجی', 'Requires VPN exit'),
-          },
-        ],
-        tone: aiOk ? 'success' : (restrictedGeo ? 'warn' : 'neutral'),
-      });
-
-      // 9. OS, Browser & Language Environment (valid icon 'phone')
+      // 8. OS, Browser & Language Environment (valid icon 'phone')
       rows.push({
         icon: 'phone',
         title: _pcTr('محیط دستگاه، مرورگر و زبان', 'OS, Browser & Language'),
@@ -706,7 +713,7 @@
               ${_pcIcon('lightbulb', 'w-4 h-4 shrink-0 mt-0.5 text-amber-500')}
               <div class="space-y-1 text-[11px] leading-relaxed t-main">
                 <b class="block t-warn">${_pcTr('توصیه بهبود امنیت اتصال:', 'Recommendations:')}</b>
-                ${tips.map((t) => `<span class="block">• ${_pcEsc(t)}</span>`).join('')}
+                ${tips.map((t) => `<span class="block">• ${t}</span>`).join('')}
               </div>
             </div>
           `;
