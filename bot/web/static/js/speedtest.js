@@ -24,7 +24,10 @@
 
   const DOWNLOAD_DURATION_MS = 9000;
   const UPLOAD_DURATION_MS = 7000;
+  const SPEED_HISTORY_KEY = 'remna_last_speedtest';
+  let _speedSource = 'cdn'; // 'cdn' (Cloudflare global CDN) | 'server' (Bot VPS path)
 
+  const _stEsc = (v) => (typeof window.escapeHtml === 'function' ? window.escapeHtml(v) : String(v ?? ''));
   const _stTr = (fa, en) => (typeof window !== 'undefined' && typeof window.trText === 'function')
     ? window.trText(fa, en)
     : ((typeof window !== 'undefined' && (window.isAppEn?.() || window.getAppLanguage?.() === 'en')) ? en : fa);
@@ -137,49 +140,172 @@
     return buf;
   }
 
+  function _readSpeedHistory() {
+    try {
+      const raw = localStorage.getItem(SPEED_HISTORY_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' ? parsed : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function _saveSpeedHistory(entry) {
+    try {
+      localStorage.setItem(SPEED_HISTORY_KEY, JSON.stringify(entry));
+    } catch (_) {}
+  }
+
+  function _renderSpeedHistoryBar(el, prev, currentDl = null) {
+    if (!el) return;
+    if (!prev || typeof prev.dl !== 'number') {
+      el.classList.add('hidden');
+      return;
+    }
+    const prevDlStr = formatSpeedMbps(prev.dl);
+    const prevUlStr = formatSpeedMbps(prev.ul);
+    if (typeof currentDl === 'number' && prev.dl > 0) {
+      const diff = currentDl - prev.dl;
+      const diffTxt = `${diff >= 0 ? '+' : ''}${diff.toFixed(Math.abs(diff) < 10 ? 1 : 0)} Mbps`;
+      const diffCls = diff >= 0 ? 't-success' : 't-warn';
+      el.innerHTML = `
+        <span class="t-muted">${_stEsc(_stTr('نسبت به تست قبلی:', 'Vs previous:'))} <b class="font-sans t-main" dir="ltr">${_stEsc(prevDlStr)} / ${_stEsc(prevUlStr)} Mbps</b></span>
+        <span class="font-sans font-extrabold ${diffCls}" dir="ltr">${_stEsc(diffTxt)}</span>
+      `;
+    } else {
+      el.innerHTML = `
+        <span class="t-muted">${_stEsc(_stTr('آخرین تست ذخیره‌شده:', 'Last saved test:'))}</span>
+        <b class="font-sans t-main" dir="ltr">${_stEsc(prevDlStr)} / ${_stEsc(prevUlStr)} Mbps (${_stEsc(String(Math.round(prev.ping || 0)))} ms)</b>
+      `;
+    }
+    el.classList.remove('hidden');
+  }
+
+  function _renderSpeedIpAndBadge(ip, cc, titleHint = '') {
+    const userIpEl = getEl('speedUserIp');
+    const routeBadgeEl = getEl('speedRouteBadge');
+    const cleanCc = String(cc || '').trim().toUpperCase();
+    if (userIpEl) {
+      const flagHtml = (cleanCc && typeof window.renderFlagHtml === 'function')
+        ? window.renderFlagHtml(cleanCc, 'w-4 h-3 inline-block rounded-[2px] object-cover shrink-0')
+        : '';
+      userIpEl.innerHTML = ip
+        ? `${flagHtml}<span>${_stEsc(ip)}</span>`
+        : '--.--.--.--';
+      if (titleHint) userIpEl.title = titleHint;
+    }
+    if (routeBadgeEl) {
+      if (cleanCc === 'IR') {
+        routeBadgeEl.className = 'text-[10px] font-bold px-1.5 py-0.5 rounded-md border s-warn-soft border-amber-500/35 shrink-0';
+        routeBadgeEl.innerText = _stTr('مستقیم · IR', 'Direct · IR');
+        routeBadgeEl.classList.remove('hidden');
+      } else if (cleanCc) {
+        routeBadgeEl.className = 'text-[10px] font-bold px-1.5 py-0.5 rounded-md border s-success-soft border-emerald-500/35 shrink-0';
+        routeBadgeEl.innerText = `VPN · ${cleanCc}`;
+        routeBadgeEl.classList.remove('hidden');
+      } else {
+        routeBadgeEl.classList.add('hidden');
+      }
+    }
+  }
+
+  function _syncSpeedSourceTabs() {
+    const cdnBtn = getEl('speedSourceBtn-cdn');
+    const srvBtn = getEl('speedSourceBtn-server');
+    const activeCls = 'btn btn-primary py-1.5 px-2 rounded-lg text-[11px] font-bold transition truncate';
+    const inactiveCls = 'py-1.5 px-2 rounded-lg text-[11px] font-medium t-muted hover:t-main transition truncate';
+    if (cdnBtn) cdnBtn.className = _speedSource === 'cdn' ? activeCls : inactiveCls;
+    if (srvBtn) srvBtn.className = _speedSource === 'server' ? activeCls : inactiveCls;
+  }
+
+  function setSpeedTestSource(source) {
+    const next = source === 'server' ? 'server' : 'cdn';
+    if (_speedSource === next) return;
+    if (isTesting) stopSpeedTest();
+    _speedSource = next;
+    _syncSpeedSourceTabs();
+    window.hapticFeedback?.('selection');
+    detectEngineAndNetwork(null).catch(() => {});
+  }
+
   /**
-   * Detect client public IP.
+   * Detect client public IP + country flag for active speedtest path.
    */
   async function detectEngineAndNetwork(signal) {
-    const userIpEl = getEl('speedUserIp');
-
-    // 1. Primary: Server ping probe (instant, reliable, works inside Iran without VPN)
-    try {
-      let pingData = null;
-      if (window.api && typeof window.api.get === 'function') {
-        pingData = await window.api.get(`/api/user/speedtest/ping?_t=${Date.now()}`);
-      } else if (window.api && typeof window.api.request === 'function') {
-        const res = await window.api.request(`/api/user/speedtest/ping?_t=${Date.now()}`, {
+    const tryCdnTrace = async () => {
+      try {
+        const resp = await fetch(`https://speed.cloudflare.com/cdn-cgi/trace?_=${Date.now()}`, {
           method: 'GET',
           cache: 'no-store',
           signal,
         });
-        pingData = res?.data || res;
-      }
-      const detectedIp = pingData?.ip || pingData?.data?.ip;
-      const detectedIsp = pingData?.isp || pingData?.data?.isp;
-      if (detectedIp && userIpEl) {
-        userIpEl.innerText = detectedIp;
-        if (detectedIsp) userIpEl.title = detectedIsp;
-        return;
-      }
-    } catch (e) {}
+        if (!resp.ok) return null;
+        const txt = await resp.text();
+        const m = {};
+        txt.split(/\r?\n/).forEach((l) => {
+          const i = l.indexOf('=');
+          if (i > 0) m[l.slice(0, i).trim()] = l.slice(i + 1).trim();
+        });
+        if (m.ip) return { ip: m.ip, cc: String(m.loc || '').toUpperCase(), isp: '' };
+      } catch (_) {}
+      return null;
+    };
 
-    // 2. Fallback: Client-side IP detection via ipwho.is
+    const tryServerPing = async () => {
+      try {
+        let pingData = null;
+        if (window.api && typeof window.api.get === 'function') {
+          pingData = await window.api.get(`/api/user/speedtest/ping?_t=${Date.now()}`);
+        } else if (window.api && typeof window.api.request === 'function') {
+          const res = await window.api.request(`/api/user/speedtest/ping?_t=${Date.now()}`, {
+            method: 'GET',
+            cache: 'no-store',
+            signal,
+          });
+          pingData = res?.data || res;
+        }
+        const detectedIp = pingData?.ip || pingData?.data?.ip;
+        const detectedIsp = pingData?.isp || pingData?.data?.isp;
+        if (detectedIp) {
+          let cc = '';
+          try {
+            const r2 = await fetch(`https://ipwho.is/${encodeURIComponent(detectedIp)}?fields=success,country_code`, { cache: 'no-store', signal });
+            if (r2.ok) {
+              const j2 = await r2.json();
+              if (j2?.success) cc = String(j2.country_code || '').toUpperCase();
+            }
+          } catch (_) {}
+          return { ip: detectedIp, cc, isp: detectedIsp || '' };
+        }
+      } catch (_) {}
+      return null;
+    };
+
+    const first = _speedSource === 'cdn' ? await tryCdnTrace() : await tryServerPing();
+    if (first?.ip) {
+      _renderSpeedIpAndBadge(first.ip, first.cc, first.isp);
+      return;
+    }
+    const second = _speedSource === 'cdn' ? await tryServerPing() : await tryCdnTrace();
+    if (second?.ip) {
+      _renderSpeedIpAndBadge(second.ip, second.cc, second.isp);
+      return;
+    }
+
     try {
-      const resp = await fetch('https://ipwho.is/', {
+      const resp = await fetch('https://ipwho.is/?fields=success,ip,country_code', {
         method: 'GET',
         cache: 'no-store',
         signal,
       });
       if (resp && resp.ok) {
         const data = await resp.json();
-        if (data && data.success && data.ip && userIpEl) {
-          userIpEl.innerText = data.ip;
-          return;
+        if (data?.success && data.ip) {
+          _renderSpeedIpAndBadge(data.ip, data.country_code || '');
         }
       }
-    } catch (e) {}
+    } catch (_) {}
   }
 
   /**
@@ -192,7 +318,7 @@
 
     if (phaseLabel) phaseLabel.innerText = _stTr('سنجش پینگ و تاخیر...', 'Measuring ping & jitter...');
     if (statusText) {
-      statusText.innerText = _stTr('📶 در حال اندازه‌گیری دقیق تاخیر زمانی (Ping)...', '📶 Measuring network latency & jitter (Ping)...');
+      statusText.innerText = _stTr('در حال اندازه‌گیری دقیق تاخیر زمانی (Ping)...', 'Measuring network latency & jitter (Ping)...');
       statusText.className = 'py-1.5 px-3 rounded-xl s-accent-soft border text-[11px] font-medium transition text-center min-h-[38px] flex items-center justify-center';
     }
 
@@ -203,26 +329,36 @@
       if (signal && signal.aborted) return { medianPing: 0, jitter: 0 };
       const start = performance.now();
       try {
-        // Measure against same bot server path used for download/upload (fallback to Cloudflare only if unreachable)
+        const primaryIsCdn = _speedSource === 'cdn';
         let resp = null;
         try {
-          resp = await fetch(`/api/user/speedtest/ping?_t=${Date.now()}_${i}`, {
-            method: 'GET',
-            cache: 'no-store',
-            headers: getAuthHeaders(),
-            signal,
-          });
+          resp = await fetch(
+            primaryIsCdn
+              ? `https://speed.cloudflare.com/__down?bytes=0&_t=${Date.now()}_${i}`
+              : `/api/user/speedtest/ping?_t=${Date.now()}_${i}`,
+            {
+              method: 'GET',
+              cache: 'no-store',
+              headers: primaryIsCdn ? {} : getAuthHeaders(),
+              signal,
+            }
+          );
         } catch (err) {
-          resp = await fetch(`https://speed.cloudflare.com/__down?bytes=0&_t=${Date.now()}_${i}`, {
-            method: 'GET',
-            cache: 'no-store',
-            signal,
-          });
+          resp = await fetch(
+            primaryIsCdn
+              ? `/api/user/speedtest/ping?_t=${Date.now()}_${i}`
+              : `https://speed.cloudflare.com/__down?bytes=0&_t=${Date.now()}_${i}`,
+            {
+              method: 'GET',
+              cache: 'no-store',
+              headers: primaryIsCdn ? getAuthHeaders() : {},
+              signal,
+            }
+          );
         }
 
         if (resp && resp.ok) {
           const duration = performance.now() - start;
-          // Drop first cold TLS handshake RTT when subsequent probes succeed
           if (i > 0 || probeCount === 1) {
             pings.push(duration);
           }
@@ -318,7 +454,7 @@
 
     if (phaseLabel) phaseLabel.innerText = _stTr('سرعت دانلود (Download)', 'Download Speed');
     if (statusText) {
-      statusText.innerText = _stTr('📥 در حال دریافت داده و سنجش واقعی پهنای‌باند دانلود...', '📥 Measuring real download bandwidth throughput...');
+      statusText.innerText = _stTr('در حال دریافت داده و سنجش واقعی پهنای‌باند دانلود...', 'Measuring real download bandwidth throughput...');
       statusText.className = 'py-1.5 px-3 rounded-xl s-success-soft border text-[11px] font-medium transition text-center min-h-[38px] flex items-center justify-center';
     }
 
@@ -368,17 +504,19 @@
     }
 
     async function downloadStreamWithFallback(bytes, nonce, onChunkFn, signal, limitMs) {
+      const cfUrl = `https://speed.cloudflare.com/__down?bytes=${bytes}&_t=${Date.now()}_${nonce}`;
       const localUrl = `/api/user/speedtest/payload?bytes=${bytes}&_t=${Date.now()}_${nonce}`;
+      const primaryUrl = _speedSource === 'cdn' ? cfUrl : localUrl;
+      const fallbackUrl = _speedSource === 'cdn' ? localUrl : cfUrl;
       let gotData = false;
       const startMs = performance.now();
       try {
-        await streamDownload(localUrl, (b) => { gotData = true; onChunkFn(b); }, signal, limitMs, startMs);
+        await streamDownload(primaryUrl, (b) => { gotData = true; onChunkFn(b); }, signal, limitMs, startMs);
       } catch (e) {}
       if (!gotData && (!signal || !signal.aborted)) {
         const elapsed = performance.now() - startMs;
         const remainingForFallback = Math.max(500, limitMs - elapsed);
-        const cfUrl = `https://speed.cloudflare.com/__down?bytes=${bytes}&_t=${Date.now()}_${nonce}`;
-        await streamDownload(cfUrl, onChunkFn, signal, remainingForFallback, performance.now());
+        await streamDownload(fallbackUrl, onChunkFn, signal, remainingForFallback, performance.now());
       }
     }
 
@@ -447,7 +585,7 @@
 
     if (phaseLabel) phaseLabel.innerText = _stTr('سرعت آپلود (Upload)', 'Upload Speed');
     if (statusText) {
-      statusText.innerText = _stTr('📤 در حال ارسال داده و سنجش واقعی پهنای‌باند آپلود...', '📤 Measuring real upload bandwidth throughput...');
+      statusText.innerText = _stTr('در حال ارسال داده و سنجش واقعی پهنای‌باند آپلود...', 'Measuring real upload bandwidth throughput...');
       statusText.className = 'py-1.5 px-3 rounded-xl s-info-soft border text-[11px] font-medium transition text-center min-h-[38px] flex items-center justify-center';
     }
 
@@ -549,11 +687,14 @@
 
     const sampleTimer = setInterval(updateUploadTelemetry, 200);
 
+    let uploadUseFallback = false;
+
     function sendSingleUploadChunk(buffer) {
       return new Promise((resolve) => {
         if (signal && signal.aborted) return resolve({ ok: false, bytes: 0, elapsedMs: 0 });
         if (performance.now() - testStartTime >= UPLOAD_DURATION_MS) return resolve({ ok: false, bytes: 0, elapsedMs: 0 });
 
+        const useCdnUpload = (_speedSource === 'cdn' && !uploadUseFallback) || (_speedSource === 'server' && uploadUseFallback);
         const xhr = new XMLHttpRequest();
         activeXhrs.add(xhr);
         inFlightMap.set(xhr, 0);
@@ -564,12 +705,14 @@
         let lastEventAt = 0;
         let settled = false;
 
-        xhr.open('POST', `/api/user/speedtest/upload?_t=${Date.now()}`, true);
+        xhr.open('POST', useCdnUpload ? `https://speed.cloudflare.com/__up?_t=${Date.now()}` : `/api/user/speedtest/upload?_t=${Date.now()}`, true);
         xhr.timeout = Math.max(4500, UPLOAD_DURATION_MS - 200);
 
-        const authHeaders = getAuthHeaders();
-        for (const [k, v] of Object.entries(authHeaders)) {
-          xhr.setRequestHeader(k, v);
+        if (!useCdnUpload) {
+          const authHeaders = getAuthHeaders();
+          for (const [k, v] of Object.entries(authHeaders)) {
+            xhr.setRequestHeader(k, v);
+          }
         }
         xhr.setRequestHeader('Content-Type', 'application/octet-stream');
 
@@ -638,6 +781,9 @@
         const res = await sendSingleUploadChunk(buf);
         if (!res.ok) {
           consecutiveFailures++;
+          if (consecutiveFailures === 1 && !(signal && signal.aborted)) {
+            uploadUseFallback = true;
+          }
           if (res.elapsedMs >= 1500 && currentChunkBytes > 65536) {
             currentChunkBytes = Math.max(65536, Math.floor(currentChunkBytes / 2));
           }
@@ -692,40 +838,40 @@
   function getVerdictText(dlSpeed, ulSpeed, ping, totalBytes) {
     if (totalBytes === 0) {
       return {
-        text: _stTr('⚠️ سرور پاسخ نداد؛ وضعیت اتصال فیلترشکن را بررسی فرمایید.', '⚠️ Server did not respond; please check your VPN connection.'),
+        text: _stTr('سرور پاسخ نداد؛ وضعیت اتصال فیلترشکن را بررسی فرمایید.', 'Server did not respond; please check your VPN connection.'),
         cls: 's-warn-soft border',
-        rating: _stTr('❌ قطع ارتباط', '❌ Disconnected'),
+        rating: _stTr('قطع ارتباط', 'Disconnected'),
       };
     }
     if (dlSpeed >= 25 && ping > 0 && ping <= 90) {
       return {
-        text: _stTr('🚀 کیفیت فوق‌العاده؛ عالی برای استریم 4K، بازی آنلاین و وب‌گردی پرسرعت', '🚀 Excellent quality; great for 4K streaming, online gaming, and fast browsing'),
+        text: _stTr('کیفیت فوق‌العاده؛ عالی برای استریم 4K، بازی آنلاین و وب‌گردی پرسرعت', 'Excellent quality; great for 4K streaming, online gaming, and fast browsing'),
         cls: 's-success-soft border',
-        rating: _stTr('🚀 فوق‌العاده', '🚀 Excellent'),
+        rating: _stTr('کیفیت فوق‌العاده', 'Excellent'),
       };
     }
     if (dlSpeed >= 12) {
       return {
-        text: _stTr('⚡️ کیفیت بسیار خوب؛ عالی برای اینستاگرام، تلگرام، یوتیوب HD و تماس ویدیویی', '⚡️ Very good quality; great for Instagram, Telegram, HD YouTube & video calls'),
+        text: _stTr('کیفیت بسیار خوب؛ مناسب برای اینستاگرام، تلگرام، یوتیوب HD و تماس ویدیویی', 'Very good quality; suitable for Instagram, Telegram, HD YouTube & video calls'),
         cls: 's-accent-soft border',
-        rating: _stTr('⚡️ بسیار خوب', '⚡️ Very Good'),
+        rating: _stTr('بسیار خوب', 'Very Good'),
       };
     }
     if (dlSpeed >= 4) {
       return {
-        text: _stTr('🟡 کیفیت معمولی؛ مناسب برای چت، وب‌گردی و دانلود با سرعت استاندارد', '🟡 Fair quality; suitable for chat, browsing, and standard downloads'),
+        text: _stTr('کیفیت معمولی؛ مناسب برای چت، وب‌گردی و دانلود با سرعت استاندارد', 'Fair quality; suitable for chat, browsing, and standard downloads'),
         cls: 's-warn-soft border',
-        rating: _stTr('📶 معمولی', '📶 Fair'),
+        rating: _stTr('معمولی', 'Fair'),
       };
     }
     return {
-      text: _stTr('⚠️ سرعت محدود؛ مناسب برای ارسال پیام متنی یا نیازمند تغییر سرور/پروکسی', '⚠️ Limited speed; suitable for messaging or switch to a faster node'),
+      text: _stTr('سرعت محدود؛ مناسب برای ارسال پیام متنی یا نیازمند تغییر سرور/پروکسی', 'Limited speed; suitable for messaging or switch to a faster node'),
       cls: 's-danger-soft border',
-      rating: _stTr('⚠️ ضعیف', '⚠️ Weak'),
+      rating: _stTr('کیفیت ضعیف', 'Weak'),
     };
   }
 
-  function openSpeedResultsModal({ download, upload, ping, jitter, dataUsed, rating }) {
+  function openSpeedResultsModal({ download, upload, ping, jitter, dataUsed, rating, prevSnap }) {
     const modal = getEl('speedResultsModal');
     if (!modal) return;
 
@@ -735,6 +881,7 @@
     const jitterEl = getEl('finalJitterVal');
     const dataEl = getEl('finalDataUsedVal');
     const badgeEl = getEl('speedResultRatingBadge');
+    const histEl = getEl('speedResultHistoryNote');
 
     if (dlEl) dlEl.innerText = formatSpeedMbps(download);
     if (ulEl) ulEl.innerText = formatSpeedMbps(upload);
@@ -742,6 +889,7 @@
     if (jitterEl) jitterEl.innerText = (typeof jitter === 'number' && ping > 0) ? Math.round(jitter).toString() : '--';
     if (dataEl) dataEl.innerText = dataUsed || '0.0';
     if (badgeEl && rating) badgeEl.innerText = rating;
+    _renderSpeedHistoryBar(histEl, prevSnap, download);
 
     modal.classList.remove('hidden');
     if (window.hapticFeedback) window.hapticFeedback('success');
@@ -769,10 +917,11 @@
     if (statusText) statusText.classList.remove('hidden');
 
     if (startBtn) {
-      startBtn.classList.add('bg-rose-600', 'hover:bg-rose-500');
-      startBtn.classList.remove('bg-gradient-to-r', 'from-emerald-500');
+      startBtn.classList.remove('btn-primary');
+      startBtn.classList.add('bg-rose-600', 'hover:bg-rose-500', 'text-white');
     }
-    if (startBtnText) startBtnText.innerText = _stTr('توقف تست ⏹️', 'Stop Test ⏹️');
+    if (startBtnText) startBtnText.innerText = _stTr('توقف تست', 'Stop Test');
+    const prevSnap = _readSpeedHistory();
     if (downloadVal) downloadVal.innerText = '--';
     if (uploadVal) uploadVal.innerText = '--';
 
@@ -818,8 +967,16 @@
 
       if (window.hapticFeedback) window.hapticFeedback('success');
 
-      // Step 6: Open summary results modal if test finished without abort
+      // Step 6: Persist history, update diff bar & open summary results modal
       if (!ctrl.signal.aborted && runId === currentSpeedRunId) {
+        _saveSpeedHistory({
+          dl: finalDownloadMbps,
+          ul: finalUploadMbps,
+          ping: medianPing,
+          source: _speedSource,
+          ts: Date.now(),
+        });
+        _renderSpeedHistoryBar(getEl('speedHistoryBox'), prevSnap, finalDownloadMbps);
         const finalDataStr = getEl('speedDataUsed')?.innerText || (totalReceivedBytes / (1024 * 1024)).toFixed(1);
         setTimeout(() => {
           if (runId !== currentSpeedRunId) return;
@@ -830,6 +987,7 @@
             jitter: jitter,
             dataUsed: finalDataStr,
             rating: verdict.rating,
+            prevSnap,
           });
         }, 350);
       }
@@ -838,7 +996,7 @@
       if (!isAborted && runId === currentSpeedRunId) {
         console.warn('SpeedTest caught error:', err);
         if (statusText) {
-          statusText.innerText = _stTr('⚠️ اختلال در دریافت اطلاعات؛ لطفاً دکمه شروع را مجدداً لمس فرمایید.', '⚠️ Connection interrupted; please tap Start to try again.');
+          statusText.innerText = _stTr('اختلال در دریافت اطلاعات؛ لطفاً دکمه شروع را مجدداً لمس فرمایید.', 'Connection interrupted; please tap Start to try again.');
           statusText.className = 'py-2 px-3 rounded-xl s-warn-soft border text-[11px] font-medium text-center min-h-[38px] flex items-center justify-center';
         }
       }
@@ -851,9 +1009,9 @@
 
         if (startBtn) {
           startBtn.classList.remove('bg-rose-600', 'hover:bg-rose-500');
-          startBtn.classList.add('bg-gradient-to-r', 'from-emerald-500');
+          startBtn.classList.add('btn-primary');
         }
-        if (startBtnText) startBtnText.innerText = _stTr('شروع مجدد تست 🚀', 'Restart Test 🚀');
+        if (startBtnText) startBtnText.innerText = _stTr('شروع مجدد تست', 'Restart Test');
       }
     }
   }
@@ -875,9 +1033,9 @@
 
     if (startBtn) {
       startBtn.classList.remove('bg-rose-600', 'hover:bg-rose-500');
-      startBtn.classList.add('bg-gradient-to-r', 'from-emerald-500');
+      startBtn.classList.add('btn-primary');
     }
-    if (startBtnText) startBtnText.innerText = _stTr('شروع تست سرعت 🚀', 'Start Speed Test 🚀');
+    if (startBtnText) startBtnText.innerText = _stTr('شروع تست سرعت', 'Start Speed Test');
     if (phaseLabel) phaseLabel.innerText = _stTr('آماده شروع', 'Ready');
     if (statusText && (statusText.innerText.includes('در حال') || statusText.innerText.includes('Measuring') || statusText.innerText.includes('Downloading') || statusText.innerText.includes('Uploading'))) {
       statusText.innerText = _stTr('تست متوقف شد. آماده برای تست مجدد.', 'Test stopped. Ready to run again.');
@@ -925,6 +1083,8 @@
     if (window.syncTelegramBackButton) window.syncTelegramBackButton();
     if (window.hapticFeedback) window.hapticFeedback('selection');
 
+    _syncSpeedSourceTabs();
+    _renderSpeedHistoryBar(getEl('speedHistoryBox'), _readSpeedHistory());
     detectEngineAndNetwork(null).catch(() => {});
   }
 
@@ -949,6 +1109,7 @@
   window.closeSpeedTestModal = closeSpeedTestModal;
   window.openSpeedResultsModal = openSpeedResultsModal;
   window.closeSpeedResultsModal = closeSpeedResultsModal;
+  window.setSpeedTestSource = setSpeedTestSource;
   window.startSpeedTest = startSpeedTest;
   window.stopSpeedTest = stopSpeedTest;
   window.toggleSpeedTest = toggleSpeedTest;

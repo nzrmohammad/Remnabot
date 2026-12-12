@@ -64,25 +64,69 @@
     }
   }
 
-  async function _probeLatency(samples = 3) {
-    const times = [];
+  async function _probeLatency(samples = 4) {
+    const validTimes = [];
+    let unstableOrFailed = 0;
     for (let i = 0; i < samples; i += 1) {
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = ctrl ? setTimeout(() => ctrl.abort(), 1800) : null;
       const t0 = performance.now();
+      let measured = null;
       try {
-        const res = await fetch(`/health?_=${Date.now()}_${i}`, { cache: 'no-store' });
+        const res = await fetch(`/health?_=${Date.now()}_${i}`, {
+          cache: 'no-store',
+          signal: ctrl?.signal,
+        });
         if (res.ok || res.status < 500) {
-          times.push(Math.max(1, Math.round(performance.now() - t0)));
+          measured = Math.max(1, Math.round(performance.now() - t0));
         }
-      } catch (_) {}
+      } catch (_) {} finally {
+        if (timer) clearTimeout(timer);
+      }
+      if (measured === null) {
+        unstableOrFailed += 1;
+      } else {
+        if (measured > 1000) unstableOrFailed += 1;
+        // Skip sample 0 cold TLS handshake only if we still have later probes
+        if (i > 0 || samples === 1) validTimes.push(measured);
+      }
     }
-    if (!times.length) return null;
-    const avgMs = Math.round(times.reduce((a, b) => a + b, 0) / times.length);
+    if (!validTimes.length) {
+      return { avgMs: 0, jitterMs: 0, stabilityPct: 0 };
+    }
+    const avgMs = Math.round(validTimes.reduce((a, b) => a + b, 0) / validTimes.length);
     let jitterSum = 0;
-    for (let i = 1; i < times.length; i += 1) {
-      jitterSum += Math.abs(times[i] - times[i - 1]);
+    for (let i = 1; i < validTimes.length; i += 1) {
+      jitterSum += Math.abs(validTimes[i] - validTimes[i - 1]);
     }
-    const jitterMs = times.length > 1 ? Math.round(jitterSum / (times.length - 1)) : 0;
-    return { avgMs, jitterMs };
+    const jitterMs = validTimes.length > 1 ? Math.round(jitterSum / (validTimes.length - 1)) : 0;
+    const stabilityPct = Math.max(0, Math.round(((samples - unstableOrFailed) / samples) * 100));
+    return { avgMs, jitterMs, stabilityPct };
+  }
+
+  async function _lookupExternalIpIntel(ip, timeoutMs = 1900) {
+    if (!ip) return null;
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+    try {
+      const url = `https://ipwho.is/${encodeURIComponent(ip)}?fields=success,country,country_code,city,connection,timezone`;
+      const res = await fetch(url, { cache: 'no-store', signal: ctrl?.signal });
+      if (!res.ok) return null;
+      const json = await res.json();
+      if (!json?.success) return null;
+      return {
+        country: String(json.country || ''),
+        country_code: String(json.country_code || '').toUpperCase(),
+        city: String(json.city || ''),
+        isp: String(json.connection?.isp || json.connection?.org || ''),
+        asn: json.connection?.asn ? `AS${json.connection.asn}` : '',
+        timezone: String(json.timezone?.id || ''),
+      };
+    } catch (_) {
+      return null;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
   }
 
   function _probeWebRtcIps(timeoutMs = 1700) {
@@ -382,8 +426,14 @@
       const clientEnv = _parseClientEnv(d.headers?.user_agent);
 
       const isSplitIrBypass = Boolean(d.is_iran && trace.ok && trace.country_code && trace.country_code !== 'IR');
-      const heroCc = isSplitIrBypass ? trace.country_code : d.country_code;
+      const extIntel = isSplitIrBypass ? await _lookupExternalIpIntel(trace.ip) : null;
+      const heroCc = isSplitIrBypass ? (extIntel?.country_code || trace.country_code) : d.country_code;
       const heroIp = isSplitIrBypass ? trace.ip : d.ip;
+      const heroCountry = isSplitIrBypass ? (extIntel?.country || trace.country_code) : d.country;
+      const heroCity = isSplitIrBypass ? (extIntel?.city || '') : d.city;
+      const heroIsp = isSplitIrBypass ? (extIntel?.isp || d.isp) : d.isp;
+      const heroAsn = isSplitIrBypass ? (extIntel?.asn || '') : d.asn;
+      const heroTz = isSplitIrBypass ? (extIntel?.timezone || '') : d.timezone;
 
       const flagHtml = (heroCc && typeof window.renderFlagHtml === 'function')
         ? window.renderFlagHtml(heroCc, 'w-4 h-3 inline-block rounded-[2px] object-cover shrink-0')
@@ -395,15 +445,13 @@
           : '--';
       }
       if (locEl) {
-        const locParts = isSplitIrBypass
-          ? `${trace.country_code}`
-          : ([d.country, d.city].filter(Boolean).join(', ') || '--');
+        const locParts = [heroCountry, heroCity].filter(Boolean).join(', ') || '--';
         locEl.innerHTML = locParts !== '--'
           ? `<span class="inline-flex items-center gap-1.5" dir="ltr">${flagHtml}<span>${_pcEsc(locParts)}</span></span>`
           : '--';
       }
-      if (ispEl) ispEl.innerText = [d.isp, d.asn].filter(Boolean).join(' · ') || '--';
-      if (tzEl) tzEl.innerText = d.timezone || '--';
+      if (ispEl) ispEl.innerText = [heroIsp, heroAsn].filter(Boolean).join(' · ') || '--';
+      if (tzEl) tzEl.innerText = heroTz || '--';
 
       // Compute Anonymity / Connection Health Score (0..100)
       let score = 0;
@@ -481,13 +529,13 @@
         }
       }
 
-      // 2. Timezone Sync (20 pts — no horizontal dividers inside box)
-      const tzMatch = Boolean(browserTz && d.timezone && browserTz.toLowerCase() === d.timezone.toLowerCase());
+      // 2. Timezone Sync (20 pts — compares against active exit timezone)
+      const tzMatch = Boolean(browserTz && heroTz && browserTz.toLowerCase() === heroTz.toLowerCase());
       const tzRows = [
         { label: _pcTr('ساعت دستگاه:', 'Device TZ:'), value: browserTz || '--', dir: 'ltr' },
-        { label: _pcTr('منطقه زمانی IP:', 'IP Timezone:'), value: d.timezone || '--', dir: 'ltr' },
+        { label: _pcTr('منطقه زمانی IP:', 'IP Timezone:'), value: heroTz || '--', dir: 'ltr' },
       ];
-      if (!d.timezone || !browserTz) {
+      if (!heroTz || !browserTz) {
         score += 10;
         rows.push({
           icon: 'clock',
@@ -616,18 +664,22 @@
         score += 15;
       }
 
-      // 6. Latency, Jitter & Protocol
-      if (latency) {
+      // 6. Latency, Jitter, Stability & Protocol
+      if (latency && latency.avgMs > 0) {
         const protoLabel = [trace.tls || 'TLS', trace.http || 'HTTP/2'].filter(Boolean).join(' · ');
+        const stabText = latency.stabilityPct >= 100
+          ? _pcTr('100% پایدار', '100% Stable')
+          : _pcTr(`${latency.stabilityPct}% دارای نوسان/افت بسته`, `${latency.stabilityPct}% Unstable / Loss`);
         rows.push({
           icon: 'zap',
-          title: _pcTr('پینگ، نوسان و پروتکل', 'Latency, Jitter & Protocol'),
+          title: _pcTr('پینگ، ثبات و پروتکل', 'Latency, Stability & Protocol'),
           rowsList: [
             { label: _pcTr('تاخیر تا سرور:', 'Server Ping:'), value: `${latency.avgMs} ms`, dir: 'ltr' },
             { label: _pcTr('نوسان (Jitter):', 'Jitter:'), value: `${latency.jitterMs} ms`, dir: 'ltr' },
+            { label: _pcTr('ثبات اتصال:', 'Packet Stability:'), value: stabText },
             { label: _pcTr('پروتکل اتصال:', 'Protocol:'), value: protoLabel, dir: 'ltr' },
           ],
-          tone: latency.avgMs > 600 ? 'warn' : 'success',
+          tone: latency.stabilityPct < 100 || latency.avgMs > 600 ? 'warn' : 'success',
         });
       }
 
@@ -698,8 +750,8 @@
         `Score: ${score}%`,
         `Exit IP: ${heroIp || '--'} (${heroCc || '--'})`,
         isSplitIrBypass ? `Panel IP (.ir): ${d.ip || '--'} (IR) [Split/Routing Active]` : `ISP: ${d.isp || '--'} ${d.asn || ''}`.trim(),
-        latency ? `Latency: ${latency.avgMs}ms | Jitter: ${latency.jitterMs}ms` : '',
-        `Timezone: Device=${browserTz || '--'} | IP=${d.timezone || '--'}`,
+        latency?.avgMs ? `Latency: ${latency.avgMs}ms | Jitter: ${latency.jitterMs}ms | Stability: ${latency.stabilityPct}%` : '',
+        `Timezone: Device=${browserTz || '--'} | IP=${heroTz || '--'}`,
         `WebRTC: ${leakedOtherIp.length ? `Leak(${leakedOtherIp.join(',')})` : (webrtc.virtualIps?.length ? webrtc.virtualIps.join(',') : (webrtc.hasMdns ? 'mDNS' : 'Clean'))}`,
         `IPv6: ${leakedIpv6.length ? leakedIpv6[0] : (tunnelIpv6 || 'Disabled/Clean')}`,
         `DNS: ${dnsResult.enabled ? (dnsResult.resolvers.map(r => `${r.isp || r.ip}(${r.country_code || '?'})`).join(', ') || 'No probe') : 'Disabled'}`,

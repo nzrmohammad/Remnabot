@@ -304,3 +304,14 @@ def test_ui_polish_and_privacy_fixes_present() -> None:
     assert "ABUSEIPDB_API_KEY" in (ROOT / "README.md").read_text(encoding="utf-8")
     speedtest_js = (ROOT / "bot/web/static/js/speedtest.js").read_text(encoding="utf-8")
     assert "_randomSeed64k" in speedtest_js and "streamCtrl" in speedtest_js
+
+    # 9. Speedtest CDN/Server selector, route flag badge, history, packet stability & Shop full-plan sub-filter
+    assert 'id="speedSourceTabs"' in tools_modals
+    assert 'id="speedRouteBadge"' in tools_modals
+    assert 'id="speedHistoryBox"' in tools_modals
+    assert 'id="speedResultHistoryNote"' in tools_modals
+    assert "from-emerald-500" not in tools_modals
+    assert "setSpeedTestSource" in speedtest_js
+    assert "stabilityPct" in privacy_js and "_lookupExternalIpIntel" in privacy_js
+    assert 'id="shopFullSubFilterBar"' in app_html
+    assert "setShopFullTypeFilter" in shop_js and "_getFullPlanTier" in shop_js

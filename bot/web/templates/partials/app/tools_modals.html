@@ -96,7 +96,7 @@
     <!-- 9. MODAL: SPEED & PING TEST (تست سرعت اینترنت)          -->
     <!-- ======================================================== -->
     <div id="speedTestModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeSpeedTestModal" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-3 sm:p-4 hidden animate-fadeIn">
-      <div class="modal-card border border-emerald-500/40 rounded-xl p-4 sm:p-5 w-full max-w-[420px] sm:max-w-[450px] shadow-2xl relative my-auto text-xs h-[86vh] max-h-[92vh] flex flex-col justify-between space-y-3">
+      <div class="modal-card border border-card-border rounded-xl p-4 sm:p-5 w-full max-w-[420px] sm:max-w-[450px] shadow-2xl relative my-auto text-xs max-h-[90vh] flex flex-col space-y-2.5">
         <!-- Modal Header -->
         <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-card-border flex-shrink-0">
           <div class="flex items-center gap-2.5 min-w-0">
@@ -111,112 +111,126 @@
           <button id="closeSpeedTestModalBtn" type="button" data-act="closeSpeedTestModal" class="modal-close-btn shrink-0" title="بستن" aria-label="بستن تست سرعت"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
         </div>
 
-        <!-- Connected IP Box -->
-        <div id="speedNetworkInfoBox" class="speed-network-box card-inset py-2 px-3 rounded-xl border border-card-border flex items-center justify-between text-[11px] transition">
-          <div class="flex items-center gap-2">
-            <img src="/static/img/icons/globe.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
-            <span class="text-[11px] t-muted font-medium" data-i18n="your_ip_label">آدرس آی‌پی شما:</span>
+        <div class="flex-1 min-h-0 overflow-y-auto custom-scroll scroll-right space-y-2.5 pr-0.5">
+          <!-- Speedtest Source Switcher (Cloudflare CDN vs Bot Panel Server) -->
+          <div id="speedSourceTabs" class="grid grid-cols-2 gap-1 p-1 card-inset rounded-xl border border-card-border">
+            <button id="speedSourceBtn-cdn" type="button" data-act="setSpeedTestSource" data-arg="cdn" class="btn btn-primary py-1.5 px-2 rounded-lg text-[11px] font-bold transition truncate" data-i18n="speed_src_cdn">اینترنت آزاد (CDN)</button>
+            <button id="speedSourceBtn-server" type="button" data-act="setSpeedTestSource" data-arg="server" class="py-1.5 px-2 rounded-lg text-[11px] font-medium t-muted hover:t-main transition truncate" data-i18n="speed_src_server">مسیر سرور ربات</button>
           </div>
-          <span id="speedUserIp" class="font-sans text-cyan-300 font-bold text-xs select-all" dir="ltr">--.--.--.--</span>
-        </div>
 
-        <!-- Speedometer Gauge Area -->
-        <div class="flex flex-col items-center justify-center py-0.5 relative">
-          <svg class="w-52 h-40 overflow-visible" viewBox="0 0 200 160">
-            <defs>
-              <linearGradient id="speedArcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stop-color="#10b981" />
-                <stop offset="40%" stop-color="#06b6d4" />
-                <stop offset="75%" stop-color="#3b82f6" />
-                <stop offset="100%" stop-color="#a855f7" />
-              </linearGradient>
-              <linearGradient id="speedNeedleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stop-color="#64748b" />
-                <stop offset="100%" stop-color="#38bdf8" />
-              </linearGradient>
-              <filter id="gaugeGlow" x="-20%" y="-20%" width="140%" height="140%">
-                <feGaussianBlur stdDeviation="3" result="blur" />
-                <feComposite in="SourceGraphic" in2="blur" operator="over" />
-              </filter>
-            </defs>
-
-            <!-- Background Track Arc (240 deg, r=75, cx=100, cy=100, rotated 150 deg) -->
-            <circle class="speed-gauge-track" cx="100" cy="100" r="75" fill="none" stroke="var(--gauge-track, rgba(148, 163, 184, 0.35))" stroke-width="12" stroke-linecap="round" stroke-dasharray="314.16 471.24" transform="rotate(150 100 100)" />
-
-            <!-- Progress Colored Arc -->
-            <circle id="speedGaugeProgressArc" class="speed-gauge-arc" cx="100" cy="100" r="75" fill="none" stroke="url(#speedArcGrad)" stroke-width="12" stroke-linecap="round" stroke-dasharray="314.16 471.24" stroke-dashoffset="314.16" transform="rotate(150 100 100)" filter="url(#gaugeGlow)" />
-
-            <!-- Gauge Scale Labels -->
-            <text class="speed-scale-lbl" x="36" y="146" fill="#64748b" font-size="9" font-family="Vazirmatn" text-anchor="middle">0</text>
-            <text class="speed-scale-lbl" x="35" y="75" fill="#64748b" font-size="9" font-family="Vazirmatn" text-anchor="middle">10</text>
-            <text class="speed-scale-lbl" x="100" y="18" fill="#64748b" font-size="9" font-family="Vazirmatn" text-anchor="middle">50</text>
-            <text class="speed-scale-lbl" x="165" y="75" fill="#64748b" font-size="9" font-family="Vazirmatn" text-anchor="middle">80</text>
-            <text class="speed-scale-lbl" x="164" y="146" fill="#64748b" font-size="9" font-family="Vazirmatn" text-anchor="middle">100+</text>
-
-            <!-- Needle -->
-            <g id="speedGaugeNeedle" class="speed-gauge-needle" transform="rotate(-210, 100, 100)">
-              <polygon points="90,98 165,100 90,102" fill="url(#speedNeedleGrad)" />
-              <circle class="speed-needle-pivot" cx="100" cy="100" r="7" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5" />
-            </g>
-          </svg>
-
-          <!-- Digital Readout Display -->
-          <div class="flex flex-col items-center justify-center -mt-6">
-            <span id="speedPhaseLabel" class="text-[11px] t-accent font-bold mb-0.5" data-i18n="speed_ready">آماده شروع</span>
-            <div class="flex items-baseline gap-1.5" dir="ltr">
-              <span id="speedDisplayVal" class="text-4xl font-black text-white font-sans tracking-tight leading-none drop-shadow-md">0.0</span>
-              <span id="speedUnitVal" class="text-xs font-bold t-muted">Mbps</span>
+          <!-- Connected IP & Route Box -->
+          <div id="speedNetworkInfoBox" class="speed-network-box card-inset py-2 px-3 rounded-xl border border-card-border flex items-center justify-between gap-2 text-[11px] transition">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <img src="/static/img/icons/globe.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+              <span class="text-[11px] t-muted font-medium truncate" data-i18n="your_ip_label">آدرس آی‌پی شما:</span>
             </div>
-            <span id="speedDataUsedText" class="text-[11px] t-muted mt-1 font-medium inline-flex items-center justify-center gap-1">
-              <span data-i18n="data_used_label">مصرف داده:</span>
-              <span class="inline-flex flex-row-reverse items-baseline gap-1 font-bold t-muted" dir="ltr">
-                <span class="text-[11px] t-muted font-normal" data-i18n="mb_unit">مگابایت</span>
-                <span id="speedDataUsed" class="font-sans">0.0</span>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span id="speedRouteBadge" class="hidden text-[10px] font-bold px-1.5 py-0.5 rounded-md border"></span>
+              <span id="speedUserIp" class="font-sans t-accent font-bold text-xs select-all inline-flex items-center gap-1.5" dir="ltr">--.--.--.--</span>
+            </div>
+          </div>
+
+          <!-- Speedometer Gauge Area -->
+          <div class="flex flex-col items-center justify-center py-0.5 relative">
+            <svg class="w-48 h-36 overflow-visible" viewBox="0 0 200 160">
+              <defs>
+                <linearGradient id="speedArcGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#10b981" />
+                  <stop offset="40%" stop-color="#06b6d4" />
+                  <stop offset="75%" stop-color="#3b82f6" />
+                  <stop offset="100%" stop-color="#a855f7" />
+                </linearGradient>
+                <linearGradient id="speedNeedleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#64748b" />
+                  <stop offset="100%" stop-color="#38bdf8" />
+                </linearGradient>
+                <filter id="gaugeGlow" x="-20%" y="-20%" width="140%" height="140%">
+                  <feGaussianBlur stdDeviation="3" result="blur" />
+                  <feComposite in="SourceGraphic" in2="blur" operator="over" />
+                </filter>
+              </defs>
+
+              <!-- Background Track Arc (240 deg, r=75, cx=100, cy=100, rotated 150 deg) -->
+              <circle class="speed-gauge-track" cx="100" cy="100" r="75" fill="none" stroke="var(--gauge-track, rgba(148, 163, 184, 0.35))" stroke-width="12" stroke-linecap="round" stroke-dasharray="314.16 471.24" transform="rotate(150 100 100)" />
+
+              <!-- Progress Colored Arc -->
+              <circle id="speedGaugeProgressArc" class="speed-gauge-arc" cx="100" cy="100" r="75" fill="none" stroke="url(#speedArcGrad)" stroke-width="12" stroke-linecap="round" stroke-dasharray="314.16 471.24" stroke-dashoffset="314.16" transform="rotate(150 100 100)" filter="url(#gaugeGlow)" />
+
+              <!-- Gauge Scale Labels -->
+              <text class="speed-scale-lbl" x="36" y="146" fill="#64748b" font-size="9" font-family="Vazirmatn" text-anchor="middle">0</text>
+              <text class="speed-scale-lbl" x="35" y="75" fill="#64748b" font-size="9" font-family="Vazirmatn" text-anchor="middle">10</text>
+              <text class="speed-scale-lbl" x="100" y="18" fill="#64748b" font-size="9" font-family="Vazirmatn" text-anchor="middle">50</text>
+              <text class="speed-scale-lbl" x="165" y="75" fill="#64748b" font-size="9" font-family="Vazirmatn" text-anchor="middle">80</text>
+              <text class="speed-scale-lbl" x="164" y="146" fill="#64748b" font-size="9" font-family="Vazirmatn" text-anchor="middle">100+</text>
+
+              <!-- Needle -->
+              <g id="speedGaugeNeedle" class="speed-gauge-needle" transform="rotate(-210, 100, 100)">
+                <polygon points="90,98 165,100 90,102" fill="url(#speedNeedleGrad)" />
+                <circle class="speed-needle-pivot" cx="100" cy="100" r="7" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5" />
+              </g>
+            </svg>
+
+            <!-- Digital Readout Display -->
+            <div class="flex flex-col items-center justify-center -mt-5">
+              <span id="speedPhaseLabel" class="text-[11px] t-accent font-bold mb-0.5" data-i18n="speed_ready">آماده شروع</span>
+              <div class="flex items-baseline gap-1.5" dir="ltr">
+                <span id="speedDisplayVal" class="text-4xl font-black t-main font-sans tracking-tight leading-none drop-shadow-md">0.0</span>
+                <span id="speedUnitVal" class="text-xs font-bold t-muted">Mbps</span>
+              </div>
+              <span id="speedDataUsedText" class="text-[11px] t-muted mt-1 font-medium inline-flex items-center justify-center gap-1">
+                <span data-i18n="data_used_label">مصرف داده:</span>
+                <span class="inline-flex flex-row-reverse items-baseline gap-1 font-bold t-muted" dir="ltr">
+                  <span class="text-[11px] t-muted font-normal" data-i18n="mb_unit">مگابایت</span>
+                  <span id="speedDataUsed" class="font-sans">0.0</span>
+                </span>
               </span>
-            </span>
+            </div>
           </div>
-        </div>
 
-        <!-- 4 Metric Chips: Download, Upload, Ping, Jitter -->
-        <div class="grid grid-cols-4 gap-1.5">
-          <div class="speed-chip-card card-inset p-2 rounded-xl border border-card-border text-center flex flex-col items-center">
-            <span class="text-[11px] t-muted font-medium flex items-center gap-0.5"><img src="/static/img/icons/inbox.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span data-i18n="dl_label">دانلود</span></span>
-            <div class="flex items-baseline gap-0.5 mt-0.5" dir="ltr">
-              <span id="speedDownloadVal" class="text-xs font-bold t-success font-sans">--</span>
-              <span class="text-[11px] t-muted font-sans">Mbps</span>
+          <!-- 4 Metric Chips: Download, Upload, Ping, Jitter -->
+          <div class="grid grid-cols-4 gap-1.5">
+            <div class="speed-chip-card card-inset p-2 rounded-xl border border-card-border text-center flex flex-col items-center">
+              <span class="text-[11px] t-muted font-medium flex items-center gap-0.5"><img src="/static/img/icons/inbox.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span data-i18n="dl_label">دانلود</span></span>
+              <div class="flex items-baseline gap-0.5 mt-0.5" dir="ltr">
+                <span id="speedDownloadVal" class="text-xs font-bold t-success font-sans">--</span>
+                <span class="text-[11px] t-muted font-sans">Mbps</span>
+              </div>
+            </div>
+            <div class="speed-chip-card card-inset p-2 rounded-xl border border-card-border text-center flex flex-col items-center">
+              <span class="text-[11px] t-muted font-medium flex items-center gap-0.5"><img src="/static/img/icons/rocket.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span data-i18n="ul_label">آپلود</span></span>
+              <div class="flex items-baseline gap-0.5 mt-0.5" dir="ltr">
+                <span id="speedUploadVal" class="text-xs font-bold t-accent font-sans">--</span>
+                <span class="text-[11px] t-muted font-sans">Mbps</span>
+              </div>
+            </div>
+            <div class="speed-chip-card card-inset p-2 rounded-xl border border-card-border text-center flex flex-col items-center">
+              <span class="text-[11px] t-muted font-medium flex items-center gap-0.5"><img src="/static/img/icons/nodes.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span data-i18n="ping_label">پینگ</span></span>
+              <div class="flex items-baseline gap-0.5 mt-0.5" dir="ltr">
+                <span id="speedPingVal" class="text-xs font-bold t-info font-sans">--</span>
+                <span class="text-[11px] t-muted font-sans">ms</span>
+              </div>
+            </div>
+            <div class="speed-chip-card card-inset p-2 rounded-xl border border-card-border text-center flex flex-col items-center">
+              <span class="text-[11px] t-muted font-medium flex items-center gap-0.5"><img src="/static/img/icons/trend.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span data-i18n="jitter_label">نوسان</span></span>
+              <div class="flex items-baseline gap-0.5 mt-0.5" dir="ltr">
+                <span id="speedJitterVal" class="text-xs font-bold t-accent font-sans">--</span>
+                <span class="text-[11px] t-muted font-sans">ms</span>
+              </div>
             </div>
           </div>
-          <div class="speed-chip-card card-inset p-2 rounded-xl border border-card-border text-center flex flex-col items-center">
-            <span class="text-[11px] t-muted font-medium flex items-center gap-0.5"><img src="/static/img/icons/rocket.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span data-i18n="ul_label">آپلود</span></span>
-            <div class="flex items-baseline gap-0.5 mt-0.5" dir="ltr">
-              <span id="speedUploadVal" class="text-xs font-bold t-accent font-sans">--</span>
-              <span class="text-[11px] t-muted font-sans">Mbps</span>
-            </div>
-          </div>
-          <div class="speed-chip-card card-inset p-2 rounded-xl border border-card-border text-center flex flex-col items-center">
-            <span class="text-[11px] t-muted font-medium flex items-center gap-0.5"><img src="/static/img/icons/nodes.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span data-i18n="ping_label">پینگ</span></span>
-            <div class="flex items-baseline gap-0.5 mt-0.5" dir="ltr">
-              <span id="speedPingVal" class="text-xs font-bold text-teal-400 font-sans">--</span>
-              <span class="text-[11px] t-muted font-sans">ms</span>
-            </div>
-          </div>
-          <div class="speed-chip-card card-inset p-2 rounded-xl border border-card-border text-center flex flex-col items-center">
-            <span class="text-[11px] t-muted font-medium flex items-center gap-0.5"><span>〰️</span> <span data-i18n="jitter_label">نوسان</span></span>
-            <div class="flex items-baseline gap-0.5 mt-0.5" dir="ltr">
-              <span id="speedJitterVal" class="text-xs font-bold text-indigo-400 font-sans">--</span>
-              <span class="text-[11px] t-muted font-sans">ms</span>
-            </div>
-          </div>
-        </div>
 
-        <!-- Status & Verdict Badge -->
-        <div id="speedStatusBadge" class="py-2 px-3 rounded-xl card-inset text-[11px] t-muted font-medium text-center transition min-h-[38px] hidden items-center justify-center"></div>
+          <!-- Previous Speedtest Comparison Bar -->
+          <div id="speedHistoryBox" class="hidden card-inset px-3 py-1.5 rounded-xl border border-card-border text-[10.5px] flex items-center justify-between gap-2"></div>
+
+          <!-- Status & Verdict Badge -->
+          <div id="speedStatusBadge" class="py-2 px-3 rounded-xl card-inset text-[11px] t-muted font-medium text-center transition min-h-[38px] hidden items-center justify-center"></div>
+        </div>
 
         <!-- Action Button -->
         <div class="pt-0.5 flex-shrink-0">
-          <button id="startSpeedTestBtn" type="button" data-act="toggleSpeedTest" class="w-full bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-black text-xs py-3 rounded-xl transition active:scale-95 shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2">
-            <span><img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block align-middle" width="16" height="16" alt="" /></span>
-            <span id="startSpeedTestBtnText" class="flex items-center justify-center gap-1.5"><span data-i18n="speed_start_btn">شروع تست سرعت</span> <img src="/static/img/icons/rocket.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /></span>
+          <button id="startSpeedTestBtn" type="button" data-act="toggleSpeedTest" class="btn btn-primary w-full font-bold text-xs py-2.5 rounded-xl transition active:scale-95 shadow-lg flex items-center justify-center gap-2">
+            <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 brightness-0 invert" width="16" height="16" alt="" />
+            <span id="startSpeedTestBtnText" data-i18n="speed_start_btn">شروع تست سرعت</span>
           </button>
         </div>
       </div>
@@ -226,16 +240,16 @@
     <!-- 11. MODAL: SPEED TEST RESULTS SUMMARY (گزارش نهایی تست)    -->
     <!-- ======================================================== -->
     <div id="speedResultsModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeSpeedResultsModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop hidden animate-fadeIn">
-      <div class="modal-card border border-emerald-500/50 rounded-xl p-5 w-full max-w-[360px] text-center shadow-2xl relative my-auto space-y-3.5">
+      <div class="modal-card border border-card-border rounded-xl p-5 w-full max-w-[360px] text-center shadow-2xl relative my-auto space-y-3.5">
         <button type="button" data-act="closeSpeedResultsModal" class="modal-close-btn absolute top-3 end-3" title="بستن" aria-label="بستن نتیجه تست کیفیت شبکه"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
         
-        <div class="w-14 h-14 rounded-xl mx-auto flex items-center justify-center shadow-lg border border-emerald-500/30 bg-emerald-500/10 mt-1">
-          <img src="/static/img/icons/rocket.svg?v=fl2" class="ui-icon-img w-8 h-8" width="32" height="32" alt="" />
+        <div class="w-14 h-14 rounded-xl mx-auto flex items-center justify-center shadow-lg border border-cyan-500/30 s-accent-soft mt-1">
+          <img src="/static/img/icons/rocket.svg?v=fl2" class="ui-icon-img w-7 h-7" width="28" height="28" alt="" />
         </div>
 
         <div>
           <h3 class="text-sm font-extrabold t-main" data-i18n="speed_res_title">نتیجه نهایی تست کیفیت شبکه</h3>
-          <span id="speedResultRatingBadge" class="inline-block mt-1 text-[11px] font-bold t-success" data-i18n="speed_res_rating_ok">🟢 کیفیت عالی</span>
+          <span id="speedResultRatingBadge" class="inline-block mt-1 text-[11px] font-bold t-success" data-i18n="speed_res_rating_ok">کیفیت عالی</span>
         </div>
 
         <div class="grid grid-cols-2 gap-2 text-center text-xs">
@@ -256,18 +270,20 @@
           <div class="card-inset p-2.5 rounded-xl">
             <span class="text-[11px] t-muted block mb-0.5 flex items-center gap-1 justify-center"><img src="/static/img/icons/signal.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /><span data-i18n="ping_label">پینگ (Ping)</span></span>
             <div class="flex items-baseline justify-center gap-1" dir="ltr">
-              <b id="finalPingVal" class="text-base font-black text-teal-400 font-sans">--</b>
+              <b id="finalPingVal" class="text-base font-black t-info font-sans">--</b>
               <span class="text-[11px] t-muted">ms</span>
             </div>
           </div>
           <div class="card-inset p-2.5 rounded-xl">
-            <span class="text-[11px] t-muted block mb-0.5" data-i18n="speed_res_jitter">〰️ نوسان (Jitter)</span>
+            <span class="text-[11px] t-muted block mb-0.5 flex items-center gap-1 justify-center"><img src="/static/img/icons/trend.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /><span data-i18n="jitter_label">نوسان (Jitter)</span></span>
             <div class="flex items-baseline justify-center gap-1" dir="ltr">
-              <b id="finalJitterVal" class="text-base font-black text-indigo-400 font-sans">--</b>
+              <b id="finalJitterVal" class="text-base font-black t-accent font-sans">--</b>
               <span class="text-[11px] t-muted">ms</span>
             </div>
           </div>
         </div>
+
+        <div id="speedResultHistoryNote" class="hidden card-inset px-3 py-2 rounded-xl border border-card-border text-[11px] flex items-center justify-between gap-2"></div>
 
         <div class="card-inset p-2 rounded-xl text-xs t-muted flex items-center justify-between px-3">
           <span class="t-muted" data-i18n="speed_res_data">حجم مصرفی تست:</span>
@@ -278,8 +294,9 @@
         </div>
 
         <div class="pt-1">
-          <button type="button" data-act="_retestSpeed" class="w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold text-xs py-2.5 rounded-xl transition active:scale-[0.98] shadow-md shadow-emerald-500/20 flex items-center justify-center" data-i18n="retest_btn">
-            تست مجدد
+          <button type="button" data-act="_retestSpeed" class="btn btn-primary w-full font-bold text-xs py-2.5 rounded-xl transition active:scale-[0.98] shadow flex items-center justify-center gap-1.5">
+            <img src="/static/img/icons/sync.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 brightness-0 invert" width="14" height="14" alt="" />
+            <span data-i18n="retest_btn">تست مجدد</span>
           </button>
         </div>
       </div>
@@ -289,7 +306,7 @@
     <!-- 12. MODAL: PRIVACY & LEAK CHECK (بررسی امنیت و نشت اتصال)  -->
     <!-- ======================================================== -->
     <div id="privacyCheckModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closePrivacyCheckModal" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 modal-backdrop hidden animate-fadeIn">
-      <div class="modal-card border border-cyan-500/40 rounded-xl p-4 sm:p-5 w-full max-w-[420px] sm:max-w-[450px] shadow-2xl relative my-auto text-xs max-h-[88vh] flex flex-col space-y-3">
+      <div class="modal-card border border-cyan-500/40 rounded-xl p-4 sm:p-5 w-full max-w-[420px] sm:max-w-[450px] shadow-2xl relative my-auto text-xs max-h-[88vh] flex flex-col space-y-2.5">
         <div class="flex items-center justify-between gap-2 pb-2 border-b border-card-border shrink-0">
           <div class="flex items-center gap-2.5 min-w-0">
             <div class="w-8 h-8 rounded-lg s-accent-soft border border-cyan-500/30 flex items-center justify-center shrink-0">
@@ -303,9 +320,9 @@
           <button id="closePrivacyCheckBtn" type="button" data-act="closePrivacyCheckModal" class="modal-close-btn shrink-0" title="بستن" aria-label="بستن بررسی امنیت اتصال"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
         </div>
 
-        <div class="flex-1 min-h-0 overflow-y-auto custom-scroll scroll-right space-y-3 pr-1">
+        <div class="flex-1 min-h-0 overflow-y-auto custom-scroll scroll-right pr-1">
           <!-- Full Scan Loading State (waits until all diagnostics complete cleanly) -->
-          <div id="privacyLoadingState" class="card-inset rounded-xl p-6 border border-card-border flex flex-col items-center justify-center text-center space-y-3 my-2">
+          <div id="privacyLoadingState" class="card-inset rounded-xl p-6 border border-card-border flex flex-col items-center justify-center text-center space-y-3 my-1">
             <div class="w-14 h-14 rounded-2xl s-accent-soft border border-cyan-500/35 flex items-center justify-center">
               <img src="/static/img/icons/sync.svg?v=fl2" class="ui-icon-img w-7 h-7 animate-spin t-accent" width="28" height="28" alt="" />
             </div>

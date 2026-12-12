@@ -180,7 +180,61 @@ function renderWonCoupons(data) {
 // Note: formatPlanTitle is centralized in utils.js (SSOT)
 
 let currentShopCategory = 'full';
+let currentShopFullTypeFilter = 'all';
 let cachedPlansData = null;
+
+function _getFullPlanTier(p) {
+  const badgeKey = String(p?.badge || '').toLowerCase().trim();
+  const planText = `${p?.name || ''} ${p?.description || ''}`.toLowerCase();
+  if (badgeKey === 'iran' || (!badgeKey && planText.includes('سرور ایران'))) return 'iran';
+  if (badgeKey === 'tunnel' || (!badgeKey && (planText.includes('تانل') || planText.includes('tunnel')))) return 'tunnel';
+  return 'normal';
+}
+
+function setShopFullTypeFilter(filterKey) {
+  const valid = new Set(['all', 'normal', 'tunnel', 'iran']);
+  currentShopFullTypeFilter = valid.has(filterKey) ? filterKey : 'all';
+  if (cachedPlansData) {
+    renderFilteredShopPlans();
+  }
+  if (typeof hapticFeedback === 'function') hapticFeedback('selection');
+}
+window.setShopFullTypeFilter = setShopFullTypeFilter;
+
+function _renderShopFullSubFilterBar(fullPlans) {
+  const barEl = document.getElementById('shopFullSubFilterBar');
+  if (!barEl) return;
+  if (currentShopCategory !== 'full' || !Array.isArray(fullPlans) || fullPlans.length === 0) {
+    barEl.classList.add('hidden');
+    barEl.innerHTML = '';
+    return;
+  }
+
+  const counts = { all: fullPlans.length, normal: 0, tunnel: 0, iran: 0 };
+  fullPlans.forEach((p) => { counts[_getFullPlanTier(p)] += 1; });
+
+  const irFlag = typeof renderFlagHtml === 'function'
+    ? renderFlagHtml('IR', 'w-3.5 h-2.5 inline-block rounded-[2px] object-cover shrink-0')
+    : '';
+  const chips = [
+    { key: 'all', label: _shopTr('همه', 'All'), iconHtml: '', count: counts.all },
+    { key: 'normal', label: _shopTr('عادی', 'Standard'), iconHtml: '', count: counts.normal },
+    { key: 'tunnel', label: _shopTr('تانل', 'Tunnel'), iconHtml: _shopIcon('route', 'w-3 h-3 shrink-0'), count: counts.tunnel },
+    { key: 'iran', label: _shopTr('ایران', 'Iran'), iconHtml: irFlag, count: counts.iran },
+  ];
+
+  barEl.innerHTML = chips.map((ch) => {
+    const active = currentShopFullTypeFilter === ch.key;
+    return `
+      <button type="button" data-act="setShopFullTypeFilter" data-arg="${ch.key}" aria-pressed="${active ? 'true' : 'false'}" class="preset-chip ${active ? 'is-active' : ''} inline-flex items-center gap-1 whitespace-nowrap shrink-0">
+        ${ch.iconHtml}
+        <span>${escapeHtml(ch.label)}</span>
+        <span class="font-sans text-[10px] opacity-80" dir="ltr">(${ch.count})</span>
+      </button>
+    `;
+  }).join('');
+  barEl.classList.remove('hidden');
+}
 
 function switchShopCategory(cat, shouldRender = true) {
   if (cat) {
@@ -213,11 +267,13 @@ function switchShopCategory(cat, shouldRender = true) {
 
   const customContainer = document.getElementById('customPlanBuilderContainer');
   const shopContainer = document.getElementById('shopPlansContainer');
+  const fullFilterBar = document.getElementById('shopFullSubFilterBar');
   const couponSection = document.getElementById('shopCouponSection');
 
   if (currentShopCategory === 'custom') {
     if (customContainer) customContainer.classList.remove('hidden');
     if (shopContainer) shopContainer.classList.add('hidden');
+    if (fullFilterBar) fullFilterBar.classList.add('hidden');
     if (couponSection) couponSection.classList.add('hidden');
     const customSettings = cachedPlansData?.custom_plan_settings || window.storeSettings?.custom_plan_settings || {};
     const disabledNotice = document.getElementById('customPlanDisabledNotice');
@@ -879,7 +935,7 @@ function renderFilteredShopPlans() {
 
   if (couponSection) couponSection.classList.remove('hidden');
 
-  const plans = allPlans.filter(p => {
+  const categoryPlans = allPlans.filter(p => {
     const b = (p.badge || '').toLowerCase();
     const isTraffic = (b === 'traffic' || (Number(p.duration_days) === 0 && Number(p.traffic_gb) > 0)) && b !== 'time';
     const isTime = !isTraffic && (b === 'time' || (Number(p.traffic_gb) === 0 && Number(p.duration_days) > 0 && b !== 'traffic'));
@@ -888,7 +944,18 @@ function renderFilteredShopPlans() {
     return !isTraffic && !isTime; // 'full'
   });
 
+  if (currentShopCategory === 'full') {
+    _renderShopFullSubFilterBar(categoryPlans);
+  } else {
+    _renderShopFullSubFilterBar([]);
+  }
+
+  const plans = (currentShopCategory === 'full' && currentShopFullTypeFilter !== 'all')
+    ? categoryPlans.filter(p => _getFullPlanTier(p) === currentShopFullTypeFilter)
+    : categoryPlans;
+
   if (plans.length === 0) {
+    const isSubFiltered = currentShopCategory === 'full' && currentShopFullTypeFilter !== 'all' && categoryPlans.length > 0;
     const catLabels = _shopIsEn()
       ? { traffic: 'Data Add-on', time: 'Time Extension', full: 'Full Plans' }
       : { traffic: 'افزایش حجم', time: 'افزایش زمان', full: 'سرویس‌های کامل' };
@@ -896,11 +963,13 @@ function renderFilteredShopPlans() {
     shopContainer.innerHTML = `
       <div class="empty-state">
         <img src="/static/img/icons/search.svg?v=fl2" class="empty-state-icon ui-icon-img" width="40" height="40" alt="" />
-        <span class="empty-state-title">${_shopIsEn() ? `No plans found in "${escapeHtml(curLabel)}"` : `بسته‌ای در بخش «${escapeHtml(curLabel)}» یافت نشد`}</span>
-        <span class="empty-state-desc">${_shopTr('می‌توانید سایر سرویس‌های فعال را بررسی نمایید.', 'You can browse other available categories.')}</span>
-        <button type="button" data-act="switchShopCategory" data-arg="full" class="btn btn-primary text-xs py-2 px-4 rounded-xl mt-2">
-          ${_shopTr('مشاهده سرویس‌های کامل', 'View Full Plans')}
-        </button>
+        <span class="empty-state-title">${isSubFiltered
+          ? _shopTr('بسته‌ای با این فیلتر یافت نشد', 'No matching plans for this filter')
+          : (_shopIsEn() ? `No plans found in "${escapeHtml(curLabel)}"` : `بسته‌ای در بخش «${escapeHtml(curLabel)}» یافت نشد`)}</span>
+        <span class="empty-state-desc">${_shopTr('می‌توانید سایر بسته‌های فعال را مشاهده فرمایید.', 'You can browse other available plans.')}</span>
+        ${isSubFiltered
+          ? `<button type="button" data-act="setShopFullTypeFilter" data-arg="all" class="btn btn-primary text-xs py-2 px-4 rounded-xl mt-2">${_shopTr('نمایش همه بسته‌ها', 'Show All Plans')}</button>`
+          : `<button type="button" data-act="switchShopCategory" data-arg="full" class="btn btn-primary text-xs py-2 px-4 rounded-xl mt-2">${_shopTr('مشاهده سرویس‌های کامل', 'View Full Plans')}</button>`}
       </div>
     `;
     return;
