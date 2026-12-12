@@ -182,9 +182,53 @@
     el.classList.remove('hidden');
   }
 
-  function _renderSpeedIpAndBadge(ip, cc, titleHint = '') {
+  const CF_COLO_MAP = {
+    FRA: 'Frankfurt (DE)',
+    AMS: 'Amsterdam (NL)',
+    HEL: 'Helsinki (FI)',
+    VIE: 'Vienna (AT)',
+    ZRH: 'Zurich (CH)',
+    CDG: 'Paris (FR)',
+    MRS: 'Marseille (FR)',
+    LHR: 'London (UK)',
+    MAN: 'Manchester (UK)',
+    ARN: 'Stockholm (SE)',
+    OSL: 'Oslo (NO)',
+    CPH: 'Copenhagen (DK)',
+    IST: 'Istanbul (TR)',
+    DXB: 'Dubai (AE)',
+    BAH: 'Manama (BH)',
+    WAW: 'Warsaw (PL)',
+    PRG: 'Prague (CZ)',
+    SOF: 'Sofia (BG)',
+    OTP: 'Bucharest (RO)',
+    BUD: 'Budapest (HU)',
+    MXP: 'Milan (IT)',
+    MAD: 'Madrid (ES)',
+    LIS: 'Lisbon (PT)',
+    ATH: 'Athens (GR)',
+    SIN: 'Singapore (SG)',
+    NRT: 'Tokyo (JP)',
+    KIX: 'Osaka (JP)',
+    IAD: 'Virginia (US)',
+    EWR: 'Newark (US)',
+    NYC: 'New York (US)',
+    ORD: 'Chicago (US)',
+    LAX: 'Los Angeles (US)',
+    YYZ: 'Toronto (CA)',
+  };
+
+  function _formatColoLabel(coloCode) {
+    const clean = String(coloCode || '').trim().toUpperCase();
+    if (!clean) return 'Cloudflare CDN';
+    return CF_COLO_MAP[clean]
+      ? `Cloudflare · ${CF_COLO_MAP[clean]} (${clean})`
+      : `Cloudflare · ${clean}`;
+  }
+
+  function _renderSpeedIpAndServer(ip, cc, serverLabel = '', titleHint = '') {
     const userIpEl = getEl('speedUserIp');
-    const routeBadgeEl = getEl('speedRouteBadge');
+    const serverNameEl = getEl('speedServerName');
     const cleanCc = String(cc || '').trim().toUpperCase();
     if (userIpEl) {
       const flagHtml = (cleanCc && typeof window.renderFlagHtml === 'function')
@@ -195,17 +239,13 @@
         : '--.--.--.--';
       if (titleHint) userIpEl.title = titleHint;
     }
-    if (routeBadgeEl) {
-      if (cleanCc === 'IR') {
-        routeBadgeEl.className = 'text-[10px] font-bold px-1.5 py-0.5 rounded-md border s-warn-soft border-amber-500/35 shrink-0';
-        routeBadgeEl.innerText = _stTr('مستقیم · IR', 'Direct · IR');
-        routeBadgeEl.classList.remove('hidden');
-      } else if (cleanCc) {
-        routeBadgeEl.className = 'text-[10px] font-bold px-1.5 py-0.5 rounded-md border s-success-soft border-emerald-500/35 shrink-0';
-        routeBadgeEl.innerText = `VPN · ${cleanCc}`;
-        routeBadgeEl.classList.remove('hidden');
+    if (serverNameEl) {
+      if (serverLabel) {
+        serverNameEl.innerText = serverLabel;
       } else {
-        routeBadgeEl.classList.add('hidden');
+        serverNameEl.innerText = _speedSource === 'cdn'
+          ? 'Cloudflare CDN'
+          : _stTr('سرور اصلی ربات', 'Primary Bot Server');
       }
     }
   }
@@ -247,7 +287,7 @@
           const i = l.indexOf('=');
           if (i > 0) m[l.slice(0, i).trim()] = l.slice(i + 1).trim();
         });
-        if (m.ip) return { ip: m.ip, cc: String(m.loc || '').toUpperCase(), isp: '' };
+        if (m.ip) return { ip: m.ip, cc: String(m.loc || '').toUpperCase(), isp: '', server: _formatColoLabel(m.colo) };
       } catch (_) {}
       return null;
     };
@@ -267,6 +307,7 @@
         }
         const detectedIp = pingData?.ip || pingData?.data?.ip;
         const detectedIsp = pingData?.isp || pingData?.data?.isp;
+        const srvName = pingData?.server?.name || _stTr('سرور اصلی ربات', 'Primary Bot Server');
         if (detectedIp) {
           let cc = '';
           try {
@@ -276,7 +317,7 @@
               if (j2?.success) cc = String(j2.country_code || '').toUpperCase();
             }
           } catch (_) {}
-          return { ip: detectedIp, cc, isp: detectedIsp || '' };
+          return { ip: detectedIp, cc, isp: detectedIsp || '', server: srvName };
         }
       } catch (_) {}
       return null;
@@ -284,12 +325,12 @@
 
     const first = _speedSource === 'cdn' ? await tryCdnTrace() : await tryServerPing();
     if (first?.ip) {
-      _renderSpeedIpAndBadge(first.ip, first.cc, first.isp);
+      _renderSpeedIpAndServer(first.ip, first.cc, first.server, first.isp);
       return;
     }
     const second = _speedSource === 'cdn' ? await tryServerPing() : await tryCdnTrace();
     if (second?.ip) {
-      _renderSpeedIpAndBadge(second.ip, second.cc, second.isp);
+      _renderSpeedIpAndServer(second.ip, second.cc, second.server, second.isp);
       return;
     }
 
@@ -302,7 +343,7 @@
       if (resp && resp.ok) {
         const data = await resp.json();
         if (data?.success && data.ip) {
-          _renderSpeedIpAndBadge(data.ip, data.country_code || '');
+          _renderSpeedIpAndServer(data.ip, data.country_code || '', '');
         }
       }
     } catch (_) {}
@@ -359,6 +400,11 @@
 
         if (resp && resp.ok) {
           const duration = performance.now() - start;
+          const liveColo = resp.headers?.get?.('cf-meta-colo');
+          if (liveColo) {
+            const srvEl = getEl('speedServerName');
+            if (srvEl) srvEl.innerText = _formatColoLabel(liveColo);
+          }
           if (i > 0 || probeCount === 1) {
             pings.push(duration);
           }
@@ -1008,7 +1054,7 @@
         updateGaugeVisual(targetSpeedMbps);
 
         if (startBtn) {
-          startBtn.classList.remove('bg-rose-600', 'hover:bg-rose-500');
+          startBtn.classList.remove('bg-rose-600', 'hover:bg-rose-500', 'text-white');
           startBtn.classList.add('btn-primary');
         }
         if (startBtnText) startBtnText.innerText = _stTr('شروع مجدد تست', 'Restart Test');
@@ -1032,7 +1078,7 @@
     const phaseLabel = getEl('speedPhaseLabel');
 
     if (startBtn) {
-      startBtn.classList.remove('bg-rose-600', 'hover:bg-rose-500');
+      startBtn.classList.remove('bg-rose-600', 'hover:bg-rose-500', 'text-white');
       startBtn.classList.add('btn-primary');
     }
     if (startBtnText) startBtnText.innerText = _stTr('شروع تست سرعت', 'Start Speed Test');

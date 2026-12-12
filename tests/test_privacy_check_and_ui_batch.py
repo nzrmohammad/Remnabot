@@ -305,13 +305,31 @@ def test_ui_polish_and_privacy_fixes_present() -> None:
     speedtest_js = (ROOT / "bot/web/static/js/speedtest.js").read_text(encoding="utf-8")
     assert "_randomSeed64k" in speedtest_js and "streamCtrl" in speedtest_js
 
-    # 9. Speedtest CDN/Server selector, route flag badge, history, packet stability & Shop full-plan sub-filter
+    # 9. Speedtest CDN/Server selector, active server display, history, packet stability & Shop full-plan sub-filter
     assert 'id="speedSourceTabs"' in tools_modals
-    assert 'id="speedRouteBadge"' in tools_modals
+    assert 'id="speedRouteBadge"' not in tools_modals
+    assert 'id="speedServerRow"' in tools_modals and 'id="speedServerName"' in tools_modals
     assert 'id="speedHistoryBox"' in tools_modals
     assert 'id="speedResultHistoryNote"' in tools_modals
     assert "from-emerald-500" not in tools_modals
-    assert "setSpeedTestSource" in speedtest_js
+    assert "setSpeedTestSource" in speedtest_js and "CF_COLO_MAP" in speedtest_js
     assert "stabilityPct" in privacy_js and "_lookupExternalIpIntel" in privacy_js
     assert 'id="shopFullSubFilterBar"' in app_html
     assert "setShopFullTypeFilter" in shop_js and "_getFullPlanTier" in shop_js
+
+    # 10. Datacenter VPN detection fix, Shop per-GB hint, accent-synced tabs & Loyalty wallet skins
+    assert "_DATACENTER_ISP_RE" in privacy_py and "tma:privacy:ip:v2:" in privacy_py
+    assert "_isDatacenterIsp" in privacy_js
+    assert "perGbSubHtml" in shop_js
+    rep_html = (ROOT / "bot/web/templates/partials/app/tab_reports.html").read_text(encoding="utf-8")
+    acc_modals = (ROOT / "bot/web/templates/partials/app/account_modals.html").read_text(encoding="utf-8")
+    wallet_html = (ROOT / "bot/web/templates/partials/app/tab_wallet.html").read_text(encoding="utf-8")
+    profile_html = (ROOT / "bot/web/templates/partials/app/tab_profile.html").read_text(encoding="utf-8")
+    wallet_js = (ROOT / "bot/web/static/js/wallet.js").read_text(encoding="utf-8")
+    comp_css = (ROOT / "bot/web/static/css/components.css").read_text(encoding="utf-8")
+    assert ".tab-pill-active" in comp_css
+    assert "tab-pill-active" in app_html and "tab-pill-active" in rep_html and "tab-pill-active" in acc_modals
+    assert 'id="userWalletCardTierBadge"' in wallet_html
+    assert 'data-color="auto"' in profile_html
+    assert '.wallet-card-color-swatch[data-color="auto"]' in comp_css
+    assert "LOYALTY_WALLET_SKINS" in wallet_js and "_resolveAutoWalletSkin" in wallet_js

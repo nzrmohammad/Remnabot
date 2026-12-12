@@ -467,7 +467,7 @@ function setupReportsSubtabs() {
     [repSubDaily, repSubNightly, repSubWeekly, repSubMonthly, repSubAnalytics].forEach(b => {
       if (b) b.className = `${baseCls} font-medium t-muted hover:t-main`;
     });
-    if (activeBtn) activeBtn.className = `${baseCls} font-bold bg-blue-600 text-white shadow-sm`;
+    if (activeBtn) activeBtn.className = `${baseCls} font-bold tab-pill-active`;
 
     [viewRepDaily, viewRepNightly, viewRepWeekly, viewRepMonthly, viewRepAnalytics].forEach(v => v?.classList.add('hidden'));
     activeView?.classList.remove('hidden');
@@ -2463,10 +2463,10 @@ function renderTutorialApps(osKey) {
   document.querySelectorAll('.tutorial-os-tab').forEach(tab => {
     const isTarget = tab.getAttribute('data-os') === currentTutorialOS;
     if (isTarget) {
-      tab.classList.add('bg-cyan-600', 'text-white', 'shadow', 'font-bold');
+      tab.classList.add('tab-pill-active', 'font-bold');
       tab.classList.remove('t-muted', 'text-slate-400', 'font-medium');
     } else {
-      tab.classList.remove('bg-cyan-600', 'text-white', 'shadow', 'font-bold');
+      tab.classList.remove('tab-pill-active', 'font-bold');
       tab.classList.add('t-muted', 'font-medium');
     }
   });

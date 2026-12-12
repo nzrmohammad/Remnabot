@@ -118,15 +118,21 @@
             <button id="speedSourceBtn-server" type="button" data-act="setSpeedTestSource" data-arg="server" class="py-1.5 px-2 rounded-lg text-[11px] font-medium t-muted hover:t-main transition truncate" data-i18n="speed_src_server">مسیر سرور ربات</button>
           </div>
 
-          <!-- Connected IP & Route Box -->
-          <div id="speedNetworkInfoBox" class="speed-network-box card-inset py-2 px-3 rounded-xl border border-card-border flex items-center justify-between gap-2 text-[11px] transition">
-            <div class="flex items-center gap-1.5 min-w-0">
-              <img src="/static/img/icons/globe.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
-              <span class="text-[11px] t-muted font-medium truncate" data-i18n="your_ip_label">آدرس آی‌پی شما:</span>
+          <!-- Connected IP & Test Server Box -->
+          <div id="speedNetworkInfoBox" class="speed-network-box card-inset py-2 px-3 rounded-xl border border-card-border text-[11px] space-y-1.5 transition">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <img src="/static/img/icons/globe.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
+                <span class="text-[11px] t-muted font-medium truncate" data-i18n="your_ip_label">آدرس آی‌پی شما:</span>
+              </div>
+              <span id="speedUserIp" class="font-sans t-accent font-bold text-xs select-all inline-flex items-center gap-1.5 shrink-0" dir="ltr">--.--.--.--</span>
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <span id="speedRouteBadge" class="hidden text-[10px] font-bold px-1.5 py-0.5 rounded-md border"></span>
-              <span id="speedUserIp" class="font-sans t-accent font-bold text-xs select-all inline-flex items-center gap-1.5" dir="ltr">--.--.--.--</span>
+            <div id="speedServerRow" class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <img src="/static/img/icons/nodes.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 opacity-80" width="14" height="14" alt="" />
+                <span class="text-[11px] t-muted font-medium truncate" data-i18n="speed_server_label">سرور تست:</span>
+              </div>
+              <span id="speedServerName" class="font-sans t-main font-semibold text-[11px] truncate text-left" dir="ltr">Cloudflare CDN</span>
             </div>
           </div>
 

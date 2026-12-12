@@ -698,6 +698,7 @@
     speed_src_cdn: 'Free Internet (CDN)',
     speed_src_server: 'Bot Server Route',
     your_ip_label: 'Your IP Address:',
+    speed_server_label: 'Test Server:',
     speed_ready: 'Ready',
     data_used_label: 'Data Used:',
     mb_unit: 'MB',

@@ -509,13 +509,90 @@ const USER_WALLET_PALETTES = {
   }
 };
 
+const LOYALTY_WALLET_SKINS = {
+  bronze: {
+    id: 'bronze',
+    name: 'برنزی',
+    nameEn: 'Bronze',
+    iconName: 'medal-bronze',
+    front: 'radial-gradient(circle at 45% 40%, #d97706 0%, #b45309 45%, #78350f 82%, #451a03 100%)',
+    back: 'radial-gradient(circle at 50% 50%, #b45309 0%, #78350f 55%, #451a03 100%)',
+    shadow: '0 20px 42px -10px rgba(180, 83, 9, 0.55)'
+  },
+  silver: {
+    id: 'silver',
+    name: 'نقره‌ای',
+    nameEn: 'Silver',
+    iconName: 'medal-silver',
+    front: 'radial-gradient(circle at 45% 40%, #94a3b8 0%, #64748b 45%, #334155 82%, #0f172a 100%)',
+    back: 'radial-gradient(circle at 50% 50%, #64748b 0%, #334155 55%, #0f172a 100%)',
+    shadow: '0 20px 42px -10px rgba(100, 116, 139, 0.55)'
+  },
+  gold: {
+    id: 'gold',
+    name: 'طلایی',
+    nameEn: 'Gold',
+    iconName: 'medal-gold',
+    front: 'radial-gradient(circle at 45% 40%, #f59e0b 0%, #d97706 45%, #92400e 82%, #451a03 100%)',
+    back: 'radial-gradient(circle at 50% 50%, #d97706 0%, #92400e 55%, #451a03 100%)',
+    shadow: '0 20px 42px -10px rgba(217, 119, 6, 0.58)'
+  },
+  platinum: {
+    id: 'platinum',
+    name: 'پلاتین',
+    nameEn: 'Platinum',
+    iconName: 'diamond',
+    front: 'radial-gradient(circle at 45% 40%, #38bdf8 0%, #0284c7 45%, #0c4a6e 82%, #082f49 100%)',
+    back: 'radial-gradient(circle at 50% 50%, #0284c7 0%, #0c4a6e 55%, #082f49 100%)',
+    shadow: '0 20px 42px -10px rgba(2, 132, 199, 0.55)'
+  },
+  ruby: {
+    id: 'ruby',
+    name: 'یاقوت',
+    nameEn: 'Ruby',
+    iconName: 'star',
+    front: 'radial-gradient(circle at 45% 40%, #f43f5e 0%, #be123c 45%, #881337 82%, #4c0519 100%)',
+    back: 'radial-gradient(circle at 50% 50%, #be123c 0%, #881337 55%, #4c0519 100%)',
+    shadow: '0 20px 42px -10px rgba(190, 18, 60, 0.55)'
+  },
+  emerald: {
+    id: 'emerald',
+    name: 'زمرد',
+    nameEn: 'Emerald',
+    iconName: 'sparkles',
+    front: 'radial-gradient(circle at 45% 40%, #10b981 0%, #047857 45%, #064e3b 82%, #022c22 100%)',
+    back: 'radial-gradient(circle at 50% 50%, #047857 0%, #064e3b 55%, #022c22 100%)',
+    shadow: '0 20px 42px -10px rgba(4, 120, 87, 0.55)'
+  },
+  diamond: {
+    id: 'diamond',
+    name: 'الماس',
+    nameEn: 'Diamond VIP',
+    iconName: 'crown',
+    front: 'radial-gradient(circle at 30% 25%, #a855f7 0%, #4f46e5 42%, #0f172a 85%, #020617 100%)',
+    back: 'radial-gradient(circle at 50% 50%, #4f46e5 0%, #1e1b4b 55%, #020617 100%)',
+    shadow: '0 20px 44px -10px rgba(99, 102, 241, 0.62)'
+  }
+};
+
+function _resolveAutoWalletSkin() {
+  const loyalty = window.lastUserData?.loyalty;
+  if (!loyalty || loyalty.enabled === false) return null;
+  const tid = String(loyalty.id || loyalty.tier_id || '').toLowerCase();
+  return LOYALTY_WALLET_SKINS[tid] || null;
+}
+
 window.setUserWalletCardColor = function(colorKey) {
-  const pal = USER_WALLET_PALETTES[colorKey] || USER_WALLET_PALETTES.blue;
-  localStorage.setItem('user_wallet_card_color', pal.id);
-  window.applyUserWalletCardColor(pal.id);
-  const pName = _wIsEn() ? pal.nameEn : pal.name;
+  const isAuto = colorKey === 'auto';
+  const pal = isAuto ? null : (USER_WALLET_PALETTES[colorKey] || USER_WALLET_PALETTES.blue);
+  const saveKey = isAuto ? 'auto' : pal.id;
+  localStorage.setItem('user_wallet_card_color', saveKey);
+  window.applyUserWalletCardColor(saveKey);
   if (typeof showToast === 'function') {
-    showToast(_wIsEn() ? `🎨 Wallet card theme changed to ${pName}.` : `🎨 رنگ کارت به ${pal.name} تغییر یافت.`, 'info');
+    const msg = isAuto
+      ? _wTr('🎨 رنگ کارت به حالت خودکار (سطح وفاداری) تنظیم شد.', '🎨 Wallet card theme set to Auto (Loyalty Tier).')
+      : _wTr(`🎨 رنگ کارت به ${pal.name} تغییر یافت.`, `🎨 Wallet card theme changed to ${pal.nameEn}.`);
+    showToast(msg, 'info');
   }
   if (window.hapticFeedback) {
     window.hapticFeedback('selection');
@@ -527,8 +604,12 @@ window.setUserWalletCardColor = function(colorKey) {
 };
 
 window.applyUserWalletCardColor = function(colorKey) {
-  const curKey = colorKey || localStorage.getItem('user_wallet_card_color') || 'blue';
-  const pal = USER_WALLET_PALETTES[curKey] || USER_WALLET_PALETTES.blue;
+  const stored = colorKey || localStorage.getItem('user_wallet_card_color') || 'auto';
+  const isAuto = stored === 'auto' || !USER_WALLET_PALETTES[stored];
+  const tierSkin = isAuto ? _resolveAutoWalletSkin() : null;
+  const pal = tierSkin || (isAuto ? USER_WALLET_PALETTES.blue : USER_WALLET_PALETTES[stored]);
+  const activeSwatch = isAuto ? 'auto' : pal.id;
+
   const front = document.querySelector('.user-wallet-card-front');
   const back = document.querySelector('.user-wallet-card-back');
   if (front) {
@@ -542,10 +623,12 @@ window.applyUserWalletCardColor = function(colorKey) {
   const subEl = document.getElementById('userWalletColorSubtext');
   if (subEl) {
     const pName = _wIsEn() ? pal.nameEn : pal.name;
-    subEl.innerText = _wIsEn() ? `Active theme: ${pName}` : `طرح فعال: ${pal.name}`;
+    subEl.innerText = isAuto
+      ? (_wIsEn() ? `Active theme: Auto (${pName})` : `طرح فعال: خودکار (${tierSkin ? `سطح ${pal.name}` : pal.name})`)
+      : (_wIsEn() ? `Active theme: ${pName}` : `طرح فعال: ${pal.name}`);
   }
   document.querySelectorAll('.wallet-card-color-swatch').forEach(btn => {
-    const isAct = btn.getAttribute('data-color') === pal.id;
+    const isAct = btn.getAttribute('data-color') === activeSwatch;
     btn.classList.toggle('ring-2', isAct);
     btn.classList.toggle('ring-offset-2', isAct);
     btn.classList.toggle('ring-cyan-500', isAct);
@@ -620,6 +703,28 @@ window.renderUserWalletCard = function(userData) {
   if (cardNumEl) {
     cardNumEl.innerText = tgId || '------';
   }
+
+  const tierBadgeEl = document.getElementById('userWalletCardTierBadge');
+  if (tierBadgeEl) {
+    const loyalty = window.lastUserData?.loyalty;
+    if (loyalty && loyalty.enabled !== false && (loyalty.id || loyalty.tier_id || loyalty.name)) {
+      const skin = _resolveAutoWalletSkin();
+      const tierLabelRaw = _wIsEn()
+        ? (skin?.nameEn || loyalty.name_en || loyalty.name || String(loyalty.id || 'Member'))
+        : (loyalty.name || skin?.name || String(loyalty.id || 'عضو'));
+      const discPct = Number(loyalty.discount_percent || 0);
+      const safeLabel = typeof escapeHtml === 'function' ? escapeHtml(tierLabelRaw) : tierLabelRaw;
+      const iconHtml = typeof window.uiEmojiIcon === 'function'
+        ? window.uiEmojiIcon(loyalty.icon || '🥉', 'w-3.5 h-3.5 shrink-0')
+        : (typeof window.uiIcon === 'function' ? window.uiIcon(skin?.iconName || 'crown', 'w-3.5 h-3.5 shrink-0') : '');
+      const discText = discPct > 0 ? `<span class="text-white/75 font-sans num-bidi">· ${discPct}%</span>` : '';
+      tierBadgeEl.innerHTML = `${iconHtml}<span>${safeLabel}</span>${discText}`;
+      tierBadgeEl.classList.remove('hidden');
+    } else {
+      tierBadgeEl.classList.add('hidden');
+    }
+  }
+
   window.syncWalletHappyHourBanners?.();
 
   window.copyUserCardId = function() {

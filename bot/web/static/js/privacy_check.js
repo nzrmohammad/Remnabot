@@ -104,6 +104,10 @@
     return { avgMs, jitterMs, stabilityPct };
   }
 
+  function _isDatacenterIsp(ispText) {
+    return /\b(?:hetzner|ovh|digitalocean|vultr|linode|akamai|amazon|aws|google\s*cloud|azure|microsoft|cloudflare|m247|datacamp|contabo|leaseweb|scaleway|aeza|oracle|alibaba|hostinger|choopa|quadranet|tzulo|gcore|frantech|buyvm|stark\s*industries|proton|mullvad|server|hosting|cloud|datacenter|data\s*center|vps)\b/i.test(String(ispText || ''));
+  }
+
   async function _lookupExternalIpIntel(ip, timeoutMs = 1900) {
     if (!ip) return null;
     const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -684,15 +688,19 @@
       }
 
       // 7. IP Quality & Network Type (cleaned labels, valid icon 'nodes')
-      const ipTypeText = d.is_proxy
+      const isDcByIsp = _isDatacenterIsp(`${heroIsp} ${isSplitIrBypass ? '' : (d.org || '')}`);
+      const isProxyIp = isSplitIrBypass ? false : Boolean(d.is_proxy);
+      const isHostingServer = isSplitIrBypass
+        ? isDcByIsp
+        : Boolean(d.is_hosting || d.is_our_node || d.is_proxy_or_hosting || isDcByIsp);
+      const isMobileIp = isSplitIrBypass ? false : Boolean(d.is_mobile);
+      const ipTypeText = isProxyIp
         ? _pcTr('پروکسی / VPN عمومی', 'Known Proxy / VPN')
-        : (d.is_hosting
+        : (isHostingServer
           ? _pcTr('دیتاسنتر / سرور', 'Datacenter / Server')
-          : (d.is_mobile
+          : (isMobileIp
             ? _pcTr('اینترنت همراه', 'Mobile Carrier')
-            : (d.is_proxy_or_hosting
-              ? _pcTr('دیتاسنتر / VPN', 'Datacenter / VPN')
-              : _pcTr('شبکه خانگی / اپراتور', 'Residential / ISP'))));
+            : _pcTr('شبکه خانگی / اپراتور', 'Residential / ISP')));
       const qualityRows = [{ label: _pcTr('نوع شبکه:', 'Network Type:'), value: ipTypeText }];
       if (d.abuse_confidence_score !== null && d.abuse_confidence_score !== undefined) {
         qualityRows.push({
@@ -705,10 +713,10 @@
         icon: 'nodes',
         title: _pcTr('کیفیت و نوع IP', 'IP Quality & Type'),
         rowsList: qualityRows,
-        detail: d.is_hosting && !d.is_proxy
+        detail: isHostingServer && !isProxyIp
           ? _pcTr('آی‌پی دیتاسنتر برای سرورهای VPN طبیعی است.', 'Standard datacenter VPN server IP.')
           : '',
-        tone: d.is_proxy || Number(d.abuse_confidence_score || 0) >= 25 ? 'warn' : (d.is_iran && !isSplitIrBypass ? 'danger' : 'success'),
+        tone: isProxyIp || Number(d.abuse_confidence_score || 0) >= 25 ? 'warn' : (d.is_iran && !isSplitIrBypass ? 'danger' : 'success'),
       });
 
       // 8. OS, Browser & Language Environment (valid icon 'phone')

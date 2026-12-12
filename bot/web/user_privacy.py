@@ -23,6 +23,13 @@ _DOMAIN_RE = re.compile(r"^[a-z0-9](?:[a-z0-9.-]{1,120}[a-z0-9])$")
 _IP_INTEL_TTL = 600
 _ABUSE_INTEL_TTL = 21600
 _NODE_MAP_TTL = 300
+_DATACENTER_ISP_RE = re.compile(
+    r"\b(?:hetzner|ovh|digitalocean|vultr|linode|akamai|amazon|aws|google\s*cloud|azure|microsoft|"
+    r"cloudflare|m247|datacamp|contabo|leaseweb|scaleway|aeza|oracle|alibaba|hostinger|choopa|"
+    r"quadranet|tzulo|gcore|frantech|buyvm|stark\s*industries|proton|mullvad|server|hosting|"
+    r"cloud|datacenter|data\s*center|vps)\b",
+    re.I,
+)
 
 
 def _is_public_ip(ip_str: str) -> bool:
@@ -96,7 +103,7 @@ async def _lookup_ip_intel(ip_str: str, *, cache: Any = None, lang: str = "fa") 
             "is_iran": False,
         }
 
-    cache_key = f"tma:privacy:ip:{norm}"
+    cache_key = f"tma:privacy:ip:v2:{norm}"
     cached = await _cache_get_json(cache, cache_key)
     if isinstance(cached, dict) and cached.get("ip") == norm:
         return cached
@@ -144,6 +151,7 @@ async def _lookup_ip_intel(ip_str: str, *, cache: Any = None, lang: str = "fa") 
                 pass
 
             # Secondary enrichment / fallback: ip-api.com (provides proxy, hosting & mobile flags)
+            ip_api_ok = False
             try:
                 url2 = (
                     f"http://ip-api.com/json/{norm}"
@@ -153,6 +161,7 @@ async def _lookup_ip_intel(ip_str: str, *, cache: Any = None, lang: str = "fa") 
                     if resp2.status == 200:
                         d2 = await resp2.json()
                         if d2.get("status") == "success":
+                            ip_api_ok = True
                             if not intel["country"]:
                                 intel["country"] = str(d2.get("country") or "").strip()
                             if not intel["country_code"]:
@@ -170,15 +179,18 @@ async def _lookup_ip_intel(ip_str: str, *, cache: Any = None, lang: str = "fa") 
                             intel["is_proxy"] = bool(d2.get("proxy"))
                             intel["is_hosting"] = bool(d2.get("hosting"))
                             intel["is_mobile"] = bool(d2.get("mobile"))
-                            intel["is_proxy_or_hosting"] = intel["is_proxy"] or intel["is_hosting"]
             except Exception:
                 pass
     except Exception:
-        pass
+        ip_api_ok = False
 
+    if not intel["is_hosting"] and _DATACENTER_ISP_RE.search(f"{intel['isp']} {intel['org']}"):
+        intel["is_hosting"] = True
+    intel["is_proxy_or_hosting"] = bool(intel["is_proxy"] or intel["is_hosting"])
     intel["is_iran"] = intel["country_code"] == "IR"
     if intel["country_code"] or intel["isp"]:
-        await _cache_set_json(cache, cache_key, intel, _IP_INTEL_TTL)
+        ttl = _IP_INTEL_TTL if ip_api_ok else 60
+        await _cache_set_json(cache, cache_key, intel, ttl)
     return intel
 
 
@@ -319,6 +331,8 @@ async def get_user_privacy_check(request: web.Request) -> web.Response:
         _match_our_node(client_ip, remnawave=remnawave, cache=cache),
         _lookup_abuse_score(client_ip, api_key=abuse_key, cache=cache),
     )
+    if node_match.get("is_our_node") and not intel.get("is_private"):
+        intel = {**intel, "is_hosting": True, "is_proxy_or_hosting": True}
 
     dns_domain, _ = _resolve_dns_leak_config(request)
     dns_token = secrets.token_hex(10) if dns_domain else ""
