@@ -330,22 +330,22 @@
               </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-2 text-[11px] pt-2 border-t border-card-border">
-              <div class="space-y-0.5 min-w-0">
-                <span class="t-muted block text-[10px]" data-i18n="your_ip_label">آدرس آی‌پی شما:</span>
-                <b id="privacyIpVal" class="font-sans t-accent font-bold select-all block truncate skeleton-val" dir="ltr">--.--.--.--</b>
+            <div class="flex flex-col divide-y divide-[var(--card-border)] text-[11px] pt-1 border-t border-card-border">
+              <div class="flex items-center justify-between gap-3 py-1.5">
+                <span class="t-muted text-[11px] shrink-0" data-i18n="your_ip_label">آدرس آی‌پی شما:</span>
+                <b id="privacyIpVal" class="font-sans t-accent font-bold select-all text-left truncate skeleton-val" dir="ltr">--.--.--.--</b>
               </div>
-              <div class="space-y-0.5 min-w-0">
-                <span class="t-muted block text-[10px]" data-i18n="privacy_loc_label">موقعیت جغرافیایی:</span>
-                <b id="privacyLocationVal" class="font-sans t-main font-bold block truncate skeleton-val">--</b>
+              <div class="flex items-center justify-between gap-3 py-1.5">
+                <span class="t-muted text-[11px] shrink-0" data-i18n="privacy_loc_label">موقعیت جغرافیایی:</span>
+                <b id="privacyLocationVal" class="font-sans t-main font-bold text-left truncate skeleton-val" dir="ltr">--</b>
               </div>
-              <div class="space-y-0.5 min-w-0">
-                <span class="t-muted block text-[10px]" data-i18n="privacy_isp_label">اپراتور / ISP:</span>
-                <b id="privacyIspVal" class="font-sans t-main font-semibold block truncate skeleton-val" dir="ltr">--</b>
+              <div class="flex items-center justify-between gap-3 py-1.5">
+                <span class="t-muted text-[11px] shrink-0" data-i18n="privacy_isp_label">اپراتور / ISP:</span>
+                <b id="privacyIspVal" class="font-sans t-main font-semibold text-left truncate skeleton-val" dir="ltr">--</b>
               </div>
-              <div class="space-y-0.5 min-w-0">
-                <span class="t-muted block text-[10px]" data-i18n="privacy_tz_label">منطقه زمانی IP:</span>
-                <b id="privacyTimezoneVal" class="font-sans t-main font-semibold block truncate skeleton-val" dir="ltr">--</b>
+              <div class="flex items-center justify-between gap-3 py-1.5">
+                <span class="t-muted text-[11px] shrink-0" data-i18n="privacy_tz_label">منطقه زمانی IP:</span>
+                <b id="privacyTimezoneVal" class="font-sans t-main font-semibold text-left truncate skeleton-val" dir="ltr">--</b>
               </div>
             </div>
           </div>
@@ -357,14 +357,10 @@
           <div id="privacyAdviceBox" class="hidden card-inset rounded-xl p-3 border border-amber-500/35 s-warn-soft"></div>
         </div>
 
-        <div class="grid grid-cols-2 gap-2 pt-1 shrink-0">
-          <button id="recheckPrivacyBtn" type="button" data-act="runPrivacyCheck" class="btn btn-primary py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
-            <img src="/static/img/icons/sync.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+        <div class="pt-1 shrink-0">
+          <button id="recheckPrivacyBtn" type="button" data-act="runPrivacyCheck" class="btn btn-primary w-full py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow">
+            <img src="/static/img/icons/sync.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 brightness-0 invert" width="14" height="14" alt="" />
             <span data-i18n="privacy_recheck_btn">بررسی مجدد</span>
-          </button>
-          <button id="privacyToSpeedtestBtn" type="button" data-act="openSpeedTestFromPrivacy" class="btn btn-secondary py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
-            <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
-            <span data-i18n="speedtest_banner_title">تست سرعت اینترنت</span>
           </button>
         </div>
       </div>

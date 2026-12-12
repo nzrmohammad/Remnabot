@@ -156,9 +156,8 @@
       neutral: { cls: 'card-inset border-card-border t-muted', badge: _pcTr('اطلاعات', 'Info') },
     };
     const t = toneMap[tone] || toneMap.neutral;
-    const isEn = _pcIsEn();
     return `
-      <div class="card-inset rounded-xl p-2.5 border border-card-border space-y-1">
+      <div class="card-inset rounded-xl p-2.5 border border-card-border space-y-1.5">
         <div class="flex items-center justify-between gap-2">
           <span class="flex items-center gap-1.5 text-[11.5px] font-bold t-main min-w-0">
             ${_pcIcon(icon, 'w-3.5 h-3.5 shrink-0')}
@@ -166,8 +165,9 @@
           </span>
           <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${t.cls}">${_pcEsc(t.badge)}</span>
         </div>
-        <div class="flex items-center justify-between gap-2 text-[11px]">
-          <span class="font-semibold t-main break-all" dir="${isEn ? 'ltr' : 'auto'}">${_pcEsc(value)}</span>
+        <div class="flex items-center justify-between gap-2 text-[11px] card px-2.5 py-1.5 rounded-lg border border-card-border">
+          <span class="t-muted text-[10px] shrink-0">${_pcEsc(_pcTr('وضعیت:', 'Status:'))}</span>
+          <span class="font-semibold font-sans t-main text-left break-all" dir="auto">${_pcEsc(value)}</span>
         </div>
         ${detail ? `<p class="text-[10.5px] t-muted leading-snug">${_pcEsc(detail)}</p>` : ''}
       </div>
@@ -215,10 +215,14 @@
         ? window.renderFlagHtml(d.country_code, 'w-4 h-3 inline-block rounded-[2px] object-cover shrink-0')
         : '';
 
-      if (ipEl) ipEl.innerText = d.ip || '--';
+      if (ipEl) {
+        ipEl.innerHTML = d.ip
+          ? `<span class="inline-flex items-center gap-1.5" dir="ltr">${flagHtml}<span>${_pcEsc(d.ip)}</span></span>`
+          : '--';
+      }
       if (locEl) {
-        const locParts = [d.country, d.city].filter(Boolean).join('، ') || '--';
-        locEl.innerHTML = `<span class="inline-flex items-center gap-1.5">${flagHtml}<span>${_pcEsc(locParts)}</span></span>`;
+        const locParts = [d.country, d.city].filter(Boolean).join(', ') || '--';
+        locEl.innerText = locParts;
       }
       if (ispEl) ispEl.innerText = [d.isp, d.asn].filter(Boolean).join(' · ') || '--';
       if (tzEl) tzEl.innerText = d.timezone || '--';
@@ -459,18 +463,7 @@
     window.hapticFeedback?.('selection');
   }
 
-  async function openSpeedTestFromPrivacy() {
-    _privacyReturnModal = null;
-    if (window.closeModal) window.closeModal('privacyCheckModal');
-    else getEl('privacyCheckModal')?.classList.add('hidden');
-    if (typeof window.ensureFeatureScript === 'function') {
-      await window.ensureFeatureScript('speedtest');
-    }
-    window.openSpeedTestModal?.();
-  }
-
   window.openPrivacyCheckModal = openPrivacyCheckModal;
   window.closePrivacyCheckModal = closePrivacyCheckModal;
   window.runPrivacyCheck = runPrivacyCheck;
-  window.openSpeedTestFromPrivacy = openSpeedTestFromPrivacy;
 })();

@@ -859,7 +859,7 @@ async applyUserModification() {
       const refTextEl = $('userProfModalReferrerText');
       const refStatsEl = $('userProfModalRefStatsRow');
       const refListEl = $('userProfModalRefList');
-      if (refTextEl) refTextEl.textContent = 'معرف: —';
+      if (refTextEl) refTextEl.innerHTML = '<span class="t-muted">—</span>';
       if (refStatsEl) refStatsEl.textContent = 'در حال دریافت...';
       if (refListEl) refListEl.innerHTML = '';
       if (typeof window.api?.getAdminUserReferrals === 'function') {
@@ -872,15 +872,38 @@ async applyUserModification() {
           }
           if (refTextEl) {
             const rb = refRes.referred_by;
-            refTextEl.textContent = rb
-              ? `معرف: ${rb.username ? `@${rb.username}` : rb.full_name} (${rb.telegram_id})`
-              : 'معرف: ندارد';
+            if (rb) {
+              const handleHtml = rb.username
+                ? `<span class="font-sans font-bold t-accent" dir="ltr">@${escapeHtml(rb.username)}</span>`
+                : `<span class="font-bold t-main">${escapeHtml(rb.full_name || 'کاربر')}</span>`;
+              const idBadge = rb.telegram_id
+                ? `<span class="text-[10px] t-muted font-mono card-inset px-1.5 py-0.5 rounded-md border border-[var(--card-border)]" dir="ltr">${escapeHtml(String(rb.telegram_id))}</span>`
+                : '';
+              refTextEl.innerHTML = `${handleHtml}${idBadge}`;
+            } else {
+              refTextEl.innerHTML = '<span class="t-muted">بدون معرف (مستقیم)</span>';
+            }
           }
           if (refStatsEl) {
             const invC = formatNumber(refRes.total_invites || 0);
             const salesC = formatNumber(refRes.total_sales_toman || 0);
             const commC = formatNumber(refRes.total_commission_toman || 0);
-            refStatsEl.innerHTML = `<span dir="rtl" class="inline-flex flex-wrap items-center gap-1.5"><span class="t-main font-bold">${invC} دعوت</span><span>·</span><span>فروش: <span dir="ltr" class="inline-flex items-center gap-1 font-sans font-bold t-accent"><span>ت</span><span class="num-bidi">${salesC}</span></span></span><span>·</span><span>پورسانت: <span dir="ltr" class="inline-flex items-center gap-1 font-sans font-bold t-success"><span>ت</span><span class="num-bidi">${commC}</span></span></span></span>`;
+            refStatsEl.innerHTML = `
+              <div class="grid grid-cols-3 gap-1.5 text-center">
+                <div class="card rounded-xl px-2 py-1.5 border border-[var(--card-border)]">
+                  <span class="block text-[9.5px] t-muted">دعوت‌ها</span>
+                  <b class="text-[11px] t-main font-sans num-bidi">${invC}</b>
+                </div>
+                <div class="card rounded-xl px-2 py-1.5 border border-[var(--card-border)]">
+                  <span class="block text-[9.5px] t-muted">فروش کل</span>
+                  <b class="text-[11px] t-accent font-sans num-bidi" dir="ltr">${salesC} ت</b>
+                </div>
+                <div class="card rounded-xl px-2 py-1.5 border border-[var(--card-border)]">
+                  <span class="block text-[9.5px] t-muted">پورسانت</span>
+                  <b class="text-[11px] t-success font-sans num-bidi" dir="ltr">${commC} ت</b>
+                </div>
+              </div>
+            `;
           }
           if (refListEl) {
             const rows = Array.isArray(refRes.referrals) ? refRes.referrals : [];
@@ -888,11 +911,11 @@ async applyUserModification() {
               ? rows.slice(0, 6).map((r) => {
                   const lbl = r.username ? `@${r.username}` : (r.full_name || String(r.telegram_id));
                   const st = r.is_paying
-                    ? `<span dir="ltr" class="t-success inline-flex items-center gap-1 shrink-0 font-sans"><span>ت</span><span class="num-bidi">${formatNumber(r.paid_total || 0)}</span></span>`
-                    : '<span class="t-muted shrink-0">بدون خرید</span>';
-                  return `<div class="flex items-center justify-between gap-2 py-0.5">${st}<span class="truncate t-main font-sans num-bidi" dir="ltr">${escapeHtml(lbl)}</span></div>`;
+                    ? `<span dir="ltr" class="t-success inline-flex items-center gap-1 shrink-0 font-sans font-bold text-[10.5px] num-bidi">${formatNumber(r.paid_total || 0)} ت</span>`
+                    : '<span class="t-muted shrink-0 text-[10.5px]">بدون خرید</span>';
+                  return `<div class="card px-2.5 py-1.5 rounded-lg border border-[var(--card-border)] flex items-center justify-between gap-2"><span class="truncate t-main font-sans font-semibold num-bidi" dir="ltr">${escapeHtml(lbl)}</span>${st}</div>`;
                 }).join('')
-              : '<span class="t-muted">هنوز کاربری را دعوت نکرده است.</span>';
+              : '<span class="t-muted block text-center py-1">هنوز کاربری را دعوت نکرده است.</span>';
           }
         }).catch(() => {
           if (refStatsEl) refStatsEl.textContent = 'خطا در دریافت اطلاعات دعوت';

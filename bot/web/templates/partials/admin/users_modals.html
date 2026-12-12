@@ -162,16 +162,21 @@
             </div>
 
             <!-- Referral Network & Invites Summary (معرف و زیرمجموعه‌ها) -->
-            <div id="userProfModalReferralsCard" class="card-inset p-3 rounded-2xl border border-[var(--card-border)] space-y-2 shadow-xs">
-              <div class="flex items-center justify-between gap-2">
+            <div id="userProfModalReferralsCard" class="card-inset p-3 rounded-2xl border border-[var(--card-border)] space-y-2.5 shadow-xs">
+              <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-[var(--card-border)]">
                 <span class="t-main text-xs font-bold flex items-center gap-1.5">
                   <img src="/static/img/icons/users.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
                   <span>شبکه دعوت و همکاری</span>
                 </span>
-                <span id="userProfModalReferrerText" class="text-[10.5px] t-muted truncate max-w-[160px]">معرف: —</span>
+              </div>
+              <div class="flex items-center justify-between gap-2 card px-2.5 py-1.5 rounded-xl border border-[var(--card-border)] text-[11px]">
+                <span class="t-muted font-medium shrink-0">معرف کاربر:</span>
+                <div id="userProfModalReferrerText" class="min-w-0 flex items-center gap-1.5 justify-end flex-wrap">
+                  <span class="t-muted">—</span>
+                </div>
               </div>
               <div id="userProfModalRefStatsRow" class="text-[11px] t-muted">در حال دریافت...</div>
-              <div id="userProfModalRefList" class="space-y-1 text-[10.5px] max-h-28 overflow-y-auto custom-scroll"></div>
+              <div id="userProfModalRefList" class="space-y-1 text-[11px] max-h-28 overflow-y-auto custom-scroll"></div>
             </div>
           </div>
 

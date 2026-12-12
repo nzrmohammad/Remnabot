@@ -2231,51 +2231,57 @@ window.closeAppShowcaseModal = closeAppShowcaseModal;
 const EXTERNAL_CONNECTION_TOOLS = [
   {
     id: 'whoer',
-    name: 'Whoer.net',
+    icon: 'shield',
+    domain: 'whoer.net',
     url: 'https://whoer.net/',
     badge: 'DNS + Score',
-    faDesc: 'نمره ناشناس‌بودن، بررسی نشت DNS و تنظیمات مرورگر',
-    enDesc: 'Anonymity score, DNS leak & browser fingerprint check',
+    faDesc: 'نمره ناشناس‌بودن، نشت DNS و بررسی مرورگر',
+    enDesc: 'Anonymity score, DNS leak & browser audit',
   },
   {
     id: 'whox',
-    name: 'Whox.com',
+    icon: 'globe',
+    domain: 'whox.com',
     url: 'https://whox.com/',
     badge: 'IP + ISP',
-    faDesc: 'نمایش دقیق IP عمومی، کشور، ISP و بررسی بلک‌لیست',
-    enDesc: 'Public IP, country, ISP & blacklist inspection',
+    faDesc: 'نمایش IP عمومی، کشور، ISP و بلک‌لیست',
+    enDesc: 'Public IP, country, ISP & blacklist check',
   },
   {
     id: 'ipleak',
-    name: 'IPLeak.net',
+    icon: 'nodes',
+    domain: 'ipleak.net',
     url: 'https://ipleak.net/',
     badge: 'DNS + WebRTC',
-    faDesc: 'تست استاندارد نشت DNS، IPv6 و WebRTC روی اتصال فعلی',
-    enDesc: 'Standard DNS, IPv6 & WebRTC leak diagnostics',
+    faDesc: 'تست استاندارد نشت DNS، IPv6 و WebRTC',
+    enDesc: 'Standard DNS, IPv6 & WebRTC leak test',
   },
   {
     id: 'browserleaks',
-    name: 'BrowserLeaks',
+    icon: 'lock-shield',
+    domain: 'browserleaks.com',
     url: 'https://browserleaks.com/',
     badge: 'Deep Audit',
-    faDesc: 'تست جامع نشت IP، فینگرپرینت مرورگر و گواهی‌ها',
-    enDesc: 'Comprehensive IP, WebRTC & fingerprint suite',
+    faDesc: 'تست جامع نشت IP و فینگرپرینت مرورگر',
+    enDesc: 'Comprehensive IP & fingerprint suite',
   },
   {
     id: 'cf_help',
-    name: 'Cloudflare 1.1.1.1 Help',
+    icon: 'cloud',
+    domain: '1.1.1.1/help',
     url: 'https://1.1.1.1/help',
     badge: 'DoH / DoT',
-    faDesc: 'بررسی دقیق وضعیت رمزنگاری DNS و فعال‌بودن DoH / DoT',
-    enDesc: 'Verify DNS over HTTPS / TLS encryption health',
+    faDesc: 'بررسی رمزنگاری DNS و وضعیت DoH / DoT',
+    enDesc: 'Verify DNS over HTTPS / TLS encryption',
   },
   {
     id: 'speedtest_net',
-    name: 'Speedtest.net',
+    icon: 'zap',
+    domain: 'speedtest.net',
     url: 'https://www.speedtest.net/',
     badge: 'Ookla',
-    faDesc: 'تست سرعت بین‌المللی پینگ، دانلود و آپلود با سرورهای جهانی',
-    enDesc: 'Global Ookla bandwidth & latency speed test',
+    faDesc: 'تست سرعت بین‌المللی پینگ، دانلود و آپلود',
+    enDesc: 'Global Ookla bandwidth & latency test',
   },
 ];
 
@@ -2297,17 +2303,23 @@ function _renderConnectionToolsTab(listContainer) {
     window.hapticFeedback?.('impact');
   };
 
+  const isEn = _appIsEn();
   const extCardsHtml = EXTERNAL_CONNECTION_TOOLS.map((tool) => `
-    <button type="button" data-ext-tool-url="${escapeHtml(tool.url)}" class="w-full card-inset rounded-xl p-2.5 border border-card-border hover:border-cyan-500/45 transition text-start flex items-center justify-between gap-2.5 active:scale-[0.98]">
-      <div class="min-w-0 flex-1 space-y-0.5">
-        <div class="flex items-center gap-1.5 flex-wrap">
-          <b class="text-xs t-main font-bold font-sans" dir="ltr">${escapeHtml(tool.name)}</b>
-          <span class="px-1.5 py-0.5 rounded-md s-accent-soft border border-cyan-500/25 text-[9.5px] font-mono font-bold t-accent" dir="ltr">${escapeHtml(tool.badge)}</span>
+    <button type="button" dir="ltr" data-ext-tool-url="${escapeHtml(tool.url)}" class="w-full card-inset rounded-xl p-2.5 border border-card-border hover:border-cyan-500/45 transition text-left flex items-center justify-between gap-2.5 active:scale-[0.98]">
+      <div class="flex items-center gap-2.5 min-w-0 flex-1">
+        <span class="w-8 h-8 rounded-xl card-inset border border-card-border flex items-center justify-center shrink-0 t-accent">
+          <img src="/static/img/icons/${tool.icon}.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" aria-hidden="true" />
+        </span>
+        <div class="min-w-0 flex-1 space-y-0.5 text-left">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <b class="text-xs t-main font-bold font-sans truncate">${escapeHtml(tool.domain)}</b>
+            <span class="px-1.5 py-0.5 rounded-md s-accent-soft border border-cyan-500/25 text-[9.5px] font-mono font-bold t-accent shrink-0">${escapeHtml(tool.badge)}</span>
+          </div>
+          <p class="text-[11px] t-muted leading-snug ${isEn ? 'text-left' : 'text-right'}" dir="${isEn ? 'ltr' : 'rtl'}">${escapeHtml(_appTr(tool.faDesc, tool.enDesc))}</p>
         </div>
-        <p class="text-[11px] t-muted leading-snug">${escapeHtml(_appTr(tool.faDesc, tool.enDesc))}</p>
       </div>
-      <span class="w-8 h-8 rounded-xl card-inset border border-card-border flex items-center justify-center shrink-0 t-accent">
-        <img src="/static/img/icons/globe.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" aria-hidden="true" />
+      <span class="w-7 h-7 rounded-lg card border border-card-border flex items-center justify-center shrink-0 t-accent" aria-hidden="true">
+        <img src="/static/img/icons/link.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
       </span>
     </button>
   `).join('');
@@ -2317,22 +2329,16 @@ function _renderConnectionToolsTab(listContainer) {
       <div class="space-y-2">
         <div class="flex items-center gap-1.5 px-1 pt-0.5">
           <span class="w-1.5 h-3.5 rounded-full bg-cyan-500 shrink-0"></span>
-          <b class="text-xs t-main font-bold">${escapeHtml(_appTr('ابزارهای داخلی تست در همین اپ', 'Built-in Diagnostic Tools'))}</b>
+          <b class="text-xs t-main font-bold">${escapeHtml(_appTr('ابزارهای داخلی', 'Built-in Tools'))}</b>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <button type="button" id="toolsTabOpenPrivacyBtn" class="btn btn-primary w-full py-2.5 px-3 text-xs justify-between shadow">
-            <span class="flex items-center gap-2 min-w-0">
-              <img src="/static/img/icons/shield.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 brightness-0 invert" width="16" height="16" alt="" aria-hidden="true" />
-              <span class="truncate">${escapeHtml(_appTr('بررسی امنیت و نشت اتصال', 'Privacy & Leak Check'))}</span>
-            </span>
-            <span class="text-[10px] opacity-90 shrink-0 font-mono">Whoer / DNS</span>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="toolsTabOpenPrivacyBtn" class="btn btn-primary w-full py-2.5 px-2.5 text-xs justify-center gap-1.5 shadow">
+            <img src="/static/img/icons/shield.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 brightness-0 invert" width="16" height="16" alt="" aria-hidden="true" />
+            <span class="truncate">${escapeHtml(_appTr('بررسی امنیت', 'Security Check'))}</span>
           </button>
-          <button type="button" id="toolsTabOpenSpeedBtn" class="btn btn-secondary w-full py-2.5 px-3 text-xs justify-between">
-            <span class="flex items-center gap-2 min-w-0">
-              <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 t-accent" width="16" height="16" alt="" aria-hidden="true" />
-              <span class="truncate">${escapeHtml(_appTr('تست سرعت اینترنت', 'Internet Speed Test'))}</span>
-            </span>
-            <span class="text-[10px] t-muted shrink-0 font-mono">Ping / Mbps</span>
+          <button type="button" id="toolsTabOpenSpeedBtn" class="btn btn-secondary w-full py-2.5 px-2.5 text-xs justify-center gap-1.5">
+            <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 t-accent" width="16" height="16" alt="" aria-hidden="true" />
+            <span class="truncate">${escapeHtml(_appTr('تست سرعت', 'Speed Test'))}</span>
           </button>
         </div>
       </div>
@@ -2341,7 +2347,7 @@ function _renderConnectionToolsTab(listContainer) {
         <div class="flex items-center justify-between gap-2 px-1">
           <div class="flex items-center gap-1.5">
             <span class="w-1.5 h-3.5 rounded-full bg-emerald-500 shrink-0"></span>
-            <b class="text-xs t-main font-bold">${escapeHtml(_appTr('سایت‌های تخصصی تست و بررسی (خارجی)', 'External Diagnostic Websites'))}</b>
+            <b class="text-xs t-main font-bold">${escapeHtml(_appTr('سایت‌های تخصصی', 'External Checkers'))}</b>
           </div>
           <span class="text-[10px] t-muted">${escapeHtml(_appTr('باز شدن در مرورگر', 'External link'))}</span>
         </div>

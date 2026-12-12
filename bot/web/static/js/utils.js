@@ -45,7 +45,6 @@ const _ACTION_LAZY_MODULES = {
   openPrivacyCheckModal: 'privacy_check',
   closePrivacyCheckModal: 'privacy_check',
   runPrivacyCheck: 'privacy_check',
-  openSpeedTestFromPrivacy: 'privacy_check',
   openStoryCard: 'story',
   switchShopCategory: 'shop',
   purchaseCustomPlan: 'shop',

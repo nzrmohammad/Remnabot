@@ -245,9 +245,16 @@ def test_ui_polish_and_privacy_fixes_present() -> None:
         assert ov_id in admin_html
         assert ov_id in admin_charts_js
 
-    # 7. Built-in privacy check modal & tutorial Tools tab
+    # 7. Built-in privacy check modal, referrer BiDi fix, and tutorial Tools tab
+    users_modals = (ROOT / "bot/web/templates/partials/admin/users_modals.html").read_text(encoding="utf-8")
+    admin_users_js = (ROOT / "bot/web/static/js/admin_users.js").read_text(encoding="utf-8")
     assert 'id="privacyCheckModal"' in tools_modals
     assert 'id="speedToPrivacyCheckBtn"' in tools_modals
+    assert 'id="privacyToSpeedtestBtn"' not in tools_modals
     assert 'data-os="tools"' in account_modals
     assert "_renderConnectionToolsTab" in app_js
+    assert 'grid grid-cols-2 gap-2' in app_js
+    assert 'dir="ltr" data-ext-tool-url=' in app_js
+    assert 'id="userProfModalReferrerText"' in users_modals and 'max-w-[160px]' not in users_modals
+    assert 'dir="ltr">@${escapeHtml(rb.username)}' in admin_users_js
     assert "privacyCheckModal" in app_js
