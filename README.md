@@ -887,6 +887,13 @@ journalctl -u remnabot -n 100 --no-pager
     WEBHOOK_URL=http://remnawave-bot:8080/api/webhooks/remnawave
     ```
   - Keep `REMNAWAVE_BASE_URL` on your working panel HTTPS domain (`https://panel.yourdomain.com`) if hitting `http://remnawave:3000` directly disconnects without a response (some panel configs enforce Nginx-injected `Host` / `X-Forwarded-Proto` headers or TLS validation). Only switch `REMNAWAVE_BASE_URL` to `http://remnawave:3000` if direct container HTTP requests return `HTTP 200` in your environment.
+  - For **co-hosted Xray (`remnanode` in `network_mode: host`) + Docker Nginx** when your Mini App domain uses DNS-Only (non-proxied) and times out from the same VPN node, either enable Cloudflare Proxy (**Full Strict**) or run the bundled idempotent hairpin-NAT installer (writes a persistent `systemd` unit without touching Docker's dynamic iptables rules):
+    ```bash
+    sudo bash scripts/setup_hairpin_fix.sh          # Auto-detects server IPv4 (or pass --ip <IPV4>)
+    # To cleanly revert:
+    sudo bash scripts/setup_hairpin_fix.sh --uninstall
+    ```
+    To ensure the Mini App's Privacy Check and Speedtest still show the real node IP (instead of the Docker bridge gateway `172.18.0.1`) on loopback requests, map local gateway IPs to your VPS public IP in `nginx.conf` via `map $remote_addr $real_client_ip` and pass `proxy_set_header X-Real-IP $real_client_ip;` inside your Mini App `server` block.
   - Verify direct container connectivity (`401 Invalid X-Remnawave-Signature` confirms live routing):
     ```bash
     docker exec remnawave node -e "fetch('http://remnawave-bot:8080/api/webhooks/remnawave',{method:'POST',body:'{}'}).then(async r=>console.log(r.status, await r.text()))"
