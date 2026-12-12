@@ -1050,8 +1050,8 @@ All primary credentials are configuration-driven via `.env` (see `.env.example`)
 | `WEB_PORT` | No | `8080` | Internal container/host HTTP port for the TMA server behind your reverse proxy. |
 | `WEB_BIND_IP` | No | `127.0.0.1` | Host interface binding in `docker-compose.yml` (`127.0.0.1` recommended, or `0.0.0.0`). |
 | `WEB_APP_URL` | No | *(empty)* | Public HTTPS URL of your Mini App (enables WebApp buttons & `/open-client` smart links). |
-| `DNS_LEAK_DOMAIN` | No | *(empty)* | Optional delegated subdomain for self-hosted DNS leak detection (e.g. `leak.yourdomain.com`, paired with `scripts/dns_leak_responder.py`). |
-| `DNS_LEAK_LOCAL_URL` | No | `http://127.0.0.1:8053` | Internal loopback endpoint of `scripts/dns_leak_responder.py` queried for resolver leak checks (never exposed publicly). |
+| `DNS_LEAK_DOMAIN` | No | *(empty)* | Optional delegated subdomain for self-hosted DNS leak detection (e.g. `leak.yourdomain.com`, installed via `sudo bash scripts/setup_dns_leak.sh --domain leak.yourdomain.com`). |
+| `DNS_LEAK_LOCAL_URL` | No | `http://127.0.0.1:8053` | Internal endpoint of `scripts/dns_leak_responder.py` (`http://host.docker.internal:8053` inside Docker; never exposed publicly). |
 | `REMNAWAVE_DOCKER_NETWORK` | No | `remnawave-network` | Name of the external Docker bridge network shared with Remnawave / Nginx. |
 | `ADMIN_TOPIC_TOPUPS`..`SMS_LOGS` | No | *(empty)* | 11 optional Forum Topic IDs (`TOPUPS`, `ORDERS`, `SUPPORT`, `ALERTS`, `REPORTS`, `NODES`, `CRYPTO`, `ERRORS`, `BACKUPS`, `SMS_MANUAL`, `SMS_LOGS`). |
 | `CRYPTO_ENABLED` / `TON_*` | No | `false` | Enable TON payments (`TON_WALLET_ADDRESS`, `TON_RATE_TOMAN`). |
