@@ -349,13 +349,22 @@ async def cors_and_security_middleware(request: web.Request, handler):
         "Content-Type, Authorization, X-Telegram-Init-Data, X-Dev-Mode"
     )
     # Telegram Mini Apps run inside iframe in web.telegram.org with strict CSP (zero unsafe-inline)
+    dns_leak_domain = ""
+    try:
+        app_settings = request.app.get("settings") if hasattr(request.app, "get") else None
+        raw_dns_dom = str(getattr(app_settings, "DNS_LEAK_DOMAIN", "") or "").strip().lower().lstrip("*.")
+        if raw_dns_dom and all(c.isalnum() or c in ".-" for c in raw_dns_dom):
+            dns_leak_domain = f" https://*.{raw_dns_dom}"
+    except Exception:
+        dns_leak_domain = ""
+
     response.headers["Content-Security-Policy"] = (
         "default-src 'self'; "
         "script-src 'self' https://telegram.org; "
         "style-src 'self'; "
         "img-src 'self' data: blob: https:; "
         "font-src 'self' data:; "
-        "connect-src 'self' https://api.telegram.org https://*.telegram.org https://ipwho.is https://speed.cloudflare.com https://walletbot.me https://*.walletbot.me https://bridge.tonapi.io https://*.tonapi.io https://tonconnectbridge.mytonwallet.org https://tonbridge.telegram.org https://bridge.ton.space https://connect.gramwallet.io https://config.ton.org https://*.ton.org https://connect.tonhubapi.com; "
+        f"connect-src 'self' https://api.telegram.org https://*.telegram.org https://ipwho.is https://speed.cloudflare.com https://walletbot.me https://*.walletbot.me https://bridge.tonapi.io https://*.tonapi.io https://tonconnectbridge.mytonwallet.org https://tonbridge.telegram.org https://bridge.ton.space https://connect.gramwallet.io https://config.ton.org https://*.ton.org https://connect.tonhubapi.com{dns_leak_domain}; "
         "frame-ancestors 'self' https://web.telegram.org https://*.telegram.org;"
     )
     response.headers["X-Content-Type-Options"] = "nosniff"
@@ -1026,6 +1035,8 @@ def create_web_app(
     app.router.add_post("/api/user/kill_device", routes_user.post_user_kill_device)
     app.router.add_get("/api/user/nodes", routes_user.get_user_nodes)
     app.router.add_get("/api/user/ip_info", routes_user.get_user_ip_info)
+    app.router.add_get("/api/user/privacy-check", routes_user.get_user_privacy_check)
+    app.router.add_get("/api/user/privacy-check/dns/{token}", routes_user.get_user_privacy_dns_result)
     app.router.add_get("/api/user/support/messages", routes_user.get_user_support_messages)
     app.router.add_post("/api/user/support/messages", routes_user.post_user_support_message)
     app.router.add_get("/api/user/subscription/configs", routes_user.get_user_subscription_configs)

@@ -37,45 +37,50 @@
           <span id="topupHappyHourTimer" dir="ltr" class="font-sans text-[10.5px] font-bold px-2 py-0.5 rounded-lg bg-amber-500/20 border border-amber-500/35 t-warn shrink-0 num-bidi"></span>
         </div>
 
-        <!-- Pre-Payment Active Gateways Verification Notice -->
-        <div id="topupGatewayCheckWarning" class="rounded-xl p-2.5 border border-amber-500/35 bg-amber-500/10 flex items-start gap-2 text-[11px] leading-relaxed">
-          <img src="/static/img/icons/warning.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 mt-0.5" width="16" height="16" alt="" aria-hidden="true" />
-          <div class="min-w-0 space-y-0.5 text-start">
-            <b class="t-warn block text-[11px] font-extrabold" data-i18n="topup_gateway_warn_title">توجه مهم پیش از پرداخت:</b>
-            <p class="t-main text-[11px] leading-relaxed text-justify" data-i18n="topup_gateway_warn_desc">همیشه پیش از انجام هرگونه پرداخت، همین صفحه را بررسی و از فعال بودن درگاه و اطلاعات مقصد مطمئن شوید؛ واریز به درگاه غیرفعال یا اطلاعات قدیمی ممکن است منجر به عدم تأیید تراکنش و ضرر مالی شود.</p>
+        <!-- Pre-Payment Active Gateways Verification Notice (Collapsible compact bar) -->
+        <div id="topupGatewayCheckWarning" class="rounded-xl px-2.5 py-2 border border-amber-500/35 bg-amber-500/10 text-[11px] leading-relaxed">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <img src="/static/img/icons/warning.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" aria-hidden="true" />
+              <b class="t-warn text-[11px] font-extrabold truncate" data-i18n="topup_gateway_warn_title">توجه مهم پیش از پرداخت:</b>
+            </div>
+            <button id="topupGatewayWarnToggleBtn" type="button" data-act="toggleTopupGatewayWarning" aria-expanded="false" class="px-2 py-0.5 rounded-lg border border-amber-500/35 bg-amber-500/15 t-warn text-[10px] font-bold shrink-0 transition active:scale-95">
+              <span id="topupGatewayWarnToggleText">جزئیات ▾</span>
+            </button>
           </div>
+          <p id="topupGatewayWarnDetails" class="hidden t-main text-[11px] mt-1.5 pt-1.5 border-t border-amber-500/20 leading-relaxed text-justify" data-i18n="topup_gateway_warn_desc">همیشه پیش از انجام هرگونه پرداخت، همین صفحه را بررسی و از فعال بودن درگاه و اطلاعات مقصد مطمئن شوید؛ واریز به درگاه غیرفعال یا اطلاعات قدیمی ممکن است منجر به عدم تأیید تراکنش و ضرر مالی شود.</p>
         </div>
 
         <!-- Method Tabs -->
-        <div id="topupMethodTabs" class="flex items-center card-inset p-0.5 rounded-xl gap-1 overflow-x-auto no-scrollbar min-h-0">
-          <button id="topupMethodCardBtn" type="button" class="topup-method-tab flex-1 min-w-[68px] shrink-0 whitespace-nowrap py-1.5 px-2.5 rounded-lg font-bold text-xs bg-blue-600 text-white transition flex items-center justify-center gap-1.5">
+        <div id="topupMethodTabs" class="flex items-center card-inset p-0.5 rounded-xl gap-1 overflow-x-auto thin-x-scroll pb-1 min-h-0">
+          <button id="topupMethodCardBtn" type="button" class="topup-method-tab flex-1 min-w-[58px] shrink-0 whitespace-nowrap py-1.5 px-2 rounded-lg font-bold text-xs bg-blue-600 text-white transition flex items-center justify-center gap-1">
             <img src="/static/img/icons/credit-card.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" aria-hidden="true" /><span data-i18n="topup_tab_card">کارت</span>
           </button>
-          <button id="topupMethodCryptoBtn" type="button" class="topup-method-tab flex-1 min-w-[68px] shrink-0 whitespace-nowrap py-1.5 px-2.5 rounded-lg font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1.5">
+          <button id="topupMethodCryptoBtn" type="button" class="topup-method-tab flex-1 min-w-[58px] shrink-0 whitespace-nowrap py-1.5 px-2 rounded-lg font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1">
             <img src="/static/img/icons/ton.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span>TON</span>
           </button>
-          <button id="topupMethodTrxBtn" type="button" class="topup-method-tab flex-1 min-w-[68px] shrink-0 whitespace-nowrap py-1.5 px-2.5 rounded-lg font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1.5">
+          <button id="topupMethodTrxBtn" type="button" class="topup-method-tab flex-1 min-w-[58px] shrink-0 whitespace-nowrap py-1.5 px-2 rounded-lg font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1">
             <img src="/static/img/icons/tron.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span data-i18n="topup_tab_trx">ترون</span>
           </button>
-          <button id="topupMethodPolBtn" type="button" class="topup-method-tab flex-1 min-w-[68px] shrink-0 whitespace-nowrap py-1.5 px-2.5 rounded-lg font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1.5">
+          <button id="topupMethodPolBtn" type="button" class="topup-method-tab flex-1 min-w-[58px] shrink-0 whitespace-nowrap py-1.5 px-2 rounded-lg font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1">
             <img src="/static/img/icons/polygon.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span data-i18n="topup_tab_pol">پلیگان</span>
           </button>
-          <button id="topupMethodBnbBtn" type="button" class="topup-method-tab flex-1 min-w-[68px] shrink-0 whitespace-nowrap py-1.5 px-2.5 rounded-lg font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1.5 hidden">
+          <button id="topupMethodBnbBtn" type="button" class="topup-method-tab flex-1 min-w-[58px] shrink-0 whitespace-nowrap py-1.5 px-2 rounded-lg font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1 hidden">
             <img src="/static/img/icons/bnb.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span data-i18n="topup_tab_bnb">BNB</span>
           </button>
-          <button id="topupMethodDogeBtn" type="button" class="topup-method-tab flex-1 min-w-[68px] shrink-0 whitespace-nowrap py-1.5 px-2.5 rounded-lg font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1.5 hidden">
+          <button id="topupMethodDogeBtn" type="button" class="topup-method-tab flex-1 min-w-[58px] shrink-0 whitespace-nowrap py-1.5 px-2 rounded-lg font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1 hidden">
             <img src="/static/img/icons/doge.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span data-i18n="topup_tab_doge">دوج</span>
           </button>
-          <button id="topupMethodSolBtn" type="button" class="topup-method-tab flex-1 min-w-[68px] shrink-0 whitespace-nowrap py-1.5 px-2.5 rounded-lg font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1.5 hidden">
+          <button id="topupMethodSolBtn" type="button" class="topup-method-tab flex-1 min-w-[58px] shrink-0 whitespace-nowrap py-1.5 px-2 rounded-lg font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1 hidden">
             <img src="/static/img/icons/sol.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span data-i18n="topup_tab_sol">سولانا</span>
           </button>
-          <button id="topupMethodXrpBtn" type="button" class="topup-method-tab flex-1 min-w-[68px] shrink-0 whitespace-nowrap py-1.5 px-2.5 rounded-lg font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1.5 hidden">
+          <button id="topupMethodXrpBtn" type="button" class="topup-method-tab flex-1 min-w-[58px] shrink-0 whitespace-nowrap py-1.5 px-2 rounded-lg font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1 hidden">
             <img src="/static/img/icons/xrp.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span data-i18n="topup_tab_xrp">ریپل</span>
           </button>
-          <button id="topupMethodXlmBtn" type="button" class="topup-method-tab flex-1 min-w-[68px] shrink-0 whitespace-nowrap py-1.5 px-2.5 rounded-lg font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1.5 hidden">
+          <button id="topupMethodXlmBtn" type="button" class="topup-method-tab flex-1 min-w-[58px] shrink-0 whitespace-nowrap py-1.5 px-2 rounded-lg font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1 hidden">
             <img src="/static/img/icons/xlm.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span data-i18n="topup_tab_xlm">استلار</span>
           </button>
-          <button id="topupMethodStarsBtn" type="button" class="topup-method-tab flex-1 min-w-[68px] shrink-0 whitespace-nowrap py-1.5 px-2.5 rounded-lg font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1.5">
+          <button id="topupMethodStarsBtn" type="button" class="topup-method-tab flex-1 min-w-[58px] shrink-0 whitespace-nowrap py-1.5 px-2 rounded-lg font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1">
             <img src="/static/img/icons/star.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span data-i18n="topup_tab_stars">استارز</span>
           </button>
         </div>

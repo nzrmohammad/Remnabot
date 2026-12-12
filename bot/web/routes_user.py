@@ -34,6 +34,10 @@ from bot.web.user_nodes import (
     get_user_nodes,
     post_user_settings,
 )
+from bot.web.user_privacy import (
+    get_user_privacy_check,
+    get_user_privacy_dns_result,
+)
 from bot.web.user_profile import (
     get_user_leaderboard,
     get_user_me,
@@ -131,6 +135,8 @@ __all__ = [
     "post_user_purchase",
     "get_user_nodes",
     "get_user_ip_info",
+    "get_user_privacy_check",
+    "get_user_privacy_dns_result",
     "post_user_settings",
     "get_user_avatar",
     "get_user_topup_info",

@@ -85,7 +85,7 @@
               <span class="t-muted text-[11px] font-medium">کل کاربران ربات</span>
             </div>
             <div class="mt-2 flex items-baseline gap-1.5">
-              <span id="adminTotalUsers" class="text-2xl font-black t-main font-sans">--</span>
+              <span id="adminTotalUsers" class="skeleton-val text-2xl font-black t-main font-sans">--</span>
             </div>
             <div id="adminActiveUsers" class="text-[11px] t-muted mt-1">-- اکانت فعال پنل</div>
           </div>
@@ -97,7 +97,7 @@
               <span class="t-muted text-[11px] font-medium">دستگاه‌های متصل</span>
             </div>
             <div class="mt-2 flex items-baseline gap-1.5">
-              <span id="adminOnlineDevices" class="text-2xl font-black t-info font-sans">--</span>
+              <span id="adminOnlineDevices" class="skeleton-val text-2xl font-black t-info font-sans">--</span>
               <span class="text-[11px] t-success font-bold">آنلاین</span>
             </div>
             <div class="text-[11px] t-muted mt-1">روی تمام نودهای فعال</div>
@@ -110,7 +110,7 @@
               <span class="t-muted text-[11px] font-medium">مصرف کل ترافیک</span>
             </div>
             <div class="mt-2 flex items-baseline gap-1 whitespace-nowrap overflow-hidden">
-              <span id="adminMonthTraffic" class="text-xl font-black t-accent font-sans num-bidi" dir="ltr">-- GB</span>
+              <span id="adminMonthTraffic" class="skeleton-val text-xl font-black t-accent font-sans num-bidi" dir="ltr">-- GB</span>
             </div>
             <div class="text-[11px] t-muted mt-1">مجموع مصرف روی سرورها</div>
           </div>
@@ -122,13 +122,13 @@
               <span class="t-muted text-[11px] font-medium">فروش امروز</span>
             </div>
             <div class="mt-2 flex items-baseline gap-1">
-              <span id="adminTodayRevenue" class="text-xl font-black t-success font-sans">--</span>
+              <span id="adminTodayRevenue" class="skeleton-val text-xl font-black t-success font-sans">--</span>
               <span class="text-[11px] t-muted font-sans">تومان</span>
             </div>
             <div class="mt-1 pt-0.5 text-[11px] t-muted">
               <span class="text-[11px] t-muted block leading-tight">فروش 30 روز اخیر</span>
               <div class="flex items-baseline gap-1 mt-0.5 leading-tight">
-                <b id="adminMonthlyRevenue" class="font-sans t-main font-bold text-[11px]">--</b>
+                <b id="adminMonthlyRevenue" class="skeleton-val font-sans t-main font-bold text-[11px]">--</b>
                 <span class="text-[11px] t-muted font-sans">تومان</span>
               </div>
               <div id="adminRevenueSplitRow" class="hidden flex items-center gap-1.5 text-[10px] t-muted mt-1 leading-tight flex-wrap"></div>
@@ -145,7 +145,7 @@
               </div>
             </div>
             <div class="mt-2 flex items-baseline gap-1">
-              <span id="adminNetProfit" dir="ltr" class="text-lg font-black font-sans">--</span>
+              <span id="adminNetProfit" dir="ltr" class="skeleton-val text-lg font-black font-sans">--</span>
               <span class="text-[11px] t-muted font-sans">تومان</span>
             </div>
             <div class="mt-1 pt-0.5 text-[11px] t-muted">
@@ -163,13 +163,13 @@
               <span class="t-muted text-[11px] font-medium">قیمت هر گیگابایت</span>
             </div>
             <div class="mt-2 flex items-baseline gap-1">
-              <span id="adminAvgCostPerGb" class="text-xl font-black text-indigo-600 dark:text-indigo-300 font-sans">--</span>
+              <span id="adminAvgCostPerGb" class="skeleton-val text-xl font-black text-indigo-600 dark:text-indigo-300 font-sans">--</span>
               <span class="text-[11px] t-muted font-sans">تومان</span>
             </div>
             <div class="mt-1 pt-0.5 text-[11px] t-muted">
               <span class="text-[11px] t-muted block leading-tight">هزینه سرورها</span>
               <div class="flex items-baseline gap-1 mt-0.5 leading-tight">
-                <b id="adminTotalInfraCost" class="font-sans t-main font-bold text-[11px]">--</b>
+                <b id="adminTotalInfraCost" class="skeleton-val font-sans t-main font-bold text-[11px]">--</b>
                 <span class="text-[11px] t-muted font-sans">تومان</span>
               </div>
             </div>
@@ -258,6 +258,10 @@
             </div>
             <div class="h-40 w-full relative flex items-center justify-center">
               <canvas id="adminPlanSalesChart" dir="ltr"></canvas>
+              <div id="adminPlanSalesEmptyOverlay" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-slate-400 dark:text-slate-500 space-y-1.5 hidden">
+                <img src="/static/img/icons/package.svg?v=fl2" class="ui-icon-img w-6 h-6 opacity-60 shrink-0" width="24" height="24" alt="" />
+                <span class="text-[11px] font-medium t-muted">سفارشی برای پلن‌ها ثبت نشده است</span>
+              </div>
             </div>
           </div>
 
@@ -272,6 +276,10 @@
             </div>
             <div class="h-40 w-full relative flex items-center justify-center">
               <canvas id="adminPaymentChart" dir="ltr"></canvas>
+              <div id="adminPaymentEmptyOverlay" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-slate-400 dark:text-slate-500 space-y-1.5 hidden">
+                <img src="/static/img/icons/credit-card.svg?v=fl2" class="ui-icon-img w-6 h-6 opacity-60 shrink-0" width="24" height="24" alt="" />
+                <span class="text-[11px] font-medium t-muted">تراکنش موفقی در این بازه ثبت نشده است</span>
+              </div>
             </div>
           </div>
         </div>
@@ -295,6 +303,10 @@
             </div>
             <div class="h-40 w-full relative">
               <canvas id="adminHourlyChart" dir="ltr"></canvas>
+              <div id="adminHourlyEmptyOverlay" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-slate-400 dark:text-slate-500 space-y-1.5 hidden">
+                <img src="/static/img/icons/clock.svg?v=fl2" class="ui-icon-img w-6 h-6 opacity-60 shrink-0" width="24" height="24" alt="" />
+                <span class="text-[11px] font-medium t-muted">مصرف ساعتی در این بازه ثبت نشده است</span>
+              </div>
             </div>
           </div>
 
@@ -330,6 +342,10 @@
             </div>
             <div class="h-40 w-full relative flex items-center justify-center">
               <canvas id="adminPlatformChart" dir="ltr"></canvas>
+              <div id="adminPlatformEmptyOverlay" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-slate-400 dark:text-slate-500 space-y-1.5 hidden">
+                <img src="/static/img/icons/desktop.svg?v=fl2" class="ui-icon-img w-6 h-6 opacity-60 shrink-0" width="24" height="24" alt="" />
+                <span class="text-[11px] font-medium t-muted">اطلاعاتی از پلتفرم کاربران ثبت نشده است</span>
+              </div>
             </div>
           </div>
 
@@ -344,6 +360,10 @@
             </div>
             <div class="h-40 w-full relative flex items-center justify-center">
               <canvas id="adminChurnChart" dir="ltr"></canvas>
+              <div id="adminChurnEmptyOverlay" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-slate-400 dark:text-slate-500 space-y-1.5 hidden">
+                <img src="/static/img/icons/shield.svg?v=fl2" class="ui-icon-img w-6 h-6 opacity-60 shrink-0" width="24" height="24" alt="" />
+                <span class="text-[11px] font-medium t-muted">داده‌ای برای تحلیل نرخ تمدید و ریزش نیست</span>
+              </div>
             </div>
           </div>
 
@@ -358,6 +378,10 @@
             </div>
             <div class="h-40 w-full relative">
               <canvas id="adminHwidChart" dir="ltr"></canvas>
+              <div id="adminHwidEmptyOverlay" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-slate-400 dark:text-slate-500 space-y-1.5 hidden">
+                <img src="/static/img/icons/desktop.svg?v=fl2" class="ui-icon-img w-6 h-6 opacity-60 shrink-0" width="24" height="24" alt="" />
+                <span class="text-[11px] font-medium t-muted">نشست فعالی برای تحلیل توزیع HWID ثبت نشده است</span>
+              </div>
             </div>
           </div>
         </div>
@@ -378,6 +402,10 @@
             </div>
             <div class="h-40 w-full relative">
               <canvas id="adminTrafficChart" dir="ltr"></canvas>
+              <div id="adminTrafficEmptyOverlay" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-slate-400 dark:text-slate-500 space-y-1.5 hidden">
+                <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-6 h-6 opacity-60 shrink-0" width="24" height="24" alt="" />
+                <span class="text-[11px] font-medium t-muted">روند ترافیکی در این بازه ثبت نشده است</span>
+              </div>
             </div>
           </div>
 
@@ -392,6 +420,10 @@
             </div>
             <div class="h-40 w-full relative flex items-center justify-center">
               <canvas id="adminLocationChart" dir="ltr"></canvas>
+              <div id="adminLocationEmptyOverlay" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-slate-400 dark:text-slate-500 space-y-1.5 hidden">
+                <img src="/static/img/icons/globe.svg?v=fl2" class="ui-icon-img w-6 h-6 opacity-60 shrink-0" width="24" height="24" alt="" />
+                <span class="text-[11px] font-medium t-muted">ترافیکی برای موقعیت‌های سرور ثبت نشده است</span>
+              </div>
             </div>
           </div>
 

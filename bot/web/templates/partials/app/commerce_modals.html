@@ -87,16 +87,12 @@
         </div>
 
         <div class="space-y-2 pt-1">
-          <button id="confirmPurchaseBtn" class="w-full bg-sky-600 hover:bg-sky-500 text-white font-bold py-2.5 rounded-xl transition shadow active:scale-[0.98] flex items-center justify-center gap-1.5 leading-none">
+          <button id="confirmPurchaseBtn" class="btn btn-primary w-full font-bold py-2.5 shadow flex items-center justify-center gap-1.5 leading-none">
             <img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" />
             <span data-i18n="confirm_buy_btn">تایید و خرید آنی</span>
           </button>
           <button id="checkoutTopupBtn" class="hidden w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold py-2.5 rounded-xl transition shadow active:scale-[0.98] flex items-center justify-center gap-1.5">
             <img src="/static/img/icons/credit-card.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" aria-hidden="true" /><span data-i18n="charge_wallet_btn">شارژ کیف پول</span>
-          </button>
-          <button id="checkoutSharePayLinkBtn" type="button" class="w-full py-2 px-3 rounded-xl card-inset hover:border-cyan-500/50 border border-card-border t-main text-xs font-bold transition flex items-center justify-center gap-1.5 active:scale-[0.98]">
-            <img src="/static/img/icons/share.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" aria-hidden="true" />
-            <span data-i18n="share_pay_link_btn">ارسال لینک پرداخت به دوست</span>
           </button>
           <div id="checkoutSharePayLinkResult" class="hidden card-inset p-2.5 rounded-xl border border-cyan-500/35 space-y-2 text-[11px]">
             <div class="flex items-center justify-between gap-2">
@@ -112,9 +108,15 @@
             </div>
             <input id="checkoutSharePayLinkInput" type="text" readonly dir="ltr" class="input-base w-full px-2.5 py-2 rounded-lg text-[11px] font-sans outline-none select-all" />
           </div>
-          <button id="cancelCheckoutBtn" class="btn btn-secondary w-full py-2 text-xs font-medium" data-act="closeModal" data-arg="checkoutConfirmModal" data-i18n="cancel_btn">
-            انصراف
-          </button>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="checkoutSharePayLinkBtn" type="button" class="btn btn-secondary w-full py-2 px-2 text-xs font-bold flex items-center justify-center gap-1.5">
+              <img src="/static/img/icons/share.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" aria-hidden="true" />
+              <span data-i18n="share_pay_link_btn">ارسال لینک پرداخت به دوست</span>
+            </button>
+            <button id="cancelCheckoutBtn" class="btn btn-secondary w-full py-2 text-xs font-medium" data-act="closeModal" data-arg="checkoutConfirmModal" data-i18n="cancel_btn">
+              انصراف
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -199,10 +201,10 @@
             --
           </div>
           <div class="grid grid-cols-2 gap-1.5 pt-1">
-            <button id="psvcCopyBtn" type="button" class="bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs py-2 rounded-xl transition flex items-center justify-center gap-1 active:scale-95 shadow">
+            <button id="psvcCopyBtn" type="button" class="btn btn-primary font-bold text-xs py-2 flex items-center justify-center gap-1 shadow">
               <img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle ml-1" width="14" height="14" alt="" /> <span data-i18n="copy_link_btn">کپی لینک</span>
             </button>
-            <button id="psvcOpenBtn" type="button" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs py-2 rounded-xl transition flex items-center justify-center gap-1 active:scale-95 shadow">
+            <button id="psvcOpenBtn" type="button" class="btn btn-secondary font-bold text-xs py-2 flex items-center justify-center gap-1">
               <img src="/static/img/icons/rocket.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle ml-1" width="14" height="14" alt="" /> <span data-i18n="open_link_btn">باز کردن لینک</span>
             </button>
           </div>

@@ -120,6 +120,14 @@
           <span id="speedUserIp" class="font-sans text-cyan-300 font-bold text-xs select-all" dir="ltr">--.--.--.--</span>
         </div>
 
+        <button type="button" id="speedToPrivacyCheckBtn" data-act="openPrivacyCheckModal" class="w-full py-1.5 px-3 rounded-xl card-inset border border-card-border hover:border-cyan-500/40 flex items-center justify-between text-[11px] transition active:scale-[0.99]">
+          <span class="flex items-center gap-1.5 font-bold t-main">
+            <img src="/static/img/icons/shield.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+            <span data-i18n="privacy_check_entry_btn">بررسی نشت DNS، WebRTC و امنیت اتصال (Whoer داخلی)</span>
+          </span>
+          <span class="t-accent font-bold">←</span>
+        </button>
+
         <!-- Speedometer Gauge Area -->
         <div class="flex flex-col items-center justify-center py-0.5 relative">
           <svg class="w-52 h-40 overflow-visible" viewBox="0 0 200 160">
@@ -280,6 +288,83 @@
         <div class="pt-1">
           <button type="button" data-act="_retestSpeed" class="w-full bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold text-xs py-2.5 rounded-xl transition active:scale-[0.98] shadow-md shadow-emerald-500/20 flex items-center justify-center" data-i18n="retest_btn">
             تست مجدد
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- 12. MODAL: PRIVACY & LEAK CHECK (بررسی امنیت و نشت اتصال)  -->
+    <!-- ======================================================== -->
+    <div id="privacyCheckModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closePrivacyCheckModal" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 modal-backdrop hidden animate-fadeIn">
+      <div class="modal-card border border-cyan-500/40 rounded-xl p-4 sm:p-5 w-full max-w-[420px] sm:max-w-[450px] shadow-2xl relative my-auto text-xs max-h-[88vh] flex flex-col space-y-3">
+        <div class="flex items-center justify-between gap-2 pb-2 border-b border-card-border shrink-0">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-8 h-8 rounded-lg s-accent-soft border border-cyan-500/30 flex items-center justify-center shrink-0">
+              <img src="/static/img/icons/shield.svg?v=fl2" class="ui-icon-img w-5 h-5" width="20" height="20" alt="" />
+            </div>
+            <div class="min-w-0">
+              <h3 class="font-bold t-main text-sm truncate" data-i18n="privacy_check_title">بررسی امنیت و نشت اتصال</h3>
+              <p class="text-[11px] t-muted mt-0.5 truncate" data-i18n="privacy_check_sub">تشخیص IP واقعی، WebRTC، DNS و تطابق زمان</p>
+            </div>
+          </div>
+          <button id="closePrivacyCheckBtn" type="button" data-act="closePrivacyCheckModal" class="modal-close-btn shrink-0" title="بستن" aria-label="بستن بررسی امنیت اتصال"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+        </div>
+
+        <div class="flex-1 min-h-0 overflow-y-auto custom-scroll scroll-right space-y-3 pr-1">
+          <!-- Score & IP Overview Hero -->
+          <div class="card-inset rounded-xl p-3 border border-card-border space-y-3">
+            <div class="flex items-center gap-3">
+              <div class="relative w-20 h-20 shrink-0 flex items-center justify-center">
+                <svg class="w-20 h-20 -rotate-90" viewBox="0 0 84 84">
+                  <circle cx="42" cy="42" r="36" fill="none" stroke="var(--gauge-track)" stroke-width="6" />
+                  <circle id="privacyScoreArc" cx="42" cy="42" r="36" fill="none" stroke="var(--c-accent)" stroke-width="6" stroke-linecap="round" stroke-dasharray="226.19" stroke-dashoffset="226.19" />
+                </svg>
+                <span id="privacyScoreValue" class="absolute font-sans font-black text-base t-main" dir="ltr">--%</span>
+              </div>
+              <div class="min-w-0 flex-1 space-y-1.5 text-start">
+                <span id="privacyScoreStatusBadge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold s-accent-soft border border-card-border" data-i18n="privacy_scanning">در حال بررسی...</span>
+                <div>
+                  <span id="privacyNodeBadge" class="hidden"></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 text-[11px] pt-2 border-t border-card-border">
+              <div class="space-y-0.5 min-w-0">
+                <span class="t-muted block text-[10px]" data-i18n="your_ip_label">آدرس آی‌پی شما:</span>
+                <b id="privacyIpVal" class="font-sans t-accent font-bold select-all block truncate skeleton-val" dir="ltr">--.--.--.--</b>
+              </div>
+              <div class="space-y-0.5 min-w-0">
+                <span class="t-muted block text-[10px]" data-i18n="privacy_loc_label">موقعیت جغرافیایی:</span>
+                <b id="privacyLocationVal" class="font-sans t-main font-bold block truncate skeleton-val">--</b>
+              </div>
+              <div class="space-y-0.5 min-w-0">
+                <span class="t-muted block text-[10px]" data-i18n="privacy_isp_label">اپراتور / ISP:</span>
+                <b id="privacyIspVal" class="font-sans t-main font-semibold block truncate skeleton-val" dir="ltr">--</b>
+              </div>
+              <div class="space-y-0.5 min-w-0">
+                <span class="t-muted block text-[10px]" data-i18n="privacy_tz_label">منطقه زمانی IP:</span>
+                <b id="privacyTimezoneVal" class="font-sans t-main font-semibold block truncate skeleton-val" dir="ltr">--</b>
+              </div>
+            </div>
+          </div>
+
+          <!-- Detailed Checks List -->
+          <div id="privacyChecksList" class="space-y-2"></div>
+
+          <!-- Actionable Advice -->
+          <div id="privacyAdviceBox" class="hidden card-inset rounded-xl p-3 border border-amber-500/35 s-warn-soft"></div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-1 shrink-0">
+          <button id="recheckPrivacyBtn" type="button" data-act="runPrivacyCheck" class="btn btn-primary py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
+            <img src="/static/img/icons/sync.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+            <span data-i18n="privacy_recheck_btn">بررسی مجدد</span>
+          </button>
+          <button id="privacyToSpeedtestBtn" type="button" data-act="openSpeedTestFromPrivacy" class="btn btn-secondary py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
+            <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+            <span data-i18n="speedtest_banner_title">تست سرعت اینترنت</span>
           </button>
         </div>
       </div>

@@ -307,7 +307,7 @@
                 <button type="button" id="userLbTabNightly" data-act="switchUserLeaderboardPeriod" data-arg="nightly" class="w-full py-2 px-0.5 rounded-lg font-medium transition t-muted hover:t-main text-center text-[11px] sm:text-xs whitespace-nowrap" data-i18n="lb_tab_nightly">
                   شبانه
                 </button>
-                <button type="button" id="userLbTabWeekly" data-act="switchUserLeaderboardPeriod" data-arg="weekly" class="w-full py-2 px-0.5 rounded-lg font-bold transition bg-cyan-600 text-white shadow text-center text-[11px] sm:text-xs whitespace-nowrap" data-i18n="lb_tab_7d">
+                <button type="button" id="userLbTabWeekly" data-act="switchUserLeaderboardPeriod" data-arg="weekly" class="w-full py-2 px-0.5 rounded-lg font-bold transition bg-blue-600 text-white shadow text-center text-[11px] sm:text-xs whitespace-nowrap" data-i18n="lb_tab_7d">
                   7 روز
                 </button>
                 <button type="button" id="userLbTabMonthly30d" data-act="switchUserLeaderboardPeriod" data-arg="monthly_30d" class="w-full py-2 px-0.5 rounded-lg font-medium transition t-muted hover:t-main text-center text-[11px] sm:text-xs whitespace-nowrap" data-i18n="lb_tab_30d">
@@ -336,7 +336,7 @@
 
             <!-- 4-Week Monthly Breakdown Filter (تفکیک 4 هفته‌ای ماه) -->
             <div id="userLbWeekBar" class="hidden grid grid-cols-5 gap-1 p-0.5 card-inset rounded-xl text-[11px] font-bold">
-              <button type="button" id="userLbWeekAllBtn" data-act="switchUserLbWeek" data-arg="all" class="py-1 rounded-lg bg-cyan-600 text-white shadow text-center transition" data-i18n="lb_week_all">کل ماه</button>
+              <button type="button" id="userLbWeekAllBtn" data-act="switchUserLbWeek" data-arg="all" class="py-1 rounded-lg bg-blue-600 text-white shadow text-center transition" data-i18n="lb_week_all">کل ماه</button>
               <button type="button" id="userLbWeek1Btn" data-act="switchUserLbWeek" data-arg="week1" class="py-1 rounded-lg t-muted hover:t-main text-center transition" data-i18n="lb_week_1">هفته 1</button>
               <button type="button" id="userLbWeek2Btn" data-act="switchUserLbWeek" data-arg="week2" class="py-1 rounded-lg t-muted hover:t-main text-center transition" data-i18n="lb_week_2">هفته 2</button>
               <button type="button" id="userLbWeek3Btn" data-act="switchUserLbWeek" data-arg="week3" class="py-1 rounded-lg t-muted hover:t-main text-center transition" data-i18n="lb_week_3">هفته 3</button>
@@ -402,7 +402,7 @@
                     <span id="periodDawnPercent" class="t-accent font-bold font-sans shrink-0">0%</span>
                   </div>
                   <div class="flex items-center justify-between gap-1">
-                    <b id="periodDawnVal" class="text-white text-xs font-sans num-bidi" dir="ltr">0.00 GB</b>
+                    <b id="periodDawnVal" class="t-main text-xs font-sans num-bidi" dir="ltr">0.00 GB</b>
                     <span dir="ltr" class="font-sans text-[10px] t-muted shrink-0">(00-06)</span>
                   </div>
                 </div>
@@ -412,7 +412,7 @@
                     <span id="periodMorningPercent" class="t-success font-bold font-sans shrink-0">0%</span>
                   </div>
                   <div class="flex items-center justify-between gap-1">
-                    <b id="periodMorningVal" class="text-white text-xs font-sans num-bidi" dir="ltr">0.00 GB</b>
+                    <b id="periodMorningVal" class="t-main text-xs font-sans num-bidi" dir="ltr">0.00 GB</b>
                     <span dir="ltr" class="font-sans text-[10px] t-muted shrink-0">(06-12)</span>
                   </div>
                 </div>
@@ -422,7 +422,7 @@
                     <span id="periodAfternoonPercent" class="t-warn font-bold font-sans shrink-0">0%</span>
                   </div>
                   <div class="flex items-center justify-between gap-1">
-                    <b id="periodAfternoonVal" class="text-white text-xs font-sans num-bidi" dir="ltr">0.00 GB</b>
+                    <b id="periodAfternoonVal" class="t-main text-xs font-sans num-bidi" dir="ltr">0.00 GB</b>
                     <span dir="ltr" class="font-sans text-[10px] t-muted shrink-0">(12-18)</span>
                   </div>
                 </div>
@@ -432,7 +432,7 @@
                     <span id="periodNightPercent" class="t-purple font-bold font-sans shrink-0">0%</span>
                   </div>
                   <div class="flex items-center justify-between gap-1">
-                    <b id="periodNightVal" class="text-white text-xs font-sans num-bidi" dir="ltr">0.00 GB</b>
+                    <b id="periodNightVal" class="t-main text-xs font-sans num-bidi" dir="ltr">0.00 GB</b>
                     <span dir="ltr" class="font-sans text-[10px] t-muted shrink-0">(18-24)</span>
                   </div>
                 </div>

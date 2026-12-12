@@ -2398,6 +2398,22 @@ html.theme-light .skeleton-val {
   opacity: 0.35;
 }
 
+/* Subtle horizontal scrollbar cue for overflow method tabs on mobile */
+.thin-x-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--c-accent-border) transparent;
+}
+.thin-x-scroll::-webkit-scrollbar {
+  height: 3px;
+}
+.thin-x-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.thin-x-scroll::-webkit-scrollbar-thumb {
+  background-color: var(--c-accent-border);
+  border-radius: 9999px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .skeleton-line,
   .skeleton-val,

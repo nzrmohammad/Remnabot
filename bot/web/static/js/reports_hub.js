@@ -757,7 +757,7 @@ function switchUserLeaderboardPeriod(period) {
   tabs.forEach(t => {
     if (!t.el) return;
     if (t.id === period) {
-      t.el.className = 'w-full py-2 px-0.5 rounded-lg font-bold transition bg-cyan-600 text-white shadow text-center text-[11px] sm:text-xs whitespace-nowrap';
+      t.el.className = 'w-full py-2 px-0.5 rounded-lg font-bold transition bg-blue-600 text-white shadow text-center text-[11px] sm:text-xs whitespace-nowrap';
     } else {
       t.el.className = 'w-full py-2 px-0.5 rounded-lg font-medium transition t-muted hover:t-main text-center text-[11px] sm:text-xs whitespace-nowrap';
     }
@@ -858,7 +858,7 @@ let currentUserLbWeek = 'all';
 
 function switchUserLbWeek(week) {
   currentUserLbWeek = week;
-  const activeClass = 'py-1 rounded-lg bg-cyan-600 text-white shadow text-center transition font-bold';
+  const activeClass = 'py-1 rounded-lg bg-blue-600 text-white shadow text-center transition font-bold';
   const inactiveClass = 'py-1 rounded-lg t-muted hover:t-main text-center transition';
   const weekMap = {
     all: 'userLbWeekAllBtn',

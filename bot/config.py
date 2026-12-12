@@ -109,6 +109,8 @@ class Settings(BaseSettings):
     WEB_HOST: str = "127.0.0.1"
     WEB_PORT: int = 8080
     WEB_APP_URL: str = ""              # e.g. https://tma.yourdomain.com
+    DNS_LEAK_DOMAIN: str = ""          # Optional wildcard domain for DNS leak probe, e.g. leak.yourdomain.com
+    DNS_LEAK_LOCAL_URL: str = "http://127.0.0.1:8053"
 
     # --- Backup & Security ---
     BACKUP_PASSWORD: str = ""

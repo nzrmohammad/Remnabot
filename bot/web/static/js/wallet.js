@@ -4885,4 +4885,20 @@ window.syncWalletHappyHourBanners = function () {
   }
 };
 
+window.toggleTopupGatewayWarning = function () {
+  const detailsEl = document.getElementById('topupGatewayWarnDetails');
+  const btn = document.getElementById('topupGatewayWarnToggleBtn');
+  const labelEl = document.getElementById('topupGatewayWarnToggleText');
+  if (!detailsEl) return;
+  const willOpen = detailsEl.classList.contains('hidden');
+  detailsEl.classList.toggle('hidden', !willOpen);
+  if (btn) btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+  if (labelEl) {
+    labelEl.textContent = willOpen
+      ? _wTr('بستن ▴', 'Hide ▴')
+      : _wTr('جزئیات ▾', 'Details ▾');
+  }
+  window.hapticFeedback?.('light');
+};
+
 window.setupWalletListeners = setupWalletListeners;

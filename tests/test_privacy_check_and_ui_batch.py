@@ -1,0 +1,253 @@
+"""Regression tests for built-in privacy/leak check, DNS leak responder, and UI polish batch."""
+from __future__ import annotations
+
+import struct
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
+
+import pytest
+from aiohttp.test_utils import TestClient, TestServer
+
+from bot.web.server import create_web_app
+from bot.web.user_privacy import _match_our_node
+from scripts import dns_leak_responder as dlr
+from tests.test_tma_web import generate_valid_init_data
+
+ROOT = Path(__file__).resolve().parent.parent
+BOT_TOKEN = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11"
+
+
+def _build_dns_query(domain: str, qtype: int = 1, qclass: int = 1, tx_id: int = 0x1234) -> bytes:
+    header = struct.pack("!HHHHHH", tx_id, 0x0100, 1, 0, 0, 0)
+    labels = b"".join(bytes([len(p)]) + p.encode("ascii") for p in domain.split(".")) + b"\x00"
+    question = labels + struct.pack("!HH", qtype, qclass)
+    return header + question
+
+
+def test_dns_leak_responder_matches_token_and_refuses_open_relay(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Responder answers A record only for configured LEAK_DOMAIN + token and NXDOMAINs everything else."""
+    dlr._HITS.clear()
+    monkeypatch.setattr(dlr, "LEAK_DOMAIN", "leak.example.com")
+    monkeypatch.setattr(dlr, "ANSWER_IP", "203.0.113.10")
+
+    token = "0123456789abcdef0123"
+    valid_query = _build_dns_query(f"a1.{token}.leak.example.com")
+    reply = dlr._build_dns_reply(valid_query, "1.1.1.1")
+    _, flags, _, ancount, _, _ = struct.unpack("!HHHHHH", reply[:12])
+    assert (flags & 0x000F) == 0  # NOERROR
+    assert ancount == 1
+    assert token in dlr._HITS
+    assert "1.1.1.1" in dlr._HITS[token]
+
+    other_query = _build_dns_query("google.com")
+    other_reply = dlr._build_dns_reply(other_query, "8.8.8.8")
+    _, other_flags, _, other_ancount, _, _ = struct.unpack("!HHHHHH", other_reply[:12])
+    assert (other_flags & 0x000F) == 3  # NXDOMAIN
+    assert other_ancount == 0
+    dlr._HITS.clear()
+
+
+@pytest.mark.anyio
+async def test_match_our_node_identifies_active_remnawave_node() -> None:
+    """_match_our_node matches client IP to active Remnawave node address."""
+    fake_rw = SimpleNamespace(
+        get_nodes=AsyncMock(
+            return_value=[
+                {"name": "NL-01", "address": "45.87.41.10", "countryCode": "NL", "isDisabled": False},
+                {"name": "DE-Disabled", "address": "45.87.41.11", "countryCode": "DE", "isDisabled": True},
+            ]
+        )
+    )
+    hit = await _match_our_node("45.87.41.10", remnawave=fake_rw, cache=None)
+    assert hit["is_our_node"] is True
+    assert hit["matched_node_name"] == "NL-01"
+    assert hit["matched_country_code"] == "NL"
+
+    disabled_hit = await _match_our_node("45.87.41.11", remnawave=fake_rw, cache=None)
+    assert disabled_hit["is_our_node"] is False
+
+
+@pytest.mark.anyio
+async def test_privacy_check_and_dns_lookup_endpoints(monkeypatch: pytest.MonkeyPatch, session_factory) -> None:
+    """GET /api/user/privacy-check and /dns/{token} require auth and enrich resolver leaks."""
+    monkeypatch.setenv("BOT_TOKEN", BOT_TOKEN)
+    fake_rw = SimpleNamespace(
+        get_nodes=AsyncMock(
+            return_value=[
+                {"name": "DE-VIP", "address": "45.87.41.10", "countryCode": "DE", "isDisabled": False}
+            ]
+        )
+    )
+    settings = SimpleNamespace(
+        BOT_TOKEN=BOT_TOKEN,
+        ADMIN_IDS=[],
+        WEBAPP_URL="https://webapp.example.com",
+        DNS_LEAK_DOMAIN="leak.example.com",
+        DNS_LEAK_LOCAL_URL="http://127.0.0.1:8053",
+    )
+    app = create_web_app(
+        bot=SimpleNamespace(),
+        session_factory=session_factory,
+        remnawave=fake_rw,
+        settings=settings,
+    )
+    init_data = generate_valid_init_data(BOT_TOKEN, {"id": 777001, "username": "tester"})
+    headers = {"X-Telegram-Init-Data": init_data, "X-Forwarded-For": "45.87.41.10"}
+
+    async def _fake_intel(ip_str: str, **_kw):
+        if ip_str == "2.176.10.5":
+            return {
+                "ip": ip_str,
+                "is_private": False,
+                "country": "Iran",
+                "country_code": "IR",
+                "city": "Tehran",
+                "isp": "TCI",
+                "org": "TCI",
+                "asn": "AS12880",
+                "timezone": "Asia/Tehran",
+                "timezone_offset": "+03:30",
+                "is_proxy_or_hosting": False,
+                "is_iran": True,
+            }
+        return {
+            "ip": ip_str,
+            "is_private": False,
+            "country": "Germany",
+            "country_code": "DE",
+            "city": "Frankfurt",
+            "isp": "Hetzner",
+            "org": "Hetzner",
+            "asn": "AS24940",
+            "timezone": "Europe/Berlin",
+            "timezone_offset": "+01:00",
+            "is_proxy_or_hosting": True,
+            "is_iran": False,
+        }
+
+    class _FakeResp:
+        status = 200
+
+        async def json(self):
+            return {"ok": True, "resolvers": [{"ip": "2.176.10.5", "last_seen": 1}]}
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+    class _FakeSession:
+        def get(self, *_args, **_kwargs):
+            return _FakeResp()
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+    async with TestClient(TestServer(app)) as client:
+        unauth = await client.get("/api/user/privacy-check")
+        assert unauth.status == 401
+
+        with patch("bot.web.user_privacy._lookup_ip_intel", side_effect=_fake_intel):
+            res = await client.get("/api/user/privacy-check", headers=headers)
+            assert res.status == 200
+            payload = await res.json()
+            assert payload["ok"] is True
+            assert payload["ip"] == "45.87.41.10"
+            assert payload["is_our_node"] is True
+            assert payload["matched_node_name"] == "DE-VIP"
+            assert payload["dns_leak"]["enabled"] is True
+            assert payload["dns_leak"]["domain"] == "leak.example.com"
+            token = payload["dns_leak"]["token"]
+            assert len(token) >= 16
+
+            bad = await client.get("/api/user/privacy-check/dns/bad!", headers=headers)
+            assert bad.status == 400
+
+            with patch("bot.web.user_privacy.shared_http_session", return_value=_FakeSession()):
+                dns_res = await client.get(f"/api/user/privacy-check/dns/{token}", headers=headers)
+                assert dns_res.status == 200
+                dns_data = await dns_res.json()
+                assert dns_data["ok"] is True
+                assert dns_data["has_iran_leak"] is True
+                assert dns_data["resolvers"][0]["country_code"] == "IR"
+
+
+def test_ui_polish_and_privacy_fixes_present() -> None:
+    """Verify UI consistency, bug fixes, and Admin skeleton/empty-state guards across templates and JS."""
+    app_html = (ROOT / "bot/web/templates/app.html").read_text(encoding="utf-8")
+    tab_reports = (ROOT / "bot/web/templates/partials/app/tab_reports.html").read_text(encoding="utf-8")
+    commerce_modals = (ROOT / "bot/web/templates/partials/app/commerce_modals.html").read_text(encoding="utf-8")
+    wallet_modals = (ROOT / "bot/web/templates/partials/app/wallet_modals.html").read_text(encoding="utf-8")
+    tools_modals = (ROOT / "bot/web/templates/partials/app/tools_modals.html").read_text(encoding="utf-8")
+    account_modals = (ROOT / "bot/web/templates/partials/app/account_modals.html").read_text(encoding="utf-8")
+    admin_html = (ROOT / "bot/web/templates/admin.html").read_text(encoding="utf-8")
+    app_js = (ROOT / "bot/web/static/js/app.js").read_text(encoding="utf-8")
+    reports_js = (ROOT / "bot/web/static/js/reports_hub.js").read_text(encoding="utf-8")
+    admin_charts_js = (ROOT / "bot/web/static/js/admin_charts.js").read_text(encoding="utf-8")
+    wallet_js = (ROOT / "bot/web/static/js/wallet.js").read_text(encoding="utf-8")
+
+    # 1. Shop header spacing fix
+    assert 'class="text-sm font-bold t-main flex items-center gap-1.5"' in app_html
+
+    # 2. Card/invoice name live wallet card update fix
+    assert "window.renderUserWalletCard(window.lastUserData.user)" in app_js
+    assert "window.updateWalletCard(" not in app_js
+
+    # 3. Reports accent consistency + light-mode-safe text tokens
+    assert 'id="userLbTabWeekly"' in tab_reports and 'bg-cyan-600' not in tab_reports
+    for pid in ("periodDawnVal", "periodMorningVal", "periodAfternoonVal", "periodNightVal"):
+        assert f'id="{pid}" class="t-main' in tab_reports
+    assert "bg-cyan-600" not in reports_js
+
+    # 4. Commerce modal buttons & compact grid
+    assert 'id="confirmPurchaseBtn" class="btn btn-primary' in commerce_modals
+    assert 'id="psvcCopyBtn" type="button" class="btn btn-primary' in commerce_modals
+    assert 'id="psvcOpenBtn" type="button" class="btn btn-secondary' in commerce_modals
+    assert '<div class="grid grid-cols-2 gap-2">' in commerce_modals
+
+    # 5. Topup modal compact warning + visible horizontal scroll indicator
+    assert 'id="topupGatewayCheckWarning"' in wallet_modals
+    assert 'id="topupGatewayWarnDetails" class="hidden' in wallet_modals
+    assert 'data-act="toggleTopupGatewayWarning"' in wallet_modals
+    assert 'window.toggleTopupGatewayWarning = function' in wallet_js
+    assert 'thin-x-scroll' in wallet_modals
+
+    # 6. Admin KPI skeletons & 8 missing Empty State overlays
+    for kpi_id in (
+        "adminTotalUsers",
+        "adminOnlineDevices",
+        "adminMonthTraffic",
+        "adminTodayRevenue",
+        "adminMonthlyRevenue",
+        "adminNetProfit",
+        "adminAvgCostPerGb",
+        "adminTotalInfraCost",
+    ):
+        assert f'id="{kpi_id}"' in admin_html
+    assert 'class="skeleton-val' in admin_html
+    assert "clearSkeletonValues?.('#tab-admin-overview')" in admin_charts_js
+
+    for ov_id in (
+        "adminPlanSalesEmptyOverlay",
+        "adminPaymentEmptyOverlay",
+        "adminHourlyEmptyOverlay",
+        "adminPlatformEmptyOverlay",
+        "adminChurnEmptyOverlay",
+        "adminHwidEmptyOverlay",
+        "adminTrafficEmptyOverlay",
+        "adminLocationEmptyOverlay",
+    ):
+        assert ov_id in admin_html
+        assert ov_id in admin_charts_js
+
+    # 7. Built-in privacy check modal & tutorial Tools tab
+    assert 'id="privacyCheckModal"' in tools_modals
+    assert 'id="speedToPrivacyCheckBtn"' in tools_modals
+    assert 'data-os="tools"' in account_modals
+    assert "_renderConnectionToolsTab" in app_js
+    assert "privacyCheckModal" in app_js

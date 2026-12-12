@@ -287,6 +287,7 @@
 
       const costGb = $('adminAvgCostPerGb');
       if (costGb) costGb.innerText = formatNumber(m.avg_cost_per_gb || 0);
+      window.clearSkeletonValues?.('#tab-admin-overview');
 
       // Dynamic Pending Tasks Alert Banner (Hidden if no pending tasks)
       const pendingBox = $('adminPendingBanner');
@@ -361,6 +362,12 @@
     Chart.defaults.color = isDark ? '#f8fafc' : '#0f172a';
     Chart.defaults.font.family = 'Vazirmatn';
   }
+  function _toggleAdminChartEmpty(overlayId, hasData, hideCanvas = null) {
+    const el = $(overlayId);
+    if (el) el.classList.toggle('hidden', Boolean(hasData));
+    if (hideCanvas) hideCanvas.classList.toggle('invisible', !hasData);
+  }
+
   let salesChartInstance = null;
   function renderAdminSalesChart(labels, values) {
     const canvas = $('adminSalesChart');
@@ -372,11 +379,7 @@
     const totalEl = $('salesChartTotal');
     if (totalEl) totalEl.innerHTML = `<span class="font-sans font-bold t-main">${formatNumber(totalSum)}</span> <span class="t-muted">تومان</span>`;
 
-    const emptyOverlay = $('adminSalesEmptyOverlay');
-    if (emptyOverlay) {
-      if (totalSum === 0) emptyOverlay.classList.remove('hidden');
-      else emptyOverlay.classList.add('hidden');
-    }
+    _toggleAdminChartEmpty('adminSalesEmptyOverlay', totalSum > 0);
 
     if (salesChartInstance) {
       salesChartInstance.data.labels = labels;
@@ -527,6 +530,8 @@
     if (totalEl) {
       totalEl.innerHTML = `<span class="t-main font-bold font-sans text-xs">${fmtTraffic(totalGb || currentToday || 0, { html: true })}</span>`;
     }
+    const hasTrafficData = Array.isArray(values) && values.some(v => Number(v) > 0);
+    _toggleAdminChartEmpty('adminTrafficEmptyOverlay', hasTrafficData);
 
     if (trafficChartInstance) {
       trafficChartInstance.data.labels = labels;
@@ -637,6 +642,7 @@
     if (!ctx) return;
 
     const hasData = Boolean(locationShare?.has_data && locationShare?.data?.length && locationShare.data.some(v => v > 0));
+    _toggleAdminChartEmpty('adminLocationEmptyOverlay', hasData, canvas);
     const labels = hasData
       ? (locationShare.labels || []).map(l => (l || '').trim() || '🌐')
       : ['بدون مصرف'];
@@ -760,6 +766,7 @@
     const countries = _hourlyBarCountries(lastHourlyDist, day);
     const showFlags = _hasValidBarCountries(countries);
     const curH = lastHourlyDist.current_hour ?? 24;
+    _toggleAdminChartEmpty('adminHourlyEmptyOverlay', Array.isArray(vals) && vals.some(v => Number(v) > 0));
     hourlyChartInstance.data.datasets[0].data = vals;
     const pal = _hourlyBarPalette(vals, day, curH);
     hourlyChartInstance.data.datasets[0].backgroundColor = pal.bgColors;
@@ -788,6 +795,7 @@
     const showFlags = _hasValidBarCountries(countries);
     const curH = hourlyDist?.current_hour ?? 24;
     const pal = _hourlyBarPalette(values, currentHourlyDay, curH);
+    _toggleAdminChartEmpty('adminHourlyEmptyOverlay', Array.isArray(values) && values.some(v => Number(v) > 0));
     updateHourlyBadge();
 
     if (hourlyChartInstance) {
@@ -898,11 +906,7 @@
     const renewalSales = retentionTrend?.renewal_sales || [];
     const totalRetentionUsers = [...(newSales || []), ...(renewalSales || [])].reduce((a, b) => a + b, 0);
 
-    const emptyOverlay = $('adminRetentionEmptyOverlay');
-    if (emptyOverlay) {
-      if (totalRetentionUsers === 0) emptyOverlay.classList.remove('hidden');
-      else emptyOverlay.classList.add('hidden');
-    }
+    _toggleAdminChartEmpty('adminRetentionEmptyOverlay', totalRetentionUsers > 0);
 
     if (retentionChartInstance) {
       retentionChartInstance.data.labels = labels;
@@ -977,6 +981,7 @@
     if (!ctx) return;
 
     const hasSales = Boolean(planDist?.has_data ?? (planDist?.sales_count && planDist.sales_count.some(c => c > 0)));
+    _toggleAdminChartEmpty('adminPlanSalesEmptyOverlay', hasSales, canvas);
     const labels = hasSales
       ? (planDist.labels || []).map(l => formatPlanTitle(l, { plainText: true, raw: true }))
       : ['بدون سفارش ثبت‌شده'];
@@ -1035,6 +1040,8 @@
 
     const labels = platformDist?.labels || ['اندروید (Android)', 'آیفون (iOS)', 'ویندوز (Windows)', 'مک و لینوکس', 'سایر'];
     const values = platformDist?.data || [0, 0, 0, 0, 0];
+    const hasPlatformData = Array.isArray(values) && values.some(v => Number(v) > 0);
+    _toggleAdminChartEmpty('adminPlatformEmptyOverlay', hasPlatformData, canvas);
 
     const platformColors = [
       'rgba(16, 185, 129, 0.9)', // Android: Emerald Green
@@ -1104,6 +1111,8 @@
     ];
     const values = paymentDist?.counts || [0, 0, 0, 0, 0, 0];
     const volumes = paymentDist?.volumes || [0, 0, 0, 0, 0, 0];
+    const hasPaymentData = Array.isArray(values) && values.some(v => Number(v) > 0);
+    _toggleAdminChartEmpty('adminPaymentEmptyOverlay', hasPaymentData, canvas);
 
     const chartColors = [
       'rgba(6, 182, 212, 0.88)',
@@ -1172,6 +1181,8 @@
     const labels = retentionStats?.labels || ['تمدید شده (مشتریان وفادار)', 'دوره اول (فعال)', 'ریزش (عدم تمدید)'];
     const values = retentionStats?.data || [0, 0, 0];
     const retRate = retentionStats?.retention_rate !== undefined ? retentionStats.retention_rate : 0;
+    const hasChurnData = Array.isArray(values) && values.some(v => Number(v) > 0);
+    _toggleAdminChartEmpty('adminChurnEmptyOverlay', hasChurnData, canvas);
 
     const badge = $('churnRateBadge');
     if (badge) badge.innerText = `تمدید: ${retRate}%`;
@@ -1232,6 +1243,8 @@
     const labels = hwidDist?.labels || ['1 دستگاه', '2 دستگاه', '3 دستگاه', 'ریسک بالا (4+)'];
     const values = hwidDist?.data || [0, 0, 0, 0];
     const riskCount = hwidDist?.high_risk_count || 0;
+    const hasHwidData = Array.isArray(values) && values.some(v => Number(v) > 0);
+    _toggleAdminChartEmpty('adminHwidEmptyOverlay', hasHwidData);
 
     window.currentHighRiskUsers = hwidDist?.high_risk_users || [];
     const badge = $('hwidRiskBadge');
