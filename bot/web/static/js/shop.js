@@ -1159,11 +1159,6 @@ function renderFilteredShopPlans() {
     const hasDiscountBadges = Boolean(discountVal > 0 || hasLoyaltyDiscount || hasFlashDiscount);
     const flashPctEnglish = toEnglishDigits(p.flash_discount_percent || 0);
     const buttonPriceText = hasAnyDiscount ? ` (${formattedFinal} ${planMoneyUnit})` : '';
-    const isFullPackage = !isExtraTraffic && !isTimeOnly && Number(p.traffic_gb) > 0 && finalPrice > 0;
-    const perGbDisp = isFullPackage ? _shopMoneyParts(Math.round(finalPrice / Number(p.traffic_gb))) : null;
-    const perGbSubHtml = perGbDisp
-      ? `<span class="text-[10px] t-muted font-sans num-bidi inline-flex items-center gap-1 mt-0.5" dir="${isEn ? 'ltr' : 'rtl'}"><span>${_shopTr('هر گیگ:', 'Per GB:')}</span><b class="t-accent" dir="ltr">${perGbDisp.fullText}</b></span>`
-      : '';
     const priceRowHtml = `
             <div class="flex items-baseline justify-start gap-1.5 flex-wrap font-sans" dir="${isEn ? 'ltr' : 'rtl'}">
               ${hasAnyDiscount ? `
@@ -1173,7 +1168,7 @@ function renderFilteredShopPlans() {
                 <span class="text-base font-black t-main leading-tight num-bidi" dir="ltr">${formattedOriginal}</span>
                 <span class="text-[11px] t-muted font-sans leading-none">${planMoneyUnit}</span>
               `}
-            </div>${perGbSubHtml}`;
+            </div>`;
     const discountToggleBtnHtml = (hasAnyDiscount && hasDiscountBadges) ? `
                   <button type="button" class="plan-discount-toggle-btn inline-flex items-center justify-center text-xs transition active:scale-90 cursor-pointer p-0.5 shrink-0 bg-transparent border-0" title="${_shopTr('مشاهده جزئیات تخفیف', 'View discount breakdown')}" data-act="_toggleClosestHidden" data-args='["$this", ".shop-plan-card", ".plan-discounts-box"]'>
                     ${_shopIcon('ticket', 'w-3.5 h-3.5 shrink-0 text-amber-500')}

@@ -317,10 +317,10 @@ def test_ui_polish_and_privacy_fixes_present() -> None:
     assert 'id="shopFullSubFilterBar"' in app_html
     assert "setShopFullTypeFilter" in shop_js and "_getFullPlanTier" in shop_js
 
-    # 10. Datacenter VPN detection fix, Shop per-GB hint, accent-synced tabs & Loyalty wallet skins
+    # 10. Datacenter VPN detection fix, accent-synced tabs & Loyalty wallet skins (without badge/per-GB clutter)
     assert "_DATACENTER_ISP_RE" in privacy_py and "tma:privacy:ip:v2:" in privacy_py
     assert "_isDatacenterIsp" in privacy_js
-    assert "perGbSubHtml" in shop_js
+    assert "perGbSubHtml" not in shop_js
     rep_html = (ROOT / "bot/web/templates/partials/app/tab_reports.html").read_text(encoding="utf-8")
     acc_modals = (ROOT / "bot/web/templates/partials/app/account_modals.html").read_text(encoding="utf-8")
     wallet_html = (ROOT / "bot/web/templates/partials/app/tab_wallet.html").read_text(encoding="utf-8")
@@ -329,7 +329,9 @@ def test_ui_polish_and_privacy_fixes_present() -> None:
     comp_css = (ROOT / "bot/web/static/css/components.css").read_text(encoding="utf-8")
     assert ".tab-pill-active" in comp_css
     assert "tab-pill-active" in app_html and "tab-pill-active" in rep_html and "tab-pill-active" in acc_modals
-    assert 'id="userWalletCardTierBadge"' in wallet_html
+    assert 'id="userWalletCardTierBadge"' not in wallet_html
     assert 'data-color="auto"' in profile_html
     assert '.wallet-card-color-swatch[data-color="auto"]' in comp_css
     assert "LOYALTY_WALLET_SKINS" in wallet_js and "_resolveAutoWalletSkin" in wallet_js
+    skins_block = wallet_js.split("const LOYALTY_WALLET_SKINS = {")[1].split("};")[0]
+    assert "bronze:" not in skins_block

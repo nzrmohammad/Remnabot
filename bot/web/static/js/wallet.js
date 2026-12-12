@@ -510,15 +510,6 @@ const USER_WALLET_PALETTES = {
 };
 
 const LOYALTY_WALLET_SKINS = {
-  bronze: {
-    id: 'bronze',
-    name: 'برنزی',
-    nameEn: 'Bronze',
-    iconName: 'medal-bronze',
-    front: 'radial-gradient(circle at 45% 40%, #d97706 0%, #b45309 45%, #78350f 82%, #451a03 100%)',
-    back: 'radial-gradient(circle at 50% 50%, #b45309 0%, #78350f 55%, #451a03 100%)',
-    shadow: '0 20px 42px -10px rgba(180, 83, 9, 0.55)'
-  },
   silver: {
     id: 'silver',
     name: 'نقره‌ای',
@@ -703,28 +694,6 @@ window.renderUserWalletCard = function(userData) {
   if (cardNumEl) {
     cardNumEl.innerText = tgId || '------';
   }
-
-  const tierBadgeEl = document.getElementById('userWalletCardTierBadge');
-  if (tierBadgeEl) {
-    const loyalty = window.lastUserData?.loyalty;
-    if (loyalty && loyalty.enabled !== false && (loyalty.id || loyalty.tier_id || loyalty.name)) {
-      const skin = _resolveAutoWalletSkin();
-      const tierLabelRaw = _wIsEn()
-        ? (skin?.nameEn || loyalty.name_en || loyalty.name || String(loyalty.id || 'Member'))
-        : (loyalty.name || skin?.name || String(loyalty.id || 'عضو'));
-      const discPct = Number(loyalty.discount_percent || 0);
-      const safeLabel = typeof escapeHtml === 'function' ? escapeHtml(tierLabelRaw) : tierLabelRaw;
-      const iconHtml = typeof window.uiEmojiIcon === 'function'
-        ? window.uiEmojiIcon(loyalty.icon || '🥉', 'w-3.5 h-3.5 shrink-0')
-        : (typeof window.uiIcon === 'function' ? window.uiIcon(skin?.iconName || 'crown', 'w-3.5 h-3.5 shrink-0') : '');
-      const discText = discPct > 0 ? `<span class="text-white/75 font-sans num-bidi">· ${discPct}%</span>` : '';
-      tierBadgeEl.innerHTML = `${iconHtml}<span>${safeLabel}</span>${discText}`;
-      tierBadgeEl.classList.remove('hidden');
-    } else {
-      tierBadgeEl.classList.add('hidden');
-    }
-  }
-
   window.syncWalletHappyHourBanners?.();
 
   window.copyUserCardId = function() {
