@@ -925,56 +925,56 @@ function renderFilteredShopPlans() {
       : '🇮🇷';
 
     if (isExtraTraffic) {
-      planBadge = `<div class="shop-plan-badge badge-traffic absolute top-0 left-0 bg-gradient-to-r from-cyan-600 to-blue-600 text-white text-[11px] font-semibold px-3 py-0.5 rounded-br-xl shadow flex items-center gap-1">${badgeIcon('zap')}<span>${_shopTr('بسته افزایش حجم', 'Extra Data')}</span></div>`;
-      badgeBorderClass = 'border-cyan-500/50 shadow-lg shadow-cyan-500/10';
+      planBadge = `<div class="shop-plan-badge badge-traffic absolute top-0 left-0 bg-gradient-to-r from-cyan-600 to-blue-600 text-white text-[11px] font-semibold px-3 py-0.5 rounded-br-xl shadow-sm flex items-center gap-1">${badgeIcon('zap')}<span>${_shopTr('بسته افزایش حجم', 'Extra Data')}</span></div>`;
+      badgeBorderClass = 'border-card-border shadow-sm';
       btnClass = 'btn-plan-traffic';
     } else if (isTimeOnly) {
-      planBadge = `<div class="shop-plan-badge badge-traffic absolute top-0 left-0 bg-gradient-to-r from-cyan-600 to-blue-600 text-white text-[11px] font-semibold px-3 py-0.5 rounded-br-xl shadow flex items-center gap-1">${badgeIcon('clock')}<span>${_shopTr('بسته افزایش زمان', 'Extra Time')}</span></div>`;
-      badgeBorderClass = 'border-cyan-500/50 shadow-lg shadow-cyan-500/10';
+      planBadge = `<div class="shop-plan-badge badge-traffic absolute top-0 left-0 bg-gradient-to-r from-cyan-600 to-blue-600 text-white text-[11px] font-semibold px-3 py-0.5 rounded-br-xl shadow-sm flex items-center gap-1">${badgeIcon('clock')}<span>${_shopTr('بسته افزایش زمان', 'Extra Time')}</span></div>`;
+      badgeBorderClass = 'border-card-border shadow-sm';
       btnClass = 'btn-plan-traffic';
     } else if (planBadgeKey === 'vip' || (!planBadgeKey && (planText.includes('پیشنهاد ویژه') || planText.includes('vip')))) {
-      planBadge = `<div class="shop-plan-badge badge-vip absolute top-0 left-0 bg-gradient-to-r from-rose-500 via-pink-500 to-purple-500 text-white text-[11px] font-semibold px-3 py-0.5 rounded-br-xl border-b border-r border-rose-300/70 shadow-lg shadow-rose-500/30 flex items-center gap-1">${badgeIcon('crown')}<span>${_shopTr('پیشنهاد ویژه', 'Special Offer')}</span></div>`;
-      badgeBorderClass = 'border-rose-500/70 shadow-lg shadow-rose-500/20';
+      planBadge = `<div class="shop-plan-badge badge-vip absolute top-0 left-0 bg-gradient-to-r from-rose-500 via-pink-500 to-purple-500 text-white text-[11px] font-semibold px-3 py-0.5 rounded-br-xl border-b border-r border-rose-300/60 shadow-sm flex items-center gap-1">${badgeIcon('crown')}<span>${_shopTr('پیشنهاد ویژه', 'Special Offer')}</span></div>`;
+      badgeBorderClass = 'border-rose-500/45 shadow-md';
       btnClass = 'btn-plan-vip';
     } else if (planBadgeKey === 'bestseller' || planBadgeKey.includes('پرفروش') || (!planBadgeKey && (planText.includes('پرفروش') || planText.includes('bestseller')))) {
-      planBadge = `<div class="shop-plan-badge badge-bestseller absolute top-0 left-0 bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 text-white text-[11px] font-semibold px-3 py-0.5 rounded-br-xl border-b border-r border-amber-300/80 shadow-lg shadow-amber-500/30 flex items-center gap-1">${badgeIcon('flame')}<span>${_shopTr('پرفروش‌ترین', 'Bestseller')}</span></div>`;
-      badgeBorderClass = 'border-amber-400/80 shadow-lg shadow-amber-500/25';
+      planBadge = `<div class="shop-plan-badge badge-bestseller absolute top-0 left-0 bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 text-white text-[11px] font-semibold px-3 py-0.5 rounded-br-xl border-b border-r border-amber-300/60 shadow-sm flex items-center gap-1">${badgeIcon('flame')}<span>${_shopTr('پرفروش‌ترین', 'Bestseller')}</span></div>`;
+      badgeBorderClass = 'border-amber-500/50 shadow-md';
       btnClass = 'btn-plan-bestseller';
     } else if (planBadgeKey === 'popular' || (!planBadgeKey && (planText.includes('محبوب') || planText.includes('popular')))) {
-      planBadge = `<div class="shop-plan-badge badge-popular absolute top-0 left-0 bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 text-white text-[11px] font-semibold px-3 py-0.5 rounded-br-xl border-b border-r border-indigo-400/40 shadow-md flex items-center gap-1">${badgeIcon('star')}<span>${_shopTr('محبوب‌ترین', 'Popular')}</span></div>`;
-      badgeBorderClass = 'border-purple-500/70 shadow-lg shadow-purple-500/15';
+      planBadge = `<div class="shop-plan-badge badge-popular absolute top-0 left-0 bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 text-white text-[11px] font-semibold px-3 py-0.5 rounded-br-xl border-b border-r border-indigo-400/35 shadow-sm flex items-center gap-1">${badgeIcon('star')}<span>${_shopTr('محبوب‌ترین', 'Popular')}</span></div>`;
+      badgeBorderClass = 'border-card-border shadow-sm';
       btnClass = 'btn-plan-popular';
     } else if (planBadgeKey === 'economic' || (!planBadgeKey && (planText.includes('اقتصادی') || planText.includes('economic') || planText.includes('به‌صرفه') || planText.includes('بصرفه') || planText.includes('ارزان')))) {
-      planBadge = `<div class="shop-plan-badge badge-economic absolute top-0 left-0 bg-gradient-to-r from-emerald-600 to-teal-600 text-white text-[11px] font-semibold px-3 py-0.5 rounded-br-xl border-b border-r border-emerald-400/40 shadow-md flex items-center gap-1">${badgeIcon('coins')}<span>${_shopTr('اقتصادی‌ترین', 'Best Value')}</span></div>`;
-      badgeBorderClass = 'border-emerald-500/70 shadow-lg shadow-emerald-500/15';
+      planBadge = `<div class="shop-plan-badge badge-economic absolute top-0 left-0 bg-gradient-to-r from-emerald-600 to-teal-600 text-white text-[11px] font-semibold px-3 py-0.5 rounded-br-xl border-b border-r border-emerald-400/35 shadow-sm flex items-center gap-1">${badgeIcon('coins')}<span>${_shopTr('اقتصادی‌ترین', 'Best Value')}</span></div>`;
+      badgeBorderClass = 'border-card-border shadow-sm';
       btnClass = 'btn-plan-economic';
     } else if (planBadgeKey === 'tunnel' || (!planBadgeKey && (planText.includes('تانل') || planText.includes('tunnel')))) {
-      planBadge = `<div class="shop-plan-badge badge-tunnel absolute top-0 left-0 bg-gradient-to-r from-teal-600 via-cyan-600 to-sky-600 text-white text-[11px] font-semibold px-3 py-0.5 rounded-br-xl border-b border-r border-cyan-400/50 shadow-md flex items-center gap-1">${badgeIcon('route')}<span>${_shopTr('تانل اختصاصی', 'Dedicated Tunnel')}</span></div>`;
-      badgeBorderClass = 'border-cyan-500/70 shadow-lg shadow-cyan-500/20';
-      btnClass = 'bg-gradient-to-r from-teal-600 via-cyan-600 to-sky-600 hover:from-teal-500 hover:to-sky-500 text-white font-bold shadow-md shadow-cyan-600/25';
+      planBadge = `<div class="shop-plan-badge badge-tunnel absolute top-0 left-0 bg-gradient-to-r from-teal-600 via-cyan-600 to-sky-600 text-white text-[11px] font-semibold px-3 py-0.5 rounded-br-xl border-b border-r border-cyan-400/40 shadow-sm flex items-center gap-1">${badgeIcon('route')}<span>${_shopTr('تانل اختصاصی', 'Dedicated Tunnel')}</span></div>`;
+      badgeBorderClass = 'border-card-border shadow-sm';
+      btnClass = 'btn-plan-default';
     } else if (planBadgeKey === 'gaming' || (!planBadgeKey && (planText.includes('گیم') || planText.includes('gaming')))) {
-      planBadge = `<div class="shop-plan-badge badge-gaming absolute top-0 left-0 bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 text-white text-[11px] font-semibold px-3 py-0.5 rounded-br-xl border-b border-r border-indigo-400/50 shadow-md flex items-center gap-1">${badgeIcon('gamepad')}<span>${_shopTr('ویژه گیمینگ', 'Gaming')}</span></div>`;
-      badgeBorderClass = 'border-indigo-500/70 shadow-lg shadow-indigo-500/20';
+      planBadge = `<div class="shop-plan-badge badge-gaming absolute top-0 left-0 bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 text-white text-[11px] font-semibold px-3 py-0.5 rounded-br-xl border-b border-r border-indigo-400/40 shadow-sm flex items-center gap-1">${badgeIcon('gamepad')}<span>${_shopTr('ویژه گیمینگ', 'Gaming')}</span></div>`;
+      badgeBorderClass = 'border-card-border shadow-sm';
       btnClass = 'btn-plan-gaming';
     } else if (planBadgeKey === 'antifilter' || (!planBadgeKey && (planText.includes('ضد فیلتر') || planText.includes('ضدفیلتر')))) {
-      planBadge = `<div class="shop-plan-badge badge-antifilter absolute top-0 left-0 bg-gradient-to-r from-teal-600 to-emerald-600 text-white text-[11px] font-semibold px-3 py-0.5 rounded-br-xl border-b border-r border-teal-400/50 shadow-md flex items-center gap-1">${badgeIcon('shield')}<span>${_shopTr('ضد فیلتر', 'Anti-Filter')}</span></div>`;
-      badgeBorderClass = 'border-teal-500/70 shadow-lg shadow-teal-500/20';
-      btnClass = 'bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500 text-white font-bold shadow-md shadow-teal-600/20';
+      planBadge = `<div class="shop-plan-badge badge-antifilter absolute top-0 left-0 bg-gradient-to-r from-teal-600 to-emerald-600 text-white text-[11px] font-semibold px-3 py-0.5 rounded-br-xl border-b border-r border-teal-400/40 shadow-sm flex items-center gap-1">${badgeIcon('shield')}<span>${_shopTr('ضد فیلتر', 'Anti-Filter')}</span></div>`;
+      badgeBorderClass = 'border-card-border shadow-sm';
+      btnClass = 'btn-plan-default';
     } else if (planBadgeKey === 'speed' || (!planBadgeKey && (planText.includes('فوق سریع') || planText.includes('گیگابیت')))) {
-      planBadge = `<div class="shop-plan-badge badge-speed absolute top-0 left-0 bg-gradient-to-r from-amber-500 via-yellow-500 to-orange-500 text-white text-[11px] font-semibold px-3 py-0.5 rounded-br-xl border-b border-r border-amber-300/60 shadow-md flex items-center gap-1">${badgeIcon('zap')}<span>${_shopTr('فوق سریع', 'High Speed')}</span></div>`;
-      badgeBorderClass = 'border-amber-500/70 shadow-lg shadow-amber-500/20';
-      btnClass = 'bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-white font-bold shadow-md shadow-amber-600/20';
+      planBadge = `<div class="shop-plan-badge badge-speed absolute top-0 left-0 bg-gradient-to-r from-amber-500 via-yellow-500 to-orange-500 text-white text-[11px] font-semibold px-3 py-0.5 rounded-br-xl border-b border-r border-amber-300/45 shadow-sm flex items-center gap-1">${badgeIcon('zap')}<span>${_shopTr('فوق سریع', 'High Speed')}</span></div>`;
+      badgeBorderClass = 'border-card-border shadow-sm';
+      btnClass = 'btn-plan-default';
     } else if (planBadgeKey === 'stream' || (!planBadgeKey && (planText.includes('استریم') || planText.includes('یوتیوب')))) {
-      planBadge = `<div class="shop-plan-badge badge-stream absolute top-0 left-0 bg-gradient-to-r from-red-600 to-rose-600 text-white text-[11px] font-semibold px-3 py-0.5 rounded-br-xl border-b border-r border-red-400/50 shadow-md flex items-center gap-1">${badgeIcon('play')}<span>${_shopTr('ویژه استریم', 'Streaming')}</span></div>`;
-      badgeBorderClass = 'border-red-500/70 shadow-lg shadow-red-500/20';
-      btnClass = 'bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-bold shadow-md shadow-red-600/20';
+      planBadge = `<div class="shop-plan-badge badge-stream absolute top-0 left-0 bg-gradient-to-r from-red-600 to-rose-600 text-white text-[11px] font-semibold px-3 py-0.5 rounded-br-xl border-b border-r border-red-400/40 shadow-sm flex items-center gap-1">${badgeIcon('play')}<span>${_shopTr('ویژه استریم', 'Streaming')}</span></div>`;
+      badgeBorderClass = 'border-card-border shadow-sm';
+      btnClass = 'btn-plan-default';
     } else if (planBadgeKey === 'family' || (!planBadgeKey && (planText.includes('خانوادگی') || planText.includes('چند کاربر')))) {
-      planBadge = `<div class="shop-plan-badge badge-family absolute top-0 left-0 bg-gradient-to-r from-sky-600 to-blue-600 text-white text-[11px] font-semibold px-3 py-0.5 rounded-br-xl border-b border-r border-sky-400/50 shadow-md flex items-center gap-1">${badgeIcon('users')}<span>${_shopTr('چند کاربره', 'Family')}</span></div>`;
-      badgeBorderClass = 'border-sky-500/70 shadow-lg shadow-sky-500/20';
+      planBadge = `<div class="shop-plan-badge badge-family absolute top-0 left-0 bg-gradient-to-r from-sky-600 to-blue-600 text-white text-[11px] font-semibold px-3 py-0.5 rounded-br-xl border-b border-r border-sky-400/40 shadow-sm flex items-center gap-1">${badgeIcon('users')}<span>${_shopTr('چند کاربره', 'Family')}</span></div>`;
+      badgeBorderClass = 'border-card-border shadow-sm';
       btnClass = 'btn-plan-family';
     } else if (planBadgeKey === 'iran' || (!planBadgeKey && planText.includes('سرور ایران'))) {
       planBadge = `<div class="shop-plan-badge badge-iran absolute top-0 left-0 text-white text-[11px] font-semibold px-3 py-0.5 rounded-br-xl flex items-center gap-1">${iranFlagBadge}<span>${_shopTr('سرور ایران', 'Iran Server')}</span></div>`;
-      badgeBorderClass = 'border-emerald-500/70 shadow-lg shadow-red-500/15';
+      badgeBorderClass = 'border-emerald-500/45 shadow-sm';
       btnClass = 'btn-plan-iran';
     }
 

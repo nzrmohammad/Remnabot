@@ -375,34 +375,21 @@ html.theme-light #expireDaysDisplay {
   background: linear-gradient(135deg, #92400e 0%, #9a3412 100%);
 }
 
-.btn-plan-traffic {
-  background: linear-gradient(135deg, #0e7490, #1d4ed8);
-  color: #ffffff;
-  box-shadow: 0 4px 14px rgba(14, 116, 144, 0.35);
-}
-
-.btn-plan-time {
-  background: linear-gradient(135deg, #b45309, #9a3412);
-  color: #ffffff;
-  box-shadow: 0 4px 14px rgba(180, 83, 9, 0.35);
-}
-
-.btn-plan-popular {
-  background: linear-gradient(135deg, #6d28d9, #1d4ed8);
-  color: #ffffff;
-  box-shadow: 0 4px 14px rgba(109, 40, 217, 0.35);
-}
-
-.btn-plan-economic {
-  background: linear-gradient(135deg, #047857, #0f766e);
-  color: #ffffff;
-  box-shadow: 0 4px 14px rgba(4, 120, 87, 0.35);
-}
-
+.btn-plan-traffic,
+.btn-plan-time,
+.btn-plan-popular,
+.btn-plan-economic,
 .btn-plan-default {
-  background: linear-gradient(135deg, #1d4ed8, #4338ca);
-  color: #ffffff;
-  box-shadow: 0 4px 14px rgba(29, 78, 216, 0.3);
+  background: var(--c-accent-solid);
+  color: var(--on-accent);
+  box-shadow: var(--shadow-accent);
+}
+.btn-plan-traffic:hover,
+.btn-plan-time:hover,
+.btn-plan-popular:hover,
+.btn-plan-economic:hover,
+.btn-plan-default:hover {
+  background: var(--c-accent-solid-hover);
 }
 
 /* Light Theme: Topup Method Tabs & Card Details */

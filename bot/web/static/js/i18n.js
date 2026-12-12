@@ -324,6 +324,7 @@
     prof_ref_share_btn: 'Share on Telegram',
     prof_ref_promo_copy_btn: 'Ready Promo Text',
     prof_ref_note_default: '<b>Note:</b> Referral traffic rewards are credited once your invited friend completes their <b>first purchase</b>.',
+    prof_account_section_title: 'Account & Rewards',
     settings_section_title: 'Settings & Preferences',
     settings_reports_title: 'Telegram Reports & Reminders',
     settings_reports_sub: 'Periodic usage summaries, auto-clean & lucky wheel',
