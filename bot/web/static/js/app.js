@@ -2229,12 +2229,12 @@ window.switchAppShowcaseTab = switchAppShowcaseTab;
 window.closeAppShowcaseModal = closeAppShowcaseModal;
 
 const EXTERNAL_CONNECTION_TOOLS = [
-  { id: 'whoer', icon: 'shield', domain: 'whoer.net', url: 'https://whoer.net/', badge: 'DNS + Score' },
-  { id: 'whox', icon: 'globe', domain: 'whox.com', url: 'https://whox.com/', badge: 'IP + ISP' },
-  { id: 'ipleak', icon: 'nodes', domain: 'ipleak.net', url: 'https://ipleak.net/', badge: 'DNS + WebRTC' },
-  { id: 'browserleaks', icon: 'lock-shield', domain: 'browserleaks.com', url: 'https://browserleaks.com/', badge: 'Deep Audit' },
-  { id: 'cf_help', icon: 'cloud', domain: '1.1.1.1/help', url: 'https://1.1.1.1/help', badge: 'DoH / DoT' },
-  { id: 'speedtest_net', icon: 'zap', domain: 'speedtest.net', url: 'https://www.speedtest.net/', badge: 'Ookla' },
+  { id: 'whoer', icon: 'shield', domain: 'whoer.net', url: 'https://whoer.net/' },
+  { id: 'whox', icon: 'globe', domain: 'whox.com', url: 'https://whox.com/' },
+  { id: 'ipleak', icon: 'nodes', domain: 'ipleak.net', url: 'https://ipleak.net/' },
+  { id: 'browserleaks', icon: 'lock-shield', domain: 'browserleaks.com', url: 'https://browserleaks.com/' },
+  { id: 'cf_help', icon: 'cloud', domain: '1.1.1.1/help', url: 'https://1.1.1.1/help' },
+  { id: 'speedtest_net', icon: 'zap', domain: 'speedtest.net', url: 'https://www.speedtest.net/' },
 ];
 
 function _renderConnectionToolsTab(listContainer) {
@@ -2261,10 +2261,7 @@ function _renderConnectionToolsTab(listContainer) {
         <span class="w-8 h-8 rounded-xl card-inset border border-card-border flex items-center justify-center shrink-0 t-accent">
           <img src="/static/img/icons/${tool.icon}.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" aria-hidden="true" />
         </span>
-        <div class="min-w-0 flex items-center gap-1.5 flex-wrap">
-          <b class="text-xs t-main font-bold font-sans truncate">${escapeHtml(tool.domain)}</b>
-          <span class="px-1.5 py-0.5 rounded-md s-accent-soft border border-cyan-500/25 text-[9.5px] font-mono font-bold t-accent shrink-0">${escapeHtml(tool.badge)}</span>
-        </div>
+        <b class="text-xs t-main font-bold font-sans truncate">${escapeHtml(tool.domain)}</b>
       </div>
       <span class="w-7 h-7 rounded-lg card border border-card-border flex items-center justify-center shrink-0 t-accent" aria-hidden="true">
         <img src="/static/img/icons/link.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />

@@ -112,6 +112,9 @@ async def _lookup_ip_intel(ip_str: str, *, cache: Any = None, lang: str = "fa") 
         "timezone": "",
         "timezone_offset": "",
         "is_proxy_or_hosting": False,
+        "is_proxy": False,
+        "is_hosting": False,
+        "is_mobile": False,
         "is_iran": False,
     }
 
@@ -139,11 +142,11 @@ async def _lookup_ip_intel(ip_str: str, *, cache: Any = None, lang: str = "fa") 
             except Exception:
                 pass
 
-            # Secondary enrichment / fallback: ip-api.com (provides proxy & hosting flags)
+            # Secondary enrichment / fallback: ip-api.com (provides proxy, hosting & mobile flags)
             try:
                 url2 = (
                     f"http://ip-api.com/json/{norm}"
-                    "?fields=status,country,countryCode,city,isp,org,as,timezone,proxy,hosting"
+                    "?fields=status,country,countryCode,city,isp,org,as,timezone,proxy,hosting,mobile"
                 )
                 async with session.get(url2, timeout=timeout) as resp2:
                     if resp2.status == 200:
@@ -163,7 +166,10 @@ async def _lookup_ip_intel(ip_str: str, *, cache: Any = None, lang: str = "fa") 
                                 intel["asn"] = str(d2.get("as")).split()[0]
                             if not intel["timezone"]:
                                 intel["timezone"] = str(d2.get("timezone") or "").strip()
-                            intel["is_proxy_or_hosting"] = bool(d2.get("proxy") or d2.get("hosting"))
+                            intel["is_proxy"] = bool(d2.get("proxy"))
+                            intel["is_hosting"] = bool(d2.get("hosting"))
+                            intel["is_mobile"] = bool(d2.get("mobile"))
+                            intel["is_proxy_or_hosting"] = intel["is_proxy"] or intel["is_hosting"]
             except Exception:
                 pass
     except Exception:

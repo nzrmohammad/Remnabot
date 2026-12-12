@@ -267,3 +267,16 @@ def test_ui_polish_and_privacy_fixes_present() -> None:
     assert 'shadow-cyan-500/20' in shop_js and 'checkoutPlanFlagsRow' in commerce_modals
     assert '_replaceFlagEmojisHtml' in utils_js
     assert "privacyCheckModal" in app_js
+
+    # 8. Privacy check loading/results gating, flag placement, deduplicated DNS, IP quality & OS/Browser checks
+    privacy_js = (ROOT / "bot/web/static/js/privacy_check.js").read_text(encoding="utf-8")
+    privacy_py = (ROOT / "bot/web/user_privacy.py").read_text(encoding="utf-8")
+    assert 'id="privacyLoadingState"' in tools_modals
+    assert 'id="privacyResultsBody" class="hidden' in tools_modals
+    assert 'id="privacyScoreStatusBadge"' not in tools_modals
+    assert 'id="privacyNodeBadge"' not in tools_modals
+    assert "_dedupDnsResolvers" in privacy_js
+    assert "_parseClientEnv" in privacy_js
+    assert "ناهماهنگی" in privacy_js
+    assert "tool.badge" not in app_js
+    assert '"is_proxy"' in privacy_py and '"is_hosting"' in privacy_py and '"is_mobile"' in privacy_py
