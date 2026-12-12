@@ -33,6 +33,7 @@
   - [Stage 4: Clone Repository & Configure Environment (`.env`)](#stage-4-clone-repository--configure-environment-env)
   - [Stage 5: Telegram Mini App (TMA) & Nginx Reverse Proxy](#stage-5-telegram-mini-app-tma--nginx-reverse-proxy)
   - [Stage 5b: Dual Update Mode & Real-Time Webhooks (Optional)](#-stage-5b-dual-update-mode--real-time-webhooks-optional)
+  - [Stage 5c: Same-Server Hairpin NAT Fix & Isolated DNS Leak Responder (Optional)](#-stage-5c-same-server-hairpin-nat-fix--isolated-dns-leak-responder-optional)
   - [Stage 6: Orchestration Launch & Verification](#stage-6-orchestration-launch--verification)
   - [Stage 7: Telegram Menu Button Registration](#stage-7-telegram-menu-button-registration)
 - [🔄 Updating Guide](#-updating-guide)
@@ -696,6 +697,44 @@ By default, `alerts_loop` (`180m`) and `expiry_loop` (`60m`) scan users periodic
 
 > [!TIP]
 > **Full Hybrid Safety**: Even with `REMNAWAVE_WEBHOOK_ENABLED=true`, periodic schedulers (`alerts_loop`, `expiry_loop`) remain active as a safety net and share the exact same PostgreSQL `alert_state` / `expiry_state` deduplication tables—so users receive alerts instantaneously via webhook with zero duplicate messages.
+
+---
+
+### Stage 5c: Same-Server Hairpin NAT Fix & Isolated DNS Leak Responder (Optional)
+
+When **Remnabot**, **Remnawave Panel**, **Docker Nginx**, and an **Xray node (`remnanode`)** all live on the **same VPS**, two optional helper scripts handle co-hosted networking and self-hosted DNS leak testing cleanly:
+
+#### 1. Same-Server Hairpin NAT Fix (`scripts/setup_hairpin_fix.sh`)
+If `app.yourdomain.com` uses **DNS Only (grey cloud)** in Cloudflare and `remnanode` (`network_mode: host`) or host tools time out (`Connection timed out`) when connecting back to the VPS's own public IPv4 on ports `80`/`443` behind `docker-proxy`, run:
+```bash
+sudo bash /opt/remnawave-bot/scripts/setup_hairpin_fix.sh
+# Optional flags: --ip <PUBLIC_IPV4> --ports 80,443
+# To revert cleanly:
+sudo bash /opt/remnawave-bot/scripts/setup_hairpin_fix.sh --uninstall
+```
+**What it does:** Enables `net.ipv4.conf.all.route_localnet = 1` (`/etc/sysctl.d/99-remna-loopback.conf`) and installs an idempotent `remna-hairpin-fix.service` systemd unit that DNATs `OUTPUT` packets aimed at your VPS's own public IPv4 (`80,443`) to `127.0.0.1` without touching Docker's dynamic NAT chains.
+*(Pair with `map $remote_addr $real_client_ip` in `nginx.conf` so Mini App Speedtest & Privacy Check display your server's public IP instead of Docker gateway `172.17/18.0.1`.)*
+
+#### 2. Isolated Self-Hosted DNS Leak Responder (`scripts/setup_dns_leak.sh`)
+Enables **real DNS resolver leak detection** inside the Mini App's **Privacy & Leak Check** modal (`Whoer`/`IPLeak` style) without exposing bot secrets or colliding with `systemd-resolved` (`127.0.0.53:53`):
+1. **Cloudflare DNS**: Add an **`A`** record `ns-leak` ➔ `<VPS_PUBLIC_IPV4>` (**DNS Only / Grey Cloud**) and an **`NS`** record `leak` ➔ `ns-leak.yourdomain.com` *(preferably on a non-`.ir` domain so client bypass rules do not trigger false leaks)*.
+2. **Firewall**: Allow UDP & TCP port `53` (`sudo ufw allow 53/udp && sudo ufw allow 53/tcp`). Do **not** expose port `8053` publicly.
+3. **Install isolated systemd service**:
+   ```bash
+   sudo bash /opt/remnawave-bot/scripts/setup_dns_leak.sh --domain leak.yourdomain.com
+   # Optional flags: --ip <PUBLIC_IPV4> --http-host 172.17.0.1 --http-port 8053
+   # To revert cleanly:
+   sudo bash /opt/remnawave-bot/scripts/setup_dns_leak.sh --uninstall
+   ```
+   **What it does:** Copies `scripts/dns_leak_responder.py` into `/opt/remna-dns-leak/` (isolated from `.env` and PostgreSQL), runs under unprivileged `nobody` (`CAP_NET_BIND_SERVICE`, `ProtectSystem=strict`, `ProtectHome=true`), binds DNS strictly to `<VPS_PUBLIC_IPV4>:53`, answers **only** queries matching `*.<token>.<DNS_LEAK_DOMAIN>` (`NXDOMAIN` for everything else so it cannot be an open resolver), and binds its lookup API on the Docker gateway/loopback port `8053`.
+4. **Enable in `.env`** and restart `bot`:
+   ```env
+   DNS_LEAK_DOMAIN=leak.yourdomain.com
+   DNS_LEAK_LOCAL_URL=http://host.docker.internal:8053   # Use http://127.0.0.1:8053 if running outside Docker
+   ```
+   ```bash
+   cd /opt/remnawave-bot && docker compose up -d bot
+   ```
 
 ---
 

@@ -601,7 +601,7 @@ async def test_admin_user_referrals_revenue_split_and_ui_wiring(session_factory)
     assert "outlineOnly: true" in admin_users_js
     assert "+${toEnglishDigits(tier.min_invites)}" in app_js
     assert "%${toEnglishDigits(tier.commission_pct)}" in app_js
-    assert "openSubHealthCheckModal" in app_js
+    assert "openSubHealthCheckModal" not in app_js
     assert "dashboardAutoRenewWarnBar" in app_js
     assert "settingToggleAutoRenewShortage" in tab_profile
     assert "h-[22px]" in admin_users_js

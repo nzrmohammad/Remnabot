@@ -1,23 +1,4 @@
     <!-- ======================================================== -->
-    <!-- 4. MODAL: SUBSCRIPTION HEALTH CHECK (بررسی وضعیت اشتراک) -->
-    <!-- ======================================================== -->
-    <div id="subHealthCheckModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeModal" data-arg="subHealthCheckModal" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4 hidden animate-fadeIn">
-      <div class="modal-card border border-cyan-500/40 rounded-xl p-4 sm:p-5 w-full max-w-[370px] space-y-3.5 shadow-2xl relative text-start">
-        <div class="flex items-center justify-between gap-2 pb-2 border-b border-card-border">
-          <div class="flex items-center gap-2 min-w-0">
-            <img src="/static/img/icons/shield.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
-            <h3 class="text-sm font-bold t-main truncate" data-i18n="sub_health_title">بررسی وضعیت اشتراک</h3>
-          </div>
-          <button type="button" data-act="closeModal" data-arg="subHealthCheckModal" class="modal-close-btn shrink-0" title="بستن" aria-label="بستن"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
-        </div>
-        <div id="subHealthCheckBody" class="space-y-2 text-xs"></div>
-        <div id="subHealthCheckActions" class="pt-1 flex items-center gap-2">
-          <button type="button" data-act="closeModal" data-arg="subHealthCheckModal" class="btn btn-secondary flex-1 py-2 text-xs font-bold">بستن</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- ======================================================== -->
     <!-- 4. MODAL: REVOKE SUBSCRIPTION CONFIRMATION               -->
     <!-- ======================================================== -->
     <div id="revokeModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeModal" data-arg="revokeModal" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-5 hidden animate-fadeIn">
@@ -310,14 +291,14 @@
           <button type="button" class="tutorial-os-tab px-3 py-1.5 rounded-xl font-medium text-xs whitespace-nowrap shrink-0 t-muted hover:t-main transition flex items-center justify-center gap-1.5" data-os="dns">
             <img src="/static/img/icons/globe.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 translate-y-[-0.5px]" width="14" height="14" alt="" aria-hidden="true" /><span>DNS</span>
           </button>
+          <button type="button" class="tutorial-os-tab px-3 py-1.5 rounded-xl font-medium text-xs whitespace-nowrap shrink-0 t-muted hover:t-main transition flex items-center justify-center gap-1.5" data-os="tools">
+            <img src="/static/img/icons/shield.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span data-i18n="os_tools">بررسی اتصال</span>
+          </button>
           <button type="button" class="tutorial-os-tab px-3 py-1.5 rounded-xl font-medium text-xs whitespace-nowrap shrink-0 t-muted hover:t-main transition flex items-center justify-center gap-1.5" data-os="prerequisites">
             <img src="/static/img/icons/package.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 translate-y-[-0.5px]" width="14" height="14" alt="" aria-hidden="true" /><span data-i18n="os_prereqs">پیش‌نیازها</span>
           </button>
           <button type="button" class="tutorial-os-tab px-3 py-1.5 rounded-xl font-medium text-xs whitespace-nowrap shrink-0 t-muted hover:t-main transition flex items-center justify-center gap-1.5" data-os="guides">
             <img src="/static/img/icons/tutorial.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span data-i18n="os_guides">آموزش‌ها</span>
-          </button>
-          <button type="button" class="tutorial-os-tab px-3 py-1.5 rounded-xl font-medium text-xs whitespace-nowrap shrink-0 t-muted hover:t-main transition flex items-center justify-center gap-1.5" data-os="tools">
-            <img src="/static/img/icons/shield.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span data-i18n="os_tools">تست و بررسی اتصال</span>
           </button>
         </div>
 
@@ -328,13 +309,13 @@
 
         <!-- Modal Footer Actions -->
         <div class="pt-2 border-t border-card-border flex-shrink-0 grid grid-cols-2 gap-2">
-          <button id="openSpeedTestModalBtn" type="button" data-act="openSpeedTestModal" class="btn btn-secondary text-xs py-2.5 px-2.5 rounded-xl transition border border-emerald-500/35 text-emerald-600 dark:text-emerald-300 flex items-center justify-center gap-1.5 active:scale-95 shadow-sm">
-            <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" aria-hidden="true" />
+          <button id="openSpeedTestModalBtn" type="button" data-act="openSpeedTestModal" class="btn btn-secondary text-xs py-2.5 px-2.5 rounded-xl transition flex items-center justify-center gap-1.5 active:scale-95 shadow-sm">
+            <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 t-accent" width="16" height="16" alt="" aria-hidden="true" />
             <span class="truncate" data-i18n="speedtest_banner_title">تست سرعت اینترنت</span>
           </button>
-          <button id="tutorialCopySubBtn" type="button" class="btn btn-secondary t-accent text-xs py-2.5 px-2.5 rounded-xl transition border border-cyan-500/30 flex items-center justify-center gap-1.5 active:scale-95 shadow-sm">
-            <img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
-            <span class="truncate" data-i18n="copy_sub_link_btn">کپی لینک اشتراک</span>
+          <button id="openPrivacyCheckFromTutorialBtn" type="button" data-act="openPrivacyCheckModal" class="btn btn-secondary text-xs py-2.5 px-2.5 rounded-xl transition flex items-center justify-center gap-1.5 active:scale-95 shadow-sm">
+            <img src="/static/img/icons/shield.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 t-accent" width="16" height="16" alt="" aria-hidden="true" />
+            <span class="truncate" data-i18n="privacy_check_footer_btn">بررسی امنیت IP</span>
           </button>
         </div>
       </div>

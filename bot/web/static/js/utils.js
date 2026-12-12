@@ -2203,10 +2203,16 @@ function clearSkeletonValues(scope) {
 }
 
 
+function _replaceFlagEmojisHtml(escapedText) {
+  return String(escapedText).replace(/[\u{1F1E6}-\u{1F1FF}]{2}/gu, (m) => (
+    renderFlagHtml(m, 'w-4 h-3 inline-block rounded-[2px] shadow-xs object-cover align-middle')
+  ));
+}
+
 // Plan Title Formatter (places icon on the visual left of the plan name)
 function formatPlanTitle(name, options = {}) {
   if (!name) return options.plainText ? _utilsTr('💎 پلن', '💎 Plan') : '';
-  const emojiRegex = /[\p{Extended_Pictographic}\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu;
+  const emojiRegex = /(?:[\u{1F1E6}-\u{1F1FF}]{2}|[\p{Extended_Pictographic}\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}])/gu;
   const str = String(name).trim();
   const emojis = str.match(emojiRegex);
   const cleanText = str.replace(emojiRegex, '').trim();
@@ -2233,16 +2239,19 @@ function formatPlanTitle(name, options = {}) {
     return textOut ? `${icon} ${textOut}` : icon;
   }
 
-  if (!emojiStr) {
-    return `<bdi dir="ltr" class="inline-block font-bold select-all">${escapeHtml(name)}</bdi>`;
+  const emojiHtml = emojiStr ? _replaceFlagEmojisHtml(escapeHtml(emojiStr)) : '';
+  const cleanTextHtml = _replaceFlagEmojisHtml(escapeHtml(cleanText));
+
+  if (!emojiHtml) {
+    return `<bdi dir="ltr" class="inline-block font-bold select-all">${_replaceFlagEmojisHtml(escapeHtml(name))}</bdi>`;
   }
   if (!cleanText) {
-    return `<span class="inline-block text-base">${emojiStr}</span>`;
+    return `<span class="inline-flex items-center justify-center text-base">${emojiHtml}</span>`;
   }
   if (isIconLeft) {
-    return `<span class="inline-flex items-center gap-1.5" dir="ltr"><span class="shrink-0 text-base">${emojiStr}</span><bdi dir="ltr" class="font-bold select-all">${escapeHtml(cleanText)}</bdi></span>`;
+    return `<span class="inline-flex items-center gap-1.5" dir="ltr"><span class="shrink-0 inline-flex items-center text-base">${emojiHtml}</span><bdi dir="ltr" class="font-bold select-all">${cleanTextHtml}</bdi></span>`;
   }
-  return `<span class="inline-flex items-center gap-1.5" dir="ltr"><bdi dir="ltr" class="font-bold select-all">${escapeHtml(cleanText)}</bdi><span class="shrink-0 text-base">${emojiStr}</span></span>`;
+  return `<span class="inline-flex items-center gap-1.5" dir="ltr"><bdi dir="ltr" class="font-bold select-all">${cleanTextHtml}</bdi><span class="shrink-0 inline-flex items-center text-base">${emojiHtml}</span></span>`;
 }
 
 function buildRefLink(botUsername, userId) {

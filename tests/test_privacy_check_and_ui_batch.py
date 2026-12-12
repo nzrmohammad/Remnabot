@@ -245,16 +245,25 @@ def test_ui_polish_and_privacy_fixes_present() -> None:
         assert ov_id in admin_html
         assert ov_id in admin_charts_js
 
-    # 7. Built-in privacy check modal, referrer BiDi fix, and tutorial Tools tab
+    # 7. Built-in privacy check modal, referrer BiDi fix, tutorial Tools tab, and shop/checkout polish
     users_modals = (ROOT / "bot/web/templates/partials/admin/users_modals.html").read_text(encoding="utf-8")
     admin_users_js = (ROOT / "bot/web/static/js/admin_users.js").read_text(encoding="utf-8")
+    shop_js = (ROOT / "bot/web/static/js/shop.js").read_text(encoding="utf-8")
+    utils_js = (ROOT / "bot/web/static/js/utils.js").read_text(encoding="utf-8")
     assert 'id="privacyCheckModal"' in tools_modals
-    assert 'id="speedToPrivacyCheckBtn"' in tools_modals
+    assert 'id="speedToPrivacyCheckBtn"' not in tools_modals
     assert 'id="privacyToSpeedtestBtn"' not in tools_modals
+    assert 'id="subHealthCheckBtn"' not in app_html
+    assert 'id="subHealthCheckModal"' not in account_modals
+    assert 'id="tutorialCopySubBtn"' not in account_modals
+    assert 'id="openPrivacyCheckFromTutorialBtn"' in account_modals
+    assert account_modals.index('data-os="dns"') < account_modals.index('data-os="tools"') < account_modals.index('data-os="prerequisites"')
     assert 'data-os="tools"' in account_modals
     assert "_renderConnectionToolsTab" in app_js
-    assert 'grid grid-cols-2 gap-2' in app_js
     assert 'dir="ltr" data-ext-tool-url=' in app_js
+    assert 'toolsTabOpenPrivacyBtn' not in app_js
     assert 'id="userProfModalReferrerText"' in users_modals and 'max-w-[160px]' not in users_modals
     assert 'dir="ltr">@${escapeHtml(rb.username)}' in admin_users_js
+    assert 'shadow-cyan-500/20' in shop_js and 'checkoutPlanFlagsRow' in commerce_modals
+    assert '_replaceFlagEmojisHtml' in utils_js
     assert "privacyCheckModal" in app_js

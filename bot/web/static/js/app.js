@@ -2229,60 +2229,12 @@ window.switchAppShowcaseTab = switchAppShowcaseTab;
 window.closeAppShowcaseModal = closeAppShowcaseModal;
 
 const EXTERNAL_CONNECTION_TOOLS = [
-  {
-    id: 'whoer',
-    icon: 'shield',
-    domain: 'whoer.net',
-    url: 'https://whoer.net/',
-    badge: 'DNS + Score',
-    faDesc: 'نمره ناشناس‌بودن، نشت DNS و بررسی مرورگر',
-    enDesc: 'Anonymity score, DNS leak & browser audit',
-  },
-  {
-    id: 'whox',
-    icon: 'globe',
-    domain: 'whox.com',
-    url: 'https://whox.com/',
-    badge: 'IP + ISP',
-    faDesc: 'نمایش IP عمومی، کشور، ISP و بلک‌لیست',
-    enDesc: 'Public IP, country, ISP & blacklist check',
-  },
-  {
-    id: 'ipleak',
-    icon: 'nodes',
-    domain: 'ipleak.net',
-    url: 'https://ipleak.net/',
-    badge: 'DNS + WebRTC',
-    faDesc: 'تست استاندارد نشت DNS، IPv6 و WebRTC',
-    enDesc: 'Standard DNS, IPv6 & WebRTC leak test',
-  },
-  {
-    id: 'browserleaks',
-    icon: 'lock-shield',
-    domain: 'browserleaks.com',
-    url: 'https://browserleaks.com/',
-    badge: 'Deep Audit',
-    faDesc: 'تست جامع نشت IP و فینگرپرینت مرورگر',
-    enDesc: 'Comprehensive IP & fingerprint suite',
-  },
-  {
-    id: 'cf_help',
-    icon: 'cloud',
-    domain: '1.1.1.1/help',
-    url: 'https://1.1.1.1/help',
-    badge: 'DoH / DoT',
-    faDesc: 'بررسی رمزنگاری DNS و وضعیت DoH / DoT',
-    enDesc: 'Verify DNS over HTTPS / TLS encryption',
-  },
-  {
-    id: 'speedtest_net',
-    icon: 'zap',
-    domain: 'speedtest.net',
-    url: 'https://www.speedtest.net/',
-    badge: 'Ookla',
-    faDesc: 'تست سرعت بین‌المللی پینگ، دانلود و آپلود',
-    enDesc: 'Global Ookla bandwidth & latency test',
-  },
+  { id: 'whoer', icon: 'shield', domain: 'whoer.net', url: 'https://whoer.net/', badge: 'DNS + Score' },
+  { id: 'whox', icon: 'globe', domain: 'whox.com', url: 'https://whox.com/', badge: 'IP + ISP' },
+  { id: 'ipleak', icon: 'nodes', domain: 'ipleak.net', url: 'https://ipleak.net/', badge: 'DNS + WebRTC' },
+  { id: 'browserleaks', icon: 'lock-shield', domain: 'browserleaks.com', url: 'https://browserleaks.com/', badge: 'Deep Audit' },
+  { id: 'cf_help', icon: 'cloud', domain: '1.1.1.1/help', url: 'https://1.1.1.1/help', badge: 'DoH / DoT' },
+  { id: 'speedtest_net', icon: 'zap', domain: 'speedtest.net', url: 'https://www.speedtest.net/', badge: 'Ookla' },
 ];
 
 function _renderConnectionToolsTab(listContainer) {
@@ -2303,19 +2255,15 @@ function _renderConnectionToolsTab(listContainer) {
     window.hapticFeedback?.('impact');
   };
 
-  const isEn = _appIsEn();
   const extCardsHtml = EXTERNAL_CONNECTION_TOOLS.map((tool) => `
     <button type="button" dir="ltr" data-ext-tool-url="${escapeHtml(tool.url)}" class="w-full card-inset rounded-xl p-2.5 border border-card-border hover:border-cyan-500/45 transition text-left flex items-center justify-between gap-2.5 active:scale-[0.98]">
       <div class="flex items-center gap-2.5 min-w-0 flex-1">
         <span class="w-8 h-8 rounded-xl card-inset border border-card-border flex items-center justify-center shrink-0 t-accent">
           <img src="/static/img/icons/${tool.icon}.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" aria-hidden="true" />
         </span>
-        <div class="min-w-0 flex-1 space-y-0.5 text-left">
-          <div class="flex items-center gap-1.5 flex-wrap">
-            <b class="text-xs t-main font-bold font-sans truncate">${escapeHtml(tool.domain)}</b>
-            <span class="px-1.5 py-0.5 rounded-md s-accent-soft border border-cyan-500/25 text-[9.5px] font-mono font-bold t-accent shrink-0">${escapeHtml(tool.badge)}</span>
-          </div>
-          <p class="text-[11px] t-muted leading-snug ${isEn ? 'text-left' : 'text-right'}" dir="${isEn ? 'ltr' : 'rtl'}">${escapeHtml(_appTr(tool.faDesc, tool.enDesc))}</p>
+        <div class="min-w-0 flex items-center gap-1.5 flex-wrap">
+          <b class="text-xs t-main font-bold font-sans truncate">${escapeHtml(tool.domain)}</b>
+          <span class="px-1.5 py-0.5 rounded-md s-accent-soft border border-cyan-500/25 text-[9.5px] font-mono font-bold t-accent shrink-0">${escapeHtml(tool.badge)}</span>
         </div>
       </div>
       <span class="w-7 h-7 rounded-lg card border border-card-border flex items-center justify-center shrink-0 t-accent" aria-hidden="true">
@@ -2325,47 +2273,20 @@ function _renderConnectionToolsTab(listContainer) {
   `).join('');
 
   listContainer.innerHTML = `
-    <div class="space-y-3">
-      <div class="space-y-2">
-        <div class="flex items-center gap-1.5 px-1 pt-0.5">
-          <span class="w-1.5 h-3.5 rounded-full bg-cyan-500 shrink-0"></span>
-          <b class="text-xs t-main font-bold">${escapeHtml(_appTr('ابزارهای داخلی', 'Built-in Tools'))}</b>
+    <div class="space-y-2.5">
+      <div class="flex items-center justify-between gap-2 px-1 pt-0.5">
+        <div class="flex items-center gap-1.5">
+          <span class="w-1.5 h-3.5 rounded-full bg-emerald-500 shrink-0"></span>
+          <b class="text-xs t-main font-bold">${escapeHtml(_appTr('سایت‌های تخصصی', 'External Checkers'))}</b>
         </div>
-        <div class="grid grid-cols-2 gap-2">
-          <button type="button" id="toolsTabOpenPrivacyBtn" class="btn btn-primary w-full py-2.5 px-2.5 text-xs justify-center gap-1.5 shadow">
-            <img src="/static/img/icons/shield.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 brightness-0 invert" width="16" height="16" alt="" aria-hidden="true" />
-            <span class="truncate">${escapeHtml(_appTr('بررسی امنیت', 'Security Check'))}</span>
-          </button>
-          <button type="button" id="toolsTabOpenSpeedBtn" class="btn btn-secondary w-full py-2.5 px-2.5 text-xs justify-center gap-1.5">
-            <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 t-accent" width="16" height="16" alt="" aria-hidden="true" />
-            <span class="truncate">${escapeHtml(_appTr('تست سرعت', 'Speed Test'))}</span>
-          </button>
-        </div>
+        <span class="text-[10px] t-muted">${escapeHtml(_appTr('باز شدن در مرورگر', 'External link'))}</span>
       </div>
-
-      <div class="space-y-2">
-        <div class="flex items-center justify-between gap-2 px-1">
-          <div class="flex items-center gap-1.5">
-            <span class="w-1.5 h-3.5 rounded-full bg-emerald-500 shrink-0"></span>
-            <b class="text-xs t-main font-bold">${escapeHtml(_appTr('سایت‌های تخصصی', 'External Checkers'))}</b>
-          </div>
-          <span class="text-[10px] t-muted">${escapeHtml(_appTr('باز شدن در مرورگر', 'External link'))}</span>
-        </div>
-        <div class="space-y-1.5">
-          ${extCardsHtml}
-        </div>
+      <div class="space-y-1.5">
+        ${extCardsHtml}
       </div>
     </div>
   `;
 
-  $('toolsTabOpenPrivacyBtn')?.addEventListener('click', () => {
-    window.closeModal?.('tutorialModal');
-    window.openPrivacyCheckModal?.();
-  });
-  $('toolsTabOpenSpeedBtn')?.addEventListener('click', () => {
-    window.closeModal?.('tutorialModal');
-    window.openSpeedTestModal?.('tutorialModal');
-  });
   listContainer.querySelectorAll('[data-ext-tool-url]').forEach((btn) => {
     btn.addEventListener('click', () => openUrl(btn.getAttribute('data-ext-tool-url')));
   });
@@ -3307,13 +3228,6 @@ function _bindTutorialModalInner() {
   $('closeTutorialModalBtn')?.addEventListener('click', () => {
     closeModal('tutorialModal');
     syncTelegramBackButton();
-  });
-
-  $('tutorialCopySubBtn')?.addEventListener('click', async () => {
-    const url = getSubUrl();
-    if (!url) return;
-    await copyToClipboard(url, _appTr('📋 لینک اشتراک با موفقیت در کلیپ‌بورد کپی شد.', '📋 Subscription link copied to clipboard.'));
-    hapticFeedback('success');
   });
 
   modal.addEventListener('click', (e) => {
@@ -7166,84 +7080,6 @@ function openSupportContact() {
   }
 }
 window.openSupportContact = openSupportContact;
-
-async function openSubHealthCheckModal() {
-  if (typeof window.ensureHtmlPartial === 'function') {
-    await window.ensureHtmlPartial('app', 'account_modals');
-  }
-  const modal = $('subHealthCheckModal');
-  const body = $('subHealthCheckBody');
-  const actionsEl = $('subHealthCheckActions');
-  if (!modal || !body) return;
-  modal.classList.remove('hidden');
-  body.innerHTML = `<div class="py-4 text-center t-muted">${_appTr('در حال بررسی سلامت سرویس...', 'Checking subscription health...')}</div>`;
-  hapticFeedback('impact');
-
-  const d = window.lastUserData || {};
-  const sub = d.active_sub;
-  if (!sub) {
-    body.innerHTML = `<div class="p-3 rounded-xl border border-amber-500/35 s-warn-soft font-bold text-center">${_appTr('سرویس فعالی برای بررسی یافت نشد.', 'No active subscription found.')}</div>`;
-    return;
-  }
-
-  const devCount = Number(sub.devices_count ?? (Array.isArray(sub.devices) ? sub.devices.length : 0));
-  const hwidLim = Number(sub.hwid_limit || 0);
-  const devFull = hwidLim > 0 && devCount >= hwidLim;
-  const isActive = (sub.status || 'ACTIVE').toUpperCase() === 'ACTIVE';
-  const hasUrl = Boolean(sub.subscription_url && String(sub.subscription_url).startsWith('http'));
-  const maintNotice = d.squad_maintenance_notice;
-  const rows = [
-    {
-      ok: isActive,
-      title: _appTr('وضعیت اشتراک', 'Subscription Status'),
-      detail: isActive
-        ? _appTr(`فعال (${toEnglishDigits(sub.days_left ?? '∞')} روز مانده)`, `Active (${toEnglishDigits(sub.days_left ?? '∞')} days left)`)
-        : String(sub.status || 'INACTIVE'),
-    },
-    {
-      ok: !devFull,
-      title: _appTr('دستگاه‌های متصل (HWID)', 'Connected Devices (HWID)'),
-      detail: hwidLim > 0
-        ? _appTr(`${toEnglishDigits(devCount)} از ${toEnglishDigits(hwidLim)} دستگاه`, `${toEnglishDigits(devCount)} / ${toEnglishDigits(hwidLim)} devices`)
-        : _appTr(`${toEnglishDigits(devCount)} دستگاه (نامحدود)`, `${toEnglishDigits(devCount)} devices (Unlimited)`),
-    },
-    {
-      ok: !maintNotice,
-      title: _appTr('وضعیت سرورهای اشتراک', 'Infrastructure Status'),
-      detail: maintNotice
-        ? escapeHtml(maintNotice.message || _appTr('عملیات نگهداری فعال', 'Maintenance Notice Active'))
-        : _appTr('پایدار و بدون اختلال', 'Operational'),
-    },
-    {
-      ok: hasUrl,
-      title: _appTr('لینک اشتراک', 'Subscription Link'),
-      detail: hasUrl ? _appTr('معتبر و آماده اتصال', 'Valid & ready') : _appTr('نیازمند صدور مجدد', 'Needs regeneration'),
-    },
-  ];
-
-  body.innerHTML = rows.map((r) => `
-    <div class="card-inset p-2.5 rounded-xl border ${r.ok ? 'border-emerald-500/30' : 'border-amber-500/40'} flex items-center justify-between gap-2">
-      <span class="t-main font-bold">${r.title}</span>
-      <span class="${r.ok ? 't-success' : 't-warn'} font-bold text-[11px] text-left">${r.ok ? '✓ ' : '⚠ '}${r.detail}</span>
-    </div>
-  `).join('');
-
-  if (actionsEl) {
-    const closeBtnHtml = `<button type="button" data-act="closeModal" data-arg="subHealthCheckModal" class="btn btn-secondary flex-1 py-2 text-xs font-bold">${_appTr('بستن', 'Close')}</button>`;
-    const extraBtnHtml = devFull
-      ? `<button type="button" id="subHealthManageDevBtn" class="btn btn-primary flex-1 py-2 text-xs font-bold">${_appTr('مدیریت دستگاه‌ها', 'Manage Devices')}</button>`
-      : '';
-    actionsEl.innerHTML = extraBtnHtml + closeBtnHtml;
-    const devBtn = $('subHealthManageDevBtn');
-    if (devBtn) {
-      devBtn.onclick = () => {
-        if (typeof closeModal === 'function') closeModal('subHealthCheckModal');
-        $('manageDevicesBtn')?.click() || window.openDevicesModal?.();
-      };
-    }
-  }
-}
-window.openSubHealthCheckModal = openSubHealthCheckModal;
 
 async function checkJoinGateMembership() {
   const btn = $('joinGateRecheckBtn');

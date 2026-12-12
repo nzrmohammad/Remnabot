@@ -4,34 +4,41 @@
       <div class="modal-card border border-blue-500/40 rounded-xl p-4 sm:p-5 w-full space-y-4 shadow-2xl relative max-w-[380px] my-auto text-xs text-start">
         <div class="flex items-center justify-between gap-2 border-b border-card-border pb-2.5">
           <div class="min-w-0">
-            <span class="text-[11px] font-black t-accent uppercase tracking-wide inline-flex items-center gap-1">
-              <img src="/static/img/icons/cart.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" aria-hidden="true" /><span data-i18n="checkout_badge">تایید سفارش</span>
-            </span>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-[11px] font-black t-accent uppercase tracking-wide inline-flex items-center gap-1">
+                <img src="/static/img/icons/cart.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" aria-hidden="true" /><span data-i18n="checkout_badge">تایید سفارش</span>
+              </span>
+              <span id="checkoutPlanTypeBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold"></span>
+            </div>
             <h3 class="text-sm font-bold t-main mt-0.5 truncate" data-i18n="checkout_title">پیش‌فاکتور خرید بسته</h3>
           </div>
           <button id="closeCheckoutModalBtn" class="modal-close-btn shrink-0" data-act="closeModal" data-arg="checkoutConfirmModal" title="انصراف" aria-label="انصراف و بستن پیش‌فاکتور"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
         </div>
 
-        <div class="card-inset rounded-xl p-3 space-y-2">
-          <div class="flex justify-between items-center">
-            <span class="t-muted" data-i18n="plan_label">بسته انتخابی:</span>
-            <b id="checkoutPlanName" class="text-white font-bold">--</b>
+        <div class="card-inset rounded-xl p-3 border border-card-border divide-y divide-[var(--card-border)]">
+          <div class="flex justify-between items-center gap-2 pb-2">
+            <span class="t-muted shrink-0" data-i18n="plan_label">بسته انتخابی:</span>
+            <b id="checkoutPlanName" class="t-main font-bold text-left truncate">--</b>
           </div>
-          <div class="flex justify-between items-center">
-            <span class="t-muted" data-i18n="traffic_label">حجم ترافیک:</span>
+          <div id="checkoutPlanFlagsRow" class="hidden flex justify-between items-center gap-2 py-2">
+            <span class="t-muted shrink-0" data-i18n="checkout_countries_lbl">موقعیت سرورها:</span>
+            <span id="checkoutPlanFlags" class="inline-flex items-center gap-1.5" dir="ltr"></span>
+          </div>
+          <div class="flex justify-between items-center gap-2 py-2">
+            <span class="t-muted shrink-0" data-i18n="traffic_label">حجم ترافیک:</span>
             <b id="checkoutPlanTraffic" class="t-accent font-sans num-bidi" dir="ltr">-- GB</b>
           </div>
-          <div class="flex justify-between items-center">
-            <span class="t-muted" data-i18n="duration_label">مدت اعتبار:</span>
+          <div class="flex justify-between items-center gap-2 py-2">
+            <span class="t-muted shrink-0" data-i18n="duration_label">مدت اعتبار:</span>
             <b id="checkoutPlanDays" class="t-main">-- روز</b>
           </div>
-          <div id="checkoutPlanHwidRow" class="flex justify-between items-center hidden">
-            <span class="t-muted" data-i18n="hwid_label">سقف اتصال همزمان:</span>
+          <div id="checkoutPlanHwidRow" class="flex justify-between items-center gap-2 py-2 hidden">
+            <span class="t-muted shrink-0" data-i18n="hwid_label">سقف اتصال همزمان:</span>
             <b id="checkoutPlanHwid" class="text-sky-400 font-sans num-bidi">2 کاربر</b>
           </div>
-          <div class="flex justify-between items-center border-t border-card-border pt-1.5">
-            <span class="t-muted" data-i18n="payable_label">مبلغ قابل پرداخت:</span>
-            <b id="checkoutPlanPrice" class="t-success font-sans font-bold text-sm inline-flex items-center gap-1">-- تومان</b>
+          <div class="flex justify-between items-center gap-2 pt-2">
+            <span class="t-muted shrink-0 font-medium" data-i18n="payable_label">مبلغ قابل پرداخت:</span>
+            <b id="checkoutPlanPrice" class="t-success font-sans font-black text-sm inline-flex items-center gap-1">-- تومان</b>
           </div>
         </div>
 

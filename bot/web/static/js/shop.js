@@ -949,9 +949,9 @@ function renderFilteredShopPlans() {
       badgeBorderClass = 'border-card-border shadow-sm';
       btnClass = 'btn-plan-economic';
     } else if (planBadgeKey === 'tunnel' || (!planBadgeKey && (planText.includes('تانل') || planText.includes('tunnel')))) {
-      planBadge = `<div class="shop-plan-badge badge-tunnel absolute top-0 left-0 bg-gradient-to-r from-teal-600 via-cyan-600 to-sky-600 text-white text-[11px] font-semibold px-3 py-0.5 rounded-br-xl border-b border-r border-cyan-400/40 shadow-sm flex items-center gap-1">${badgeIcon('route')}<span>${_shopTr('تانل اختصاصی', 'Dedicated Tunnel')}</span></div>`;
-      badgeBorderClass = 'border-card-border shadow-sm';
-      btnClass = 'btn-plan-default';
+      planBadge = `<div class="shop-plan-badge badge-tunnel absolute top-0 left-0 bg-gradient-to-r from-teal-600 via-cyan-600 to-sky-600 text-white text-[11px] font-semibold px-3 py-0.5 rounded-br-xl border-b border-r border-cyan-400/50 shadow-md flex items-center gap-1">${badgeIcon('route')}<span>${_shopTr('تانل اختصاصی', 'Dedicated Tunnel')}</span></div>`;
+      badgeBorderClass = 'border-cyan-500/70 shadow-lg shadow-cyan-500/20';
+      btnClass = 'bg-gradient-to-r from-teal-600 via-cyan-600 to-sky-600 hover:from-teal-500 hover:to-sky-500 text-white font-bold shadow-md shadow-cyan-600/25';
     } else if (planBadgeKey === 'gaming' || (!planBadgeKey && (planText.includes('گیم') || planText.includes('gaming')))) {
       planBadge = `<div class="shop-plan-badge badge-gaming absolute top-0 left-0 bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 text-white text-[11px] font-semibold px-3 py-0.5 rounded-br-xl border-b border-r border-indigo-400/40 shadow-sm flex items-center gap-1">${badgeIcon('gamepad')}<span>${_shopTr('ویژه گیمینگ', 'Gaming')}</span></div>`;
       badgeBorderClass = 'border-card-border shadow-sm';
@@ -1153,7 +1153,7 @@ function renderFilteredShopPlans() {
           </span>
           <span class="inline-flex items-center gap-1 text-xs tracking-wider" dir="ltr">${flagsList}</span>
         </div>
-        <button class="buy-plan-btn w-full ${btnClass} text-xs py-2 rounded-xl transition shadow active:scale-[0.98] inline-flex items-center justify-center gap-1.5" data-id="${p.id}" data-price="${finalPrice}" data-name="${escapeHtml(p.name)}" data-traffic="${p.traffic_gb}" data-days="${p.duration_days}" data-badge="${escapeHtml(p.badge || '')}" data-squad="${escapeHtml(p.squad_uuid || '')}">
+        <button class="buy-plan-btn w-full ${btnClass} text-xs py-2 rounded-xl transition shadow active:scale-[0.98] inline-flex items-center justify-center gap-1.5" data-id="${p.id}" data-price="${finalPrice}" data-name="${escapeHtml(p.name)}" data-traffic="${p.traffic_gb}" data-days="${p.duration_days}" data-badge="${escapeHtml(p.badge || '')}" data-squad="${escapeHtml(p.squad_uuid || '')}" data-flags="${escapeHtml(JSON.stringify(activeFlags))}">
           ${_shopIcon('cart', 'w-3.5 h-3.5 shrink-0')}
           <span>${buttonLabel}${buttonPriceText}</span>
         </button>
@@ -1197,6 +1197,45 @@ async function openCheckoutConfirmModal(plan) {
   const isEn = _shopIsEn();
 
   if (nameEl) nameEl.innerHTML = formatPlanTitle(plan.name, { iconPosition: 'left' });
+
+  const typeBadgeEl = document.getElementById('checkoutPlanTypeBadge');
+  if (typeBadgeEl) {
+    const bLow = String(plan.badge || '').toLowerCase().trim();
+    const nLow = String(plan.name || '').toLowerCase();
+    if (bLow === 'tunnel' || (!bLow && (nLow.includes('تانل') || nLow.includes('tunnel')))) {
+      typeBadgeEl.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/15 text-cyan-600 dark:text-cyan-300 border border-cyan-500/35';
+      typeBadgeEl.innerText = _shopTr('تانل اختصاصی', 'Dedicated Tunnel');
+    } else if (bLow === 'iran' || (!bLow && (nLow.includes('ایران') || nLow.includes('iran')))) {
+      typeBadgeEl.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/35';
+      typeBadgeEl.innerText = _shopTr('سرور ایران', 'Iran Server');
+    } else if (bLow === 'vip') {
+      typeBadgeEl.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-600 dark:text-rose-300 border border-rose-500/35';
+      typeBadgeEl.innerText = _shopTr('پیشنهاد ویژه', 'Special Offer');
+    } else {
+      typeBadgeEl.className = 'hidden';
+      typeBadgeEl.innerText = '';
+    }
+  }
+
+  const flagsRow = document.getElementById('checkoutPlanFlagsRow');
+  const flagsEl = document.getElementById('checkoutPlanFlags');
+  if (flagsRow && flagsEl) {
+    const rawFlags = Array.isArray(plan.flags) && plan.flags.length
+      ? plan.flags
+      : ((window.lastUserData?.cluster_flags || []).filter(f => f && f !== '🌐'));
+    const validFlags = rawFlags.filter(f => f && (rawFlags.length === 1 || f !== '🌐'));
+    if (validFlags.length > 0 && !isExtraTraffic && !isTimeOnly && !plan.isCustom) {
+      flagsEl.innerHTML = validFlags.map(f => (
+        typeof renderFlagHtml === 'function'
+          ? renderFlagHtml(f, 'w-4 h-3 inline-block rounded-[2px] shadow-xs object-cover align-middle')
+          : `<span>${escapeHtml(f)}</span>`
+      )).join(' ');
+      flagsRow.classList.remove('hidden');
+    } else {
+      flagsRow.classList.add('hidden');
+      flagsEl.innerHTML = '';
+    }
+  }
   if (trafEl) {
     if (isTimeOnly) {
       trafEl.innerText = _shopTr('بدون تغییر حجم فعلی', 'Keep current data');
@@ -1632,6 +1671,11 @@ function setupBuyButtons() {
       const planDays = parseInt(btn.getAttribute('data-days') || '0', 10);
       const planBadge = (btn.getAttribute('data-badge') || '').toLowerCase().trim();
       const planSquad = (btn.getAttribute('data-squad') || '').trim();
+      let planFlags = [];
+      try {
+        const parsedFlags = JSON.parse(btn.getAttribute('data-flags') || '[]');
+        if (Array.isArray(parsedFlags)) planFlags = parsedFlags;
+      } catch (_) {}
 
       const planObj = {
         id: planId,
@@ -1641,11 +1685,15 @@ function setupBuyButtons() {
         days: planDays,
         badge: planBadge,
         squad_uuid: planSquad,
+        flags: planFlags,
       };
 
       const cachedService = (window.lastUserData?.services || []).find(s => String(s.id) === String(planId));
       if (cachedService && cachedService.squad_uuid && !planObj.squad_uuid) {
         planObj.squad_uuid = cachedService.squad_uuid;
+      }
+      if (cachedService && Array.isArray(cachedService.flags) && cachedService.flags.length && !planObj.flags.length) {
+        planObj.flags = cachedService.flags;
       }
 
       const isExtraTraffic = (planDays === 0 && planTraffic > 0) || planBadge === 'traffic';
