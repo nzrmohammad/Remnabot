@@ -275,8 +275,25 @@ def test_ui_polish_and_privacy_fixes_present() -> None:
     assert 'id="privacyResultsBody" class="hidden' in tools_modals
     assert 'id="privacyScoreStatusBadge"' not in tools_modals
     assert 'id="privacyNodeBadge"' not in tools_modals
+    assert 'id="copyPrivacyReportBtn"' in tools_modals
+    assert 'id="privacyHistoryBanner"' in tools_modals
+    assert 'اپراتور:' in tools_modals and 'اپراتور / ISP:' not in tools_modals
     assert "_dedupDnsResolvers" in privacy_js
     assert "_parseClientEnv" in privacy_js
+    assert "_probeExternalTrace" in privacy_js
+    assert "_probeLatency" in privacy_js
+    assert "publicIpv6s" in privacy_js
+    assert "copyPrivacyReport" in privacy_js
+    assert "divide-y divide-card-border/50" not in privacy_js
+    assert "(IP Quality)" not in privacy_js
+    assert "(Hosting)" not in privacy_js
+    assert "Virtual TUN" not in privacy_js
+    assert "value: webrtc.virtualIps.join(', ')" in privacy_js
+    assert "سرور اختصاصی ما:" not in privacy_js
+    assert "icon: 'server'" not in privacy_js and "icon: 'device'" not in privacy_js
     assert "ناهماهنگی" in privacy_js
     assert "tool.badge" not in app_js
+    assert "EXTERNAL_TOOL_GROUPS" in app_js
+    assert "v2open" in app_js and "gozarbin" in app_js and "zirgozar" in app_js
     assert '"is_proxy"' in privacy_py and '"is_hosting"' in privacy_py and '"is_mobile"' in privacy_py
+    assert "abuse_confidence_score" in privacy_py

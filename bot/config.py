@@ -111,6 +111,7 @@ class Settings(BaseSettings):
     WEB_APP_URL: str = ""              # e.g. https://tma.yourdomain.com
     DNS_LEAK_DOMAIN: str = ""          # Optional wildcard domain for DNS leak probe, e.g. leak.yourdomain.com
     DNS_LEAK_LOCAL_URL: str = "http://127.0.0.1:8053"
+    ABUSEIPDB_API_KEY: str = ""        # Optional AbuseIPDB v2 key for IP blacklist/reputation scoring (cached 6h)
 
     # --- Backup & Security ---
     BACKUP_PASSWORD: str = ""

@@ -52,6 +52,9 @@ APP_DISPLAY_NAMES: dict[str, str] = {
     "stash": "Stash",
     "nimb": "Nimb",
     "flowvy": "Flowvy",
+    "v2open": "V2Open",
+    "gozarbin": "Gozarbin",
+    "zirgozar": "Zirgozar",
 }
 
 

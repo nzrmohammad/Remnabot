@@ -21,6 +21,7 @@ logger = logging.getLogger(__name__)
 _TOKEN_RE = re.compile(r"^[a-f0-9]{16,32}$")
 _DOMAIN_RE = re.compile(r"^[a-z0-9](?:[a-z0-9.-]{1,120}[a-z0-9])$")
 _IP_INTEL_TTL = 600
+_ABUSE_INTEL_TTL = 21600
 _NODE_MAP_TTL = 300
 
 
@@ -181,6 +182,46 @@ async def _lookup_ip_intel(ip_str: str, *, cache: Any = None, lang: str = "fa") 
     return intel
 
 
+async def _lookup_abuse_score(
+    ip_str: str,
+    *,
+    api_key: str = "",
+    cache: Any = None,
+) -> dict[str, Any]:
+    """Optionally query AbuseIPDB v2 confidence score (cached 6h) when configured."""
+    norm = _normalize_ip(ip_str)
+    clean_key = str(api_key or "").strip()
+    if not clean_key or not norm or not _is_public_ip(norm):
+        return {"abuse_confidence_score": None, "abuse_reports": None}
+
+    cache_key = f"tma:privacy:abuse:{norm}"
+    cached = await _cache_get_json(cache, cache_key)
+    if isinstance(cached, dict) and "abuse_confidence_score" in cached:
+        return cached
+
+    result: dict[str, Any] = {"abuse_confidence_score": None, "abuse_reports": None}
+    timeout = aiohttp.ClientTimeout(total=2.0)
+    try:
+        async with shared_http_session(timeout=timeout) as session:
+            async with session.get(
+                "https://api.abuseipdb.com/api/v2/check",
+                params={"ipAddress": norm, "maxAgeInDays": "90"},
+                headers={"Key": clean_key, "Accept": "application/json"},
+                timeout=timeout,
+            ) as resp:
+                if resp.status == 200:
+                    payload = await resp.json()
+                    data = (payload or {}).get("data") or {}
+                    score = data.get("abuseConfidenceScore")
+                    if score is not None:
+                        result["abuse_confidence_score"] = int(score)
+                        result["abuse_reports"] = int(data.get("totalReports") or 0)
+                        await _cache_set_json(cache, cache_key, result, _ABUSE_INTEL_TTL)
+    except Exception:
+        pass
+    return result
+
+
 async def _match_our_node(client_ip: str, *, remnawave: Any, cache: Any) -> dict[str, Any]:
     """Check safely whether client_ip matches any active Remnawave node without leaking panel internals."""
     norm = _normalize_ip(client_ip)
@@ -270,9 +311,13 @@ async def get_user_privacy_check(request: web.Request) -> web.Response:
         except Exception:
             pass
 
-    intel, node_match = await asyncio.gather(
+    settings = request.app.get("settings") if hasattr(request.app, "get") else None
+    abuse_key = str(getattr(settings, "ABUSEIPDB_API_KEY", "") or "").strip()
+
+    intel, node_match, abuse_info = await asyncio.gather(
         _lookup_ip_intel(client_ip, cache=cache, lang=lang),
         _match_our_node(client_ip, remnawave=remnawave, cache=cache),
+        _lookup_abuse_score(client_ip, api_key=abuse_key, cache=cache),
     )
 
     dns_domain, _ = _resolve_dns_leak_config(request)
@@ -289,6 +334,7 @@ async def get_user_privacy_check(request: web.Request) -> web.Response:
             "checked_at": int(time.time()),
             **intel,
             **node_match,
+            **abuse_info,
             "headers": {
                 "accept_language": accept_lang,
                 "user_agent": ua,

@@ -12,18 +12,89 @@
   const _pcIcon = (name, cls = 'w-4 h-4 shrink-0') => (typeof window.uiIcon === 'function' ? window.uiIcon(name, cls) : '');
 
   const SCORE_CIRCUMFERENCE = 226.19; // 2 * pi * 36
+  const LAST_CHECK_STORAGE_KEY = 'remna_last_privacy_check';
   let _privacyReturnModal = null;
   let _isChecking = false;
+  let _latestReportText = '';
+
+  function _readLastPrivacySnapshot() {
+    try {
+      const raw = localStorage.getItem(LAST_CHECK_STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' ? parsed : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function _saveLastPrivacySnapshot(snap) {
+    try {
+      localStorage.setItem(LAST_CHECK_STORAGE_KEY, JSON.stringify(snap));
+    } catch (_) {}
+  }
+
+  async function _probeExternalTrace(timeoutMs = 2400) {
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+    try {
+      const res = await fetch(`https://speed.cloudflare.com/cdn-cgi/trace?_=${Date.now()}`, {
+        cache: 'no-store',
+        signal: ctrl?.signal,
+      });
+      if (!res.ok) return { ok: false };
+      const text = await res.text();
+      const map = {};
+      text.split(/\r?\n/).forEach((line) => {
+        const idx = line.indexOf('=');
+        if (idx > 0) map[line.slice(0, idx).trim()] = line.slice(idx + 1).trim();
+      });
+      if (!map.ip) return { ok: false };
+      return {
+        ok: true,
+        ip: map.ip,
+        country_code: String(map.loc || '').toUpperCase(),
+        tls: map.tls || '',
+        http: map.http || '',
+      };
+    } catch (_) {
+      return { ok: false };
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  async function _probeLatency(samples = 3) {
+    const times = [];
+    for (let i = 0; i < samples; i += 1) {
+      const t0 = performance.now();
+      try {
+        const res = await fetch(`/health?_=${Date.now()}_${i}`, { cache: 'no-store' });
+        if (res.ok || res.status < 500) {
+          times.push(Math.max(1, Math.round(performance.now() - t0)));
+        }
+      } catch (_) {}
+    }
+    if (!times.length) return null;
+    const avgMs = Math.round(times.reduce((a, b) => a + b, 0) / times.length);
+    let jitterSum = 0;
+    for (let i = 1; i < times.length; i += 1) {
+      jitterSum += Math.abs(times[i] - times[i - 1]);
+    }
+    const jitterMs = times.length > 1 ? Math.round(jitterSum / (times.length - 1)) : 0;
+    return { avgMs, jitterMs };
+  }
 
   function _probeWebRtcIps(timeoutMs = 1700) {
     return new Promise((resolve) => {
       const RTCPeer = window.RTCPeerConnection || window.webkitRTCPeerConnection || window.mozRTCPeerConnection;
       if (!RTCPeer) {
-        resolve({ supported: false, publicIps: [], localIps: [], hasMdns: false, blocked: true });
+        resolve({ supported: false, publicIps: [], publicIpv6s: [], virtualIps: [], localIps: [], hasMdns: false, blocked: true });
         return;
       }
 
       const publicIps = new Set();
+      const publicIpv6s = new Set();
       const virtualIps = new Set();
       const localIps = new Set();
       let hasMdns = false;
@@ -39,10 +110,11 @@
         resolve({
           supported: true,
           publicIps: Array.from(publicIps),
+          publicIpv6s: Array.from(publicIpv6s),
           virtualIps: Array.from(virtualIps),
           localIps: Array.from(localIps),
           hasMdns,
-          blocked: publicIps.size === 0 && virtualIps.size === 0 && localIps.size === 0 && !hasMdns,
+          blocked: publicIps.size === 0 && publicIpv6s.size === 0 && virtualIps.size === 0 && localIps.size === 0 && !hasMdns,
         });
       };
 
@@ -91,6 +163,7 @@
           const ip = ipMatch[1];
           if (isPrivateOrLocal(ip)) localIps.add(ip);
           else if (isVirtualAdapter(ip)) virtualIps.add(ip);
+          else if (ip.includes(':')) publicIpv6s.add(ip);
           else publicIps.add(ip);
         };
         pc.createOffer()
@@ -172,8 +245,8 @@
         ? window.renderFlagHtml(item.country_code, 'w-4 h-3 inline-block rounded-[2px] object-cover shrink-0')
         : '';
       const countBadge = item.count > 1 ? `<span class="opacity-70 text-[10px]">×${item.count}</span>` : '';
-      return `<span class="inline-flex items-center gap-1.5 card-inset px-2 py-0.5 rounded-md border border-card-border" dir="ltr">${flag}<span>${_pcEsc(item.label)}</span>${countBadge}</span>`;
-    }).join(' ');
+      return `<span class="inline-flex items-center gap-1" dir="ltr">${flag}<span>${_pcEsc(item.label)}</span>${countBadge}</span>`;
+    }).join('<span class="opacity-45 mx-1">·</span>');
   }
 
   function _parseClientEnv(uaInput) {
@@ -214,9 +287,9 @@
     const t = toneMap[tone] || toneMap.neutral;
 
     const bodyHtml = Array.isArray(rowsList) && rowsList.length > 0
-      ? `<div class="card rounded-lg border border-card-border divide-y divide-card-border/50 text-[11px]">
+      ? `<div class="card rounded-lg border border-card-border py-1 text-[11px] space-y-0.5">
           ${rowsList.map((r) => `
-            <div class="flex items-center justify-between gap-2 px-2.5 py-1.5">
+            <div class="flex items-center justify-between gap-2 px-2.5 py-1">
               <span class="t-muted text-[10px] shrink-0">${_pcEsc(r.label)}</span>
               <span class="font-semibold font-sans t-main text-left break-words" dir="${r.dir || 'auto'}">${r.html ?? _pcEsc(r.value ?? '--')}</span>
             </div>
@@ -247,8 +320,10 @@
     _isChecking = true;
 
     const recheckBtn = getEl('recheckPrivacyBtn');
+    const copyBtn = getEl('copyPrivacyReportBtn');
     const loadingEl = getEl('privacyLoadingState');
     const resultsEl = getEl('privacyResultsBody');
+    const historyEl = getEl('privacyHistoryBanner');
     const listEl = getEl('privacyChecksList');
     const adviceEl = getEl('privacyAdviceBox');
     const ipEl = getEl('privacyIpVal');
@@ -257,23 +332,28 @@
     const tzEl = getEl('privacyTimezoneVal');
 
     if (recheckBtn) recheckBtn.disabled = true;
+    if (copyBtn) copyBtn.disabled = true;
     loadingEl?.classList.remove('hidden');
     resultsEl?.classList.add('hidden');
+    historyEl?.classList.add('hidden');
     if (adviceEl) adviceEl.classList.add('hidden');
 
+    const prevSnap = _readLastPrivacySnapshot();
     const startedAt = Date.now();
     try {
       const scanPromise = (async () => {
-        const [apiRes, webrtc] = await Promise.all([
+        const [apiRes, webrtc, trace, latency] = await Promise.all([
           window.api?.request?.('/api/user/privacy-check'),
           _probeWebRtcIps(),
+          _probeExternalTrace(),
+          _probeLatency(),
         ]);
         const d = apiRes?.ok && apiRes.data?.ok ? apiRes.data : {};
         const dnsResult = await _runDnsLeakProbe(d.dns_leak);
-        return { d, webrtc, dnsResult };
+        return { d, webrtc, trace, latency, dnsResult };
       })();
 
-      const { d, webrtc, dnsResult } = await Promise.race([
+      const { d, webrtc, trace, latency, dnsResult } = await Promise.race([
         scanPromise,
         new Promise((_, reject) => setTimeout(() => reject(new Error('Scan timeout')), 9500)),
       ]);
@@ -289,17 +369,23 @@
       const browserLang = String(navigator.language || d.headers?.accept_language || '').trim();
       const clientEnv = _parseClientEnv(d.headers?.user_agent);
 
-      const flagHtml = (d.country_code && typeof window.renderFlagHtml === 'function')
-        ? window.renderFlagHtml(d.country_code, 'w-4 h-3 inline-block rounded-[2px] object-cover shrink-0')
+      const isSplitIrBypass = Boolean(d.is_iran && trace.ok && trace.country_code && trace.country_code !== 'IR');
+      const heroCc = isSplitIrBypass ? trace.country_code : d.country_code;
+      const heroIp = isSplitIrBypass ? trace.ip : d.ip;
+
+      const flagHtml = (heroCc && typeof window.renderFlagHtml === 'function')
+        ? window.renderFlagHtml(heroCc, 'w-4 h-3 inline-block rounded-[2px] object-cover shrink-0')
         : '';
 
       if (ipEl) {
-        ipEl.innerHTML = d.ip
-          ? `<span class="inline-flex items-center gap-1.5" dir="ltr">${flagHtml}<span>${_pcEsc(d.ip)}</span></span>`
+        ipEl.innerHTML = heroIp
+          ? `<span class="inline-flex items-center gap-1.5" dir="ltr">${flagHtml}<span>${_pcEsc(heroIp)}</span></span>`
           : '--';
       }
       if (locEl) {
-        const locParts = [d.country, d.city].filter(Boolean).join(', ') || '--';
+        const locParts = isSplitIrBypass
+          ? `${trace.country_code}`
+          : ([d.country, d.city].filter(Boolean).join(', ') || '--');
         locEl.innerHTML = locParts !== '--'
           ? `<span class="inline-flex items-center gap-1.5" dir="ltr">${flagHtml}<span>${_pcEsc(locParts)}</span></span>`
           : '--';
@@ -312,30 +398,63 @@
       const tips = [];
       const rows = [];
 
-      // 1. Tunnel / IP Origin (40 pts — only show card on anomaly/leak to keep summary clean)
-      if (!d.ip || d.is_private) {
+      // 1. Dual Path / Split-Tunneling & Routing Check (40 pts)
+      if (isSplitIrBypass) {
+        score += 32;
         rows.push({
-          icon: 'globe',
+          icon: 'route',
+          title: _pcTr('مسیر اتصال و قوانین مسیریابی', 'Routing & Split-Tunneling'),
+          rowsList: [
+            { label: _pcTr('مسیر ربات (.ir):', 'Bot Route (.ir):'), value: `${d.ip || '--'} (${d.country_code || 'IR'})`, dir: 'ltr' },
+            { label: _pcTr('اینترنت آزاد:', 'Global Exit:'), value: `${trace.ip} (${trace.country_code})`, dir: 'ltr' },
+          ],
+          detail: _pcTr(
+            'حتی با روشن بودن TUN، قانون مسیریابی کلاینت باعث می‌شود سایت‌های ایرانی (.ir) و ربات با IP ایران باز شوند تا سرویس‌های داخلی بدون اختلال کار کنند؛ اینترنت آزاد از سرور خارجی عبور می‌کند.',
+            'Even with TUN active, client routing rules send .ir domains direct while global internet routes through the VPN.'
+          ),
+          tone: 'warn',
+        });
+        tips.push(_pcTr('اگر می‌خواهید تمام سایت‌های .ir هم از تونل رد شوند، در کلاینت VPN قانون عبور مستقیم دامنه‌های ایران (Bypass .ir) را موقتاً غیرفعال کنید.', 'Disable direct .ir routing rules in your VPN client if you also want .ir domains routed through the tunnel.'));
+      } else if (!d.ip || d.is_private) {
+        score += 20;
+        rows.push({
+          icon: 'route',
           title: _pcTr('موقعیت و تونل IP', 'IP & Tunnel Location'),
           value: d.ip || _pcTr('نامشخص', 'Unknown'),
           detail: _pcTr('آی‌پی عمومی قابل تشخیص نیست (شبکه محلی یا پشت پروکسی داخلی).', 'Public IP unavailable (local or internal network).'),
           tone: 'neutral',
         });
-        score += 20;
       } else if (d.is_iran) {
         rows.push({
-          icon: 'globe',
+          icon: 'route',
           title: _pcTr('موقعیت و تونل IP', 'IP & Tunnel Location'),
           value: `${d.ip} (${d.country || 'Iran'})`,
-          detail: _pcTr('اتصال مستقیم با آی‌پی ایران است؛ VPN هنوز فعال نیست یا تلگرام از تونل رد نمی‌شود.', 'Direct Iran IP detected; VPN is off or Telegram is bypassed.'),
+          detail: _pcTr('اتصال مستقیم با آی‌پی ایران است؛ VPN هنوز فعال نیست یا کل ترافیک بدون تونل عبور می‌کند.', 'Direct Iran IP detected; VPN is inactive or bypassed.'),
           tone: 'danger',
         });
-        tips.push(_pcTr('اگر VPN روشن است، در تنظیمات Happ / v2rayNG / Hiddify مطمئن شوید تلگرام داخل تونل قرار دارد (Split Tunneling خاموش باشد).', 'If VPN is enabled, make sure Telegram is routed through the VPN tunnel (check Split Tunneling).'));
+        tips.push(_pcTr('اگر VPN روشن است، در تنظیمات Happ / v2rayNG / Hiddify مطمئن شوید حالت TUN و مسیریابی کامل فعال است.', 'Ensure TUN mode or full app routing is enabled inside your VPN client.'));
       } else {
         score += 40;
+        if (trace.ok && trace.ip) {
+          const sameExit = trace.ip === d.ip;
+          rows.push({
+            icon: 'route',
+            title: _pcTr('مسیر اتصال و تفکیک ترافیک', 'Routing & Split-Tunneling'),
+            rowsList: sameExit
+              ? [{ label: _pcTr('حالت تونل:', 'Tunnel Mode:'), value: _pcTr('یکپارچه (Full Tunnel)', 'Unified (Full Tunnel)') }]
+              : [
+                  { label: _pcTr('مسیر ربات (.ir):', 'Bot Route (.ir):'), value: `${d.ip} (${d.country_code})`, dir: 'ltr' },
+                  { label: _pcTr('اینترنت آزاد:', 'Global Exit:'), value: `${trace.ip} (${trace.country_code})`, dir: 'ltr' },
+                ],
+            detail: sameExit
+              ? _pcTr('تمام ترافیک وب و ربات از یک مسیر امن غیرایرانی عبور می‌کند.', 'All web and bot traffic passes through a single non-Iranian tunnel.')
+              : _pcTr('هر دو مسیر از IP غیرایرانی عبور می‌کنند (تفکیک لوکیشن یا بالانس سرور).', 'Both paths resolve via non-Iranian exit nodes.'),
+            tone: 'success',
+          });
+        }
       }
 
-      // 2. Timezone Sync (20 pts — separate lines for Device TZ vs IP TZ + clear verdict)
+      // 2. Timezone Sync (20 pts — no horizontal dividers inside box)
       const tzMatch = Boolean(browserTz && d.timezone && browserTz.toLowerCase() === d.timezone.toLowerCase());
       const tzRows = [
         { label: _pcTr('ساعت دستگاه:', 'Device TZ:'), value: browserTz || '--', dir: 'ltr' },
@@ -368,13 +487,13 @@
           detail: _pcTr('نتیجه: ناهماهنگی ساعت دستگاه و کشور سرور باعث کاهش امتیاز ناشناس‌بودن در سایت‌هایی مثل Whoer می‌شود.', 'Result: Timezone mismatch lowers anonymity score on checkers like Whoer.'),
           tone: 'warn',
         });
-        if (!d.is_iran) {
+        if (!d.is_iran || isSplitIrBypass) {
           tips.push(_pcTr('برای سایت‌های حساس به لوکیشن، ساعت/Timezone گوشی یا مرورگر را با کشور سرور هماهنگ کنید.', 'For geo-sensitive sites, align your device/browser timezone with the VPN server country.'));
         }
       }
 
-      // 3. WebRTC Leak Check (20 pts — ignores virtual TUN/Radmin/FakeIP adapters)
-      const leakedOtherIp = webrtc.publicIps.filter((ip) => ip && ip !== d.ip);
+      // 3. WebRTC Leak Check (20 pts)
+      const leakedOtherIp = webrtc.publicIps.filter((ip) => ip && ip !== d.ip && ip !== trace.ip);
       if (leakedOtherIp.length > 0) {
         rows.push({
           icon: 'warning',
@@ -389,8 +508,8 @@
         rows.push({
           icon: 'shield',
           title: _pcTr('تست نشت WebRTC', 'WebRTC Leak Test'),
-          value: `${webrtc.virtualIps.join(', ')} (${_pcTr('آداپتور مجازی', 'Virtual TUN')})`,
-          detail: _pcTr('آی‌پی دیده‌شده مربوط به آداپتور مجازی/VPN سیستم است و آی‌پی واقعی شما لو نرفته است.', 'Detected virtual/VPN TUN adapter address only; real ISP IP is not exposed.'),
+          value: webrtc.virtualIps.join(', '),
+          detail: _pcTr('آی‌پی دیده‌شده مربوط به آداپتور مجازی/VPN سیستم است و آی‌پی واقعی شما لو نرفته است (تنظیمات روتینگ می‌تواند آن را به‌شکل داخلی نمایش دهد).', 'Detected virtual/VPN TUN adapter address only; real ISP IP is not exposed.'),
           tone: 'success',
         });
       } else if (webrtc.blocked || webrtc.hasMdns) {
@@ -413,7 +532,30 @@
         });
       }
 
-      // 4. DNS Leak Check (20 pts — deduplicated with SVG country flags)
+      // 4. IPv6 Dual-Stack Leak Check
+      const tunnelIpv6 = [d.ip, trace.ip].find((x) => x && x.includes(':')) || '';
+      const leakedIpv6 = (webrtc.publicIpv6s || []).filter((ip) => ip && ip !== tunnelIpv6);
+      if (leakedIpv6.length > 0) {
+        rows.push({
+          icon: 'warning',
+          title: _pcTr('تست نشت IPv6', 'IPv6 Leak Test'),
+          value: leakedIpv6[0],
+          detail: _pcTr('آی‌پی IPv6 خارج از تونل دیده شد؛ در اینترنت سیم‌کارت ممکن است هویت اصلی از مسیر IPv6 افشا شود.', 'Public IPv6 exposed outside tunnel.'),
+          tone: 'warn',
+        });
+      } else {
+        rows.push({
+          icon: 'globe',
+          title: _pcTr('تست نشت IPv6', 'IPv6 Leak Test'),
+          value: tunnelIpv6 || _pcTr('غیرفعال / بدون نشت', 'Disabled / No leak'),
+          detail: tunnelIpv6
+            ? _pcTr('IPv6 از داخل تونل عبور می‌کند.', 'IPv6 routed safely through the tunnel.')
+            : _pcTr('هیچ نشت IPv6 عمومی روی شبکه مشاهده نشد.', 'No public IPv6 leak observed.'),
+          tone: 'success',
+        });
+      }
+
+      // 5. DNS Leak Check (20 pts — single inline container without nested boxes)
       if (dnsResult.enabled && !dnsResult.unavailable) {
         if (dnsResult.resolvers.length === 0) {
           score += 10;
@@ -447,37 +589,72 @@
         score += 15;
       }
 
-      // 5. IP Quality, Proxy & Hosting Type
+      // 6. Latency, Jitter & Protocol
+      if (latency) {
+        const protoLabel = [trace.tls || 'TLS', trace.http || 'HTTP/2'].filter(Boolean).join(' · ');
+        rows.push({
+          icon: 'zap',
+          title: _pcTr('پینگ، نوسان و پروتکل', 'Latency, Jitter & Protocol'),
+          rowsList: [
+            { label: _pcTr('تاخیر تا سرور:', 'Server Ping:'), value: `${latency.avgMs} ms`, dir: 'ltr' },
+            { label: _pcTr('نوسان (Jitter):', 'Jitter:'), value: `${latency.jitterMs} ms`, dir: 'ltr' },
+            { label: _pcTr('پروتکل اتصال:', 'Protocol:'), value: protoLabel, dir: 'ltr' },
+          ],
+          tone: latency.avgMs > 600 ? 'warn' : 'success',
+        });
+      }
+
+      // 7. IP Quality & Network Type (cleaned labels, valid icon 'nodes')
       const ipTypeText = d.is_proxy
         ? _pcTr('پروکسی / VPN عمومی', 'Known Proxy / VPN')
         : (d.is_hosting
-          ? _pcTr('دیتاسنتر / سرور (Hosting)', 'Datacenter / Hosting')
+          ? _pcTr('دیتاسنتر / سرور', 'Datacenter / Server')
           : (d.is_mobile
-            ? _pcTr('اینترنت همراه (Mobile)', 'Mobile Carrier')
+            ? _pcTr('اینترنت همراه', 'Mobile Carrier')
             : (d.is_proxy_or_hosting
               ? _pcTr('دیتاسنتر / VPN', 'Datacenter / VPN')
               : _pcTr('شبکه خانگی / اپراتور', 'Residential / ISP'))));
+      const qualityRows = [{ label: _pcTr('نوع شبکه:', 'Network Type:'), value: ipTypeText }];
+      if (d.abuse_confidence_score !== null && d.abuse_confidence_score !== undefined) {
+        qualityRows.push({
+          label: _pcTr('ریسک Blacklist:', 'Blacklist Risk:'),
+          value: `${d.abuse_confidence_score}%`,
+          dir: 'ltr',
+        });
+      }
       rows.push({
-        icon: 'server',
-        title: _pcTr('کیفیت و نوع IP (IP Quality)', 'IP Quality & Network Type'),
-        rowsList: [
-          { label: _pcTr('نوع شبکه:', 'Network Type:'), value: ipTypeText },
-          {
-            label: _pcTr('سرور اختصاصی ما:', 'Dedicated Node:'),
-            value: d.is_our_node
-              ? _pcTr(`تاییدشده${d.matched_node_name ? ` (${d.matched_node_name})` : ''}`, `Verified${d.matched_node_name ? ` (${d.matched_node_name})` : ''}`)
-              : _pcTr('آی‌پی عمومی / خارجی', 'External IP'),
-          },
-        ],
+        icon: 'nodes',
+        title: _pcTr('کیفیت و نوع IP', 'IP Quality & Type'),
+        rowsList: qualityRows,
         detail: d.is_hosting && !d.is_proxy
           ? _pcTr('آی‌پی دیتاسنتر طبیعی برای سرورهای VPN است (پرچم Proxy خاموش است).', 'Standard datacenter VPN server IP (clean proxy status).')
           : '',
-        tone: d.is_proxy ? 'warn' : (d.is_iran ? 'danger' : 'success'),
+        tone: d.is_proxy || Number(d.abuse_confidence_score || 0) >= 25 ? 'warn' : (d.is_iran && !isSplitIrBypass ? 'danger' : 'success'),
       });
 
-      // 6. OS, Browser & Language Environment
+      // 8. Service Compatibility (AI & Streaming)
+      const effectiveCc = (isSplitIrBypass ? trace.country_code : (trace.country_code || d.country_code)) || '';
+      const restrictedGeo = ['IR', 'RU', 'CN', 'KP', 'SY'].includes(effectiveCc);
+      const aiOk = Boolean(effectiveCc && !restrictedGeo && !d.is_proxy);
       rows.push({
-        icon: 'device',
+        icon: 'shield',
+        title: _pcTr('دسترسی سرویس‌ها و هوش مصنوعی', 'AI & Streaming Compatibility'),
+        rowsList: [
+          {
+            label: 'ChatGPT / Gemini:',
+            value: aiOk ? _pcTr('قابل دسترس ✅', 'Accessible ✅') : _pcTr('احتمال محدودیت ⚠️', 'May be restricted ⚠️'),
+          },
+          {
+            label: 'YouTube / Spotify:',
+            value: (!restrictedGeo && effectiveCc) ? `${_pcTr('فعال', 'Supported')} (${effectiveCc}) ✅` : _pcTr('نیازمند سرور خارجی', 'Requires VPN exit'),
+          },
+        ],
+        tone: aiOk ? 'success' : (restrictedGeo ? 'warn' : 'neutral'),
+      });
+
+      // 9. OS, Browser & Language Environment (valid icon 'phone')
+      rows.push({
+        icon: 'phone',
         title: _pcTr('محیط دستگاه، مرورگر و زبان', 'OS, Browser & Language'),
         rowsList: [
           { label: _pcTr('سیستم‌عامل:', 'OS:'), value: clientEnv.os, dir: 'ltr' },
@@ -489,6 +666,38 @@
 
       _setScoreRing(score);
       if (listEl) listEl.innerHTML = rows.map(_renderCheckRow).join('');
+
+      // Save snapshot & render Before/After diff when changed
+      const curSnap = { ip: heroIp || '--', cc: heroCc || '', score, ts: Date.now() };
+      _saveLastPrivacySnapshot(curSnap);
+      if (historyEl) {
+        if (prevSnap && (prevSnap.ip !== curSnap.ip || prevSnap.score !== curSnap.score)) {
+          const delta = curSnap.score - Number(prevSnap.score || 0);
+          const deltaTxt = delta > 0 ? `+${delta}%` : `${delta}%`;
+          const deltaCls = delta >= 0 ? 't-success' : 't-warn';
+          historyEl.innerHTML = `
+            <span class="t-muted">${_pcEsc(_pcTr('نسبت به بررسی قبل:', 'Vs previous scan:'))} <b class="font-sans t-main" dir="ltr">${_pcEsc(prevSnap.ip || '--')} (${_pcEsc(String(prevSnap.score ?? 0))}%)</b></span>
+            <span class="font-sans font-extrabold ${deltaCls}" dir="ltr">${_pcEsc(deltaTxt)}</span>
+          `;
+          historyEl.classList.remove('hidden');
+        } else {
+          historyEl.classList.add('hidden');
+        }
+      }
+
+      // Build clean support diagnostic report
+      _latestReportText = [
+        `RemnaBot Connection Check`,
+        `Score: ${score}%`,
+        `Exit IP: ${heroIp || '--'} (${heroCc || '--'})`,
+        isSplitIrBypass ? `Panel IP (.ir): ${d.ip || '--'} (IR) [Split/Routing Active]` : `ISP: ${d.isp || '--'} ${d.asn || ''}`.trim(),
+        latency ? `Latency: ${latency.avgMs}ms | Jitter: ${latency.jitterMs}ms` : '',
+        `Timezone: Device=${browserTz || '--'} | IP=${d.timezone || '--'}`,
+        `WebRTC: ${leakedOtherIp.length ? `Leak(${leakedOtherIp.join(',')})` : (webrtc.virtualIps?.length ? webrtc.virtualIps.join(',') : (webrtc.hasMdns ? 'mDNS' : 'Clean'))}`,
+        `IPv6: ${leakedIpv6.length ? leakedIpv6[0] : (tunnelIpv6 || 'Disabled/Clean')}`,
+        `DNS: ${dnsResult.enabled ? (dnsResult.resolvers.map(r => `${r.isp || r.ip}(${r.country_code || '?'})`).join(', ') || 'No probe') : 'Disabled'}`,
+        `Client: ${clientEnv.os} | ${clientEnv.browser} | ${browserLang || '--'}`,
+      ].filter(Boolean).join('\n');
 
       if (adviceEl) {
         if (tips.length > 0) {
@@ -518,7 +727,18 @@
     } finally {
       _isChecking = false;
       if (recheckBtn) recheckBtn.disabled = false;
+      if (copyBtn) copyBtn.disabled = !_latestReportText;
     }
+  }
+
+  function copyPrivacyReport() {
+    if (!_latestReportText) return;
+    if (typeof window.copyToClipboard === 'function') {
+      window.copyToClipboard(_latestReportText, _pcTr('گزارش تشخیص اتصال کپی شد.', 'Diagnostic report copied.'), 'success');
+    } else if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(_latestReportText).catch(() => {});
+    }
+    window.hapticFeedback?.('success');
   }
 
   async function openPrivacyCheckModal() {
@@ -566,4 +786,5 @@
   window.openPrivacyCheckModal = openPrivacyCheckModal;
   window.closePrivacyCheckModal = closePrivacyCheckModal;
   window.runPrivacyCheck = runPrivacyCheck;
+  window.copyPrivacyReport = copyPrivacyReport;
 })();

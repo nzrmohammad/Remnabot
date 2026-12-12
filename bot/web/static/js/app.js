@@ -946,6 +946,16 @@ const CLIENT_APPS_DATA = {
       scheme: null,
       defaultDownloadUrl: 'https://play.google.com/store/apps/details?id=org.proofkit.app',
       defaultExtraUrl: 'https://github.com/ghostlane-project/ghostlane/releases/download/v1.0.514/Ghostlane-universal.apk'
+    },
+    {
+      id: 'v2open',
+      name: 'V2Open',
+      version: '1.5.2',
+      desc: 'کلاینت مدرن و منبع‌باز اندروید بر پایه هسته‌های sing-box و Xray با مدیریت قوانین مسیریابی و DNS',
+      icon: '🛡️',
+      scheme: null,
+      defaultDownloadUrl: 'https://github.com/DinonowDev/v2open/releases/download/v1.5.2/V2Open-1.5.2-build13-android-universal.apk',
+      defaultExtraUrl: 'https://github.com/DinonowDev/v2open/releases/latest'
     }
   ],
   windows: [
@@ -1165,6 +1175,16 @@ const CLIENT_APPS_DATA = {
       icon: '🐇',
       scheme: null,
       defaultDownloadUrl: 'https://apps.apple.com/us/app/rabbithole-vpn-client/id6683309629'
+    },
+    {
+      id: 'v2open',
+      name: 'V2Open',
+      version: '1.5.2',
+      desc: 'کلاینت بومی macOS (SwiftUI + Rust) مبتنی بر هسته‌های sing-box و Xray برای اپل سیلیکون و اینتل',
+      icon: '🛡️',
+      scheme: null,
+      defaultDownloadUrl: 'https://github.com/DinonowDev/v2open/releases/latest',
+      defaultExtraUrl: 'https://github.com/DinonowDev/v2open/releases/download/v1.5.2/V2Open-1.5.2-build13-macos-arm64.zip'
     }
   ],
   linux: [
@@ -1326,6 +1346,28 @@ const CLIENT_APPS_DATA = {
       scheme: null,
       defaultDownloadUrl: 'https://github.com/id-filatov/gatygo/releases/latest',
       badges: ['📡 OpenWrt Router', '⚙️ Xray-JSON']
+    },
+    {
+      id: 'gozarbin',
+      name: 'Gozarbin (گذربین)',
+      version: '5.9.7r1',
+      desc: 'کلاینت هسته Rust (Aether) و sing-box مخصوص روترهای OpenWrt با رابط فارسی LuCI، تانل TUN و WARP',
+      icon: '📡',
+      iconImg: '/static/img/icons/router.svg?v=fl2',
+      scheme: null,
+      defaultDownloadUrl: 'https://github.com/dreamboxone/gozarbin/releases/latest',
+      badges: ['📡 OpenWrt Router', '⚙️ LuCI UI']
+    },
+    {
+      id: 'zirgozar',
+      name: 'Zirgozar (زیرگذر)',
+      version: '5.9.21',
+      desc: 'مرکز مدیریت جامع VPN برای روترهای OpenWrt با پشتیبانی از Xray، sing-box، WireGuard، AmneziaWG و Hysteria2',
+      icon: '📡',
+      iconImg: '/static/img/icons/router.svg?v=fl2',
+      scheme: null,
+      defaultDownloadUrl: 'https://github.com/dreamboxone/zirgozar/releases/latest',
+      badges: ['📡 OpenWrt Router', '⚙️ All-in-One']
     }
   ]
 };
@@ -2228,17 +2270,63 @@ window.openAppShowcaseModal = openAppShowcaseModal;
 window.switchAppShowcaseTab = switchAppShowcaseTab;
 window.closeAppShowcaseModal = closeAppShowcaseModal;
 
-const EXTERNAL_CONNECTION_TOOLS = [
-  { id: 'whoer', icon: 'shield', domain: 'whoer.net', url: 'https://whoer.net/' },
-  { id: 'whox', icon: 'globe', domain: 'whox.com', url: 'https://whox.com/' },
-  { id: 'ipleak', icon: 'nodes', domain: 'ipleak.net', url: 'https://ipleak.net/' },
-  { id: 'browserleaks', icon: 'lock-shield', domain: 'browserleaks.com', url: 'https://browserleaks.com/' },
-  { id: 'cf_help', icon: 'cloud', domain: '1.1.1.1/help', url: 'https://1.1.1.1/help' },
-  { id: 'speedtest_net', icon: 'zap', domain: 'speedtest.net', url: 'https://www.speedtest.net/' },
+const EXTERNAL_TOOL_GROUPS = [
+  {
+    id: 'leak_identity',
+    titleFa: 'بررسی جامع هویت و نشت',
+    titleEn: 'Identity & Leak Checkers',
+    accentCls: 'bg-emerald-500',
+    items: [
+      { id: 'whoer', icon: 'shield', domain: 'whoer.net', url: 'https://whoer.net/' },
+      { id: 'whox', icon: 'globe', domain: 'whox.com', url: 'https://whox.com/' },
+      { id: 'browserleaks', icon: 'lock-shield', domain: 'browserleaks.com', url: 'https://browserleaks.com/' },
+    ],
+  },
+  {
+    id: 'dns_speed',
+    titleFa: 'تست تخصصی DNS و سرعت',
+    titleEn: 'DNS & Speed Diagnostics',
+    accentCls: 'bg-cyan-500',
+    items: [
+      { id: 'ipleak', icon: 'nodes', domain: 'ipleak.net', url: 'https://ipleak.net/' },
+      { id: 'cf_help', icon: 'cloud', domain: '1.1.1.1/help', url: 'https://1.1.1.1/help' },
+      { id: 'dnscheck', icon: 'globe', domain: 'dnscheck.tools', url: 'https://dnscheck.tools/' },
+      { id: 'speedtest_net', icon: 'zap', domain: 'speedtest.net', url: 'https://www.speedtest.net/' },
+      { id: 'fast_com', icon: 'lightning', domain: 'fast.com', url: 'https://fast.com/' },
+    ],
+  },
 ];
+
+function _readLastPrivacySnapshot() {
+  try {
+    const raw = localStorage.getItem('remna_last_privacy_check');
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+function _formatRelativeAge(tsMs) {
+  if (!tsMs) return '';
+  const diffSec = Math.max(0, Math.floor((Date.now() - Number(tsMs)) / 1000));
+  if (diffSec < 60) return _appTr('لحظاتی پیش', 'Just now');
+  if (diffSec < 3600) {
+    const mins = Math.floor(diffSec / 60);
+    return _appTr(`${mins} دقیقه پیش`, `${mins}m ago`);
+  }
+  if (diffSec < 86400) {
+    const hrs = Math.floor(diffSec / 3600);
+    return _appTr(`${hrs} ساعت پیش`, `${hrs}h ago`);
+  }
+  const days = Math.floor(diffSec / 86400);
+  return _appTr(`${days} روز پیش`, `${days}d ago`);
+}
 
 function _renderConnectionToolsTab(listContainer) {
   if (!listContainer) return;
+  const isEn = _appIsEn();
   const openUrl = (url) => {
     if (!url) return;
     try {
@@ -2255,37 +2343,117 @@ function _renderConnectionToolsTab(listContainer) {
     window.hapticFeedback?.('impact');
   };
 
-  const extCardsHtml = EXTERNAL_CONNECTION_TOOLS.map((tool) => `
-    <button type="button" dir="ltr" data-ext-tool-url="${escapeHtml(tool.url)}" class="w-full card-inset rounded-xl p-2.5 border border-card-border hover:border-cyan-500/45 transition text-left flex items-center justify-between gap-2.5 active:scale-[0.98]">
-      <div class="flex items-center gap-2.5 min-w-0 flex-1">
-        <span class="w-8 h-8 rounded-xl card-inset border border-card-border flex items-center justify-center shrink-0 t-accent">
-          <img src="/static/img/icons/${tool.icon}.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" aria-hidden="true" />
-        </span>
-        <b class="text-xs t-main font-bold font-sans truncate">${escapeHtml(tool.domain)}</b>
-      </div>
-      <span class="w-7 h-7 rounded-lg card border border-card-border flex items-center justify-center shrink-0 t-accent" aria-hidden="true">
-        <img src="/static/img/icons/link.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
-      </span>
-    </button>
-  `).join('');
+  const snap = _readLastPrivacySnapshot();
+  const snapFlag = (snap?.cc && typeof renderFlagHtml === 'function')
+    ? renderFlagHtml(snap.cc, 'w-4 h-3 inline-block rounded-[2px] object-cover shrink-0')
+    : '';
+  const snapScoreTone = !snap ? 't-muted' : (snap.score >= 80 ? 't-success' : (snap.score >= 50 ? 't-warn' : 't-danger'));
 
-  listContainer.innerHTML = `
-    <div class="space-y-2.5">
-      <div class="flex items-center justify-between gap-2 px-1 pt-0.5">
-        <div class="flex items-center gap-1.5">
-          <span class="w-1.5 h-3.5 rounded-full bg-emerald-500 shrink-0"></span>
-          <b class="text-xs t-main font-bold">${escapeHtml(_appTr('سایت‌های تخصصی', 'External Checkers'))}</b>
+  const summaryCardHtml = snap
+    ? `
+      <div class="card-inset rounded-xl p-3 border border-card-border space-y-2" dir="${isEn ? 'ltr' : 'rtl'}">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-8 h-8 rounded-xl s-accent-soft border border-cyan-500/30 flex items-center justify-center shrink-0">
+              ${uiIcon('shield', 'w-4 h-4 shrink-0 t-accent')}
+            </span>
+            <div class="min-w-0">
+              <b class="text-xs t-main font-bold block truncate">${escapeHtml(_appTr('آخرین بررسی شما', 'Last Security Check'))}</b>
+              <div class="flex items-center gap-1.5 text-[10.5px] t-muted mt-0.5 flex-wrap">
+                ${snapFlag ? `<span class="inline-flex items-center gap-1" dir="ltr">${snapFlag}<span class="font-sans font-semibold t-main">${escapeHtml(snap.ip || '--')}</span></span>` : `<span class="font-sans font-semibold t-main" dir="ltr">${escapeHtml(snap.ip || '--')}</span>`}
+                <span>·</span>
+                <span>${escapeHtml(_formatRelativeAge(snap.ts))}</span>
+              </div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="font-sans font-black text-sm ${snapScoreTone}" dir="ltr">${escapeHtml(String(snap.score ?? 0))}%</span>
+            <button type="button" data-act="openPrivacyCheckModal" class="btn btn-primary px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1 shadow-xs">
+              ${uiIcon('sync', 'w-3 h-3 shrink-0 brightness-0 invert')}
+              <span>${escapeHtml(_appTr('بررسی', 'Scan'))}</span>
+            </button>
+          </div>
         </div>
-        <span class="text-[10px] t-muted">${escapeHtml(_appTr('باز شدن در مرورگر', 'External link'))}</span>
+      </div>
+    `
+    : `
+      <div class="card-inset rounded-xl p-3 border border-card-border flex items-center justify-between gap-2.5" dir="${isEn ? 'ltr' : 'rtl'}">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-8 h-8 rounded-xl s-accent-soft border border-cyan-500/30 flex items-center justify-center shrink-0">
+            ${uiIcon('shield', 'w-4 h-4 shrink-0 t-accent')}
+          </span>
+          <div class="min-w-0">
+            <b class="text-xs t-main font-bold block truncate">${escapeHtml(_appTr('بررسی امنیت و نشت اتصال', 'Connection Security Check'))}</b>
+            <span class="text-[10.5px] t-muted block truncate">${escapeHtml(_appTr('بررسی IP، DNS، WebRTC، پینگ و مسیریابی', 'Check real IP, DNS, WebRTC, ping & routing'))}</span>
+          </div>
+        </div>
+        <button type="button" data-act="openPrivacyCheckModal" class="btn btn-primary px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0">
+          ${escapeHtml(_appTr('شروع بررسی', 'Scan Now'))}
+        </button>
+      </div>
+    `;
+
+  const groupsHtml = EXTERNAL_TOOL_GROUPS.map((grp) => `
+    <div class="space-y-2">
+      <div class="flex items-center justify-between gap-2 px-1 pt-0.5" dir="${isEn ? 'ltr' : 'rtl'}">
+        <div class="flex items-center gap-1.5">
+          <span class="w-1.5 h-3.5 rounded-full ${grp.accentCls} shrink-0"></span>
+          <b class="text-xs t-main font-bold">${escapeHtml(isEn ? grp.titleEn : grp.titleFa)}</b>
+        </div>
+        <span class="text-[10px] t-muted">${escapeHtml(_appTr('سایت‌های تخصصی', 'External Tools'))}</span>
       </div>
       <div class="space-y-1.5">
-        ${extCardsHtml}
+        ${grp.items.map((tool) => `
+          <button type="button" dir="ltr" data-ext-tool-url="${escapeHtml(tool.url)}" class="w-full card-inset rounded-xl p-2.5 border border-card-border hover:border-cyan-500/45 transition text-left flex items-center justify-between gap-2.5 active:scale-[0.98]">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              <span class="w-8 h-8 rounded-xl card-inset border border-card-border flex items-center justify-center shrink-0 t-accent">
+                <img src="/static/img/icons/${tool.icon}.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" aria-hidden="true" />
+              </span>
+              <b class="text-xs t-main font-bold font-sans truncate">${escapeHtml(tool.domain)}</b>
+            </div>
+            <span class="w-7 h-7 rounded-lg card border border-card-border flex items-center justify-center shrink-0 t-accent" aria-hidden="true">
+              <img src="/static/img/icons/link.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+            </span>
+          </button>
+        `).join('')}
       </div>
+    </div>
+  `).join('');
+
+  const faqHtml = `
+    <div class="card-inset rounded-xl border border-card-border overflow-hidden" dir="${isEn ? 'ltr' : 'rtl'}">
+      <button type="button" data-tools-faq-toggle="1" class="w-full p-2.5 flex items-center justify-between gap-2 text-start hover:bg-slate-500/5 transition">
+        <span class="flex items-center gap-1.5 text-[11.5px] font-bold t-main">
+          ${uiIcon('lightbulb', 'w-4 h-4 shrink-0 text-amber-500')}
+          <span>${escapeHtml(_appTr('راهنمای تفسیر سریع نتایج', 'Quick Result Guide'))}</span>
+        </span>
+        <img data-tools-faq-chev="1" src="/static/img/icons/chevron-down.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 t-muted transition-transform duration-200" width="14" height="14" alt="" />
+      </button>
+      <div data-tools-faq-body="1" class="hidden px-3 pb-3 pt-1.5 space-y-2 border-t border-card-border text-[11px] t-muted leading-relaxed">
+        <p><b class="t-main">• ${_appTr('اگر با TUN روشن باز هم در سایت‌های .ir یا ربات IP ایران دیده می‌شود:', 'Why .ir sites show local IP even with TUN:')}:</b> ${_appTr('به‌خاطر قوانین مسیریابی (Routing Rules) برای باز ماندن سایت‌ها و بانک‌های ایرانی با VPN روشن، دامنه‌های .ir مستقیم عبور می‌کنند و نشانه نشت نیست.', 'Routing rules bypass .ir domains directly so local banking/sites work alongside VPN.')}</p>
+        <p><b class="t-main">• ${_appTr('چرا امتیاز Whoer مثلاً 65% یا 89% می‌شود؟', 'Why is score 65% or 89%?')}:</b> ${_appTr('در بیشتر مواقع صرفاً به‌خاطر اختلاف ساعت دستگاه (Asia/Tehran) با ساعت کشور سرور VPN است و هویت IP شما کاملاً امن است.', 'Usually caused only by device timezone differing from server timezone; IP tunnel remains secure.')}</p>
+        <p><b class="t-main">• ${_appTr('دیدن کشور دیگر (مثل آلمان/کلادفلر) در تست DNS:', 'Different country (e.g. Cloudflare DE) in DNS test:')}:</b> ${_appTr('کاملاً عادی است؛ یعنی درخواست DNS از طریق گره‌های امن بین‌المللی سرور پاسخ داده شده و به اپراتور ایران نشت نکرده است.', 'Normal Anycast DNS routing via secure global resolvers; zero local ISP DNS leak.')}</p>
+      </div>
+    </div>
+  `;
+
+  listContainer.innerHTML = `
+    <div class="space-y-3">
+      ${summaryCardHtml}
+      ${groupsHtml}
+      ${faqHtml}
     </div>
   `;
 
   listContainer.querySelectorAll('[data-ext-tool-url]').forEach((btn) => {
     btn.addEventListener('click', () => openUrl(btn.getAttribute('data-ext-tool-url')));
+  });
+  const faqToggle = listContainer.querySelector('[data-tools-faq-toggle]');
+  const faqBody = listContainer.querySelector('[data-tools-faq-body]');
+  const faqChev = listContainer.querySelector('[data-tools-faq-chev]');
+  faqToggle?.addEventListener('click', () => {
+    faqBody?.classList.toggle('hidden');
+    faqChev?.classList.toggle('rotate-180');
   });
 }
 
@@ -2831,7 +2999,7 @@ function renderTutorialApps(osKey) {
           <div class="flex items-center gap-2.5 min-w-0">
             <button type="button" class="btn-app-showcase relative w-10 h-10 rounded-xl shrink-0 cursor-pointer bg-transparent border-0 p-0 transition active:scale-95 ${hasAppMedia ? 'app-icon-has-media' : 'hover:opacity-90'}" data-id="${escapeHtml(app.id)}" data-os="${escapeHtml(currentTutorialOS)}" title="${_appTr('مشاهده محیط برنامه و آموزش', 'App preview & guide')}" aria-label="${escapeHtml(app.name)}">
               <span class="w-full h-full rounded-xl flex items-center justify-center shadow-sm overflow-hidden">
-                <img src="${escapeHtml(app.iconImg || `/static/img/apps/${app.id}.webp?v=fl4`)}" alt="${escapeHtml(app.name)}" class="w-full h-full object-cover rounded-2xl" data-img-fallback="src" data-fallback-src="${escapeHtml(app.iconImg || `/static/img/apps/${app.id}.png?v=fl4`)}" data-fallback-next="flex" />
+                <img src="${escapeHtml(app.iconImg || `/static/img/apps/${app.id}.webp?v=fl4`)}" alt="${escapeHtml(app.name)}" class="${app.iconImg?.includes('/static/img/icons/') ? 'ui-icon-img w-6 h-6 shrink-0 t-accent' : 'w-full h-full object-cover rounded-2xl'}" data-img-fallback="src" data-fallback-src="${escapeHtml(app.iconImg || `/static/img/apps/${app.id}.png?v=fl4`)}" data-fallback-next="flex" />
                 <span class="items-center justify-center hidden t-accent">${uiIcon('phone', 'w-5 h-5')}</span>
               </span>
               ${hasAppMedia ? `<span class="app-media-badge inline-flex items-center justify-center" aria-hidden="true">${uiIcon('photo', 'w-2.5 h-2.5 shrink-0')}</span>` : ''}
