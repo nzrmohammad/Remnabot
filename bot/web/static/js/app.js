@@ -17,17 +17,7 @@ const $ = id => {
 };
 // toPersianDigits is provided globally by utils.js
 
-// 1. Splash Screen Logic (zero artificial delay when cache/API is ready)
-function dismissSplash() {
-  const splashScreen = $('splashScreen');
-  const splashBar = $('splashBar');
-  if (!splashScreen || splashScreen.classList.contains('hidden')) return;
-  if (splashBar) splashBar.style.width = '100%';
-  splashScreen.style.opacity = '0';
-  splashScreen.style.pointerEvents = 'none';
-  setTimeout(() => splashScreen.classList.add('hidden'), 220);
-}
-
+// 1. Splash Screen & Manual Reload Logic (dismissSplash provided by utils.js)
 function runSplash() {
   const splashScreen = $('splashScreen');
   const splashBar = $('splashBar');
@@ -38,10 +28,17 @@ function runSplash() {
   splashScreen.style.pointerEvents = 'auto';
   splashBar.style.width = '0%';
   setTimeout(() => { splashBar.style.width = '100%'; }, 25);
-  setTimeout(dismissSplash, 260);
+  setTimeout(() => window.dismissSplash?.(), 260);
 }
 
-$('reloadBtn')?.addEventListener('click', runSplash);
+$('reloadBtn')?.addEventListener('click', async () => {
+  if (typeof syncUserDataWithApi === 'function') {
+    await syncUserDataWithApi(window.currentAccountId, { refresh: true });
+    showToast(_appTr('اطلاعات به‌روزرسانی شد.', 'Data refreshed.'), 'success', 2000);
+  } else {
+    runSplash();
+  }
+});
 
 // Accordion Toggle for Settings Boxes
 function toggleSettingsBox(targetId) {
@@ -3436,7 +3433,9 @@ function setupTelegramSDK() {
         if (qr && !qr.classList.contains('hidden')) {
           qr.classList.add('hidden');
           const qrToggle = $('qrToggleBtn');
-          if (qrToggle) qrToggle.innerHTML = '<span class="text-sm">📷</span>';
+          if (qrToggle && !qrToggle.querySelector('img')) {
+            qrToggle.innerHTML = typeof window.uiIcon === 'function' ? window.uiIcon('qr', 'w-4 h-4 shrink-0') : '';
+          }
           syncTelegramBackButton();
           return;
         }
@@ -5611,6 +5610,7 @@ function hydrateUserInterface(data) {
 
       const todayEl = $('dashboardTodayUsed');
       if (todayEl) todayEl.innerText = fmtTraffic(sub.today_used_gb ?? '0.00', { html: false });
+      window.clearSkeletonValues?.('#tab-dashboard');
 
       const quickRenewBar = $('dashboardQuickRenewBar');
       if (quickRenewBar) {
@@ -5809,6 +5809,7 @@ function hydrateUserInterface(data) {
       const todayEl = $('dashboardTodayUsed');
       if (todayEl) todayEl.innerText = fmtTraffic(0, { html: false });
       if (gaugeProgress) { gaugeProgress.style.strokeDashoffset = 314.15; gaugeProgress.setAttribute('stroke', 'url(#gradientMain)'); }
+      window.clearSkeletonValues?.('#tab-dashboard');
     }
   });
 
@@ -6431,6 +6432,8 @@ async function syncUserDataWithApi(accountId, options = {}) {
         onAction: () => syncUserDataWithApi(accountId),
       });
     }
+  } finally {
+    window.dismissSplash?.();
   }
 }
 
@@ -6680,9 +6683,94 @@ function initApp() {
     window.bindLazyGlobal('wheel', 'openLuckyWheel', null, { scope: 'app', name: 'wheel_modals' });
     window.bindLazyGlobal('shop', 'switchShopCategory');
     window.bindLazyGlobal('shop', 'purchaseCustomPlan');
+    window.bindLazyGlobal('shop', 'applyCustomPlanPreset');
     window.bindLazyGlobal('speedtest', 'openSpeedTestModal', null, { scope: 'app', name: 'tools_modals' });
     window.bindLazyGlobal('story', 'openStoryCard', null, { scope: 'app', name: 'tools_modals' });
   }
+
+  // Pull-to-refresh gesture on #contentArea
+  safeRun('setupPullToRefresh', () => {
+    const contentEl = $('contentArea');
+    const indicator = $('pullRefreshIndicator');
+    const labelEl = $('pullRefreshLabel');
+    if (!contentEl || !indicator || contentEl.dataset.ptrBound === '1') return;
+    contentEl.dataset.ptrBound = '1';
+
+    let startY = 0;
+    let pulling = false;
+    let refreshing = false;
+    const THRESHOLD = 52;
+
+    const resetIndicator = () => {
+      indicator.classList.remove('is-pulling');
+      if (!refreshing) {
+        indicator.style.height = '0px';
+        indicator.style.opacity = '0';
+      }
+    };
+
+    contentEl.addEventListener('touchstart', (e) => {
+      if (refreshing || window.isSystemBlocked || !e.touches || e.touches.length !== 1) return;
+      if (contentEl.scrollTop > 2) return;
+      if (document.querySelector('.modal-backdrop:not(.hidden)')) return;
+      if (e.target?.closest?.('input, textarea, select, [type="range"]')) return;
+      startY = e.touches[0].clientY;
+      pulling = true;
+    }, { passive: true });
+
+    contentEl.addEventListener('touchmove', (e) => {
+      if (!pulling || refreshing || !e.touches || e.touches.length !== 1) return;
+      if (contentEl.scrollTop > 2) {
+        pulling = false;
+        resetIndicator();
+        return;
+      }
+      const dy = e.touches[0].clientY - startY;
+      if (dy <= 6) {
+        resetIndicator();
+        return;
+      }
+      const damp = Math.min(68, (dy - 6) * 0.45);
+      indicator.classList.add('is-pulling');
+      indicator.style.height = `${damp}px`;
+      indicator.style.opacity = String(Math.min(1, damp / 36));
+      if (labelEl) {
+        labelEl.textContent = damp >= THRESHOLD
+          ? _appTr('رها کنید تا بروزرسانی شود', 'Release to refresh')
+          : _appTr('بکشید برای بروزرسانی', 'Pull to refresh');
+      }
+    }, { passive: true });
+
+    const finishPull = async () => {
+      if (!pulling) return;
+      pulling = false;
+      const pulledH = parseFloat(indicator.style.height || '0');
+      indicator.classList.remove('is-pulling');
+      if (pulledH >= THRESHOLD && !refreshing) {
+        refreshing = true;
+        indicator.style.height = '';
+        indicator.style.opacity = '';
+        indicator.classList.add('is-refreshing');
+        if (labelEl) labelEl.textContent = _appTr('در حال بروزرسانی...', 'Refreshing...');
+        window.hapticFeedback?.('light');
+        try {
+          await syncUserDataWithApi(window.currentAccountId, { refresh: true });
+          if (isTabVisible('tab-reports')) await _syncReportsTabIfDirty(true);
+          else if (isTabVisible('tab-wallet')) await _syncWalletTabIfDirty(true);
+        } catch (_) {
+        } finally {
+          refreshing = false;
+          indicator.classList.remove('is-refreshing');
+          resetIndicator();
+        }
+      } else {
+        resetIndicator();
+      }
+    };
+
+    contentEl.addEventListener('touchend', finishPull, { passive: true });
+    contentEl.addEventListener('touchcancel', finishPull, { passive: true });
+  });
 
   // DRY accordions
   safeRun('setupAccordions', () => {

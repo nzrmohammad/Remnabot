@@ -28,7 +28,7 @@
     <!-- ======================================================== -->
     <div id="splashScreen" class="absolute inset-0 z-50 flex flex-col items-center justify-center p-6 text-center transition-opacity duration-500 bg-[var(--page-bg)] text-[var(--text-main)]">
       <div class="relative mb-6">
-        <div class="w-24 h-24 rounded-xl bg-gradient-to-tr from-cyan-600 via-sky-600 to-blue-500 flex items-center justify-center shadow-xl shadow-cyan-500/25 pulse-glow">
+        <div class="w-24 h-24 rounded-xl splash-accent-box bg-gradient-to-tr from-cyan-600 via-sky-600 to-blue-500 flex items-center justify-center shadow-xl shadow-cyan-500/25 pulse-glow">
           <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-10 h-10 mx-auto" width="40" height="40" alt="" />
         </div>
         <div class="absolute -bottom-1 -right-1 w-7 h-7 bg-[var(--c-success)] rounded-full border-4 border-[var(--page-bg)] flex items-center justify-center text-xs text-white font-bold">
@@ -39,7 +39,7 @@
       <p class="text-xs t-muted mt-1">سامانه اختصاصی مدیریت اشتراک و پروکسی</p>
 
       <div class="w-48 h-1.5 rounded-full overflow-hidden mt-8 splash-progress-track">
-        <div id="splashBar" class="h-full bg-gradient-to-r from-cyan-500 to-sky-600 w-0 transition-all duration-1000 ease-out"></div>
+        <div id="splashBar" class="splash-accent-bar h-full bg-gradient-to-r from-cyan-500 to-sky-600 w-0 transition-all duration-1000 ease-out"></div>
       </div>
       <span class="text-[11px] t-subtle mt-2 font-sans">در حال بارگذاری اطلاعات حساب و نشست‌ها...</span>
     </div>
@@ -85,6 +85,12 @@
     <!-- 2. SCROLLABLE TAB CONTENT AREA                           -->
     <!-- ======================================================== -->
     <div id="contentArea" class="flex-1 overflow-y-auto custom-scroll px-4 pt-3.5 pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))]">
+
+      <!-- Pull-to-Refresh Indicator -->
+      <div id="pullRefreshIndicator" class="pull-refresh-indicator" aria-hidden="true">
+        <img src="/static/img/icons/sync.svg?v=fl2" class="pull-refresh-icon ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+        <span id="pullRefreshLabel">بکشید برای بروزرسانی</span>
+      </div>
 
       <!-- ======================================================== -->
       <!-- 0.1 SYSTEM MAINTENANCE OVERLAY                          -->
@@ -364,7 +370,7 @@
               <span>ترافیک کل سرویس</span>
             </span>
             <span class="text-xs font-bold t-success flex items-center gap-1">
-              <span id="dashboardRemainingTraffic" class="font-sans num-bidi font-bold" dir="ltr">-- GB</span>
+              <span id="dashboardRemainingTraffic" class="font-sans num-bidi font-bold skeleton-val" dir="ltr">-- GB</span>
               <span id="dashboardGaugeTopLabel" class="text-[11px] t-muted">مانده</span>
             </span>
           </div>
@@ -393,12 +399,12 @@
               </defs>
             </svg>
             <div class="absolute inset-0 flex flex-col items-center justify-center text-center p-2 -translate-y-0.5">
-              <span id="dashboardPercentRemaining" class="text-xl font-black t-main tracking-tight leading-none font-sans" dir="ltr">--%</span>
+              <span id="dashboardPercentRemaining" class="text-xl font-black t-main tracking-tight leading-none font-sans skeleton-val" dir="ltr">--%</span>
               <span id="dashboardGaugeLabel" class="text-[11px] t-muted font-medium mt-0.5" data-i18n="remaining_full">باقی‌مانده</span>
               <div class="mt-1 text-[11px] t-muted card-inset border border-card-border px-2 py-0.5 rounded-full font-semibold shadow-sm flex items-center justify-center">
-                <span id="dashboardUsagePill" class="font-sans font-bold t-accent num-bidi" dir="ltr">-- / -- GB</span>
+                <span id="dashboardUsagePill" class="font-sans font-bold t-accent num-bidi skeleton-val" dir="ltr">-- / -- GB</span>
               </div>
-              <div id="dashboardExpireDate" class="text-[10.5px] t-muted font-sans font-medium mt-1 leading-tight">--</div>
+              <div id="dashboardExpireDate" class="text-[10.5px] t-muted font-sans font-medium mt-1 leading-tight skeleton-val">--</div>
             </div>
           </div>
 
@@ -408,14 +414,14 @@
               <div class="text-[11px] t-muted group-hover:t-warn flex items-center justify-center gap-1 font-medium transition">
                 <img src="/static/img/icons/clock.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" aria-hidden="true" /> <span data-i18n="service_expiry_label">انقضای سرویس</span>
               </div>
-              <div id="dashboardDaysLeft" class="text-sm font-extrabold t-warn mt-0.5">-- روز</div>
+              <div id="dashboardDaysLeft" class="text-sm font-extrabold t-warn mt-0.5 skeleton-val">-- روز</div>
             </div>
             <div class="bg-transparent rounded-xl p-2.5 border border-card-border">
               <div class="text-[11px] t-muted flex items-center justify-center gap-1 font-medium">
                 <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" aria-hidden="true" />
                 <span data-i18n="today_usage_label">مصرف امروز</span>
               </div>
-              <div id="dashboardTodayUsed" class="text-sm font-extrabold t-accent mt-0.5 font-sans num-bidi" dir="ltr">0.00 GB</div>
+              <div id="dashboardTodayUsed" class="text-sm font-extrabold t-accent mt-0.5 font-sans num-bidi skeleton-val" dir="ltr">0.00 GB</div>
             </div>
           </div>
           <div id="dashboardUpsellCard" class="hidden mt-2.5"></div>
@@ -624,7 +630,13 @@
                 <span id="customPlanGbVal">30</span> <span>GB</span>
               </div>
             </div>
-            <input type="range" id="customPlanGbSlider" dir="rtl" min="5" max="300" step="5" value="30" class="w-full h-2 bg-slate-200 dark:bg-slate-700/80 rounded-lg appearance-none cursor-pointer accent-cyan-500" />
+            <input type="range" id="customPlanGbSlider" dir="rtl" min="5" max="300" step="5" value="30" class="range-accent" />
+            <div class="flex items-center gap-1.5 flex-wrap pt-0.5" dir="ltr">
+              <button type="button" data-act="applyCustomPlanPreset" data-args='["gb",30]' data-preset-kind="gb" data-preset-val="30" class="preset-chip custom-plan-preset font-sans">30 GB</button>
+              <button type="button" data-act="applyCustomPlanPreset" data-args='["gb",50]' data-preset-kind="gb" data-preset-val="50" class="preset-chip custom-plan-preset font-sans">50 GB</button>
+              <button type="button" data-act="applyCustomPlanPreset" data-args='["gb",100]' data-preset-kind="gb" data-preset-val="100" class="preset-chip custom-plan-preset font-sans">100 GB</button>
+              <button type="button" data-act="applyCustomPlanPreset" data-args='["gb",200]' data-preset-kind="gb" data-preset-val="200" class="preset-chip custom-plan-preset font-sans">200 GB</button>
+            </div>
           </div>
 
           <!-- Duration Slider -->
@@ -636,7 +648,13 @@
                 <span class="text-xs t-muted font-sans" data-i18n="days_unit">روز</span>
               </div>
             </div>
-            <input type="range" id="customPlanDaysSlider" dir="rtl" min="10" max="180" step="5" value="30" class="w-full h-2 bg-slate-200 dark:bg-slate-700/80 rounded-lg appearance-none cursor-pointer accent-indigo-500" />
+            <input type="range" id="customPlanDaysSlider" dir="rtl" min="10" max="180" step="5" value="30" class="range-accent" />
+            <div class="flex items-center gap-1.5 flex-wrap pt-0.5">
+              <button type="button" data-act="applyCustomPlanPreset" data-args='["days",30]' data-preset-kind="days" data-preset-val="30" class="preset-chip custom-plan-preset font-sans">30 <span data-i18n="days_unit">روز</span></button>
+              <button type="button" data-act="applyCustomPlanPreset" data-args='["days",60]' data-preset-kind="days" data-preset-val="60" class="preset-chip custom-plan-preset font-sans">60 <span data-i18n="days_unit">روز</span></button>
+              <button type="button" data-act="applyCustomPlanPreset" data-args='["days",90]' data-preset-kind="days" data-preset-val="90" class="preset-chip custom-plan-preset font-sans">90 <span data-i18n="days_unit">روز</span></button>
+              <button type="button" data-act="applyCustomPlanPreset" data-args='["days",180]' data-preset-kind="days" data-preset-val="180" class="preset-chip custom-plan-preset font-sans">180 <span data-i18n="days_unit">روز</span></button>
+            </div>
           </div>
 
           <!-- Concurrent Devices / HWID Slider -->
@@ -648,7 +666,7 @@
                 <span class="text-xs t-muted font-sans" data-i18n="custom_hwid_unit">کاربر</span>
               </div>
             </div>
-            <input type="range" id="customPlanHwidSlider" dir="rtl" min="1" max="10" step="1" value="2" class="w-full h-2 bg-slate-200 dark:bg-slate-700/80 rounded-lg appearance-none cursor-pointer accent-sky-500" />
+            <input type="range" id="customPlanHwidSlider" dir="rtl" min="1" max="10" step="1" value="2" class="range-accent" />
           </div>
 
           <!-- Price Calculation Box -->

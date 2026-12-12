@@ -82,8 +82,8 @@ function setupCouponInput() {
       }
     } catch (err) {
       showToast(_shopTr('❌ خطا در بررسی کد تخفیف.', '❌ Error validating promo code.'));
-      applyCouponBtn.innerText = _shopTr('اعمال', 'Apply');
-      applyCouponBtn.className = 'bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold px-4 py-2 rounded-lg transition active:scale-95 shadow shrink-0';
+      applyCouponBtn.innerHTML = `<span class="inline-flex items-center gap-1">${_shopIcon('zap', 'w-3.5 h-3.5 shrink-0 inline-block brightness-0 invert')}<span>${_shopTr('اعمال', 'Apply')}</span></span>`;
+      applyCouponBtn.className = 'btn btn-primary text-xs font-semibold px-4 py-2 rounded-lg shadow shrink-0';
       couponInput.disabled = false;
     } finally {
       applyCouponBtn.disabled = false;
@@ -289,6 +289,52 @@ function initCustomPlanBuilder() {
   updateCustomPlanCalculation();
 }
 
+function _syncRangeProgress(slider) {
+  if (!slider) return;
+  const min = Number(slider.min || 0);
+  const max = Number(slider.max || 100);
+  const val = Number(slider.value || min);
+  const pct = max > min ? Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100)) : 0;
+  slider.style.setProperty('--range-pct', `${pct.toFixed(2)}%`);
+}
+
+function _syncCustomPlanPresets(gb, days, hwid) {
+  const sliderMap = {
+    gb: { slider: document.getElementById('customPlanGbSlider'), val: gb },
+    days: { slider: document.getElementById('customPlanDaysSlider'), val: days },
+    hwid: { slider: document.getElementById('customPlanHwidSlider'), val: hwid },
+  };
+  document.querySelectorAll('.custom-plan-preset[data-preset-kind][data-preset-val]').forEach((btn) => {
+    const kind = btn.getAttribute('data-preset-kind');
+    const pVal = Number(btn.getAttribute('data-preset-val'));
+    const entry = sliderMap[kind];
+    if (!entry || !entry.slider) return;
+    const min = Number(entry.slider.min || 0);
+    const max = Number(entry.slider.max || 999999);
+    const outOfRange = pVal < min || pVal > max;
+    btn.classList.toggle('hidden', outOfRange);
+    btn.classList.toggle('is-active', !outOfRange && entry.val === pVal);
+    btn.setAttribute('aria-pressed', !outOfRange && entry.val === pVal ? 'true' : 'false');
+  });
+}
+
+function applyCustomPlanPreset(kind, val) {
+  const idMap = {
+    gb: 'customPlanGbSlider',
+    days: 'customPlanDaysSlider',
+    hwid: 'customPlanHwidSlider',
+  };
+  const slider = document.getElementById(idMap[kind]);
+  if (!slider) return;
+  const min = Number(slider.min || 0);
+  const max = Number(slider.max || 999999);
+  const clamped = Math.max(min, Math.min(max, Number(val || min)));
+  slider.value = String(clamped);
+  window.hapticFeedback?.('selection');
+  updateCustomPlanCalculation();
+}
+window.applyCustomPlanPreset = applyCustomPlanPreset;
+
 function _shopMoneyParts(tomanAmount, sign = '') {
   if (typeof window.formatDisplayMoneyParts === 'function') {
     return window.formatDisplayMoneyParts(tomanAmount, { sign });
@@ -381,6 +427,11 @@ async function updateCustomPlanCalculation() {
   const gb = Number(gbSlider.value || 30);
   const days = Number(daysSlider.value || 30);
   const hwid = Number(hwidSlider?.value || 2);
+
+  _syncRangeProgress(gbSlider);
+  _syncRangeProgress(daysSlider);
+  _syncRangeProgress(hwidSlider);
+  _syncCustomPlanPresets(gb, days, hwid);
 
   const valGbEl = document.getElementById('customPlanGbVal');
   const valDaysEl = document.getElementById('customPlanDaysVal');
@@ -1962,8 +2013,8 @@ async function showPurchaseModal(res, fallbackPlanName, fallbackPlanPrice) {
     const cBtn = document.getElementById('applyCouponBtn');
     if (cBtn) {
       cBtn.disabled = false;
-      cBtn.innerText = _shopTr('اعمال', 'Apply');
-      cBtn.className = 'bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold px-4 py-2 rounded-lg transition';
+      cBtn.innerHTML = `<span class="inline-flex items-center gap-1">${_shopIcon('zap', 'w-3.5 h-3.5 shrink-0 inline-block brightness-0 invert')}<span>${_shopTr('اعمال', 'Apply')}</span></span>`;
+      cBtn.className = 'btn btn-primary text-xs font-semibold px-4 py-2 rounded-lg shadow shrink-0';
     }
     if (window.lastUserData) renderShopPlans(window.lastUserData);
     if (typeof syncUserDataWithApi === 'function') syncUserDataWithApi(window.currentAccountId);

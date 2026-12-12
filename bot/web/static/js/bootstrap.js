@@ -53,6 +53,7 @@
     }
   } catch (e) {}
 
+  // Fail-safe dismissal only when API/cache hydration takes abnormally long
   setTimeout(() => {
     const splash = document.getElementById('splashScreen');
     if (splash && !splash.classList.contains('hidden')) {
@@ -60,5 +61,5 @@
       splash.style.pointerEvents = 'none';
       setTimeout(() => splash.classList.add('hidden'), 220);
     }
-  }, 650);
+  }, 2400);
 })();

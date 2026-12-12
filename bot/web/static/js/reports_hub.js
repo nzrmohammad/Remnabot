@@ -230,6 +230,7 @@ function resetActiveSubAnalytics() {
   // 3. Reset Burn Rate & Analytics
   const speedBadge = document.getElementById('repBurnSpeedBadge');
   if (speedBadge) speedBadge.innerText = _appTr('غیرفعال', 'Inactive');
+  window.clearSkeletonValues?.('#tab-reports');
   const avgDailyEl = document.getElementById('repBurnAvgDaily');
   if (avgDailyEl) avgDailyEl.innerText = '0 GB';
   const projectedDaysEl = document.getElementById('repBurnProjectedDays');
@@ -655,6 +656,7 @@ function renderReportsHubData(data) {
         resetActiveSubAnalytics();
       }
     }
+    window.clearSkeletonValues?.('#tab-reports');
 }
 window.renderReportsHubData = renderReportsHubData;
 

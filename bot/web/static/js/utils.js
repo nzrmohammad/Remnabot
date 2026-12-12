@@ -45,6 +45,7 @@ const _ACTION_LAZY_MODULES = {
   openStoryCard: 'story',
   switchShopCategory: 'shop',
   purchaseCustomPlan: 'shop',
+  applyCustomPlanPreset: 'shop',
   applyCouponCodeDirectly: 'shop',
   openShopGuidanceModal: 'shop',
   openCheckoutConfirmModal: 'shop',
@@ -2180,13 +2181,21 @@ function dismissSplash() {
   if (!splash || splash.classList.contains('hidden')) return;
 
   if (splashBar) splashBar.style.width = '100%';
+  splash.style.opacity = '0';
+  splash.style.pointerEvents = 'none';
   setTimeout(() => {
-    splash.style.opacity = '0';
-    splash.style.pointerEvents = 'none';
-    setTimeout(() => {
-      splash.classList.add('hidden');
-    }, 350);
-  }, 250);
+    splash.classList.add('hidden');
+  }, 220);
+}
+
+function clearSkeletonValues(scope) {
+  const root = typeof scope === 'string'
+    ? document.querySelector(scope)
+    : (scope && scope.querySelectorAll ? scope : document);
+  if (!root) return;
+  root.querySelectorAll('.skeleton-val').forEach((el) => {
+    el.classList.remove('skeleton-val');
+  });
 }
 
 
@@ -2596,6 +2605,7 @@ if (typeof window !== 'undefined') {
   window.formatSpeed = formatSpeed;
   window.formatChatTimestamp = formatChatTimestamp;
   window.dismissSplash = dismissSplash;
+  window.clearSkeletonValues = clearSkeletonValues;
   window.formatDateToJalali = formatDateToJalali;
   window.formatLocalizedDate = formatLocalizedDate;
   window.formatPlanTitle = formatPlanTitle;
@@ -2676,6 +2686,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined' && !window.
       if (!target || typeof target.closest !== 'function') return;
       const tag = target.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON' || tag === 'A') return;
+      if (target.closest('[data-keydown]')) return;
       const roleBtn = target.closest('[role="button"][tabindex="0"]');
       if (roleBtn) {
         e.preventDefault();
