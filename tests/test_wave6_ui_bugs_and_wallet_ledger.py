@@ -1027,8 +1027,9 @@ async def test_wave10_webhook_bot_username_snapshots_cleanup_and_nightly_retenti
     assert 'id="userChartTop1ColorRow"' in prof_html and 'data-act="setUserChartTop1Color"' in prof_html
     assert 'id="userChartMeColorRow"' in prof_html and 'data-act="setUserChartMeColor"' in prof_html
     appearance_box = prof_html[prof_html.index('id="userBoxWalletSettings"'):prof_html.index('id="userBoxReports"')]
-    for section_key in ('data-i18n="app_look_section_t"', 'data-i18n="wallet_section_t"', 'data-i18n="charts_section_t"'):
-        assert section_key in appearance_box
+    for pane_id in ('id="appSubpane-appearance"', 'id="appSubpane-display"', 'id="appSubpane-wallet"', 'id="appSubpane-charts"'):
+        assert pane_id in appearance_box
+    assert 'data-i18n="app_look_section_t"' not in appearance_box
     app_js = (_ROOT / "bot/web/static/js/app.js").read_text(encoding="utf-8")
     assert app_js.index("const _CHART_COLOR_GROUPS = [") < app_js.index("function _syncUserAppearanceControls(")
 

@@ -860,7 +860,7 @@
       const res = await window.api.getPayLinkInfo(code);
       const link = res?.data?.link || res?.link;
       if (!res?.ok || !link) {
-        window.showToast?.(res?.data?.message || (_isEn() ? 'Payment link expired or unavailable.' : 'لینک پرداخت یافت نشد یا منقضی شده است.'), 'warning', 4500);
+        window.showToast?.(res?.message || res?.data?.message || (_isEn() ? 'Payment link expired or unavailable.' : 'لینک پرداخت یافت نشد یا منقضی شده است.'), 'warning', 4500);
         return;
       }
       _activeSharedPayCode = link.code || code;
@@ -909,11 +909,11 @@
         _haptic('success');
         window.closeModal?.('sharedPayLinkModal');
         window.launchCelebrationConfetti?.();
-        window.showToast?.(res.data?.message || (_isEn() ? '✅ Payment completed.' : '✅ پرداخت اشتراکی انجام شد.'), 'success', 5000);
+        window.showToast?.(res?.message || res?.data?.message || (_isEn() ? '✅ Payment completed.' : '✅ پرداخت اشتراکی انجام شد.'), 'success', 5000);
         window.syncUserDataWithApi?.(window.currentAccountId, { refresh: true });
       } else {
         _haptic('error');
-        window.showToast?.(res?.data?.message || (_isEn() ? 'Payment failed.' : 'پرداخت انجام نشد.'), 'warning', 4500);
+        window.showToast?.(res?.message || res?.data?.message || (_isEn() ? 'Payment failed.' : 'پرداخت انجام نشد.'), 'warning', 4500);
       }
     } catch (_) {
       window.showToast?.(_isEn() ? 'Server error.' : 'خطا در ارتباط با سرور.', 'error');

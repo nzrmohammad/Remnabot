@@ -372,6 +372,19 @@ function _syncCustomPlanPresets(gb, days, hwid) {
     btn.classList.toggle('is-active', !outOfRange && entry.val === pVal);
     btn.setAttribute('aria-pressed', !outOfRange && entry.val === pVal ? 'true' : 'false');
   });
+
+  document.querySelectorAll('.custom-plan-bundle-preset[data-bundle-preset]').forEach((btn) => {
+    const parts = String(btn.getAttribute('data-bundle-preset') || '').split('-').map(Number);
+    const [bGb, bDays, bHwid] = parts;
+    const gbOk = sliderMap.gb.slider ? (bGb >= Number(sliderMap.gb.slider.min || 0) && bGb <= Number(sliderMap.gb.slider.max || 999999)) : true;
+    const daysOk = sliderMap.days.slider ? (bDays >= Number(sliderMap.days.slider.min || 0) && bDays <= Number(sliderMap.days.slider.max || 999999)) : true;
+    const hwidOk = sliderMap.hwid.slider ? (bHwid >= Number(sliderMap.hwid.slider.min || 1) && bHwid <= Number(sliderMap.hwid.slider.max || 99)) : true;
+    const outOfRange = !(gbOk && daysOk && hwidOk);
+    const isAct = !outOfRange && gb === bGb && days === bDays && hwid === bHwid;
+    btn.classList.toggle('hidden', outOfRange);
+    btn.classList.toggle('is-active', isAct);
+    btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
+  });
 }
 
 function applyCustomPlanPreset(kind, val) {
@@ -390,6 +403,21 @@ function applyCustomPlanPreset(kind, val) {
   updateCustomPlanCalculation();
 }
 window.applyCustomPlanPreset = applyCustomPlanPreset;
+
+function applyCustomPlanBundlePreset(gbVal, daysVal, hwidVal) {
+  const clamp = (slider, v) => {
+    if (!slider) return;
+    const min = Number(slider.min || 0);
+    const max = Number(slider.max || 999999);
+    slider.value = String(Math.max(min, Math.min(max, Number(v || min))));
+  };
+  clamp(document.getElementById('customPlanGbSlider'), gbVal);
+  clamp(document.getElementById('customPlanDaysSlider'), daysVal);
+  clamp(document.getElementById('customPlanHwidSlider'), hwidVal);
+  window.hapticFeedback?.('selection');
+  updateCustomPlanCalculation();
+}
+window.applyCustomPlanBundlePreset = applyCustomPlanBundlePreset;
 
 function _shopMoneyParts(tomanAmount, sign = '') {
   if (typeof window.formatDisplayMoneyParts === 'function') {
@@ -1174,7 +1202,7 @@ function renderFilteredShopPlans() {
                     ${_shopIcon('ticket', 'w-3.5 h-3.5 shrink-0 text-amber-500')}
                   </button>` : '';
     const descRowHtml = `
-        <div class="flex items-center justify-start gap-1.5 mt-1.5" dir="${isEn ? 'ltr' : 'rtl'}">
+        <div class="flex items-center justify-start gap-1.5 mt-2" dir="${isEn ? 'ltr' : 'rtl'}">
           <p class="shop-plan-desc min-w-0 text-[10.5px] leading-snug t-muted ${isEn ? 'text-left' : 'text-right'} line-clamp-2 tracking-tight">${safeDesc}</p>${discountToggleBtnHtml}
         </div>`;
     const cardHeaderHtml = isEn ? `
@@ -1197,32 +1225,32 @@ function renderFilteredShopPlans() {
           </div>
         </div>`;
     return `
-      <div class="shop-plan-card card p-3 border ${badgeBorderClass} relative overflow-hidden group">
+      <div class="shop-plan-card card p-3.5 border ${badgeBorderClass} relative overflow-hidden group">
         ${planBadge}
         ${cardHeaderHtml}
         ${limitedStockBlock}
         ${hasDiscountBadges ? `
-          <div class="plan-discounts-box hidden flex items-center justify-start gap-1.5 flex-wrap my-2 -ml-2" dir="ltr">
+          <div class="plan-discounts-box hidden flex items-center justify-start gap-1.5 flex-wrap my-2.5 -ml-2" dir="ltr">
             ${hasLoyaltyDiscount ? `<span class="badge ${tagThemeClass} text-[11px] font-sans num-bidi" title="${_shopTr('تخفیف وفاداری', 'Loyalty Discount')}">${typeof uiEmojiIcon === 'function' ? uiEmojiIcon(userTierIcon, 'w-3.5 h-3.5 shrink-0') : `<span>${userTierIcon}</span>`}<span>Loyalty (-${loyaltyPctEnglish}%)</span></span>` : ''}
             ${hasFlashDiscount ? `<span class="badge s-danger-soft text-[11px] font-sans num-bidi" title="${_shopTr('فروش ویژه', 'Flash Sale')}">${_shopIcon('zap', 'w-3 h-3 shrink-0')}<span>Flash (-${flashPctEnglish}%)</span></span>` : ''}
             ${discountVal > 0 ? `<span class="badge ${tagThemeClass} text-[11px] font-sans num-bidi">${_shopIcon('ticket', 'w-3 h-3 shrink-0')}<span>${window.activeCoupon?.code ? escapeHtml(window.activeCoupon.code) : _shopTr('کوپن', 'Coupon')} (-${toEnglishDigits(window.activeCoupon?.discount_percent || 0)}%)</span></span>` : ''}
           </div>
         ` : ''}
-        <div class="shop-plan-specs flex items-center justify-between my-2 text-[11px] px-2.5 py-1.5 whitespace-nowrap overflow-hidden">
+        <div class="shop-plan-specs flex items-center justify-between my-3 text-[11px] px-2.5 py-2 whitespace-nowrap overflow-hidden">
           <span class="flex items-center gap-1">${_shopIcon('reports', 'w-3.5 h-3.5 shrink-0')}<b dir="ltr" class="font-sans t-main num-bidi">${trafficText}</b></span>
           <span class="w-px h-3 bg-slate-300/30 dark:bg-slate-700/40"></span>
           ${durationText}
           <span class="w-px h-3 bg-slate-300/30 dark:bg-slate-700/40"></span>
           <span class="flex items-center gap-1">${_shopIcon('phone', 'w-3.5 h-3.5 shrink-0')}<b class="t-main">${devLimitText}</b></span>
         </div>
-        <div class="flex items-center justify-between mb-2 px-1 text-[11px] t-muted">
+        <div class="flex items-center justify-between mb-3 px-1 text-[11px] t-muted">
           <span class="flex items-center gap-1">
             ${_shopIcon('globe', 'w-3.5 h-3.5 shrink-0')}
             <span>${_shopTr('کشورها:', 'Countries:')}</span>
           </span>
           <span class="inline-flex items-center gap-1 text-xs tracking-wider" dir="ltr">${flagsList}</span>
         </div>
-        <button class="buy-plan-btn w-full ${btnClass} text-xs py-2 rounded-xl transition shadow active:scale-[0.98] inline-flex items-center justify-center gap-1.5" data-id="${p.id}" data-price="${finalPrice}" data-name="${escapeHtml(p.name)}" data-traffic="${p.traffic_gb}" data-days="${p.duration_days}" data-badge="${escapeHtml(p.badge || '')}" data-squad="${escapeHtml(p.squad_uuid || '')}" data-flags="${escapeHtml(JSON.stringify(activeFlags))}">
+        <button class="buy-plan-btn w-full ${btnClass} text-xs py-2.5 rounded-xl transition shadow active:scale-[0.98] inline-flex items-center justify-center gap-1.5" data-id="${p.id}" data-price="${finalPrice}" data-name="${escapeHtml(p.name)}" data-traffic="${p.traffic_gb}" data-days="${p.duration_days}" data-badge="${escapeHtml(p.badge || '')}" data-squad="${escapeHtml(p.squad_uuid || '')}" data-flags="${escapeHtml(JSON.stringify(activeFlags))}">
           ${_shopIcon('cart', 'w-3.5 h-3.5 shrink-0')}
           <span>${buttonLabel}${buttonPriceText}</span>
         </button>
@@ -1395,11 +1423,14 @@ async function openCheckoutConfirmModal(plan) {
       if (switchBox) switchBox.classList.toggle('hidden', wantsNew || !isSwitch);
       updateCustomUsernameVisibility(wantsNew);
       if (confirmBtn) {
-        confirmBtn.innerHTML = _renderConfirmPurchaseBtnHtml(
-          wantsNew
-            ? _shopTr('تایید و خرید اشتراک جدید', 'Confirm & Create Subscription')
-            : (isSwitch ? _shopTr('تایید و ارتقای سرور', 'Confirm & Switch Server') : _shopTr('تایید و خرید آنی', 'Confirm & Purchase Now'))
-        );
+        confirmBtn.classList.toggle('hidden', isShortage);
+        if (!isShortage) {
+          confirmBtn.innerHTML = _renderConfirmPurchaseBtnHtml(
+            wantsNew
+              ? _shopTr('تایید و خرید اشتراک جدید', 'Confirm & Create Subscription')
+              : (isSwitch ? _shopTr('تایید و ارتقای سرور', 'Confirm & Switch Server') : _shopTr('تایید و خرید آنی', 'Confirm & Purchase Now'))
+          );
+        }
       }
     };
   }
@@ -1455,22 +1486,29 @@ async function openCheckoutConfirmModal(plan) {
   const sharePayInput = document.getElementById('checkoutSharePayLinkInput');
   const copyPayBtn = document.getElementById('checkoutCopyPayLinkBtn');
   const tgPayBtn = document.getElementById('checkoutTgForwardPayLinkBtn');
+  const actionsRow = document.getElementById('checkoutActionsRow');
   if (sharePayResult) sharePayResult.classList.add('hidden');
   if (sharePayBtn) {
     const canShareLink = Boolean(!plan.isCustom && Number(plan.id || 0) > 0);
     sharePayBtn.classList.toggle('hidden', !canShareLink);
+    if (actionsRow) {
+      actionsRow.classList.toggle('grid-cols-2', canShareLink);
+      actionsRow.classList.toggle('grid-cols-1', !canShareLink);
+    }
     sharePayBtn.disabled = false;
     sharePayBtn.onclick = async () => {
       if (!canShareLink || !window.api?.createPayLink) return;
       const createNew = Boolean(createNewCheck?.checked && createNewWrap && !createNewWrap.classList.contains('hidden'));
       const isUserVis = Boolean(customUsernameWrap && !customUsernameWrap.classList.contains('hidden'));
       const customU = isUserVis ? (customUsernameInput?.value || '').trim() : '';
-      const targetId = createNew ? null : (window.currentAccountId || null);
+      const targetId = createNew ? null : (window.currentAccountId || window.lastUserData?.active_sub?.id || null);
+      const targetUname = createNew ? null : (window.lastUserData?.active_sub?.username || null);
       sharePayBtn.disabled = true;
       try {
         const res = await window.api.createPayLink({
           service_id: plan.id,
           target_account_id: targetId,
+          target_username: targetUname,
           custom_username: customU || null,
         });
         const linkObj = res?.data?.link || res?.link;
@@ -1478,16 +1516,19 @@ async function openCheckoutConfirmModal(plan) {
           const cleanBot = String(window.lastUserData?.bot_username || '').replace(/^@/, '').trim();
           if (cleanBot) linkObj.share_url = `https://t.me/${cleanBot}?start=pay_${linkObj.code}`;
         }
-        if (res?.ok && linkObj?.share_url) {
-          if (sharePayInput) sharePayInput.value = linkObj.share_url;
+        const resolvedUrl = linkObj?.share_url || (linkObj?.code ? `pay_${linkObj.code}` : '');
+        if (res?.ok && linkObj && resolvedUrl) {
+          if (sharePayInput) sharePayInput.value = resolvedUrl;
           if (sharePayResult) sharePayResult.classList.remove('hidden');
           if (copyPayBtn) {
             copyPayBtn.onclick = () => {
-              window.copyToClipboard?.(linkObj.share_url, _shopTr('✅ لینک پرداخت کپی شد.', '✅ Payment link copied.'), 'success', copyPayBtn);
+              window.copyToClipboard?.(resolvedUrl, _shopTr('✅ لینک پرداخت کپی شد.', '✅ Payment link copied.'), 'success', copyPayBtn);
             };
           }
           if (tgPayBtn) {
+            tgPayBtn.classList.toggle('hidden', !linkObj.share_url);
             tgPayBtn.onclick = () => {
+              if (!linkObj.share_url) return;
               const rawPlanName = String(linkObj.service_name || plan.name || '').trim();
               const isEn = typeof window.getAppLanguage === 'function' ? window.getAppLanguage() === 'en' : false;
               const formattedPlanName = typeof formatPlanTitle === 'function'
@@ -1498,13 +1539,19 @@ async function openCheckoutConfirmModal(plan) {
                 `Please pay for my plan (${formattedPlanName}) - ${Number(linkObj.amount || 0).toLocaleString('en-US')} Toman:`
               );
               const tgShare = `https://t.me/share/url?url=${encodeURIComponent(linkObj.share_url)}&text=${encodeURIComponent(txt)}`;
-              if (window.Telegram?.WebApp?.openTelegramLink) window.Telegram.WebApp.openTelegramLink(tgShare);
-              else window.open(tgShare, '_blank', 'noopener,noreferrer');
+              if (window.Telegram?.WebApp?.openTelegramLink) {
+                try { window.Telegram.WebApp.openTelegramLink(tgShare); }
+                catch (_) { window.open(tgShare, '_blank', 'noopener,noreferrer'); }
+              } else {
+                window.open(tgShare, '_blank', 'noopener,noreferrer');
+              }
             };
           }
+          window.loadWalletPayLinks?.(true);
+          showToast(_shopTr('✅ لینک پرداخت اشتراکی ساخته شد.', '✅ Shared payment link created.'), 'success');
           if (typeof hapticFeedback === 'function') hapticFeedback('success');
         } else {
-          showToast(res?.data?.message || res?.data?.error || _shopTr('خطا در ساخت لینک پرداخت', 'Could not create payment link.'), 'warning');
+          showToast(res?.message || res?.error || res?.data?.message || _shopTr('خطا در ساخت لینک پرداخت', 'Could not create payment link.'), 'warning');
         }
       } catch (_) {
         showToast(_shopTr('خطا در ارتباط با سرور.', 'Server error.'), 'error');
@@ -2184,6 +2231,17 @@ function showShopGuidanceToast() {
   }
 }
 window.showShopGuidanceToast = showShopGuidanceToast;
+
+window.goToWalletPayLinks = async function () {
+  closeModal('checkoutConfirmModal');
+  if (typeof window.switchTab === 'function') {
+    await window.switchTab('tab-wallet');
+  }
+  await window.loadWalletPayLinks?.(true);
+  setTimeout(() => {
+    document.getElementById('walletPayLinksCard')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, 120);
+};
 
 window.renderShopPlans = renderShopPlans;
 window.setupCouponInput = setupCouponInput;

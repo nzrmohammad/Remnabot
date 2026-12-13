@@ -47,7 +47,7 @@ def test_header_theme_before_support_and_lucide_default():
     assert ": 'telegram';" in icons_js
     assert 'id="iconPackTelegramBtn"' in profile_html
     tg_line = [ln for ln in profile_html.splitlines() if 'id="iconPackTelegramBtn"' in ln][0]
-    assert "bg-blue-600 text-white" in tg_line
+    assert "tab-pill-active" in tg_line
 
 
 def test_share_and_all_ui_icons_exist_in_solar_and_lucide():

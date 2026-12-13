@@ -39,6 +39,7 @@ html.theme-light .speedtest-entry-btn {
 
 /* Active blue button icons keep full-color artwork in default Fluent pack only */
 html:not(.iconpack-lucide):not(.iconpack-solar):not(.iconpack-phosphor):not(.iconpack-mingcute) #shopCategoryBtn-full.bg-blue-600 img,
+html:not(.iconpack-lucide):not(.iconpack-solar):not(.iconpack-phosphor):not(.iconpack-mingcute) .tab-pill-active img,
 html:not(.iconpack-lucide):not(.iconpack-solar):not(.iconpack-phosphor):not(.iconpack-mingcute) #shopCategoryBtn-traffic.bg-blue-600 img,
 html:not(.iconpack-lucide):not(.iconpack-solar):not(.iconpack-phosphor):not(.iconpack-mingcute) #shopCategoryBtn-time.bg-blue-600 img,
 html:not(.iconpack-lucide):not(.iconpack-solar):not(.iconpack-phosphor):not(.iconpack-mingcute) #shopCategoryBtn-custom.bg-blue-600 img,

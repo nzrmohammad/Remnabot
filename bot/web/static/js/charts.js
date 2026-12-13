@@ -678,14 +678,25 @@ async function renderLineCurveChart(containerId, labels, data, peakHour = null, 
   }
 
   const ctx = canvas.getContext('2d');
+  const barPal = getUserChartBarPalette(isLight);
+  const hasCustomBar = (() => {
+    try { return Boolean(localStorage.getItem('remna_chart_bar_color')); } catch (_) { return false; }
+  })();
+  const lineColor = hasCustomBar ? barPal.border : (tokens ? tokens.warn : (isLight ? '#d97706' : '#f59e0b'));
+  const lineTopAlpha = hasCustomBar
+    ? barPal.fill.replace(/[\d.]+\)\s*$/, isLight ? '0.35)' : '0.30)')
+    : (isLight ? 'rgba(245, 158, 11, 0.35)' : 'rgba(245, 158, 11, 0.30)');
+  const lineBottomAlpha = hasCustomBar
+    ? barPal.fill.replace(/[\d.]+\)\s*$/, '0.0)')
+    : 'rgba(245, 158, 11, 0.0)';
   const gradient = ctx.createLinearGradient(0, 0, 0, 150);
-  gradient.addColorStop(0, isLight ? 'rgba(245, 158, 11, 0.35)' : 'rgba(245, 158, 11, 0.30)');
-  gradient.addColorStop(1, 'rgba(245, 158, 11, 0.0)');
+  gradient.addColorStop(0, lineTopAlpha);
+  gradient.addColorStop(1, lineBottomAlpha);
 
   const isEn = _chartIsEn();
-  const warnColor = tokens ? tokens.warn : (isLight ? '#d97706' : '#f59e0b');
+  const warnColor = lineColor;
   const yestColor = isLight ? 'rgba(14, 116, 144, 0.72)' : 'rgba(56, 189, 248, 0.75)';
-  const todayPointBg = tokens ? tokens.warn : (isLight ? '#d97706' : '#fbbf24');
+  const todayPointBg = lineColor;
   const datasetCfg = {
     label: _chartTr('مصرف ساعتی', 'Hourly Usage'),
     data: cleanData,

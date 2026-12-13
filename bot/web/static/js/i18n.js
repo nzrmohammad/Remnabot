@@ -353,7 +353,7 @@
     set_silent_bot_t: 'Silent Delivery (Mute Alerts)',
     set_silent_bot_d: 'Deliver Telegram reports and alerts silently without sound or vibration',
     accent_color_t: 'Primary Accent Color',
-    accent_color_d: 'Theme buttons, active tabs and highlights across the Mini App',
+    accent_color_d: 'Ocean Blue',
     haptic_profile_t: 'Haptic Vibration Level',
     haptic_profile_d: 'Tactile feedback on clicks, purchases and alerts',
     haptic_all_btn: 'Full',
@@ -377,7 +377,7 @@
     date_format_d: 'Highlight remaining days or exact date first',
     date_days_btn: 'Days Left',
     date_date_btn: 'Exact Date',
-    per_acc_alerts_t: 'Per-Subscription Alert Thresholds',
+    per_acc_alerts_t: 'Advanced: Per-Subscription Alert Thresholds',
     per_acc_alerts_d: 'Optional custom traffic % and expiry days per account',
     settings_identity_title: 'Card, Invoice & Leaderboard Name',
     settings_identity_sub: 'Custom invoice name & leaderboard privacy mode',
@@ -409,8 +409,8 @@
     traffic_alert_sub: 'Alert before quota ends ({percent}%)',
     expire_alert_sub: 'Notify {days} days before expiration',
     expire_days_badge: '{days} days',
-    settings_wallet_title: 'App Appearance & Wallet',
-    settings_wallet_sub: 'Haptics, display currency & 3D wallet card',
+    settings_wallet_title: 'Appearance & Display',
+    settings_wallet_sub: 'Accent color, fonts, dashboard, wallet & charts',
     app_look_section_t: 'Interface & Typography',
     app_subtab_appearance: 'Look',
     app_subtab_display: 'Dashboard',
@@ -422,7 +422,7 @@
     set_wallet_graphic_d: 'Show metallic 3D card instead of classic view',
     set_currency_t: 'Wallet Display Currency',
     set_wallet_color_t: 'Wallet Card Color',
-    reset_appearance_btn: 'Reset to Defaults',
+    reset_appearance_btn: 'Reset Appearance Defaults',
     font_setting_t: 'App Typeface',
     font_setting_d: 'Switch between Vazirmatn & Dastkhat font',
     font_vazir_btn: 'Vazirmatn',
@@ -442,8 +442,8 @@
     chart_bar_color_t: 'Usage Chart Bar Color',
     chart_top1_color_t: 'Top #1 Bar Color (Leaderboard)',
     chart_me_color_t: 'Your Bar Color (Leaderboard)',
-    settings_sec_title: 'Subscription & Link Security',
-    settings_sec_sub: 'Auto-renew, link reset & regeneration',
+    settings_sec_title: 'Security, Subscription & Identity',
+    settings_sec_sub: 'Auto-renew, link reset, invoice name & leaderboard',
     settings_sec_desc: 'If your subscription link was leaked or stops updating, revoke it immediately and issue a fresh private link.',
     settings_sec_btn: 'Regenerate Current Link',
     traffic_transfer_toggle_btn: 'Transfer Traffic Between My Services',
@@ -453,6 +453,17 @@
     traffic_transfer_submit_btn: 'Transfer Data Now',
     share_pay_link_btn: 'Ask a Friend to Pay (Share Link)',
     share_pay_link_ready: 'Shared payment link ready (24h):',
+    share_pay_link_track_hint: 'Track status anytime in Wallet',
+    share_pay_link_track_btn: 'View Status',
+    wallet_pay_links_title: 'Shared Payment Links',
+    custom_quick_bundles_lbl: 'Suggested Bundles:',
+    settings_search_ph: 'Quick search settings (e.g., color, font, nightly, invoice)...',
+    quick_tag_theme: 'Color & Font',
+    quick_tag_reports: 'Nightly Report',
+    quick_tag_alerts: 'Data Alert',
+    quick_tag_identity: 'Invoice & Security',
+    set_clean_advanced_t: 'Advanced: Cleanup Scopes',
+    set_clean_advanced_badge: '6 items',
     shared_pay_link_title: 'Shared Payment Request',
     shared_pay_link_confirm_btn: 'Pay From My Wallet',
 
@@ -1135,10 +1146,10 @@
     const enBtn = document.getElementById('langEnBtn');
     if (faBtn && enBtn) {
       if (norm === 'fa') {
-        faBtn.className = 'lang-opt-btn px-2.5 py-1 text-xs rounded-md font-bold transition bg-blue-600 text-white shadow-sm';
+        faBtn.className = 'lang-opt-btn px-2.5 py-1 text-xs rounded-md font-bold transition tab-pill-active';
         enBtn.className = 'lang-opt-btn px-2.5 py-1 text-xs rounded-md font-medium transition t-muted hover:t-main';
       } else {
-        enBtn.className = 'lang-opt-btn px-2.5 py-1 text-xs rounded-md font-bold transition bg-blue-600 text-white shadow-sm';
+        enBtn.className = 'lang-opt-btn px-2.5 py-1 text-xs rounded-md font-bold transition tab-pill-active';
         faBtn.className = 'lang-opt-btn px-2.5 py-1 text-xs rounded-md font-medium transition t-muted hover:t-main';
       }
     }

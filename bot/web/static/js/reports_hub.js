@@ -128,6 +128,7 @@ function resetActiveSubAnalytics() {
       delete window.chartInstances[id];
     }
   });
+  userLeaderboardChartInstance = null;
 
   // 2. Hide canvases and display clean empty states on daily, nightly, weekly & monthly cards
   const dailyCanvas = $('repDailyChartCanvas');
@@ -757,7 +758,7 @@ function switchUserLeaderboardPeriod(period) {
   tabs.forEach(t => {
     if (!t.el) return;
     if (t.id === period) {
-      t.el.className = 'w-full py-2 px-0.5 rounded-lg font-bold transition bg-blue-600 text-white shadow text-center text-[11px] sm:text-xs whitespace-nowrap';
+      t.el.className = 'w-full py-2 px-0.5 rounded-lg font-bold transition tab-pill-active text-center text-[11px] sm:text-xs whitespace-nowrap';
     } else {
       t.el.className = 'w-full py-2 px-0.5 rounded-lg font-medium transition t-muted hover:t-main text-center text-[11px] sm:text-xs whitespace-nowrap';
     }
@@ -858,7 +859,7 @@ let currentUserLbWeek = 'all';
 
 function switchUserLbWeek(week) {
   currentUserLbWeek = week;
-  const activeClass = 'py-1 rounded-lg bg-blue-600 text-white shadow text-center transition font-bold';
+  const activeClass = 'py-1 rounded-lg tab-pill-active text-center transition font-bold';
   const inactiveClass = 'py-1 rounded-lg t-muted hover:t-main text-center transition';
   const weekMap = {
     all: 'userLbWeekAllBtn',
@@ -1066,7 +1067,12 @@ async function renderUserLeaderboard(leaderboardData, period = currentUserLbPeri
   });
   const borderWidths = top20.map((u, i) => (u.is_me || i === 0 ? 2 : 1));
 
-  if (userLeaderboardChartInstance) {
+  if (
+    userLeaderboardChartInstance
+    && userLeaderboardChartInstance.canvas === canvas
+    && document.contains(canvas)
+    && window.chartInstances?.['userLeaderboardChartCanvas'] === userLeaderboardChartInstance
+  ) {
     userLeaderboardChartInstance.data.labels = labels;
     userLeaderboardChartInstance.data.datasets[0].label = _appTr('مصرف ترافیک', 'Data Usage');
     userLeaderboardChartInstance.data.datasets[0].data = values;

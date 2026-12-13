@@ -114,8 +114,12 @@
               </div>
             </div>
             <input id="checkoutSharePayLinkInput" type="text" readonly dir="ltr" class="input-base w-full px-2.5 py-2 rounded-lg text-[11px] font-sans outline-none select-all" />
+            <div class="flex items-center justify-between gap-2 text-[10.5px] t-muted pt-0.5">
+              <span data-i18n="share_pay_link_track_hint">وضعیت لینک در تب کیف پول قابل پیگیری است</span>
+              <button type="button" data-act="goToWalletPayLinks" class="font-bold t-accent hover:underline bg-transparent border-0 p-0 shrink-0" data-i18n="share_pay_link_track_btn">پیگیری وضعیت</button>
+            </div>
           </div>
-          <div class="grid grid-cols-2 gap-2">
+          <div class="grid grid-cols-2 gap-2" id="checkoutActionsRow">
             <button id="checkoutSharePayLinkBtn" type="button" class="btn btn-secondary w-full py-2 px-2 text-xs font-bold flex items-center justify-center gap-1.5">
               <img src="/static/img/icons/share.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" aria-hidden="true" />
               <span data-i18n="share_pay_link_btn">ارسال لینک پرداخت به دوست</span>

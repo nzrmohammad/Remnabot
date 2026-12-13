@@ -615,8 +615,8 @@ window.applyUserWalletCardColor = function(colorKey) {
   if (subEl) {
     const pName = _wIsEn() ? pal.nameEn : pal.name;
     subEl.innerText = isAuto
-      ? (_wIsEn() ? `Active theme: Auto (${pName})` : `طرح فعال: خودکار (${tierSkin ? `سطح ${pal.name}` : pal.name})`)
-      : (_wIsEn() ? `Active theme: ${pName}` : `طرح فعال: ${pal.name}`);
+      ? (_wIsEn() ? `Auto (${pName})` : `خودکار (${pal.name})`)
+      : pName;
   }
   document.querySelectorAll('.wallet-card-color-swatch').forEach(btn => {
     const isAct = btn.getAttribute('data-color') === activeSwatch;
@@ -976,7 +976,7 @@ window.setWalletTxFilter = function (filterKey) {
   document.querySelectorAll('.wallet-tx-filter-btn').forEach((btn) => {
     const active = btn.getAttribute('data-tx-filter') === currentWalletTxFilter;
     btn.className = active
-      ? 'wallet-tx-filter-btn py-1.5 px-1 rounded-lg font-bold bg-blue-600 text-white shadow-xs transition whitespace-nowrap'
+      ? 'wallet-tx-filter-btn py-1.5 px-1 rounded-lg font-bold tab-pill-active transition whitespace-nowrap'
       : 'wallet-tx-filter-btn py-1.5 px-1 rounded-lg font-medium t-muted hover:t-main transition whitespace-nowrap';
   });
   window.hapticFeedback?.('selection');
@@ -4857,7 +4857,150 @@ function setupWalletTopupModalListeners() {
   if (window.storeSettings) {
     loadTopupInfo({ refresh: false }).catch(() => {});
   }
+  loadWalletPayLinks(false).catch(() => {});
 }
+
+let _cachedWalletPayLinks = [];
+let _walletPayLinksInFlight = null;
+
+function _formatPayLinkRemain(expiresAt) {
+  if (!expiresAt) return '';
+  const ms = Date.parse(expiresAt) - Date.now();
+  if (Number.isNaN(ms) || ms <= 0) return _wTr('منقضی', 'Expired');
+  const mins = Math.ceil(ms / 60000);
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return _wIsEn()
+    ? `${h}h ${m}m left`
+    : `${h} ساعت و ${m} دقیقه`;
+}
+
+function renderWalletPayLinks(links = _cachedWalletPayLinks) {
+  const card = document.getElementById('walletPayLinksCard');
+  const listEl = document.getElementById('walletPayLinksList');
+  if (!card || !listEl) return;
+  const rows = Array.isArray(links) ? links : [];
+  if (rows.length === 0) {
+    card.classList.add('hidden');
+    listEl.innerHTML = '';
+    return;
+  }
+  card.classList.remove('hidden');
+  listEl.innerHTML = rows.map((link) => {
+    const st = String(link.status || 'pending').toLowerCase();
+    const badgeMap = {
+      pending: { cls: 'badge-warn', txt: _wTr('در انتظار پرداخت', 'Pending') },
+      processing: { cls: 'badge-info', txt: _wTr('در حال پردازش', 'Processing') },
+      paid: { cls: 'badge-success', txt: _wTr('پرداخت‌شده', 'Paid') },
+      expired: { cls: 'badge-neutral', txt: _wTr('منقضی‌شده', 'Expired') },
+      cancelled: { cls: 'badge-danger', txt: _wTr('لغوشده', 'Cancelled') },
+    };
+    const b = badgeMap[st] || badgeMap.neutral;
+    const isPending = st === 'pending';
+    const amtText = typeof window.formatMoneyText === 'function'
+      ? window.formatMoneyText(link.amount || 0)
+      : `${Number(link.amount || 0).toLocaleString('en-US')} ${_wTr('تومان', 'Toman')}`;
+    const planTitle = typeof window.formatPlanTitle === 'function'
+      ? window.formatPlanTitle(link.service_name || '', { plainText: true })
+      : escapeHtml(link.service_name || '--');
+    const remainTxt = isPending ? _formatPayLinkRemain(link.expires_at) : '';
+    const subMeta = isPending
+      ? `${_wTr('مهلت:', 'Expires:')} ${remainTxt}`
+      : (st === 'paid' && link.order_id ? `${_wTr('سفارش:', 'Order:')} #${link.order_id}` : '');
+
+    return `
+      <div class="card-inset rounded-xl p-2.5 border border-card-border space-y-2 text-xs">
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0 flex-1">
+            <b class="t-main font-bold truncate block">${escapeHtml(planTitle)}</b>
+            <span class="text-[10.5px] t-muted font-sans num-bidi">${escapeHtml(amtText)}${subMeta ? ` · ${escapeHtml(subMeta)}` : ''}</span>
+          </div>
+          <span class="badge ${b.cls} text-[10px] shrink-0">${escapeHtml(b.txt)}</span>
+        </div>
+        ${isPending ? `
+          <div class="flex items-center justify-end gap-1.5 pt-1 border-t border-card-border">
+            ${link.share_url ? `
+              <button type="button" data-act="copyWalletPayLink" data-arg="${escapeHtml(link.code)}" class="btn btn-secondary px-2.5 py-1 rounded-lg text-[10.5px] font-bold inline-flex items-center gap-1">
+                <img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3 h-3 shrink-0" width="12" height="12" alt="" />
+                <span>${_wTr('کپی لینک', 'Copy')}</span>
+              </button>
+              <button type="button" data-act="shareWalletPayLink" data-arg="${escapeHtml(link.code)}" class="btn btn-primary px-2.5 py-1 rounded-lg text-[10.5px] font-bold inline-flex items-center gap-1">
+                <img src="/static/img/icons/share.svg?v=fl2" class="ui-icon-img w-3 h-3 shrink-0" width="12" height="12" alt="" />
+                <span>${_wTr('ارسال', 'Share')}</span>
+              </button>
+            ` : ''}
+            <button type="button" data-act="cancelWalletPayLink" data-arg="${escapeHtml(link.code)}" class="btn btn-secondary t-danger px-2.5 py-1 rounded-lg text-[10.5px] font-bold">
+              ${_wTr('لغو', 'Cancel')}
+            </button>
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+async function loadWalletPayLinks(force = false) {
+  if (!window.api?.getPayLinks) return;
+  if (_walletPayLinksInFlight && !force) return _walletPayLinksInFlight;
+  const run = (async () => {
+    try {
+      const res = await window.api.getPayLinks();
+      if (res?.ok && Array.isArray(res.links)) {
+        _cachedWalletPayLinks = res.links;
+        renderWalletPayLinks(_cachedWalletPayLinks);
+      }
+    } catch (_) {}
+    finally {
+      _walletPayLinksInFlight = null;
+    }
+  })();
+  _walletPayLinksInFlight = run;
+  return run;
+}
+
+window.loadWalletPayLinks = loadWalletPayLinks;
+window.renderWalletPayLinks = renderWalletPayLinks;
+
+window.copyWalletPayLink = function (code) {
+  const link = _cachedWalletPayLinks.find((l) => String(l.code) === String(code));
+  if (!link?.share_url) return;
+  window.copyToClipboard?.(link.share_url, _wTr('✅ لینک پرداخت کپی شد.', '✅ Payment link copied.'));
+};
+
+window.shareWalletPayLink = function (code) {
+  const link = _cachedWalletPayLinks.find((l) => String(l.code) === String(code));
+  if (!link?.share_url) return;
+  const planName = typeof window.formatPlanTitle === 'function'
+    ? window.formatPlanTitle(link.service_name || '', { plainText: true, raw: true })
+    : String(link.service_name || '');
+  const txt = _wTr(
+    `لطفاً این سرویس (${planName}) به مبلغ ${Number(link.amount || 0).toLocaleString('en-US')} تومان را برایم پرداخت کن:`,
+    `Please pay for my plan (${planName}) - ${Number(link.amount || 0).toLocaleString('en-US')} Toman:`
+  );
+  const tgShare = `https://t.me/share/url?url=${encodeURIComponent(link.share_url)}&text=${encodeURIComponent(txt)}`;
+  if (window.Telegram?.WebApp?.openTelegramLink) {
+    try { window.Telegram.WebApp.openTelegramLink(tgShare); }
+    catch (_) { window.open(tgShare, '_blank', 'noopener,noreferrer'); }
+  } else {
+    window.open(tgShare, '_blank', 'noopener,noreferrer');
+  }
+};
+
+window.cancelWalletPayLink = async function (code) {
+  if (!code || !window.api?.cancelPayLink) return;
+  try {
+    const res = await window.api.cancelPayLink(code);
+    if (res?.ok) {
+      window.hapticFeedback?.('success');
+      showToast(res.message || _wTr('لینک پرداخت لغو شد.', 'Payment link cancelled.'), 'success');
+      await loadWalletPayLinks(true);
+    } else {
+      showToast(res?.message || _wTr('خطا در لغو لینک.', 'Could not cancel link.'), 'warning');
+    }
+  } catch (_) {
+    showToast(_wTr('خطا در ارتباط با سرور.', 'Server error.'), 'error');
+  }
+};
 
 window.renderWalletTransactions = renderWalletTransactions;
 window.openTopupModal = openTopupModal;

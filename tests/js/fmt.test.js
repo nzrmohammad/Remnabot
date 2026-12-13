@@ -285,7 +285,7 @@ test('i18n round-trip restores data-i18n* attributes and partial compound labels
     assert.strictEqual(trText('سلام', 'Hello'), 'Hello');
     assert.strictEqual(headerUsername.textContent, 'ali_vip');
     assert.strictEqual(chatInput.dir, 'ltr');
-    assert.strictEqual(textEl.textContent, 'App Appearance & Wallet');
+    assert.strictEqual(textEl.textContent, 'Appearance & Display');
     assert.notStrictEqual(htmlEl.innerHTML, 'متن فارسی');
     assert.strictEqual(phEl.getAttribute('placeholder'), 'Enter gift or voucher code...');
     assert.strictEqual(titleEl.getAttribute('title'), 'Refresh');

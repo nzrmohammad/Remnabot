@@ -343,16 +343,16 @@
     const t = toneMap[tone] || toneMap.neutral;
 
     const bodyHtml = Array.isArray(rowsList) && rowsList.length > 0
-      ? `<div class="card rounded-lg border border-card-border py-1 text-[11px] space-y-0.5">
+      ? `<div class="border-t border-card-border pt-1.5 divide-y divide-[var(--card-border)] text-[11px]">
           ${rowsList.map((r) => `
-            <div class="flex items-center justify-between gap-2 px-2.5 py-1">
-              <span class="t-muted text-[10px] shrink-0">${r.labelHtml ?? _pcEsc(r.label)}</span>
+            <div class="flex items-center justify-between gap-2 py-1">
+              <span class="t-muted text-[10.5px] shrink-0">${r.labelHtml ?? _pcEsc(r.label)}</span>
               <span class="font-semibold font-sans t-main text-left break-words" dir="${r.dir || 'auto'}">${r.html ?? _pcEsc(r.value ?? '--')}</span>
             </div>
           `).join('')}
         </div>`
-      : `<div class="flex items-center justify-between gap-2 text-[11px] card px-2.5 py-1.5 rounded-lg border border-card-border">
-          <span class="t-muted text-[10px] shrink-0">${_pcEsc(_pcTr('وضعیت:', 'Status:'))}</span>
+      : `<div class="border-t border-card-border pt-1.5 flex items-center justify-between gap-2 text-[11px]">
+          <span class="t-muted text-[10.5px] shrink-0">${_pcEsc(_pcTr('وضعیت:', 'Status:'))}</span>
           <span class="font-semibold font-sans t-main text-left break-all flex flex-wrap justify-end gap-1" dir="auto">${valueHtml || _pcEsc(value)}</span>
         </div>`;
 

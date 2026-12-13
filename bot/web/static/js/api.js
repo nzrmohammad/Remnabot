@@ -583,12 +583,20 @@ const api = {
     return this.post('/api/user/pay-link/create', payload);
   },
 
+  async getPayLinks() {
+    return this.get('/api/user/pay-links');
+  },
+
   async getPayLinkInfo(code) {
     return this.get(`/api/user/pay-link/${encodeURIComponent(code)}`);
   },
 
   async paySharedLink(code) {
     return this.post('/api/user/pay-link/pay', { code }, { timeout: 45000 });
+  },
+
+  async cancelPayLink(code) {
+    return this.post('/api/user/pay-link/cancel', { code });
   },
 
   async setResellerBrand(brandName) {

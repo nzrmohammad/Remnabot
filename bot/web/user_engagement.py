@@ -513,3 +513,49 @@ async def post_user_pay_link_pay(request: web.Request) -> web.Response:
 
     status_code = int(res.pop("status_code", 200 if res.get("ok") else 400))
     return web.json_response(res, status=status_code)
+
+
+async def get_user_pay_links(request: web.Request) -> web.Response:
+    """List recent Shareable Pay-for-Me links created by the current user."""
+    user_auth, err = require_user(request)
+    if err or not user_auth:
+        return err
+    telegram_id = int(user_auth["id"])
+    bot = request.app.get("bot")
+    bot_username = await resolve_bot_username(bot, request.app.get("settings"))
+
+    from bot.services.traffic_and_paylinks import list_user_shared_payment_links
+
+    async with db_session(request) as session:
+        links = await list_user_shared_payment_links(
+            session,
+            creator_telegram_id=telegram_id,
+            bot_username=bot_username,
+        )
+    return web.json_response({"ok": True, "links": links})
+
+
+async def post_user_pay_link_cancel(request: web.Request) -> web.Response:
+    """Cancel a pending Pay-for-Me link owned by the current user."""
+    user_auth, err = require_user(request)
+    if err or not user_auth:
+        return err
+    req_lang = resolve_tma_lang(request)
+    if user_auth.get("is_preview"):
+        return web.json_response({"ok": False, "message": t(req_lang, "spin_preview_blocked")}, status=400)
+
+    body = await _parse_json_dict(request)
+    code = str(body.get("code") or "").strip().upper()
+    telegram_id = int(user_auth["id"])
+
+    from bot.services.traffic_and_paylinks import cancel_shared_payment_link
+
+    async with db_session(request) as session:
+        res = await cancel_shared_payment_link(
+            session,
+            creator_telegram_id=telegram_id,
+            code=code,
+            lang=req_lang,
+        )
+    status_code = int(res.pop("status_code", 200 if res.get("ok") else 400))
+    return web.json_response(res, status=status_code)

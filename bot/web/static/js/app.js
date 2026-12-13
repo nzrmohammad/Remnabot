@@ -216,6 +216,7 @@ async function _syncWalletTabIfDirty(force = false) {
   if (!_lazyHydrated.transactions) {
     await hydrateLazyUserSection('transactions');
   }
+  window.loadWalletPayLinks?.(false);
   if (!force && !_dirtyTabs.wallet) return;
   const d = window.lastUserData;
   if (!d || typeof window.renderWalletTransactions !== 'function') return;
@@ -2082,7 +2083,7 @@ function _renderAppShowcaseBody() {
     if (!btn) return;
     const isAct = ctx.activeTab === tab;
     btn.className = isAct
-      ? `${baseTabCls} font-bold bg-blue-600 text-white shadow-sm`
+      ? `${baseTabCls} font-bold tab-pill-active`
       : `${baseTabCls} font-medium t-muted hover:t-main`;
   });
 
@@ -3912,8 +3913,8 @@ function setupAccountSwitcher() {
 }
 
 function _applySegmentedPillState(activeBtn, inactiveBtn) {
-  const activeCls = 'px-2.5 py-1 text-[11px] rounded-md font-bold transition bg-blue-600 text-white shadow-sm';
-  const inactiveCls = 'px-2.5 py-1 text-[11px] rounded-md font-medium transition t-muted hover:t-main';
+  const activeCls = 'px-2.5 py-1 text-[11px] rounded-md font-bold transition tab-pill-active whitespace-nowrap';
+  const inactiveCls = 'px-2.5 py-1 text-[11px] rounded-md font-medium transition t-muted hover:t-main whitespace-nowrap';
   if (activeBtn) {
     activeBtn.className = activeCls;
     activeBtn.setAttribute('aria-pressed', 'true');
@@ -3965,8 +3966,8 @@ const _ACCENT_META = {
 };
 
 function _applyMultiPillState(entries, activeKey) {
-  const activeCls = 'px-2 py-1 text-[10.5px] rounded-md font-bold transition bg-blue-600 text-white shadow-sm';
-  const inactiveCls = 'px-2 py-1 text-[10.5px] rounded-md font-medium transition t-muted hover:t-main';
+  const activeCls = 'px-2 py-1 text-[10.5px] rounded-md font-bold transition tab-pill-active whitespace-nowrap';
+  const inactiveCls = 'px-2 py-1 text-[10.5px] rounded-md font-medium transition t-muted hover:t-main whitespace-nowrap';
   entries.forEach(([key, btn]) => {
     if (!btn) return;
     const isAct = key === activeKey;
@@ -4068,8 +4069,8 @@ function _syncUserAppearanceControls() {
   const pack = typeof window.getUserIconPack === 'function' ? window.getUserIconPack() : 'telegram';
   document.documentElement.classList.remove('iconpack-fluent', 'iconpack-solar', 'iconpack-lucide', 'iconpack-phosphor', 'iconpack-mingcute', 'iconpack-telegram');
   document.documentElement.classList.add(`iconpack-${pack}`);
-  const activePackCls = 'px-1.5 py-1 text-[10.5px] rounded-md font-bold transition bg-blue-600 text-white shadow-sm truncate';
-  const inactivePackCls = 'px-1.5 py-1 text-[10.5px] rounded-md font-medium transition t-muted hover:t-main truncate';
+  const activePackCls = 'px-1.5 py-1 text-[10.5px] rounded-md font-bold transition tab-pill-active whitespace-nowrap';
+  const inactivePackCls = 'px-1.5 py-1 text-[10.5px] rounded-md font-medium transition t-muted hover:t-main whitespace-nowrap';
   [
     ['fluent', $('iconPackFluentBtn')],
     ['solar', $('iconPackSolarBtn')],
@@ -4091,8 +4092,8 @@ function _syncUserAppearanceControls() {
     const subEl = $(cfg.subId);
     if (subEl) {
       subEl.innerText = _appIsEn()
-        ? `Active color: ${pal.nameEn || pal.id}`
-        : `رنگ فعال: ${pal.name}`;
+        ? (pal.nameEn || pal.id)
+        : pal.name;
     }
     document.querySelectorAll(`.chart-bar-color-swatch[data-color-group="${cfg.group}"]`).forEach((btn) => {
       const isAct = btn.getAttribute('data-color-key') === pal.id;
@@ -4108,10 +4109,8 @@ function _syncUserAppearanceControls() {
   _applyAccentColorToRoot(accentKey);
   const accentMeta = _ACCENT_META[accentKey] || _ACCENT_META.blue;
   const accentSub = $('userAccentColorSubtext');
-  if (accentSub && _appIsEn()) {
-    accentSub.innerText = `Active theme accent: ${accentMeta.en}`;
-  } else if (accentSub) {
-    accentSub.innerText = `رنگ فعال: ${accentMeta.fa} (دکمه‌ها و تب‌های کل برنامه)`;
+  if (accentSub) {
+    accentSub.innerText = _appIsEn() ? accentMeta.en : accentMeta.fa;
   }
   document.querySelectorAll('.user-accent-swatch[data-accent-key]').forEach((btn) => {
     const isAct = btn.getAttribute('data-accent-key') === accentKey;
@@ -4148,8 +4147,8 @@ function _syncUserAppearanceControls() {
   if (lbWrap) lbWrap.classList.toggle('hidden', lbMode !== 'alias');
 
   const activeSubtab = _readPrefLS('remna_appearance_subtab', ['appearance', 'display', 'wallet', 'charts'], 'appearance');
-  const actTabCls = 'px-1.5 py-1.5 text-[10.5px] rounded-lg font-bold transition bg-blue-600 text-white shadow-sm truncate';
-  const inactTabCls = 'px-1.5 py-1.5 text-[10.5px] rounded-lg font-medium transition t-muted hover:t-main truncate';
+  const actTabCls = 'px-1.5 py-1.5 text-[10.5px] rounded-lg font-bold transition tab-pill-active whitespace-nowrap';
+  const inactTabCls = 'px-1.5 py-1.5 text-[10.5px] rounded-lg font-medium transition t-muted hover:t-main whitespace-nowrap';
   ['appearance', 'display', 'wallet', 'charts'].forEach((k) => {
     const btn = $(`appSubtabBtn-${k}`);
     const pane = $(`appSubpane-${k}`);
@@ -4293,6 +4292,7 @@ window.setUserAccentColor = function(accentKey, showFeedback = true) {
   try { localStorage.setItem('remna_user_accent', norm); } catch (_) {}
   _persistUserPref('accent_color', norm);
   _syncUserAppearanceControls();
+  _refreshReportsVisualsIfReady();
   window.hapticFeedback?.('selection');
   if (showFeedback) {
     const meta = _ACCENT_META[norm] || _ACCENT_META.blue;
@@ -4400,13 +4400,16 @@ window.resetUserAppearanceDefaults = function() {
     user_wallet_card_view: 'graphic',
     user_wallet_card_color: 'auto',
     remna_chart_flags: 'flags',
-    user_chart_bar_color: 'ocean',
-    user_chart_top1_color: 'amber',
-    user_chart_me_color: 'emerald',
+    remna_chart_bar_color: 'ocean',
+    remna_chart_top1_color: 'amber',
+    remna_chart_me_color: 'emerald',
   };
   try {
     localStorage.removeItem('remna_user_theme');
     localStorage.removeItem('user_sound_fx_disabled');
+    localStorage.removeItem('user_chart_bar_color');
+    localStorage.removeItem('user_chart_top1_color');
+    localStorage.removeItem('user_chart_me_color');
     Object.entries(lsResets).forEach(([k, v]) => localStorage.setItem(k, v));
   } catch (_) {}
 
@@ -4436,6 +4439,7 @@ window.resetUserAppearanceDefaults = function() {
   }
   _syncUserAppearanceControls();
   _rehydrateDashboardPrefsChange();
+  _refreshReportsVisualsIfReady();
   window.hapticFeedback?.('success');
   showToast(
     _appTr('♻️ تمام تنظیمات ظاهر و شخصی‌سازی به حالت پیش‌فرض بازگشت.', '♻️ Appearance and personalization reset to defaults.'),
@@ -4519,6 +4523,21 @@ window.saveLeaderboardAliasName = async function() {
 window.getAppFontFamily = getAppFontFamily;
 window.isChartBarFlagsEnabled = isChartBarFlagsEnabled;
 
+window.jumpToProfileSetting = function(boxId, subTarget = null) {
+  const body = $(boxId);
+  if (body && body.classList.contains('hidden')) {
+    toggleSettingsBox(boxId);
+  }
+  if (boxId === 'userBoxWalletSettings' && subTarget && typeof window.setUserAppearanceSubtab === 'function') {
+    window.setUserAppearanceSubtab(subTarget);
+  }
+  const scrollTarget = (subTarget && $(subTarget)) || body?.closest('.settings-box') || body;
+  setTimeout(() => {
+    scrollTarget?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, 60);
+  window.hapticFeedback?.('selection');
+};
+
 // 13. Profile Switches & Actions
 function setupProfileHandlers() {
   const _bindClickOnce = (el, fn) => {
@@ -4526,6 +4545,30 @@ function setupProfileHandlers() {
     el.dataset.profBound = '1';
     el.addEventListener('click', fn);
   };
+  const searchInp = $('profileSettingsSearchInput');
+  if (searchInp && searchInp.dataset.profBound !== '1') {
+    searchInp.dataset.profBound = '1';
+    searchInp.addEventListener('input', () => {
+      const q = String(searchInp.value || '').trim().toLowerCase();
+      const group = $('profileSettingsGroup');
+      if (!group) return;
+      group.querySelectorAll('.settings-box').forEach((box) => {
+        const body = box.querySelector('.settings-box-body');
+        const chevron = box.querySelector('.settings-box-chevron');
+        if (!q) {
+          box.classList.remove('hidden');
+          return;
+        }
+        const txt = String(box.textContent || '').toLowerCase();
+        const matches = txt.includes(q);
+        box.classList.toggle('hidden', !matches);
+        if (matches && body && body.classList.contains('hidden')) {
+          body.classList.remove('hidden');
+          chevron?.classList.add('rotate-180');
+        }
+      });
+    });
+  }
   _bindClickOnce($('langFaBtn'), () => changeAppLanguage('fa'));
   _bindClickOnce($('langEnBtn'), () => changeAppLanguage('en'));
 

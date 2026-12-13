@@ -188,6 +188,21 @@
           </div>
         </div>
 
+        <!-- Shared Pay-for-Me Links Tracker -->
+        <div id="walletPayLinksCard" class="hidden card rounded-xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2 border-b border-card-border pb-2">
+            <span class="text-xs font-bold t-main flex items-center gap-1.5">
+              <img src="/static/img/icons/share.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" />
+              <span data-i18n="wallet_pay_links_title">لینک‌های پرداخت اشتراکی</span>
+            </span>
+            <button type="button" data-act="loadWalletPayLinks" data-args='[true]' class="text-[11px] font-bold t-accent hover:underline bg-transparent border-0 p-0 inline-flex items-center gap-1">
+              <img src="/static/img/icons/sync.svg?v=fl2" class="ui-icon-img w-3 h-3 shrink-0" width="12" height="12" alt="" />
+              <span data-i18n="refresh_title">بروزرسانی</span>
+            </button>
+          </div>
+          <div id="walletPayLinksList" class="space-y-2"></div>
+        </div>
+
         <!-- Transaction History -->
         <div class="card rounded-xl p-4 space-y-3">
           <div class="flex items-center justify-between border-b border-card-border pb-2">
@@ -200,7 +215,7 @@
 
           <div class="space-y-2">
             <div id="walletTxFilterBar" class="grid grid-cols-4 gap-1 p-1 card-inset rounded-xl border border-card-border text-[10.5px]">
-              <button type="button" data-tx-filter="all" data-act="setWalletTxFilter" data-arg="all" class="wallet-tx-filter-btn py-1.5 px-1 rounded-lg font-bold bg-blue-600 text-white shadow-xs transition whitespace-nowrap" data-i18n="tx_filter_all">همه</button>
+              <button type="button" data-tx-filter="all" data-act="setWalletTxFilter" data-arg="all" class="wallet-tx-filter-btn py-1.5 px-1 rounded-lg font-bold tab-pill-active transition whitespace-nowrap" data-i18n="tx_filter_all">همه</button>
               <button type="button" data-tx-filter="topup" data-act="setWalletTxFilter" data-arg="topup" class="wallet-tx-filter-btn py-1.5 px-1 rounded-lg font-medium t-muted hover:t-main transition whitespace-nowrap" data-i18n="tx_filter_topup">شارژها</button>
               <button type="button" data-tx-filter="order" data-act="setWalletTxFilter" data-arg="order" class="wallet-tx-filter-btn py-1.5 px-1 rounded-lg font-medium t-muted hover:t-main transition whitespace-nowrap" data-i18n="tx_filter_order">خریدها</button>
               <button type="button" data-tx-filter="transfer" data-act="setWalletTxFilter" data-arg="transfer" class="wallet-tx-filter-btn py-1.5 px-1 rounded-lg font-medium t-muted hover:t-main transition whitespace-nowrap" data-i18n="tx_filter_transfer">انتقال و پاکت</button>

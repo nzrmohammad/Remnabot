@@ -208,7 +208,7 @@ def test_ui_polish_and_privacy_fixes_present() -> None:
     assert 'id="confirmPurchaseBtn" class="btn btn-primary' in commerce_modals
     assert 'id="psvcCopyBtn" type="button" class="btn btn-primary' in commerce_modals
     assert 'id="psvcOpenBtn" type="button" class="btn btn-secondary' in commerce_modals
-    assert '<div class="grid grid-cols-2 gap-2">' in commerce_modals
+    assert 'class="grid grid-cols-2 gap-2"' in commerce_modals
 
     # 5. Topup modal compact warning + visible horizontal scroll indicator
     assert 'id="topupGatewayCheckWarning"' in wallet_modals

@@ -160,6 +160,8 @@ def serialize_shared_payment_link(
 ) -> dict[str, Any]:
     now = datetime.now(timezone.utc)
     exp = _as_utc(link.expires_at) or now
+    created_at = _as_utc(getattr(link, "created_at", None))
+    paid_at = _as_utc(getattr(link, "paid_at", None))
     effective_status = "expired" if link.status == "pending" and exp <= now else link.status
     clean_bot = str(bot_username or "").lstrip("@").strip()
     share_url = f"https://t.me/{clean_bot}?start=pay_{link.code}" if clean_bot else ""
@@ -177,6 +179,8 @@ def serialize_shared_payment_link(
         "payer_telegram_id": link.payer_telegram_id,
         "order_id": link.order_id,
         "expires_at": exp.isoformat(),
+        "paid_at": paid_at.isoformat() if paid_at else None,
+        "created_at": created_at.isoformat() if created_at else None,
         "share_url": share_url,
     }
 
@@ -346,9 +350,21 @@ async def pay_shared_payment_link(
         strategy = (getattr(service, "traffic_strategy", None) or "NO_RESET").upper()
         expire_dt = now + timedelta(days=max(1, int(service.duration_days or 30)))
 
-        if link.target_account_id and str(link.target_account_id).isdigit():
-            acc_id = int(link.target_account_id)
-            existing_acc = await remnawave.get_panel_user_by_id(acc_id)
+        if link.target_account_id:
+            raw_tid = str(link.target_account_id).strip()
+            acc_id: int | str | None = int(raw_tid) if raw_tid.isdigit() else raw_tid
+            existing_acc = await remnawave.get_panel_user_by_id(acc_id) if isinstance(acc_id, int) else None
+            if existing_acc is None:
+                creator_accounts = await remnawave.get_users_by_telegram_id(int(link.creator_telegram_id)) or []
+                existing_acc = next(
+                    (
+                        u for u in creator_accounts
+                        if str(u.get("id") or "") == raw_tid or str(u.get("uuid") or "") == raw_tid
+                    ),
+                    None,
+                )
+                if existing_acc and existing_acc.get("id") is not None:
+                    acc_id = existing_acc.get("id")
             base_exp = now
             if existing_acc and existing_acc.get("expireAt"):
                 try:
@@ -461,4 +477,61 @@ async def pay_shared_payment_link(
         "service_name": link.service_name,
         "amount": int(link.amount),
         "message": "Payment completed and subscription activated!" if is_en else "پرداخت با موفقیت انجام شد و اشتراک برای گیرنده فعال گردید!",
+    }
+
+
+async def list_user_shared_payment_links(
+    session: AsyncSession,
+    *,
+    creator_telegram_id: int,
+    bot_username: str = "",
+    limit: int = 15,
+) -> list[dict[str, Any]]:
+    """Return recent Pay-for-Me links created by a user (newest first)."""
+    rows = (
+        await session.execute(
+            select(SharedPaymentLink)
+            .where(SharedPaymentLink.creator_telegram_id == int(creator_telegram_id))
+            .order_by(SharedPaymentLink.id.desc())
+            .limit(max(1, min(int(limit), 50)))
+        )
+    ).scalars().all()
+    creator = await UserRepository(session).get_by_telegram_id(int(creator_telegram_id))
+    cname = (creator.full_name or creator.username or str(creator_telegram_id)) if creator else str(creator_telegram_id)
+    return [serialize_shared_payment_link(row, bot_username=bot_username, creator_name=cname) for row in rows]
+
+
+async def cancel_shared_payment_link(
+    session: AsyncSession,
+    *,
+    creator_telegram_id: int,
+    code: str,
+    lang: str = "fa",
+) -> dict[str, Any]:
+    """Cancel an active pending SharedPaymentLink created by the user."""
+    is_en = normalize_lang(lang) == "en"
+    clean_code = str(code or "").strip().upper()
+    if not clean_code:
+        return {"ok": False, "status_code": 400, "message": "Invalid link code." if is_en else "کد لینک نامعتبر است."}
+    res = await session.execute(
+        update(SharedPaymentLink)
+        .where(
+            SharedPaymentLink.code == clean_code,
+            SharedPaymentLink.creator_telegram_id == int(creator_telegram_id),
+            SharedPaymentLink.status == "pending",
+        )
+        .values(status="cancelled")
+        .returning(SharedPaymentLink.id)
+    )
+    if res.scalar_one_or_none() is None:
+        return {
+            "ok": False,
+            "status_code": 404,
+            "message": "Link not found or no longer pending." if is_en else "لینک یافت نشد یا قابل لغو نیست.",
+        }
+    await session.commit()
+    return {
+        "ok": True,
+        "code": clean_code,
+        "message": "Payment link cancelled." if is_en else "لینک پرداخت لغو شد.",
     }

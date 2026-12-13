@@ -211,6 +211,47 @@ async def test_shared_payment_link_lifecycle_and_refund_on_panel_error(session_f
 
 
 @pytest.mark.anyio
+async def test_shared_payment_link_list_and_cancel(session_factory):
+    from bot.db.models import Service, User
+    from bot.services.traffic_and_paylinks import (
+        cancel_shared_payment_link,
+        create_shared_payment_link,
+        list_user_shared_payment_links,
+    )
+
+    async with session_factory() as session:
+        session.add(User(telegram_id=60201, username="lister", full_name="Lister", language="fa"))
+        svc = Service(name="Starter 20GB", traffic_gb=20, duration_days=30, price=80_000, hwid_limit=2, is_active=True)
+        session.add(svc)
+        await session.commit()
+        await session.refresh(svc)
+
+        created = await create_shared_payment_link(
+            session,
+            creator_telegram_id=60201,
+            service_id=svc.id,
+            bot_username="remnabot_test",
+        )
+        assert created["ok"]
+        code = created["link"]["code"]
+
+        links = await list_user_shared_payment_links(session, creator_telegram_id=60201, bot_username="remnabot_test")
+        assert len(links) == 1
+        assert links[0]["code"] == code
+        assert links[0]["status"] == "pending"
+
+        # Another user cannot cancel someone else's link
+        other_cancel = await cancel_shared_payment_link(session, creator_telegram_id=60299, code=code, lang="en")
+        assert not other_cancel["ok"]
+
+        # Creator cancels successfully
+        cancelled = await cancel_shared_payment_link(session, creator_telegram_id=60201, code=code, lang="fa")
+        assert cancelled["ok"]
+        links_after = await list_user_shared_payment_links(session, creator_telegram_id=60201, bot_username="remnabot_test")
+        assert links_after[0]["status"] == "cancelled"
+
+
+@pytest.mark.anyio
 async def test_wallet_happy_hour_bonus_calculation_and_credit(session_factory):
     from bot.db.models import User, Wallet
     from bot.db.repositories.wallet_repo import WalletRepository

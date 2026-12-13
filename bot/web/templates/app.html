@@ -619,6 +619,16 @@
             <span data-i18n="custom_squad_admin_hint">نکته: اگر برای بسته اختصاصی نیاز به انتخاب یا تغییر سرور/اسکواد (Squad) خاصی دارید، پیش از خرید حتماً با ادمین مشورت و هماهنگی کنید.</span>
           </div>
 
+          <!-- Quick Suggested Bundles (3 right-aligned ready combos) -->
+          <div class="space-y-1.5">
+            <span class="text-[11px] t-muted font-medium block" data-i18n="custom_quick_bundles_lbl">پیشنهادهای آماده:</span>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button type="button" data-act="applyCustomPlanBundlePreset" data-args='[30,30,2]' data-bundle-preset="30-30-2" class="preset-chip custom-plan-bundle-preset font-sans inline-flex items-center gap-1"><span dir="ltr" class="num-bidi">30GB</span><span>·</span><span>30 <span data-i18n="days_unit">روز</span></span></button>
+              <button type="button" data-act="applyCustomPlanBundlePreset" data-args='[60,30,2]' data-bundle-preset="60-30-2" class="preset-chip custom-plan-bundle-preset font-sans inline-flex items-center gap-1"><span dir="ltr" class="num-bidi">60GB</span><span>·</span><span>30 <span data-i18n="days_unit">روز</span></span></button>
+              <button type="button" data-act="applyCustomPlanBundlePreset" data-args='[120,60,3]' data-bundle-preset="120-60-3" class="preset-chip custom-plan-bundle-preset font-sans inline-flex items-center gap-1"><span dir="ltr" class="num-bidi">120GB</span><span>·</span><span>60 <span data-i18n="days_unit">روز</span></span></button>
+            </div>
+          </div>
+
           <!-- GB Slider -->
           <div class="space-y-2">
             <div class="flex justify-between items-center text-xs">
@@ -628,11 +638,11 @@
               </div>
             </div>
             <input type="range" id="customPlanGbSlider" dir="rtl" min="5" max="300" step="5" value="30" class="range-accent" />
-            <div class="flex items-center gap-1.5 flex-wrap pt-0.5" dir="ltr">
-              <button type="button" data-act="applyCustomPlanPreset" data-args='["gb",30]' data-preset-kind="gb" data-preset-val="30" class="preset-chip custom-plan-preset font-sans">30 GB</button>
-              <button type="button" data-act="applyCustomPlanPreset" data-args='["gb",50]' data-preset-kind="gb" data-preset-val="50" class="preset-chip custom-plan-preset font-sans">50 GB</button>
-              <button type="button" data-act="applyCustomPlanPreset" data-args='["gb",100]' data-preset-kind="gb" data-preset-val="100" class="preset-chip custom-plan-preset font-sans">100 GB</button>
-              <button type="button" data-act="applyCustomPlanPreset" data-args='["gb",200]' data-preset-kind="gb" data-preset-val="200" class="preset-chip custom-plan-preset font-sans">200 GB</button>
+            <div class="flex items-center gap-1.5 flex-wrap pt-0.5">
+              <button type="button" data-act="applyCustomPlanPreset" data-args='["gb",30]' data-preset-kind="gb" data-preset-val="30" class="preset-chip custom-plan-preset font-sans num-bidi">30 GB</button>
+              <button type="button" data-act="applyCustomPlanPreset" data-args='["gb",50]' data-preset-kind="gb" data-preset-val="50" class="preset-chip custom-plan-preset font-sans num-bidi">50 GB</button>
+              <button type="button" data-act="applyCustomPlanPreset" data-args='["gb",100]' data-preset-kind="gb" data-preset-val="100" class="preset-chip custom-plan-preset font-sans num-bidi">100 GB</button>
+              <button type="button" data-act="applyCustomPlanPreset" data-args='["gb",200]' data-preset-kind="gb" data-preset-val="200" class="preset-chip custom-plan-preset font-sans num-bidi">200 GB</button>
             </div>
           </div>
 
@@ -664,6 +674,11 @@
               </div>
             </div>
             <input type="range" id="customPlanHwidSlider" dir="rtl" min="1" max="10" step="1" value="2" class="range-accent" />
+            <div class="flex items-center gap-1.5 flex-wrap pt-0.5">
+              <button type="button" data-act="applyCustomPlanPreset" data-args='["hwid",1]' data-preset-kind="hwid" data-preset-val="1" class="preset-chip custom-plan-preset font-sans">1 <span data-i18n="custom_hwid_unit">کاربر</span></button>
+              <button type="button" data-act="applyCustomPlanPreset" data-args='["hwid",2]' data-preset-kind="hwid" data-preset-val="2" class="preset-chip custom-plan-preset font-sans">2 <span data-i18n="custom_hwid_unit">کاربر</span></button>
+              <button type="button" data-act="applyCustomPlanPreset" data-args='["hwid",4]' data-preset-kind="hwid" data-preset-val="4" class="preset-chip custom-plan-preset font-sans">4 <span data-i18n="custom_hwid_unit">کاربر</span></button>
+            </div>
           </div>
 
           <!-- Price Calculation Rows (Unified cleanly inside main card) -->
@@ -713,7 +728,7 @@
         <div id="shopFullSubFilterBar" class="hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
 
         <!-- Dynamic Plans Container (Loaded from Admin DB) -->
-        <div id="shopPlansContainer" class="space-y-3">
+        <div id="shopPlansContainer" class="space-y-3.5">
           <div class="p-4 rounded-xl card-inset text-center text-xs t-muted" data-i18n="shop_loading_plans">
             در حال بارگذاری بسته‌های فعال...
           </div>
