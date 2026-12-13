@@ -350,6 +350,15 @@ def test_ui_polish_and_privacy_fixes_present() -> None:
     api_js = (ROOT / "bot/web/static/js/api.js").read_text(encoding="utf-8")
     assert "async saveSettings(payload)" in api_js
 
+    # 12. Shared pay-links layout, reseller registered users management, profile username/name swap, and clean-scopes unboxed
+    user_profile_py = (ROOT / "bot/web/user_profile.py").read_text(encoding="utf-8")
+    assert '"registered_users_count"' in user_profile_py and '"registered_users"' in user_profile_py
+    assert 'id="resellerStatUsers"' in profile_html and 'id="resellerManageList"' in profile_html
+    assert "window.setResellerManageTab" in app_js and "window.selectResellerClient" in app_js
+    assert profile_html.index('id="profileUsername"') < profile_html.index('id="profileFullName"')
+    assert 'id="cleanReportsScopesBox" class="bg-transparent mt-1.5' in profile_html
+    assert "justify-start gap-1.5 pt-1" in wallet_js and "formatDisplayMoneyParts(link.amount || 0)" in wallet_js
+
 
 @pytest.mark.anyio
 async def test_report_cleanup_48h_fallback_and_error_sig_normalization() -> None:

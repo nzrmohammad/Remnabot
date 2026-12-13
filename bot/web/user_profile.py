@@ -1426,6 +1426,7 @@ async def _get_user_me_uncached(
         raw_reseller_brand = getattr(db_user, "reseller_brand_name", None)
         reseller_stats = None
         if is_reseller_flag:
+            ref_total_cnt = int(referrals_count or 0)
             try:
                 res_agg = (
                     await session.execute(
@@ -1442,11 +1443,72 @@ async def _get_user_me_uncached(
                     if 0 < reseller_disc_val < 100 and total_spent_val > 0
                     else 0
                 )
+                reg_rows = (
+                    await session.execute(
+                        select(User)
+                        .where(User.referred_by_id == telegram_id)
+                        .order_by(User.created_at.desc(), User.id.desc())
+                        .limit(20)
+                    )
+                ).scalars().all()
+                reg_tids = [int(r.telegram_id) for r in reg_rows if getattr(r, "telegram_id", None) is not None]
+                reg_orders_map: dict[int, tuple[int, int]] = {}
+                paying_users_cnt = 0
+                if reg_tids:
+                    o_rows = (
+                        await session.execute(
+                            select(
+                                Order.telegram_id,
+                                func.count(Order.id),
+                                func.coalesce(func.sum(Order.amount), 0),
+                            )
+                            .where(
+                                Order.telegram_id.in_(reg_tids),
+                                Order.status == OrderStatus.PAID.value,
+                            )
+                            .group_by(Order.telegram_id)
+                        )
+                    ).all()
+                    for o_tid, o_cnt, o_sum in o_rows:
+                        if o_tid is not None:
+                            reg_orders_map[int(o_tid)] = (int(o_cnt or 0), int(o_sum or 0))
+                    paying_users_cnt = int(
+                        (
+                            await session.execute(
+                                select(func.count(func.distinct(Order.telegram_id)))
+                                .select_from(Order)
+                                .join(User, User.telegram_id == Order.telegram_id)
+                                .where(
+                                    User.referred_by_id == telegram_id,
+                                    Order.status == OrderStatus.PAID.value,
+                                )
+                            )
+                        ).scalar_one()
+                        or 0
+                    )
+                registered_users_list = []
+                for r in reg_rows:
+                    rtid = int(r.telegram_id)
+                    ro_cnt, ro_sum = reg_orders_map.get(rtid, (0, 0))
+                    r_uname = str(getattr(r, "username", "") or "").strip().lstrip("@")
+                    r_name = str(getattr(r, "full_name", "") or "").strip()
+                    c_at = getattr(r, "created_at", None)
+                    registered_users_list.append({
+                        "label": r_name or (f"@{r_uname}" if r_uname else f"***{str(rtid)[-4:]}"),
+                        "username": r_uname,
+                        "is_paying": ro_cnt > 0,
+                        "orders_count": ro_cnt,
+                        "total_spent": ro_sum,
+                        "created_at_jalali": _format_jalali_dt(c_at, tz_name) if c_at else "",
+                    })
                 reseller_stats = {
                     "orders_count": ord_cnt,
                     "total_spent": total_spent_val,
                     "estimated_savings": est_savings,
                     "accounts_count": len(accounts_list),
+                    "registered_users_count": ref_total_cnt,
+                    "paying_users_count": paying_users_cnt,
+                    "registered_users": registered_users_list,
                 }
             except Exception as rs_err:
                 logger.debug("Reseller stats aggregation skipped: %s", rs_err)
@@ -1455,6 +1517,9 @@ async def _get_user_me_uncached(
                     "total_spent": 0,
                     "estimated_savings": 0,
                     "accounts_count": len(accounts_list),
+                    "registered_users_count": ref_total_cnt,
+                    "paying_users_count": 0,
+                    "registered_users": [],
                 }
 
         data = {

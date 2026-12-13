@@ -4895,13 +4895,13 @@ function renderWalletPayLinks(links = _cachedWalletPayLinks) {
       expired: { cls: 'badge-neutral', txt: _wTr('منقضی‌شده', 'Expired') },
       cancelled: { cls: 'badge-danger', txt: _wTr('لغوشده', 'Cancelled') },
     };
-    const b = badgeMap[st] || badgeMap.neutral;
+    const b = badgeMap[st] || { cls: 'badge-neutral', txt: escapeHtml(st) };
     const isPending = st === 'pending';
-    const amtText = typeof window.formatMoneyText === 'function'
-      ? window.formatMoneyText(link.amount || 0)
-      : `${Number(link.amount || 0).toLocaleString('en-US')} ${_wTr('تومان', 'Toman')}`;
-    const planTitle = typeof window.formatPlanTitle === 'function'
-      ? window.formatPlanTitle(link.service_name || '', { plainText: true })
+    const dispMoney = typeof window.formatDisplayMoneyParts === 'function'
+      ? window.formatDisplayMoneyParts(link.amount || 0)
+      : { valueText: Number(link.amount || 0).toLocaleString('en-US'), unit: _wTr('تومان', 'Toman') };
+    const planHtml = typeof window.formatPlanTitle === 'function'
+      ? window.formatPlanTitle(link.service_name || '', { iconPosition: _wIsEn() ? 'right' : 'left' })
       : escapeHtml(link.service_name || '--');
     const remainTxt = isPending ? _formatPayLinkRemain(link.expires_at) : '';
     const subMeta = isPending
@@ -4909,16 +4909,18 @@ function renderWalletPayLinks(links = _cachedWalletPayLinks) {
       : (st === 'paid' && link.order_id ? `${_wTr('سفارش:', 'Order:')} #${link.order_id}` : '');
 
     return `
-      <div class="card-inset rounded-xl p-2.5 border border-card-border space-y-2 text-xs">
+      <div class="card-inset rounded-xl p-2.5 border border-card-border space-y-1.5 text-xs">
         <div class="flex items-center justify-between gap-2">
-          <div class="min-w-0 flex-1">
-            <b class="t-main font-bold truncate block">${escapeHtml(planTitle)}</b>
-            <span class="text-[10.5px] t-muted font-sans num-bidi">${escapeHtml(amtText)}${subMeta ? ` · ${escapeHtml(subMeta)}` : ''}</span>
-          </div>
           <span class="badge ${b.cls} text-[10px] shrink-0">${escapeHtml(b.txt)}</span>
+          <b class="t-main font-bold text-xs inline-flex items-center gap-1 min-w-0 truncate">${planHtml}</b>
         </div>
+        <div class="flex items-center gap-1 text-[11px] font-sans" dir="${_wIsEn() ? 'ltr' : 'rtl'}">
+          <span dir="ltr" class="num-bidi font-bold t-main">${escapeHtml(dispMoney.valueText)}</span>
+          <span class="t-muted text-[10.5px]">${escapeHtml(dispMoney.unit)}</span>
+        </div>
+        ${subMeta ? `<div class="text-[10.5px] t-muted leading-relaxed">${escapeHtml(subMeta)}</div>` : ''}
         ${isPending ? `
-          <div class="flex items-center justify-end gap-1.5 pt-1 border-t border-card-border">
+          <div class="flex items-center justify-start gap-1.5 pt-1">
             ${link.share_url ? `
               <button type="button" data-act="copyWalletPayLink" data-arg="${escapeHtml(link.code)}" class="btn btn-secondary px-2.5 py-1 rounded-lg text-[10.5px] font-bold inline-flex items-center gap-1">
                 <img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3 h-3 shrink-0" width="12" height="12" alt="" />

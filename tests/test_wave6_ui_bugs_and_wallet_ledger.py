@@ -771,10 +771,10 @@ async def test_wave9_clean_report_scopes_and_invoice_cleanup(session_factory):
     for s in CLEAN_REPORT_SCOPES:
         assert f'data-clean-scope="{s}"' in tab_prof
 
-    # Clean-scopes sub-list has a transparent outer frame (border + border-card-border, no card-inset bg) without row dividers
+    # Clean-scopes sub-list has no outer box/border and no row dividers
     scopes_block = tab_prof[tab_prof.index('id="cleanReportsScopesBox"'):tab_prof.index('<!-- 3. Box:')]
     assert "bg-transparent" in scopes_block and "card-inset" not in scopes_block
-    assert "border-card-border" in scopes_block
+    assert "border-card-border" not in scopes_block
     assert "border-t" not in scopes_block
 
     # Full crypto market alert omits diff/percentage suffix e.g. (222- ت (%0.6-)) for all symbols

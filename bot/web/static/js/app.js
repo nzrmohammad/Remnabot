@@ -5004,7 +5004,8 @@ function hydrateUserInterface(data) {
       : '';
     const userDisplayName = user.full_name || tgFullName || user.first_name || sub?.username || user.username || _appTr('کاربر گرامی', 'Valued User');
     if (profName) profName.innerText = userDisplayName;
-    if (profUser) profUser.innerText = user.username ? `@${user.username}` : `${_appTr('شناسه:', 'ID:')} ${user.id || ''}`;
+    const cleanUsername = user.username ? String(user.username).replace(/^@+/, '') : '';
+    if (profUser) profUser.innerText = cleanUsername ? `@${cleanUsername}` : `${_appTr('شناسه:', 'ID:')} ${user.id || ''}`;
     if (profAvatar) profAvatar.innerText = userDisplayName.charAt(0).toUpperCase();
     if (profId) profId.innerText = user.id ? String(user.id) : '--';
     if (profRef) profRef.innerText = user.id ? String(user.id) : '--';
@@ -5213,10 +5214,12 @@ function hydrateUserInterface(data) {
         const rBrandInp = $('resellerBrandInput');
         if (rBrandInp && !rBrandInp.matches?.(':focus')) rBrandInp.value = rBrand;
         if ($('resellerStatAccounts')) $('resellerStatAccounts').textContent = String(Number(rStats.accounts_count ?? accounts.length ?? 0));
+        if ($('resellerStatUsers')) $('resellerStatUsers').textContent = String(Number(rStats.registered_users_count ?? user.referrals_count ?? 0));
         if ($('resellerStatOrders')) $('resellerStatOrders').textContent = String(Number(rStats.orders_count ?? 0));
         if ($('resellerStatSavings')) $('resellerStatSavings').textContent = Number(rStats.estimated_savings || 0).toLocaleString('en-US');
         if ($('resellerCalcRateLabel')) $('resellerCalcRateLabel').textContent = `${rDisc}%`;
         _bindResellerCalculator(rDisc);
+        _renderResellerManageList();
       } else {
         resellerCard.classList.add('hidden');
       }
@@ -7314,6 +7317,131 @@ async function saveResellerBrand() {
   }
 }
 window.saveResellerBrand = saveResellerBrand;
+
+let _resellerManageTab = 'accounts';
+
+function _renderResellerManageList() {
+  const listEl = $('resellerManageList');
+  const accBtn = $('resellerTabAccountsBtn');
+  const usrBtn = $('resellerTabUsersBtn');
+  if (!listEl) return;
+
+  const data = window.lastUserData || {};
+  const accounts = Array.isArray(data.accounts) ? data.accounts : [];
+  const rStats = data.user?.reseller_stats || {};
+  const regUsers = Array.isArray(rStats.registered_users) ? rStats.registered_users : [];
+  const regCount = Number(rStats.registered_users_count ?? data.user?.referrals_count ?? regUsers.length ?? 0);
+  const payingCount = Number(rStats.paying_users_count ?? 0);
+
+  if ($('resellerManageAccCount')) $('resellerManageAccCount').textContent = String(accounts.length);
+  if ($('resellerManageUsersCount')) $('resellerManageUsersCount').textContent = String(regCount);
+
+  _applySegmentedPillState(
+    _resellerManageTab === 'accounts' ? accBtn : usrBtn,
+    _resellerManageTab === 'accounts' ? usrBtn : accBtn,
+  );
+
+  if (_resellerManageTab === 'users') {
+    const refLink = String(data.referral_link || '').trim();
+    const headerBar = `
+      <div class="flex items-center justify-between gap-2 pb-1 text-[10.5px]">
+        <span class="t-muted">${_appTr('ثبت‌نامی:', 'Registered:')} <b class="t-main font-sans num-bidi">${regCount}</b> · ${_appTr('خریدار:', 'Paying:')} <b class="t-success font-sans num-bidi">${payingCount}</b></span>
+        ${refLink ? `
+          <button type="button" data-act="copyResellerInviteLink" class="btn btn-secondary px-2 py-0.5 rounded-lg text-[10px] font-bold inline-flex items-center gap-1 shrink-0">
+            <img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3 h-3 shrink-0" width="12" height="12" alt="" />
+            <span>${_appTr('کپی لینک دعوت', 'Copy Invite')}</span>
+          </button>
+        ` : ''}
+      </div>
+    `;
+    if (regUsers.length === 0) {
+      listEl.innerHTML = `${headerBar}<div class="text-center py-3 text-[11px] t-muted">${_appTr('هنوز کاربری با لینک دعوت شما ثبت‌نام نکرده است.', 'No users have registered with your invite link yet.')}</div>`;
+      return;
+    }
+    listEl.innerHTML = headerBar + regUsers.map((u) => {
+      const dispAmt = typeof window.formatMoneyText === 'function'
+        ? window.formatMoneyText(u.total_spent || 0)
+        : `${Number(u.total_spent || 0).toLocaleString('en-US')} ${_appTr('تومان', 'Toman')}`;
+      return `
+        <div class="flex items-center justify-between gap-2 p-2 rounded-xl card-inset text-[11px]">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <b class="t-main font-bold truncate">${escapeHtml(u.label || '--')}</b>
+              ${u.username && u.label !== `@${u.username}` ? `<span dir="ltr" class="text-[10px] t-info font-sans truncate">@${escapeHtml(u.username)}</span>` : ''}
+            </div>
+            <div class="text-[10px] t-muted mt-0.5">
+              ${u.created_at_jalali ? `<span>${escapeHtml(u.created_at_jalali)}</span>` : ''}
+              ${u.is_paying ? ` · <span class="t-success font-semibold">${Number(u.orders_count || 0)} ${_appTr('سفارش', 'orders')} (${escapeHtml(dispAmt)})</span>` : ''}
+            </div>
+          </div>
+          <span class="badge ${u.is_paying ? 'badge-success' : 'badge-neutral'} text-[9.5px] shrink-0">${u.is_paying ? _appTr('خریدار', 'Buyer') : _appTr('ثبت‌نامی', 'Signed up')}</span>
+        </div>
+      `;
+    }).join('');
+    return;
+  }
+
+  if (accounts.length === 0) {
+    listEl.innerHTML = `<div class="text-center py-3 text-[11px] t-muted">${_appTr('هنوز سرویسی برای مشتریان ساخته نشده است.', 'No client services created yet.')}</div>`;
+    return;
+  }
+
+  listEl.innerHTML = accounts.map((acc) => {
+    const st = String(acc.status || '').toUpperCase();
+    const badgeCls = st === 'ACTIVE' ? 'badge-success' : (st === 'EXPIRED' ? 'badge-danger' : 'badge-neutral');
+    const stLabel = st === 'ACTIVE' ? _appTr('فعال', 'Active') : (st === 'EXPIRED' ? _appTr('منقضی', 'Expired') : _appTr('غیرفعال', 'Disabled'));
+    const usedStr = typeof fmtTraffic === 'function' ? fmtTraffic(acc.used_gb || 0) : escapeHtml(String(Number(acc.used_gb || 0).toFixed(1)));
+    const totalStr = Number(acc.total_gb || 0) > 0
+      ? (typeof fmtTraffic === 'function' ? fmtTraffic(acc.total_gb) : escapeHtml(String(Number(acc.total_gb).toFixed(0))))
+      : escapeHtml(_appTr('نامحدود', 'Unlimited'));
+    const accIdStr = escapeHtml(String(acc.id || ''));
+    return `
+      <div class="flex items-center justify-between gap-2 p-2 rounded-xl card-inset text-[11px]">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="badge ${badgeCls} text-[9.5px] shrink-0">${escapeHtml(stLabel)}</span>
+            <b class="t-main font-bold font-sans truncate" dir="ltr">${escapeHtml(acc.username || '--')}</b>
+          </div>
+          <div class="text-[10px] t-muted font-sans mt-0.5 flex items-center gap-1" dir="ltr">${usedStr} / ${totalStr}</div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button type="button" data-act="selectResellerClient" data-arg="${accIdStr}" class="btn btn-secondary px-2 py-1 rounded-lg text-[10px] font-bold">${_appTr('مدیریت', 'Manage')}</button>
+          <button type="button" data-act="renewResellerClient" data-arg="${accIdStr}" class="btn btn-primary px-2 py-1 rounded-lg text-[10px] font-bold">${_appTr('تمدید', 'Renew')}</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+window.setResellerManageTab = function (tab) {
+  _resellerManageTab = tab === 'users' ? 'users' : 'accounts';
+  _renderResellerManageList();
+  window.hapticFeedback?.('light');
+};
+
+window.selectResellerClient = function (accountId) {
+  if (!accountId) return;
+  window.currentAccountId = accountId;
+  syncUserDataWithApi(accountId);
+  if (typeof window.switchTab === 'function') window.switchTab('tab-dashboard');
+  showToast?.(_appTr('🔄 سرویس مشتری فعال شد.', '🔄 Client service selected.'), 'info');
+};
+
+window.renewResellerClient = function (accountId) {
+  if (!accountId) return;
+  window.currentAccountId = accountId;
+  syncUserDataWithApi(accountId);
+  if (typeof window.switchTab === 'function') window.switchTab('tab-shop');
+  showToast?.(_appTr('🛒 پلن تمدید را برای این سرویس انتخاب کنید.', '🛒 Choose a renewal plan for this client.'), 'info');
+};
+
+window.copyResellerInviteLink = function () {
+  const link = String(window.lastUserData?.referral_link || '').trim();
+  if (!link) return;
+  if (typeof copyText === 'function') {
+    copyText(link, _appTr('✅ لینک دعوت همکار کپی شد.', '✅ Reseller invite link copied.'));
+  }
+};
 
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initApp);
