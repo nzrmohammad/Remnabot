@@ -217,8 +217,8 @@ function _renderShopFullSubFilterBar(fullPlans) {
     ? renderFlagHtml('IR', 'w-3.5 h-2.5 inline-block rounded-[2px] object-cover shrink-0')
     : '';
   const chips = [
-    { key: 'all', label: _shopTr('همه', 'All'), iconHtml: '', count: counts.all },
-    { key: 'normal', label: _shopTr('عادی', 'Standard'), iconHtml: '', count: counts.normal },
+    { key: 'all', label: _shopTr('همه', 'All'), iconHtml: _shopIcon('layers', 'w-3 h-3 shrink-0'), count: counts.all },
+    { key: 'normal', label: _shopTr('عادی', 'Standard'), iconHtml: _shopIcon('globe', 'w-3 h-3 shrink-0'), count: counts.normal },
     { key: 'tunnel', label: _shopTr('تانل', 'Tunnel'), iconHtml: _shopIcon('route', 'w-3 h-3 shrink-0'), count: counts.tunnel },
     { key: 'iran', label: _shopTr('ایران', 'Iran'), iconHtml: irFlag, count: counts.iran },
   ];
@@ -1345,7 +1345,9 @@ async function openCheckoutConfirmModal(plan) {
     if (plan.hwid_limit || plan.isCustom) {
       hwidRow.classList.remove('hidden');
       const hVal = plan.hwid_limit || 2;
-      hwidEl.innerText = isEn ? `${hVal} user${Number(hVal) === 1 ? '' : 's'}` : `${hVal} کاربر`;
+      hwidEl.innerHTML = isEn
+        ? `<span dir="ltr" class="num-bidi">${hVal}</span> user${Number(hVal) === 1 ? '' : 's'}`
+        : `<span dir="ltr" class="num-bidi">${hVal}</span> کاربر`;
     } else {
       hwidRow.classList.add('hidden');
     }

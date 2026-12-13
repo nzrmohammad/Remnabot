@@ -431,7 +431,7 @@ async def _restore_telemetry_and_settings(session: AsyncSession, data: dict[str,
         lambda r: ReportSettings(
             telegram_id=r.get("telegram_id"), nightly=r.get("nightly", True),
             weekly=r.get("weekly", True), monthly=r.get("monthly", True),
-            clean_reports=r.get("clean_reports", False),
+            clean_reports=r.get("clean_reports", True),
             clean_scopes_json=r.get("clean_scopes_json"),
             last_report_message_id=r.get("last_report_message_id"),
             last_nightly_message_id=r.get("last_nightly_message_id"),

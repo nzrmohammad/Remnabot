@@ -1666,10 +1666,10 @@ function _syncTutorialTabHighlight(targetOs) {
   document.querySelectorAll('.tutorial-os-tab').forEach(tab => {
     const isTarget = tab.getAttribute('data-os') === targetOs;
     if (isTarget) {
-      tab.classList.add('bg-cyan-600', 'text-white', 'shadow', 'font-bold');
+      tab.classList.add('tab-pill-active', 'shadow', 'font-bold');
       tab.classList.remove('t-muted', 'text-slate-400', 'font-medium');
     } else {
-      tab.classList.remove('bg-cyan-600', 'text-white', 'shadow', 'font-bold');
+      tab.classList.remove('tab-pill-active', 'text-white', 'shadow', 'font-bold');
       tab.classList.add('t-muted', 'font-medium');
     }
   });
@@ -2460,16 +2460,7 @@ function renderTutorialApps(osKey) {
   const listContainer = $('tutorialAppsList');
   if (!listContainer) return;
 
-  document.querySelectorAll('.tutorial-os-tab').forEach(tab => {
-    const isTarget = tab.getAttribute('data-os') === currentTutorialOS;
-    if (isTarget) {
-      tab.classList.add('tab-pill-active', 'font-bold');
-      tab.classList.remove('t-muted', 'text-slate-400', 'font-medium');
-    } else {
-      tab.classList.remove('tab-pill-active', 'font-bold');
-      tab.classList.add('t-muted', 'font-medium');
-    }
-  });
+  _syncTutorialTabHighlight(currentTutorialOS);
 
   let overrides = {};
   if (window.lastUserData?.client_apps_override) {
@@ -3504,12 +3495,22 @@ function setupThemeToggle() {
   };
 
   applyTheme();
+  window._resetUserThemeToDefault = () => {
+    try { localStorage.removeItem('remna_user_theme'); } catch (_) {}
+    isDark = getInitialUserTheme();
+    applyTheme();
+  };
 
   try {
     window.Telegram?.WebApp?.onEvent('themeChanged', () => {
       if (!localStorage.getItem('remna_user_theme')) {
         isDark = window.Telegram.WebApp.colorScheme === 'dark';
         applyTheme();
+  window._resetUserThemeToDefault = () => {
+    try { localStorage.removeItem('remna_user_theme'); } catch (_) {}
+    isDark = getInitialUserTheme();
+    applyTheme();
+  };
       }
     });
   } catch(e) {}
@@ -3523,10 +3524,20 @@ function setupThemeToggle() {
       themeIcon.style.transform = 'scale(0.75) rotate(25deg)';
       requestAnimationFrame(() => {
         applyTheme();
+  window._resetUserThemeToDefault = () => {
+    try { localStorage.removeItem('remna_user_theme'); } catch (_) {}
+    isDark = getInitialUserTheme();
+    applyTheme();
+  };
         themeIcon.style.transform = 'scale(1) rotate(0deg)';
       });
     } else {
       applyTheme();
+  window._resetUserThemeToDefault = () => {
+    try { localStorage.removeItem('remna_user_theme'); } catch (_) {}
+    isDark = getInitialUserTheme();
+    applyTheme();
+  };
     }
 
     if (window.hapticFeedback) window.hapticFeedback('impact');
@@ -4374,6 +4385,62 @@ window.setUserHapticProfile = function(profile, showFeedback = true) {
     const faMap = { all: 'کامل', important: 'فقط اقدامات مهم', off: 'خاموش' };
     showToast(_appTr(`📳 بازخورد ویبره روی حالت «${faMap[norm]}» تنظیم شد.`, `📳 Haptic profile set to ${norm}.`), 'success');
   }
+};
+
+window.resetUserAppearanceDefaults = function() {
+  const lsResets = {
+    remna_user_accent: 'blue',
+    remna_user_font: 'dastkhat',
+    remna_user_icon_pack: 'telegram',
+    user_haptic_profile: 'all',
+    user_gauge_mode: 'remaining',
+    user_gauge_style: 'standard',
+    user_unit_format: 'auto',
+    user_date_format: 'days_first',
+    user_wallet_card_view: 'graphic',
+    user_wallet_card_color: 'auto',
+    remna_chart_flags: 'flags',
+    user_chart_bar_color: 'ocean',
+    user_chart_top1_color: 'amber',
+    user_chart_me_color: 'emerald',
+  };
+  try {
+    localStorage.removeItem('remna_user_theme');
+    localStorage.removeItem('user_sound_fx_disabled');
+    Object.entries(lsResets).forEach(([k, v]) => localStorage.setItem(k, v));
+  } catch (_) {}
+
+  window._resetUserThemeToDefault?.();
+  const soundToggle = $('settingToggleSoundFx');
+  if (soundToggle) soundToggle.checked = true;
+  if (typeof window.toggleWalletCardView === 'function') {
+    window.toggleWalletCardView(true, false);
+  }
+  if (typeof window.applyUserWalletCardColor === 'function') {
+    window.applyUserWalletCardColor('auto');
+  }
+  const srvDefaults = {
+    accent_color: 'blue',
+    gauge_mode: 'remaining',
+    gauge_style: 'standard',
+    unit_format: 'auto',
+    date_format: 'days_first',
+    haptic_profile: 'all',
+  };
+  if (window.lastUserData?.settings) {
+    Object.assign(window.lastUserData.settings, srvDefaults);
+    saveUserCache?.(window.lastUserData);
+  }
+  if (window.api?.saveSettings) {
+    Promise.resolve(window.api.saveSettings(srvDefaults)).catch(() => {});
+  }
+  _syncUserAppearanceControls();
+  _rehydrateDashboardPrefsChange();
+  window.hapticFeedback?.('success');
+  showToast(
+    _appTr('♻️ تمام تنظیمات ظاهر و شخصی‌سازی به حالت پیش‌فرض بازگشت.', '♻️ Appearance and personalization reset to defaults.'),
+    'success'
+  );
 };
 
 window.saveCardInvoiceName = async function() {

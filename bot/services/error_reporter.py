@@ -93,9 +93,37 @@ def safe_html_truncate(html_text: str, max_chars: int = 3900) -> str:
 
 # Error throttle: error_signature -> last_sent_epoch
 _recent_errors: dict[str, float] = {}
-# Tracks last Telegram message(s) per error signature so repeated errors replace previous alert
+# Tracks last Telegram message(s) per normalized error signature so repeated errors replace previous alert
 _last_error_msgs: dict[str, list[tuple[int, int]]] = {}
+_error_clean_locks: dict[str, asyncio.Lock] = {}
 THROTTLE_SECONDS = 30.0
+
+_HEX_UUID_RE = re.compile(r"\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b|\b[0-9a-f]{16,}\b", re.IGNORECASE)
+_IP_RE = re.compile(r"\b\d{1,3}(?:\.\d{1,3}){3}\b")
+_NUM_RE = re.compile(r"\d+")
+
+
+def _normalize_error_sig(exc_type: str, exc_msg: str, context: str = "") -> str:
+    """Normalize dynamic numbers, IDs, UUIDs, and IPs so repeated identical error patterns share one signature."""
+    msg_norm = _HEX_UUID_RE.sub("#", exc_msg[:140])
+    msg_norm = _IP_RE.sub("#IP", msg_norm)
+    msg_norm = _NUM_RE.sub("#", msg_norm)
+    ctx_raw = str(context or "").strip()
+    if ctx_raw.startswith("Logger: "):
+        ctx_norm = ctx_raw[:100]
+    else:
+        ctx_norm = _NUM_RE.sub("#", ctx_raw[:80])
+    return f"{exc_type}:{ctx_norm}:{msg_norm[:100]}"
+
+
+def _get_error_lock(sig: str) -> asyncio.Lock:
+    lock = _error_clean_locks.get(sig)
+    if lock is None:
+        if len(_error_clean_locks) > 250:
+            _error_clean_locks.clear()
+        lock = asyncio.Lock()
+        _error_clean_locks[sig] = lock
+    return lock
 
 
 def _clean_cache() -> None:
@@ -228,9 +256,10 @@ async def report_error(
         ):
             return
 
-    # Deduplicate primarily by exception type and message to prevent duplicate reporting
-    # when both logger.exception and explicit report_error are triggered for the same event
+    # Deduplicate throttle by exact exception type + message prefix;
+    # clean previous topic alert by normalized signature (masking dynamic IDs/numbers/counts).
     sig = f"{exc_type}:{exc_msg[:100]}"
+    clean_sig = _normalize_error_sig(exc_type, exc_msg, context)
     now_epoch = time.time()
     last_sent = _recent_errors.get(sig, 0.0)
     if now_epoch - last_sent < THROTTLE_SECONDS:
@@ -328,61 +357,62 @@ async def report_error(
 
     token = _is_reporting_var.set(True)
     try:
-        if auto_clean:
-            prev_records = await _load_previous_error_messages(bot, sig)
-            for prev_cid, prev_mid in prev_records:
-                try:
-                    await bot.delete_message(chat_id=prev_cid, message_id=prev_mid)
-                except Exception:
-                    pass
+        async with _get_error_lock(clean_sig):
+            if auto_clean:
+                prev_records = await _load_previous_error_messages(bot, clean_sig)
+                for prev_cid, prev_mid in prev_records:
+                    try:
+                        await bot.delete_message(chat_id=prev_cid, message_id=prev_mid)
+                    except Exception:
+                        pass
 
-        thread_kwargs = admin_thread_kwargs(topic_id=topic_id)
-        new_records: list[tuple[int, int]] = []
+            thread_kwargs = admin_thread_kwargs(topic_id=topic_id)
+            new_records: list[tuple[int, int]] = []
 
-        if settings.ADMIN_CHAT_ID:
-            sent_msg = None
-            try:
-                sent_msg = await bot.send_message(settings.ADMIN_CHAT_ID, text, **thread_kwargs)
-            except Exception as send_exc:
-                logger.warning(
-                    "Failed sending HTML error alert to admin chat %s (topic %s): %s",
-                    settings.ADMIN_CHAT_ID,
-                    topic_id,
-                    send_exc,
-                )
-                # Retry plain text with the exact same thread_kwargs (preserving topic)
-                try:
-                    sent_msg = await bot.send_message(settings.ADMIN_CHAT_ID, plain_text, parse_mode=None, **thread_kwargs)
-                except Exception as retry_exc:
-                    logger.warning("Failed retry with thread to admin chat %s (topic %s): %s", settings.ADMIN_CHAT_ID, topic_id, retry_exc)
-                    # NOTE: Do NOT retry without thread_kwargs if topic_id is set!
-                    # In Telegram forum supergroups, sending without message_thread_id dumps directly
-                    # into the General topic (Topic #1), which corrupts forum topic organization.
-                    if not topic_id:
-                        try:
-                            sent_msg = await bot.send_message(settings.ADMIN_CHAT_ID, plain_text, parse_mode=None)
-                        except Exception:
-                            pass
-            if sent_msg and getattr(sent_msg, "message_id", None):
-                new_records.append((int(settings.ADMIN_CHAT_ID), int(sent_msg.message_id)))
-
-        # Only fall back to direct admin messaging (ADMIN_IDS) if no ADMIN_CHAT_ID group is configured.
-        # When an admin group is configured, errors must stay isolated to the group/topic and not spam private chats.
-        elif settings.ADMIN_IDS:
-            for aid in settings.ADMIN_IDS:
+            if settings.ADMIN_CHAT_ID:
                 sent_msg = None
                 try:
-                    sent_msg = await bot.send_message(aid, text)
-                except Exception:
+                    sent_msg = await bot.send_message(settings.ADMIN_CHAT_ID, text, **thread_kwargs)
+                except Exception as send_exc:
+                    logger.warning(
+                        "Failed sending HTML error alert to admin chat %s (topic %s): %s",
+                        settings.ADMIN_CHAT_ID,
+                        topic_id,
+                        send_exc,
+                    )
+                    # Retry plain text with the exact same thread_kwargs (preserving topic)
                     try:
-                        sent_msg = await bot.send_message(aid, plain_text, parse_mode=None)
-                    except Exception as exc_fallback:
-                        logger.warning("Failed to send error fallback to admin %s: %s", aid, exc_fallback)
+                        sent_msg = await bot.send_message(settings.ADMIN_CHAT_ID, plain_text, parse_mode=None, **thread_kwargs)
+                    except Exception as retry_exc:
+                        logger.warning("Failed retry with thread to admin chat %s (topic %s): %s", settings.ADMIN_CHAT_ID, topic_id, retry_exc)
+                        # NOTE: Do NOT retry without thread_kwargs if topic_id is set!
+                        # In Telegram forum supergroups, sending without message_thread_id dumps directly
+                        # into the General topic (Topic #1), which corrupts forum topic organization.
+                        if not topic_id:
+                            try:
+                                sent_msg = await bot.send_message(settings.ADMIN_CHAT_ID, plain_text, parse_mode=None)
+                            except Exception:
+                                pass
                 if sent_msg and getattr(sent_msg, "message_id", None):
-                    new_records.append((int(aid), int(sent_msg.message_id)))
+                    new_records.append((int(settings.ADMIN_CHAT_ID), int(sent_msg.message_id)))
 
-        if new_records:
-            await _save_previous_error_messages(bot, sig, new_records)
+            # Only fall back to direct admin messaging (ADMIN_IDS) if no ADMIN_CHAT_ID group is configured.
+            # When an admin group is configured, errors must stay isolated to the group/topic and not spam private chats.
+            elif settings.ADMIN_IDS:
+                for aid in settings.ADMIN_IDS:
+                    sent_msg = None
+                    try:
+                        sent_msg = await bot.send_message(aid, text)
+                    except Exception:
+                        try:
+                            sent_msg = await bot.send_message(aid, plain_text, parse_mode=None)
+                        except Exception as exc_fallback:
+                            logger.warning("Failed to send error fallback to admin %s: %s", aid, exc_fallback)
+                    if sent_msg and getattr(sent_msg, "message_id", None):
+                        new_records.append((int(aid), int(sent_msg.message_id)))
+
+            if new_records:
+                await _save_previous_error_messages(bot, clean_sig, new_records)
     finally:
         _is_reporting_var.reset(token)
 

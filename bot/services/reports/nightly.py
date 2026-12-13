@@ -143,20 +143,27 @@ async def _send_nightly_for_user(
         is_clean_scope_enabled,
         is_silent_alert_user,
     )
+    from bot.services.reports.common import clean_prior_user_report, save_user_report_msg_id
 
     clean_on = bool(prefs) and is_clean_scope_enabled(prefs, "reports")
+    cache = getattr(bot, "cache", None)
+    cache_key = f"clean:report:nightly:{user.telegram_id}"
     target_msg_id = getattr(prefs, "last_nightly_message_id", None) or (prefs.last_report_message_id if prefs else None)
-    if clean_on and target_msg_id:
-        try:
-            await bot.delete_message(user.telegram_id, target_msg_id)
-        except Exception as exc:
-            logger.warning("Failed to delete last nightly message %s: %s", target_msg_id, exc)
+    if clean_on:
+        await clean_prior_user_report(
+            bot,
+            user.telegram_id,
+            target_msg_id,
+            lang=lang,
+            cache=cache,
+            cache_key=cache_key,
+        )
 
     tma_kb = build_tma_open_markup(lang, path="/app?tab=reports")
     send_kwargs: dict = {}
     if tma_kb is not None:
         send_kwargs["reply_markup"] = tma_kb
-    if await is_silent_alert_user(getattr(bot, "cache", None), bot, user.telegram_id):
+    if await is_silent_alert_user(cache, bot, user.telegram_id):
         send_kwargs["disable_notification"] = True
     try:
         sent_msg = await bot.send_message(
@@ -165,7 +172,12 @@ async def _send_nightly_for_user(
             **send_kwargs,
         )
         if clean_on and sent_msg:
-            prefs.last_nightly_message_id = sent_msg.message_id
-            prefs.last_report_message_id = sent_msg.message_id
+            await save_user_report_msg_id(
+                prefs,
+                "last_nightly_message_id",
+                sent_msg,
+                cache=cache,
+                cache_key=cache_key,
+            )
     except TelegramAPIError as exc:
         logger.warning("nightly report not delivered to %s: %s", user.telegram_id, exc)

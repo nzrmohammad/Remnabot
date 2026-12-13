@@ -187,6 +187,17 @@ async def sync_crypto_rates_with_guard(
 
         admin_chat_id = getattr(settings, "ADMIN_CHAT_ID", None)
         if blocked and bot and admin_chat_id:
+            app_repo = AppSettingRepository(session)
+            prev_spike_raw = await app_repo.get("last_admin_crypto_antispike_msg_ids")
+            if prev_spike_raw:
+                try:
+                    for mid in json.loads(prev_spike_raw):
+                        try:
+                            await bot.delete_message(chat_id=admin_chat_id, message_id=mid)
+                        except Exception:
+                            pass
+                except Exception:
+                    pass
             topic_id = (
                 store.topic_crypto
                 or getattr(settings, "ADMIN_TOPIC_CRYPTO", None)
@@ -195,13 +206,16 @@ async def sync_crypto_rates_with_guard(
             )
             thread_kwargs = admin_thread_kwargs(topic_id=topic_id)
             try:
-                await bot.send_message(
+                spike_msg = await bot.send_message(
                     admin_chat_id,
                     "🛡️ <b>محافظ ضدجهش نرخ ارز (Anti-Spike Guard)</b>\n\n"
                     f"تغییر نرخ‌های زیر بیش از سقف مجاز (<b>{max_delta_pct}%</b>) بود و اعمال نشدند:\n• "
                     + "\n• ".join(blocked),
                     **thread_kwargs,
                 )
+                if spike_msg and getattr(spike_msg, "message_id", None):
+                    await app_repo.set("last_admin_crypto_antispike_msg_ids", json.dumps([spike_msg.message_id]))
+                    await session.commit()
             except Exception as exc:
                 logger.debug("Failed sending anti-spike alert: %s", exc)
 

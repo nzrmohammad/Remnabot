@@ -511,6 +511,10 @@ const api = {
     return this.post('/api/user/settings', { key, value });
   },
 
+  async saveSettings(payload) {
+    return this.post('/api/user/settings', payload);
+  },
+
   async setBirthday(birth_date) {
     return this.post('/api/user/set_birthday', { birth_date });
   },

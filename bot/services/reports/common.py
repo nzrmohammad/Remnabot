@@ -185,3 +185,72 @@ def format_financial_summary(fin: dict[str, int], fmt_fn=None) -> str:
     elif topups_count > 0:
         return f"{topups_count} واریز نقدی ({fmt_fn(topups_amount)} تومان)"
     return "0"
+
+
+async def clean_prior_user_report(
+    bot: Any,
+    chat_id: int,
+    target_msg_id: int | None,
+    *,
+    lang: str = "fa",
+    cache: Any = None,
+    cache_key: str | None = None,
+) -> None:
+    """Delete previous user report message; collapse it via edit if Telegram blocks >48h private delete."""
+    eff_mid = target_msg_id
+    if not eff_mid and cache and cache_key and hasattr(cache, "get"):
+        try:
+            cached_val = await cache.get(cache_key)
+            if isinstance(cached_val, int) or (isinstance(cached_val, str) and cached_val.isdigit()):
+                eff_mid = int(cached_val)
+        except Exception:
+            eff_mid = None
+    if not eff_mid:
+        return
+
+    try:
+        await bot.delete_message(chat_id, int(eff_mid))
+        return
+    except Exception as exc:
+        err_l = str(exc).lower()
+        if any(p in err_l for p in ("can't be deleted", "cant be deleted", "too old", "for everyone")):
+            placeholder = (
+                "🗂 <i>گزارش قبلی با گزارش جدید جایگزین شد.</i>"
+                if lang == "fa"
+                else "🗂 <i>Previous report replaced by a newer report.</i>"
+            )
+            try:
+                await bot.edit_message_text(
+                    chat_id=chat_id,
+                    message_id=int(eff_mid),
+                    text=placeholder,
+                    reply_markup=None,
+                    parse_mode="HTML",
+                )
+                return
+            except Exception as edit_exc:
+                logger.debug("Fallback edit for >48h report msg %s failed: %s", eff_mid, edit_exc)
+        logger.warning("Failed to delete last report message %s: %s", eff_mid, exc)
+
+
+async def save_user_report_msg_id(
+    prefs: Any,
+    attr_name: str,
+    msg: Any,
+    *,
+    cache: Any = None,
+    cache_key: str | None = None,
+) -> None:
+    """Persist latest sent report message_id on ReportSettings and optional Redis cache."""
+    mid = getattr(msg, "message_id", None)
+    if type(mid) is not int:
+        return
+    if prefs is not None:
+        setattr(prefs, attr_name, mid)
+        if attr_name == "last_nightly_message_id":
+            prefs.last_report_message_id = mid
+    if cache and cache_key and hasattr(cache, "set"):
+        try:
+            await cache.set(cache_key, mid, ttl_seconds=86400 * 35)
+        except Exception:
+            pass

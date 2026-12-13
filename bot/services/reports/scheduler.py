@@ -112,6 +112,7 @@ async def _sweep(
 
         if eligible:
             await asyncio.gather(*(_deliver(u, p) for u, p in eligible))
+            await session.commit()
 
         # Deliver dedicated executive report to admin
         if kind == "nightly":

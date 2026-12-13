@@ -335,3 +335,51 @@ def test_ui_polish_and_privacy_fixes_present() -> None:
     assert "LOYALTY_WALLET_SKINS" in wallet_js and "_resolveAutoWalletSkin" in wallet_js
     skins_block = wallet_js.split("const LOYALTY_WALLET_SKINS = {")[1].split("};")[0]
     assert "bronze:" not in skins_block
+
+    # 11. Shop filter chip icons, Custom Plan non-refund warning + flat layout, Checkout HWID BiDi, Reset defaults & Tutorial Guides tab sync
+    assert "_shopIcon('layers'" in shop_js and "_shopIcon('globe'" in shop_js
+    assert 'data-i18n="custom_no_refund_hint"' in app_html
+    assert 'class="card-inset p-3.5 rounded-xl space-y-2 text-xs"' not in app_html
+    commerce_modals = (ROOT / "bot/web/templates/partials/app/commerce_modals.html").read_text(encoding="utf-8")
+    assert 'id="checkoutPlanHwid" class="text-sky-400 font-sans"><span dir="ltr" class="num-bidi">2</span> کاربر' in commerce_modals
+    assert '<span dir="ltr" class="num-bidi">${hVal}</span> کاربر' in shop_js
+    assert 'id="resetAppearanceBtn"' in profile_html
+    assert "window.resetUserAppearanceDefaults" in app_js
+    sync_tut_block = app_js.split("function _syncTutorialTabHighlight")[1].split("}\n")[0]
+    assert "tab-pill-active" in sync_tut_block and "bg-cyan-600" not in sync_tut_block
+    api_js = (ROOT / "bot/web/static/js/api.js").read_text(encoding="utf-8")
+    assert "async saveSettings(payload)" in api_js
+
+
+@pytest.mark.anyio
+async def test_report_cleanup_48h_fallback_and_error_sig_normalization() -> None:
+    """Verify >48h report collapse fallback and error signature masking for anti-spam topic cleanup."""
+    from bot.services.error_reporter import _normalize_error_sig
+    from bot.services.reports.common import clean_prior_user_report
+
+    bot = SimpleNamespace(
+        delete_message=AsyncMock(side_effect=RuntimeError("Bad Request: message can't be deleted")),
+        edit_message_text=AsyncMock(),
+    )
+    await clean_prior_user_report(bot, 123456, 789, lang="fa")
+    bot.delete_message.assert_awaited_once_with(123456, 789)
+    bot.edit_message_text.assert_awaited_once()
+    edit_kw = bot.edit_message_text.call_args.kwargs
+    assert edit_kw["chat_id"] == 123456 and edit_kw["message_id"] == 789
+    assert edit_kw["reply_markup"] is None
+
+    s1 = _normalize_error_sig(
+        "Error",
+        "CRITICAL: Remnawave panel is DOWN! failed 6 times consecutively: All attempts failed",
+        "Logger: bot.services.remnawave_users (remnawave_users.py:209)",
+    )
+    s2 = _normalize_error_sig(
+        "Error",
+        "CRITICAL: Remnawave panel is DOWN! failed 12 times consecutively: All attempts failed",
+        "Logger: bot.services.remnawave_users (remnawave_users.py:209)",
+    )
+    assert s1 == s2
+
+    u1 = _normalize_error_sig("TimeoutError", "User 5680705469 at 10.0.0.1 failed after 5002ms", "Message: /start 123")
+    u2 = _normalize_error_sig("TimeoutError", "User 103024055 at 172.18.0.2 failed after 4998ms", "Message: /start 456")
+    assert u1 == u2
