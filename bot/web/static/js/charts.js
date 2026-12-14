@@ -39,9 +39,32 @@ function _buildChartMotion(kind = 'bar', stepMs = 40) {
   };
 }
 
+const _CHART_AVG_BADGE_IDS = {
+  repDailyChartCanvas: 'repDailyAvgBadge',
+  repNightlyChartCanvas: 'repNightlyAvgBadge',
+  repWeeklyChartCanvas: 'repWeeklyAvgBadge',
+  repMonthlyChartCanvas: 'repMonthlyAvgBadge',
+};
+
+function _syncChartAvgHeaderBadge(chartKey, values) {
+  const badgeId = _CHART_AVG_BADGE_IDS[chartKey];
+  if (!badgeId || typeof document === 'undefined') return;
+  const el = document.getElementById(badgeId);
+  if (!el) return;
+  const nonZero = (values || []).map((v) => Number(v) || 0).filter((v) => v > 0);
+  if (nonZero.length < 2) {
+    el.classList.add('hidden');
+    return;
+  }
+  const avg = nonZero.reduce((a, b) => a + b, 0) / nonZero.length;
+  const valStr = typeof fmtTraffic === 'function' ? fmtTraffic(avg, { html: false, isolate: true }) : String(avg.toFixed(2));
+  el.innerHTML = `<span class="w-3 border-t border-dashed border-current opacity-70 inline-block"></span><span>${_chartTr('میانگین:', 'Avg:')} <b class="font-sans t-accent num-bidi">${valStr}</b></span>`;
+  el.classList.remove('hidden');
+}
+
 const _chartAvgLinePlugin = {
   id: 'chartAvgLine',
-  afterDatasetsDraw(chart, _args, pluginOpts) {
+  beforeDatasetsDraw(chart, _args, pluginOpts) {
     if (!pluginOpts || !pluginOpts.enabled) return;
     const vals = (chart.data?.datasets?.[0]?.data || []).map((v) => Number(v) || 0).filter((v) => v > 0);
     if (vals.length < 2) return;
@@ -53,32 +76,13 @@ const _chartAvgLinePlugin = {
     if (yPos < area.top || yPos > area.bottom) return;
     const ctx = chart.ctx;
     ctx.save();
-    ctx.strokeStyle = pluginOpts.color || 'rgba(148, 163, 184, 0.58)';
-    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = pluginOpts.color || 'rgba(148, 163, 184, 0.38)';
+    ctx.lineWidth = 1.15;
     ctx.setLineDash([4, 4]);
     ctx.beginPath();
     ctx.moveTo(area.left, yPos);
     ctx.lineTo(area.right, yPos);
     ctx.stroke();
-    const lbl = pluginOpts.label ? pluginOpts.label(avg) : '';
-    if (lbl) {
-      ctx.setLineDash([]);
-      ctx.direction = _chartIsEn() ? 'ltr' : 'rtl';
-      ctx.font = `600 9.5px ${_chartFontFamily()}`;
-      const padX = 6;
-      const w = ctx.measureText(lbl).width + padX * 2;
-      const boxY = Math.max(area.top + 2, yPos - 16);
-      const boxX = Math.max(area.left + 4, area.right - w - 4);
-      ctx.fillStyle = pluginOpts.pillBg || 'rgba(15, 23, 42, 0.78)';
-      ctx.beginPath();
-      if (ctx.roundRect) ctx.roundRect(boxX, boxY, w, 14, 5);
-      else ctx.rect(boxX, boxY, w, 14);
-      ctx.fill();
-      ctx.fillStyle = pluginOpts.pillColor || '#e2e8f0';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(lbl, boxX + w / 2, boxY + 7);
-    }
     ctx.restore();
   },
 };
@@ -382,6 +386,7 @@ async function renderBarChart(containerId, totals, labels, isMonthly = false, co
   const zeroBorder = isLight ? 'rgba(100, 116, 139, 0.45)' : 'rgba(148, 163, 184, 0.45)';
   const barColors = cleanData.map(v => (Number(v) > 0 ? mainColor : zeroFill));
   const barBorders = cleanData.map(v => (Number(v) > 0 ? borderColor : zeroBorder));
+  _syncChartAvgHeaderBadge(chartKey, cleanData);
   const ctx = canvas.getContext('2d');
   window.chartInstances[chartKey] = new Chart(ctx, {
     type: 'bar',
@@ -413,10 +418,7 @@ async function renderBarChart(containerId, totals, labels, isMonthly = false, co
         barCountryFlags: showFlags ? { countries: cleanCountries } : undefined,
         chartAvgLine: {
           enabled: chartKey !== 'repPeakHoursBarCanvas',
-          color: isLight ? 'rgba(14, 116, 144, 0.45)' : 'rgba(148, 163, 184, 0.55)',
-          pillBg: isLight ? 'rgba(255, 255, 255, 0.88)' : 'rgba(15, 23, 42, 0.78)',
-          pillColor: isLight ? '#0f172a' : '#e2e8f0',
-          label: (avg) => `${_chartTr('میانگین:', 'Avg:')} ${fmtTraffic(avg, { html: false, isolate: true })}`,
+          color: isLight ? 'rgba(14, 116, 144, 0.32)' : 'rgba(148, 163, 184, 0.36)',
         },
         legend: { display: false },
         tooltip: {

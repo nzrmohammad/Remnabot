@@ -61,7 +61,10 @@
 
           <!-- Daily Hourly Bar Chart (نمودار مصرف ساعتی امروز) -->
           <div class="pt-2 border-t border-card-border">
-            <span class="text-[11px] t-muted font-medium block mb-2" data-i18n="rep_daily_chart_title">نمودار مصرف ساعتی امروز (24 ساعت):</span>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-[11px] t-muted font-medium" data-i18n="rep_daily_chart_title">نمودار مصرف ساعتی امروز (24 ساعت):</span>
+              <span id="repDailyAvgBadge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full card-inset border border-card-border text-[10px] t-muted whitespace-nowrap shrink-0"></span>
+            </div>
             <div class="h-36 w-full p-2 bg-transparent rounded-xl relative flex items-center justify-center">
               <canvas id="repDailyChartCanvas" dir="ltr" class="w-full h-full"></canvas>
               <div id="repDailyEmptyState" class="hidden text-center py-6 text-xs t-muted">
@@ -98,7 +101,10 @@
 
           <!-- Nightly Hourly Bar Chart (نمودار مصرف ساعتی دیشب / شبانه) -->
           <div class="pt-2 border-t border-card-border">
-            <span class="text-[11px] t-muted font-medium block mb-2" data-i18n="rep_nightly_chart_title">نمودار مصرف ساعتی دیشب (24 ساعت):</span>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-[11px] t-muted font-medium" data-i18n="rep_nightly_chart_title">نمودار مصرف ساعتی دیشب (24 ساعت):</span>
+              <span id="repNightlyAvgBadge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full card-inset border border-card-border text-[10px] t-muted whitespace-nowrap shrink-0"></span>
+            </div>
             <div class="h-36 w-full p-2 bg-transparent rounded-xl relative flex items-center justify-center">
               <canvas id="repNightlyChartCanvas" dir="ltr" class="w-full h-full"></canvas>
               <div id="repNightlyEmptyState" class="hidden text-center py-6 text-xs t-muted">
@@ -127,7 +133,10 @@
             <div class="flex justify-between"><span class="flex items-center gap-1"><img src="/static/img/icons/trophy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span data-i18n="rep_weekly_busiest">پرمصرف‌ترین روز شما:</span></span><span id="repWeeklyBusiest" class="font-bold t-main">—</span></div>
           </div>
           <div class="pt-2 border-t border-card-border">
-            <span class="text-[11px] t-muted font-medium block mb-2" data-i18n="rep_weekly_chart_title">نمودار مصرف هفتگی (7 روز اخیر):</span>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-[11px] t-muted font-medium" data-i18n="rep_weekly_chart_title">نمودار مصرف هفتگی (7 روز اخیر):</span>
+              <span id="repWeeklyAvgBadge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full card-inset border border-card-border text-[10px] t-muted whitespace-nowrap shrink-0"></span>
+            </div>
             <div class="h-36 w-full p-2 bg-transparent rounded-xl relative flex items-center justify-center">
               <canvas id="repWeeklyChartCanvas" dir="ltr" class="w-full h-full"></canvas>
               <div id="repWeeklyEmptyState" class="hidden text-center py-6 text-xs t-muted">
@@ -173,7 +182,10 @@
 
           <!-- Monthly 4-Week Chart (نمودار مصرف هفته‌های ماه) -->
           <div class="pt-2 border-t border-card-border">
-            <span id="repMonthlyChartTitle" class="text-[11px] t-muted font-medium block mb-2" data-i18n="rep_monthly_chart_title">نمودار مصرف هفته‌های ماه:</span>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span id="repMonthlyChartTitle" class="text-[11px] t-muted font-medium" data-i18n="rep_monthly_chart_title">نمودار مصرف هفته‌های ماه:</span>
+              <span id="repMonthlyAvgBadge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full card-inset border border-card-border text-[10px] t-muted whitespace-nowrap shrink-0"></span>
+            </div>
             <div class="h-36 w-full p-1 bg-transparent rounded-xl relative flex items-center justify-center">
               <canvas id="repMonthlyChartCanvas" dir="ltr" class="w-full h-full"></canvas>
               <div id="repMonthlyEmptyState" class="hidden text-center py-6 text-xs t-muted">
