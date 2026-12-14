@@ -1113,6 +1113,14 @@ async function renderUserLeaderboard(leaderboardData, period = currentUserLbPeri
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      animation: {
+        duration: window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches ? 0 : 700,
+        easing: 'easeOutCubic',
+        delay: (ctx) => (ctx && ctx.type === 'data' && ctx.mode === 'default' ? Math.min(ctx.dataIndex, 20) * 28 : 0),
+      },
+      transitions: {
+        active: { animation: { duration: 180 } },
+      },
       plugins: {
         legend: { display: false },
         tooltip: {

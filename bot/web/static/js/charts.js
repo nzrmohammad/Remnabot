@@ -21,6 +21,24 @@ function _chartFontFamily() {
     : 'Vazirmatn';
 }
 
+function _buildChartMotion(kind = 'bar', stepMs = 40) {
+  const reduced = typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+  if (reduced) return { duration: 0 };
+  if (kind === 'doughnut') {
+    return {
+      animateRotate: true,
+      animateScale: true,
+      duration: 760,
+      easing: 'easeOutQuart',
+    };
+  }
+  return {
+    duration: kind === 'line' ? 820 : 720,
+    easing: kind === 'line' ? 'easeOutQuart' : 'easeOutCubic',
+    delay: (ctx) => (ctx && ctx.type === 'data' && ctx.mode === 'default' ? Math.min(ctx.dataIndex, 20) * stepMs : 0),
+  };
+}
+
 const _chartFlagImageCache = new Map();
 
 function _getChartFlagEntry(cc, chart) {
@@ -343,9 +361,9 @@ async function renderBarChart(containerId, totals, labels, isMonthly = false, co
       layout: {
         padding: { top: showFlags ? 20 : 0 }
       },
-      animation: {
-        duration: 320,
-        easing: 'easeOutQuart'
+      animation: _buildChartMotion('bar', isMonthly ? 55 : 42),
+      transitions: {
+        active: { animation: { duration: 200 } },
       },
       plugins: {
         barCountryFlags: showFlags ? { countries: cleanCountries } : undefined,
@@ -550,13 +568,17 @@ async function renderDonutChart(containerId, labels, data, isDevice = false) {
         backgroundColor: chartColors,
         borderColor: tokens ? tokens.pointBorder : (isLight ? '#ffffff' : '#0f172a'),
         borderWidth: 2,
-        hoverOffset: 4,
+        hoverOffset: 7,
       }]
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
       cutout: '62%',
+      animation: _buildChartMotion('doughnut'),
+      transitions: {
+        active: { animation: { duration: 220 } },
+      },
       plugins: {
         legend: {
           display: true,
@@ -734,6 +756,13 @@ async function renderLineCurveChart(containerId, labels, data, peakHour = null, 
       responsive: true,
       maintainAspectRatio: false,
       interaction: { mode: 'index', intersect: false },
+      animation: _buildChartMotion('line', 20),
+      transitions: {
+        active: { animation: { duration: 200 } },
+      },
+      elements: {
+        point: { hoverRadius: 6, hoverBorderWidth: 2.5 },
+      },
       plugins: {
         legend: { display: false },
         tooltip: {

@@ -1225,12 +1225,12 @@ function renderFilteredShopPlans() {
           </div>
         </div>`;
     const tunnelBannerHtml = isTunnel ? `
-      <div class="shop-tunnel-pill rounded-xl px-2.5 py-1.5 mt-2 flex items-center justify-between gap-2 text-[10.5px] font-bold">
+      <div class="shop-tunnel-pill rounded-xl px-2.5 py-1.5 mt-2 flex items-center justify-between gap-2 text-[10.5px] font-bold relative overflow-hidden">
         <span class="flex items-center gap-1.5 min-w-0">
-          ${_shopIcon('route', 'w-3.5 h-3.5 shrink-0')}
-          <span class="truncate">${_shopTr('مسیر مستقیم تانل اختصاصی • ضد اختلال', 'Direct Dedicated Tunnel • Anti-Drop')}</span>
+          ${_shopIcon('route', 'w-3.5 h-3.5 shrink-0 shop-tunnel-icon-pulse')}
+          <span class="truncate">${_shopTr('تانل اختصاصی • پایدار روی همه اینترنت‌ها', 'Dedicated Tunnel • Works on all ISPs')}</span>
         </span>
-        <span class="text-[9.5px] opacity-85 shrink-0">${_shopTr('پینگ پایین', 'Low Ping')}</span>
+        <span class="text-[9.5px] opacity-90 shrink-0">${_shopTr('همراه و ثابت', 'All ISPs')}</span>
       </div>
     ` : '';
     return `

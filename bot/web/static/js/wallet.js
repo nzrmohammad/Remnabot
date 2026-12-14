@@ -4904,9 +4904,20 @@ function renderWalletPayLinks(links = _cachedWalletPayLinks) {
       ? window.formatPlanTitle(link.service_name || '', { iconPosition: _wIsEn() ? 'right' : 'left' })
       : escapeHtml(link.service_name || '--');
     const remainTxt = isPending ? _formatPayLinkRemain(link.expires_at) : '';
-    const subMeta = isPending
-      ? `${_wTr('مهلت:', 'Expires:')} ${remainTxt}`
-      : (st === 'paid' && link.order_id ? `${_wTr('سفارش:', 'Order:')} #${link.order_id}` : '');
+    let subMeta = '';
+    if (isPending) {
+      subMeta = `${_wTr('مهلت:', 'Expires:')} ${remainTxt}`;
+    } else if (st === 'paid') {
+      const pName = String(link.payer_name || '').trim();
+      const pUname = String(link.payer_username || '').trim().replace(/^@+/, '');
+      const payerDisp = pName && pUname && pName !== `@${pUname}`
+        ? `${pName} (@${pUname})`
+        : (pName || (pUname ? `@${pUname}` : (link.payer_telegram_id ? `#${link.payer_telegram_id}` : '')));
+      const parts = [];
+      if (payerDisp) parts.push(`${_wTr('پرداخت‌کننده:', 'Paid by:')} ${payerDisp}`);
+      if (link.order_id) parts.push(`${_wTr('سفارش:', 'Order:')} #${link.order_id}`);
+      subMeta = parts.join(' · ');
+    }
 
     return `
       <div class="card-inset rounded-xl p-2.5 border border-card-border space-y-1.5 text-xs">

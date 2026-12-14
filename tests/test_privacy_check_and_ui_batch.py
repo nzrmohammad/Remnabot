@@ -364,6 +364,16 @@ def test_ui_polish_and_privacy_fixes_present() -> None:
     assert '<span dir="ltr" class="num-bidi">${salesC}</span><span>ت</span>' in admin_users_js
     assert '<span dir="ltr" class="num-bidi">${commC}</span><span>ت</span>' in admin_users_js
 
+    # 13. Reseller icon right of name & right-aligned buttons, Telegram<->Fluent swap, payer details in paylinks, tunnel shimmer & chart animations
+    paylinks_py = (ROOT / "bot/services/traffic_and_paylinks.py").read_text(encoding="utf-8")
+    charts_js = (ROOT / "bot/web/static/js/charts.js").read_text(encoding="utf-8")
+    assert '"payer_name": payer_name' in paylinks_py and '"payer_username": payer_username' in paylinks_py
+    assert "tunnelCardShimmer" in comp_css and "tunnelBorderGlow" in comp_css
+    assert "پایدار روی همه اینترنت‌ها" in shop_js and "پینگ پایین" not in shop_js
+    assert profile_html.index('id="iconPackTelegramBtn"') < profile_html.index('id="iconPackFluentBtn"')
+    assert 'id="saveResellerBrandBtn"' in profile_html and 'data-act="openGiftModal"' not in profile_html.split('id="profileResellerCard"')[1].split('id="profileLoyaltyCard"')[0]
+    assert "_buildChartMotion" in charts_js and "animateRotate: true" in charts_js
+
 
 @pytest.mark.anyio
 async def test_report_cleanup_48h_fallback_and_error_sig_normalization() -> None:

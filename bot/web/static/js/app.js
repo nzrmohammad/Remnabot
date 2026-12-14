@@ -7372,9 +7372,9 @@ function _renderResellerManageList() {
             ${u.is_paying ? `<span class="t-success font-semibold">${Number(u.orders_count || 0)} ${_appTr('سفارش', 'orders')} · ${escapeHtml(dispAmt)}</span>` : `<span>${_appTr('بدون خرید', 'No orders')}</span>`}
           </div>
           <div class="flex items-center justify-end gap-1.5 min-w-0 max-w-[58%]" dir="rtl">
+            ${usrStatusIcon}
             <b class="t-main font-bold truncate">${escapeHtml(u.label || '--')}</b>
             ${u.username && u.label !== `@${u.username}` ? `<span dir="ltr" class="text-[10px] t-info font-sans truncate">@${escapeHtml(u.username)}</span>` : ''}
-            ${usrStatusIcon}
           </div>
         </div>
       `;
@@ -7406,11 +7406,11 @@ function _renderResellerManageList() {
         <div class="flex items-center justify-between gap-2">
           <div class="text-[10px] t-muted font-sans flex items-center gap-1 shrink-0" dir="ltr">${usedStr} / ${totalStr}</div>
           <div class="flex items-center justify-end gap-1.5 min-w-0" dir="ltr">
-            ${statusIcon}
             <b class="t-main font-bold font-sans truncate">${escapeHtml(acc.username || '--')}</b>
+            ${statusIcon}
           </div>
         </div>
-        <div class="flex items-center justify-end gap-1.5">
+        <div class="flex items-center justify-start gap-1.5">
           <button type="button" data-act="selectResellerClient" data-arg="${accIdStr}" class="btn btn-secondary px-2.5 py-1 rounded-lg text-[10px] font-bold">${_appTr('مدیریت', 'Manage')}</button>
           <button type="button" data-act="renewResellerClient" data-arg="${accIdStr}" class="btn btn-primary px-2.5 py-1 rounded-lg text-[10px] font-bold">${_appTr('تمدید', 'Renew')}</button>
         </div>

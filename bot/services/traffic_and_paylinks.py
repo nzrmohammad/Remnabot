@@ -157,6 +157,8 @@ def serialize_shared_payment_link(
     *,
     bot_username: str = "",
     creator_name: str = "",
+    payer_name: str = "",
+    payer_username: str = "",
 ) -> dict[str, Any]:
     now = datetime.now(timezone.utc)
     exp = _as_utc(link.expires_at) or now
@@ -177,6 +179,8 @@ def serialize_shared_payment_link(
         "amount": int(link.amount),
         "status": effective_status,
         "payer_telegram_id": link.payer_telegram_id,
+        "payer_name": payer_name,
+        "payer_username": payer_username,
         "order_id": link.order_id,
         "expires_at": exp.isoformat(),
         "paid_at": paid_at.isoformat() if paid_at else None,
@@ -498,7 +502,32 @@ async def list_user_shared_payment_links(
     ).scalars().all()
     creator = await UserRepository(session).get_by_telegram_id(int(creator_telegram_id))
     cname = (creator.full_name or creator.username or str(creator_telegram_id)) if creator else str(creator_telegram_id)
-    return [serialize_shared_payment_link(row, bot_username=bot_username, creator_name=cname) for row in rows]
+    payer_ids = sorted({int(r.payer_telegram_id) for r in rows if getattr(r, "payer_telegram_id", None)})
+    payers_map: dict[int, tuple[str, str]] = {}
+    if payer_ids:
+        from bot.db.models import User as _UserModel
+
+        p_rows = (
+            await session.execute(select(_UserModel).where(_UserModel.telegram_id.in_(payer_ids)))
+        ).scalars().all()
+        for pu in p_rows:
+            p_uname = str(getattr(pu, "username", "") or "").strip().lstrip("@")
+            p_fname = str(getattr(pu, "full_name", "") or "").strip()
+            payers_map[int(pu.telegram_id)] = (p_fname or (f"@{p_uname}" if p_uname else ""), p_uname)
+    result_items = []
+    for row in rows:
+        ptid = int(row.payer_telegram_id) if getattr(row, "payer_telegram_id", None) else None
+        p_name, p_uname = payers_map.get(ptid, ("", "")) if ptid else ("", "")
+        result_items.append(
+            serialize_shared_payment_link(
+                row,
+                bot_username=bot_username,
+                creator_name=cname,
+                payer_name=p_name,
+                payer_username=p_uname,
+            )
+        )
+    return result_items
 
 
 async def cancel_shared_payment_link(
