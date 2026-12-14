@@ -3074,8 +3074,23 @@ html[data-surface="glass"] :is(.input-base, .select-base, .textarea-base):focus 
   box-shadow: 0 0 0 3px var(--c-accent-soft), inset 0 1px 0 var(--glass-highlight);
 }
 
-html[data-surface="glass"] .settings-box-header:hover {
+html[data-surface="glass"] .settings-box-header:hover,
+html[data-surface="glass"] :is(#openLuckyWheelBtn, #openTutorialModalBtn, #dashboardBirthdayCard, #toggleCountryBreakdownBtn, #toggleSubAccordionBtn, #toggleProfileBadgesBtn, #toggleSessionsAccordionBtn):hover {
   background-color: var(--glass-hover-bg);
+}
+
+html[data-surface="glass"] #tab-profile :is(.bg-slate-700\/30, .bg-slate-700\/40) {
+  background-color: var(--gauge-track);
+}
+
+html[data-surface="glass"] #supportChatModal .bg-slate-500\/5 {
+  background-color: var(--glass-inset-bg);
+}
+
+html[data-surface="glass"] .tutorial-app-card,
+html[data-surface="glass"] .tx-row-item,
+html[data-surface="glass"] .config-row-item {
+  border-color: var(--glass-inset-border);
 }
 
 html[data-surface="glass"] .empty-state,
