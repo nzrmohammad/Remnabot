@@ -42,11 +42,15 @@
   const _KEEP_SQUIRCLE_SEL = '.modal-close-btn, #themeToggle, #openSupportBtn, #reloadBtn, [id^="shopCategoryBtn-"], [id^="repSub"], [id^="appShowcaseTab_"]';
   const _GLASS_CHROME_MONO_SEL = '#themeToggle, #openSupportBtn, #reloadBtn, #openAuditLogsHeaderBtn, #adminThemeToggle, .modal-close-btn, #navBottom .nav-icon-pill, #adminNavBottom .nav-icon-pill';
 
+  function _needsGlassLineChrome(img) {
+    if (!img || typeof img.closest !== 'function') return false;
+    const isGlass = typeof document !== 'undefined' && document.documentElement?.getAttribute?.('data-surface') === 'glass';
+    return Boolean(isGlass && img.closest(_GLASS_CHROME_MONO_SEL));
+  }
+
   function _needsTelegramMonoGlyph(img) {
     if (!img || typeof img.closest !== 'function') return false;
     if (img.classList?.contains('brightness-0') || img.classList?.contains('icon-white')) return true;
-    const isGlass = typeof document !== 'undefined' && document.documentElement?.getAttribute?.('data-surface') === 'glass';
-    if (isGlass && img.closest(_GLASS_CHROME_MONO_SEL)) return true;
     if (img.closest(_KEEP_SQUIRCLE_SEL)) return false;
     return Boolean(img.closest(_SOLID_CTA_SEL));
   }
@@ -76,8 +80,9 @@
       if (!m) return;
       const file = normalizeIconName(m[2]);
       if (SHARED_UNIVERSAL_ICONS.has(file)) return;
-      const verSuffix = pack === 'telegram' ? '?v=tg4' : (m[3] ? `?${m[3]}` : '');
-      const subDir = pack === 'telegram' && _needsTelegramMonoGlyph(img) ? 'telegram/mono' : pack;
+      const useGlassLine = pack === 'telegram' && _needsGlassLineChrome(img);
+      const verSuffix = useGlassLine ? '?v=ri4' : (pack === 'telegram' ? '?v=tg4' : (m[3] ? `?${m[3]}` : ''));
+      const subDir = useGlassLine ? 'lucide' : (pack === 'telegram' && _needsTelegramMonoGlyph(img) ? 'telegram/mono' : pack);
       const targetSrc = pack === 'fluent'
         ? `/static/img/icons/${file}.svg${verSuffix}`
         : `/static/img/icons/${subDir}/${file}.svg${verSuffix}`;

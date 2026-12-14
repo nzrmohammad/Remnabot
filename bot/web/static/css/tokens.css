@@ -342,7 +342,7 @@ html[data-surface="glass"][data-glass-level="clear"] {
   --glass-specular-rim: linear-gradient(135deg, rgba(255, 255, 255, 0.40) 0%, rgba(255, 255, 255, 0.09) 38%, rgba(255, 255, 255, 0.03) 62%, rgba(255, 255, 255, 0.26) 100%);
   --glass-shadow: 0 10px 28px -10px rgba(0, 0, 0, 0.54), 0 2px 6px rgba(0, 0, 0, 0.24);
   --glass-dock-bg: linear-gradient(180deg, rgba(36, 52, 84, 0.36) 0%, rgba(14, 22, 38, 0.44) 100%);
-  --glass-dock-blur: 30px;
+  --glass-dock-blur: 18px;
   --glass-dock-shadow: 0 18px 42px -8px rgba(0, 0, 0, 0.62), 0 4px 12px rgba(0, 0, 0, 0.32);
   --glass-lens-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.10) 100%);
   --glass-lens-border: rgba(255, 255, 255, 0.28);
@@ -363,7 +363,7 @@ html[data-surface="glass"][data-glass-level="balanced"] {
   --glass-inset-bg: rgba(9, 15, 28, 0.48);
   --glass-modal-bg: rgba(16, 24, 42, 0.80);
   --glass-dock-bg: linear-gradient(180deg, rgba(34, 48, 76, 0.54) 0%, rgba(15, 22, 38, 0.64) 100%);
-  --glass-dock-blur: 26px;
+  --glass-dock-blur: 16px;
   --glass-pill-btn-bg: linear-gradient(180deg, rgba(36, 52, 80, 0.58) 0%, rgba(18, 27, 45, 0.64) 100%);
 }
 
@@ -373,7 +373,7 @@ html[data-surface="glass"][data-glass-level="frosted"] {
   --glass-inset-bg: rgba(12, 19, 34, 0.78);
   --glass-modal-bg: rgba(16, 24, 42, 0.94);
   --glass-dock-bg: linear-gradient(180deg, rgba(24, 35, 56, 0.84) 0%, rgba(15, 22, 38, 0.90) 100%);
-  --glass-dock-blur: 20px;
+  --glass-dock-blur: 14px;
   --glass-pill-btn-bg: linear-gradient(180deg, rgba(28, 40, 64, 0.84) 0%, rgba(17, 25, 42, 0.88) 100%);
 }
 
@@ -401,7 +401,7 @@ html.theme-light[data-surface="glass"][data-glass-level="clear"] {
   --glass-specular-rim: linear-gradient(135deg, rgba(255, 255, 255, 0.98) 0%, rgba(255, 255, 255, 0.40) 38%, rgba(100, 116, 139, 0.18) 65%, rgba(255, 255, 255, 0.92) 100%);
   --glass-shadow: 0 10px 26px -8px rgba(30, 58, 138, 0.14), 0 2px 6px rgba(15, 23, 42, 0.05), 0 0 0 0.5px rgba(15, 23, 42, 0.06);
   --glass-dock-bg: linear-gradient(180deg, rgba(240, 247, 255, 0.38) 0%, rgba(224, 236, 252, 0.28) 100%);
-  --glass-dock-blur: 30px;
+  --glass-dock-blur: 18px;
   --glass-dock-shadow: 0 14px 36px -6px rgba(15, 23, 42, 0.18), 0 3px 10px rgba(15, 23, 42, 0.08), 0 0 0 0.5px rgba(15, 23, 42, 0.08);
   --glass-lens-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.80) 100%);
   --glass-lens-border: rgba(255, 255, 255, 0.98);
@@ -422,7 +422,7 @@ html.theme-light[data-surface="glass"][data-glass-level="balanced"] {
   --glass-inset-bg: rgba(214, 228, 248, 0.52);
   --glass-modal-bg: rgba(246, 250, 255, 0.82);
   --glass-dock-bg: linear-gradient(180deg, rgba(236, 244, 255, 0.58) 0%, rgba(220, 233, 250, 0.48) 100%);
-  --glass-dock-blur: 26px;
+  --glass-dock-blur: 16px;
   --glass-pill-btn-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.66) 0%, rgba(235, 244, 255, 0.50) 100%);
 }
 
@@ -432,6 +432,6 @@ html.theme-light[data-surface="glass"][data-glass-level="frosted"] {
   --glass-inset-bg: rgba(232, 240, 250, 0.84);
   --glass-modal-bg: rgba(255, 255, 255, 0.94);
   --glass-dock-bg: linear-gradient(180deg, rgba(250, 252, 255, 0.88) 0%, rgba(241, 246, 253, 0.82) 100%);
-  --glass-dock-blur: 20px;
+  --glass-dock-blur: 14px;
   --glass-pill-btn-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.90) 0%, rgba(244, 248, 254, 0.84) 100%);
 }
