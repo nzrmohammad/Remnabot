@@ -633,3 +633,119 @@ async def test_expiry_lifecycle_does_not_send_duplicate_pre_expiry_reminder(asyn
     bot.send_message.assert_not_awaited()
 
 
+@pytest.mark.anyio
+async def test_node_monitor_recovery_summary_and_24h_auto_prune(async_session: AsyncSession):
+    """Verify node recovery merges outage time + downtime duration and auto-prunes after 24h."""
+    import json
+    from datetime import datetime, timezone
+    from unittest.mock import AsyncMock
+
+    from bot.db.repositories.app_setting_repo import AppSettingRepository
+    from bot.services.node_monitor import (
+        _NODE_HEALTH_ALERTS_KEY,
+        _format_downtime_duration,
+        _format_node_recovered_msg,
+        _prune_expired_recovered_alerts,
+    )
+
+    assert _format_downtime_duration(420) == "7 دقیقه"
+    assert _format_downtime_duration(4500) == "1 ساعت و 15 دقیقه"
+    summary = _format_node_recovered_msg(
+        "🇮🇷", "Iran", "ir2.cloudvibe.ir", "1405/09/23 - 20:22",
+        offline_since="1405/09/23 - 20:15", downtime_str="7 دقیقه",
+    )
+    assert "زمان قطعی" in summary and "زمان بازیابی" in summary and "مدت قطعی" in summary
+
+    now_ts = int(datetime.now(timezone.utc).timestamp())
+    await AppSettingRepository(async_session).set(
+        _NODE_HEALTH_ALERTS_KEY,
+        json.dumps({
+            "node_old": {"chat_id": -1001, "message_id": 77, "delete_after": now_ts - 60},
+            "node_fresh": {"chat_id": -1001, "message_id": 88, "delete_after": now_ts + 3600},
+        }),
+    )
+    await async_session.commit()
+
+    from contextlib import asynccontextmanager
+
+    @asynccontextmanager
+    async def _sf():
+        yield async_session
+
+    bot = AsyncMock()
+    bot.delete_message = AsyncMock(return_value=True)
+    deleted = await _prune_expired_recovered_alerts(bot, session_factory=_sf)
+    assert deleted == 1
+    bot.delete_message.assert_awaited_once_with(chat_id=-1001, message_id=77)
+    remaining = json.loads(await AppSettingRepository(async_session).get(_NODE_HEALTH_ALERTS_KEY))
+    assert "node_old" not in remaining and "node_fresh" in remaining
+
+
+@pytest.mark.anyio
+async def test_admin_user_wallet_history_endpoint(async_session: AsyncSession):
+    """Admin User Profile wallet-history returns card-auto invoices, topups, and non-duplicate ledger entries."""
+    import json
+    from contextlib import asynccontextmanager
+    from datetime import datetime, timedelta, timezone
+    from types import SimpleNamespace
+    from unittest.mock import patch
+
+    from bot.db.models import CardAutoInvoice, User, Wallet, WalletLedger
+    from bot.web.admin_users_detail import get_admin_user_wallet_history
+
+    tid = 772201
+    async_session.add(User(telegram_id=tid, username="adm_hist_u"))
+    async_session.add(Wallet(telegram_id=tid, balance=50000))
+    async_session.add(
+        CardAutoInvoice(
+            invoice_uuid="c2c_hist_1",
+            telegram_id=tid,
+            base_amount=100000,
+            exact_amount=100340,
+            exact_rial=1003400,
+            card_number="6219",
+            card_holder="Test",
+            status="paid",
+            expires_at=datetime.now(timezone.utc) + timedelta(hours=1),
+            paid_at=datetime.now(timezone.utc),
+        )
+    )
+    async_session.add(
+        WalletLedger(
+            telegram_id=tid,
+            amount=100340,
+            balance_after=100340,
+            reason="topup_card_auto",
+            reference="card_auto:1",
+        )
+    )
+    async_session.add(
+        WalletLedger(
+            telegram_id=tid,
+            amount=-50340,
+            balance_after=50000,
+            reason="purchase",
+            note="خرید اشتراک Bronze",
+            reference="order:1",
+        )
+    )
+    await async_session.commit()
+
+    @asynccontextmanager
+    async def _fake_db(_req):
+        yield async_session
+
+    req = SimpleNamespace(query={"telegram_id": str(tid)}, app={})
+    with patch("bot.web.admin_users_detail._check_admin", return_value={"id": 1}), \
+         patch("bot.web.admin_users_detail.db_session", side_effect=_fake_db):
+        resp = await get_admin_user_wallet_history(req)
+        data = json.loads(resp.text)
+        assert data["ok"] is True
+        assert data["balance"] == 50000
+        kinds = [it["kind"] for it in data["items"]]
+        assert "card_auto" in kinds and "ledger" in kinds
+        # Duplicate topup_card_auto ledger row must be filtered out
+        assert len(data["items"]) == 2
+
+
+

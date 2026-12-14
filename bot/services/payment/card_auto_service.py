@@ -11,7 +11,6 @@ import logging
 import random
 import re
 import time
-from datetime import datetime, timezone
 from html import escape
 from typing import Any
 

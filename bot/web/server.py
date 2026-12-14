@@ -1080,6 +1080,7 @@ def create_web_app(
     app.router.add_get("/api/admin/user/hwid_devices", routes_admin.get_admin_user_hwid_devices)
     app.router.add_get("/api/admin/user/sessions", routes_admin.get_admin_user_sessions)
     app.router.add_get("/api/admin/user/referrals", routes_admin.get_admin_user_referrals)
+    app.router.add_get("/api/admin/user/wallet-history", routes_admin.get_admin_user_wallet_history)
     app.router.add_get("/api/admin/user/srh", routes_admin.get_admin_user_srh)
     app.router.add_get("/api/admin/sessions-explorer", routes_admin.get_admin_sessions_explorer)
     app.router.add_post("/api/admin/users/bulk-action", routes_admin.post_admin_users_bulk_action)

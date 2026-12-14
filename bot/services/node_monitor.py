@@ -97,6 +97,27 @@ async def _load_alert_msg_map(
     return {}
 
 
+_NODE_RECOVERED_TTL_SECONDS = 86400  # Auto-delete recovered node summaries after 24h
+
+
+def _format_downtime_duration(seconds: float) -> str:
+    """Format outage duration concisely in Persian with English digits."""
+    secs = max(0, int(round(seconds)))
+    if secs < 60:
+        return "کمتر از 1 دقیقه"
+    mins_total = secs // 60
+    days, rem_mins = divmod(mins_total, 1440)
+    hours, mins = divmod(rem_mins, 60)
+    parts: list[str] = []
+    if days:
+        parts.append(f"{days} روز")
+    if hours:
+        parts.append(f"{hours} ساعت")
+    if mins and not days:
+        parts.append(f"{mins} دقیقه")
+    return " و ".join(parts) if parts else "1 دقیقه"
+
+
 async def _send_dedup_topic_alert(
     bot: Bot,
     text: str,
@@ -105,8 +126,9 @@ async def _send_dedup_topic_alert(
     item_key: str,
     session_factory: Any = None,
     app_repo: Any = None,
-    msg_map: dict[str, dict[str, int]] | None = None,
+    msg_map: dict[str, dict[str, Any]] | None = None,
     cache: Any = None,
+    delete_after_seconds: int | None = None,
 ) -> bool:
     """Delete previous topic alert message for the same item/node, send fresh alert, and persist IDs."""
     eff_cache = cache or getattr(bot, "cache", None)
@@ -146,7 +168,10 @@ async def _send_dedup_topic_alert(
         cid = getattr(getattr(sent_msg, "chat", None), "id", None)
         mid = getattr(sent_msg, "message_id", None)
         if isinstance(cid, int) and isinstance(mid, int):
-            loaded_map[item_key] = {"chat_id": cid, "message_id": mid}
+            entry: dict[str, Any] = {"chat_id": cid, "message_id": mid}
+            if delete_after_seconds and delete_after_seconds > 0:
+                entry["delete_after"] = int(datetime.now(timezone.utc).timestamp()) + int(delete_after_seconds)
+            loaded_map[item_key] = entry
             if eff_cache and hasattr(eff_cache, "set"):
                 try:
                     await eff_cache.set(f"node_monitor:msg_map:{store_key}", loaded_map, ttl_seconds=86400 * 30)
@@ -175,6 +200,7 @@ async def _notify_node_health_alert(
     *,
     session_factory: Any = None,
     cache: Any = None,
+    delete_after_seconds: int | None = None,
 ) -> bool:
     """Send node offline/recovered alert to admin topic after deleting prior alert for that same node."""
     return await _send_dedup_topic_alert(
@@ -184,7 +210,72 @@ async def _notify_node_health_alert(
         item_key=str(node_id or "unknown"),
         session_factory=session_factory,
         cache=cache,
+        delete_after_seconds=delete_after_seconds,
     )
+
+
+async def _prune_expired_recovered_alerts(
+    bot: Bot,
+    *,
+    session_factory: Any = None,
+    cache: Any = None,
+) -> int:
+    """Auto-delete recovered node alert summaries once their 24h TTL expires."""
+    eff_cache = cache or getattr(bot, "cache", None)
+    own_session = None
+    own_repo = None
+    deleted_count = 0
+    try:
+        if session_factory:
+            try:
+                from bot.db.repositories.app_setting_repo import AppSettingRepository
+
+                own_session = session_factory()
+                sess = await own_session.__aenter__()
+                own_repo = AppSettingRepository(sess)
+            except Exception:
+                own_session = None
+                own_repo = None
+        loaded_map = await _load_alert_msg_map(_NODE_HEALTH_ALERTS_KEY, app_repo=own_repo, cache=eff_cache)
+        if not loaded_map:
+            return 0
+        now_ts = datetime.now(timezone.utc).timestamp()
+        dirty = False
+        for item_key, entry in list(loaded_map.items()):
+            if not isinstance(entry, dict):
+                continue
+            delete_after = entry.get("delete_after")
+            if not isinstance(delete_after, (int, float)) or delete_after > now_ts:
+                continue
+            cid, mid = entry.get("chat_id"), entry.get("message_id")
+            if isinstance(cid, int) and isinstance(mid, int):
+                try:
+                    await bot.delete_message(chat_id=cid, message_id=mid)
+                except Exception:
+                    pass
+            loaded_map.pop(item_key, None)
+            deleted_count += 1
+            dirty = True
+        if dirty:
+            if eff_cache and hasattr(eff_cache, "set"):
+                try:
+                    await eff_cache.set(f"node_monitor:msg_map:{_NODE_HEALTH_ALERTS_KEY}", loaded_map, ttl_seconds=86400 * 30)
+                except Exception:
+                    pass
+            if own_repo is not None:
+                try:
+                    await own_repo.set(_NODE_HEALTH_ALERTS_KEY, json.dumps(loaded_map))
+                    if own_session is not None and hasattr(own_repo, "session"):
+                        await own_repo.session.commit()
+                except Exception:
+                    pass
+        return deleted_count
+    finally:
+        if own_session is not None:
+            try:
+                await own_session.__aexit__(None, None, None)
+            except Exception:
+                pass
 
 
 def _format_node_offline_msg(flag: str, safe_name: str, safe_address: str, online_users: int, timestamp: str) -> str:
@@ -198,14 +289,27 @@ def _format_node_offline_msg(flag: str, safe_name: str, safe_address: str, onlin
     )
 
 
-def _format_node_recovered_msg(flag: str, safe_name: str, safe_address: str, timestamp: str) -> str:
-    return (
-        f"✅ <b>اتصال سرور برقرار شد (Node Recovered)</b>\n\n"
-        f"سرور: <b>{flag} {safe_name}</b>\n"
-        f"آدرس: <code>{safe_address}</code>\n"
-        f"وضعیت: 🟢 <b>آنلاین</b>\n"
-        f"زمان بازیابی: <code>{timestamp}</code>"
-    )
+def _format_node_recovered_msg(
+    flag: str,
+    safe_name: str,
+    safe_address: str,
+    timestamp: str,
+    *,
+    offline_since: str = "",
+    downtime_str: str = "",
+) -> str:
+    lines = [
+        "✅ <b>اتصال سرور برقرار شد (Node Recovered)</b>\n",
+        f"سرور: <b>{flag} {safe_name}</b>",
+        f"آدرس: <code>{safe_address}</code>",
+        "وضعیت: 🟢 <b>آنلاین</b>",
+    ]
+    if offline_since:
+        lines.append(f"زمان قطعی: <code>{offline_since}</code>")
+    lines.append(f"زمان بازیابی: <code>{timestamp}</code>")
+    if downtime_str:
+        lines.append(f"مدت قطعی: <b>{downtime_str}</b>")
+    return "\n".join(lines)
 
 
 def _format_node_traffic_msg(
@@ -259,16 +363,29 @@ async def handle_node_webhook_event(
 
     if ev in ("node.connection_lost", "node.disabled"):
         if not state.get("is_offline") or (now_ts - float(state.get("last_alert_ts") or 0.0) > min(300.0, COOLDOWN_SECONDS)):
+            if not state.get("is_offline") or not state.get("offline_at_ts"):
+                state["offline_at_ts"] = now_ts
+                state["offline_at_str"] = shamsi_time
             state["is_offline"] = True
             state["last_alert_ts"] = now_ts
             msg = _format_node_offline_msg(flag, safe_name, safe_address, online_users, shamsi_time)
             sent = await _notify_node_health_alert(bot, msg, node_id, session_factory=session_factory, cache=eff_cache)
     elif ev in ("node.connection_restored", "node.enabled"):
         if state.get("is_offline") or ev == "node.connection_restored":
+            off_ts = float(state.pop("offline_at_ts", 0.0) or 0.0)
+            off_str = str(state.pop("offline_at_str", "") or "")
+            downtime = _format_downtime_duration(now_ts - off_ts) if off_ts > 0 else ""
             state["is_offline"] = False
             state["last_alert_ts"] = now_ts
-            msg = _format_node_recovered_msg(flag, safe_name, safe_address, shamsi_time)
-            sent = await _notify_node_health_alert(bot, msg, node_id, session_factory=session_factory, cache=eff_cache)
+            msg = _format_node_recovered_msg(
+                flag, safe_name, safe_address, shamsi_time,
+                offline_since=off_str, downtime_str=downtime,
+            )
+            sent = await _notify_node_health_alert(
+                bot, msg, node_id,
+                session_factory=session_factory, cache=eff_cache,
+                delete_after_seconds=_NODE_RECOVERED_TTL_SECONDS,
+            )
     elif ev == "node.traffic_notify":
         try:
             limit_bytes = int(node_data.get("trafficLimitBytes") or 0)
@@ -341,6 +458,9 @@ async def check_nodes_health_once(
             # If newly offline or cooldown expired (dampen flapping with minimum 5-min gap)
             time_since_alert = now_ts - state["last_alert_ts"]
             if (not state["is_offline"] and time_since_alert > min(300.0, COOLDOWN_SECONDS)) or (time_since_alert > COOLDOWN_SECONDS):
+                if not state.get("is_offline") or not state.get("offline_at_ts"):
+                    state["offline_at_ts"] = now_ts
+                    state["offline_at_str"] = shamsi_time
                 state["is_offline"] = True
                 state["last_alert_ts"] = now_ts
                 msg = _format_node_offline_msg(flag, safe_name, safe_address, online_users, shamsi_time)
@@ -349,10 +469,20 @@ async def check_nodes_health_once(
             # Node is connected
             if state["is_offline"]:
                 # Was offline before, now recovered!
+                off_ts = float(state.pop("offline_at_ts", 0.0) or 0.0)
+                off_str = str(state.pop("offline_at_str", "") or "")
+                downtime = _format_downtime_duration(now_ts - off_ts) if off_ts > 0 else ""
                 state["is_offline"] = False
                 state["last_alert_ts"] = now_ts
-                msg = _format_node_recovered_msg(flag, safe_name, safe_address, shamsi_time)
-                await _notify_node_health_alert(bot, msg, node_id, session_factory=session_factory, cache=eff_cache)
+                msg = _format_node_recovered_msg(
+                    flag, safe_name, safe_address, shamsi_time,
+                    offline_since=off_str, downtime_str=downtime,
+                )
+                await _notify_node_health_alert(
+                    bot, msg, node_id,
+                    session_factory=session_factory, cache=eff_cache,
+                    delete_after_seconds=_NODE_RECOVERED_TTL_SECONDS,
+                )
 
             # --- 2. Resource Overload Check (RAM / CPU > 90%) ---
             sys_info = n.get("system") or n.get("sys") or n.get("metrics") or {}
@@ -401,6 +531,7 @@ async def check_nodes_health_once(
 
     await _save_cached_json(eff_cache, "node_monitor:states", _NODE_STATES)
     await _save_cached_json(eff_cache, "node_monitor:uptime_24h", _NODE_UPTIME_SAMPLES)
+    await _prune_expired_recovered_alerts(bot, session_factory=session_factory, cache=eff_cache)
     if session_factory:
         await update_public_status_channel(bot, nodes, session_factory, cache=eff_cache)
 

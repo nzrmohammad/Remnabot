@@ -3237,7 +3237,22 @@ html[data-surface="glass"] [class*="btn-plan-"] {
 }
 
 html[data-surface="glass"] :is(#transferWalletBtn, #walletSendGiftBtn) {
-  border-radius: 9999px;
+  border-radius: 1rem;
+}
+
+/* Apple Wallet / Revolut 3-Column Circular Action Orbs */
+.wallet-quick-orb-primary {
+  background: var(--c-accent-solid);
+  color: var(--on-accent);
+  box-shadow: var(--shadow-accent), inset 0 1px 0 rgba(255, 255, 255, 0.34);
+}
+.wallet-quick-orb-primary img.ui-icon-img {
+  filter: brightness(0) invert(1);
+}
+html[data-surface="glass"] .wallet-quick-orb.card-inset {
+  background: var(--glass-pill-btn-bg);
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight);
 }
 
 html[data-surface="glass"] :is(.btn-primary, .btn-danger, .btn-secondary, [class*="btn-plan-"], #themeToggle, #openSupportBtn, #openAuditLogsHeaderBtn, #adminThemeToggle, .modal-close-btn):active {

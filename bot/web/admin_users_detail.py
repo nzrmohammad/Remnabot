@@ -7,7 +7,17 @@ from zoneinfo import ZoneInfo
 from aiohttp import web
 from sqlalchemy import func, select
 
-from bot.db.models import Order, OrderStatus, ReferralReward, User
+from bot.db.models import (
+    CardAutoInvoice,
+    CryptoInvoice,
+    Order,
+    OrderStatus,
+    ReferralReward,
+    Topup,
+    User,
+    Wallet,
+    WalletLedger,
+)
 from bot.web.admin_common import _check_admin, db_session
 
 try:
@@ -519,4 +529,201 @@ async def get_admin_user_referrals(request: web.Request) -> web.Response:
             "total_sales_toman": total_sales,
             "total_commission_toman": total_commission,
             "referrals": items,
+        })
+
+
+_DEDUP_TX_REASONS = frozenset({
+    "topup_card_auto",
+    "topup_card_auto_manual",
+    "topup_approved",
+    "topup_manual",
+    "topup_crypto",
+    "crypto_topup",
+})
+
+
+def _fmt_admin_tx_time(dt: datetime | None, tz: ZoneInfo) -> tuple[float, str]:
+    if not dt:
+        return 0.0, "—"
+    dt_utc = dt if dt.tzinfo is not None else dt.replace(tzinfo=timezone.utc)
+    dt_local = dt_utc.astimezone(tz)
+    ts = dt_utc.timestamp()
+    if jdatetime:
+        jdt = jdatetime.datetime.fromgregorian(datetime=dt_local)
+        return ts, jdt.strftime("%Y/%m/%d - %H:%M")
+    return ts, dt_local.strftime("%Y/%m/%d - %H:%M")
+
+
+async def get_admin_user_wallet_history(request: web.Request) -> web.Response:
+    """Return recent card-auto invoices, manual topups, crypto topups, and wallet ledger entries for Admin Profile."""
+    admin = _check_admin(request)
+    if not admin:
+        return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
+
+    raw_tid = _clean_query_ident(
+        request.query.get("telegram_id") or request.query.get("id") or request.query.get("user_id")
+    )
+    if not raw_tid or not str(raw_tid).isdigit():
+        return web.json_response({"ok": False, "error": "شناسه کاربر نامعتبر است."}, status=400)
+    tid = int(raw_tid)
+
+    tz = ZoneInfo("Asia/Tehran")
+    async with db_session(request) as session:
+        wallet_row = (
+            await session.execute(select(Wallet).where(Wallet.telegram_id == tid))
+        ).scalar_one_or_none()
+        balance = int(getattr(wallet_row, "balance", 0) or 0)
+
+        c2c_rows = list(
+            (
+                await session.execute(
+                    select(CardAutoInvoice)
+                    .where(CardAutoInvoice.telegram_id == tid)
+                    .order_by(CardAutoInvoice.id.desc())
+                    .limit(8)
+                )
+            ).scalars().all()
+        )
+        topup_rows = list(
+            (
+                await session.execute(
+                    select(Topup)
+                    .where(Topup.telegram_id == tid)
+                    .order_by(Topup.id.desc())
+                    .limit(8)
+                )
+            ).scalars().all()
+        )
+        crypto_rows = list(
+            (
+                await session.execute(
+                    select(CryptoInvoice)
+                    .where(CryptoInvoice.telegram_id == tid)
+                    .order_by(CryptoInvoice.id.desc())
+                    .limit(8)
+                )
+            ).scalars().all()
+        )
+        wtx_rows = list(
+            (
+                await session.execute(
+                    select(WalletLedger)
+                    .where(WalletLedger.telegram_id == tid)
+                    .order_by(WalletLedger.id.desc())
+                    .limit(12)
+                )
+            ).scalars().all()
+        )
+
+        entries: list[dict[str, Any]] = []
+        paid_count = 0
+        pending_count = 0
+
+        c2c_status_map = {
+            "paid": ("paid", "تأیید شده"),
+            "pending": ("pending", "در انتظار پیامک"),
+            "expired": ("expired", "منقضی"),
+            "cancelled": ("cancelled", "لغو شده"),
+        }
+        for inv in c2c_rows:
+            st_key, st_lbl = c2c_status_map.get(str(inv.status or "").lower(), ("neutral", str(inv.status or "—")))
+            if st_key == "paid":
+                paid_count += 1
+            elif st_key == "pending":
+                pending_count += 1
+            ts, time_str = _fmt_admin_tx_time(getattr(inv, "paid_at", None) or getattr(inv, "created_at", None), tz)
+            entries.append({
+                "ts": ts,
+                "kind": "card_auto",
+                "label": "کارت‌به‌کارت آنی",
+                "amount": int(inv.exact_amount or 0),
+                "is_credit": True,
+                "status": st_key,
+                "status_label": st_lbl,
+                "ref": str(inv.invoice_uuid or ""),
+                "time_str": time_str,
+            })
+
+        topup_status_map = {
+            "approved": ("paid", "تأیید شده"),
+            "pending": ("pending", "در انتظار تأیید"),
+            "rejected": ("cancelled", "رد شده"),
+        }
+        for tp in topup_rows:
+            st_key, st_lbl = topup_status_map.get(str(tp.status or "").lower(), ("neutral", str(tp.status or "—")))
+            if st_key == "paid":
+                paid_count += 1
+            elif st_key == "pending":
+                pending_count += 1
+            ts, time_str = _fmt_admin_tx_time(getattr(tp, "created_at", None), tz)
+            entries.append({
+                "ts": ts,
+                "kind": "topup",
+                "label": "فیش دستی",
+                "amount": int(tp.amount or 0),
+                "is_credit": True,
+                "status": st_key,
+                "status_label": st_lbl,
+                "ref": f"#{tp.id}",
+                "time_str": time_str,
+            })
+
+        crypto_status_map = {
+            "paid": ("paid", "پرداخت شده"),
+            "pending": ("pending", "در انتظار"),
+            "expired": ("expired", "منقضی"),
+            "cancelled": ("cancelled", "لغو شده"),
+        }
+        for ci in crypto_rows:
+            st_key, st_lbl = crypto_status_map.get(str(ci.status or "").lower(), ("neutral", str(ci.status or "—")))
+            if st_key == "paid":
+                paid_count += 1
+            elif st_key == "pending":
+                pending_count += 1
+            curr = str(getattr(ci, "currency", "CRYPTO") or "CRYPTO").upper()
+            ts, time_str = _fmt_admin_tx_time(getattr(ci, "paid_at", None) or getattr(ci, "created_at", None), tz)
+            entries.append({
+                "ts": ts,
+                "kind": "crypto",
+                "label": f"رمزارز {curr}",
+                "amount": int(ci.amount_toman or 0),
+                "is_credit": True,
+                "status": st_key,
+                "status_label": st_lbl,
+                "ref": f"#{ci.id}",
+                "time_str": time_str,
+            })
+
+        for tx in wtx_rows:
+            reason = str(getattr(tx, "reason", "") or "").strip()
+            if reason.lower() in _DEDUP_TX_REASONS:
+                continue
+            amt = int(tx.amount or 0)
+            is_credit = amt >= 0
+            if is_credit:
+                paid_count += 1
+            ts, time_str = _fmt_admin_tx_time(getattr(tx, "created_at", None), tz)
+            note_txt = str(getattr(tx, "note", "") or "").strip()
+            label = (note_txt or reason)[:44] or ("شارژ کیف پول" if is_credit else "کسر از کیف پول")
+            entries.append({
+                "ts": ts,
+                "kind": "ledger",
+                "label": label,
+                "amount": abs(amt),
+                "is_credit": is_credit,
+                "status": "paid" if is_credit else "debit",
+                "status_label": "واریز" if is_credit else "برداشت",
+                "ref": str(getattr(tx, "reference", "") or ""),
+                "time_str": time_str,
+            })
+
+        entries.sort(key=lambda item: item["ts"], reverse=True)
+        trimmed = [{k: v for k, v in item.items() if k != "ts"} for item in entries[:12]]
+
+        return web.json_response({
+            "ok": True,
+            "balance": balance,
+            "paid_count": paid_count,
+            "pending_count": pending_count,
+            "items": trimmed,
         })

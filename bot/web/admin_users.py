@@ -25,6 +25,7 @@ from bot.web.admin_users_detail import (
     get_admin_user_referrals,
     get_admin_user_sessions,
     get_admin_user_srh,
+    get_admin_user_wallet_history,
     post_admin_user_delete_hwid,
 )
 from bot.web.admin_users_list import (
@@ -38,6 +39,7 @@ __all__ = [
     "get_admin_user_referrals",
     "get_admin_user_sessions",
     "get_admin_user_srh",
+    "get_admin_user_wallet_history",
     "get_admin_users",
     "get_admin_check_username",
     "get_admin_internal_squads",

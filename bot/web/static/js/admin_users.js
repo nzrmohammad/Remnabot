@@ -855,6 +855,63 @@ async applyUserModification() {
       // Always open in view mode
       this.toggleUserProfileEdit(false);
 
+      // Load Recent Wallet & Invoice History into profile modal
+      const walletListEl = $('userProfModalWalletList');
+      const walletBadgeEl = $('userProfModalWalletSummaryBadge');
+      if (walletBadgeEl) walletBadgeEl.textContent = '...';
+      if (walletListEl) walletListEl.innerHTML = '<span class="t-muted block text-center py-1">در حال دریافت...</span>';
+      if (typeof window.api?.getAdminUserWalletHistory === 'function') {
+        const targetTid = user.telegram_id;
+        window.api.getAdminUserWalletHistory(targetTid).then((wRes) => {
+          if (!currentProfileTarget || String(currentProfileTarget.telegram_id) !== String(targetTid)) return;
+          if (!wRes || !wRes.ok) {
+            if (walletBadgeEl) walletBadgeEl.textContent = 'خطا';
+            if (walletListEl) walletListEl.innerHTML = '<span class="t-muted block text-center py-1">اطلاعات مالی در دسترس نیست.</span>';
+            return;
+          }
+          const rows = Array.isArray(wRes.items) ? wRes.items : [];
+          if (walletBadgeEl) {
+            walletBadgeEl.textContent = rows.length ? `${formatNumber(rows.length)} مورد اخیر` : 'بدون تراکنش';
+          }
+          if (walletListEl) {
+            const statusClsMap = {
+              paid: 's-success-soft t-success',
+              pending: 's-warn-soft t-warn',
+              expired: 's-neutral-soft t-muted',
+              cancelled: 's-danger-soft t-danger',
+              debit: 's-info-soft t-info',
+              neutral: 's-neutral-soft t-muted',
+            };
+            walletListEl.innerHTML = rows.length
+              ? rows.map((item) => {
+                  const badgeCls = statusClsMap[item.status] || statusClsMap.neutral;
+                  const sign = item.is_credit ? '+' : '-';
+                  const amtCls = item.status === 'paid' ? 't-success' : (item.status === 'debit' ? 't-info' : 't-main');
+                  const refHtml = item.ref ? `<span class="text-[9.5px] t-muted font-sans num-bidi" dir="ltr">${escapeHtml(item.ref)}</span>` : '';
+                  return `
+                    <div class="card px-2.5 py-1.5 rounded-xl border border-[var(--card-border)] flex items-center justify-between gap-2">
+                      <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                          <span class="font-bold t-main truncate">${escapeHtml(item.label || 'تراکنش')}</span>
+                          ${refHtml}
+                        </div>
+                        <span class="block text-[9.5px] t-muted font-sans num-bidi mt-0.5" dir="ltr">${escapeHtml(item.time_str || '—')}</span>
+                      </div>
+                      <div class="flex flex-col items-end gap-0.5 shrink-0">
+                        <b class="font-sans text-[11px] font-extrabold ${amtCls} inline-flex items-center gap-0.5" dir="rtl"><span dir="ltr" class="num-bidi">${sign}${formatNumber(item.amount || 0)}</span><span>ت</span></b>
+                        <span class="badge ${badgeCls} border text-[9.5px] px-1.5 py-0 font-bold">${escapeHtml(item.status_label || '—')}</span>
+                      </div>
+                    </div>
+                  `;
+                }).join('')
+              : '<span class="t-muted block text-center py-1.5">هنوز تراکنش یا فاکتوری برای این کاربر ثبت نشده است.</span>';
+          }
+        }).catch(() => {
+          if (walletBadgeEl) walletBadgeEl.textContent = 'خطا';
+          if (walletListEl) walletListEl.innerHTML = '<span class="t-muted block text-center py-1">خطا در دریافت تراکنش‌ها</span>';
+        });
+      }
+
       // Load Referrer & Invited Users summary into profile modal
       const refTextEl = $('userProfModalReferrerText');
       const refStatsEl = $('userProfModalRefStatsRow');
