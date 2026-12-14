@@ -216,6 +216,7 @@ async def post_user_settings(request: web.Request) -> web.Response:
         ext_pref_keys = (
             "accent_color",
             "surface_style",
+            "surface_style_manual",
             "gauge_mode",
             "gauge_style",
             "unit_format",

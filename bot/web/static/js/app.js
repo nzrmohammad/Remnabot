@@ -4021,6 +4021,13 @@ function _applyAccentColorToRoot(accentKey) {
   }
 }
 
+function _getDefaultSurfaceStyle() {
+  const tgPlat = String(window.Telegram?.WebApp?.platform || '').toLowerCase();
+  if (tgPlat === 'ios') return 'glass';
+  if (typeof window.__remnaIsIosClient === 'function' && window.__remnaIsIosClient()) return 'glass';
+  return 'classic';
+}
+
 function _applySurfaceStyleToRoot(surfaceKey) {
   const root = document.documentElement;
   if (!root) return;
@@ -4044,7 +4051,6 @@ function _syncUserPersonalizationFromServer(settings) {
   if (!settings || typeof settings !== 'object') return;
   const syncMap = [
     ['accent_color', 'remna_user_accent', ['blue', 'emerald', 'purple', 'amber', 'rose']],
-    ['surface_style', 'remna_user_surface', ['classic', 'glass']],
     ['gauge_mode', 'user_gauge_mode', ['remaining', 'used']],
     ['gauge_style', 'user_gauge_style', ['standard', 'segmented', 'minimal']],
     ['unit_format', 'user_unit_format', ['auto', 'gb_only']],
@@ -4059,6 +4065,18 @@ function _syncUserPersonalizationFromServer(settings) {
       try { localStorage.setItem(lsKey, v); } catch (_) {}
     }
   });
+  const srvSurface = String(settings.surface_style || '').trim().toLowerCase();
+  if (['classic', 'glass'].includes(srvSurface) && (settings.surface_style_manual === true || srvSurface === 'glass')) {
+    try {
+      localStorage.setItem('remna_user_surface', srvSurface);
+      localStorage.setItem('remna_user_surface_manual', '1');
+    } catch (_) {}
+  } else if (settings.surface_style_manual === false) {
+    try {
+      localStorage.removeItem('remna_user_surface');
+      localStorage.removeItem('remna_user_surface_manual');
+    } catch (_) {}
+  }
   const cardNameInp = $('cardInvoiceNameInput');
   if (cardNameInp && typeof settings.card_invoice_name === 'string' && document.activeElement !== cardNameInp) {
     cardNameInp.value = settings.card_invoice_name;
@@ -4158,9 +4176,15 @@ function _syncUserAppearanceControls() {
     btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
   });
 
-  // Surface Style (Classic vs iOS Liquid Glass)
-  const surfaceKey = _readPrefLS('remna_user_surface', ['classic', 'glass'], 'classic');
+  // Surface Style (Classic vs iOS Liquid Glass; defaults to glass on iOS, classic elsewhere)
+  const rawSurfLs = _readPrefLS('remna_user_surface', ['classic', 'glass'], '');
+  let isManualSurf = false;
+  try { isManualSurf = localStorage.getItem('remna_user_surface_manual') === '1'; } catch (_) {}
+  const surfaceKey = (isManualSurf && rawSurfLs) || (rawSurfLs === 'glass' ? 'glass' : _getDefaultSurfaceStyle());
   _applySurfaceStyleToRoot(surfaceKey);
+  if (typeof window.syncTelegramChromeColors === 'function') {
+    window.syncTelegramChromeColors(document.documentElement.classList.contains('theme-light'));
+  }
   const surfClassicBtn = $('surfaceClassicBtn');
   const surfGlassBtn = $('surfaceGlassBtn');
   if (surfaceKey === 'glass') _applySegmentedPillState(surfGlassBtn, surfClassicBtn);
@@ -4349,8 +4373,19 @@ window.setUserAccentColor = function(accentKey, showFeedback = true) {
 
 window.setUserSurfaceStyle = function(styleName, showFeedback = true) {
   const norm = String(styleName || '').toLowerCase() === 'glass' ? 'glass' : 'classic';
-  try { localStorage.setItem('remna_user_surface', norm); } catch (_) {}
-  _persistUserPref('surface_style', norm);
+  try {
+    localStorage.setItem('remna_user_surface', norm);
+    localStorage.setItem('remna_user_surface_manual', '1');
+  } catch (_) {}
+  if (window.lastUserData?.settings) {
+    window.lastUserData.settings.surface_style = norm;
+    window.lastUserData.settings.surface_style_manual = true;
+  }
+  if (window.api?.saveSettings) {
+    Promise.resolve(window.api.saveSettings({ surface_style: norm, surface_style_manual: true })).catch(() => {});
+  } else {
+    _persistUserPref('surface_style', norm);
+  }
   _applySurfaceStyleToRoot(norm);
   _syncUserAppearanceControls();
   _syncBottomNavIndicator?.();
@@ -4455,9 +4490,9 @@ window.setUserHapticProfile = function(profile, showFeedback = true) {
 };
 
 window.resetUserAppearanceDefaults = function() {
+  const defaultSurf = _getDefaultSurfaceStyle();
   const lsResets = {
     remna_user_accent: 'blue',
-    remna_user_surface: 'classic',
     remna_user_font: 'dastkhat',
     remna_user_icon_pack: 'telegram',
     user_haptic_profile: 'all',
@@ -4474,6 +4509,8 @@ window.resetUserAppearanceDefaults = function() {
   };
   try {
     localStorage.removeItem('remna_user_theme');
+    localStorage.removeItem('remna_user_surface');
+    localStorage.removeItem('remna_user_surface_manual');
     localStorage.removeItem('user_sound_fx_disabled');
     localStorage.removeItem('user_chart_bar_color');
     localStorage.removeItem('user_chart_top1_color');
@@ -4492,7 +4529,8 @@ window.resetUserAppearanceDefaults = function() {
   }
   const srvDefaults = {
     accent_color: 'blue',
-    surface_style: 'classic',
+    surface_style: defaultSurf,
+    surface_style_manual: false,
     gauge_mode: 'remaining',
     gauge_style: 'standard',
     unit_format: 'auto',
@@ -5269,7 +5307,9 @@ function hydrateUserInterface(data) {
         const rBrand = String(user.reseller_brand_name || '').trim();
         const rBadge = $('resellerDiscountBadge');
         if (rBadge) {
-          rBadge.textContent = _appIsEn() ? `${rDisc}% OFF` : `${rDisc}% تخفیف`;
+          rBadge.innerHTML = _appIsEn()
+            ? `<span class="font-sans font-bold num-bidi" dir="ltr">${toEnglishDigits(rDisc)}%</span> OFF`
+            : `<span class="font-sans font-bold num-bidi" dir="ltr">${toEnglishDigits(rDisc)}%</span> تخفیف`;
         }
         const rBrandPill = $('resellerBrandPill');
         if (rBrandPill) {

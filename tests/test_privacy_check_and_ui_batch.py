@@ -432,3 +432,22 @@ async def test_report_cleanup_48h_fallback_and_error_sig_normalization() -> None
     u1 = _normalize_error_sig("TimeoutError", "User 5680705469 at 10.0.0.1 failed after 5002ms", "Message: /start 123")
     u2 = _normalize_error_sig("TimeoutError", "User 103024055 at 172.18.0.2 failed after 4998ms", "Message: /start 456")
     assert u1 == u2
+
+
+def test_ios_glass_default_and_manual_surface_override() -> None:
+    """Verify iOS devices default to Glass surface while preserving manual Classic/Glass choices."""
+    from bot.services.user_preferences import default_user_prefs, sanitize_user_prefs
+
+    defaults = default_user_prefs()
+    assert defaults["surface_style"] == "classic"
+    assert defaults["surface_style_manual"] is False
+
+    manual_classic = sanitize_user_prefs({"surface_style": "classic", "surface_style_manual": True})
+    assert manual_classic["surface_style"] == "classic" and manual_classic["surface_style_manual"] is True
+
+    bootstrap_js = (ROOT / "bot/web/static/js/bootstrap.js").read_text(encoding="utf-8")
+    app_js = (ROOT / "bot/web/static/js/app.js").read_text(encoding="utf-8")
+    comp_css = (ROOT / "bot/web/static/css/components.css").read_text(encoding="utf-8")
+    assert "__remnaIsIosClient" in bootstrap_js and "remna_user_surface_manual" in bootstrap_js
+    assert "_getDefaultSurfaceStyle" in app_js and "surface_style_manual" in app_js
+    assert 'html[data-surface="glass"] .preset-chip.is-active' in comp_css

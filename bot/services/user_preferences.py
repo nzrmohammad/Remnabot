@@ -24,6 +24,7 @@ def default_user_prefs() -> dict[str, Any]:
     return {
         "accent_color": "blue",
         "surface_style": "classic",
+        "surface_style_manual": False,
         "gauge_mode": "remaining",
         "gauge_style": "standard",
         "unit_format": "auto",
@@ -52,6 +53,8 @@ def sanitize_user_prefs(raw: Any) -> dict[str, Any]:
         prefs["accent_color"] = str(raw["accent_color"]).lower()
     if str(raw.get("surface_style") or "").lower() in VALID_SURFACE_STYLES:
         prefs["surface_style"] = str(raw["surface_style"]).lower()
+    if "surface_style_manual" in raw:
+        prefs["surface_style_manual"] = bool(raw["surface_style_manual"])
     if str(raw.get("gauge_mode") or "").lower() in VALID_GAUGE_MODES:
         prefs["gauge_mode"] = str(raw["gauge_mode"]).lower()
     raw_gs = str(raw.get("gauge_style") or "").lower()
@@ -131,6 +134,7 @@ async def update_user_prefs(
     for k in (
         "accent_color",
         "surface_style",
+        "surface_style_manual",
         "gauge_mode",
         "gauge_style",
         "unit_format",
@@ -143,6 +147,8 @@ async def update_user_prefs(
     ):
         if k in updates:
             merged[k] = updates[k]
+    if "surface_style" in updates and "surface_style_manual" not in updates:
+        merged["surface_style_manual"] = True
 
     if isinstance(updates.get("account_alerts"), dict):
         acc_map = dict(current.get("account_alerts") or {})

@@ -52,7 +52,18 @@
       root.removeAttribute('data-accent');
     }
 
-    const savedSurface = String(localStorage.getItem('remna_user_surface') || '').toLowerCase();
+    const isIosClient = () => {
+      const tgPlat = String(window.Telegram?.WebApp?.platform || '').toLowerCase();
+      if (tgPlat === 'ios') return true;
+      const ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
+      if (/iphone|ipad|ipod/i.test(ua)) return true;
+      return typeof navigator !== 'undefined' && navigator.platform === 'MacIntel' && Number(navigator.maxTouchPoints || 0) > 1;
+    };
+    window.__remnaIsIosClient = isIosClient;
+    const defaultSurface = isIosClient() ? 'glass' : 'classic';
+    const rawSurface = localStorage.getItem('remna_user_surface');
+    const isManualSurface = localStorage.getItem('remna_user_surface_manual') === '1';
+    const savedSurface = String((isManualSurface && rawSurface) || (rawSurface === 'glass' ? 'glass' : defaultSurface)).toLowerCase();
     if (savedSurface === 'glass') {
       root.setAttribute('data-surface', 'glass');
     } else {
