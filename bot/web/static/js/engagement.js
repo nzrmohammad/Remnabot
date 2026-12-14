@@ -360,7 +360,7 @@
       }
 
       return `
-        <div role="button" tabindex="0" data-quest-event="${_esc(q.event)}" class="quest-nav-card cursor-pointer hover:border-cyan-500/40 active:scale-[0.99] card-inset p-2.5 rounded-xl border border-card-border space-y-1.5 transition">
+        <div role="button" tabindex="0" data-quest-event="${_esc(q.event)}" class="quest-nav-card cursor-pointer hover:border-cyan-500/40 active:scale-[0.99] card-inset p-3 rounded-xl border border-card-border space-y-2 transition">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 min-w-0">
               <span class="w-7 h-7 rounded-lg s-accent-soft border flex items-center justify-center shrink-0">

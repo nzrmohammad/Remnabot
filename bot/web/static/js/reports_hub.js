@@ -672,19 +672,9 @@ function renderUserAchievements(data) {
   }
 
   const wonCouponsEl = $('achieveWonCoupons');
-  const couponsActionEl = $('achieveCouponsAction');
   if (wonCouponsEl) {
     const count = Number(ach.active_coupons_count ?? wonCoupons.length);
     wonCouponsEl.innerText = _appIsEn() ? `${count} ${count === 1 ? 'code' : 'codes'}` : `${count} کد`;
-    if (couponsActionEl) {
-      if (count > 0) {
-        couponsActionEl.innerText = _appTr('کپی آخرین کد', 'Copy latest code');
-        couponsActionEl.className = 'text-[11px] t-success mt-0.5 font-medium hover:underline bg-transparent border-0 p-0';
-      } else {
-        couponsActionEl.innerText = '';
-        couponsActionEl.className = 'hidden';
-      }
-    }
   }
 
   const bdayStatusEl = $('achieveBdayStatus');

@@ -401,7 +401,7 @@ html.theme-light:not([data-surface="glass"]) #topupMethodTabs {
 html.theme-light #topupMethodTabs button:not(.tab-pill-active) {
   color: var(--text-muted);
 }
-html.theme-light #topupMethodTabs button.tab-pill-active {
+html.theme-light:not([data-surface="glass"]) #topupMethodTabs button.tab-pill-active {
   background-color: var(--c-accent-solid);
   color: var(--text-inverse);
 }

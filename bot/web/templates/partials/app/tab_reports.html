@@ -34,7 +34,7 @@
         </div>
 
         <!-- Periodic Reports Sub-Tabs (5 items: uniform mobile icon-above-text & single-row desktop) -->
-        <div class="card p-0.5 rounded-xl border border-card-border shadow-sm flex items-center text-[10px] sm:text-xs gap-1">
+        <div id="reportsSubTabs" class="card segmented-track p-1 rounded-2xl border border-card-border shadow-sm flex items-center text-[10px] sm:text-xs gap-1">
           <button id="repSubDaily" class="flex-1 min-w-0 py-1.5 px-1 rounded-lg font-bold tab-pill-active transition text-center flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap text-[10px] sm:text-xs"><img src="/static/img/icons/sun.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span data-i18n="rep_daily">روزانه</span></button>
           <button id="repSubNightly" class="flex-1 min-w-0 py-1.5 px-1 rounded-lg font-medium t-muted hover:t-main transition text-center flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap text-[10px] sm:text-xs"><img src="/static/img/icons/moon.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span data-i18n="rep_nightly">شبانه</span></button>
           <button id="repSubWeekly" class="flex-1 min-w-0 py-1.5 px-1 rounded-lg font-medium t-muted hover:t-main transition text-center flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap text-[10px] sm:text-xs"><img src="/static/img/icons/reports.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span data-i18n="rep_weekly">هفتگی</span></button>
@@ -192,16 +192,16 @@
         </div>
 
         <!-- 4. Advanced Analytics & Visualizers (تحلیل هوشمند مصرف) -->
-        <div id="viewRepAnalytics" class="space-y-3 hidden">
+        <div id="viewRepAnalytics" class="space-y-3.5 hidden">
 
           <!-- Gamified Gifts & Achievements Card (هدایا و دستاوردهای من) -->
-          <div id="userAchievementsCard" class="card rounded-xl p-4 space-y-3 shadow-md border border-indigo-500/30">
-            <div class="flex justify-between items-center border-b border-card-border pb-2">
+          <div id="userAchievementsCard" class="card rounded-xl p-4 space-y-3.5 shadow-md border border-card-border">
+            <div class="flex justify-between items-center border-b border-card-border pb-2.5">
               <span class="text-xs font-bold t-main flex items-center gap-1.5">
                 <img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" />
                 <span data-i18n="ach_card_title">هدایا و دستاوردهای من</span>
               </span>
-              <button type="button" data-act="openLuckyWheel" class="px-2.5 py-1 rounded-lg text-[11px] font-bold t-warn bg-transparent border border-card-border hover:border-amber-500/40 hover:bg-slate-500/10 transition flex items-center gap-1 active:scale-95">
+              <button type="button" data-act="openLuckyWheel" class="px-2.5 py-1 rounded-full text-[11px] font-bold t-warn card-inset border border-card-border hover:border-amber-500/40 transition flex items-center gap-1 active:scale-95">
                 <img src="/static/img/icons/wheel.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /> <span data-i18n="dash_wheel_card">گردونه شانس</span>
               </button>
             </div>
@@ -209,21 +209,20 @@
             <!-- 3-Pillar Gamification Stats -->
             <div class="grid grid-cols-3 gap-2 text-center">
               <!-- Gift Traffic Won -->
-              <div class="card-inset rounded-xl p-2.5 flex flex-col items-center justify-between">
-                <span class="text-[11px] t-muted block mb-1" data-i18n="ach_won_traffic">حجم هدیه</span>
+              <div class="card-inset rounded-xl p-2.5 min-h-[68px] flex flex-col items-center justify-center gap-1">
+                <span class="text-[11px] t-muted block" data-i18n="ach_won_traffic">حجم هدیه</span>
                 <b id="achieveGiftTraffic" class="font-sans t-accent text-xs font-bold num-bidi" dir="ltr">0.0 GB</b>
               </div>
 
               <!-- Active Won Coupons -->
-              <div class="card-inset rounded-xl p-2.5 flex flex-col items-center justify-between">
-                <span class="text-[11px] t-muted block mb-1" data-i18n="ach_coupons">کدهای تخفیف</span>
+              <div class="card-inset rounded-xl p-2.5 min-h-[68px] flex flex-col items-center justify-center gap-1">
+                <span class="text-[11px] t-muted block" data-i18n="ach_coupons">کدهای تخفیف</span>
                 <b id="achieveWonCoupons" class="font-sans t-success text-xs font-bold" dir="rtl">0 کد</b>
-                <button type="button" id="achieveCouponsAction" class="hidden text-[11px] t-success mt-0.5 font-medium hover:underline bg-transparent border-0 p-0" data-act="copyActiveCoupon"></button>
               </div>
 
               <!-- Birthday Status -->
-              <div class="card-inset rounded-xl p-2.5 flex flex-col items-center justify-between">
-                <span class="text-[11px] t-muted block mb-1" data-i18n="ach_birthday">هدیه زادروز</span>
+              <div class="card-inset rounded-xl p-2.5 min-h-[68px] flex flex-col items-center justify-center gap-1">
+                <span class="text-[11px] t-muted block" data-i18n="ach_birthday">هدیه زادروز</span>
                 <b id="achieveBdayStatus" class="t-warn text-[11px] font-bold truncate max-w-full">ثبت نشده</b>
                 <button id="achieveBdayBtn" type="button" data-act="openBirthdayModal" class="text-[11px] t-warn mt-0.5 hover:underline bg-transparent border-0 p-0" data-i18n="register_date_btn">ثبت تاریخ</button>
               </div>
@@ -231,7 +230,7 @@
 
             <!-- Streak & Spin tickets footer -->
             <div class="grid grid-cols-2 gap-2 text-[11px]">
-              <div class="card-inset rounded-xl px-2 py-2 flex items-center justify-between gap-1 text-[10.5px] sm:text-[11px] min-w-0">
+              <div class="card-inset rounded-xl px-2.5 py-2 flex items-center justify-between gap-1 text-[10.5px] sm:text-[11px] min-w-0">
                 <span class="flex items-center gap-1 t-muted whitespace-nowrap"><img src="/static/img/icons/flame.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /> <span class="whitespace-nowrap" data-i18n="ach_streak">تداوم چرخش:</span></span>
                 <b id="achieveStreakCount" class="font-sans t-warn font-bold whitespace-nowrap shrink-0" dir="auto">0 روز</b>
               </div>
@@ -242,7 +241,7 @@
             </div>
 
             <!-- Weekly Quests Strip (Rewards Spin Tickets & Visual Badges Only) -->
-            <div id="userWeeklyQuestsSection" class="border-t border-card-border pt-2.5 space-y-2">
+            <div id="userWeeklyQuestsSection" class="border-t border-card-border pt-3 space-y-2.5">
               <div class="flex items-center justify-between text-xs">
                 <span class="font-bold t-main flex items-center gap-1.5">
                   <img src="/static/img/icons/sparkles.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" />
@@ -250,7 +249,7 @@
                 </span>
                 <span id="userWeeklyQuestsCount" dir="ltr" class="text-[11px] font-sans font-bold px-2 py-0.5 rounded-full card-inset border border-card-border t-accent">0 / 4</span>
               </div>
-              <div id="userWeeklyQuestsList" class="space-y-1.5"></div>
+              <div id="userWeeklyQuestsList" class="space-y-2"></div>
             </div>
 
             <!-- Scheduled Giveaways Strip (قرعه‌کشی‌های زمان‌دار فعال) -->
@@ -300,7 +299,7 @@
                 </span>
               </div>
               <!-- Period Switcher: Daily / Nightly / 7-Day / 30-Day / Monthly (Full Width 5 Columns) -->
-              <div class="w-full grid grid-cols-5 gap-1 p-1 card-inset rounded-xl text-[11px] sm:text-xs font-bold">
+              <div class="w-full grid grid-cols-5 gap-1 p-1 segmented-track card-inset rounded-xl text-[11px] sm:text-xs font-bold">
                 <button type="button" id="userLbTabDaily" data-act="switchUserLeaderboardPeriod" data-arg="daily" class="w-full py-2 px-0.5 rounded-lg font-medium transition t-muted hover:t-main text-center text-[11px] sm:text-xs whitespace-nowrap" data-i18n="lb_tab_daily">
                   روزانه
                 </button>
@@ -335,7 +334,7 @@
             </div>
 
             <!-- 4-Week Monthly Breakdown Filter (تفکیک 4 هفته‌ای ماه) -->
-            <div id="userLbWeekBar" class="hidden grid grid-cols-5 gap-1 p-0.5 card-inset rounded-xl text-[11px] font-bold">
+            <div id="userLbWeekBar" class="hidden grid grid-cols-5 gap-1 p-1 segmented-track card-inset rounded-xl text-[11px] font-bold">
               <button type="button" id="userLbWeekAllBtn" data-act="switchUserLbWeek" data-arg="all" class="py-1 rounded-lg tab-pill-active text-center transition" data-i18n="lb_week_all">کل ماه</button>
               <button type="button" id="userLbWeek1Btn" data-act="switchUserLbWeek" data-arg="week1" class="py-1 rounded-lg t-muted hover:t-main text-center transition" data-i18n="lb_week_1">هفته 1</button>
               <button type="button" id="userLbWeek2Btn" data-act="switchUserLbWeek" data-arg="week2" class="py-1 rounded-lg t-muted hover:t-main text-center transition" data-i18n="lb_week_2">هفته 2</button>
@@ -368,7 +367,7 @@
               </span>
               <span id="repPeakHourBadge" class="text-[11px] font-sans font-bold t-accent bg-transparent p-0" dir="ltr">---</span>
             </div>
-            <div class="grid grid-cols-3 gap-1 card-inset p-1 rounded-xl border border-card-border" role="tablist" aria-label="حالت نمایش ساعات اوج مصرف">
+            <div class="grid grid-cols-3 gap-1 segmented-track card-inset p-1 rounded-xl border border-card-border" role="tablist" aria-label="حالت نمایش ساعات اوج مصرف">
               <button type="button" id="repPeakModeTodayBtn" data-act="switchUserPeakHoursMode" data-arg="today" class="py-1 px-2 rounded-lg font-bold text-[11px] bg-amber-500 text-slate-950 shadow-sm transition" data-i18n="peak_today">امروز</button>
               <button type="button" id="repPeakModeYesterdayBtn" data-act="switchUserPeakHoursMode" data-arg="yesterday" class="py-1 px-2 rounded-lg font-medium text-[11px] t-muted hover:t-main bg-transparent transition" data-i18n="peak_yesterday">دیروز</button>
               <button type="button" id="repPeakModeCompareBtn" data-act="switchUserPeakHoursMode" data-arg="compare" class="py-1 px-2 rounded-lg font-medium text-[11px] t-muted hover:t-main bg-transparent transition" data-i18n="peak_compare">دیروز تا امروز</button>

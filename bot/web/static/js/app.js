@@ -4354,6 +4354,9 @@ window.setUserSurfaceStyle = function(styleName, showFeedback = true) {
   _applySurfaceStyleToRoot(norm);
   _syncUserAppearanceControls();
   _syncBottomNavIndicator?.();
+  if (typeof window.syncTelegramChromeColors === 'function') {
+    window.syncTelegramChromeColors(document.documentElement.classList.contains('theme-light'));
+  }
   window.hapticFeedback?.('selection');
   if (showFeedback) {
     showToast(

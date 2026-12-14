@@ -2756,9 +2756,12 @@ function syncTelegramChromeColors(isLight, tgInstance = null) {
   if (!webApp) return;
   const hColor = isLight ? '#f1f5f9' : '#111a2e';
   const bColor = isLight ? '#f1f5f9' : '#0c1220';
-  try { webApp.setHeaderColor?.(hColor); } catch (e) {}
-  try { webApp.setBackgroundColor?.(bColor); } catch (e) {}
-  try { webApp.setBottomBarColor?.(hColor); } catch (e) {}
+  const isGlass = typeof document !== 'undefined' && document.documentElement?.getAttribute('data-surface') === 'glass';
+  const targetH = isGlass ? (isLight ? '#d6e1f0' : '#070c17') : hColor;
+  const targetB = isGlass ? (isLight ? '#dde6f4' : '#080d1a') : bColor;
+  try { webApp.setHeaderColor?.(targetH); } catch (e) {}
+  try { webApp.setBackgroundColor?.(targetB); } catch (e) {}
+  try { webApp.setBottomBarColor?.(targetH); } catch (e) {}
 }
 
 function syncTelegramThemeParams(tgInstance = null) {
