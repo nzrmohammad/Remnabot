@@ -659,6 +659,7 @@ function setupLuckyWheel() {
               ? `<span class="inline-flex items-center gap-1.5">${uiIcon('trophy', 'w-4 h-4 shrink-0')}<span><b>Congratulations!</b> You won <b class="t-warn font-bold">${escapeHtml(prizeDisplayName)}</b>!</span></span><br/><span class="font-sans t-accent font-bold block mt-1 select-all" dir="ltr">Code: ${escapeHtml(couponCode)}</span><span class="text-[11px] text-amber-500/90 font-medium inline-flex items-center gap-1 mt-0.5">${uiIcon('clock', 'w-3 h-3 shrink-0')}<span>Valid for 7 days in the Shop tab</span></span>`
               : `<span class="inline-flex items-center gap-1.5">${uiIcon('trophy', 'w-4 h-4 shrink-0')}<span><b>تبریک!</b> شما برنده <b class="t-warn font-bold">${escapeHtml(chosenPrize.name || chosenPrize.text)}</b> شدید!</span></span><br/><span class="font-sans t-accent font-bold block mt-1 select-all" dir="ltr">کد: ${escapeHtml(couponCode)}</span><span class="text-[11px] text-amber-500/90 font-medium inline-flex items-center gap-1 mt-0.5">${uiIcon('clock', 'w-3 h-3 shrink-0')}<span>مهلت استفاده: 7 روز در تب فروشگاه</span></span>`;
           }
+          window.triggerCelebrationBurst?.(document.getElementById('wheelResultModal'));
           showWheelResultModal({
             icon: '🎟',
             title: _wheelTr('تبریک! برنده کد تخفیف شدید', 'Congrats! You Won a Coupon'),
@@ -678,6 +679,7 @@ function setupLuckyWheel() {
               ? `<span class="inline-flex items-center gap-1.5">${uiIcon('sparkles', 'w-4 h-4 shrink-0')}<span><b>Amazing Win!</b> You won <b class="t-success font-bold" dir="ltr"><span class="font-sans">${valNum}</span> ${unit}</b> free data!</span></span>`
               : `<span class="inline-flex items-center gap-1.5">${uiIcon('sparkles', 'w-4 h-4 shrink-0')}<span><b>تبریک فوق‌العاده!</b> شما برنده <b class="t-success font-bold" dir="ltr"><span class="font-sans">${valNum}</span> ${unit}</b> ترافیک رایگان شدید!</span></span>`;
           }
+          window.triggerCelebrationBurst?.(document.getElementById('wheelResultModal'));
           showWheelResultModal({
             icon: '🎁',
             title: _wheelTr('تبریک فوق‌العاده!', 'Amazing Win!'),

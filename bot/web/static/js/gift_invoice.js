@@ -500,6 +500,7 @@ async function submitClaimVoucher() {
       return;
     }
     hapticFeedback('success');
+    window.triggerCelebrationBurst?.(inp);
     const isEn = _appIsEn();
     const giftType = res.gift_type || res.data?.gift_type;
     const amount = res.amount || res.data?.amount;

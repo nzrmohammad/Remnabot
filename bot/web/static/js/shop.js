@@ -1031,11 +1031,11 @@ function renderFilteredShopPlans() {
       btnClass = 'btn-plan-traffic';
     } else if (planBadgeKey === 'vip' || (!planBadgeKey && (planText.includes('پیشنهاد ویژه') || planText.includes('vip')))) {
       planBadge = `<div class="shop-plan-badge badge-vip absolute top-0 left-0 bg-gradient-to-r from-rose-500 via-pink-500 to-purple-500 text-white text-[11px] font-semibold px-3 py-0.5 rounded-br-xl border-b border-r border-rose-300/60 shadow-sm flex items-center gap-1">${badgeIcon('crown')}<span>${_shopTr('پیشنهاد ویژه', 'Special Offer')}</span></div>`;
-      badgeBorderClass = 'border-rose-500/45 shadow-md';
+      badgeBorderClass = 'border-rose-500/45 shadow-md shop-plan-card-vip';
       btnClass = 'btn-plan-vip';
     } else if (planBadgeKey === 'bestseller' || planBadgeKey.includes('پرفروش') || (!planBadgeKey && (planText.includes('پرفروش') || planText.includes('bestseller')))) {
       planBadge = `<div class="shop-plan-badge badge-bestseller absolute top-0 left-0 bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 text-white text-[11px] font-semibold px-3 py-0.5 rounded-br-xl border-b border-r border-amber-300/60 shadow-sm flex items-center gap-1">${badgeIcon('flame')}<span>${_shopTr('پرفروش‌ترین', 'Bestseller')}</span></div>`;
-      badgeBorderClass = 'border-amber-500/50 shadow-md';
+      badgeBorderClass = 'border-amber-500/50 shadow-md shop-plan-card-bestseller';
       btnClass = 'btn-plan-bestseller';
     } else if (planBadgeKey === 'popular' || (!planBadgeKey && (planText.includes('محبوب') || planText.includes('popular')))) {
       planBadge = `<div class="shop-plan-badge badge-popular absolute top-0 left-0 bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 text-white text-[11px] font-semibold px-3 py-0.5 rounded-br-xl border-b border-r border-indigo-400/35 shadow-sm flex items-center gap-1">${badgeIcon('star')}<span>${_shopTr('محبوب‌ترین', 'Popular')}</span></div>`;
@@ -1228,7 +1228,7 @@ function renderFilteredShopPlans() {
       <div class="shop-tunnel-pill rounded-xl px-2.5 py-1.5 mt-2 flex items-center justify-between gap-2 text-[10.5px] font-bold relative overflow-hidden">
         <span class="flex items-center gap-1.5 min-w-0">
           ${_shopIcon('route', 'w-3.5 h-3.5 shrink-0 shop-tunnel-icon-pulse')}
-          <span class="truncate">${_shopTr('تانل اختصاصی • پایدار روی همه اینترنت‌ها', 'Dedicated Tunnel • Works on all ISPs')}</span>
+          <span class="truncate">${_shopTr('تانل اختصاصی - پایدار روی همه اینترنت‌ها', 'Dedicated Tunnel - Stable on all ISPs')}</span>
         </span>
         <span class="text-[9.5px] opacity-90 shrink-0">${_shopTr('همراه و ثابت', 'All ISPs')}</span>
       </div>

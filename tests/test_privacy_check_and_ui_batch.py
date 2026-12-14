@@ -374,6 +374,20 @@ def test_ui_polish_and_privacy_fixes_present() -> None:
     assert 'id="saveResellerBrandBtn"' in profile_html and 'data-act="openGiftModal"' not in profile_html.split('id="profileResellerCard"')[1].split('id="profileLoyaltyCard"')[0]
     assert "_buildChartMotion" in charts_js and "animateRotate: true" in charts_js
 
+    # 14. Surface contrast tokens, VIP/Bestseller cards, ambient glow, avg line plugin, wallet shimmer/dots, profile chips & native UX polish
+    tokens_css = (ROOT / "bot/web/static/css/tokens.css").read_text(encoding="utf-8")
+    wheel_js = (ROOT / "bot/web/static/js/wheel.js").read_text(encoding="utf-8")
+    gift_js = (ROOT / "bot/web/static/js/gift_invoice.js").read_text(encoding="utf-8")
+    assert "تانل اختصاصی - پایدار روی همه اینترنت‌ها" in shop_js
+    assert "shop-plan-card-vip" in shop_js and "shop-plan-card-bestseller" in shop_js
+    assert "#phoneFrame::before" in comp_css and "walletCardSheen" in comp_css and "bottom-nav-indicator" in comp_css
+    assert "_chartAvgLinePlugin" in charts_js
+    assert 'id="profileQuickPills"' in profile_html and 'id="appearanceHeaderPreview"' in profile_html
+    assert 'id="bottomNavIndicator"' in app_html and "jumpToProfileChip" in app_js
+    assert "osIconName" in utils_js and "triggerCelebrationBurst" in utils_js
+    assert "triggerCelebrationBurst" in wheel_js and "triggerCelebrationBurst" in gift_js
+    assert "--card-bg: #182338;" in tokens_css and "--card-inner-bg: #0e1627;" in tokens_css
+
 
 @pytest.mark.anyio
 async def test_report_cleanup_48h_fallback_and_error_sig_normalization() -> None:

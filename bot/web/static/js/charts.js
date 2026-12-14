@@ -39,6 +39,49 @@ function _buildChartMotion(kind = 'bar', stepMs = 40) {
   };
 }
 
+const _chartAvgLinePlugin = {
+  id: 'chartAvgLine',
+  afterDatasetsDraw(chart, _args, pluginOpts) {
+    if (!pluginOpts || !pluginOpts.enabled) return;
+    const vals = (chart.data?.datasets?.[0]?.data || []).map((v) => Number(v) || 0).filter((v) => v > 0);
+    if (vals.length < 2) return;
+    const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+    const yScale = chart.scales?.y;
+    const area = chart.chartArea;
+    if (!yScale || !area || !Number.isFinite(avg)) return;
+    const yPos = yScale.getPixelForValue(avg);
+    if (yPos < area.top || yPos > area.bottom) return;
+    const ctx = chart.ctx;
+    ctx.save();
+    ctx.strokeStyle = pluginOpts.color || 'rgba(148, 163, 184, 0.58)';
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(area.left, yPos);
+    ctx.lineTo(area.right, yPos);
+    ctx.stroke();
+    const lbl = pluginOpts.label ? pluginOpts.label(avg) : '';
+    if (lbl) {
+      ctx.setLineDash([]);
+      ctx.font = `600 9.5px ${_chartFontFamily()}`;
+      const padX = 6;
+      const w = ctx.measureText(lbl).width + padX * 2;
+      const boxY = Math.max(area.top + 2, yPos - 16);
+      const boxX = Math.max(area.left + 4, area.right - w - 4);
+      ctx.fillStyle = pluginOpts.pillBg || 'rgba(15, 23, 42, 0.78)';
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(boxX, boxY, w, 14, 5);
+      else ctx.rect(boxX, boxY, w, 14);
+      ctx.fill();
+      ctx.fillStyle = pluginOpts.pillColor || '#e2e8f0';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(lbl, boxX + w / 2, boxY + 7);
+    }
+    ctx.restore();
+  },
+};
+
 const _chartFlagImageCache = new Map();
 
 function _getChartFlagEntry(cc, chart) {
@@ -341,7 +384,7 @@ async function renderBarChart(containerId, totals, labels, isMonthly = false, co
   const ctx = canvas.getContext('2d');
   window.chartInstances[chartKey] = new Chart(ctx, {
     type: 'bar',
-    plugins: showFlags ? [_barCountryFlagsPlugin] : [],
+    plugins: showFlags ? [_barCountryFlagsPlugin, _chartAvgLinePlugin] : [_chartAvgLinePlugin],
     data: {
       labels: cleanLabels,
       datasets: [{
@@ -367,20 +410,27 @@ async function renderBarChart(containerId, totals, labels, isMonthly = false, co
       },
       plugins: {
         barCountryFlags: showFlags ? { countries: cleanCountries } : undefined,
+        chartAvgLine: {
+          enabled: chartKey !== 'repPeakHoursBarCanvas',
+          color: isLight ? 'rgba(14, 116, 144, 0.45)' : 'rgba(148, 163, 184, 0.55)',
+          pillBg: isLight ? 'rgba(255, 255, 255, 0.88)' : 'rgba(15, 23, 42, 0.78)',
+          pillColor: isLight ? '#0f172a' : '#e2e8f0',
+          label: (avg) => `${_chartTr('میانگین:', 'Avg:')} ${fmtTraffic(avg, { html: false, isolate: true })}`,
+        },
         legend: { display: false },
         tooltip: {
           rtl: !isEn,
           textDirection: isEn ? 'ltr' : 'rtl',
           displayColors: false,
-          backgroundColor: tokens?.tooltipBg || (isLight ? '#ffffff' : '#111a2e'),
+          backgroundColor: isLight ? 'rgba(255, 255, 255, 0.90)' : 'rgba(15, 23, 42, 0.85)',
           titleColor: tokens?.tooltipTitle || (isLight ? '#0f172a' : '#e2e8f0'),
-          borderColor: tokens?.tooltipBorder || (isLight ? '#cbd5e1' : '#334155'),
+          borderColor: isLight ? 'rgba(148, 163, 184, 0.45)' : 'rgba(56, 189, 248, 0.35)',
           borderWidth: 1,
           bodyColor: tokens?.tooltipBody || (isLight ? '#0369a1' : '#38bdf8'),
           titleFont: { family: fontFam, size: 11, weight: 'bold' },
           bodyFont: { family: fontFam, size: 12, weight: 'bold' },
-          padding: 8,
-          cornerRadius: 8,
+          padding: 10,
+          cornerRadius: 10,
           callbacks: {
             title: function(context) {
               const lbl = context[0]?.label || '';
@@ -748,6 +798,7 @@ async function renderLineCurveChart(containerId, labels, data, peakHour = null, 
 
   window.chartInstances[chartKey] = new Chart(ctx, {
     type: 'line',
+    plugins: [_chartAvgLinePlugin],
     data: {
       labels: cleanLabels,
       datasets: [datasetCfg]
@@ -764,20 +815,27 @@ async function renderLineCurveChart(containerId, labels, data, peakHour = null, 
         point: { hoverRadius: 6, hoverBorderWidth: 2.5 },
       },
       plugins: {
+        chartAvgLine: {
+          enabled: true,
+          color: isLight ? 'rgba(217, 119, 6, 0.48)' : 'rgba(251, 191, 36, 0.5)',
+          pillBg: isLight ? 'rgba(255, 255, 255, 0.88)' : 'rgba(15, 23, 42, 0.78)',
+          pillColor: isLight ? '#0f172a' : '#fde68a',
+          label: (avg) => `${_chartTr('میانگین:', 'Avg:')} ${fmtTraffic(avg, { html: false, isolate: true })}`,
+        },
         legend: { display: false },
         tooltip: {
           rtl: !isEn,
           textDirection: isEn ? 'ltr' : 'rtl',
           displayColors: false,
-          backgroundColor: tokens?.tooltipBg || (isLight ? '#ffffff' : '#0f172a'),
+          backgroundColor: isLight ? 'rgba(255, 255, 255, 0.90)' : 'rgba(15, 23, 42, 0.85)',
           titleColor: tokens?.tooltipTitle || (isLight ? '#0f172a' : '#ffffff'),
-          borderColor: isLight ? '#e2e8f0' : '#334155',
+          borderColor: isLight ? 'rgba(148, 163, 184, 0.45)' : 'rgba(56, 189, 248, 0.35)',
           borderWidth: 1,
           bodyColor: tokens?.warn || '#fbbf24',
           titleFont: { family: _chartFontFamily(), size: 10, weight: 'bold' },
           bodyFont: { family: _chartFontFamily(), size: 11, weight: 'bold' },
-          padding: 8,
-          cornerRadius: 8,
+          padding: 10,
+          cornerRadius: 10,
           callbacks: {
             title: (items) => {
               const idx = items[0]?.dataIndex;

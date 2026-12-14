@@ -381,6 +381,7 @@ async function switchTab(targetId) {
     b.classList.toggle('is-active', isTarget);
     b.setAttribute('aria-selected', isTarget ? 'true' : 'false');
   });
+  _syncBottomNavIndicator?.();
   if (typeof syncTelegramBackButton === 'function') {
     syncTelegramBackButton();
   }
@@ -435,6 +436,25 @@ async function switchTab(targetId) {
 }
 window.switchTab = switchTab;
 
+function _syncBottomNavIndicator() {
+  const nav = document.getElementById('navBottom');
+  const ind = document.getElementById('bottomNavIndicator');
+  if (!nav || !ind) return;
+  const activeBtn = nav.querySelector('.nav-btn.is-active, .nav-btn[aria-selected="true"]');
+  if (!activeBtn) {
+    ind.style.opacity = '0';
+    return;
+  }
+  const navRect = nav.getBoundingClientRect();
+  const btnRect = activeBtn.getBoundingClientRect();
+  if (!navRect.width || !btnRect.width) return;
+  nav.classList.add('has-sliding-indicator');
+  const indW = 28;
+  const x = Math.round(btnRect.left - navRect.left + (btnRect.width - indW) / 2);
+  ind.style.opacity = '1';
+  ind.style.transform = `translate3d(${x}px, 0, 0)`;
+}
+
 function setupTabNavigation() {
   const navButtons = document.querySelectorAll('.nav-btn');
   navButtons.forEach(btn => {
@@ -445,6 +465,12 @@ function setupTabNavigation() {
       if (targetId) switchTab(targetId);
     };
   });
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => _syncBottomNavIndicator());
+  else _syncBottomNavIndicator();
+  if (!window._navIndicatorResizeBound) {
+    window._navIndicatorResizeBound = true;
+    window.addEventListener('resize', () => _syncBottomNavIndicator(), { passive: true });
+  }
 }
 window.setupTabNavigation = setupTabNavigation;
 
@@ -3901,6 +3927,7 @@ function setupAccountSwitcher() {
         const accId = btn.getAttribute('data-id');
         window.currentAccountId = accId;
         closeModal('switchAccountModal');
+        document.querySelectorAll('#dashboardSubGaugeCard #dashboardRemainingTraffic, #dashboardSubGaugeCard #dashboardPercentRemaining, #dashboardSubGaugeCard #dashboardUsagePill, #dashboardSubGaugeCard #dashboardDaysLeft, #dashboardSubGaugeCard #dashboardTodayUsed').forEach((el) => el.classList.add('skeleton-val'));
         syncUserDataWithApi(accId);
         showToast(_appTr('🔄 اکانت فعال تغییر یافت.', '🔄 Active account switched.'));
       });
@@ -4055,6 +4082,10 @@ function _syncUserAppearanceControls() {
   const isDastkhat = getUserFont() === 'dastkhat';
   document.documentElement.classList.toggle('font-dastkhat', isDastkhat);
   document.documentElement.classList.toggle('font-vazirmatn', !isDastkhat);
+  const appPrevFont = $('appearancePreviewFont');
+  if (appPrevFont) {
+    appPrevFont.innerText = isDastkhat ? _appTr('دستخط', 'Dastkhat') : _appTr('وزیرمتن', 'Vazirmatn');
+  }
   const vazirBtn = $('fontVazirBtn');
   const dastBtn = $('fontDastkhatBtn');
   if (isDastkhat) _applySegmentedPillState(dastBtn, vazirBtn);
@@ -5225,6 +5256,30 @@ function hydrateUserInterface(data) {
       }
     }
 
+    const chipLoyalty = $('profileChipLoyalty');
+    const chipLoyaltyTxt = $('profileChipLoyaltyText');
+    if (chipLoyalty && chipLoyaltyTxt) {
+      if (isLoyaltyEnabled && loyalty?.name) {
+        chipLoyaltyTxt.innerText = loyalty.name;
+        chipLoyalty.classList.remove('hidden');
+      } else {
+        chipLoyalty.classList.add('hidden');
+      }
+    }
+    const chipSrvTxt = $('profileChipServiceText');
+    if (chipSrvTxt) {
+      chipSrvTxt.innerText = sub
+        ? _appTr(`سرویس فعال (${toEnglishDigits(sub.days_left ?? 0)} روز)`, `Active (${toEnglishDigits(sub.days_left ?? 0)}d)`)
+        : _appTr('بدون سرویس فعال', 'No Active Service');
+    }
+    const chipWalletTxt = $('profileChipWalletText');
+    if (chipWalletTxt) {
+      const wDisp = typeof window.formatMoneyText === 'function'
+        ? window.formatMoneyText(user.wallet_balance || 0)
+        : `${Number(user.wallet_balance || 0).toLocaleString('en-US')} ${_appTr('تومان', 'Toman')}`;
+      chipWalletTxt.innerText = wDisp;
+    }
+
     const loyaltyCard = $('profileLoyaltyCard');
     if (loyaltyCard) {
       if (!isLoyaltyEnabled) {
@@ -5949,7 +6004,14 @@ function hydrateUserInterface(data) {
       }
 
       const todayEl = $('dashboardTodayUsed');
-      if (todayEl) todayEl.innerText = fmtTraffic(sub.today_used_gb ?? '0.00', { html: false });
+      if (todayEl) {
+        const todayGbNum = Number(sub.today_used_gb ?? 0);
+        if (Number.isFinite(todayGbNum) && typeof animateCountUpOnce === 'function') {
+          animateCountUpOnce(todayEl, todayGbNum, (val) => fmtTraffic(val, { html: false }), { duration: 600 });
+        } else {
+          todayEl.innerText = fmtTraffic(sub.today_used_gb ?? '0.00', { html: false });
+        }
+      }
       window.clearSkeletonValues?.('#tab-dashboard');
 
       const quickRenewBar = $('dashboardQuickRenewBar');
@@ -6082,10 +6144,12 @@ function hydrateUserInterface(data) {
           gaugeProgress.dataset.gaugePainted = '1';
         }
 
-        // Dynamic color transition as remaining traffic decreases
-        if (healthPct <= 15) {
+        // Adaptive color transition: >=95% used or last day -> Danger; >=80% used -> Warn; else Accent
+        const dLeftNum = sub.days_left !== null && sub.days_left !== undefined ? Number(sub.days_left) : null;
+        const isLastDay = dLeftNum !== null && Number.isFinite(dLeftNum) && dLeftNum <= 1;
+        if (healthPct <= 5 || isLastDay) {
           gaugeProgress.setAttribute('stroke', 'url(#gradientDanger)');
-        } else if (healthPct <= 35) {
+        } else if (healthPct <= 20) {
           gaugeProgress.setAttribute('stroke', 'url(#gradientWarn)');
         } else {
           gaugeProgress.setAttribute('stroke', 'url(#gradientMain)');
@@ -6202,7 +6266,7 @@ function hydrateUserInterface(data) {
           addedDate: '',
           updatedDate: '',
         };
-        const { icon, model, ip, hwid, ua, cleanUa, resolvedOs, addedDate, updatedDate } = meta;
+        const { icon, osIconName, model, ip, hwid, ua, cleanUa, resolvedOs, addedDate, updatedDate } = meta;
 
         const uaHtml = cleanUa ? `
           <div class="text-[10.5px] t-accent truncate mt-0.5 font-sans" title="${escapeHtml(ua)}">
@@ -6228,7 +6292,7 @@ function hydrateUserInterface(data) {
           <div class="card-inset rounded-xl p-3 border border-card-border space-y-2 text-xs">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2.5 min-w-0 flex-1">
-                <span class="text-2xl shrink-0 flex items-center justify-center">${(typeof window.uiEmojiIcon === 'function') ? window.uiEmojiIcon(icon, 'w-6 h-6') : icon}</span>
+                <span class="w-9 h-9 rounded-xl s-accent-soft border border-[var(--c-accent-border)] shrink-0 flex items-center justify-center">${(typeof window.uiIcon === 'function' && osIconName) ? window.uiIcon(osIconName, 'w-5 h-5') : ((typeof window.uiEmojiIcon === 'function') ? window.uiEmojiIcon(icon, 'w-5 h-5') : icon)}</span>
                 <div class="min-w-0 flex-1">
                   <div class="flex items-center gap-1.5 flex-wrap">
                     <span class="text-xs font-bold t-main truncate">${escapeHtml(model)}</span>
@@ -7446,6 +7510,26 @@ window.copyResellerInviteLink = function () {
   if (!link) return;
   if (typeof copyText === 'function') {
     copyText(link, _appTr('✅ لینک دعوت همکار کپی شد.', '✅ Reseller invite link copied.'));
+  }
+};
+
+window.jumpToProfileChip = function (kind) {
+  window.hapticFeedback?.('light');
+  if (kind === 'service') {
+    if (typeof window.switchTab === 'function') window.switchTab('tab-dashboard');
+    return;
+  }
+  if (kind === 'wallet') {
+    if (typeof window.switchTab === 'function') window.switchTab('tab-wallet');
+    return;
+  }
+  if (kind === 'loyalty') {
+    const loyBody = $('userBoxLoyalty');
+    const loyCard = $('profileLoyaltyCard');
+    if (loyBody && loyBody.classList.contains('hidden')) {
+      window.toggleSettingsBox?.('userBoxLoyalty');
+    }
+    loyCard?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
   }
 };
 

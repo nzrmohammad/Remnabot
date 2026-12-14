@@ -3,13 +3,38 @@
    Reusable, tokenized UI components for User App & Admin Dashboard
    ========================================================================== */
 
-/* --- 1. Surfaces & Cards --- */
+/* --- 1. Surfaces, Ambient Atmosphere & Cards --- */
+#phoneFrame::before {
+  content: "";
+  position: absolute;
+  top: -3.5rem;
+  inset-inline: -10%;
+  height: 15rem;
+  background: radial-gradient(ellipse 80% 62% at 50% 10%, var(--c-accent-soft) 0%, transparent 74%);
+  opacity: 0.9;
+  pointer-events: none;
+  z-index: 0;
+  transition: background 0.35s ease;
+}
+
+#phoneFrame > * {
+  position: relative;
+  z-index: 1;
+}
+
 .card,
 .card-surface {
   background-color: var(--card-bg);
   border: 1px solid var(--card-border);
   border-radius: var(--radius-xl);
   contain: layout style;
+}
+
+html.theme-light .card,
+html.theme-light .card-surface,
+html.theme-light .settings-box {
+  box-shadow: 0 3px 12px -3px rgba(15, 23, 42, 0.06), 0 1px 4px rgba(15, 23, 42, 0.04);
+  border-color: rgba(203, 213, 225, 0.65);
 }
 
 #adminChatContainer.card {
@@ -20,6 +45,17 @@
   background-color: var(--card-inner-bg);
   border: 1px solid var(--card-border);
   border-radius: var(--radius-lg);
+}
+
+.card .card-inset,
+.settings-box .card-inset {
+  background-color: var(--card-inner-bg);
+  border-color: rgba(100, 116, 139, 0.28);
+}
+
+html.theme-light .card .card-inset,
+html.theme-light .settings-box .card-inset {
+  border-color: rgba(203, 213, 225, 0.72);
 }
 
 .border-card-border,
@@ -192,7 +228,12 @@ html.theme-light .on-dark .text-slate-400 {
   color: #94a3b8;
 }
 
-/* --- 2. Buttons --- */
+/* --- 2. Buttons & Spring Tap Micro-Physics --- */
+.btn,
+.buy-plan-btn {
+  transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.2s ease, opacity 0.15s ease;
+}
+
 .btn {
   display: inline-flex;
   align-items: center;
@@ -200,13 +241,14 @@ html.theme-light .on-dark .text-slate-400 {
   gap: 0.5rem;
   font-weight: 700;
   border-radius: var(--radius-md);
-  transition: all 0.15s ease;
   user-select: none;
   cursor: pointer;
 }
 
-.btn:active {
-  transform: scale(0.97);
+.btn:active,
+.buy-plan-btn:active {
+  transform: scale(0.955);
+  transition-duration: 0.08s;
 }
 
 .btn:disabled,
@@ -807,6 +849,24 @@ input.node-date-input::-webkit-calendar-picker-indicator:hover {
   transition: background-color 0.2s ease, box-shadow 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+#navBottom.has-sliding-indicator .nav-btn::before {
+  display: none;
+}
+
+.bottom-nav-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 28px;
+  height: 3px;
+  border-radius: 9999px;
+  background: var(--c-accent);
+  box-shadow: 0 1px 8px var(--c-accent-border);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), width 0.22s ease, opacity 0.2s ease;
+  pointer-events: none;
+  z-index: 2;
+}
+
 .nav-btn.is-active .nav-icon-pill,
 .nav-btn[aria-selected="true"] .nav-icon-pill,
 .admin-nav-btn.is-active .nav-icon-pill,
@@ -1357,6 +1417,30 @@ html.theme-light .shop-plan-card .shop-plan-badge.badge-tunnel {
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 
+.shop-plan-card.shop-plan-card-vip {
+  background-image: linear-gradient(155deg, rgba(244, 63, 94, 0.1) 0%, rgba(168, 85, 247, 0.06) 45%, transparent 82%);
+  border-width: 1.5px;
+  border-color: rgba(244, 63, 94, 0.55);
+  box-shadow: 0 8px 22px rgba(244, 63, 94, 0.14);
+}
+
+html.theme-light .shop-plan-card.shop-plan-card-vip {
+  background-image: linear-gradient(155deg, rgba(244, 63, 94, 0.07) 0%, rgba(168, 85, 247, 0.04) 48%, transparent 85%);
+  border-color: rgba(225, 29, 72, 0.45);
+}
+
+.shop-plan-card.shop-plan-card-bestseller {
+  background-image: linear-gradient(155deg, rgba(245, 158, 11, 0.11) 0%, rgba(249, 115, 22, 0.06) 45%, transparent 82%);
+  border-width: 1.5px;
+  border-color: rgba(245, 158, 11, 0.58);
+  box-shadow: 0 8px 22px rgba(245, 158, 11, 0.14);
+}
+
+html.theme-light .shop-plan-card.shop-plan-card-bestseller {
+  background-image: linear-gradient(155deg, rgba(245, 158, 11, 0.08) 0%, rgba(249, 115, 22, 0.04) 48%, transparent 85%);
+  border-color: rgba(217, 119, 6, 0.48);
+}
+
 .shop-plan-card.shop-plan-card-tunnel {
   position: relative;
   background-image: linear-gradient(155deg, rgba(16, 185, 129, 0.14) 0%, rgba(6, 182, 212, 0.09) 42%, transparent 82%);
@@ -1376,7 +1460,31 @@ html.theme-light .shop-plan-card .shop-plan-badge.badge-tunnel {
   animation: tunnelCardShimmer 4.8s ease-in-out infinite;
 }
 
-html.theme-light .shop-plan-card.shop-plan-card-tunnel {
+html.theme-light .shop-plan-card.shop-plan-card-vip {
+  background-image: linear-gradient(155deg, rgba(244, 63, 94, 0.1) 0%, rgba(168, 85, 247, 0.06) 45%, transparent 82%);
+  border-width: 1.5px;
+  border-color: rgba(244, 63, 94, 0.55);
+  box-shadow: 0 8px 22px rgba(244, 63, 94, 0.14);
+}
+
+html.theme-light .shop-plan-card.shop-plan-card-vip {
+  background-image: linear-gradient(155deg, rgba(244, 63, 94, 0.07) 0%, rgba(168, 85, 247, 0.04) 48%, transparent 85%);
+  border-color: rgba(225, 29, 72, 0.45);
+}
+
+.shop-plan-card.shop-plan-card-bestseller {
+  background-image: linear-gradient(155deg, rgba(245, 158, 11, 0.11) 0%, rgba(249, 115, 22, 0.06) 45%, transparent 82%);
+  border-width: 1.5px;
+  border-color: rgba(245, 158, 11, 0.58);
+  box-shadow: 0 8px 22px rgba(245, 158, 11, 0.14);
+}
+
+html.theme-light .shop-plan-card.shop-plan-card-bestseller {
+  background-image: linear-gradient(155deg, rgba(245, 158, 11, 0.08) 0%, rgba(249, 115, 22, 0.04) 48%, transparent 85%);
+  border-color: rgba(217, 119, 6, 0.48);
+}
+
+.shop-plan-card.shop-plan-card-tunnel {
   background-image: linear-gradient(155deg, rgba(16, 185, 129, 0.1) 0%, rgba(6, 182, 212, 0.06) 45%, transparent 85%);
   border-color: rgba(13, 148, 136, 0.68);
   box-shadow: 0 8px 24px rgba(13, 148, 136, 0.14);
@@ -1853,6 +1961,22 @@ html.theme-light .user-wallet-card-face * {
 .user-wallet-card-front {
   transform: rotateY(0deg);
   background: radial-gradient(circle at 45% 40%, #1e88e5 0%, #1565c0 45%, #0d47a1 80%, #0a256e 100%);
+  overflow: hidden;
+}
+
+.user-wallet-card-front::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(112deg, transparent 25%, rgba(255, 255, 255, 0.14) 48%, rgba(255, 255, 255, 0.04) 55%, transparent 76%);
+  transform: translateX(-120%);
+  animation: walletCardSheen 6.5s ease-in-out infinite;
+}
+
+@keyframes walletCardSheen {
+  0%, 45% { transform: translateX(-120%); }
+  80%, 100% { transform: translateX(120%); }
 }
 
 .user-wallet-card-back {
@@ -2379,6 +2503,37 @@ html[data-accent] .splash-accent-bar {
   user-select: none;
   pointer-events: none;
 }
+
+.gauge-circle {
+  transition: stroke-dashoffset 0.72s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.45s ease;
+}
+
+.confetti-burst-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 90;
+}
+
+.confetti-dot {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  animation: confettiBurst 900ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes confettiBurst {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--tx, 0px), var(--ty, -90px), 0) rotate(var(--rot, 260deg)) scale(0.45);
+  }
+}
 html.theme-light .skeleton-val {
   background: linear-gradient(
     90deg,
@@ -2532,8 +2687,12 @@ html.theme-light .skeleton-val {
   .copy-ripple,
   .modal-card,
   .stagger-reveal,
+  .user-wallet-card-front::after,
+  .bottom-nav-indicator,
+  .confetti-dot,
   .pull-refresh-indicator.is-refreshing .pull-refresh-icon {
     animation: none;
+    transition: none;
   }
 }
 

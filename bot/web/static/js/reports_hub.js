@@ -1125,6 +1125,13 @@ async function renderUserLeaderboard(leaderboardData, period = currentUserLbPeri
         legend: { display: false },
         tooltip: {
           rtl: !isEn,
+          backgroundColor: isLight ? 'rgba(255, 255, 255, 0.90)' : 'rgba(15, 23, 42, 0.85)',
+          titleColor: isLight ? '#0f172a' : '#f8fafc',
+          bodyColor: isLight ? '#0369a1' : '#38bdf8',
+          borderColor: isLight ? 'rgba(148, 163, 184, 0.45)' : 'rgba(56, 189, 248, 0.35)',
+          borderWidth: 1,
+          padding: 10,
+          cornerRadius: 10,
           titleFont: { family: fontFam },
           bodyFont: { family: fontFam },
           callbacks: {

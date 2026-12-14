@@ -1042,6 +1042,13 @@ function renderWalletTransactions(transactions) {
         : (tx.status_color === 'purple'
           ? 'text-purple-400'
           : (tx.status_color === 'slate' ? 't-muted' : 't-success')));
+    const txDotCls = (tx.status_color === 'amber' || tx.status_color === 'yellow')
+      ? 'bg-amber-400'
+      : ((tx.status_color === 'rose' || tx.status_color === 'red')
+        ? 'bg-rose-500'
+        : (tx.status_color === 'purple'
+          ? 'bg-purple-400'
+          : (tx.status_color === 'slate' ? 'bg-slate-400' : 'bg-emerald-500')));
 
     const isOrder = tx.type === 'order' && tx.id;
     const isPurchase = tx.type === 'order' || (tx.title && tx.title.startsWith('خرید '));
@@ -1083,7 +1090,10 @@ function renderWalletTransactions(transactions) {
     return `
     <div class="tx-row-item card-inset rounded-xl p-4 sm:p-4.5 flex items-center justify-between text-xs sm:text-[13px] gap-3 min-h-[72px] ${isOrder ? 'cursor-pointer hover:border-cyan-500/40 transition active:scale-[0.99]' : ''}" ${isOrder ? `data-act="openInvoiceModal" data-args="${escapeHtml(JSON.stringify([tx.id, tx.type || 'order']))}"` : ''}>
       <div class="flex items-center gap-2.5 min-w-0 flex-1">
-        <span class="w-8 h-8 rounded-xl card-inset border border-card-border inline-flex items-center justify-center shrink-0">${txIconHtml}</span>
+        <span class="relative w-8 h-8 rounded-xl card-inset border border-card-border inline-flex items-center justify-center shrink-0">
+          ${txIconHtml}
+          <span class="w-2 h-2 rounded-full ${txDotCls} ring-2 ring-[var(--card-inner-bg)] absolute -top-0.5 -right-0.5" aria-hidden="true"></span>
+        </span>
         <div class="min-w-0 flex-1 space-y-1">
           ${titleBlock}
           <span class="text-[10px] t-muted font-sans num-bidi block" dir="ltr">${escapeHtml(txDateDisplay)}</span>
@@ -4919,10 +4929,19 @@ function renderWalletPayLinks(links = _cachedWalletPayLinks) {
       subMeta = parts.join(' · ');
     }
 
+    const dotClsMap = {
+      pending: 'bg-amber-400 animate-pulse',
+      processing: 'bg-sky-400 animate-pulse',
+      paid: 'bg-emerald-500',
+      expired: 'bg-slate-400',
+      cancelled: 'bg-rose-500',
+    };
+    const dotCls = dotClsMap[st] || 'bg-slate-400';
+
     return `
       <div class="card-inset rounded-xl p-2.5 border border-card-border space-y-1.5 text-xs">
         <div class="flex items-center justify-between gap-2">
-          <span class="badge ${b.cls} text-[10px] shrink-0">${escapeHtml(b.txt)}</span>
+          <span class="badge ${b.cls} text-[10px] shrink-0 inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full ${dotCls} shrink-0" aria-hidden="true"></span><span>${escapeHtml(b.txt)}</span></span>
           <span class="inline-flex items-center gap-1 text-[11px] font-sans shrink-0" dir="${_wIsEn() ? 'ltr' : 'rtl'}">
             <span dir="ltr" class="num-bidi font-bold t-main">${escapeHtml(dispMoney.valueText)}</span>
             <span class="t-muted text-[10px]">${escapeHtml(dispMoney.unit)}</span>

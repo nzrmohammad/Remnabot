@@ -597,6 +597,30 @@ function renderNodeStatusBadge(isOnline) {
     : `<span class="badge badge-danger font-sans flex items-center gap-1 text-[11px]"><span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span><span>${_utilsTr('آفلاین', 'Offline')}</span></span>`;
 }
 if (typeof window !== 'undefined') {
+  window.triggerCelebrationBurst = function (anchorEl = null) {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) return;
+    const layer = document.createElement('div');
+    layer.className = 'confetti-burst-layer';
+    const rect = anchorEl?.getBoundingClientRect ? anchorEl.getBoundingClientRect() : null;
+    const cx = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
+    const cy = rect ? rect.top + rect.height / 2 : window.innerHeight * 0.36;
+    const colors = ['#38bdf8', '#34d399', '#fbbf24', '#f472b6', '#a78bfa'];
+    for (let i = 0; i < 18; i++) {
+      const dot = document.createElement('span');
+      dot.className = 'confetti-dot';
+      const angle = (Math.PI * 2 * i) / 18 + (Math.random() * 0.25 - 0.125);
+      const dist = 56 + Math.random() * 76;
+      dot.style.left = `${Math.round(cx)}px`;
+      dot.style.top = `${Math.round(cy)}px`;
+      dot.style.backgroundColor = colors[i % colors.length];
+      dot.style.setProperty('--tx', `${Math.round(Math.cos(angle) * dist)}px`);
+      dot.style.setProperty('--ty', `${Math.round(Math.sin(angle) * dist - 22)}px`);
+      dot.style.setProperty('--rot', `${Math.round((Math.random() - 0.5) * 480)}deg`);
+      layer.appendChild(dot);
+    }
+    document.body.appendChild(layer);
+    setTimeout(() => layer.remove(), 950);
+  };
   window.renderUserStatusBadge = renderUserStatusBadge;
   window.renderNodeStatusBadge = renderNodeStatusBadge;
 }
@@ -2556,11 +2580,23 @@ function parseDeviceMeta(d = {}) {
 
   const pCheck = (rawPlatform || resolvedOs || ua).toLowerCase();
   let icon = '📱';
-  if (pCheck.includes('android')) icon = '🤖';
-  else if (pCheck.includes('ios') || pCheck.includes('iphone') || pCheck.includes('ipad') || pCheck.includes('apple')) icon = '🍏';
-  else if (pCheck.includes('windows')) icon = '💻';
-  else if (pCheck.includes('mac') || pCheck.includes('darwin')) icon = '🍏';
-  else if (pCheck.includes('linux')) icon = '🐧';
+  let osIconName = 'phone';
+  if (pCheck.includes('android')) {
+    icon = '🤖';
+    osIconName = 'android';
+  } else if (pCheck.includes('ios') || pCheck.includes('iphone') || pCheck.includes('ipad')) {
+    icon = '🍏';
+    osIconName = 'ios';
+  } else if (pCheck.includes('mac') || pCheck.includes('darwin') || pCheck.includes('apple')) {
+    icon = '🍏';
+    osIconName = 'macos';
+  } else if (pCheck.includes('windows')) {
+    icon = '💻';
+    osIconName = 'windows';
+  } else if (pCheck.includes('linux')) {
+    icon = '🐧';
+    osIconName = 'linux';
+  }
 
   const model = d.deviceModel || d.model || d.brand || rawPlatform || _utilsTr('دستگاه متصل', 'Connected Device');
   const ip = d.requestIp || d.ip || d.lastIp || d.clientIp || '—';
@@ -2594,6 +2630,7 @@ function parseDeviceMeta(d = {}) {
   const updatedRaw = d.updatedAt || d.updated_at || d.lastSeen || d.lastActivity;
   return {
     icon,
+    osIconName,
     model,
     ip,
     hwid,
