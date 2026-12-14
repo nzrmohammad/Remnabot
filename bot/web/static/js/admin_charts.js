@@ -248,7 +248,7 @@
         if (topP.length) {
           const best = topP[0];
           const pName = best.username ? `@${best.username}` : (best.full_name || String(best.telegram_id));
-          topPartnersRow.innerHTML = `<span>🏆 همکار برتر:</span> <b dir="ltr" class="t-main">${escapeHtml(pName)}</b> <span class="t-success font-sans num-bidi">(${formatNumber(best.commission_toman || 0)} ت)</span>`;
+          topPartnersRow.innerHTML = `<span>🏆 همکار برتر:</span> <b dir="ltr" class="t-main">${escapeHtml(pName)}</b> <span dir="rtl" class="t-success font-sans inline-flex items-center gap-0.5">(<span dir="ltr" class="num-bidi">${formatNumber(best.commission_toman || 0)}</span><span>ت</span>)</span>`;
           topPartnersRow.classList.remove('hidden');
         } else {
           topPartnersRow.classList.add('hidden');

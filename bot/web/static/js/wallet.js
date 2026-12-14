@@ -4912,11 +4912,11 @@ function renderWalletPayLinks(links = _cachedWalletPayLinks) {
       <div class="card-inset rounded-xl p-2.5 border border-card-border space-y-1.5 text-xs">
         <div class="flex items-center justify-between gap-2">
           <span class="badge ${b.cls} text-[10px] shrink-0">${escapeHtml(b.txt)}</span>
-          <b class="t-main font-bold text-xs inline-flex items-center gap-1 min-w-0 truncate">${planHtml}</b>
-        </div>
-        <div class="flex items-center gap-1 text-[11px] font-sans" dir="${_wIsEn() ? 'ltr' : 'rtl'}">
-          <span dir="ltr" class="num-bidi font-bold t-main">${escapeHtml(dispMoney.valueText)}</span>
-          <span class="t-muted text-[10.5px]">${escapeHtml(dispMoney.unit)}</span>
+          <span class="inline-flex items-center gap-1 text-[11px] font-sans shrink-0" dir="${_wIsEn() ? 'ltr' : 'rtl'}">
+            <span dir="ltr" class="num-bidi font-bold t-main">${escapeHtml(dispMoney.valueText)}</span>
+            <span class="t-muted text-[10px]">${escapeHtml(dispMoney.unit)}</span>
+          </span>
+          <b class="t-main font-bold text-xs inline-flex items-center justify-end gap-1 min-w-0 truncate">${planHtml}</b>
         </div>
         ${subMeta ? `<div class="text-[10.5px] t-muted leading-relaxed">${escapeHtml(subMeta)}</div>` : ''}
         ${isPending ? `

@@ -7362,19 +7362,20 @@ function _renderResellerManageList() {
       const dispAmt = typeof window.formatMoneyText === 'function'
         ? window.formatMoneyText(u.total_spent || 0)
         : `${Number(u.total_spent || 0).toLocaleString('en-US')} ${_appTr('تومان', 'Toman')}`;
+      const usrStatusIcon = typeof window.renderUserStatusBadge === 'function'
+        ? window.renderUserStatusBadge({ raw_status: u.is_paying ? 'ACTIVE' : '' }, { iconOnly: true, outlineOnly: true })
+        : (u.is_paying ? '<span class="w-2 h-2 rounded-full bg-emerald-500 inline-block shrink-0"></span>' : '<span class="w-2 h-2 rounded-full bg-slate-400 inline-block shrink-0"></span>');
       return `
         <div class="flex items-center justify-between gap-2 p-2 rounded-xl card-inset text-[11px]">
-          <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-1.5 min-w-0">
-              <b class="t-main font-bold truncate">${escapeHtml(u.label || '--')}</b>
-              ${u.username && u.label !== `@${u.username}` ? `<span dir="ltr" class="text-[10px] t-info font-sans truncate">@${escapeHtml(u.username)}</span>` : ''}
-            </div>
-            <div class="text-[10px] t-muted mt-0.5">
-              ${u.created_at_jalali ? `<span>${escapeHtml(u.created_at_jalali)}</span>` : ''}
-              ${u.is_paying ? ` · <span class="t-success font-semibold">${Number(u.orders_count || 0)} ${_appTr('سفارش', 'orders')} (${escapeHtml(dispAmt)})</span>` : ''}
-            </div>
+          <div class="min-w-0 text-[10px] t-muted leading-tight">
+            ${u.created_at_jalali ? `<span class="block">${escapeHtml(u.created_at_jalali)}</span>` : ''}
+            ${u.is_paying ? `<span class="t-success font-semibold">${Number(u.orders_count || 0)} ${_appTr('سفارش', 'orders')} · ${escapeHtml(dispAmt)}</span>` : `<span>${_appTr('بدون خرید', 'No orders')}</span>`}
           </div>
-          <span class="badge ${u.is_paying ? 'badge-success' : 'badge-neutral'} text-[9.5px] shrink-0">${u.is_paying ? _appTr('خریدار', 'Buyer') : _appTr('ثبت‌نامی', 'Signed up')}</span>
+          <div class="flex items-center justify-end gap-1.5 min-w-0 max-w-[58%]" dir="rtl">
+            <b class="t-main font-bold truncate">${escapeHtml(u.label || '--')}</b>
+            ${u.username && u.label !== `@${u.username}` ? `<span dir="ltr" class="text-[10px] t-info font-sans truncate">@${escapeHtml(u.username)}</span>` : ''}
+            ${usrStatusIcon}
+          </div>
         </div>
       `;
     }).join('');
@@ -7388,25 +7389,30 @@ function _renderResellerManageList() {
 
   listEl.innerHTML = accounts.map((acc) => {
     const st = String(acc.status || '').toUpperCase();
-    const badgeCls = st === 'ACTIVE' ? 'badge-success' : (st === 'EXPIRED' ? 'badge-danger' : 'badge-neutral');
-    const stLabel = st === 'ACTIVE' ? _appTr('فعال', 'Active') : (st === 'EXPIRED' ? _appTr('منقضی', 'Expired') : _appTr('غیرفعال', 'Disabled'));
+    const statusIcon = typeof window.renderUserStatusBadge === 'function'
+      ? window.renderUserStatusBadge({
+        raw_status: st,
+        is_expired: st === 'EXPIRED',
+        is_disabled: st === 'DISABLED',
+      }, { iconOnly: true, outlineOnly: true })
+      : '';
     const usedStr = typeof fmtTraffic === 'function' ? fmtTraffic(acc.used_gb || 0) : escapeHtml(String(Number(acc.used_gb || 0).toFixed(1)));
     const totalStr = Number(acc.total_gb || 0) > 0
       ? (typeof fmtTraffic === 'function' ? fmtTraffic(acc.total_gb) : escapeHtml(String(Number(acc.total_gb).toFixed(0))))
       : escapeHtml(_appTr('نامحدود', 'Unlimited'));
     const accIdStr = escapeHtml(String(acc.id || ''));
     return `
-      <div class="flex items-center justify-between gap-2 p-2 rounded-xl card-inset text-[11px]">
-        <div class="min-w-0 flex-1">
-          <div class="flex items-center gap-1.5 min-w-0">
-            <span class="badge ${badgeCls} text-[9.5px] shrink-0">${escapeHtml(stLabel)}</span>
-            <b class="t-main font-bold font-sans truncate" dir="ltr">${escapeHtml(acc.username || '--')}</b>
+      <div class="p-2 rounded-xl card-inset text-[11px] space-y-1.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-[10px] t-muted font-sans flex items-center gap-1 shrink-0" dir="ltr">${usedStr} / ${totalStr}</div>
+          <div class="flex items-center justify-end gap-1.5 min-w-0" dir="ltr">
+            ${statusIcon}
+            <b class="t-main font-bold font-sans truncate">${escapeHtml(acc.username || '--')}</b>
           </div>
-          <div class="text-[10px] t-muted font-sans mt-0.5 flex items-center gap-1" dir="ltr">${usedStr} / ${totalStr}</div>
         </div>
-        <div class="flex items-center gap-1 shrink-0">
-          <button type="button" data-act="selectResellerClient" data-arg="${accIdStr}" class="btn btn-secondary px-2 py-1 rounded-lg text-[10px] font-bold">${_appTr('مدیریت', 'Manage')}</button>
-          <button type="button" data-act="renewResellerClient" data-arg="${accIdStr}" class="btn btn-primary px-2 py-1 rounded-lg text-[10px] font-bold">${_appTr('تمدید', 'Renew')}</button>
+        <div class="flex items-center justify-end gap-1.5">
+          <button type="button" data-act="selectResellerClient" data-arg="${accIdStr}" class="btn btn-secondary px-2.5 py-1 rounded-lg text-[10px] font-bold">${_appTr('مدیریت', 'Manage')}</button>
+          <button type="button" data-act="renewResellerClient" data-arg="${accIdStr}" class="btn btn-primary px-2.5 py-1 rounded-lg text-[10px] font-bold">${_appTr('تمدید', 'Renew')}</button>
         </div>
       </div>
     `;

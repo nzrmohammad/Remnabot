@@ -1046,9 +1046,9 @@ function renderFilteredShopPlans() {
       badgeBorderClass = 'border-card-border shadow-sm';
       btnClass = 'btn-plan-economic';
     } else if (planBadgeKey === 'tunnel' || (!planBadgeKey && (planText.includes('تانل') || planText.includes('tunnel')))) {
-      planBadge = `<div class="shop-plan-badge badge-tunnel absolute top-0 left-0 bg-gradient-to-r from-teal-600 via-cyan-600 to-sky-600 text-white text-[11px] font-semibold px-3 py-0.5 rounded-br-xl border-b border-r border-cyan-400/50 shadow-md flex items-center gap-1">${badgeIcon('route')}<span>${_shopTr('تانل اختصاصی', 'Dedicated Tunnel')}</span></div>`;
-      badgeBorderClass = 'border-cyan-500/70 shadow-lg shadow-cyan-500/20';
-      btnClass = 'bg-gradient-to-r from-teal-600 via-cyan-600 to-sky-600 hover:from-teal-500 hover:to-sky-500 text-white font-bold shadow-md shadow-cyan-600/25';
+      planBadge = `<div class="shop-plan-badge badge-tunnel absolute top-0 left-0 bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600 text-white text-[11px] font-semibold px-3 py-0.5 rounded-br-xl shadow-md flex items-center gap-1">${badgeIcon('route')}<span>${_shopTr('تانل اختصاصی', 'Dedicated Tunnel')}</span></div>`;
+      badgeBorderClass = 'border-teal-400/80 shadow-lg shadow-cyan-500/20 shop-plan-card-tunnel';
+      btnClass = 'btn-plan-tunnel';
     } else if (planBadgeKey === 'gaming' || (!planBadgeKey && (planText.includes('گیم') || planText.includes('gaming')))) {
       planBadge = `<div class="shop-plan-badge badge-gaming absolute top-0 left-0 bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 text-white text-[11px] font-semibold px-3 py-0.5 rounded-br-xl border-b border-r border-indigo-400/40 shadow-sm flex items-center gap-1">${badgeIcon('gamepad')}<span>${_shopTr('ویژه گیمینگ', 'Gaming')}</span></div>`;
       badgeBorderClass = 'border-card-border shadow-sm';
@@ -1224,10 +1224,20 @@ function renderFilteredShopPlans() {
             <h4 class="font-bold text-xs sm:text-sm t-main truncate text-left">${formatPlanTitle(p.name)}</h4>
           </div>
         </div>`;
+    const tunnelBannerHtml = isTunnel ? `
+      <div class="shop-tunnel-pill rounded-xl px-2.5 py-1.5 mt-2 flex items-center justify-between gap-2 text-[10.5px] font-bold">
+        <span class="flex items-center gap-1.5 min-w-0">
+          ${_shopIcon('route', 'w-3.5 h-3.5 shrink-0')}
+          <span class="truncate">${_shopTr('مسیر مستقیم تانل اختصاصی • ضد اختلال', 'Direct Dedicated Tunnel • Anti-Drop')}</span>
+        </span>
+        <span class="text-[9.5px] opacity-85 shrink-0">${_shopTr('پینگ پایین', 'Low Ping')}</span>
+      </div>
+    ` : '';
     return `
       <div class="shop-plan-card card p-3.5 border ${badgeBorderClass} relative overflow-hidden group">
         ${planBadge}
         ${cardHeaderHtml}
+        ${tunnelBannerHtml}
         ${limitedStockBlock}
         ${hasDiscountBadges ? `
           <div class="plan-discounts-box hidden flex items-center justify-start gap-1.5 flex-wrap my-2.5 -ml-2" dir="ltr">

@@ -802,7 +802,7 @@ async applyUserModification() {
           const tierTxt = ps.tier_name ? `${ps.tier_name}` : 'معرف';
           const invTxt = formatNumber(ps.invites_count || 0);
           const commTxt = formatNumber(ps.earned_commission || 0);
-          partnerBadge.innerHTML = `<span>${escapeHtml(ps.tier_icon || '🤝')}</span><span>${escapeHtml(tierTxt)}</span><span dir="ltr" class="font-sans num-bidi">${Number(ps.effective_commission_percent || 0)}%</span><span>(${invTxt} دعوت · ${commTxt} ت)</span>`;
+          partnerBadge.innerHTML = `<span>${escapeHtml(ps.tier_icon || '🤝')}</span><span>${escapeHtml(tierTxt)}</span><span dir="ltr" class="font-sans num-bidi">${Number(ps.effective_commission_percent || 0)}%</span><span dir="rtl">(<span dir="ltr" class="num-bidi">${invTxt}</span> دعوت · <span dir="ltr" class="num-bidi">${commTxt}</span> ت)</span>`;
           partnerBadge.classList.remove('hidden');
         } else {
           partnerBadge.classList.add('hidden');
@@ -896,11 +896,11 @@ async applyUserModification() {
                 </div>
                 <div class="card rounded-xl px-2 py-1.5 border border-[var(--card-border)]">
                   <span class="block text-[9.5px] t-muted">فروش کل</span>
-                  <b class="text-[11px] t-accent font-sans num-bidi" dir="ltr">${salesC} ت</b>
+                  <b class="text-[11px] t-accent font-sans inline-flex items-center justify-center gap-0.5" dir="rtl"><span dir="ltr" class="num-bidi">${salesC}</span><span>ت</span></b>
                 </div>
                 <div class="card rounded-xl px-2 py-1.5 border border-[var(--card-border)]">
                   <span class="block text-[9.5px] t-muted">پورسانت</span>
-                  <b class="text-[11px] t-success font-sans num-bidi" dir="ltr">${commC} ت</b>
+                  <b class="text-[11px] t-success font-sans inline-flex items-center justify-center gap-0.5" dir="rtl"><span dir="ltr" class="num-bidi">${commC}</span><span>ت</span></b>
                 </div>
               </div>
             `;
@@ -911,7 +911,7 @@ async applyUserModification() {
               ? rows.slice(0, 6).map((r) => {
                   const lbl = r.username ? `@${r.username}` : (r.full_name || String(r.telegram_id));
                   const st = r.is_paying
-                    ? `<span dir="ltr" class="t-success inline-flex items-center gap-1 shrink-0 font-sans font-bold text-[10.5px] num-bidi">${formatNumber(r.paid_total || 0)} ت</span>`
+                    ? `<span dir="rtl" class="t-success inline-flex items-center gap-0.5 shrink-0 font-sans font-bold text-[10.5px]"><span dir="ltr" class="num-bidi">${formatNumber(r.paid_total || 0)}</span><span>ت</span></span>`
                     : '<span class="t-muted shrink-0 text-[10.5px]">بدون خرید</span>';
                   return `<div class="card px-2.5 py-1.5 rounded-lg border border-[var(--card-border)] flex items-center justify-between gap-2"><span class="truncate t-main font-sans font-semibold num-bidi" dir="ltr">${escapeHtml(lbl)}</span>${st}</div>`;
                 }).join('')
