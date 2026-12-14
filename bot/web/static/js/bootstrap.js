@@ -70,7 +70,7 @@
       root.removeAttribute('data-surface');
     }
     const savedGlassLevel = String(localStorage.getItem('remna_user_glass_opacity') || '').toLowerCase();
-    if (savedGlassLevel === 'clear' || savedGlassLevel === 'frosted') {
+    if (savedGlassLevel === 'balanced' || savedGlassLevel === 'frosted') {
       root.setAttribute('data-glass-level', savedGlassLevel);
     } else {
       root.removeAttribute('data-glass-level');

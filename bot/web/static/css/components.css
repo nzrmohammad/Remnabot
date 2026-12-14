@@ -2992,6 +2992,10 @@ html[data-surface="glass"] .preset-chip:not(.is-active),
 html[data-surface="glass"] .btn-secondary,
 html[data-surface="glass"] .sub-action-btn,
 html[data-surface="glass"] .input-base,
+html[data-surface="glass"] .shop-plan-card .shop-plan-specs,
+html[data-surface="glass"] .badge-plan-type,
+html[data-surface="glass"] .code-chip,
+html[data-surface="glass"] #dashboardSubGaugeCard .grid > div,
 html[data-surface="glass"] select:not(.on-dark):not(.surface-dark),
 html[data-surface="glass"] textarea:not(.on-dark):not(.surface-dark),
 html[data-surface="glass"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.bg-transparent):not(.on-dark):not(.surface-dark) {
@@ -3000,13 +3004,73 @@ html[data-surface="glass"] input:not([type="checkbox"]):not([type="radio"]):not(
   box-shadow: inset 0 1px 0 var(--glass-highlight);
 }
 
+html[data-surface="glass"] :is(.input-base, .select-base, .textarea-base):focus {
+  border-color: var(--c-accent);
+  box-shadow: 0 0 0 3px var(--c-accent-soft), inset 0 1px 0 var(--glass-highlight);
+}
+
+html[data-surface="glass"] .settings-box-header:hover {
+  background-color: var(--glass-hover-bg);
+}
+
+html[data-surface="glass"] .empty-state,
+html[data-surface="glass"] .skeleton-card {
+  background: var(--glass-card-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight);
+  backdrop-filter: blur(var(--glass-card-blur, 18px)) saturate(1.5);
+  -webkit-backdrop-filter: blur(var(--glass-card-blur, 18px)) saturate(1.5);
+}
+
+html[data-surface="glass"] .pull-refresh-indicator.is-refreshing {
+  width: fit-content;
+  margin-inline: auto;
+  padding: 0 0.85rem;
+  border-radius: 9999px;
+  background: var(--glass-pill-btn-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight);
+  backdrop-filter: blur(20px) saturate(1.8);
+  -webkit-backdrop-filter: blur(20px) saturate(1.8);
+}
+
+/* iOS 26 Liquid Glass Toggle Switches */
+html[data-surface="glass"] label .switch-label,
+html[data-surface="glass"] .switch-label {
+  background-color: var(--glass-switch-off);
+  border: 1px solid var(--glass-inset-border);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12), inset 0 -1px 0 var(--glass-highlight);
+  padding: 1.5px;
+}
+
+html[data-surface="glass"] label .switch-checkbox:checked + .switch-label,
+html[data-surface="glass"] .switch-checkbox:checked + .switch-label {
+  background-color: var(--c-accent);
+  border-color: var(--c-accent-border);
+  box-shadow: 0 2px 10px -2px var(--c-accent-border), inset 0 1px 0 rgba(255, 255, 255, 0.34);
+}
+
+html[data-surface="glass"] .switch-ball {
+  background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.24), inset 0 1px 0 #ffffff;
+}
+
+/* iOS 26 Glossy Range Sliders */
+html[data-surface="glass"] input[type="range"]::-webkit-slider-thumb {
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.26), inset 0 1px 0 #ffffff;
+}
+
 html[data-surface="glass"] .btn-primary,
-html[data-surface="glass"] .btn-danger {
+html[data-surface="glass"] .btn-danger,
+html[data-surface="glass"] [class*="btn-plan-"] {
   border-radius: 9999px;
   box-shadow: var(--shadow-accent), inset 0 1px 0 rgba(255, 255, 255, 0.34);
 }
 
-html[data-surface="glass"] :is(.btn-primary, .btn-danger, .btn-secondary, #themeToggle, #openSupportBtn, #openAuditLogsHeaderBtn, #adminThemeToggle, .modal-close-btn):active {
+html[data-surface="glass"] :is(.btn-primary, .btn-danger, .btn-secondary, [class*="btn-plan-"], #themeToggle, #openSupportBtn, #openAuditLogsHeaderBtn, #adminThemeToggle, .modal-close-btn):active {
   transform: scale(0.95);
   filter: brightness(1.07);
 }

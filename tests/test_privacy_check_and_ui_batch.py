@@ -440,13 +440,13 @@ def test_ios_glass_default_and_manual_surface_override() -> None:
     defaults = default_user_prefs()
     assert defaults["surface_style"] == "classic"
     assert defaults["surface_style_manual"] is False
-    assert defaults["glass_opacity"] == "balanced"
+    assert defaults["glass_opacity"] == "clear"
 
-    manual_classic = sanitize_user_prefs({"surface_style": "classic", "surface_style_manual": True, "glass_opacity": "clear"})
+    manual_classic = sanitize_user_prefs({"surface_style": "classic", "surface_style_manual": True, "glass_opacity": "balanced"})
     assert manual_classic["surface_style"] == "classic" and manual_classic["surface_style_manual"] is True
-    assert manual_classic["glass_opacity"] == "clear"
+    assert manual_classic["glass_opacity"] == "balanced"
     assert sanitize_user_prefs({"glass_opacity": "frosted"})["glass_opacity"] == "frosted"
-    assert sanitize_user_prefs({"glass_opacity": "invalid"})["glass_opacity"] == "balanced"
+    assert sanitize_user_prefs({"glass_opacity": "invalid"})["glass_opacity"] == "clear"
 
     bootstrap_js = (ROOT / "bot/web/static/js/bootstrap.js").read_text(encoding="utf-8")
     app_js = (ROOT / "bot/web/static/js/app.js").read_text(encoding="utf-8")

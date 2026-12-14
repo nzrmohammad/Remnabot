@@ -4026,7 +4026,7 @@ function _applySurfaceStyleToRoot(surfaceKey) {
 function _applyGlassOpacityToRoot(level) {
   const root = document.documentElement;
   if (!root) return;
-  if (level === 'clear' || level === 'frosted') {
+  if (level === 'balanced' || level === 'frosted') {
     if (typeof root.setAttribute === 'function') root.setAttribute('data-glass-level', level);
   } else if (typeof root.removeAttribute === 'function') {
     root.removeAttribute('data-glass-level');
@@ -4186,7 +4186,7 @@ function _syncUserAppearanceControls() {
   if (surfaceKey === 'glass') _applySegmentedPillState(surfGlassBtn, surfClassicBtn);
   else _applySegmentedPillState(surfClassicBtn, surfGlassBtn);
 
-  const glassLevel = _readPrefLS('remna_user_glass_opacity', ['clear', 'balanced', 'frosted'], 'balanced');
+  const glassLevel = _readPrefLS('remna_user_glass_opacity', ['clear', 'balanced', 'frosted'], 'clear');
   _applyGlassOpacityToRoot(glassLevel);
   const glassOpRow = $('glassOpacitySettingRow');
   if (glassOpRow) glassOpRow.classList.toggle('hidden', surfaceKey !== 'glass');
@@ -4420,7 +4420,7 @@ window.setUserSurfaceStyle = function(styleName, showFeedback = true) {
 window.setUserGlassOpacity = function(level, showFeedback = true) {
   const norm = ['clear', 'balanced', 'frosted'].includes(String(level || '').toLowerCase())
     ? String(level).toLowerCase()
-    : 'balanced';
+    : 'clear';
   try { localStorage.setItem('remna_user_glass_opacity', norm); } catch (_) {}
   _persistUserPref('glass_opacity', norm);
   _applyGlassOpacityToRoot(norm);
@@ -4565,7 +4565,7 @@ window.resetUserAppearanceDefaults = function() {
     accent_color: 'blue',
     surface_style: defaultSurf,
     surface_style_manual: false,
-    glass_opacity: 'balanced',
+    glass_opacity: 'clear',
     gauge_mode: 'remaining',
     gauge_style: 'standard',
     unit_format: 'auto',

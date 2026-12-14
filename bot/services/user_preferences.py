@@ -26,7 +26,7 @@ def default_user_prefs() -> dict[str, Any]:
         "accent_color": "blue",
         "surface_style": "classic",
         "surface_style_manual": False,
-        "glass_opacity": "balanced",
+        "glass_opacity": "clear",
         "gauge_mode": "remaining",
         "gauge_style": "standard",
         "unit_format": "auto",
