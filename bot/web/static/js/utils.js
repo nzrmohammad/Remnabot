@@ -2764,8 +2764,8 @@ function syncTelegramChromeColors(isLight, tgInstance = null) {
   const hColor = isLight ? '#f1f5f9' : '#111a2e';
   const bColor = isLight ? '#f1f5f9' : '#0c1220';
   const isGlass = typeof document !== 'undefined' && document.documentElement?.getAttribute('data-surface') === 'glass';
-  const targetH = isGlass ? (isLight ? '#dce6f4' : '#050811') : hColor;
-  const targetB = isGlass ? (isLight ? '#dce6f4' : '#060a14') : bColor;
+  const targetH = isGlass ? (isLight ? '#cfdcf0' : '#050811') : hColor;
+  const targetB = isGlass ? (isLight ? '#cfdcf0' : '#060a14') : bColor;
   try { webApp.setHeaderColor?.(targetH); } catch (e) {}
   try { webApp.setBackgroundColor?.(targetB); } catch (e) {}
   try { webApp.setBottomBarColor?.(targetH); } catch (e) {}

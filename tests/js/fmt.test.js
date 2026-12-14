@@ -2333,8 +2333,8 @@ test('iOS 26 Liquid Glass syncSlidingNavIndicator & chrome colors work across cl
     assert.strictEqual(tgCalls.h, '#050811');
     assert.strictEqual(tgCalls.b, '#060a14');
     syncTelegramChromeColors(true, mockTg);
-    assert.strictEqual(tgCalls.h, '#dce6f4');
-    assert.strictEqual(tgCalls.b, '#dce6f4');
+    assert.strictEqual(tgCalls.h, '#cfdcf0');
+    assert.strictEqual(tgCalls.b, '#cfdcf0');
   } finally {
     if (prevDoc === undefined) delete global.document;
     else global.document = prevDoc;

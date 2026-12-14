@@ -2711,33 +2711,34 @@ html[data-surface="glass"] #phoneFrame::after {
   z-index: 25;
 }
 
-/* --- 1. Content Layer: Translucent Soft Material (60fps mobile-safe) --- */
+/* --- 1. Content Layer: Translucent Liquid Glass Material (60fps mobile-safe) --- */
 html[data-surface="glass"] .card:not(.surface-dark):not(.on-dark),
 html[data-surface="glass"] .card-surface:not(.surface-dark):not(.on-dark),
 html[data-surface="glass"] .settings-box:not(.surface-dark):not(.on-dark) {
-  background-color: var(--glass-card-bg);
+  background: var(--glass-card-bg);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-xl);
   box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight), inset 0 -1px 0 var(--glass-bottom-rim);
-  backdrop-filter: blur(var(--glass-card-blur, 14px)) saturate(1.45);
-  -webkit-backdrop-filter: blur(var(--glass-card-blur, 14px)) saturate(1.45);
+  backdrop-filter: blur(var(--glass-card-blur, 16px)) saturate(1.65);
+  -webkit-backdrop-filter: blur(var(--glass-card-blur, 16px)) saturate(1.65);
 }
 
 html.theme-light[data-surface="glass"] .card:not(.surface-dark):not(.on-dark),
 html.theme-light[data-surface="glass"] .card-surface:not(.surface-dark):not(.on-dark),
 html.theme-light[data-surface="glass"] .settings-box:not(.surface-dark):not(.on-dark) {
-  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight), inset 0 0 0 1px rgba(255, 255, 255, 0.55);
+  box-shadow: var(--glass-shadow), inset 0 1px 1px var(--glass-highlight), inset 0 -1px 1px var(--glass-bottom-rim);
 }
 
 /* --- 2. Diagonal Specular Rim Light on Crystalline Floating Chrome --- */
-html[data-surface="glass"] :is(
+/* Note: :where() prevents ID specificity bleed onto fixed #appToast (.modal-card) */
+html[data-surface="glass"] :where(
   #headerProfileCluster,
   #adminTopBar > div:first-child,
   #themeToggle,
   #openSupportBtn,
   #openAuditLogsHeaderBtn,
   #adminThemeToggle,
-  .modal-card,
+  .modal-card:not(#appToast),
   .card:is(.segmented-track, :has(> .tab-pill-active))
 ) {
   position: relative;
@@ -2967,6 +2968,7 @@ html[data-surface="glass"] .modal-backdrop > .modal-card:is(.p-4, .p-5)::after {
 }
 
 html[data-surface="glass"] #appToast {
+  position: fixed;
   background-color: var(--glass-modal-bg);
   border: 1px solid var(--glass-border);
   border-radius: 9999px;
