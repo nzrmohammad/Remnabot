@@ -340,10 +340,10 @@ html.theme-light[data-surface="glass"] {
   --modal-border: rgba(148, 163, 184, 0.34);
   --glass-backdrop: radial-gradient(circle at 18% 8%, rgba(191, 214, 248, 0.65) 0%, transparent 48%), radial-gradient(circle at 86% 24%, rgba(203, 216, 246, 0.55) 0%, transparent 46%), linear-gradient(172deg, #d3deef 0%, #dde6f4 52%, #d5e0f0 100%);
   --glass-card-bg: rgba(255, 255, 255, 0.90);
-  --glass-inset-bg: rgba(255, 255, 255, 0.64);
+  --glass-inset-bg: rgba(236, 241, 250, 0.85);
   --glass-modal-bg: rgba(255, 255, 255, 0.94);
   --glass-border: rgba(148, 163, 184, 0.30);
-  --glass-inset-border: rgba(148, 163, 184, 0.22);
+  --glass-inset-border: rgba(148, 163, 184, 0.36);
   --glass-highlight: rgba(255, 255, 255, 0.98);
   --glass-shadow: 0 10px 26px -8px rgba(15, 23, 42, 0.10), 0 2px 6px rgba(15, 23, 42, 0.04);
   --glass-dock-bg: rgba(255, 255, 255, 0.94);

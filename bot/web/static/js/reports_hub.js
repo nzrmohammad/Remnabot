@@ -212,10 +212,6 @@ function resetActiveSubAnalytics() {
   if (repWeeklyBusiest) repWeeklyBusiest.innerText = '—';
   const repMonthlyTotal = $('repMonthlyTotal');
   if (repMonthlyTotal) repMonthlyTotal.innerText = '0 GB';
-  ['repDailyAvgBadge', 'repNightlyAvgBadge', 'repWeeklyAvgBadge', 'repMonthlyAvgBadge'].forEach((id) => {
-    const b = $(id);
-    if (b) b.classList.add('hidden');
-  });
   currentMonthlyIndex = 0;
   const repMonthlyCurrentLabel = $('repMonthlyCurrentLabel');
   if (repMonthlyCurrentLabel) repMonthlyCurrentLabel.innerText = '—';

@@ -2753,10 +2753,10 @@ html[data-surface="glass"] .preset-chip.is-active {
 }
 
 html.theme-light[data-surface="glass"] .preset-chip.is-active {
-  background-color: rgba(255, 255, 255, 0.96);
+  background-color: #ffffff;
   border-color: var(--c-accent-border);
   color: var(--c-accent);
-  box-shadow: 0 3px 10px -2px rgba(15, 23, 42, 0.12), inset 0 1px 0 #ffffff;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08), inset 0 1px 0 #ffffff;
 }
 
 html[data-surface="glass"] #giftModal button.card-inset,
@@ -2770,20 +2770,6 @@ html[data-surface="glass"] .modal-close-btn {
   background-color: var(--glass-pill-btn-bg);
   border: 1px solid var(--glass-inset-border);
   box-shadow: inset 0 1px 0 var(--glass-highlight);
-}
-
-html[data-surface="glass"] .preset-chip.is-active {
-  background-color: var(--c-accent-soft);
-  border-color: var(--c-accent-border);
-  color: var(--c-accent);
-  box-shadow: 0 3px 10px -2px var(--c-accent-soft), inset 0 1px 0 var(--glass-highlight);
-}
-
-html.theme-light[data-surface="glass"] .preset-chip.is-active {
-  background-color: rgba(255, 255, 255, 0.96);
-  border-color: var(--c-accent-border);
-  color: var(--c-accent);
-  box-shadow: 0 3px 10px -2px rgba(15, 23, 42, 0.12), inset 0 1px 0 #ffffff;
 }
 
 html[data-surface="glass"] .top-nav-bar {
@@ -2845,20 +2831,6 @@ html[data-surface="glass"] #navBottom .nav-btn.is-active .nav-icon-pill {
   box-shadow: inset 0 1px 0 var(--glass-highlight);
 }
 
-html[data-surface="glass"] .preset-chip.is-active {
-  background-color: var(--c-accent-soft);
-  border-color: var(--c-accent-border);
-  color: var(--c-accent);
-  box-shadow: 0 3px 10px -2px var(--c-accent-soft), inset 0 1px 0 var(--glass-highlight);
-}
-
-html.theme-light[data-surface="glass"] .preset-chip.is-active {
-  background-color: rgba(255, 255, 255, 0.96);
-  border-color: var(--c-accent-border);
-  color: var(--c-accent);
-  box-shadow: 0 3px 10px -2px rgba(15, 23, 42, 0.12), inset 0 1px 0 #ffffff;
-}
-
 html[data-surface="glass"] #navBottom .nav-icon-pill {
   width: 48px;
 }
@@ -2866,6 +2838,11 @@ html[data-surface="glass"] #navBottom .nav-icon-pill {
 html[data-surface="glass"] #contentArea,
 html[data-surface="glass"] #adminContentArea {
   padding-bottom: calc(7.75rem + env(safe-area-inset-bottom, 0px));
+}
+
+html[data-surface="glass"] #contentArea {
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 84px), rgba(0, 0, 0, 0.45) calc(100% - 46px), transparent calc(100% - 8px));
+  mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 84px), rgba(0, 0, 0, 0.45) calc(100% - 46px), transparent calc(100% - 8px));
 }
 
 /* Concentric iOS Liquid Glass segmented pill bars (prevents corner collisions) */
@@ -2880,27 +2857,40 @@ html[data-surface="glass"] :is(.card, .card-inset):has(> .tab-pill-active) > but
   border-radius: 0.875rem;
 }
 
-html.theme-light[data-surface="glass"] :is(.segmented-track, .card:has(> .tab-pill-active), .card-inset:has(> .tab-pill-active)) {
-  background-color: rgba(255, 255, 255, 0.68);
-  border-color: rgba(255, 255, 255, 0.88);
+/* Top-level frosted white glass track sitting directly on the sky backdrop */
+html.theme-light[data-surface="glass"] .card:is(.segmented-track, :has(> .tab-pill-active)) {
+  background-color: rgba(255, 255, 255, 0.80);
+  border: 1px solid rgba(148, 163, 184, 0.30);
   box-shadow: 0 6px 20px -6px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.96);
   backdrop-filter: blur(18px) saturate(1.4);
   -webkit-backdrop-filter: blur(18px) saturate(1.4);
 }
 
-html.theme-light[data-surface="glass"] :is(.segmented-track, .card:has(> .tab-pill-active), .card-inset:has(> .tab-pill-active)) > .tab-pill-active {
+html.theme-light[data-surface="glass"] .card:is(.segmented-track, :has(> .tab-pill-active)) > .tab-pill-active {
   background-color: var(--c-accent-soft);
   color: var(--c-accent);
   border: 1px solid var(--c-accent-border);
   box-shadow: 0 2px 8px -2px var(--c-accent-soft), inset 0 1px 0 rgba(255, 255, 255, 0.92);
 }
 
-html.theme-light[data-surface="glass"] :is(.segmented-track, .card, .card-inset) > .tab-pill-active img.ui-icon-img {
-  filter: none;
+/* Nested segmented tracks inside white cards/settings/modals retain crisp cool-pearl container & border */
+html.theme-light[data-surface="glass"] .card-inset:is(.segmented-track, :has(> .tab-pill-active)) {
+  background-color: var(--glass-inset-bg);
+  border: 1px solid var(--glass-inset-border);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
-html.theme-light[data-surface="glass"] .card .card-inset:not(:has(> .tab-pill-active)) {
-  border-color: rgba(148, 163, 184, 0.20);
+html.theme-light[data-surface="glass"] .card-inset:is(.segmented-track, :has(> .tab-pill-active)) > .tab-pill-active {
+  background-color: #ffffff;
+  color: var(--c-accent);
+  border: 1px solid var(--c-accent-border);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+
+html.theme-light[data-surface="glass"] :is(.segmented-track, .card, .card-inset) > .tab-pill-active img.ui-icon-img {
+  filter: none;
 }
 
 

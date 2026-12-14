@@ -39,54 +39,6 @@ function _buildChartMotion(kind = 'bar', stepMs = 40) {
   };
 }
 
-const _CHART_AVG_BADGE_IDS = {
-  repDailyChartCanvas: 'repDailyAvgBadge',
-  repNightlyChartCanvas: 'repNightlyAvgBadge',
-  repWeeklyChartCanvas: 'repWeeklyAvgBadge',
-  repMonthlyChartCanvas: 'repMonthlyAvgBadge',
-};
-
-function _syncChartAvgHeaderBadge(chartKey, values) {
-  const badgeId = _CHART_AVG_BADGE_IDS[chartKey];
-  if (!badgeId || typeof document === 'undefined') return;
-  const el = document.getElementById(badgeId);
-  if (!el) return;
-  const nonZero = (values || []).map((v) => Number(v) || 0).filter((v) => v > 0);
-  if (nonZero.length < 2) {
-    el.classList.add('hidden');
-    return;
-  }
-  const avg = nonZero.reduce((a, b) => a + b, 0) / nonZero.length;
-  const valStr = typeof fmtTraffic === 'function' ? fmtTraffic(avg, { html: false, isolate: true }) : String(avg.toFixed(2));
-  el.innerHTML = `<span class="w-3 border-t border-dashed border-current opacity-70 inline-block"></span><span>${_chartTr('میانگین:', 'Avg:')} <b class="font-sans t-accent num-bidi">${valStr}</b></span>`;
-  el.classList.remove('hidden');
-}
-
-const _chartAvgLinePlugin = {
-  id: 'chartAvgLine',
-  beforeDatasetsDraw(chart, _args, pluginOpts) {
-    if (!pluginOpts || !pluginOpts.enabled) return;
-    const vals = (chart.data?.datasets?.[0]?.data || []).map((v) => Number(v) || 0).filter((v) => v > 0);
-    if (vals.length < 2) return;
-    const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
-    const yScale = chart.scales?.y;
-    const area = chart.chartArea;
-    if (!yScale || !area || !Number.isFinite(avg)) return;
-    const yPos = yScale.getPixelForValue(avg);
-    if (yPos < area.top || yPos > area.bottom) return;
-    const ctx = chart.ctx;
-    ctx.save();
-    ctx.strokeStyle = pluginOpts.color || 'rgba(148, 163, 184, 0.38)';
-    ctx.lineWidth = 1.15;
-    ctx.setLineDash([4, 4]);
-    ctx.beginPath();
-    ctx.moveTo(area.left, yPos);
-    ctx.lineTo(area.right, yPos);
-    ctx.stroke();
-    ctx.restore();
-  },
-};
-
 const _chartFlagImageCache = new Map();
 
 function _getChartFlagEntry(cc, chart) {
@@ -386,11 +338,10 @@ async function renderBarChart(containerId, totals, labels, isMonthly = false, co
   const zeroBorder = isLight ? 'rgba(100, 116, 139, 0.45)' : 'rgba(148, 163, 184, 0.45)';
   const barColors = cleanData.map(v => (Number(v) > 0 ? mainColor : zeroFill));
   const barBorders = cleanData.map(v => (Number(v) > 0 ? borderColor : zeroBorder));
-  _syncChartAvgHeaderBadge(chartKey, cleanData);
   const ctx = canvas.getContext('2d');
   window.chartInstances[chartKey] = new Chart(ctx, {
     type: 'bar',
-    plugins: showFlags ? [_barCountryFlagsPlugin, _chartAvgLinePlugin] : [_chartAvgLinePlugin],
+    plugins: showFlags ? [_barCountryFlagsPlugin] : [],
     data: {
       labels: cleanLabels,
       datasets: [{
@@ -416,10 +367,6 @@ async function renderBarChart(containerId, totals, labels, isMonthly = false, co
       },
       plugins: {
         barCountryFlags: showFlags ? { countries: cleanCountries } : undefined,
-        chartAvgLine: {
-          enabled: chartKey !== 'repPeakHoursBarCanvas',
-          color: isLight ? 'rgba(14, 116, 144, 0.32)' : 'rgba(148, 163, 184, 0.36)',
-        },
         legend: { display: false },
         tooltip: {
           rtl: !isEn,

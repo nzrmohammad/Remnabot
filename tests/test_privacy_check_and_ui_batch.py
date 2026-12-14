@@ -382,7 +382,6 @@ def test_ui_polish_and_privacy_fixes_present() -> None:
     assert "shop-plan-card-vip" in shop_js and "shop-plan-card-bestseller" in shop_js
     assert "#phoneFrame::before" in comp_css and "#phoneFrame > *" not in comp_css
     assert "walletCardSheen" in comp_css and "bottom-nav-indicator" in comp_css
-    assert "_chartAvgLinePlugin" in charts_js
     assert 'id="profileQuickPills"' not in profile_html and 'id="appearanceHeaderPreview"' not in profile_html
     assert 'id="bottomNavIndicator"' in app_html and "overflow-x-hidden" in app_html
     assert "osIconName" in utils_js and "triggerCelebrationBurst" in utils_js
