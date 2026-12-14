@@ -330,12 +330,12 @@ html[data-surface="glass"] {
 
 html.theme-light[data-surface="glass"] {
   --glass-backdrop: linear-gradient(165deg, #e7eef9 0%, #f1f5fc 46%, #e9effa 100%);
-  --glass-card-bg: rgba(255, 255, 255, 0.78);
-  --glass-inset-bg: rgba(248, 250, 255, 0.72);
-  --glass-border: rgba(255, 255, 255, 0.85);
-  --glass-highlight: rgba(255, 255, 255, 0.92);
+  --glass-card-bg: rgba(255, 255, 255, 0.8);
+  --glass-inset-bg: rgba(232, 239, 252, 0.68);
+  --glass-border: rgba(255, 255, 255, 0.88);
+  --glass-highlight: rgba(255, 255, 255, 0.94);
   --glass-shadow: 0 10px 28px -8px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
-  --glass-dock-bg: rgba(255, 255, 255, 0.78);
+  --glass-dock-bg: rgba(255, 255, 255, 0.8);
   --glass-dock-shadow: 0 12px 32px -6px rgba(15, 23, 42, 0.14);
-  --glass-pill-btn-bg: rgba(255, 255, 255, 0.78);
+  --glass-pill-btn-bg: rgba(255, 255, 255, 0.8);
 }

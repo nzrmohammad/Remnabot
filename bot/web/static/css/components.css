@@ -2719,6 +2719,18 @@ html[data-surface="glass"] .modal-card {
   -webkit-backdrop-filter: blur(18px) saturate(1.35);
 }
 
+html[data-surface="glass"] .shop-plan-card.shop-plan-card-tunnel {
+  border-color: rgba(20, 184, 166, 0.78);
+}
+
+html[data-surface="glass"] .shop-plan-card.shop-plan-card-vip {
+  border-color: rgba(244, 63, 94, 0.55);
+}
+
+html[data-surface="glass"] .shop-plan-card.shop-plan-card-bestseller {
+  border-color: rgba(245, 158, 11, 0.58);
+}
+
 html[data-surface="glass"] .card-inset,
 html[data-surface="glass"] .input-base {
   background-color: var(--glass-inset-bg);
@@ -2740,6 +2752,14 @@ html[data-surface="glass"] #switchAccountBtn {
   box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight);
   backdrop-filter: blur(14px) saturate(1.4);
   -webkit-backdrop-filter: blur(14px) saturate(1.4);
+}
+
+html[data-surface="glass"] #switchAccountBtn {
+  width: 1.75rem;
+  height: 1.75rem;
+  min-width: 1.75rem;
+  min-height: 1.75rem;
+  margin-inline: 0;
 }
 
 html[data-surface="glass"] #navBottom {

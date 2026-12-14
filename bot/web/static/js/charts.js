@@ -63,6 +63,7 @@ const _chartAvgLinePlugin = {
     const lbl = pluginOpts.label ? pluginOpts.label(avg) : '';
     if (lbl) {
       ctx.setLineDash([]);
+      ctx.direction = _chartIsEn() ? 'ltr' : 'rtl';
       ctx.font = `600 9.5px ${_chartFontFamily()}`;
       const padX = 6;
       const w = ctx.measureText(lbl).width + padX * 2;
