@@ -40,10 +40,13 @@
 
   const _SOLID_CTA_SEL = '.btn-primary, .btn-danger, .btn-autoconnect-app, .btn-metamask, .btn-solana, .admin-subtab-btn.is-active, .topup-method-tab.bg-blue-600, #startSpeedTestBtn, .bg-blue-600, .bg-emerald-600, .bg-indigo-600, .bg-pink-600, .bg-sky-600, .bg-rose-600, .bg-cyan-600, .bg-teal-600, .bg-red-600, .bg-purple-600, .bg-violet-600, [class*="from-blue-600"], [class*="from-indigo-600"], [class*="from-emerald-600"], [class*="from-teal-600"], [class*="from-cyan-600"], [class*="from-sky-600"], [class*="from-pink-600"], [class*="from-rose-600"], [class*="from-red-600"], [class*="from-purple-600"], [class*="from-violet-600"]';
   const _KEEP_SQUIRCLE_SEL = '.modal-close-btn, #themeToggle, #openSupportBtn, #reloadBtn, [id^="shopCategoryBtn-"], [id^="repSub"], [id^="appShowcaseTab_"]';
+  const _GLASS_CHROME_MONO_SEL = '#themeToggle, #openSupportBtn, #reloadBtn, #openAuditLogsHeaderBtn, #adminThemeToggle, .modal-close-btn, #navBottom .nav-icon-pill, #adminNavBottom .nav-icon-pill';
 
   function _needsTelegramMonoGlyph(img) {
     if (!img || typeof img.closest !== 'function') return false;
     if (img.classList?.contains('brightness-0') || img.classList?.contains('icon-white')) return true;
+    const isGlass = typeof document !== 'undefined' && document.documentElement?.getAttribute?.('data-surface') === 'glass';
+    if (isGlass && img.closest(_GLASS_CHROME_MONO_SEL)) return true;
     if (img.closest(_KEEP_SQUIRCLE_SEL)) return false;
     return Boolean(img.closest(_SOLID_CTA_SEL));
   }

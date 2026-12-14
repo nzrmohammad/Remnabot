@@ -4021,6 +4021,7 @@ function _applySurfaceStyleToRoot(surfaceKey) {
   } else if (typeof root.removeAttribute === 'function') {
     root.removeAttribute('data-surface');
   }
+  window.applyIconPackToRoot?.(document);
 }
 
 function _applyGlassOpacityToRoot(level) {
