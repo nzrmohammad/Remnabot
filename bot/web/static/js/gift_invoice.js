@@ -266,8 +266,8 @@ function setGiftType(type) {
     $('giftReceiverSection')?.classList.toggle('hidden', currentGiftDelivery !== 'DIRECT');
   }
 
-  const activeBtnClass = 'py-2 px-2.5 rounded-xl bg-pink-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition shadow-sm border border-pink-500/40';
-  const inactiveBtnClass = 'py-2 px-2.5 rounded-xl card-inset border border-card-border t-muted hover:t-main font-medium text-xs flex items-center justify-center gap-1.5 transition';
+  const activeBtnClass = 'py-2 px-1.5 rounded-xl bg-pink-600 text-white font-bold text-[10.5px] sm:text-xs flex items-center justify-center gap-1 transition shadow-sm border border-pink-500/40 min-w-0';
+  const inactiveBtnClass = 'py-2 px-1.5 rounded-xl card-inset border border-card-border t-muted hover:t-main font-medium text-[10.5px] sm:text-xs flex items-center justify-center gap-1 transition min-w-0';
 
   const btnBal = $('giftTypeBtn-balance');
   const btnSvc = $('giftTypeBtn-service');
@@ -281,7 +281,7 @@ function setGiftType(type) {
     btnSvc.setAttribute('aria-selected', isSvc ? 'true' : 'false');
   }
   if (btnDrop) {
-    btnDrop.className = `col-span-2 ${isDrop ? activeBtnClass : inactiveBtnClass}`;
+    btnDrop.className = isDrop ? activeBtnClass : inactiveBtnClass;
     btnDrop.setAttribute('aria-selected', isDrop ? 'true' : 'false');
   }
   updateGiftCostDisplay();

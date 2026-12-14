@@ -495,12 +495,18 @@ function renderNodeBreakdown(containerId, nodes, emptyText) {
     return;
   }
 
-  container.innerHTML = nodes.map(n => `
-    <div dir="ltr" class="card-inset p-2 rounded-xl flex items-center justify-between">
-      <span class="text-base">${typeof renderFlagHtml === 'function' ? renderFlagHtml(n.flag || '🌐', 'w-4 h-3 inline-block rounded-xs shadow-xs object-cover align-middle') : (n.flag || '🌐')}</span>
-      <span class="font-bold t-main font-sans num-bidi" dir="ltr">${fmtTraffic(n.total_formatted || '0 GB', { html: false })}</span>
+  container.innerHTML = nodes.map(n => {
+    const label = escapeHtml(String(n.name || n.country_name || n.country_code || '').trim());
+    return `
+    <div dir="ltr" class="card-inset p-2 rounded-xl flex items-center justify-between gap-1.5 min-w-0">
+      <span class="inline-flex items-center gap-1.5 min-w-0">
+        <span class="text-base shrink-0">${typeof renderFlagHtml === 'function' ? renderFlagHtml(n.flag || '🌐', 'w-4 h-3 inline-block rounded-xs shadow-xs object-cover align-middle') : (n.flag || '🌐')}</span>
+        ${label ? `<span class="t-main font-semibold truncate">${label}</span>` : ''}
+      </span>
+      <span class="font-bold t-main font-sans num-bidi shrink-0" dir="ltr">${fmtTraffic(n.total_formatted || '0 GB', { html: false })}</span>
     </div>
-  `).join('');
+  `;
+  }).join('');
 }
 
 async function renderDonutChart(containerId, labels, data, isDevice = false) {
@@ -647,6 +653,58 @@ async function renderDonutChart(containerId, labels, data, isDevice = false) {
     }
   });
 }
+
+const _chartAvgLinePlugin = {
+  id: 'chartAvgLine',
+  afterDatasetsDraw(chart) {
+    const cfg = chart.options?.plugins?.chartAvgLine;
+    if (!cfg || !cfg.enabled) return;
+    const rawData = chart.data?.datasets?.[0]?.data || [];
+    const activeVals = rawData.map(Number).filter(v => Number.isFinite(v) && v > 0);
+    if (activeVals.length === 0) return;
+    const avg = activeVals.reduce((sum, v) => sum + v, 0) / activeVals.length;
+    const yScale = chart.scales?.y;
+    const xScale = chart.scales?.x;
+    if (!yScale || !xScale) return;
+    const yPx = yScale.getPixelForValue(avg);
+    if (!Number.isFinite(yPx) || yPx < yScale.top || yPx > yScale.bottom) return;
+
+    const { ctx } = chart;
+    ctx.save();
+    ctx.beginPath();
+    ctx.setLineDash([4, 4]);
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = cfg.color || 'rgba(251, 191, 36, 0.5)';
+    ctx.moveTo(xScale.left, yPx);
+    ctx.lineTo(xScale.right, yPx);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    const labelText = typeof cfg.label === 'function' ? cfg.label(avg) : String(avg.toFixed(2));
+    ctx.font = `700 9.5px ${_chartFontFamily()}`;
+    const padX = 6;
+    const boxH = 16;
+    const textW = ctx.measureText(labelText).width;
+    const boxW = textW + padX * 2;
+    const boxX = Math.max(xScale.left + 4, xScale.right - boxW - 4);
+    const boxY = Math.max(yScale.top + 2, yPx - boxH - 3);
+
+    ctx.fillStyle = cfg.pillBg || 'rgba(15, 23, 42, 0.78)';
+    ctx.beginPath();
+    if (typeof ctx.roundRect === 'function') {
+      ctx.roundRect(boxX, boxY, boxW, boxH, 6);
+    } else {
+      ctx.rect(boxX, boxY, boxW, boxH);
+    }
+    ctx.fill();
+
+    ctx.fillStyle = cfg.pillColor || '#fde68a';
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'center';
+    ctx.fillText(labelText, boxX + boxW / 2, boxY + boxH / 2 + 0.5);
+    ctx.restore();
+  },
+};
 
 async function renderLineCurveChart(containerId, labels, data, peakHour = null, extraOpts = {}) {
   let canvas = document.getElementById(containerId);

@@ -499,8 +499,8 @@ function setupReportsSubtabs() {
     [viewRepDaily, viewRepNightly, viewRepWeekly, viewRepMonthly, viewRepAnalytics].forEach(v => v?.classList.add('hidden'));
     activeView?.classList.remove('hidden');
 
-    if (activeView === viewRepWeekly || activeView === viewRepMonthly || activeView === viewRepAnalytics) {
-      setTimeout(() => renderReportsCharts(), 60);
+    if (activeView === viewRepDaily || activeView === viewRepNightly || activeView === viewRepWeekly || activeView === viewRepMonthly || activeView === viewRepAnalytics) {
+      setTimeout(() => renderReportsCharts(), 40);
     }
   }
 

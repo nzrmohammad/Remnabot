@@ -197,10 +197,9 @@ def test_frontend_ux_polish_contracts():
     assert "active_devices_hint: 'Connected devices (HWID):'" in i18n_js
     assert 'id="killAllBtn"' in app_html and "shrink-0 whitespace-nowrap" in app_html
 
-    # 3. Gift Type grid prevents clipping and shows all 3 labels clearly
+    # 3. Gift Type grid prevents clipping and shows all 3 labels symmetrically on one row
     gift_section = app_html[app_html.find('id="giftModal"'):app_html.find('id="giftBalanceSection"')]
-    assert "grid grid-cols-2 gap-1.5" in gift_section
-    assert "col-span-2" in gift_section
+    assert "grid grid-cols-3 gap-1.5" in gift_section
     assert "truncate" not in gift_section
 
     # 4. Greeting message placeholder removes example / e.g.

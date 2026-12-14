@@ -65,7 +65,7 @@ function setupCouponInput() {
           window.playSubtleSound('slash');
         }
         applyCouponBtn.innerHTML = `<span class="inline-flex items-center gap-1">${_shopIcon('close', 'w-3.5 h-3.5 shrink-0 inline-block brightness-0 invert')}<span>${_shopTr('حذف', 'Remove')}</span></span>`;
-        applyCouponBtn.className = 'bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold px-4 py-2 rounded-lg transition active:scale-95 shadow shrink-0';
+        applyCouponBtn.className = 'bg-rose-600 hover:bg-rose-500 text-white h-10 py-0 text-xs font-semibold px-4 rounded-lg transition active:scale-95 shadow shrink-0 inline-flex items-center justify-center';
         couponInput.disabled = true;
         if (window.lastUserData) {
           renderShopPlans(window.lastUserData);
@@ -76,7 +76,7 @@ function setupCouponInput() {
         showToast(`❌ ${res.message || _shopTr('کد تخفیف نامعتبر است.', 'Invalid promo code.')}`);
         hapticFeedback('error');
         applyCouponBtn.innerHTML = `<span class="inline-flex items-center gap-1">${_shopIcon('zap', 'w-3.5 h-3.5 shrink-0 inline-block brightness-0 invert')}<span>${_shopTr('اعمال', 'Apply')}</span></span>`;
-        applyCouponBtn.className = 'btn btn-primary text-xs font-semibold px-4 py-2 rounded-lg shadow shrink-0';
+        applyCouponBtn.className = 'btn btn-primary h-10 py-0 text-xs font-semibold px-4 rounded-lg shadow shrink-0 inline-flex items-center justify-center';
         couponInput.disabled = false;
         if (window.lastUserData) renderShopPlans(window.lastUserData);
       }
@@ -241,8 +241,9 @@ function switchShopCategory(cat, shouldRender = true) {
     if (shouldRender) window._shopCategoryManuallyChanged = true;
     currentShopCategory = cat;
   }
-  const activeClass = 'flex-1 py-1.5 px-2.5 rounded-lg font-bold transition flex items-center justify-center gap-1 whitespace-nowrap shrink-0 tab-pill-active';
-  const inactiveClass = 'flex-1 py-1.5 px-2.5 rounded-lg font-medium transition flex items-center justify-center gap-1 whitespace-nowrap shrink-0 t-muted hover:t-main';
+  const baseClass = 'flex-1 basis-0 min-w-0 py-1.5 px-1 sm:px-2 rounded-lg transition flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap text-[10px] sm:text-xs';
+  const activeClass = `${baseClass} font-bold tab-pill-active`;
+  const inactiveClass = `${baseClass} font-medium t-muted hover:t-main`;
   ['full', 'traffic', 'time', 'custom'].forEach(c => {
     const btn = document.getElementById(`shopCategoryBtn-${c}`);
     if (btn) {

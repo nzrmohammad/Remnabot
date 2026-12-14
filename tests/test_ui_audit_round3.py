@@ -819,7 +819,7 @@ def test_ui_polish_round7_scroll_solana_shop_and_docs():
     assert '<p class="shop-plan-desc' in shop_js
     assert "${discountToggleBtnHtml}" in shop_js[shop_js.find("const descRowHtml"):shop_js.find("const cardHeaderHtml")]
     assert "overflow-x-auto no-scrollbar" in app_html[app_html.find("shopCategoryBtn-full") - 150:app_html.find("shopCategoryBtn-full")]
-    assert "whitespace-nowrap shrink-0" in shop_js[shop_js.find("function switchShopCategory"):shop_js.find("function switchShopCategory") + 450]
+    assert "whitespace-nowrap" in shop_js[shop_js.find("function switchShopCategory"):shop_js.find("function switchShopCategory") + 450]
 
     # 3. DNS filter tabs hide scrollbar cleanly
     assert 'class="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar"' in app_js

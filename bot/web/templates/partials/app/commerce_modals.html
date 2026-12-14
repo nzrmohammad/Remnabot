@@ -1,8 +1,8 @@
     <!-- 4.3 MODAL: CHECKOUT CONFIRM (تایید نهایی خرید بسته)       -->
     <!-- ======================================================== -->
-    <div id="checkoutConfirmModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-3 sm:p-4 hidden animate-fadeIn overflow-y-auto">
-      <div class="modal-card border border-blue-500/40 rounded-xl p-4 sm:p-5 w-full space-y-4 shadow-2xl relative max-w-[380px] my-auto text-xs text-start">
-        <div class="flex items-center justify-between gap-2 border-b border-card-border pb-2.5">
+    <div id="checkoutConfirmModal" role="dialog" aria-modal="true" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-2.5 sm:p-4 hidden animate-fadeIn">
+      <div class="modal-card border border-blue-500/40 rounded-xl p-4 sm:p-5 w-full max-h-[90dvh] flex flex-col overflow-hidden space-y-3 shadow-2xl relative max-w-[385px] my-auto text-xs text-start">
+        <div class="flex items-center justify-between gap-2 border-b border-card-border pb-2.5 shrink-0">
           <div class="min-w-0">
             <div class="flex items-center gap-1.5 flex-wrap">
               <span class="text-[11px] font-black t-accent uppercase tracking-wide inline-flex items-center gap-1">
@@ -15,6 +15,7 @@
           <button id="closeCheckoutModalBtn" class="modal-close-btn shrink-0" data-act="closeModal" data-arg="checkoutConfirmModal" title="انصراف" aria-label="انصراف و بستن پیش‌فاکتور"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
         </div>
 
+        <div class="flex-1 min-h-0 overflow-y-auto custom-scroll scroll-right space-y-3">
         <div class="card-inset rounded-xl p-3 border border-card-border divide-y divide-[var(--card-border)]">
           <div class="flex justify-between items-center gap-2 pb-2">
             <span class="t-muted shrink-0" data-i18n="plan_label">بسته انتخابی:</span>
@@ -93,7 +94,7 @@
           <p class="text-[11px] font-medium text-rose-800 dark:text-rose-200 leading-relaxed" data-i18n="shortage_desc">برای خرید این بسته ابتدا باید کیف پول خود را شارژ فرمایید.</p>
         </div>
 
-        <div class="space-y-2 pt-1">
+        <div class="space-y-2 pt-1 shrink-0">
           <button id="confirmPurchaseBtn" class="btn btn-primary w-full font-bold py-2.5 shadow flex items-center justify-center gap-1.5 leading-none">
             <img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" />
             <span data-i18n="confirm_buy_btn">تایید و خرید آنی</span>
@@ -119,15 +120,16 @@
               <button type="button" data-act="goToWalletPayLinks" class="font-bold t-accent hover:underline bg-transparent border-0 p-0 shrink-0" data-i18n="share_pay_link_track_btn">پیگیری وضعیت</button>
             </div>
           </div>
-          <div class="grid grid-cols-2 gap-2" id="checkoutActionsRow">
-            <button id="checkoutSharePayLinkBtn" type="button" class="btn btn-secondary w-full py-2 px-2 text-xs font-bold flex items-center justify-center gap-1.5">
+          <div class="grid grid-cols-[1.65fr_1fr] gap-2" id="checkoutActionsRow">
+            <button id="checkoutSharePayLinkBtn" type="button" class="btn btn-secondary w-full py-2 px-2.5 text-[11px] font-bold flex items-center justify-center gap-1.5 whitespace-nowrap">
               <img src="/static/img/icons/share.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" aria-hidden="true" />
               <span data-i18n="share_pay_link_btn">ارسال لینک پرداخت به دوست</span>
             </button>
-            <button id="cancelCheckoutBtn" class="btn btn-secondary w-full py-2 text-xs font-medium" data-act="closeModal" data-arg="checkoutConfirmModal" data-i18n="cancel_btn">
+            <button id="cancelCheckoutBtn" class="btn btn-secondary w-full py-2 text-[11px] font-medium whitespace-nowrap" data-act="closeModal" data-arg="checkoutConfirmModal" data-i18n="cancel_btn">
               انصراف
             </button>
           </div>
+        </div>
         </div>
       </div>
     </div>
@@ -269,15 +271,15 @@
           <!-- Step 1: Select Gift Type (Balance, Service, or Group Red Packet) -->
           <div class="space-y-1">
             <span class="text-[11px] t-muted block" data-i18n="gift_type_label">نوع هدیه:</span>
-            <div class="grid grid-cols-2 gap-1.5">
-              <button type="button" data-act="setGiftType" data-arg="BALANCE" id="giftTypeBtn-balance" class="py-2 px-2.5 rounded-xl bg-pink-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition shadow-sm border border-pink-500/40">
-                <img src="/static/img/icons/finance.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span class="whitespace-nowrap text-[11px]" data-i18n="gift_wallet_type">شارژ کیف پول</span>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button type="button" data-act="setGiftType" data-arg="BALANCE" id="giftTypeBtn-balance" class="py-2 px-1.5 rounded-xl bg-pink-600 text-white font-bold text-[10.5px] sm:text-xs flex items-center justify-center gap-1 transition shadow-sm border border-pink-500/40 min-w-0">
+                <img src="/static/img/icons/finance.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span class="whitespace-nowrap" data-i18n="gift_wallet_type">شارژ کیف پول</span>
               </button>
-              <button type="button" data-act="setGiftType" data-arg="SERVICE" id="giftTypeBtn-service" class="py-2 px-2.5 rounded-xl card-inset border border-card-border t-muted hover:t-main font-medium text-xs flex items-center justify-center gap-1.5 transition">
-                <img src="/static/img/icons/package.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span class="whitespace-nowrap text-[11px]" data-i18n="gift_plan_type">بسته اشتراک</span>
+              <button type="button" data-act="setGiftType" data-arg="SERVICE" id="giftTypeBtn-service" class="py-2 px-1.5 rounded-xl card-inset border border-card-border t-muted hover:t-main font-medium text-[10.5px] sm:text-xs flex items-center justify-center gap-1 transition min-w-0">
+                <img src="/static/img/icons/package.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span class="whitespace-nowrap" data-i18n="gift_plan_type">بسته اشتراک</span>
               </button>
-              <button type="button" data-act="setGiftType" data-arg="RED_PACKET" id="giftTypeBtn-redpacket" class="col-span-2 py-2 px-2.5 rounded-xl card-inset border border-card-border t-muted hover:t-main font-medium text-xs flex items-center justify-center gap-1.5 transition">
-                <img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span class="whitespace-nowrap text-[11px]">پاکت گروهی</span>
+              <button type="button" data-act="setGiftType" data-arg="RED_PACKET" id="giftTypeBtn-redpacket" class="py-2 px-1.5 rounded-xl card-inset border border-card-border t-muted hover:t-main font-medium text-[10.5px] sm:text-xs flex items-center justify-center gap-1 transition min-w-0">
+                <img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span class="whitespace-nowrap">پاکت گروهی</span>
               </button>
             </div>
           </div>
@@ -287,10 +289,10 @@
             <label for="giftBalanceAmount" id="giftBalanceAmountLabel" class="text-[11px] t-muted block" data-i18n="gift_bal_amt_lbl">مبلغ هدیه (تومان):</label>
             <input type="number" id="giftBalanceAmount" min="10000" step="5000" placeholder="مثال: 50,000" class="input-base w-full p-2.5 rounded-xl text-xs outline-none num-bidi font-sans" data-i18n-placeholder="gift_amt_ph" data-input="updateGiftCostDisplay" />
             <div id="giftBalancePresetsGrid" class="grid grid-cols-4 gap-1 text-[11px] font-sans font-medium">
-              <button type="button" data-toman="20000" data-act="setGiftBalancePreset" data-args="[20000]" class="gift-balance-preset-btn py-1 px-1 rounded-lg card-inset border border-card-border text-center hover:border-pink-500 transition num-bidi">20K</button>
-              <button type="button" data-toman="50000" data-act="setGiftBalancePreset" data-args="[50000]" class="gift-balance-preset-btn py-1 px-1 rounded-lg card-inset border border-card-border text-center hover:border-pink-500 transition num-bidi">50K</button>
-              <button type="button" data-toman="100000" data-act="setGiftBalancePreset" data-args="[100000]" class="gift-balance-preset-btn py-1 px-1 rounded-lg card-inset border border-card-border text-center hover:border-pink-500 transition num-bidi">100K</button>
-              <button type="button" data-toman="200000" data-act="setGiftBalancePreset" data-args="[200000]" class="gift-balance-preset-btn py-1 px-1 rounded-lg card-inset border border-card-border text-center hover:border-pink-500 transition num-bidi">200K</button>
+              <button type="button" data-toman="20000" data-act="setGiftBalancePreset" data-args="[20000]" class="gift-balance-preset-btn py-1 px-1 rounded-lg card-inset border border-card-border text-center hover:border-pink-500 transition">20 هزار</button>
+              <button type="button" data-toman="50000" data-act="setGiftBalancePreset" data-args="[50000]" class="gift-balance-preset-btn py-1 px-1 rounded-lg card-inset border border-card-border text-center hover:border-pink-500 transition">50 هزار</button>
+              <button type="button" data-toman="100000" data-act="setGiftBalancePreset" data-args="[100000]" class="gift-balance-preset-btn py-1 px-1 rounded-lg card-inset border border-card-border text-center hover:border-pink-500 transition">100 هزار</button>
+              <button type="button" data-toman="200000" data-act="setGiftBalancePreset" data-args="[200000]" class="gift-balance-preset-btn py-1 px-1 rounded-lg card-inset border border-card-border text-center hover:border-pink-500 transition">200 هزار</button>
             </div>
           </div>
 
@@ -321,10 +323,10 @@
               <label for="redPacketAmountInput" id="redPacketAmountLabel" class="text-[11px] t-muted block" data-i18n="rp_amt_lbl">مبلغ کل پاکت شانس گروهی (تومان):</label>
               <input type="number" id="redPacketAmountInput" min="10000" step="5000" placeholder="حداقل 5,000 به ازای هر نفر" data-i18n-placeholder="rp_amt_ph" class="input-base w-full p-2.5 rounded-xl text-xs outline-none num-bidi font-sans" data-input="updateGiftCostDisplay" />
               <div id="redPacketPresetsGrid" class="grid grid-cols-4 gap-1 text-[11px] font-sans font-medium">
-                <button type="button" data-toman="50000" data-act="setRedPacketAmountPreset" data-args="[50000]" class="rp-amt-preset-btn py-1 rounded-lg card-inset border border-card-border hover:border-amber-500 transition num-bidi">50K</button>
-                <button type="button" data-toman="100000" data-act="setRedPacketAmountPreset" data-args="[100000]" class="rp-amt-preset-btn py-1 rounded-lg card-inset border border-card-border hover:border-amber-500 transition num-bidi">100K</button>
-                <button type="button" data-toman="200000" data-act="setRedPacketAmountPreset" data-args="[200000]" class="rp-amt-preset-btn py-1 rounded-lg card-inset border border-card-border hover:border-amber-500 transition num-bidi">200K</button>
-                <button type="button" data-toman="500000" data-act="setRedPacketAmountPreset" data-args="[500000]" class="rp-amt-preset-btn py-1 rounded-lg card-inset border border-card-border hover:border-amber-500 transition num-bidi">500K</button>
+                <button type="button" data-toman="50000" data-act="setRedPacketAmountPreset" data-args="[50000]" class="rp-amt-preset-btn py-1 rounded-lg card-inset border border-card-border hover:border-amber-500 transition">50 هزار</button>
+                <button type="button" data-toman="100000" data-act="setRedPacketAmountPreset" data-args="[100000]" class="rp-amt-preset-btn py-1 rounded-lg card-inset border border-card-border hover:border-amber-500 transition">100 هزار</button>
+                <button type="button" data-toman="200000" data-act="setRedPacketAmountPreset" data-args="[200000]" class="rp-amt-preset-btn py-1 rounded-lg card-inset border border-card-border hover:border-amber-500 transition">200 هزار</button>
+                <button type="button" data-toman="500000" data-act="setRedPacketAmountPreset" data-args="[500000]" class="rp-amt-preset-btn py-1 rounded-lg card-inset border border-card-border hover:border-amber-500 transition">500 هزار</button>
               </div>
             </div>
             <div class="grid grid-cols-2 gap-2 items-end">
@@ -377,14 +379,14 @@
           <div class="card-inset p-2.5 rounded-xl space-y-1 text-xs">
             <div class="flex justify-between items-center text-[11px] t-muted">
               <span data-i18n="gift_cost_lbl">مبلغ کسر شده از کیف پول:</span>
-              <div class="font-sans font-bold t-pink num-bidi">
-                <span id="giftCostDisplay">0</span> <span id="giftCostUnit" class="text-[11px]">تومان</span>
+              <div class="font-sans font-bold t-pink inline-flex items-center gap-1">
+                <span id="giftCostDisplay" dir="ltr" class="num-bidi">0</span> <span id="giftCostUnit" class="text-[11px]">تومان</span>
               </div>
             </div>
             <div class="flex justify-between items-center text-[11px] t-muted">
               <span data-i18n="your_balance_lbl">موجودی فعلی کیف پول شما:</span>
-              <div class="font-sans num-bidi">
-                <span id="giftCurrentBalanceDisplay">0</span> <span id="giftBalanceUnit" class="text-[11px]">تومان</span>
+              <div class="font-sans inline-flex items-center gap-1">
+                <span id="giftCurrentBalanceDisplay" dir="ltr" class="num-bidi">0</span> <span id="giftBalanceUnit" class="text-[11px]">تومان</span>
               </div>
             </div>
           </div>
@@ -591,7 +593,7 @@
           </div>
           <div class="flex items-center justify-between text-xs pt-1 border-t border-card-border">
             <span class="t-muted text-[11px]" data-i18n="loyalty_spent_lbl">مجموع خریدهای موفق:</span>
-            <b id="loyaltyModalTotalSpent" class="text-xs t-main font-sans num-bidi">0 تومان</b>
+            <span class="inline-flex items-center gap-1 font-sans"><b id="loyaltyModalTotalSpent" class="text-xs t-main font-sans num-bidi">0</b> <span id="loyaltyModalTotalSpentUnit" class="text-[11px] t-muted font-sans">تومان</span></span>
           </div>
           <div class="flex items-center justify-between text-xs">
             <span class="t-muted text-[11px]" data-i18n="loyalty_disc_lbl">میزان تخفیف شما:</span>
@@ -628,7 +630,7 @@
               <div class="flex-1 min-w-0">
                 <div class="flex items-center justify-between">
                   <b class="text-xs text-sky-600 dark:text-sky-300 font-bold" data-i18n="loyalty_tier_silver">نقره‌ای</b>
-                  <span id="loyaltyTierCard_silver_spent" class="text-[11px] font-bold text-sky-600 dark:text-sky-300 font-sans num-bidi">1,000,000 تومان</span>
+                  <span id="loyaltyTierCard_silver_spent" class="text-[11px] font-bold text-sky-600 dark:text-sky-300 font-sans inline-flex items-center gap-1"><span dir="ltr" class="num-bidi">1,000,000</span> <span>تومان</span></span>
                 </div>
                 <p class="text-[11px] t-muted mt-0.5 leading-snug"><span id="loyaltyTierCard_silver_pct" class="text-emerald-500 font-bold font-sans num-bidi" dir="ltr">3%</span> <b class="text-emerald-500 font-bold" data-i18n="discount_word">تخفیف</b></p>
               </div>
@@ -642,7 +644,7 @@
               <div class="flex-1 min-w-0">
                 <div class="flex items-center justify-between">
                   <b class="text-xs t-main" data-i18n="loyalty_tier_gold">طلایی</b>
-                  <span id="loyaltyTierCard_gold_spent" class="text-[11px] font-bold text-amber-500 font-sans num-bidi">2,500,000 تومان</span>
+                  <span id="loyaltyTierCard_gold_spent" class="text-[11px] font-bold text-amber-500 font-sans inline-flex items-center gap-1"><span dir="ltr" class="num-bidi">2,500,000</span> <span>تومان</span></span>
                 </div>
                 <p class="text-[11px] t-muted mt-0.5 leading-snug"><span id="loyaltyTierCard_gold_pct" class="text-emerald-500 font-bold font-sans num-bidi" dir="ltr">5%</span> <b class="text-emerald-500 font-bold" data-i18n="discount_word">تخفیف</b></p>
               </div>
@@ -656,7 +658,7 @@
               <div class="flex-1 min-w-0">
                 <div class="flex items-center justify-between">
                   <b class="text-xs text-cyan-500 dark:text-cyan-300 font-bold" data-i18n="loyalty_tier_platinum">پلاتین</b>
-                  <span id="loyaltyTierCard_platinum_spent" class="text-[11px] font-bold t-accent font-sans num-bidi">5,000,000 تومان</span>
+                  <span id="loyaltyTierCard_platinum_spent" class="text-[11px] font-bold t-accent font-sans inline-flex items-center gap-1"><span dir="ltr" class="num-bidi">5,000,000</span> <span>تومان</span></span>
                 </div>
                 <p class="text-[11px] t-muted mt-0.5 leading-snug"><span id="loyaltyTierCard_platinum_pct" class="text-emerald-500 font-bold font-sans num-bidi" dir="ltr">8%</span> <b class="text-emerald-500 font-bold" data-i18n="discount_word">تخفیف</b></p>
               </div>
@@ -670,7 +672,7 @@
               <div class="flex-1 min-w-0">
                 <div class="flex items-center justify-between">
                   <b class="text-xs t-purple font-bold" data-i18n="loyalty_tier_ruby">یاقوت</b>
-                  <span id="loyaltyTierCard_ruby_spent" class="text-[11px] font-bold t-purple font-sans num-bidi">8,000,000 تومان</span>
+                  <span id="loyaltyTierCard_ruby_spent" class="text-[11px] font-bold t-purple font-sans inline-flex items-center gap-1"><span dir="ltr" class="num-bidi">8,000,000</span> <span>تومان</span></span>
                 </div>
                 <p class="text-[11px] t-muted mt-0.5 leading-snug"><span id="loyaltyTierCard_ruby_pct" class="text-emerald-500 font-bold font-sans num-bidi" dir="ltr">10%</span> <b class="text-emerald-500 font-bold" data-i18n="discount_word">تخفیف</b></p>
               </div>
@@ -684,7 +686,7 @@
               <div class="flex-1 min-w-0">
                 <div class="flex items-center justify-between">
                   <b class="text-xs t-success font-bold" data-i18n="loyalty_tier_emerald">زمرد</b>
-                  <span id="loyaltyTierCard_emerald_spent" class="text-[11px] font-bold t-success font-sans num-bidi">12,000,000 تومان</span>
+                  <span id="loyaltyTierCard_emerald_spent" class="text-[11px] font-bold t-success font-sans inline-flex items-center gap-1"><span dir="ltr" class="num-bidi">12,000,000</span> <span>تومان</span></span>
                 </div>
                 <p class="text-[11px] t-muted mt-0.5 leading-snug"><span id="loyaltyTierCard_emerald_pct" class="text-emerald-500 font-bold font-sans num-bidi" dir="ltr">12%</span> <b class="text-emerald-500 font-bold" data-i18n="discount_word">تخفیف</b></p>
               </div>
@@ -698,7 +700,7 @@
               <div class="flex-1 min-w-0">
                 <div class="flex items-center justify-between">
                   <b class="text-xs text-amber-600 dark:text-amber-300 font-bold" data-i18n="loyalty_tier_diamond">الماس</b>
-                  <span id="loyaltyTierCard_diamond_spent" class="text-[11px] font-bold text-amber-600 dark:text-amber-300 font-sans num-bidi">20,000,000 تومان</span>
+                  <span id="loyaltyTierCard_diamond_spent" class="text-[11px] font-bold text-amber-600 dark:text-amber-300 font-sans inline-flex items-center gap-1"><span dir="ltr" class="num-bidi">20,000,000</span> <span>تومان</span></span>
                 </div>
                 <p class="text-[11px] t-muted mt-0.5 leading-snug"><span id="loyaltyTierCard_diamond_pct" class="text-emerald-500 font-bold font-sans num-bidi" dir="ltr">15%</span> <b class="text-emerald-500 font-bold" data-i18n="discount_word">تخفیف</b> <span data-i18n="loyalty_priority_support">+ پشتیبانی اختصاصی</span></p>
               </div>

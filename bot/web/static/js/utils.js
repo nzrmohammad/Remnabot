@@ -73,6 +73,7 @@ const _ACTION_LAZY_MODULES = {
   toggleTopupGatewayWarning: 'wallet',
   cancelCryptoInvoice: 'wallet',
   openGiftModal: 'gift_invoice',
+  toggleWalletPayLinksExpand: 'wallet',
   closeGiftModal: 'gift_invoice',
   switchGiftModalTab: 'gift_invoice',
   openGiftServiceSelectModal: 'gift_invoice',
@@ -1719,9 +1720,10 @@ function buildCurrencyInputConfig(baseTomanPresets = [], minToman = 0, opts = {}
   const minDisp = convertTomanToDisplayNumber(minToman, { currency: meta.id, roundUp: true });
   const presets = (Array.isArray(baseTomanPresets) ? baseTomanPresets : []).map((tAmt) => {
     if (isToman) {
+      const isEn = typeof isAppEn === 'function' ? isAppEn() : false;
       const label = tAmt >= 1000000
-        ? `${Number((tAmt / 1000000).toFixed(2))}M`
-        : `${Math.round(tAmt / 1000)}K`;
+        ? (isEn ? `${Number((tAmt / 1000000).toFixed(2))}M` : `${Number((tAmt / 1000000).toFixed(2))} میلیون`)
+        : (isEn ? `${Math.round(tAmt / 1000)}K` : `${Math.round(tAmt / 1000)} هزار`);
       return { toman: tAmt, value: tAmt, label };
     }
     const dispVal = convertTomanToDisplayNumber(tAmt, { currency: meta.id, roundUp: tAmt === minToman });
@@ -1751,8 +1753,13 @@ const _ACCORDION_REGISTRY = [];
 
 function _applyChevronDirectionState(body, chevron) {
   if (!body || !chevron) return;
-  const isLtr = typeof document !== 'undefined' && document.documentElement?.dir === 'ltr';
   const isOpen = !body.classList.contains('hidden');
+  const isSvgChevron = chevron.dataset?.chevronSvg === '1' || Boolean(chevron.querySelector?.('img, svg'));
+  if (isSvgChevron) {
+    chevron.style.transform = isOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+    return;
+  }
+  const isLtr = typeof document !== 'undefined' && document.documentElement?.dir === 'ltr';
   chevron.textContent = isLtr ? '▶' : '◀';
   chevron.style.transform = isOpen ? (isLtr ? 'rotate(90deg)' : 'rotate(-90deg)') : 'rotate(0deg)';
 }
@@ -2328,7 +2335,7 @@ function isGbOnlyUnitMode() {
 }
 
 function fmtTrafficValue(val, isBytes = false) {
-  if (val === null || val === undefined || val === '') return null;
+  if (val === null || val === undefined || val === '' || typeof val === 'object' || typeof val === 'symbol' || typeof val === 'function') return null;
   const gbOnly = isGbOnlyUnitMode();
   let num = 0;
   let unit = 'GB';

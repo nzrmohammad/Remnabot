@@ -4885,6 +4885,14 @@ function _formatPayLinkRemain(expiresAt) {
     : `${h} ساعت و ${m} دقیقه`;
 }
 
+let _walletPayLinksExpanded = false;
+
+function toggleWalletPayLinksExpand() {
+  _walletPayLinksExpanded = !_walletPayLinksExpanded;
+  renderWalletPayLinks();
+}
+window.toggleWalletPayLinksExpand = toggleWalletPayLinksExpand;
+
 function renderWalletPayLinks(links = _cachedWalletPayLinks) {
   const card = document.getElementById('walletPayLinksCard');
   const listEl = document.getElementById('walletPayLinksList');
@@ -4896,7 +4904,16 @@ function renderWalletPayLinks(links = _cachedWalletPayLinks) {
     return;
   }
   card.classList.remove('hidden');
-  listEl.innerHTML = rows.map((link) => {
+  const PAY_LINKS_COLLAPSE_LIMIT = 4;
+  const activeCount = rows.filter(r => {
+    const s = String(r?.status || '').toLowerCase();
+    return s === 'pending' || s === 'processing';
+  }).length;
+  const initialCount = Math.max(PAY_LINKS_COLLAPSE_LIMIT, activeCount);
+  const hasOverflow = rows.length > initialCount;
+  const visibleRows = (!hasOverflow || _walletPayLinksExpanded) ? rows : rows.slice(0, initialCount);
+
+  const cardsHtml = visibleRows.map((link) => {
     const st = String(link.status || 'pending').toLowerCase();
     const badgeMap = {
       pending: { cls: 'badge-warn', txt: _wTr('در انتظار پرداخت', 'Pending') },
@@ -4969,6 +4986,12 @@ function renderWalletPayLinks(links = _cachedWalletPayLinks) {
       </div>
     `;
   }).join('');
+  const toggleBtnHtml = hasOverflow ? `
+    <button type="button" data-act="toggleWalletPayLinksExpand" class="btn btn-secondary w-full py-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5">
+      <span>${_walletPayLinksExpanded ? _wTr('نمایش کمتر', 'Show Less') : _wTr(`مشاهده همه (${rows.length})`, `Show All (${rows.length})`)}</span>
+    </button>
+  ` : '';
+  listEl.innerHTML = cardsHtml + toggleBtnHtml;
 }
 
 async function loadWalletPayLinks(force = false) {

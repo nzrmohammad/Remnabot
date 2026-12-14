@@ -930,11 +930,18 @@ async function openLoyaltyModal() {
         : `<img src="/static/img/icons/medal-silver.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 ${_loyPulseCls}" width="16" height="16" alt="" />`;
     }
     const isEn = _appIsEn();
-    const _loyFmtMoney = (amt) => (typeof window.formatDisplayMoneyParts === 'function'
-      ? window.formatDisplayMoneyParts(amt).fullText
-      : `${Number(amt || 0).toLocaleString('en-US')} ${_appTr('تومان', 'Toman')}`);
+    const _loyFmtParts = (amt) => (typeof window.formatDisplayMoneyParts === 'function'
+      ? window.formatDisplayMoneyParts(amt)
+      : { valueText: Number(amt || 0).toLocaleString('en-US'), unit: _appTr('تومان', 'Toman'), fullText: `${Number(amt || 0).toLocaleString('en-US')} ${_appTr('تومان', 'Toman')}` });
+    const _loyFmtMoney = (amt) => _loyFmtParts(amt).fullText;
+    const _loyFmtHtml = (amt) => {
+      const p = _loyFmtParts(amt);
+      return `<span class="inline-flex items-center gap-1" dir="${isEn ? 'ltr' : 'rtl'}"><span dir="ltr" class="num-bidi">${escapeHtml(p.valueText)}</span><span>${escapeHtml(p.unit)}</span></span>`;
+    };
     if ($('loyaltyModalCurrentName')) $('loyaltyModalCurrentName').innerText = loyalty.name || _appTr('برنزی', 'Bronze');
-    if ($('loyaltyModalTotalSpent')) $('loyaltyModalTotalSpent').innerText = _loyFmtMoney(loyalty.total_spent || 0);
+    const spentParts = _loyFmtParts(loyalty.total_spent || 0);
+    if ($('loyaltyModalTotalSpent')) $('loyaltyModalTotalSpent').innerText = spentParts.valueText;
+    if ($('loyaltyModalTotalSpentUnit')) $('loyaltyModalTotalSpentUnit').innerText = spentParts.unit;
     if ($('loyaltyModalCurrentDiscount')) {
       const disc = toEnglishDigits(loyalty.discount_percent || 0);
       $('loyaltyModalCurrentDiscount').innerHTML = Number(disc) > 0
@@ -972,14 +979,14 @@ async function openLoyaltyModal() {
     // Dynamic thresholds update if all_tiers is provided
     const bronzeSpentEl = $('loyaltyTierCard_bronze_spent');
     if (bronzeSpentEl) {
-      bronzeSpentEl.innerText = _appIsEn() ? `From ${_loyFmtMoney(0)}` : `از ${_loyFmtMoney(0)}`;
+      bronzeSpentEl.innerHTML = _appIsEn() ? `From ${_loyFmtHtml(0)}` : `از ${_loyFmtHtml(0)}`;
     }
     if (Array.isArray(loyalty.all_tiers)) {
       loyalty.all_tiers.forEach(t => {
         const spentEl = $(`loyaltyTierCard_${t.id}_spent`);
         const pctEl = $(`loyaltyTierCard_${t.id}_pct`);
         if (spentEl && t.min_spent !== undefined) {
-          spentEl.innerText = _loyFmtMoney(t.min_spent);
+          spentEl.innerHTML = _loyFmtHtml(t.min_spent);
         }
         if (pctEl && t.discount_percent !== undefined) {
           pctEl.innerHTML = `<span class="num-bidi font-sans font-bold" dir="ltr">${toEnglishDigits(t.discount_percent)}%</span>`;
