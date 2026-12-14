@@ -405,11 +405,11 @@ html.theme-light:not([data-surface="glass"]) #topupMethodTabs button.tab-pill-ac
   background-color: var(--c-accent-solid);
   color: var(--text-inverse);
 }
-html.theme-light:not([data-surface="glass"]) #manualCardTopupSection > div {
+html.theme-light:not([data-surface="glass"]) #manualCardTopupSection > .card-inset {
   background-color: var(--card-inner-bg);
   border-color: var(--card-border);
 }
-html.theme-light #topupCardDetailsBox span:not(button *):not([class*="btn"] *) {
+html.theme-light #topupCardDetailsBox span:not(button *):not([class*="btn"] *):not([class*="badge"]):not(.t-danger):not(.t-warn):not(.t-success):not(.t-accent) {
   color: var(--text-muted);
 }
 html.theme-light #topupCardDetailsBox #topupCardNumber,

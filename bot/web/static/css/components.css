@@ -551,8 +551,14 @@ html.theme-light .badge-plan-type {
 }
 html.theme-light .badge-optional {
   border-color: var(--card-border);
-  background-color: var(--card-inner-bg);
+  background-color: var(--inset-bg);
   color: var(--text-subtle);
+}
+html[data-surface="glass"] .badge-optional {
+  border-color: var(--glass-inset-border);
+  background-color: var(--glass-inset-bg);
+  color: var(--text-muted);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
 }
 
 @keyframes profileBadgeGlow {
@@ -3081,7 +3087,6 @@ html[data-surface="glass"] .bday-grid-btn:not(.active-bday-item),
 html[data-surface="glass"] .alert-picker-option:not(.active-alert-opt),
 html[data-surface="glass"] #trafficPercentTriggerBtn,
 html[data-surface="glass"] #expireDaysTriggerBtn,
-html[data-surface="glass"] #manualCardTopupSection > div,
 html[data-surface="glass"] #speedTestModal .bg-slate-900\/80,
 html[data-surface="glass"] select:not(.on-dark):not(.surface-dark),
 html[data-surface="glass"] textarea:not(.on-dark):not(.surface-dark),

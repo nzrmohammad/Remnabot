@@ -4084,21 +4084,19 @@ function _applyGlassOpacityToRoot(level) {
 }
 
 const _VALID_PROFILE_TABS = ['account', 'appearance', 'alerts', 'security'];
-const _PROFILE_TAB_DEFAULT_BOX = {
-  account: 'userBoxIdentity',
-  appearance: 'userBoxWalletSettings',
-  alerts: 'userBoxReports',
-  security: 'userBoxSecurity',
-};
 const _PROFILE_BOX_TO_TAB = {
   userBoxIdentity: 'account',
   userBoxReseller: 'account',
   userBoxLoyalty: 'account',
   userBoxReferral: 'account',
   userBoxWalletSettings: 'appearance',
+  'appSubpane-display': 'appearance',
+  'appSubpane-wallet': 'appearance',
+  'appSubpane-charts': 'appearance',
   userBoxReports: 'alerts',
   userBoxWarnings: 'alerts',
   userBoxSecurity: 'security',
+  userBoxIdentityPrefs: 'security',
 };
 let _activeProfileTabKey = 'account';
 
@@ -4116,36 +4114,27 @@ function _applyProfileLayoutToDom(mode) {
     ['classic', $('profileLayoutClassicBtn')],
   ], norm);
   if (norm === 'tabs') {
-    _applyProfileTabToDom(_activeProfileTabKey, true);
+    _applyProfileTabToDom(_activeProfileTabKey);
   }
 }
 
-function _applyProfileTabToDom(tabKey, ensurePrimaryOpen = false) {
+function _applyProfileTabToDom(tabKey) {
   const norm = _VALID_PROFILE_TABS.includes(tabKey) ? tabKey : 'account';
   _activeProfileTabKey = norm;
   const pane = $('tab-profile');
   if (pane && typeof pane.setAttribute === 'function') {
     pane.setAttribute('data-profile-tab', norm);
   }
-  _applyMultiPillState([
-    ['account', $('profileTabBtn-account')],
-    ['appearance', $('profileTabBtn-appearance')],
-    ['alerts', $('profileTabBtn-alerts')],
-    ['security', $('profileTabBtn-security')],
-  ], norm);
+  const baseCls = 'min-w-0 py-1.5 px-1.5 rounded-lg transition text-center flex items-center justify-center gap-1.5 whitespace-nowrap text-[11px]';
   _VALID_PROFILE_TABS.forEach((k) => {
     const btn = $(`profileTabBtn-${k}`);
-    if (btn && typeof btn.setAttribute === 'function') {
-      btn.setAttribute('aria-selected', k === norm ? 'true' : 'false');
+    if (!btn) return;
+    const isAct = k === norm;
+    btn.className = `${baseCls} ${isAct ? 'font-bold tab-pill-active' : 'font-medium t-muted hover:t-main'}`;
+    if (typeof btn.setAttribute === 'function') {
+      btn.setAttribute('aria-selected', isAct ? 'true' : 'false');
     }
   });
-  if (ensurePrimaryOpen) {
-    const boxId = _PROFILE_TAB_DEFAULT_BOX[norm];
-    const body = boxId ? $(boxId) : null;
-    if (body && body.classList.contains('hidden')) {
-      toggleSettingsBox(boxId);
-    }
-  }
 }
 
 function _persistUserPref(key, val) {
@@ -4340,20 +4329,6 @@ function _syncUserAppearanceControls() {
   _applyMultiPillState([['telegram', $('lbModeTelegramBtn')], ['alias', $('lbModeAliasBtn')], ['anonymous', $('lbModeAnonBtn')]], lbMode);
   const lbWrap = $('leaderboardAliasWrap');
   if (lbWrap) lbWrap.classList.toggle('hidden', lbMode !== 'alias');
-
-  const activeSubtab = _readPrefLS('remna_appearance_subtab', ['appearance', 'display', 'wallet', 'charts'], 'appearance');
-  const actTabCls = 'px-1.5 py-1.5 text-[10.5px] rounded-lg font-bold transition tab-pill-active whitespace-nowrap';
-  const inactTabCls = 'px-1.5 py-1.5 text-[10.5px] rounded-lg font-medium transition t-muted hover:t-main whitespace-nowrap';
-  ['appearance', 'display', 'wallet', 'charts'].forEach((k) => {
-    const btn = $(`appSubtabBtn-${k}`);
-    const pane = $(`appSubpane-${k}`);
-    const isAct = k === activeSubtab;
-    if (btn) {
-      btn.className = isAct ? actTabCls : inactTabCls;
-      btn.setAttribute('aria-selected', isAct ? 'true' : 'false');
-    }
-    if (pane) pane.classList.toggle('hidden', !isAct);
-  });
 }
 
 function _refreshReportsVisualsIfReady() {
@@ -4473,10 +4448,17 @@ window.setUserIconPack = function(packName, showFeedback = true) {
 };
 
 window.setUserAppearanceSubtab = function(tabKey) {
-  const raw = String(tabKey || '').toLowerCase();
-  const norm = ['appearance', 'display', 'wallet', 'charts'].includes(raw) ? raw : 'appearance';
-  try { localStorage.setItem('remna_appearance_subtab', norm); } catch (_) {}
-  _syncUserAppearanceControls();
+  const map = {
+    appearance: 'userBoxWalletSettings',
+    display: 'appSubpane-display',
+    wallet: 'appSubpane-wallet',
+    charts: 'appSubpane-charts',
+  };
+  const boxId = map[String(tabKey || '').toLowerCase()] || 'userBoxWalletSettings';
+  const body = $(boxId);
+  if (body && body.classList.contains('hidden')) {
+    toggleSettingsBox(boxId);
+  }
   window.hapticFeedback?.('selection');
 };
 
@@ -4559,7 +4541,7 @@ window.setUserProfileTab = function(tabKey, haptic = true) {
   const norm = _VALID_PROFILE_TABS.includes(String(tabKey || '').toLowerCase())
     ? String(tabKey).toLowerCase()
     : 'account';
-  _applyProfileTabToDom(norm, true);
+  _applyProfileTabToDom(norm);
   if (haptic) window.hapticFeedback?.('selection');
 };
 

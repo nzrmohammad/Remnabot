@@ -27,11 +27,11 @@
         </div>
 
         <!-- Profile Section Sub-Tabs (Tabbed layout mode — toggleable back to classic list) -->
-        <div id="profileMainTabsBar" class="card segmented-track p-1 rounded-2xl border border-card-border shadow-sm grid grid-cols-4 gap-1 text-[10px] sm:text-xs" role="tablist" aria-label="Profile Sections">
-          <button type="button" id="profileTabBtn-account" data-act="setUserProfileTab" data-arg="account" role="tab" aria-selected="true" class="min-w-0 py-1.5 px-1 rounded-lg font-bold tab-pill-active transition text-center flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap text-[10px] sm:text-xs"><img src="/static/img/icons/profile.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span data-i18n="prof_tab_account">حساب</span></button>
-          <button type="button" id="profileTabBtn-appearance" data-act="setUserProfileTab" data-arg="appearance" role="tab" aria-selected="false" class="min-w-0 py-1.5 px-1 rounded-lg font-medium t-muted hover:t-main transition text-center flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap text-[10px] sm:text-xs"><img src="/static/img/icons/sparkles.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span data-i18n="prof_tab_appearance">ظاهر</span></button>
-          <button type="button" id="profileTabBtn-alerts" data-act="setUserProfileTab" data-arg="alerts" role="tab" aria-selected="false" class="min-w-0 py-1.5 px-1 rounded-lg font-medium t-muted hover:t-main transition text-center flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap text-[10px] sm:text-xs"><img src="/static/img/icons/bell.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span data-i18n="prof_tab_alerts">هشدارها</span></button>
-          <button type="button" id="profileTabBtn-security" data-act="setUserProfileTab" data-arg="security" role="tab" aria-selected="false" class="min-w-0 py-1.5 px-1 rounded-lg font-medium t-muted hover:t-main transition text-center flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap text-[10px] sm:text-xs"><img src="/static/img/icons/shield.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span data-i18n="prof_tab_security">امنیت</span></button>
+        <div id="profileMainTabsBar" class="card segmented-track p-1 rounded-2xl border border-card-border shadow-sm grid grid-cols-4 gap-1 text-[11px]" role="tablist" aria-label="Profile Sections">
+          <button type="button" id="profileTabBtn-account" data-act="setUserProfileTab" data-arg="account" role="tab" aria-selected="true" class="min-w-0 py-1.5 px-1.5 rounded-lg font-bold tab-pill-active transition text-center flex items-center justify-center gap-1.5 whitespace-nowrap text-[11px]"><img src="/static/img/icons/profile.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span data-i18n="prof_tab_account">حساب</span></button>
+          <button type="button" id="profileTabBtn-appearance" data-act="setUserProfileTab" data-arg="appearance" role="tab" aria-selected="false" class="min-w-0 py-1.5 px-1.5 rounded-lg font-medium t-muted hover:t-main transition text-center flex items-center justify-center gap-1.5 whitespace-nowrap text-[11px]"><img src="/static/img/icons/sparkles.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span data-i18n="prof_tab_appearance">ظاهر</span></button>
+          <button type="button" id="profileTabBtn-alerts" data-act="setUserProfileTab" data-arg="alerts" role="tab" aria-selected="false" class="min-w-0 py-1.5 px-1.5 rounded-lg font-medium t-muted hover:t-main transition text-center flex items-center justify-center gap-1.5 whitespace-nowrap text-[11px]"><img src="/static/img/icons/bell.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span data-i18n="prof_tab_alerts">هشدارها</span></button>
+          <button type="button" id="profileTabBtn-security" data-act="setUserProfileTab" data-arg="security" role="tab" aria-selected="false" class="min-w-0 py-1.5 px-1.5 rounded-lg font-medium t-muted hover:t-main transition text-center flex items-center justify-center gap-1.5 whitespace-nowrap text-[11px]"><img src="/static/img/icons/shield.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span data-i18n="prof_tab_security">امنیت</span></button>
         </div>
 
         <!-- User Achievements & Milestone Badges Strip (نوار دستاوردها و مدال‌های کاربری) -->
@@ -441,33 +441,25 @@
             <button type="button" data-act="jumpToProfileSetting" data-args='["userBoxWalletSettings","appearance"]' class="preset-chip text-[10.5px] whitespace-nowrap shrink-0" data-i18n="quick_tag_theme">رنگ و فونت</button>
             <button type="button" data-act="jumpToProfileSetting" data-args='["userBoxReports"]' class="preset-chip text-[10.5px] whitespace-nowrap shrink-0" data-i18n="quick_tag_reports">گزارش شبانه</button>
             <button type="button" data-act="jumpToProfileSetting" data-args='["userBoxWarnings"]' class="preset-chip text-[10.5px] whitespace-nowrap shrink-0" data-i18n="quick_tag_alerts">هشدار حجم</button>
-            <button type="button" data-act="jumpToProfileSetting" data-args='["userBoxSecurity","userBoxIdentityPrefs"]' class="preset-chip text-[10.5px] whitespace-nowrap shrink-0" data-i18n="quick_tag_identity">نام فاکتور و امنیت</button>
+            <button type="button" data-act="jumpToProfileSetting" data-args='["userBoxIdentityPrefs"]' class="preset-chip text-[10.5px] whitespace-nowrap shrink-0" data-i18n="quick_tag_identity">نام فاکتور و امنیت</button>
           </div>
         </div>
 
-        <!-- 1. Box: ظاهر و نمایش برنامه -->
+        <!-- 1A. Box: ظاهر و استایل برنامه -->
         <div data-profile-pane="appearance" class="settings-box shadow transition-all">
-          <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between gap-2 cursor-pointer select-none transition" data-act="toggleSettingsBox" data-arg="userBoxWalletSettings">
+          <div id="appSubtabBtn-appearance" role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between gap-2 cursor-pointer select-none transition" data-act="toggleSettingsBox" data-arg="userBoxWalletSettings">
             <div class="flex items-center gap-2.5 min-w-0 flex-1">
               <div class="w-5 h-5 flex items-center justify-center flex-shrink-0">
                 <img src="/static/img/icons/sparkles.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
               </div>
               <div class="min-w-0 flex-1">
-                <b class="text-xs t-main block" data-i18n="settings_wallet_title">ظاهر و نمایش برنامه</b>
-                <span class="text-[11px] t-muted block mt-0.5" data-i18n="settings_wallet_sub">رنگ اصلی، فونت، داشبورد، کیف پول و نمودارها</span>
+                <b class="text-xs t-main block" data-i18n="settings_appearance_title">ظاهر و استایل برنامه</b>
+                <span class="text-[11px] t-muted block mt-0.5" data-i18n="settings_appearance_sub">رنگ اصلی، استایل شیشه‌ای، چیدمان، فونت، آیکون و صدا</span>
               </div>
             </div>
             <img src="/static/img/icons/chevron-down.svg?v=fl2" class="settings-box-chevron ui-icon-img w-4 h-4 shrink-0 t-muted transition-transform duration-200" width="16" height="16" alt="" />
           </div>
           <div id="userBoxWalletSettings" class="settings-box-body p-3.5 pt-2.5 border-t border-card-border space-y-3 text-xs hidden">
-            <!-- Compact Sub-tabs inside Appearance & Wallet -->
-            <div class="grid grid-cols-4 gap-1 segmented-track card-inset p-1 rounded-xl w-full text-center" role="tablist" aria-label="Appearance Sections">
-              <button type="button" id="appSubtabBtn-appearance" data-act="setUserAppearanceSubtab" data-arg="appearance" data-i18n="app_subtab_appearance" class="px-1.5 py-1.5 text-[10.5px] rounded-lg font-bold transition tab-pill-active whitespace-nowrap">ظاهر</button>
-              <button type="button" id="appSubtabBtn-display" data-act="setUserAppearanceSubtab" data-arg="display" data-i18n="app_subtab_display" class="px-1.5 py-1.5 text-[10.5px] rounded-lg font-medium transition t-muted hover:t-main whitespace-nowrap">داشبورد</button>
-              <button type="button" id="appSubtabBtn-wallet" data-act="setUserAppearanceSubtab" data-arg="wallet" data-i18n="app_subtab_wallet" class="px-1.5 py-1.5 text-[10.5px] rounded-lg font-medium transition t-muted hover:t-main whitespace-nowrap">کیف پول</button>
-              <button type="button" id="appSubtabBtn-charts" data-act="setUserAppearanceSubtab" data-arg="charts" data-i18n="app_subtab_charts" class="px-1.5 py-1.5 text-[10.5px] rounded-lg font-medium transition t-muted hover:t-main whitespace-nowrap">نمودارها</button>
-            </div>
-
             <!-- Group 1: ظاهر -->
             <div id="appSubpane-appearance" data-appearance-pane="appearance" class="space-y-3">
               <!-- Accent Color Switcher -->
@@ -578,8 +570,31 @@
               </div>
             </div>
 
-            <!-- Group 1.5: داشبورد -->
-            <div id="appSubpane-display" data-appearance-pane="display" class="space-y-3 hidden">
+            <!-- Reset Personalization to Defaults -->
+            <div class="border-t border-card-border pt-2.5">
+              <button type="button" id="resetAppearanceBtn" data-act="resetUserAppearanceDefaults" class="w-full py-2 px-3 rounded-xl text-[11px] font-semibold t-muted hover:t-danger hover:bg-rose-500/10 border border-dashed border-card-border hover:border-rose-500/35 flex items-center justify-center gap-1.5 transition active:scale-[0.98]">
+                <img src="/static/img/icons/sync.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 opacity-80" width="14" height="14" alt="" aria-hidden="true" />
+                <span data-i18n="reset_appearance_btn">بازنشانی تنظیمات ظاهر</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 1B. Box: نمایش داشبورد -->
+        <div data-profile-pane="appearance" class="settings-box shadow transition-all">
+          <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between gap-2 cursor-pointer select-none transition" data-act="toggleSettingsBox" data-arg="appSubpane-display">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              <div class="w-5 h-5 flex items-center justify-center flex-shrink-0">
+                <img src="/static/img/icons/gauge.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
+              </div>
+              <div class="min-w-0 flex-1">
+                <b class="text-xs t-main block" data-i18n="settings_dashboard_title">نمایش داشبورد</b>
+                <span class="text-[11px] t-muted block mt-0.5" data-i18n="settings_dashboard_sub">حلقه مصرف، واحد حجم و اولویت نمایش تاریخ انقضا</span>
+              </div>
+            </div>
+            <img src="/static/img/icons/chevron-down.svg?v=fl2" class="settings-box-chevron ui-icon-img w-4 h-4 shrink-0 t-muted transition-transform duration-200" width="16" height="16" alt="" />
+          </div>
+          <div id="appSubpane-display" data-appearance-pane="display" class="settings-box-body p-3.5 pt-2.5 border-t border-card-border space-y-3 text-xs hidden">
               <!-- Gauge Metric Mode -->
               <div class="flex items-center justify-between gap-2 py-1">
                 <div class="min-w-0 flex-1">
@@ -628,10 +643,24 @@
                   <button type="button" id="dateFormatDateBtn" data-act="setUserDateFormat" data-arg="date_first" data-i18n="date_date_btn" class="px-2 py-1 text-[10.5px] rounded-md font-medium transition t-muted hover:t-main whitespace-nowrap">تاریخ دقیق</button>
                 </div>
               </div>
-            </div>
+          </div>
+        </div>
 
-            <!-- Group 2: کیف پول -->
-            <div id="appSubpane-wallet" data-appearance-pane="wallet" class="space-y-3 hidden">
+        <!-- 1C. Box: تنظیمات کیف پول -->
+        <div data-profile-pane="appearance" class="settings-box shadow transition-all">
+          <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between gap-2 cursor-pointer select-none transition" data-act="toggleSettingsBox" data-arg="appSubpane-wallet">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              <div class="w-5 h-5 flex items-center justify-center flex-shrink-0">
+                <img src="/static/img/icons/credit-card.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
+              </div>
+              <div class="min-w-0 flex-1">
+                <b class="text-xs t-main block" data-i18n="settings_wallet_card_title">تنظیمات کیف پول</b>
+                <span class="text-[11px] t-muted block mt-0.5" data-i18n="settings_wallet_card_sub">کارت سه‌بعدی متالیک، واحد پول و رنگ کارت</span>
+              </div>
+            </div>
+            <img src="/static/img/icons/chevron-down.svg?v=fl2" class="settings-box-chevron ui-icon-img w-4 h-4 shrink-0 t-muted transition-transform duration-200" width="16" height="16" alt="" />
+          </div>
+          <div id="appSubpane-wallet" data-appearance-pane="wallet" class="settings-box-body p-3.5 pt-2.5 border-t border-card-border space-y-3 text-xs hidden">
               <!-- Wallet Card Style Toggle -->
               <div class="flex items-center justify-between gap-2 py-1">
                 <div class="min-w-0 flex-1">
@@ -677,10 +706,24 @@
                   <button type="button" data-color="yellow" data-act="setUserWalletCardColor" data-arg="yellow" class="wallet-card-color-swatch w-6 h-6 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="طلایی متالیک" aria-label="طلایی متالیک"></button>
                 </div>
               </div>
-            </div>
+          </div>
+        </div>
 
-            <!-- Group 3: نمودارها -->
-            <div id="appSubpane-charts" data-appearance-pane="charts" class="space-y-3 hidden">
+        <!-- 1D. Box: استایل نمودارها -->
+        <div data-profile-pane="appearance" class="settings-box shadow transition-all">
+          <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between gap-2 cursor-pointer select-none transition" data-act="toggleSettingsBox" data-arg="appSubpane-charts">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              <div class="w-5 h-5 flex items-center justify-center flex-shrink-0">
+                <img src="/static/img/icons/reports.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
+              </div>
+              <div class="min-w-0 flex-1">
+                <b class="text-xs t-main block" data-i18n="settings_charts_title">استایل نمودارها</b>
+                <span class="text-[11px] t-muted block mt-0.5" data-i18n="settings_charts_sub">پرچم کشورها و رنگ ستون‌های مصرف و برترین‌ها</span>
+              </div>
+            </div>
+            <img src="/static/img/icons/chevron-down.svg?v=fl2" class="settings-box-chevron ui-icon-img w-4 h-4 shrink-0 t-muted transition-transform duration-200" width="16" height="16" alt="" />
+          </div>
+          <div id="appSubpane-charts" data-appearance-pane="charts" class="settings-box-body p-3.5 pt-2.5 border-t border-card-border space-y-3 text-xs hidden">
               <!-- Report Bar Chart Country Flags Switch -->
               <div class="flex items-center justify-between gap-2 py-1">
                 <div class="min-w-0 flex-1">
@@ -740,15 +783,6 @@
                   <button type="button" data-color-group="me" data-color-key="cyan" data-act="setUserChartMeColor" data-arg="cyan" class="chart-bar-color-swatch w-6 h-6 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="فیروزه‌ای" aria-label="فیروزه‌ای"></button>
                 </div>
               </div>
-            </div>
-
-            <!-- Reset Personalization to Defaults -->
-            <div class="border-t border-card-border pt-2.5">
-              <button type="button" id="resetAppearanceBtn" data-act="resetUserAppearanceDefaults" class="w-full py-2 px-3 rounded-xl text-[11px] font-semibold t-muted hover:t-danger hover:bg-rose-500/10 border border-dashed border-card-border hover:border-rose-500/35 flex items-center justify-center gap-1.5 transition active:scale-[0.98]">
-                <img src="/static/img/icons/sync.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 opacity-80" width="14" height="14" alt="" aria-hidden="true" />
-                <span data-i18n="reset_appearance_btn">بازنشانی تنظیمات ظاهر</span>
-              </button>
-            </div>
           </div>
         </div>
 
@@ -1002,7 +1036,7 @@
           </div>
         </div>
 
-        <!-- 4. Box: امنیت، اشتراک و هویت -->
+        <!-- 4A. Box: امنیت و اشتراک -->
         <div data-profile-pane="security" class="settings-box shadow transition-all">
           <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between gap-2 cursor-pointer select-none transition" data-act="toggleSettingsBox" data-arg="userBoxSecurity">
             <div class="flex items-center gap-2.5 min-w-0 flex-1">
@@ -1010,8 +1044,8 @@
                 <img src="/static/img/icons/shield.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
               </div>
               <div class="min-w-0 flex-1">
-                <b class="text-xs t-main block" data-i18n="settings_sec_title">امنیت، اشتراک و هویت</b>
-                <span class="text-[11px] t-muted block mt-0.5" data-i18n="settings_sec_sub">تمدید خودکار، تغییر لینک، نام فاکتور و جدول برترین‌ها</span>
+                <b class="text-xs t-main block" data-i18n="settings_sec_title">امنیت و اشتراک</b>
+                <span class="text-[11px] t-muted block mt-0.5" data-i18n="settings_sec_sub">تمدید خودکار و بازسازی لینک اشتراک</span>
               </div>
             </div>
             <img src="/static/img/icons/chevron-down.svg?v=fl2" class="settings-box-chevron ui-icon-img w-4 h-4 shrink-0 t-muted transition-transform duration-200" width="16" height="16" alt="" />
@@ -1031,8 +1065,32 @@
               </label>
             </div>
 
-            <!-- Merged Identity Prefs: Card/Invoice Name & Leaderboard Alias -->
-            <div id="userBoxIdentityPrefs" class="border-t border-card-border pt-2.5 space-y-3">
+            <div class="border-t border-card-border pt-2.5 space-y-2.5">
+              <p class="text-[11px] t-muted leading-relaxed" data-i18n="settings_sec_desc">
+                اگر لینک اشتراک شما افشا شده است یا کلاینت‌ها پاسخ نمی‌دهند، می‌توانید لینک فعلی را باطل کرده و لینک اختصاصی جدید دریافت کنید.
+              </p>
+              <button id="openRevokeModalBtn" class="btn btn-danger w-full font-semibold text-xs py-2 rounded-xl flex items-center justify-center gap-1.5">
+                <img src="/static/img/icons/sync.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /> <span data-i18n="settings_sec_btn">تغییر لینک اشتراک فعلی</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4B. Box: هویت، فاکتور و برترین‌ها -->
+        <div data-profile-pane="security" class="settings-box shadow transition-all">
+          <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between gap-2 cursor-pointer select-none transition" data-act="toggleSettingsBox" data-arg="userBoxIdentityPrefs">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              <div class="w-5 h-5 flex items-center justify-center flex-shrink-0">
+                <img src="/static/img/icons/credit-card.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
+              </div>
+              <div class="min-w-0 flex-1">
+                <b class="text-xs t-main block" data-i18n="settings_identity_title">هویت، فاکتور و برترین‌ها</b>
+                <span class="text-[11px] t-muted block mt-0.5" data-i18n="settings_identity_sub">نام روی کارت کیف پول، فاکتور رسمی و جدول برترین‌ها</span>
+              </div>
+            </div>
+            <img src="/static/img/icons/chevron-down.svg?v=fl2" class="settings-box-chevron ui-icon-img w-4 h-4 shrink-0 t-muted transition-transform duration-200" width="16" height="16" alt="" />
+          </div>
+          <div id="userBoxIdentityPrefs" class="settings-box-body p-4 pt-2.5 border-t border-card-border space-y-3 text-xs hidden">
               <!-- Custom Name on Card & Official Invoice -->
               <div class="space-y-1.5">
                 <label for="cardInvoiceNameInput" class="t-main font-medium flex items-center gap-1.5">
@@ -1065,16 +1123,6 @@
                   <button type="button" id="saveLeaderboardAliasBtn" data-act="saveLeaderboardAliasName" class="btn btn-primary px-3 py-1.5 rounded-xl text-xs font-bold shrink-0" data-i18n="save_btn">ذخیره</button>
                 </div>
               </div>
-            </div>
-
-            <div class="border-t border-card-border pt-2.5 space-y-2.5">
-              <p class="text-[11px] t-muted leading-relaxed" data-i18n="settings_sec_desc">
-                اگر لینک اشتراک شما افشا شده است یا کلاینت‌ها پاسخ نمی‌دهند، می‌توانید لینک فعلی را باطل کرده و لینک اختصاصی جدید دریافت کنید.
-              </p>
-              <button id="openRevokeModalBtn" class="btn btn-danger w-full font-semibold text-xs py-2 rounded-xl flex items-center justify-center gap-1.5">
-                <img src="/static/img/icons/sync.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /> <span data-i18n="settings_sec_btn">تغییر لینک اشتراک فعلی</span>
-              </button>
-            </div>
           </div>
         </div>
         </div>
