@@ -2764,8 +2764,8 @@ function syncTelegramChromeColors(isLight, tgInstance = null) {
   const hColor = isLight ? '#f1f5f9' : '#111a2e';
   const bColor = isLight ? '#f1f5f9' : '#0c1220';
   const isGlass = typeof document !== 'undefined' && document.documentElement?.getAttribute('data-surface') === 'glass';
-  const targetH = isGlass ? (isLight ? '#eaf0f8' : '#050811') : hColor;
-  const targetB = isGlass ? (isLight ? '#e9eff8' : '#060a14') : bColor;
+  const targetH = isGlass ? (isLight ? '#dce6f4' : '#050811') : hColor;
+  const targetB = isGlass ? (isLight ? '#dce6f4' : '#060a14') : bColor;
   try { webApp.setHeaderColor?.(targetH); } catch (e) {}
   try { webApp.setBackgroundColor?.(targetB); } catch (e) {}
   try { webApp.setBottomBarColor?.(targetH); } catch (e) {}
@@ -3037,7 +3037,7 @@ function updateTopPadding(topBarId) {
   }
   topBar.style.paddingTop = padTop + 'px';
   const headerH = topBar.offsetHeight || (padTop + 44);
-  document.documentElement?.style?.setProperty?.('--glass-header-clearance', (headerH + 8) + 'px');
+  document.documentElement?.style?.setProperty?.('--glass-header-clearance', (headerH + 4) + 'px');
 }
 
 function syncSlidingNavIndicator(navOrId, indOrId, activeSelector = '.nav-btn.is-active, .nav-btn[aria-selected="true"]') {

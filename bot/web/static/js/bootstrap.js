@@ -69,6 +69,12 @@
     } else {
       root.removeAttribute('data-surface');
     }
+    const savedGlassLevel = String(localStorage.getItem('remna_user_glass_opacity') || '').toLowerCase();
+    if (savedGlassLevel === 'clear' || savedGlassLevel === 'frosted') {
+      root.setAttribute('data-glass-level', savedGlassLevel);
+    } else {
+      root.removeAttribute('data-glass-level');
+    }
   } catch (e) {}
 
   // Fail-safe dismissal only when API/cache hydration takes abnormally long

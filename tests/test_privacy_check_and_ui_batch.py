@@ -440,13 +440,23 @@ def test_ios_glass_default_and_manual_surface_override() -> None:
     defaults = default_user_prefs()
     assert defaults["surface_style"] == "classic"
     assert defaults["surface_style_manual"] is False
+    assert defaults["glass_opacity"] == "balanced"
 
-    manual_classic = sanitize_user_prefs({"surface_style": "classic", "surface_style_manual": True})
+    manual_classic = sanitize_user_prefs({"surface_style": "classic", "surface_style_manual": True, "glass_opacity": "clear"})
     assert manual_classic["surface_style"] == "classic" and manual_classic["surface_style_manual"] is True
+    assert manual_classic["glass_opacity"] == "clear"
+    assert sanitize_user_prefs({"glass_opacity": "frosted"})["glass_opacity"] == "frosted"
+    assert sanitize_user_prefs({"glass_opacity": "invalid"})["glass_opacity"] == "balanced"
 
     bootstrap_js = (ROOT / "bot/web/static/js/bootstrap.js").read_text(encoding="utf-8")
     app_js = (ROOT / "bot/web/static/js/app.js").read_text(encoding="utf-8")
     comp_css = (ROOT / "bot/web/static/css/components.css").read_text(encoding="utf-8")
+    tokens_css = (ROOT / "bot/web/static/css/tokens.css").read_text(encoding="utf-8")
+    profile_html = (ROOT / "bot/web/templates/partials/app/tab_profile.html").read_text(encoding="utf-8")
     assert "__remnaIsIosClient" in bootstrap_js and "remna_user_surface_manual" in bootstrap_js
+    assert "remna_user_glass_opacity" in bootstrap_js and "data-glass-level" in bootstrap_js
     assert "_getDefaultSurfaceStyle" in app_js and "surface_style_manual" in app_js
+    assert "window.setUserGlassOpacity" in app_js
+    assert 'data-glass-level="clear"' in tokens_css and 'data-glass-level="frosted"' in tokens_css
+    assert 'id="glassOpacitySettingRow"' in profile_html
     assert 'html[data-surface="glass"] .preset-chip.is-active' in comp_css

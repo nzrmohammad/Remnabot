@@ -17,6 +17,7 @@ VALID_UNIT_FORMATS = ("auto", "gb_only")
 VALID_DATE_FORMATS = ("days_first", "date_first")
 VALID_HAPTIC_PROFILES = ("all", "important", "off")
 VALID_SURFACE_STYLES = ("classic", "glass")
+VALID_GLASS_OPACITIES = ("clear", "balanced", "frosted")
 
 
 def default_user_prefs() -> dict[str, Any]:
@@ -25,6 +26,7 @@ def default_user_prefs() -> dict[str, Any]:
         "accent_color": "blue",
         "surface_style": "classic",
         "surface_style_manual": False,
+        "glass_opacity": "balanced",
         "gauge_mode": "remaining",
         "gauge_style": "standard",
         "unit_format": "auto",
@@ -55,6 +57,8 @@ def sanitize_user_prefs(raw: Any) -> dict[str, Any]:
         prefs["surface_style"] = str(raw["surface_style"]).lower()
     if "surface_style_manual" in raw:
         prefs["surface_style_manual"] = bool(raw["surface_style_manual"])
+    if str(raw.get("glass_opacity") or "").lower() in VALID_GLASS_OPACITIES:
+        prefs["glass_opacity"] = str(raw["glass_opacity"]).lower()
     if str(raw.get("gauge_mode") or "").lower() in VALID_GAUGE_MODES:
         prefs["gauge_mode"] = str(raw["gauge_mode"]).lower()
     raw_gs = str(raw.get("gauge_style") or "").lower()
@@ -135,6 +139,7 @@ async def update_user_prefs(
         "accent_color",
         "surface_style",
         "surface_style_manual",
+        "glass_opacity",
         "gauge_mode",
         "gauge_style",
         "unit_format",

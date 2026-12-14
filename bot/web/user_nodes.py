@@ -217,6 +217,7 @@ async def post_user_settings(request: web.Request) -> web.Response:
             "accent_color",
             "surface_style",
             "surface_style_manual",
+            "glass_opacity",
             "gauge_mode",
             "gauge_style",
             "unit_format",

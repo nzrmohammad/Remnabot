@@ -489,6 +489,19 @@
                 </div>
               </div>
 
+              <!-- Liquid Glass Opacity Preset (Visible only when Glass surface is active) -->
+              <div id="glassOpacitySettingRow" class="hidden flex items-center justify-between gap-2 py-1 border-t border-card-border pt-2.5">
+                <div class="min-w-0 flex-1">
+                  <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/sparkles.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="glass_opacity_t">میزان شفافیت شیشه</span></span>
+                  <span class="text-[10.5px] t-muted block mt-0.5 leading-snug" data-i18n="glass_opacity_d">کریستالی، متعادل یا مات برای خوانایی بیشتر</span>
+                </div>
+                <div class="flex items-center gap-0.5 segmented-track card-inset p-0.5 rounded-lg shrink-0" role="group" aria-label="Glass Opacity">
+                  <button type="button" id="glassOpacityClearBtn" data-act="setUserGlassOpacity" data-arg="clear" data-i18n="glass_opacity_clear" class="px-2 py-1 text-[10.5px] rounded-md font-medium transition t-muted hover:t-main whitespace-nowrap">کریستالی</button>
+                  <button type="button" id="glassOpacityBalancedBtn" data-act="setUserGlassOpacity" data-arg="balanced" data-i18n="glass_opacity_balanced" class="px-2 py-1 text-[10.5px] rounded-md font-bold transition tab-pill-active whitespace-nowrap">متعادل</button>
+                  <button type="button" id="glassOpacityFrostedBtn" data-act="setUserGlassOpacity" data-arg="frosted" data-i18n="glass_opacity_frosted" class="px-2 py-1 text-[10.5px] rounded-md font-medium transition t-muted hover:t-main whitespace-nowrap">مات</button>
+                </div>
+              </div>
+
               <!-- App Font Switcher -->
               <div class="flex items-center justify-between gap-2 py-1 border-t border-card-border pt-2.5">
                 <div class="min-w-0 flex-1">

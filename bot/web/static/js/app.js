@@ -4023,6 +4023,16 @@ function _applySurfaceStyleToRoot(surfaceKey) {
   }
 }
 
+function _applyGlassOpacityToRoot(level) {
+  const root = document.documentElement;
+  if (!root) return;
+  if (level === 'clear' || level === 'frosted') {
+    if (typeof root.setAttribute === 'function') root.setAttribute('data-glass-level', level);
+  } else if (typeof root.removeAttribute === 'function') {
+    root.removeAttribute('data-glass-level');
+  }
+}
+
 function _persistUserPref(key, val) {
   if (window.lastUserData?.settings) {
     window.lastUserData.settings[key] = val;
@@ -4036,6 +4046,7 @@ function _syncUserPersonalizationFromServer(settings) {
   if (!settings || typeof settings !== 'object') return;
   const syncMap = [
     ['accent_color', 'remna_user_accent', ['blue', 'emerald', 'purple', 'amber', 'rose']],
+    ['glass_opacity', 'remna_user_glass_opacity', ['clear', 'balanced', 'frosted']],
     ['gauge_mode', 'user_gauge_mode', ['remaining', 'used']],
     ['gauge_style', 'user_gauge_style', ['standard', 'segmented', 'minimal']],
     ['unit_format', 'user_unit_format', ['auto', 'gb_only']],
@@ -4174,6 +4185,16 @@ function _syncUserAppearanceControls() {
   const surfGlassBtn = $('surfaceGlassBtn');
   if (surfaceKey === 'glass') _applySegmentedPillState(surfGlassBtn, surfClassicBtn);
   else _applySegmentedPillState(surfClassicBtn, surfGlassBtn);
+
+  const glassLevel = _readPrefLS('remna_user_glass_opacity', ['clear', 'balanced', 'frosted'], 'balanced');
+  _applyGlassOpacityToRoot(glassLevel);
+  const glassOpRow = $('glassOpacitySettingRow');
+  if (glassOpRow) glassOpRow.classList.toggle('hidden', surfaceKey !== 'glass');
+  _applyMultiPillState([
+    ['clear', $('glassOpacityClearBtn')],
+    ['balanced', $('glassOpacityBalancedBtn')],
+    ['frosted', $('glassOpacityFrostedBtn')],
+  ], glassLevel);
 
   // Gauge mode, Gauge style, Units, Date Priority, Haptics & Leaderboard Alias
   const gMode = _readPrefLS('user_gauge_mode', ['remaining', 'used'], 'remaining');
@@ -4396,6 +4417,25 @@ window.setUserSurfaceStyle = function(styleName, showFeedback = true) {
   }
 };
 
+window.setUserGlassOpacity = function(level, showFeedback = true) {
+  const norm = ['clear', 'balanced', 'frosted'].includes(String(level || '').toLowerCase())
+    ? String(level).toLowerCase()
+    : 'balanced';
+  try { localStorage.setItem('remna_user_glass_opacity', norm); } catch (_) {}
+  _persistUserPref('glass_opacity', norm);
+  _applyGlassOpacityToRoot(norm);
+  _syncUserAppearanceControls();
+  window.hapticFeedback?.('selection');
+  if (showFeedback) {
+    const labels = {
+      clear: _appTr('کریستالی', 'Clear'),
+      balanced: _appTr('متعادل', 'Balanced'),
+      frosted: _appTr('مات', 'Frosted'),
+    };
+    showToast(_appTr(`✨ شفافیت شیشه روی «${labels[norm]}» تنظیم شد.`, `✨ Glass transparency set to ${labels[norm]}.`), 'success');
+  }
+};
+
 function _rehydrateDashboardPrefsChange() {
   if (!window.lastUserData) return;
   try {
@@ -4504,6 +4544,7 @@ window.resetUserAppearanceDefaults = function() {
     localStorage.removeItem('remna_user_theme');
     localStorage.removeItem('remna_user_surface');
     localStorage.removeItem('remna_user_surface_manual');
+    localStorage.removeItem('remna_user_glass_opacity');
     localStorage.removeItem('user_sound_fx_disabled');
     localStorage.removeItem('user_chart_bar_color');
     localStorage.removeItem('user_chart_top1_color');
@@ -4524,6 +4565,7 @@ window.resetUserAppearanceDefaults = function() {
     accent_color: 'blue',
     surface_style: defaultSurf,
     surface_style_manual: false,
+    glass_opacity: 'balanced',
     gauge_mode: 'remaining',
     gauge_style: 'standard',
     unit_format: 'auto',
