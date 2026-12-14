@@ -51,6 +51,13 @@
     } else {
       root.removeAttribute('data-accent');
     }
+
+    const savedSurface = String(localStorage.getItem('remna_user_surface') || '').toLowerCase();
+    if (savedSurface === 'glass') {
+      root.setAttribute('data-surface', 'glass');
+    } else {
+      root.removeAttribute('data-surface');
+    }
   } catch (e) {}
 
   // Fail-safe dismissal only when API/cache hydration takes abnormally long

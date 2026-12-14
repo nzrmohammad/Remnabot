@@ -388,6 +388,15 @@ def test_ui_polish_and_privacy_fixes_present() -> None:
     assert "triggerCelebrationBurst" in wheel_js and "triggerCelebrationBurst" in gift_js
     assert "--card-bg: #182338;" in tokens_css and "--card-inner-bg: #0e1627;" in tokens_css
 
+    # 15. Optional iOS Liquid Glass surface theme (opt-in, defaults to classic)
+    user_prefs_py = (ROOT / "bot/services/user_preferences.py").read_text(encoding="utf-8")
+    bootstrap_js = (ROOT / "bot/web/static/js/bootstrap.js").read_text(encoding="utf-8")
+    assert '"surface_style": "classic"' in user_prefs_py and 'VALID_SURFACE_STYLES = ("classic", "glass")' in user_prefs_py
+    assert 'data-surface="glass"' in tokens_css and 'html[data-surface="glass"] #navBottom' in comp_css
+    assert "remna_user_surface" in bootstrap_js
+    assert 'id="surfaceClassicBtn"' in profile_html and 'id="surfaceGlassBtn"' in profile_html
+    assert "window.setUserSurfaceStyle" in app_js
+
 
 @pytest.mark.anyio
 async def test_report_cleanup_48h_fallback_and_error_sig_normalization() -> None:

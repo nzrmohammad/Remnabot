@@ -16,12 +16,14 @@ VALID_LEADERBOARD_MODES = ("telegram", "alias", "anonymous")
 VALID_UNIT_FORMATS = ("auto", "gb_only")
 VALID_DATE_FORMATS = ("days_first", "date_first")
 VALID_HAPTIC_PROFILES = ("all", "important", "off")
+VALID_SURFACE_STYLES = ("classic", "glass")
 
 
 def default_user_prefs() -> dict[str, Any]:
     """Return baseline personalization preferences for any user."""
     return {
         "accent_color": "blue",
+        "surface_style": "classic",
         "gauge_mode": "remaining",
         "gauge_style": "standard",
         "unit_format": "auto",
@@ -48,6 +50,8 @@ def sanitize_user_prefs(raw: Any) -> dict[str, Any]:
 
     if str(raw.get("accent_color") or "").lower() in VALID_ACCENT_COLORS:
         prefs["accent_color"] = str(raw["accent_color"]).lower()
+    if str(raw.get("surface_style") or "").lower() in VALID_SURFACE_STYLES:
+        prefs["surface_style"] = str(raw["surface_style"]).lower()
     if str(raw.get("gauge_mode") or "").lower() in VALID_GAUGE_MODES:
         prefs["gauge_mode"] = str(raw["gauge_mode"]).lower()
     raw_gs = str(raw.get("gauge_style") or "").lower()
@@ -126,6 +130,7 @@ async def update_user_prefs(
     merged = dict(current)
     for k in (
         "accent_color",
+        "surface_style",
         "gauge_mode",
         "gauge_style",
         "unit_format",

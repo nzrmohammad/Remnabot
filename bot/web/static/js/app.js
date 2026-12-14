@@ -4021,6 +4021,16 @@ function _applyAccentColorToRoot(accentKey) {
   }
 }
 
+function _applySurfaceStyleToRoot(surfaceKey) {
+  const root = document.documentElement;
+  if (!root) return;
+  if (surfaceKey === 'glass') {
+    if (typeof root.setAttribute === 'function') root.setAttribute('data-surface', 'glass');
+  } else if (typeof root.removeAttribute === 'function') {
+    root.removeAttribute('data-surface');
+  }
+}
+
 function _persistUserPref(key, val) {
   if (window.lastUserData?.settings) {
     window.lastUserData.settings[key] = val;
@@ -4034,6 +4044,7 @@ function _syncUserPersonalizationFromServer(settings) {
   if (!settings || typeof settings !== 'object') return;
   const syncMap = [
     ['accent_color', 'remna_user_accent', ['blue', 'emerald', 'purple', 'amber', 'rose']],
+    ['surface_style', 'remna_user_surface', ['classic', 'glass']],
     ['gauge_mode', 'user_gauge_mode', ['remaining', 'used']],
     ['gauge_style', 'user_gauge_style', ['standard', 'segmented', 'minimal']],
     ['unit_format', 'user_unit_format', ['auto', 'gb_only']],
@@ -4150,6 +4161,14 @@ function _syncUserAppearanceControls() {
     btn.classList.toggle('ring-cyan-500', isAct);
     btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
   });
+
+  // Surface Style (Classic vs iOS Liquid Glass)
+  const surfaceKey = _readPrefLS('remna_user_surface', ['classic', 'glass'], 'classic');
+  _applySurfaceStyleToRoot(surfaceKey);
+  const surfClassicBtn = $('surfaceClassicBtn');
+  const surfGlassBtn = $('surfaceGlassBtn');
+  if (surfaceKey === 'glass') _applySegmentedPillState(surfGlassBtn, surfClassicBtn);
+  else _applySegmentedPillState(surfClassicBtn, surfGlassBtn);
 
   // Gauge mode, Gauge style, Units, Date Priority, Haptics & Leaderboard Alias
   const gMode = _readPrefLS('user_gauge_mode', ['remaining', 'used'], 'remaining');
@@ -4332,6 +4351,24 @@ window.setUserAccentColor = function(accentKey, showFeedback = true) {
   }
 };
 
+window.setUserSurfaceStyle = function(styleName, showFeedback = true) {
+  const norm = String(styleName || '').toLowerCase() === 'glass' ? 'glass' : 'classic';
+  try { localStorage.setItem('remna_user_surface', norm); } catch (_) {}
+  _persistUserPref('surface_style', norm);
+  _applySurfaceStyleToRoot(norm);
+  _syncUserAppearanceControls();
+  _syncBottomNavIndicator?.();
+  window.hapticFeedback?.('selection');
+  if (showFeedback) {
+    showToast(
+      norm === 'glass'
+        ? _appTr('✨ تم شیشه‌ای (iOS Glass) فعال شد.', '✨ iOS Liquid Glass surface enabled.')
+        : _appTr('✅ استایل رابط کاربری به حالت کلاسیک بازگشت.', '✅ Classic surface style restored.'),
+      'success'
+    );
+  }
+};
+
 function _rehydrateDashboardPrefsChange() {
   if (!window.lastUserData) return;
   try {
@@ -4421,6 +4458,7 @@ window.setUserHapticProfile = function(profile, showFeedback = true) {
 window.resetUserAppearanceDefaults = function() {
   const lsResets = {
     remna_user_accent: 'blue',
+    remna_user_surface: 'classic',
     remna_user_font: 'dastkhat',
     remna_user_icon_pack: 'telegram',
     user_haptic_profile: 'all',
@@ -4455,6 +4493,7 @@ window.resetUserAppearanceDefaults = function() {
   }
   const srvDefaults = {
     accent_color: 'blue',
+    surface_style: 'classic',
     gauge_mode: 'remaining',
     gauge_style: 'standard',
     unit_format: 'auto',

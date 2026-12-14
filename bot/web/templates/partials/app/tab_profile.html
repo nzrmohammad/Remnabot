@@ -520,6 +520,18 @@
                 </div>
               </div>
 
+              <!-- Surface Theme Switcher (Classic vs iOS Liquid Glass) -->
+              <div class="flex items-center justify-between gap-2 py-1 border-t border-card-border pt-2.5">
+                <div class="min-w-0 flex-1">
+                  <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/diamond.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="surface_style_t">استایل رابط کاربری</span></span>
+                  <span class="text-[10.5px] t-muted block mt-0.5 leading-snug" data-i18n="surface_style_d">کلاسیک یا شیشه‌ای (iOS Glass)</span>
+                </div>
+                <div class="flex items-center gap-1 card-inset p-0.5 rounded-lg shrink-0" role="group" aria-label="Surface Style">
+                  <button type="button" id="surfaceClassicBtn" data-act="setUserSurfaceStyle" data-arg="classic" data-i18n="surface_classic_btn" class="px-2.5 py-1 text-[11px] rounded-md font-bold transition tab-pill-active whitespace-nowrap">کلاسیک</button>
+                  <button type="button" id="surfaceGlassBtn" data-act="setUserSurfaceStyle" data-arg="glass" data-i18n="surface_glass_btn" class="px-2.5 py-1 text-[11px] rounded-md font-medium transition t-muted hover:t-main whitespace-nowrap">شیشه‌ای</button>
+                </div>
+              </div>
+
               <!-- App Font Switcher -->
               <div class="flex items-center justify-between gap-2 py-1 border-t border-card-border pt-2.5">
                 <div class="min-w-0 flex-1">
