@@ -317,25 +317,37 @@ html.theme-light[data-accent="rose"] {
 html[data-surface="glass"] {
   --radius-xl: 1.25rem;
   --radius-lg: 1rem;
+  --card-border: rgba(148, 163, 184, 0.24);
+  --c-border: var(--card-border);
+  --modal-border: rgba(148, 163, 184, 0.28);
   --glass-backdrop: linear-gradient(165deg, #070c17 0%, #0d1629 52%, #080d1a 100%);
-  --glass-card-bg: rgba(20, 30, 52, 0.64);
+  --glass-card-bg: rgba(20, 30, 52, 0.68);
   --glass-inset-bg: rgba(12, 20, 36, 0.56);
-  --glass-border: rgba(148, 163, 184, 0.18);
+  --glass-modal-bg: rgba(17, 26, 46, 0.88);
+  --glass-border: rgba(148, 163, 184, 0.24);
+  --glass-inset-border: rgba(148, 163, 184, 0.2);
   --glass-highlight: rgba(255, 255, 255, 0.08);
   --glass-shadow: 0 12px 32px -6px rgba(0, 0, 0, 0.44);
-  --glass-dock-bg: rgba(15, 23, 42, 0.76);
+  --glass-dock-bg: rgba(15, 23, 42, 0.78);
   --glass-dock-shadow: 0 14px 34px -8px rgba(0, 0, 0, 0.52);
-  --glass-pill-btn-bg: rgba(255, 255, 255, 0.08);
+  --glass-pill-btn-bg: rgba(255, 255, 255, 0.09);
+  --glass-overlay: rgba(6, 10, 20, 0.58);
 }
 
 html.theme-light[data-surface="glass"] {
+  --card-border: rgba(148, 163, 184, 0.36);
+  --c-border: var(--card-border);
+  --modal-border: rgba(148, 163, 184, 0.38);
   --glass-backdrop: linear-gradient(165deg, #e7eef9 0%, #f1f5fc 46%, #e9effa 100%);
-  --glass-card-bg: rgba(255, 255, 255, 0.8);
-  --glass-inset-bg: rgba(232, 239, 252, 0.68);
-  --glass-border: rgba(255, 255, 255, 0.88);
-  --glass-highlight: rgba(255, 255, 255, 0.94);
+  --glass-card-bg: rgba(255, 255, 255, 0.84);
+  --glass-inset-bg: rgba(232, 239, 252, 0.72);
+  --glass-modal-bg: rgba(255, 255, 255, 0.92);
+  --glass-border: rgba(148, 163, 184, 0.36);
+  --glass-inset-border: rgba(148, 163, 184, 0.3);
+  --glass-highlight: rgba(255, 255, 255, 0.95);
   --glass-shadow: 0 10px 28px -8px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
-  --glass-dock-bg: rgba(255, 255, 255, 0.8);
+  --glass-dock-bg: rgba(255, 255, 255, 0.84);
   --glass-dock-shadow: 0 12px 32px -6px rgba(15, 23, 42, 0.14);
-  --glass-pill-btn-bg: rgba(255, 255, 255, 0.8);
+  --glass-pill-btn-bg: rgba(255, 255, 255, 0.86);
+  --glass-overlay: rgba(15, 23, 42, 0.28);
 }
