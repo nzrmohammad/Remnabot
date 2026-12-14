@@ -2996,12 +2996,77 @@ html[data-surface="glass"] .shop-plan-card .shop-plan-specs,
 html[data-surface="glass"] .badge-plan-type,
 html[data-surface="glass"] .code-chip,
 html[data-surface="glass"] #dashboardSubGaugeCard .grid > div,
+html[data-surface="glass"] .bday-grid-btn:not(.active-bday-item),
+html[data-surface="glass"] .alert-picker-option:not(.active-alert-opt),
+html[data-surface="glass"] #trafficPercentTriggerBtn,
+html[data-surface="glass"] #expireDaysTriggerBtn,
+html[data-surface="glass"] #manualCardTopupSection > div,
+html[data-surface="glass"] #speedTestModal .bg-slate-900\/80,
 html[data-surface="glass"] select:not(.on-dark):not(.surface-dark),
 html[data-surface="glass"] textarea:not(.on-dark):not(.surface-dark),
 html[data-surface="glass"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(.bg-transparent):not(.on-dark):not(.surface-dark) {
   background-color: var(--glass-inset-bg);
   border: 1px solid var(--glass-inset-border);
   box-shadow: inset 0 1px 0 var(--glass-highlight);
+}
+
+html[data-surface="glass"] .bday-grid-btn:not(.active-bday-item),
+html[data-surface="glass"] .alert-picker-option:not(.active-alert-opt) {
+  color: var(--text-main);
+}
+
+html[data-surface="glass"] .chat-bubble-user {
+  background: var(--c-accent-soft);
+  border: 1px solid var(--c-accent-border);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+}
+
+html[data-surface="glass"] .chat-bubble-admin {
+  background: var(--glass-inset-bg);
+  border: 1px solid var(--glass-inset-border);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
+}
+
+html[data-surface="glass"] .user-wallet-card-face {
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: var(--glass-dock-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.30);
+}
+
+html[data-surface="glass"] .admin-subtab-bar {
+  background: var(--glass-dock-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: 1rem;
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight);
+  backdrop-filter: blur(20px) saturate(1.7);
+  -webkit-backdrop-filter: blur(20px) saturate(1.7);
+}
+
+html[data-surface="glass"] .admin-subtab-btn.is-active,
+html[data-surface="glass"] .admin-subtab-btn[aria-selected="true"] {
+  background: var(--glass-lens-bg);
+  color: var(--text-main);
+  border: 1px solid var(--glass-lens-border);
+  box-shadow: var(--glass-lens-shadow);
+}
+
+html.theme-light[data-surface="glass"] .admin-subtab-btn.is-active,
+html.theme-light[data-surface="glass"] .admin-subtab-btn[aria-selected="true"] {
+  color: var(--c-accent);
+}
+
+html.theme-light[data-surface="glass"]:is(.iconpack-lucide, .iconpack-mingcute, .iconpack-solar, .iconpack-phosphor, .iconpack-telegram, .iconpack-fluent) .admin-subtab-btn:is(.is-active, [aria-selected="true"]) img.ui-icon-img[src] {
+  filter: none;
+}
+
+html[data-surface="glass"] #topupMethodTabs > .tab-pill-active {
+  background: var(--glass-lens-bg);
+  color: var(--text-main);
+  border: 1px solid var(--glass-lens-border);
+  box-shadow: var(--glass-lens-shadow);
+}
+
+html.theme-light[data-surface="glass"] #topupMethodTabs > .tab-pill-active {
+  color: var(--c-accent);
 }
 
 html[data-surface="glass"] :is(.input-base, .select-base, .textarea-base):focus {
@@ -3065,6 +3130,7 @@ html[data-surface="glass"] input[type="range"]::-webkit-slider-thumb {
 
 html[data-surface="glass"] .btn-primary,
 html[data-surface="glass"] .btn-danger,
+html[data-surface="glass"] #startSpeedTestBtn,
 html[data-surface="glass"] [class*="btn-plan-"] {
   border-radius: 9999px;
   box-shadow: var(--shadow-accent), inset 0 1px 0 rgba(255, 255, 255, 0.34);
