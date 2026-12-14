@@ -2730,7 +2730,8 @@ html.theme-light[data-surface="glass"] .settings-box:not(.surface-dark):not(.on-
 }
 
 /* --- 2. Diagonal Specular Rim Light on Crystalline Floating Chrome --- */
-/* Note: :where() prevents ID specificity bleed onto fixed #appToast (.modal-card) */
+/* Note: :where() prevents ID specificity bleed onto fixed #appToast (.modal-card);
+   .modal-card is excluded from ::before rim to avoid colliding with mobile sheet grabber ::before */
 html[data-surface="glass"] :where(
   #headerProfileCluster,
   #adminTopBar > div:first-child,
@@ -2753,7 +2754,6 @@ html[data-surface="glass"] :is(
   #openSupportBtn,
   #openAuditLogsHeaderBtn,
   #adminThemeToggle,
-  .modal-card,
   #appToast,
   .card:is(.segmented-track, :has(> .tab-pill-active))
 )::before {
@@ -2843,6 +2843,12 @@ html[data-surface="glass"] #adminContentArea {
   padding-bottom: calc(6.75rem + env(safe-area-inset-bottom, 0px));
 }
 
+/* Preserve mobile virtual keyboard clearance when keyboard opens in Glass mode */
+html.vkb-open[data-surface="glass"] #contentArea,
+html.vkb-open[data-surface="glass"] #adminContentArea {
+  padding-bottom: calc(6.75rem + var(--vkb-offset, 0px));
+}
+
 /* --- 4. Floating iOS 26 Liquid Glass Tab Bar & Sliding Lens --- */
 @keyframes liquidLensMorph {
   0% { filter: brightness(1); }
@@ -2873,13 +2879,13 @@ html[data-surface="glass"] #adminNavBottom .admin-nav-btn {
   position: relative;
   z-index: 2;
   border-radius: 9999px;
-  min-width: 0;
   padding: 0.25rem 0.125rem;
   transition: color 0.2s ease, transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 html[data-surface="glass"] #navBottom .nav-btn {
   flex: 1 1 0%;
+  min-width: 0;
 }
 
 html[data-surface="glass"] #navBottom .nav-btn::before,
@@ -2936,45 +2942,35 @@ html[data-surface="glass"] .modal-backdrop {
   animation: none;
 }
 
-html[data-surface="glass"] .modal-card {
+html[data-surface="glass"] .modal-card:not(#appToast) {
   background-color: var(--glass-modal-bg);
-  border-radius: 1.75rem;
+  border-radius: 1.5rem;
   box-shadow: var(--glass-dock-shadow), inset 0 1px 0 var(--glass-highlight), inset 0 -1px 0 var(--glass-bottom-rim);
   backdrop-filter: blur(34px) saturate(1.9);
   -webkit-backdrop-filter: blur(34px) saturate(1.9);
   animation: modalGlassIn 300ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-html[data-surface="glass"] :where(.modal-card) {
+html[data-surface="glass"] :where(.modal-card:not(#appToast)) {
   border: 1px solid var(--glass-border);
 }
 
-html[data-surface="glass"] .modal-backdrop > .modal-card:is(.p-4, .p-5) {
-  padding-top: 1.375rem;
-}
-
-html[data-surface="glass"] .modal-backdrop > .modal-card:is(.p-4, .p-5)::after {
-  content: "";
-  position: absolute;
-  top: 0.45rem;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 2.25rem;
-  height: 0.22rem;
-  border-radius: 9999px;
-  background-color: var(--glass-grabber);
-  pointer-events: none;
-  z-index: 2;
+@media (max-width: 639px) {
+  html[data-surface="glass"] .modal-backdrop > .modal-card:not(.surface-dark):not(.on-dark)::before {
+    background-color: var(--glass-grabber);
+    opacity: 1;
+  }
 }
 
 html[data-surface="glass"] #appToast {
   position: fixed;
   background-color: var(--glass-modal-bg);
   border: 1px solid var(--glass-border);
-  border-radius: 9999px;
+  border-radius: 1.125rem;
   box-shadow: var(--glass-dock-shadow), inset 0 1px 0 var(--glass-highlight);
   backdrop-filter: blur(28px) saturate(1.9);
   -webkit-backdrop-filter: blur(28px) saturate(1.9);
+  animation: none;
 }
 
 /* --- 6. Shop Plan Accents, Nested Controls & Liquid Press Physics --- */

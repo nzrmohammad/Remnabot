@@ -3055,9 +3055,10 @@ function syncSlidingNavIndicator(navOrId, indOrId, activeSelector = '.nav-btn.is
   nav.classList.add('has-sliding-indicator');
   const isGlass = document.documentElement?.getAttribute('data-surface') === 'glass';
   const borderLeft = nav.clientLeft || 0;
+  const scrollLeft = nav.scrollLeft || 0;
   const x = isGlass
-    ? Math.round(btnRect.left - navRect.left - borderLeft)
-    : Math.round(btnRect.left - navRect.left - borderLeft + (btnRect.width - 28) / 2);
+    ? Math.round(btnRect.left - navRect.left - borderLeft + scrollLeft)
+    : Math.round(btnRect.left - navRect.left - borderLeft + scrollLeft + (btnRect.width - 28) / 2);
   const prevX = ind.dataset.lastIndX;
   ind.style.width = isGlass ? `${Math.round(btnRect.width)}px` : '';
   ind.style.opacity = '1';

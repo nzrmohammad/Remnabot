@@ -301,10 +301,12 @@ def test_tailwind_config_excludes_dist_js():
 
 
 def test_glass_toast_remains_fixed_outside_body_flex_flow():
-    """Prevent #appToast (.modal-card) from being forced to position: relative inside flex #appBody."""
+    """Prevent #appToast (.modal-card) from losing position: fixed, jumping off-center, or colliding with mobile modal grabbers."""
     components_css = COMPONENTS_CSS_PATH.read_text(encoding="utf-8")
     assert ".modal-card:not(#appToast)" in components_css
     assert "html[data-surface=\"glass\"] #appToast {\n  position: fixed;" in components_css
+    assert "html.vkb-open[data-surface=\"glass\"] #contentArea" in components_css
+
 
 
 
