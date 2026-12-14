@@ -41,7 +41,7 @@
           <img id="modalQrImage" src="" alt="کیوآرکد اشتراک" class="w-44 h-44 object-contain" loading="lazy" width="176" height="176">
         </div>
         <div class="space-y-2 pt-1">
-          <button id="copySubFromQrModalBtn" class="w-full bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold py-2.5 rounded-xl transition shadow active:scale-95 flex items-center justify-center gap-2">
+          <button id="copySubFromQrModalBtn" class="w-full btn btn-primary text-xs font-bold py-2.5 rounded-xl transition shadow active:scale-95 flex items-center justify-center gap-2">
             <span class="flex items-center justify-center gap-1"><img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" /> <span data-i18n="copy_sub_link_btn">کپی لینک اشتراک</span></span>
           </button>
         </div>
@@ -236,7 +236,7 @@
 
         <!-- Chat Input Bar (Send button always anchored on the right) -->
         <div class="bg-slate-500/5 border-t border-card-border p-3 flex items-center gap-2 shrink-0" dir="rtl">
-          <button id="sendMessageBtn" class="bg-blue-600 hover:bg-blue-500 text-white p-2 rounded-xl transition active:scale-95 flex items-center justify-center font-bold" title="ارسال پیام">
+          <button id="sendMessageBtn" class="btn btn-primary p-2 rounded-xl transition active:scale-95 flex items-center justify-center font-bold" title="ارسال پیام">
             <img src="/static/img/icons/rocket.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
           </button>
           <input type="text" id="chatInput" dir="auto" placeholder="پیام خود را برای پشتیبان بنویسید..." data-i18n-placeholder="support_input_ph" class="input-base text-xs flex-1" />
@@ -430,7 +430,7 @@
 
         <!-- 3 Segmented Tabs: [روز] [ماه] [سال] -->
         <div class="bday-tabs-bar card-inset p-1 rounded-xl border border-card-border flex items-center gap-1" dir="rtl">
-          <button type="button" id="bdayTabDay" data-act="switchBdayPickerTab" data-arg="day" class="flex-1 py-1.5 rounded-xl font-bold text-xs bg-indigo-600 text-white shadow transition flex items-center justify-center gap-1">
+          <button type="button" id="bdayTabDay" data-act="switchBdayPickerTab" data-arg="day" class="flex-1 py-1.5 rounded-xl font-bold text-xs tab-pill-active transition flex items-center justify-center gap-1">
             <span><img src="/static/img/icons/calendar.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle ml-1" width="14" height="14" alt="" /><span data-i18n="bday_day_tab">روز:</span></span> <span id="bdayDayPillVal">1</span>
           </button>
           <button type="button" id="bdayTabMonth" data-act="switchBdayPickerTab" data-arg="month" class="flex-1 py-1.5 rounded-xl font-medium text-xs t-muted hover:t-main transition flex items-center justify-center gap-1">

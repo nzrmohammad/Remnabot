@@ -2268,16 +2268,16 @@ function switchTopupTab(tab) {
 
   Object.values(tabMap).forEach(({ btn, view }) => {
     if (btn) {
-      btn.classList.remove('bg-blue-600', 'text-white', 'font-bold');
-      btn.classList.add('text-slate-400', 'font-medium');
+      btn.classList.remove('tab-pill-active', 'font-bold');
+      btn.classList.add('t-muted', 'font-medium');
     }
     if (view) view.classList.add('hidden');
   });
 
   const target = tabMap[tab];
   if (target) {
-    target.btn?.classList.add('bg-blue-600', 'text-white', 'font-bold');
-    target.btn?.classList.remove('text-slate-400', 'font-medium');
+    target.btn?.classList.add('tab-pill-active', 'font-bold');
+    target.btn?.classList.remove('t-muted', 'font-medium');
     target.view?.classList.remove('hidden');
   }
   window.syncTopupModalCurrencyUI();

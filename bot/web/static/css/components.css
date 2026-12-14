@@ -1687,26 +1687,6 @@ html.theme-light .wallet-hero-card #walletTabBalance {
   border-color: rgba(236, 72, 153, 0.4);
 }
 
-/* Top-up method tabs: uniform single-line compact pill bar */
-#topupMethodTabs .topup-method-tab {
-  min-height: 34px;
-  height: 34px;
-  white-space: nowrap;
-  flex-shrink: 0;
-  line-height: 1;
-}
-#topupMethodTabs .topup-method-tab > .ui-icon-img {
-  margin: 0;
-}
-#giftModal [role="tablist"] {
-  border-color: rgba(51, 65, 85, 0.4);
-}
-html.theme-light #giftModal button.card-inset,
-html.theme-light #giftModal .card-inset,
-html.theme-light #giftModal [role="tablist"] {
-  border-color: var(--card-border);
-}
-
 /* --- 18. Admin Panel Light Theme Unification --- */
 html.theme-light #phoneFrame {
   border-color: var(--card-border);
@@ -2785,7 +2765,9 @@ html[data-surface="glass"] .top-nav-bar {
 
 html[data-surface="glass"] #themeToggle,
 html[data-surface="glass"] #openSupportBtn,
-html[data-surface="glass"] #switchAccountBtn {
+html[data-surface="glass"] #switchAccountBtn,
+html[data-surface="glass"] #openAuditLogsHeaderBtn,
+html[data-surface="glass"] #adminThemeToggle {
   border-radius: 9999px;
   background-color: var(--glass-pill-btn-bg);
   border: 1px solid var(--glass-border);

@@ -32,7 +32,7 @@ html.theme-light #profileAvatarInitial {
   color: #ffffff;
 }
 
-html.theme-light .speedtest-entry-btn {
+html.theme-light:not([data-surface="glass"]) .speedtest-entry-btn {
   background-color: var(--card-bg);
   border-color: var(--card-border);
 }
@@ -65,7 +65,7 @@ html.theme-light .speedtest-entry-btn:hover .speedtest-sub {
   font-weight: 500;
 }
 
-html.theme-light #speedTestModal .modal-card {
+html.theme-light:not([data-surface="glass"]) #speedTestModal .modal-card {
   background-color: var(--card-bg);
   border-color: var(--frame-border);
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.15);
@@ -86,7 +86,7 @@ html.theme-light #speedTestModal .modal-card p {
   color: var(--text-muted);
 }
 
-html.theme-light #speedNetworkInfoBox {
+html.theme-light:not([data-surface="glass"]) #speedNetworkInfoBox {
   background-color: var(--card-inner-bg);
   border-color: var(--card-border);
 }
@@ -133,7 +133,7 @@ html.theme-light #speedDataUsed {
   color: var(--text-main);
 }
 
-html.theme-light .speed-chip-card {
+html.theme-light:not([data-surface="glass"]) .speed-chip-card {
   background-color: var(--card-inner-bg);
   border-color: var(--card-border);
 }
@@ -153,7 +153,7 @@ html.theme-light #speedJitterVal {
   color: var(--c-purple);
 }
 
-html.theme-light #speedStatusBadge {
+html.theme-light:not([data-surface="glass"]) #speedStatusBadge {
   background-color: var(--card-inner-bg);
   border-color: var(--card-border);
   color: var(--text-main);
@@ -178,17 +178,17 @@ html.theme-light #speedStatusBadge:is(.bg-rose-950\/70, .bg-rose-950\/60) {
   border-color: var(--c-danger-border);
   color: var(--c-danger);
 }
-html.theme-light #speedTestModal .bg-slate-900\/80 {
+html.theme-light:not([data-surface="glass"]) #speedTestModal .bg-slate-900\/80 {
   background-color: var(--card-inner-bg);
   border-color: var(--card-border);
 }
 
-html.theme-light #closeSpeedTestModalBtn {
+html.theme-light:not([data-surface="glass"]) #closeSpeedTestModalBtn {
   background-color: var(--page-bg);
   border-color: var(--card-border);
   color: var(--text-muted);
 }
-html.theme-light #closeSpeedTestModalBtn:hover {
+html.theme-light:not([data-surface="glass"]) #closeSpeedTestModalBtn:hover {
   background-color: var(--inset-bg);
   color: var(--text-main);
 }
@@ -262,8 +262,8 @@ html.theme-light .bg-orange-500\/15 {
 /* ======================================================== */
 /* High Contrast Light Theme: Birthday & Alert Modals       */
 /* ======================================================== */
-html.theme-light #birthdayModal .modal-card,
-html.theme-light #alertThresholdModal .modal-card {
+html.theme-light:not([data-surface="glass"]) #birthdayModal .modal-card,
+html.theme-light:not([data-surface="glass"]) #alertThresholdModal .modal-card {
   background-color: var(--modal-bg);
   border-color: var(--modal-border);
   color: var(--text-main);
@@ -280,7 +280,7 @@ html.theme-light #alertThresholdModal p {
   color: var(--text-muted);
 }
 
-html.theme-light .bday-preview-box {
+html.theme-light:not([data-surface="glass"]) .bday-preview-box {
   background-color: var(--card-inner-bg);
   border-color: var(--card-border);
 }
@@ -295,21 +295,21 @@ html.theme-light #bdayYearDisplay {
   color: var(--c-accent);
 }
 
-html.theme-light .bday-tabs-bar {
+html.theme-light:not([data-surface="glass"]) .bday-tabs-bar {
   background-color: var(--card-inner-bg);
   border-color: var(--card-border);
 }
 
-html.theme-light .bday-tabs-bar button:not(.bg-indigo-600) {
+html.theme-light .bday-tabs-bar button:not(.tab-pill-active) {
   color: var(--text-muted);
 }
 
-html.theme-light .bday-pane {
+html.theme-light:not([data-surface="glass"]) .bday-pane {
   background-color: var(--card-inner-bg);
   border-color: var(--card-border);
 }
 
-html.theme-light .bday-grid-btn:not(.active-bday-item) {
+html.theme-light:not([data-surface="glass"]) .bday-grid-btn:not(.active-bday-item) {
   background-color: var(--card-bg);
   border-color: var(--card-border);
   color: var(--text-main);
@@ -320,19 +320,19 @@ html.theme-light .bday-grid-btn:not(.active-bday-item):hover {
   color: var(--c-accent);
 }
 
-html.theme-light .bday-grid-btn.active-bday-item {
-  background-color: var(--c-accent);
-  color: var(--text-inverse);
-  border-color: var(--c-accent-solid);
+.bday-grid-btn.active-bday-item {
+  background-color: var(--c-accent-solid);
+  color: var(--on-accent);
+  border-color: var(--c-accent-border);
 }
 
-html.theme-light .alert-picker-option:not(.active-alert-opt) {
+html.theme-light:not([data-surface="glass"]) .alert-picker-option:not(.active-alert-opt) {
   background-color: var(--card-inner-bg);
   border-color: var(--card-border);
   color: var(--text-main);
 }
 
-html.theme-light .alert-picker-option:not(.active-alert-opt):hover {
+html.theme-light:not([data-surface="glass"]) .alert-picker-option:not(.active-alert-opt):hover {
   background-color: var(--card-inner-bg);
   border-color: var(--card-border);
 }
@@ -343,8 +343,8 @@ html.theme-light .alert-picker-option.active-alert-opt {
   color: var(--c-accent);
 }
 
-html.theme-light #trafficPercentTriggerBtn,
-html.theme-light #expireDaysTriggerBtn {
+html.theme-light:not([data-surface="glass"]) #trafficPercentTriggerBtn,
+html.theme-light:not([data-surface="glass"]) #expireDaysTriggerBtn {
   background-color: var(--card-bg);
   border-color: var(--card-border);
 }
@@ -394,18 +394,18 @@ html.theme-light #expireDaysDisplay {
 }
 
 /* Light Theme: Topup Method Tabs & Card Details */
-html.theme-light #topupMethodTabs {
+html.theme-light:not([data-surface="glass"]) #topupMethodTabs {
   background-color: var(--page-bg);
   border-color: var(--card-border);
 }
-html.theme-light #topupMethodTabs button {
+html.theme-light #topupMethodTabs button:not(.tab-pill-active) {
   color: var(--text-muted);
 }
-html.theme-light #topupMethodTabs button.bg-blue-600 {
+html.theme-light #topupMethodTabs button.tab-pill-active {
   background-color: var(--c-accent-solid);
   color: var(--text-inverse);
 }
-html.theme-light #manualCardTopupSection > div {
+html.theme-light:not([data-surface="glass"]) #manualCardTopupSection > div {
   background-color: var(--card-inner-bg);
   border-color: var(--card-border);
 }
@@ -455,7 +455,7 @@ html.theme-light .wheel-streak-note {
 }
 
 /* Light Mode Overrides for Unified System Screens */
-html.theme-light .system-status-card {
+html.theme-light:not([data-surface="glass"]) .system-status-card {
   background-color: var(--card-bg);
   border-color: var(--card-border);
   box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.04);

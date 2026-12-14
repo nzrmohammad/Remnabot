@@ -77,7 +77,7 @@ function showWheelResultModal({ icon = '🎉', title = _wheelTr('تبریک!', '
       anchor.href = safeUrl;
       anchor.target = '_blank';
       anchor.rel = 'noopener noreferrer';
-      anchor.className = 'inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow transition active:scale-95';
+      anchor.className = 'btn btn-primary inline-flex items-center gap-1.5 px-4 py-2 rounded-xl font-bold text-xs shadow transition active:scale-95';
       const icSpan = document.createElement('span');
       icSpan.className = 'inline-flex items-center justify-center shrink-0';
       icSpan.innerHTML = typeof window.uiIcon === 'function' ? window.uiIcon('bell', 'w-4 h-4 brightness-0 invert') : '';

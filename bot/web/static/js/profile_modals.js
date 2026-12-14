@@ -25,7 +25,7 @@ function switchBdayPickerTab(tab) {
     if (t === tab) {
       if (pane) pane.classList.remove('hidden');
       if (tabBtn) {
-        tabBtn.className = 'flex-1 py-1.5 rounded-xl font-bold text-xs bg-indigo-600 text-white shadow transition flex items-center justify-center gap-1';
+        tabBtn.className = 'flex-1 py-1.5 rounded-xl font-bold text-xs tab-pill-active transition flex items-center justify-center gap-1';
       }
     } else {
       if (pane) pane.classList.add('hidden');
@@ -68,10 +68,10 @@ function selectBdayItem(type, val, displayText, autoAdvance = false) {
     container.querySelectorAll('.bday-grid-btn').forEach(btn => {
       const bVal = btn.getAttribute('data-val');
       if (String(bVal) === String(val)) {
-        btn.classList.add('active-bday-item', 'bg-indigo-600', 'text-white', 'font-bold', 'border-indigo-400');
+        btn.classList.add('active-bday-item', 'font-bold');
         btn.classList.remove('t-main', 'card-inset', 'border-card-border');
       } else {
-        btn.classList.remove('active-bday-item', 'bg-indigo-600', 'text-white', 'font-bold', 'border-indigo-400');
+        btn.classList.remove('active-bday-item', 'font-bold');
         btn.classList.add('t-main', 'card-inset', 'border-card-border');
       }
     });
