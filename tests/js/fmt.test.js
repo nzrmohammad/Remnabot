@@ -17,6 +17,8 @@ const {
   hapticFeedback,
   getUserHapticProfile,
   syncTelegramThemeParams,
+  syncTelegramChromeColors,
+  syncSlidingNavIndicator,
   nativeConfirm,
   formatDisplayMoneyParts,
   getEffectiveDisplayCurrency,
@@ -2274,6 +2276,68 @@ test('personalization: gb_only unit format, haptic profiles, and formatDeviceKin
   } finally {
     delete global.window;
     delete global.localStorage;
+  }
+});
+
+test('iOS 26 Liquid Glass syncSlidingNavIndicator & chrome colors work across classic/glass and light/dark', () => {
+  let surface = 'glass';
+  const navClasses = new Set();
+  const indClasses = new Set();
+  const activeBtn = { getBoundingClientRect: () => ({ left: 112, width: 76 }) };
+  const nav = {
+    clientLeft: 1,
+    classList: { add: (c) => navClasses.add(c) },
+    querySelector: () => activeBtn,
+    getBoundingClientRect: () => ({ left: 10, width: 380 }),
+  };
+  const ind = {
+    style: {},
+    dataset: {},
+    offsetWidth: 76,
+    classList: { add: (c) => indClasses.add(c), remove: (c) => indClasses.delete(c) },
+  };
+  const prevDoc = global.document;
+  global.document = {
+    documentElement: { getAttribute: (k) => (k === 'data-surface' ? surface : null) },
+    getElementById: (id) => (id === 'navBottom' ? nav : id === 'bottomNavIndicator' ? ind : null),
+  };
+  try {
+    // Glass mode: full-width sliding lens
+    syncSlidingNavIndicator('navBottom', 'bottomNavIndicator');
+    assert.strictEqual(ind.style.width, '76px');
+    assert.strictEqual(ind.style.transform, 'translate3d(101px, 0, 0)');
+    assert.ok(navClasses.has('has-sliding-indicator'));
+
+    // Moving to another tab triggers morph animation class
+    activeBtn.getBoundingClientRect = () => ({ left: 188, width: 76 });
+    syncSlidingNavIndicator('navBottom', 'bottomNavIndicator');
+    assert.strictEqual(ind.style.transform, 'translate3d(177px, 0, 0)');
+    assert.ok(indClasses.has('is-morphing'));
+    clearTimeout(ind._morphTimer);
+
+    // Classic mode: resets inline width and centers 28px bar
+    surface = '';
+    syncSlidingNavIndicator('navBottom', 'bottomNavIndicator');
+    assert.strictEqual(ind.style.width, '');
+    assert.strictEqual(ind.style.transform, 'translate3d(201px, 0, 0)');
+
+    // Glass Dark & Light chrome color sync
+    surface = 'glass';
+    const tgCalls = {};
+    const mockTg = {
+      setHeaderColor: (c) => { tgCalls.h = c; },
+      setBackgroundColor: (c) => { tgCalls.b = c; },
+      setBottomBarColor: (c) => { tgCalls.bot = c; },
+    };
+    syncTelegramChromeColors(false, mockTg);
+    assert.strictEqual(tgCalls.h, '#050811');
+    assert.strictEqual(tgCalls.b, '#060a14');
+    syncTelegramChromeColors(true, mockTg);
+    assert.strictEqual(tgCalls.h, '#eaf0f8');
+    assert.strictEqual(tgCalls.b, '#e9eff8');
+  } finally {
+    if (prevDoc === undefined) delete global.document;
+    else global.document = prevDoc;
   }
 });
 

@@ -2764,8 +2764,8 @@ function syncTelegramChromeColors(isLight, tgInstance = null) {
   const hColor = isLight ? '#f1f5f9' : '#111a2e';
   const bColor = isLight ? '#f1f5f9' : '#0c1220';
   const isGlass = typeof document !== 'undefined' && document.documentElement?.getAttribute('data-surface') === 'glass';
-  const targetH = isGlass ? (isLight ? '#d6e1f0' : '#070c17') : hColor;
-  const targetB = isGlass ? (isLight ? '#dde6f4' : '#080d1a') : bColor;
+  const targetH = isGlass ? (isLight ? '#eaf0f8' : '#050811') : hColor;
+  const targetB = isGlass ? (isLight ? '#e9eff8' : '#060a14') : bColor;
   try { webApp.setHeaderColor?.(targetH); } catch (e) {}
   try { webApp.setBackgroundColor?.(targetB); } catch (e) {}
   try { webApp.setBottomBarColor?.(targetH); } catch (e) {}
@@ -3036,6 +3036,40 @@ function updateTopPadding(topBarId) {
     }
   }
   topBar.style.paddingTop = padTop + 'px';
+  const headerH = topBar.offsetHeight || (padTop + 44);
+  document.documentElement?.style?.setProperty?.('--glass-header-clearance', (headerH + 8) + 'px');
+}
+
+function syncSlidingNavIndicator(navOrId, indOrId, activeSelector = '.nav-btn.is-active, .nav-btn[aria-selected="true"]') {
+  const nav = typeof navOrId === 'string' ? document.getElementById(navOrId) : navOrId;
+  const ind = typeof indOrId === 'string' ? document.getElementById(indOrId) : indOrId;
+  if (!nav || !ind) return;
+  const activeBtn = nav.querySelector(activeSelector);
+  if (!activeBtn) {
+    ind.style.opacity = '0';
+    return;
+  }
+  const navRect = nav.getBoundingClientRect();
+  const btnRect = activeBtn.getBoundingClientRect();
+  if (!navRect.width || !btnRect.width) return;
+  nav.classList.add('has-sliding-indicator');
+  const isGlass = document.documentElement?.getAttribute('data-surface') === 'glass';
+  const borderLeft = nav.clientLeft || 0;
+  const x = isGlass
+    ? Math.round(btnRect.left - navRect.left - borderLeft)
+    : Math.round(btnRect.left - navRect.left - borderLeft + (btnRect.width - 28) / 2);
+  const prevX = ind.dataset.lastIndX;
+  ind.style.width = isGlass ? `${Math.round(btnRect.width)}px` : '';
+  ind.style.opacity = '1';
+  ind.style.transform = `translate3d(${x}px, 0, 0)`;
+  if (isGlass && prevX !== undefined && prevX !== String(x)) {
+    ind.classList.remove('is-morphing');
+    void ind.offsetWidth;
+    ind.classList.add('is-morphing');
+    clearTimeout(ind._morphTimer);
+    ind._morphTimer = setTimeout(() => ind.classList.remove('is-morphing'), 360);
+  }
+  ind.dataset.lastIndX = String(x);
 }
 function delegateClick(containerOrId, selector, handler) {
   const container = typeof containerOrId === 'string' ? document.getElementById(containerOrId) : containerOrId;
@@ -3658,6 +3692,7 @@ if (typeof window !== 'undefined') {
   window.COUNTRY_CATALOG = COUNTRY_CATALOG;
   window.getCountryInfo = getCountryInfo;
   window.updateTopPadding = updateTopPadding;
+  window.syncSlidingNavIndicator = syncSlidingNavIndicator;
   window.getTopOpenModal = getTopOpenModal;
   window.openModal = openModal;
   window.closeModal = closeModal;
@@ -3693,6 +3728,7 @@ if (typeof module !== 'undefined' && module.exports) {
     COUNTRY_CATALOG,
     getCountryInfo,
     updateTopPadding,
+    syncSlidingNavIndicator,
     renderModalPickerRow,
     safeHttpUrl,
     renderCurrencyIcon,

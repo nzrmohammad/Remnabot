@@ -181,6 +181,13 @@
   // --- 2. Tab Navigation ---
   const adminNavButtons = document.querySelectorAll('.admin-nav-btn');
   let _activeAdminTabId = 'tab-admin-overview';
+  const _syncAdminNavIndicator = () => window.syncSlidingNavIndicator?.('adminNavBottom', 'adminBottomNavIndicator', '.admin-nav-btn.is-active, .admin-nav-btn[aria-selected="true"]');
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(_syncAdminNavIndicator);
+  else _syncAdminNavIndicator();
+  if (!window._adminNavIndicatorResizeBound && typeof window.addEventListener === 'function') {
+    window._adminNavIndicatorResizeBound = true;
+    window.addEventListener('resize', _syncAdminNavIndicator, { passive: true });
+  }
 
   function _syncActiveAdminTabVisibility(activeId) {
     document.querySelectorAll('.admin-tab-pane').forEach(pane => {
@@ -226,6 +233,8 @@
     }
     const auditBtn = $('openAuditLogsHeaderBtn');
     if (auditBtn) auditBtn.classList.toggle('hidden', !has('logs'));
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(_syncAdminNavIndicator);
+    else _syncAdminNavIndicator();
   };
 
   adminNavButtons.forEach(btn => {
@@ -240,6 +249,7 @@
         b.classList.toggle('is-active', isTarget);
         b.setAttribute('aria-selected', isTarget ? 'true' : 'false');
       });
+      _syncAdminNavIndicator();
 
       document.getElementById('adminContentArea')?.scrollTo({ top: 0, behavior: 'instant' });
 

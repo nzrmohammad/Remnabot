@@ -1148,6 +1148,11 @@
     if (typeof document === 'undefined') return norm;
     document.documentElement.lang = norm;
     document.documentElement.dir = isEn ? 'ltr' : 'rtl';
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => window.syncSlidingNavIndicator?.('navBottom', 'bottomNavIndicator'));
+    } else {
+      window.syncSlidingNavIndicator?.('navBottom', 'bottomNavIndicator');
+    }
 
     const faBtn = document.getElementById('langFaBtn');
     const enBtn = document.getElementById('langEnBtn');
