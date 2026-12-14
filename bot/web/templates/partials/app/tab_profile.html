@@ -1,4 +1,4 @@
-      <div id="tab-profile" class="tab-pane space-y-4 hidden">
+      <div id="tab-profile" class="tab-pane space-y-4 hidden" data-profile-layout="tabs" data-profile-tab="account">
         
         <!-- User Avatar & Identity Card -->
         <div class="profile-hero-card card p-4 shadow-xl text-center relative overflow-hidden">
@@ -26,8 +26,16 @@
           </div>
         </div>
 
+        <!-- Profile Section Sub-Tabs (Tabbed layout mode — toggleable back to classic list) -->
+        <div id="profileMainTabsBar" class="card segmented-track p-1 rounded-2xl border border-card-border shadow-sm grid grid-cols-4 gap-1 text-[10px] sm:text-xs" role="tablist" aria-label="Profile Sections">
+          <button type="button" id="profileTabBtn-account" data-act="setUserProfileTab" data-arg="account" role="tab" aria-selected="true" class="min-w-0 py-1.5 px-1 rounded-lg font-bold tab-pill-active transition text-center flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap text-[10px] sm:text-xs"><img src="/static/img/icons/profile.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span data-i18n="prof_tab_account">حساب</span></button>
+          <button type="button" id="profileTabBtn-appearance" data-act="setUserProfileTab" data-arg="appearance" role="tab" aria-selected="false" class="min-w-0 py-1.5 px-1 rounded-lg font-medium t-muted hover:t-main transition text-center flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap text-[10px] sm:text-xs"><img src="/static/img/icons/sparkles.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span data-i18n="prof_tab_appearance">ظاهر</span></button>
+          <button type="button" id="profileTabBtn-alerts" data-act="setUserProfileTab" data-arg="alerts" role="tab" aria-selected="false" class="min-w-0 py-1.5 px-1 rounded-lg font-medium t-muted hover:t-main transition text-center flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap text-[10px] sm:text-xs"><img src="/static/img/icons/bell.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span data-i18n="prof_tab_alerts">هشدارها</span></button>
+          <button type="button" id="profileTabBtn-security" data-act="setUserProfileTab" data-arg="security" role="tab" aria-selected="false" class="min-w-0 py-1.5 px-1 rounded-lg font-medium t-muted hover:t-main transition text-center flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap text-[10px] sm:text-xs"><img src="/static/img/icons/shield.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /><span data-i18n="prof_tab_security">امنیت</span></button>
+        </div>
+
         <!-- User Achievements & Milestone Badges Strip (نوار دستاوردها و مدال‌های کاربری) -->
-        <div id="profileBadgesCard" class="card shadow-sm overflow-hidden transition-all duration-300">
+        <div id="profileBadgesCard" data-profile-pane="account" class="card shadow-sm overflow-hidden transition-all duration-300">
           <button id="toggleProfileBadgesBtn" type="button" class="w-full p-3.5 flex items-center justify-between text-right hover:bg-slate-500/10 transition active:scale-[0.99]">
             <div class="flex items-center gap-2.5">
               <div class="w-5 h-5 flex items-center justify-center shrink-0">
@@ -77,8 +85,8 @@
         </div>
 
         <!-- Group 1: حساب کاربری، همکاری و باشگاه مشتریان -->
-        <div class="space-y-2.5">
-          <div class="flex items-center justify-between gap-2 px-1">
+        <div id="profileAccountGroup" data-profile-pane="account" class="space-y-2.5">
+          <div data-profile-classic-only="1" class="flex items-center justify-between gap-2 px-1">
             <h4 class="font-extrabold text-xs t-main flex items-center gap-1.5">
               <img src="/static/img/icons/profile.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" aria-hidden="true" />
               <span data-i18n="prof_account_section_title">حساب کاربری و باشگاه</span>
@@ -413,7 +421,7 @@
         <!-- Group 2: تنظیمات و شخصی‌سازی -->
         <div id="profileSettingsGroup" class="space-y-2.5 pt-1 border-t border-card-border">
         <!-- Settings Section Header with Quick Language Switch -->
-        <div class="flex items-center justify-between gap-2 px-1 pt-1.5">
+        <div id="profileSettingsHeaderRow" data-profile-pane="appearance" class="flex items-center justify-between gap-2 px-1 pt-1.5">
           <h4 class="font-extrabold text-xs t-main flex items-center gap-1.5">
             <img src="/static/img/icons/settings.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" aria-hidden="true" />
             <span data-i18n="settings_section_title">تنظیمات و شخصی‌سازی</span>
@@ -425,7 +433,7 @@
         </div>
 
         <!-- Quick Settings Search & Popular Shortcuts -->
-        <div id="profileSettingsQuickNav" class="space-y-1.5">
+        <div id="profileSettingsQuickNav" data-profile-classic-only="1" class="space-y-1.5">
           <div class="relative">
             <input type="search" id="profileSettingsSearchInput" placeholder="جستجوی سریع تنظیمات (مثلاً: رنگ، فونت، گزارش شبانه، فاکتور)..." data-i18n-placeholder="settings_search_ph" class="input-base input-compact w-full rounded-xl px-3 py-1.5 text-[11px]" />
           </div>
@@ -438,7 +446,7 @@
         </div>
 
         <!-- 1. Box: ظاهر و نمایش برنامه -->
-        <div class="settings-box shadow transition-all">
+        <div data-profile-pane="appearance" class="settings-box shadow transition-all">
           <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between gap-2 cursor-pointer select-none transition" data-act="toggleSettingsBox" data-arg="userBoxWalletSettings">
             <div class="flex items-center gap-2.5 min-w-0 flex-1">
               <div class="w-5 h-5 flex items-center justify-center flex-shrink-0">
@@ -499,6 +507,18 @@
                   <button type="button" id="glassOpacityClearBtn" data-act="setUserGlassOpacity" data-arg="clear" data-i18n="glass_opacity_clear" class="px-2 py-1 text-[10.5px] rounded-md font-bold transition tab-pill-active whitespace-nowrap">کریستالی</button>
                   <button type="button" id="glassOpacityBalancedBtn" data-act="setUserGlassOpacity" data-arg="balanced" data-i18n="glass_opacity_balanced" class="px-2 py-1 text-[10.5px] rounded-md font-medium transition t-muted hover:t-main whitespace-nowrap">متعادل</button>
                   <button type="button" id="glassOpacityFrostedBtn" data-act="setUserGlassOpacity" data-arg="frosted" data-i18n="glass_opacity_frosted" class="px-2 py-1 text-[10.5px] rounded-md font-medium transition t-muted hover:t-main whitespace-nowrap">مات</button>
+                </div>
+              </div>
+
+              <!-- Profile Section Layout Mode (Tabbed vs Classic List) -->
+              <div class="flex items-center justify-between gap-2 py-1 border-t border-card-border pt-2.5">
+                <div class="min-w-0 flex-1">
+                  <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/layers.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="profile_layout_t">چیدمان بخش حساب من</span></span>
+                  <span class="text-[10.5px] t-muted block mt-0.5 leading-snug" data-i18n="profile_layout_d">نمایش تب‌بندی یا حالت لیستی کلاسیک</span>
+                </div>
+                <div class="flex items-center gap-1 segmented-track card-inset p-0.5 rounded-lg shrink-0" role="group" aria-label="Profile Layout">
+                  <button type="button" id="profileLayoutTabsBtn" data-act="setUserProfileLayout" data-arg="tabs" data-i18n="profile_layout_tabs_btn" class="px-2.5 py-1 text-[11px] rounded-md font-bold transition tab-pill-active whitespace-nowrap">تب‌بندی</button>
+                  <button type="button" id="profileLayoutClassicBtn" data-act="setUserProfileLayout" data-arg="classic" data-i18n="profile_layout_classic_btn" class="px-2.5 py-1 text-[11px] rounded-md font-medium transition t-muted hover:t-main whitespace-nowrap">لیستی</button>
                 </div>
               </div>
 
@@ -733,7 +753,7 @@
         </div>
 
         <!-- 2. Box: گزارش‌ها و یادآورهای تلگرام -->
-        <div class="settings-box shadow transition-all">
+        <div data-profile-pane="alerts" class="settings-box shadow transition-all">
           <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between gap-2 cursor-pointer select-none transition" data-act="toggleSettingsBox" data-arg="userBoxReports">
             <div class="flex items-center gap-2.5 min-w-0 flex-1">
               <div class="w-5 h-5 flex items-center justify-center flex-shrink-0">
@@ -895,7 +915,7 @@
         </div>
 
         <!-- 3. Box: هشدارهای ترافیک و اعتبار سرویس -->
-        <div class="settings-box shadow transition-all">
+        <div data-profile-pane="alerts" class="settings-box shadow transition-all">
           <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between gap-2 cursor-pointer select-none transition" data-act="toggleSettingsBox" data-arg="userBoxWarnings">
             <div class="flex items-center gap-2.5 min-w-0 flex-1">
               <div class="w-5 h-5 flex items-center justify-center flex-shrink-0">
@@ -983,7 +1003,7 @@
         </div>
 
         <!-- 4. Box: امنیت، اشتراک و هویت -->
-        <div class="settings-box shadow transition-all">
+        <div data-profile-pane="security" class="settings-box shadow transition-all">
           <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between gap-2 cursor-pointer select-none transition" data-act="toggleSettingsBox" data-arg="userBoxSecurity">
             <div class="flex items-center gap-2.5 min-w-0 flex-1">
               <div class="w-5 h-5 flex items-center justify-center flex-shrink-0">

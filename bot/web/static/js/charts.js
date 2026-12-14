@@ -654,58 +654,6 @@ async function renderDonutChart(containerId, labels, data, isDevice = false) {
   });
 }
 
-const _chartAvgLinePlugin = {
-  id: 'chartAvgLine',
-  afterDatasetsDraw(chart) {
-    const cfg = chart.options?.plugins?.chartAvgLine;
-    if (!cfg || !cfg.enabled) return;
-    const rawData = chart.data?.datasets?.[0]?.data || [];
-    const activeVals = rawData.map(Number).filter(v => Number.isFinite(v) && v > 0);
-    if (activeVals.length === 0) return;
-    const avg = activeVals.reduce((sum, v) => sum + v, 0) / activeVals.length;
-    const yScale = chart.scales?.y;
-    const xScale = chart.scales?.x;
-    if (!yScale || !xScale) return;
-    const yPx = yScale.getPixelForValue(avg);
-    if (!Number.isFinite(yPx) || yPx < yScale.top || yPx > yScale.bottom) return;
-
-    const { ctx } = chart;
-    ctx.save();
-    ctx.beginPath();
-    ctx.setLineDash([4, 4]);
-    ctx.lineWidth = 1.2;
-    ctx.strokeStyle = cfg.color || 'rgba(251, 191, 36, 0.5)';
-    ctx.moveTo(xScale.left, yPx);
-    ctx.lineTo(xScale.right, yPx);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    const labelText = typeof cfg.label === 'function' ? cfg.label(avg) : String(avg.toFixed(2));
-    ctx.font = `700 9.5px ${_chartFontFamily()}`;
-    const padX = 6;
-    const boxH = 16;
-    const textW = ctx.measureText(labelText).width;
-    const boxW = textW + padX * 2;
-    const boxX = Math.max(xScale.left + 4, xScale.right - boxW - 4);
-    const boxY = Math.max(yScale.top + 2, yPx - boxH - 3);
-
-    ctx.fillStyle = cfg.pillBg || 'rgba(15, 23, 42, 0.78)';
-    ctx.beginPath();
-    if (typeof ctx.roundRect === 'function') {
-      ctx.roundRect(boxX, boxY, boxW, boxH, 6);
-    } else {
-      ctx.rect(boxX, boxY, boxW, boxH);
-    }
-    ctx.fill();
-
-    ctx.fillStyle = cfg.pillColor || '#fde68a';
-    ctx.textBaseline = 'middle';
-    ctx.textAlign = 'center';
-    ctx.fillText(labelText, boxX + boxW / 2, boxY + boxH / 2 + 0.5);
-    ctx.restore();
-  },
-};
-
 async function renderLineCurveChart(containerId, labels, data, peakHour = null, extraOpts = {}) {
   let canvas = document.getElementById(containerId);
   if (!canvas) return;
@@ -806,7 +754,6 @@ async function renderLineCurveChart(containerId, labels, data, peakHour = null, 
 
   window.chartInstances[chartKey] = new Chart(ctx, {
     type: 'line',
-    plugins: [_chartAvgLinePlugin],
     data: {
       labels: cleanLabels,
       datasets: [datasetCfg]
@@ -823,13 +770,6 @@ async function renderLineCurveChart(containerId, labels, data, peakHour = null, 
         point: { hoverRadius: 6, hoverBorderWidth: 2.5 },
       },
       plugins: {
-        chartAvgLine: {
-          enabled: true,
-          color: isLight ? 'rgba(217, 119, 6, 0.48)' : 'rgba(251, 191, 36, 0.5)',
-          pillBg: isLight ? 'rgba(255, 255, 255, 0.88)' : 'rgba(15, 23, 42, 0.78)',
-          pillColor: isLight ? '#0f172a' : '#fde68a',
-          label: (avg) => `${_chartTr('میانگین:', 'Avg:')} ${fmtTraffic(avg, { html: false, isolate: true })}`,
-        },
         legend: { display: false },
         tooltip: {
           rtl: !isEn,

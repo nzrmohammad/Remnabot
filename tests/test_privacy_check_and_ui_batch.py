@@ -398,6 +398,19 @@ def test_ui_polish_and_privacy_fixes_present() -> None:
     assert 'id="surfaceClassicBtn"' in profile_html and 'id="surfaceGlassBtn"' in profile_html
     assert "window.setUserSurfaceStyle" in app_js
 
+    # 16. Profile tabbed layout with classic toggle, auto-connect icon fix, peak chart avg-line removal & fast reports
+    from bot.services.user_preferences import default_user_prefs, sanitize_user_prefs
+    icons_js = (ROOT / "bot/web/static/js/icons.js").read_text(encoding="utf-8")
+    assert default_user_prefs()["profile_layout"] == "tabs"
+    assert sanitize_user_prefs({"profile_layout": "classic"})["profile_layout"] == "classic"
+    assert sanitize_user_prefs({"profile_layout": "invalid"})["profile_layout"] == "tabs"
+    assert 'id="profileMainTabsBar"' in profile_html
+    assert 'id="profileLayoutTabsBtn"' in profile_html and 'id="profileLayoutClassicBtn"' in profile_html
+    assert "window.setUserProfileTab" in app_js and "window.setUserProfileLayout" in app_js
+    assert "_scheduleReportsIdlePrefetch" in app_js and "_getActiveReportsSubKey" in app_js
+    assert "chartAvgLine" not in charts_js
+    assert ".btn-autoconnect-app" not in icons_js
+
 
 @pytest.mark.anyio
 async def test_report_cleanup_48h_fallback_and_error_sig_normalization() -> None:

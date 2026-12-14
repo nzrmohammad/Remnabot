@@ -225,22 +225,50 @@ async function _syncWalletTabIfDirty(force = false) {
 }
 
 let _syncReportsInFlight = null;
+let _reportsPrefetchScheduled = false;
+
+function _scheduleReportsIdlePrefetch() {
+  if (_reportsPrefetchScheduled) return;
+  _reportsPrefetchScheduled = true;
+  const runPrefetch = () => {
+    Promise.all([
+      typeof window.ensureFeatureScript === 'function' ? window.ensureFeatureScript('charts') : Promise.resolve(),
+      typeof window.ensureFeatureScript === 'function' ? window.ensureFeatureScript('reports_hub') : Promise.resolve(),
+      typeof window.ensureHtmlPartial === 'function' ? window.ensureHtmlPartial('app', 'tab_reports', 'tab-reports') : Promise.resolve(),
+      typeof Chart === 'undefined' && typeof window.ensureChart === 'function'
+        ? Promise.resolve(window.ensureChart()).catch(() => {})
+        : Promise.resolve(),
+    ]).catch(() => {});
+  };
+  if (typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(runPrefetch, { timeout: 2000 });
+  } else {
+    setTimeout(runPrefetch, 900);
+  }
+}
 
 async function _syncReportsTabIfDirty(force = false, { skipEngagement = false } = {}) {
   if (_syncReportsInFlight) {
     try { await _syncReportsInFlight; } catch (e) {}
-    if (!force && !_dirtyTabs.reports && _lazyHydrated.leaderboard) return;
+    if (!force && !_dirtyTabs.reports) return;
   }
   const run = (async () => {
+    if (!_lazyHydrated.leaderboard) {
+      Promise.resolve(hydrateLazyUserSection('leaderboard')).then(() => {
+        const cur = window.lastUserData;
+        if (cur && isTabVisible('tab-reports') && typeof window.renderUserLeaderboard === 'function') {
+          window.renderUserLeaderboard(cur.leaderboard, window.currentUserLbPeriod || 'weekly');
+        }
+      }).catch(() => {});
+    }
     await Promise.all([
       typeof window.ensureFeatureScript === 'function' ? window.ensureFeatureScript('charts') : Promise.resolve(),
       typeof window.ensureFeatureScript === 'function' ? window.ensureFeatureScript('reports_hub') : Promise.resolve(),
       typeof window.ensureHtmlPartial === 'function' ? window.ensureHtmlPartial('app', 'tab_reports', 'tab-reports') : Promise.resolve(),
-      !_lazyHydrated.leaderboard ? hydrateLazyUserSection('leaderboard') : Promise.resolve(),
+      typeof Chart === 'undefined' && typeof window.ensureChart === 'function'
+        ? Promise.resolve(window.ensureChart()).catch(() => {})
+        : Promise.resolve(),
     ]);
-    if (typeof Chart === 'undefined' && typeof window.ensureChart === 'function') {
-      try { await window.ensureChart(); } catch (e) {}
-    }
     const d = window.lastUserData;
     if (!d) return;
     if (force || _dirtyTabs.reports) {
@@ -248,16 +276,16 @@ async function _syncReportsTabIfDirty(force = false, { skipEngagement = false } 
       if (typeof window.renderReportsHubData === 'function') {
         window.renderReportsHubData(d);
       }
+      renderReportsCharts(d.active_sub);
       if (typeof window.renderUserAchievements === 'function') {
         window.renderUserAchievements(d);
       }
       if (!skipEngagement && typeof window.renderEngagementFeatures === 'function') {
         window.renderEngagementFeatures(d);
       }
-      if (typeof window.renderUserLeaderboard === 'function') {
-        await window.renderUserLeaderboard(d.leaderboard, window.currentUserLbPeriod || 'weekly');
+      if (_lazyHydrated.leaderboard && typeof window.renderUserLeaderboard === 'function') {
+        window.renderUserLeaderboard(d.leaderboard, window.currentUserLbPeriod || 'weekly');
       }
-      renderReportsCharts(d.active_sub);
     }
   })();
   _syncReportsInFlight = run;
@@ -268,7 +296,15 @@ async function _syncReportsTabIfDirty(force = false, { skipEngagement = false } 
   }
 }
 
-function renderReportsCharts(sub) {
+function _getActiveReportsSubKey() {
+  if ($('viewRepNightly') && !$('viewRepNightly').classList.contains('hidden')) return 'nightly';
+  if ($('viewRepWeekly') && !$('viewRepWeekly').classList.contains('hidden')) return 'weekly';
+  if ($('viewRepMonthly') && !$('viewRepMonthly').classList.contains('hidden')) return 'monthly';
+  if ($('viewRepAnalytics') && !$('viewRepAnalytics').classList.contains('hidden')) return 'analytics';
+  return 'daily';
+}
+
+function renderReportsCharts(sub, targetSub = null) {
   if (!isTabVisible('tab-reports')) {
     _dirtyTabs.reports = true;
     return;
@@ -281,68 +317,85 @@ function renderReportsCharts(sub) {
     }
     return;
   }
-  const dailyCanvas = $('repDailyChartCanvas');
-  const dailyEmpty = $('repDailyEmptyState');
-  if (dailyCanvas) dailyCanvas.classList.remove('hidden');
-  if (dailyEmpty) dailyEmpty.classList.add('hidden');
 
-  const nightlyCanvas = $('repNightlyChartCanvas');
-  const nightlyEmpty = $('repNightlyEmptyState');
-  if (nightlyCanvas) nightlyCanvas.classList.remove('hidden');
-  if (nightlyEmpty) nightlyEmpty.classList.add('hidden');
-
-  const weeklyCanvas = $('repWeeklyChartCanvas');
-  const weeklyEmpty = $('repWeeklyEmptyState');
-  if (weeklyCanvas) weeklyCanvas.classList.remove('hidden');
-  if (weeklyEmpty) weeklyEmpty.classList.add('hidden');
-
-  const monthlyCanvas = $('repMonthlyChartCanvas');
-  const monthlyEmpty = $('repMonthlyEmptyState');
-  if (monthlyCanvas) monthlyCanvas.classList.remove('hidden');
-  if (monthlyEmpty) monthlyEmpty.classList.add('hidden');
-
-  const hourlyData = currentSub.hourly_usage?.data || Array(12).fill(0);
-  const hourlyLabels = currentSub.hourly_usage?.labels || [
+  const activeSub = targetSub || _getActiveReportsSubKey();
+  const defaultHourlyLabels = [
     '00-02','02-04','04-06','06-08','08-10','10-12',
     '12-14','14-16','16-18','18-20','20-22','22-24'
   ];
 
-  const yHourlyData = currentSub.yesterday_hourly_usage?.data || Array(12).fill(0);
-  const yHourlyLabels = currentSub.yesterday_hourly_usage?.labels || hourlyLabels;
-  const hasYTraffic = Boolean(
-    (currentSub.yesterday_used_gb && Number(currentSub.yesterday_used_gb) > 0) ||
-    yHourlyData.some(v => Number(v) > 0)
-  );
+  if (activeSub === 'daily') {
+    const dailyCanvas = $('repDailyChartCanvas');
+    const dailyEmpty = $('repDailyEmptyState');
+    if (dailyCanvas) dailyCanvas.classList.remove('hidden');
+    if (dailyEmpty) dailyEmpty.classList.add('hidden');
+    if (typeof renderBarChart === 'function') {
+      renderBarChart(
+        'repDailyChartCanvas',
+        currentSub.hourly_usage?.data || Array(12).fill(0),
+        currentSub.hourly_usage?.labels || defaultHourlyLabels,
+        false,
+        currentSub.hourly_usage?.countries || null
+      );
+    }
+    return;
+  }
 
-  if (nightlyCanvas) nightlyCanvas.classList.toggle('hidden', !hasYTraffic);
-  if (nightlyEmpty) nightlyEmpty.classList.toggle('hidden', hasYTraffic);
-
-  if (typeof renderBarChart === 'function') {
-    const isEn = _appIsEn();
-    renderBarChart('repDailyChartCanvas', hourlyData, hourlyLabels, false, currentSub.hourly_usage?.countries || null);
-    if (hasYTraffic) {
+  if (activeSub === 'nightly') {
+    const nightlyCanvas = $('repNightlyChartCanvas');
+    const nightlyEmpty = $('repNightlyEmptyState');
+    const yHourlyData = currentSub.yesterday_hourly_usage?.data || Array(12).fill(0);
+    const yHourlyLabels = currentSub.yesterday_hourly_usage?.labels || currentSub.hourly_usage?.labels || defaultHourlyLabels;
+    const hasYTraffic = Boolean(
+      (currentSub.yesterday_used_gb && Number(currentSub.yesterday_used_gb) > 0) ||
+      yHourlyData.some(v => Number(v) > 0)
+    );
+    if (nightlyCanvas) nightlyCanvas.classList.toggle('hidden', !hasYTraffic);
+    if (nightlyEmpty) nightlyEmpty.classList.toggle('hidden', hasYTraffic);
+    if (hasYTraffic && typeof renderBarChart === 'function') {
       renderBarChart('repNightlyChartCanvas', yHourlyData, yHourlyLabels, false, currentSub.yesterday_hourly_usage?.countries || null);
     }
-    renderBarChart(
-      'repWeeklyChartCanvas',
-      currentSub.week_daily_totals_gb || [0, 0, 0, 0, 0, 0, 0],
-      currentSub.week_day_labels || (isEn ? ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'] : ['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج']),
-      false,
-      currentSub.week_day_countries || null
-    );
+    return;
   }
-  if (typeof window.updateMonthlyReportView === 'function') {
-    window.updateMonthlyReportView(window._currentMonthlyIndex || 0);
-  } else if (typeof renderBarChart === 'function') {
-    renderBarChart(
-      'repMonthlyChartCanvas',
-      currentSub.month_weeks_totals_gb || [0, 0, 0, 0],
-      _appIsEn() ? ['Week 1', 'Week 2', 'Week 3', 'Week 4'] : ['هفته 1', 'هفته 2', 'هفته 3', 'هفته 4'],
-      true,
-      currentSub.month_weeks_countries || null
-    );
+
+  if (activeSub === 'weekly') {
+    const weeklyCanvas = $('repWeeklyChartCanvas');
+    const weeklyEmpty = $('repWeeklyEmptyState');
+    if (weeklyCanvas) weeklyCanvas.classList.remove('hidden');
+    if (weeklyEmpty) weeklyEmpty.classList.add('hidden');
+    if (typeof renderBarChart === 'function') {
+      const isEn = _appIsEn();
+      renderBarChart(
+        'repWeeklyChartCanvas',
+        currentSub.week_daily_totals_gb || [0, 0, 0, 0, 0, 0, 0],
+        currentSub.week_day_labels || (isEn ? ['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'] : ['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج']),
+        false,
+        currentSub.week_day_countries || null
+      );
+    }
+    return;
   }
-  if (typeof window.renderActiveSubAnalytics === 'function') {
+
+  if (activeSub === 'monthly') {
+    const monthlyCanvas = $('repMonthlyChartCanvas');
+    const monthlyEmpty = $('repMonthlyEmptyState');
+    if (monthlyCanvas) monthlyCanvas.classList.remove('hidden');
+    if (monthlyEmpty) monthlyEmpty.classList.add('hidden');
+    if (typeof window.updateMonthlyReportView === 'function') {
+      window.updateMonthlyReportView(window._currentMonthlyIndex || 0);
+    } else if (typeof renderBarChart === 'function') {
+      renderBarChart(
+        'repMonthlyChartCanvas',
+        currentSub.month_weeks_totals_gb || [0, 0, 0, 0],
+        _appIsEn() ? ['Week 1', 'Week 2', 'Week 3', 'Week 4'] : ['هفته 1', 'هفته 2', 'هفته 3', 'هفته 4'],
+        true,
+        currentSub.month_weeks_countries || null
+      );
+    }
+    return;
+  }
+
+  if (activeSub === 'analytics' && typeof window.renderActiveSubAnalytics === 'function') {
     window.renderActiveSubAnalytics(currentSub);
   }
 }
@@ -431,6 +484,7 @@ async function switchTab(targetId) {
       typeof window.ensureHtmlPartial === 'function' ? window.ensureHtmlPartial('app', 'tab_profile', 'tab-profile') : Promise.resolve(),
     ]);
     if (currentSeq !== _lastSwitchSeq) return;
+    _applyProfileLayoutToDom(_readPrefLS('remna_user_profile_layout', ['tabs', 'classic'], 'tabs'));
     if (window.lastUserData) window.renderProfileBadges?.(window.lastUserData);
   }
 }
@@ -474,7 +528,7 @@ function setupReportsSubtabs() {
   const viewRepMonthly = $('viewRepMonthly');
   const viewRepAnalytics = $('viewRepAnalytics');
 
-  function setRepSub(activeBtn, activeView) {
+  function setRepSub(activeBtn, activeView, subKey) {
     const baseCls = 'flex-1 min-w-0 py-1.5 px-1 rounded-lg transition text-center flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 whitespace-nowrap text-[10px] sm:text-xs';
     [repSubDaily, repSubNightly, repSubWeekly, repSubMonthly, repSubAnalytics].forEach(b => {
       if (b) b.className = `${baseCls} font-medium t-muted hover:t-main`;
@@ -484,22 +538,17 @@ function setupReportsSubtabs() {
     [viewRepDaily, viewRepNightly, viewRepWeekly, viewRepMonthly, viewRepAnalytics].forEach(v => v?.classList.add('hidden'));
     activeView?.classList.remove('hidden');
 
-    if (activeView === viewRepDaily || activeView === viewRepNightly || activeView === viewRepWeekly || activeView === viewRepMonthly || activeView === viewRepAnalytics) {
-      setTimeout(() => renderReportsCharts(), 40);
-    }
+    const drawSub = () => renderReportsCharts(null, subKey);
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(drawSub);
+    else drawSub();
   }
 
-  repSubDaily?.addEventListener('click', () => setRepSub(repSubDaily, viewRepDaily));
-  repSubNightly?.addEventListener('click', () => setRepSub(repSubNightly, viewRepNightly));
-  repSubWeekly?.addEventListener('click', () => setRepSub(repSubWeekly, viewRepWeekly));
-  repSubMonthly?.addEventListener('click', () => {
-    setRepSub(repSubMonthly, viewRepMonthly);
-    if (typeof window.updateMonthlyReportView === 'function') {
-      window.updateMonthlyReportView(window._currentMonthlyIndex || 0);
-    }
-  });
+  repSubDaily?.addEventListener('click', () => setRepSub(repSubDaily, viewRepDaily, 'daily'));
+  repSubNightly?.addEventListener('click', () => setRepSub(repSubNightly, viewRepNightly, 'nightly'));
+  repSubWeekly?.addEventListener('click', () => setRepSub(repSubWeekly, viewRepWeekly, 'weekly'));
+  repSubMonthly?.addEventListener('click', () => setRepSub(repSubMonthly, viewRepMonthly, 'monthly'));
   repSubAnalytics?.addEventListener('click', () => {
-    setRepSub(repSubAnalytics, viewRepAnalytics);
+    setRepSub(repSubAnalytics, viewRepAnalytics, 'analytics');
     if (typeof window.celebrateReadyQuestsIfAny === 'function') {
       window.celebrateReadyQuestsIfAny();
     }
@@ -4034,6 +4083,71 @@ function _applyGlassOpacityToRoot(level) {
   }
 }
 
+const _VALID_PROFILE_TABS = ['account', 'appearance', 'alerts', 'security'];
+const _PROFILE_TAB_DEFAULT_BOX = {
+  account: 'userBoxIdentity',
+  appearance: 'userBoxWalletSettings',
+  alerts: 'userBoxReports',
+  security: 'userBoxSecurity',
+};
+const _PROFILE_BOX_TO_TAB = {
+  userBoxIdentity: 'account',
+  userBoxReseller: 'account',
+  userBoxLoyalty: 'account',
+  userBoxReferral: 'account',
+  userBoxWalletSettings: 'appearance',
+  userBoxReports: 'alerts',
+  userBoxWarnings: 'alerts',
+  userBoxSecurity: 'security',
+};
+let _activeProfileTabKey = 'account';
+
+function _applyProfileLayoutToDom(mode) {
+  const norm = mode === 'classic' ? 'classic' : 'tabs';
+  const pane = $('tab-profile');
+  if (pane && typeof pane.setAttribute === 'function') {
+    pane.setAttribute('data-profile-layout', norm);
+    if (!pane.getAttribute('data-profile-tab')) {
+      pane.setAttribute('data-profile-tab', _activeProfileTabKey);
+    }
+  }
+  _applyMultiPillState([
+    ['tabs', $('profileLayoutTabsBtn')],
+    ['classic', $('profileLayoutClassicBtn')],
+  ], norm);
+  if (norm === 'tabs') {
+    _applyProfileTabToDom(_activeProfileTabKey, true);
+  }
+}
+
+function _applyProfileTabToDom(tabKey, ensurePrimaryOpen = false) {
+  const norm = _VALID_PROFILE_TABS.includes(tabKey) ? tabKey : 'account';
+  _activeProfileTabKey = norm;
+  const pane = $('tab-profile');
+  if (pane && typeof pane.setAttribute === 'function') {
+    pane.setAttribute('data-profile-tab', norm);
+  }
+  _applyMultiPillState([
+    ['account', $('profileTabBtn-account')],
+    ['appearance', $('profileTabBtn-appearance')],
+    ['alerts', $('profileTabBtn-alerts')],
+    ['security', $('profileTabBtn-security')],
+  ], norm);
+  _VALID_PROFILE_TABS.forEach((k) => {
+    const btn = $(`profileTabBtn-${k}`);
+    if (btn && typeof btn.setAttribute === 'function') {
+      btn.setAttribute('aria-selected', k === norm ? 'true' : 'false');
+    }
+  });
+  if (ensurePrimaryOpen) {
+    const boxId = _PROFILE_TAB_DEFAULT_BOX[norm];
+    const body = boxId ? $(boxId) : null;
+    if (body && body.classList.contains('hidden')) {
+      toggleSettingsBox(boxId);
+    }
+  }
+}
+
 function _persistUserPref(key, val) {
   if (window.lastUserData?.settings) {
     window.lastUserData.settings[key] = val;
@@ -4048,6 +4162,7 @@ function _syncUserPersonalizationFromServer(settings) {
   const syncMap = [
     ['accent_color', 'remna_user_accent', ['blue', 'emerald', 'purple', 'amber', 'rose']],
     ['glass_opacity', 'remna_user_glass_opacity', ['clear', 'balanced', 'frosted']],
+    ['profile_layout', 'remna_user_profile_layout', ['tabs', 'classic']],
     ['gauge_mode', 'user_gauge_mode', ['remaining', 'used']],
     ['gauge_style', 'user_gauge_style', ['standard', 'segmented', 'minimal']],
     ['unit_format', 'user_unit_format', ['auto', 'gb_only']],
@@ -4196,6 +4311,9 @@ function _syncUserAppearanceControls() {
     ['balanced', $('glassOpacityBalancedBtn')],
     ['frosted', $('glassOpacityFrostedBtn')],
   ], glassLevel);
+
+  const profileLayout = _readPrefLS('remna_user_profile_layout', ['tabs', 'classic'], 'tabs');
+  _applyProfileLayoutToDom(profileLayout);
 
   // Gauge mode, Gauge style, Units, Date Priority, Haptics & Leaderboard Alias
   const gMode = _readPrefLS('user_gauge_mode', ['remaining', 'used'], 'remaining');
@@ -4437,6 +4555,30 @@ window.setUserGlassOpacity = function(level, showFeedback = true) {
   }
 };
 
+window.setUserProfileTab = function(tabKey, haptic = true) {
+  const norm = _VALID_PROFILE_TABS.includes(String(tabKey || '').toLowerCase())
+    ? String(tabKey).toLowerCase()
+    : 'account';
+  _applyProfileTabToDom(norm, true);
+  if (haptic) window.hapticFeedback?.('selection');
+};
+
+window.setUserProfileLayout = function(mode, showFeedback = true) {
+  const norm = String(mode || '').toLowerCase() === 'classic' ? 'classic' : 'tabs';
+  try { localStorage.setItem('remna_user_profile_layout', norm); } catch (_) {}
+  _persistUserPref('profile_layout', norm);
+  _applyProfileLayoutToDom(norm);
+  window.hapticFeedback?.('selection');
+  if (showFeedback) {
+    showToast(
+      norm === 'tabs'
+        ? _appTr('✅ بخش حساب من به حالت تب‌بندی تغییر یافت.', '✅ Profile switched to tabbed layout.')
+        : _appTr('✅ بخش حساب من به حالت لیستی کلاسیک بازگشت.', '✅ Profile restored to classic list layout.'),
+      'success'
+    );
+  }
+};
+
 function _rehydrateDashboardPrefsChange() {
   if (!window.lastUserData) return;
   try {
@@ -4546,6 +4688,7 @@ window.resetUserAppearanceDefaults = function() {
     localStorage.removeItem('remna_user_surface');
     localStorage.removeItem('remna_user_surface_manual');
     localStorage.removeItem('remna_user_glass_opacity');
+    localStorage.removeItem('remna_user_profile_layout');
     localStorage.removeItem('user_sound_fx_disabled');
     localStorage.removeItem('user_chart_bar_color');
     localStorage.removeItem('user_chart_top1_color');
@@ -4567,6 +4710,7 @@ window.resetUserAppearanceDefaults = function() {
     surface_style: defaultSurf,
     surface_style_manual: false,
     glass_opacity: 'clear',
+    profile_layout: 'tabs',
     gauge_mode: 'remaining',
     gauge_style: 'standard',
     unit_format: 'auto',
@@ -4667,6 +4811,10 @@ window.getAppFontFamily = getAppFontFamily;
 window.isChartBarFlagsEnabled = isChartBarFlagsEnabled;
 
 window.jumpToProfileSetting = function(boxId, subTarget = null) {
+  const layout = _readPrefLS('remna_user_profile_layout', ['tabs', 'classic'], 'tabs');
+  if (layout === 'tabs' && _PROFILE_BOX_TO_TAB[boxId]) {
+    _applyProfileTabToDom(_PROFILE_BOX_TO_TAB[boxId], false);
+  }
   const body = $(boxId);
   if (body && body.classList.contains('hidden')) {
     toggleSettingsBox(boxId);
@@ -6382,7 +6530,7 @@ function hydrateUserInterface(data) {
           <div class="card-inset rounded-xl p-3 border border-card-border space-y-2 text-xs">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2.5 min-w-0 flex-1">
-                <span class="w-9 h-9 rounded-xl s-accent-soft border border-[var(--c-accent-border)] shrink-0 flex items-center justify-center">${(typeof window.uiIcon === 'function' && osIconName) ? window.uiIcon(osIconName, 'w-5 h-5') : ((typeof window.uiEmojiIcon === 'function') ? window.uiEmojiIcon(icon, 'w-5 h-5') : icon)}</span>
+                <span class="w-6 h-6 shrink-0 flex items-center justify-center">${(typeof window.uiIcon === 'function' && osIconName) ? window.uiIcon(osIconName, 'w-6 h-6') : ((typeof window.uiEmojiIcon === 'function') ? window.uiEmojiIcon(icon, 'w-6 h-6') : icon)}</span>
                 <div class="min-w-0 flex-1">
                   <div class="flex items-center gap-1.5 flex-wrap">
                     <span class="text-xs font-bold t-main truncate">${escapeHtml(model)}</span>
@@ -7289,6 +7437,7 @@ function initApp() {
   });
 
   safeRun('syncUserDataWithApi', syncUserDataWithApi);
+  safeRun('scheduleReportsIdlePrefetch', _scheduleReportsIdlePrefetch);
 
   const urlSearch = new URLSearchParams(window.location.search);
   const reqTab = urlSearch.get('tab');

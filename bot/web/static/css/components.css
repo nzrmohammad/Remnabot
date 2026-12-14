@@ -973,13 +973,13 @@ html.iconpack-telegram :is(.user-wallet-card-front, .surface-dark, .on-dark, .bl
 html.theme-light.iconpack-lucide #startSpeedTestBtn img.ui-icon-img[src*="/icons/lucide/"],
 html.theme-light.iconpack-mingcute #startSpeedTestBtn img.ui-icon-img[src*="/icons/mingcute/"],
 html.theme-light.iconpack-telegram #startSpeedTestBtn img.ui-icon-img[src*="/icons/telegram/mono/"],
-html.theme-light.iconpack-lucide :is(.btn-primary, .btn-danger, .btn-autoconnect-app, .btn-metamask, .btn-solana, [class*="btn-plan-"], .admin-subtab-btn.is-active, .topup-method-tab.bg-blue-600, .tutorial-os-tab.bg-cyan-600, .tab-pill-active, .admin-app-os-tab.bg-cyan-600, .bg-blue-600, .bg-emerald-600, .bg-indigo-600, .bg-pink-600, .bg-sky-600, .bg-rose-600, .bg-cyan-600, .bg-teal-600, .bg-red-600, .bg-purple-600, .bg-violet-600, [class*="from-blue-600"], [class*="from-indigo-600"], [class*="from-emerald-600"], [class*="from-teal-600"], [class*="from-cyan-600"], [class*="from-sky-600"], [class*="from-pink-600"], [class*="from-rose-600"], [class*="from-red-600"], [class*="from-purple-600"], [class*="from-violet-600"]) img.ui-icon-img[src*="/icons/lucide/"],
-html.theme-light.iconpack-mingcute :is(.btn-primary, .btn-danger, .btn-autoconnect-app, .btn-metamask, .btn-solana, [class*="btn-plan-"], .admin-subtab-btn.is-active, .topup-method-tab.bg-blue-600, .tutorial-os-tab.bg-cyan-600, .tab-pill-active, .admin-app-os-tab.bg-cyan-600, .bg-blue-600, .bg-emerald-600, .bg-indigo-600, .bg-pink-600, .bg-sky-600, .bg-rose-600, .bg-cyan-600, .bg-teal-600, .bg-red-600, .bg-purple-600, .bg-violet-600, [class*="from-blue-600"], [class*="from-indigo-600"], [class*="from-emerald-600"], [class*="from-teal-600"], [class*="from-cyan-600"], [class*="from-sky-600"], [class*="from-pink-600"], [class*="from-rose-600"], [class*="from-red-600"], [class*="from-purple-600"], [class*="from-violet-600"]) img.ui-icon-img[src*="/icons/mingcute/"],
-html.iconpack-telegram :is(.btn-primary, .btn-danger, .btn-autoconnect-app, .btn-metamask, .btn-solana, .admin-subtab-btn.is-active, .topup-method-tab.bg-blue-600, .tab-pill-active, .bg-blue-600, .bg-emerald-600, .bg-indigo-600, .bg-pink-600, .bg-sky-600, .bg-rose-600, .bg-cyan-600, .bg-teal-600, .bg-red-600, .bg-purple-600, .bg-violet-600, [class*="from-blue-600"], [class*="from-indigo-600"], [class*="from-emerald-600"], [class*="from-teal-600"], [class*="from-cyan-600"], [class*="from-sky-600"], [class*="from-pink-600"], [class*="from-rose-600"], [class*="from-red-600"], [class*="from-purple-600"], [class*="from-violet-600"]) img.ui-icon-img:is([src*="/icons/telegram/mono/"], [src*="/icons/telegram/arrow-left.svg"], [src*="/icons/telegram/sync.svg"], [src*="/icons/telegram/copy.svg"], [src*="/icons/telegram/plus.svg"]),
+html.theme-light.iconpack-lucide :is(.btn-primary, .btn-danger, .btn-metamask, .btn-solana, [class*="btn-plan-"], .admin-subtab-btn.is-active, .topup-method-tab.bg-blue-600, .tutorial-os-tab.bg-cyan-600, .tab-pill-active, .admin-app-os-tab.bg-cyan-600, .bg-blue-600, .bg-emerald-600, .bg-indigo-600, .bg-pink-600, .bg-sky-600, .bg-rose-600, .bg-cyan-600, .bg-teal-600, .bg-red-600, .bg-purple-600, .bg-violet-600, [class*="from-blue-600"], [class*="from-indigo-600"], [class*="from-emerald-600"], [class*="from-teal-600"], [class*="from-cyan-600"], [class*="from-sky-600"], [class*="from-pink-600"], [class*="from-rose-600"], [class*="from-red-600"], [class*="from-purple-600"], [class*="from-violet-600"]) img.ui-icon-img[src*="/icons/lucide/"],
+html.theme-light.iconpack-mingcute :is(.btn-primary, .btn-danger, .btn-metamask, .btn-solana, [class*="btn-plan-"], .admin-subtab-btn.is-active, .topup-method-tab.bg-blue-600, .tutorial-os-tab.bg-cyan-600, .tab-pill-active, .admin-app-os-tab.bg-cyan-600, .bg-blue-600, .bg-emerald-600, .bg-indigo-600, .bg-pink-600, .bg-sky-600, .bg-rose-600, .bg-cyan-600, .bg-teal-600, .bg-red-600, .bg-purple-600, .bg-violet-600, [class*="from-blue-600"], [class*="from-indigo-600"], [class*="from-emerald-600"], [class*="from-teal-600"], [class*="from-cyan-600"], [class*="from-sky-600"], [class*="from-pink-600"], [class*="from-rose-600"], [class*="from-red-600"], [class*="from-purple-600"], [class*="from-violet-600"]) img.ui-icon-img[src*="/icons/mingcute/"],
+html.iconpack-telegram :is(.btn-primary, .btn-danger, .btn-metamask, .btn-solana, .admin-subtab-btn.is-active, .topup-method-tab.bg-blue-600, .tab-pill-active, .bg-blue-600, .bg-emerald-600, .bg-indigo-600, .bg-pink-600, .bg-sky-600, .bg-rose-600, .bg-cyan-600, .bg-teal-600, .bg-red-600, .bg-purple-600, .bg-violet-600, [class*="from-blue-600"], [class*="from-indigo-600"], [class*="from-emerald-600"], [class*="from-teal-600"], [class*="from-cyan-600"], [class*="from-sky-600"], [class*="from-pink-600"], [class*="from-rose-600"], [class*="from-red-600"], [class*="from-purple-600"], [class*="from-violet-600"]) img.ui-icon-img:is([src*="/icons/telegram/mono/"], [src*="/icons/telegram/arrow-left.svg"], [src*="/icons/telegram/sync.svg"], [src*="/icons/telegram/copy.svg"], [src*="/icons/telegram/plus.svg"]),
 html.theme-light.iconpack-solar #startSpeedTestBtn img.ui-icon-img[src*="/icons/solar/"],
 html.theme-light.iconpack-phosphor #startSpeedTestBtn img.ui-icon-img[src*="/icons/phosphor/"],
-html.iconpack-solar :is(.btn-primary, .btn-danger, .btn-autoconnect-app, .btn-metamask, .btn-solana, [class*="btn-plan-"], .admin-subtab-btn.is-active, .topup-method-tab.bg-blue-600, .tutorial-os-tab.bg-cyan-600, .tab-pill-active, .admin-app-os-tab.bg-cyan-600, .user-wallet-card-front, .surface-dark, .on-dark, .blu-card-face, .bg-\[var\(--c-success\)\], .bg-blue-600, .bg-emerald-600, .bg-indigo-600, .bg-pink-600, .bg-sky-600, .bg-rose-600, .bg-cyan-600, .bg-teal-600, .bg-red-600, .bg-purple-600, .bg-violet-600, [class*="from-blue-600"], [class*="from-indigo-600"], [class*="from-emerald-600"], [class*="from-teal-600"], [class*="from-cyan-600"], [class*="from-sky-600"], [class*="from-pink-600"], [class*="from-rose-600"], [class*="from-red-600"], [class*="from-purple-600"], [class*="from-violet-600"]) img.ui-icon-img[src*="/icons/solar/"],
-html.iconpack-phosphor :is(.btn-primary, .btn-danger, .btn-autoconnect-app, .btn-metamask, .btn-solana, [class*="btn-plan-"], .admin-subtab-btn.is-active, .topup-method-tab.bg-blue-600, .tutorial-os-tab.bg-cyan-600, .tab-pill-active, .admin-app-os-tab.bg-cyan-600, .user-wallet-card-front, .surface-dark, .on-dark, .blu-card-face, .bg-\[var\(--c-success\)\], .bg-blue-600, .bg-emerald-600, .bg-indigo-600, .bg-pink-600, .bg-sky-600, .bg-rose-600, .bg-cyan-600, .bg-teal-600, .bg-red-600, .bg-purple-600, .bg-violet-600, [class*="from-blue-600"], [class*="from-indigo-600"], [class*="from-emerald-600"], [class*="from-teal-600"], [class*="from-cyan-600"], [class*="from-sky-600"], [class*="from-pink-600"], [class*="from-rose-600"], [class*="from-red-600"], [class*="from-purple-600"], [class*="from-violet-600"]) img.ui-icon-img[src*="/icons/phosphor/"] {
+html.iconpack-solar :is(.btn-primary, .btn-danger, .btn-metamask, .btn-solana, [class*="btn-plan-"], .admin-subtab-btn.is-active, .topup-method-tab.bg-blue-600, .tutorial-os-tab.bg-cyan-600, .tab-pill-active, .admin-app-os-tab.bg-cyan-600, .user-wallet-card-front, .surface-dark, .on-dark, .blu-card-face, .bg-\[var\(--c-success\)\], .bg-blue-600, .bg-emerald-600, .bg-indigo-600, .bg-pink-600, .bg-sky-600, .bg-rose-600, .bg-cyan-600, .bg-teal-600, .bg-red-600, .bg-purple-600, .bg-violet-600, [class*="from-blue-600"], [class*="from-indigo-600"], [class*="from-emerald-600"], [class*="from-teal-600"], [class*="from-cyan-600"], [class*="from-sky-600"], [class*="from-pink-600"], [class*="from-rose-600"], [class*="from-red-600"], [class*="from-purple-600"], [class*="from-violet-600"]) img.ui-icon-img[src*="/icons/solar/"],
+html.iconpack-phosphor :is(.btn-primary, .btn-danger, .btn-metamask, .btn-solana, [class*="btn-plan-"], .admin-subtab-btn.is-active, .topup-method-tab.bg-blue-600, .tutorial-os-tab.bg-cyan-600, .tab-pill-active, .admin-app-os-tab.bg-cyan-600, .user-wallet-card-front, .surface-dark, .on-dark, .blu-card-face, .bg-\[var\(--c-success\)\], .bg-blue-600, .bg-emerald-600, .bg-indigo-600, .bg-pink-600, .bg-sky-600, .bg-rose-600, .bg-cyan-600, .bg-teal-600, .bg-red-600, .bg-purple-600, .bg-violet-600, [class*="from-blue-600"], [class*="from-indigo-600"], [class*="from-emerald-600"], [class*="from-teal-600"], [class*="from-cyan-600"], [class*="from-sky-600"], [class*="from-pink-600"], [class*="from-rose-600"], [class*="from-red-600"], [class*="from-purple-600"], [class*="from-violet-600"]) img.ui-icon-img[src*="/icons/phosphor/"] {
   filter: brightness(0) invert(1);
 }
 
@@ -3244,10 +3244,16 @@ html[data-surface="glass"] .preset-chip.is-active {
 }
 
 html.theme-light[data-surface="glass"] .preset-chip.is-active {
-  background-color: #ffffff;
+  background: var(--glass-lens-bg);
   border-color: var(--c-accent-border);
   color: var(--c-accent);
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08), inset 0 1px 0 #ffffff;
+  box-shadow: var(--glass-lens-shadow);
+}
+
+html[data-surface="glass"] .btn-autoconnect-app {
+  background: var(--c-accent-soft);
+  border-color: var(--c-accent-border);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
 }
 
 html[data-surface="glass"] #giftModal button.card-inset,
@@ -3315,6 +3321,23 @@ html.theme-light[data-surface="glass"] .card-inset:is(.segmented-track, :has(> .
 
 html.theme-light[data-surface="glass"]:is(.iconpack-lucide, .iconpack-mingcute, .iconpack-solar, .iconpack-phosphor, .iconpack-telegram, .iconpack-fluent) :is(.segmented-track, .card, .card-inset) > .tab-pill-active img.ui-icon-img[src] {
   filter: none;
+}
+
+/* Profile Section Layout Modes (Tabbed vs Classic Stacked List) */
+#tab-profile[data-profile-layout="classic"] #profileMainTabsBar {
+  display: none;
+}
+#tab-profile[data-profile-layout="tabs"] [data-profile-classic-only="1"],
+#tab-profile[data-profile-layout="tabs"][data-profile-tab="account"] #profileSettingsGroup,
+#tab-profile[data-profile-layout="tabs"][data-profile-tab="account"] [data-profile-pane]:not([data-profile-pane="account"]),
+#tab-profile[data-profile-layout="tabs"][data-profile-tab="appearance"] [data-profile-pane]:not([data-profile-pane="appearance"]),
+#tab-profile[data-profile-layout="tabs"][data-profile-tab="alerts"] [data-profile-pane]:not([data-profile-pane="alerts"]),
+#tab-profile[data-profile-layout="tabs"][data-profile-tab="security"] [data-profile-pane]:not([data-profile-pane="security"]) {
+  display: none;
+}
+#tab-profile[data-profile-layout="tabs"] #profileSettingsGroup {
+  border-top: 0;
+  padding-top: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
