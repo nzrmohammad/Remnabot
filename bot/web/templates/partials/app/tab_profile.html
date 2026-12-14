@@ -24,19 +24,6 @@
           <div class="mt-1.5 flex justify-center">
             <span id="profileChampionBadge" class="hidden px-3 py-1 rounded-full text-[11px] font-black s-warn-soft border border-amber-500/40 shadow-sm"></span>
           </div>
-          <div id="profileQuickPills" class="mt-2.5 flex items-center justify-center gap-1.5 flex-wrap">
-            <button type="button" id="profileChipLoyalty" data-act="jumpToProfileChip" data-arg="loyalty" class="hidden preset-chip text-[10.5px] inline-flex items-center gap-1">
-              <span id="profileChipLoyaltyText">--</span>
-            </button>
-            <button type="button" id="profileChipService" data-act="jumpToProfileChip" data-arg="service" class="preset-chip text-[10.5px] inline-flex items-center gap-1">
-              <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-3 h-3 shrink-0" width="12" height="12" alt="" />
-              <span id="profileChipServiceText">--</span>
-            </button>
-            <button type="button" id="profileChipWallet" data-act="jumpToProfileChip" data-arg="wallet" class="preset-chip text-[10.5px] inline-flex items-center gap-1">
-              <img src="/static/img/icons/wallet.svg?v=fl2" class="ui-icon-img w-3 h-3 shrink-0" width="12" height="12" alt="" />
-              <span id="profileChipWalletText" class="font-sans num-bidi" dir="ltr">0</span>
-            </button>
-          </div>
         </div>
 
         <!-- User Achievements & Milestone Badges Strip (نوار دستاوردها و مدال‌های کاربری) -->
@@ -110,13 +97,7 @@
                 <span class="text-[11px] t-muted block mt-0.5" data-i18n="prof_identity_sub">شناسه تلگرام، شماره تماس و اطلاعات هویتی</span>
               </div>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <span id="appearanceHeaderPreview" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full card-inset text-[10px] t-muted font-medium">
-                <span id="appearancePreviewDot" class="w-2 h-2 rounded-full bg-[var(--c-accent)] shrink-0" aria-hidden="true"></span>
-                <span id="appearancePreviewFont">دستخط</span>
-              </span>
-              <img src="/static/img/icons/chevron-down.svg?v=fl2" class="settings-box-chevron ui-icon-img w-4 h-4 shrink-0 t-muted transition-transform duration-200" width="16" height="16" alt="" />
-            </div>
+            <img src="/static/img/icons/chevron-down.svg?v=fl2" class="settings-box-chevron ui-icon-img w-4 h-4 shrink-0 t-muted transition-transform duration-200" width="16" height="16" alt="" />
           </div>
           <div id="userBoxIdentity" class="settings-box-body p-4 pt-2 border-t border-card-border space-y-2.5 text-xs hidden">
             <div class="flex justify-between items-center py-1">
@@ -211,13 +192,7 @@
             </div>
             <div class="flex items-center gap-2 shrink-0">
               <span id="resellerDiscountBadge" class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 font-sans num-bidi" dir="ltr">0%</span>
-              <div class="flex items-center gap-2 shrink-0">
-              <span id="appearanceHeaderPreview" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full card-inset text-[10px] t-muted font-medium">
-                <span id="appearancePreviewDot" class="w-2 h-2 rounded-full bg-[var(--c-accent)] shrink-0" aria-hidden="true"></span>
-                <span id="appearancePreviewFont">دستخط</span>
-              </span>
               <img src="/static/img/icons/chevron-down.svg?v=fl2" class="settings-box-chevron ui-icon-img w-4 h-4 shrink-0 t-muted transition-transform duration-200" width="16" height="16" alt="" />
-            </div>
             </div>
           </div>
 
@@ -252,7 +227,7 @@
                   <span id="resellerManageUsersCount" class="font-sans text-[10px] opacity-80 num-bidi" dir="ltr">0</span>
                 </button>
               </div>
-              <div id="resellerManageList" class="max-h-56 overflow-y-auto space-y-1.5"></div>
+              <div id="resellerManageList" class="max-h-56 overflow-y-auto custom-scroll space-y-1.5"></div>
             </div>
 
             <div class="card-inset rounded-xl p-2.5 border border-card-border space-y-1.5">
@@ -305,13 +280,7 @@
               <span id="loyaltyDiscountBadge" class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-300">
                 بدون تخفیف
               </span>
-              <div class="flex items-center gap-2 shrink-0">
-              <span id="appearanceHeaderPreview" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full card-inset text-[10px] t-muted font-medium">
-                <span id="appearancePreviewDot" class="w-2 h-2 rounded-full bg-[var(--c-accent)] shrink-0" aria-hidden="true"></span>
-                <span id="appearancePreviewFont">دستخط</span>
-              </span>
               <img src="/static/img/icons/chevron-down.svg?v=fl2" class="settings-box-chevron ui-icon-img w-4 h-4 shrink-0 t-muted transition-transform duration-200" width="16" height="16" alt="" />
-            </div>
             </div>
           </div>
 
@@ -361,13 +330,7 @@
               </div>
             </div>
             <div class="flex items-center gap-2">
-              <div class="flex items-center gap-2 shrink-0">
-              <span id="appearanceHeaderPreview" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full card-inset text-[10px] t-muted font-medium">
-                <span id="appearancePreviewDot" class="w-2 h-2 rounded-full bg-[var(--c-accent)] shrink-0" aria-hidden="true"></span>
-                <span id="appearancePreviewFont">دستخط</span>
-              </span>
               <img src="/static/img/icons/chevron-down.svg?v=fl2" class="settings-box-chevron ui-icon-img w-4 h-4 shrink-0 t-muted transition-transform duration-200" width="16" height="16" alt="" />
-            </div>
             </div>
           </div>
           <div id="userBoxReferral" class="settings-box-body p-3.5 border-t border-card-border space-y-3 hidden">
@@ -486,13 +449,7 @@
                 <span class="text-[11px] t-muted block mt-0.5" data-i18n="settings_wallet_sub">رنگ اصلی، فونت، داشبورد، کیف پول و نمودارها</span>
               </div>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <span id="appearanceHeaderPreview" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full card-inset text-[10px] t-muted font-medium">
-                <span id="appearancePreviewDot" class="w-2 h-2 rounded-full bg-[var(--c-accent)] shrink-0" aria-hidden="true"></span>
-                <span id="appearancePreviewFont">دستخط</span>
-              </span>
-              <img src="/static/img/icons/chevron-down.svg?v=fl2" class="settings-box-chevron ui-icon-img w-4 h-4 shrink-0 t-muted transition-transform duration-200" width="16" height="16" alt="" />
-            </div>
+            <img src="/static/img/icons/chevron-down.svg?v=fl2" class="settings-box-chevron ui-icon-img w-4 h-4 shrink-0 t-muted transition-transform duration-200" width="16" height="16" alt="" />
           </div>
           <div id="userBoxWalletSettings" class="settings-box-body p-3.5 pt-2.5 border-t border-card-border space-y-3 text-xs hidden">
             <!-- Compact Sub-tabs inside Appearance & Wallet -->
@@ -774,13 +731,7 @@
                 <span class="text-[11px] t-muted block mt-0.5" data-i18n="settings_reports_sub">گزارش‌های دوره‌ای، پاکسازی و یادآور گردونه</span>
               </div>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <span id="appearanceHeaderPreview" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full card-inset text-[10px] t-muted font-medium">
-                <span id="appearancePreviewDot" class="w-2 h-2 rounded-full bg-[var(--c-accent)] shrink-0" aria-hidden="true"></span>
-                <span id="appearancePreviewFont">دستخط</span>
-              </span>
-              <img src="/static/img/icons/chevron-down.svg?v=fl2" class="settings-box-chevron ui-icon-img w-4 h-4 shrink-0 t-muted transition-transform duration-200" width="16" height="16" alt="" />
-            </div>
+            <img src="/static/img/icons/chevron-down.svg?v=fl2" class="settings-box-chevron ui-icon-img w-4 h-4 shrink-0 t-muted transition-transform duration-200" width="16" height="16" alt="" />
           </div>
           <div id="userBoxReports" class="settings-box-body p-4 pt-1 border-t border-card-border space-y-2.5 text-xs hidden">
             <!-- Toggle: Nightly Report -->
@@ -942,13 +893,7 @@
                 <span class="text-[11px] t-muted block mt-0.5" data-i18n="settings_alerts_sub">اعلان پایان حجم و روزهای باقیمانده اشتراک</span>
               </div>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <span id="appearanceHeaderPreview" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full card-inset text-[10px] t-muted font-medium">
-                <span id="appearancePreviewDot" class="w-2 h-2 rounded-full bg-[var(--c-accent)] shrink-0" aria-hidden="true"></span>
-                <span id="appearancePreviewFont">دستخط</span>
-              </span>
-              <img src="/static/img/icons/chevron-down.svg?v=fl2" class="settings-box-chevron ui-icon-img w-4 h-4 shrink-0 t-muted transition-transform duration-200" width="16" height="16" alt="" />
-            </div>
+            <img src="/static/img/icons/chevron-down.svg?v=fl2" class="settings-box-chevron ui-icon-img w-4 h-4 shrink-0 t-muted transition-transform duration-200" width="16" height="16" alt="" />
           </div>
           <div id="userBoxWarnings" class="settings-box-body p-4 pt-1 border-t border-card-border space-y-2.5 text-xs hidden">
             <!-- Toggle: Low Traffic Warning -->
@@ -1036,13 +981,7 @@
                 <span class="text-[11px] t-muted block mt-0.5" data-i18n="settings_sec_sub">تمدید خودکار، تغییر لینک، نام فاکتور و جدول برترین‌ها</span>
               </div>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <span id="appearanceHeaderPreview" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full card-inset text-[10px] t-muted font-medium">
-                <span id="appearancePreviewDot" class="w-2 h-2 rounded-full bg-[var(--c-accent)] shrink-0" aria-hidden="true"></span>
-                <span id="appearancePreviewFont">دستخط</span>
-              </span>
-              <img src="/static/img/icons/chevron-down.svg?v=fl2" class="settings-box-chevron ui-icon-img w-4 h-4 shrink-0 t-muted transition-transform duration-200" width="16" height="16" alt="" />
-            </div>
+            <img src="/static/img/icons/chevron-down.svg?v=fl2" class="settings-box-chevron ui-icon-img w-4 h-4 shrink-0 t-muted transition-transform duration-200" width="16" height="16" alt="" />
           </div>
           <div id="userBoxSecurity" class="settings-box-body p-4 pt-1 border-t border-card-border space-y-3 text-xs hidden">
             <!-- Toggle: Auto-Renew -->

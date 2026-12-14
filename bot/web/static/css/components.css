@@ -4,22 +4,42 @@
    ========================================================================== */
 
 /* --- 1. Surfaces, Ambient Atmosphere & Cards --- */
+#phoneFrame {
+  isolation: isolate;
+}
+
 #phoneFrame::before {
   content: "";
   position: absolute;
   top: -3.5rem;
-  inset-inline: -10%;
+  left: 0;
+  right: 0;
   height: 15rem;
   background: radial-gradient(ellipse 80% 62% at 50% 10%, var(--c-accent-soft) 0%, transparent 74%);
-  opacity: 0.9;
+  opacity: 0.85;
   pointer-events: none;
   z-index: 0;
   transition: background 0.35s ease;
 }
 
-#phoneFrame > * {
+#topHeaderBar {
+  position: relative;
+  z-index: 20;
+}
+
+#contentArea {
   position: relative;
   z-index: 1;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.tab-pane {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
 }
 
 .card,
@@ -28,13 +48,8 @@
   border: 1px solid var(--card-border);
   border-radius: var(--radius-xl);
   contain: layout style;
-}
-
-html.theme-light .card,
-html.theme-light .card-surface,
-html.theme-light .settings-box {
-  box-shadow: 0 3px 12px -3px rgba(15, 23, 42, 0.06), 0 1px 4px rgba(15, 23, 42, 0.04);
-  border-color: rgba(203, 213, 225, 0.65);
+  max-width: 100%;
+  min-width: 0;
 }
 
 #adminChatContainer.card {
@@ -45,17 +60,6 @@ html.theme-light .settings-box {
   background-color: var(--card-inner-bg);
   border: 1px solid var(--card-border);
   border-radius: var(--radius-lg);
-}
-
-.card .card-inset,
-.settings-box .card-inset {
-  background-color: var(--card-inner-bg);
-  border-color: rgba(100, 116, 139, 0.28);
-}
-
-html.theme-light .card .card-inset,
-html.theme-light .settings-box .card-inset {
-  border-color: rgba(203, 213, 225, 0.72);
 }
 
 .border-card-border,
@@ -2386,7 +2390,6 @@ html.theme-light .skeleton-line {
 .tab-pane:not(.hidden),
 [id^="viewRep"]:not(.hidden) {
   animation: tabPaneEnter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  will-change: opacity, transform;
 }
 @keyframes valuePop {
   0% { transform: scale(1); }
@@ -2740,8 +2743,12 @@ html[data-surface="glass"] #switchAccountBtn {
 }
 
 html[data-surface="glass"] #navBottom {
+  position: absolute;
   bottom: max(0.625rem, env(safe-area-inset-bottom, 0px));
-  inset-inline: 0.75rem;
+  left: 0.75rem;
+  right: 0.75rem;
+  width: auto;
+  max-width: calc(100% - 1.5rem);
   border-radius: 9999px;
   background-color: var(--glass-dock-bg);
   border: 1px solid var(--glass-border);

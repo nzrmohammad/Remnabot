@@ -4093,10 +4093,6 @@ function _syncUserAppearanceControls() {
   const isDastkhat = getUserFont() === 'dastkhat';
   document.documentElement.classList.toggle('font-dastkhat', isDastkhat);
   document.documentElement.classList.toggle('font-vazirmatn', !isDastkhat);
-  const appPrevFont = $('appearancePreviewFont');
-  if (appPrevFont) {
-    appPrevFont.innerText = isDastkhat ? _appTr('دستخط', 'Dastkhat') : _appTr('وزیرمتن', 'Vazirmatn');
-  }
   const vazirBtn = $('fontVazirBtn');
   const dastBtn = $('fontDastkhatBtn');
   if (isDastkhat) _applySegmentedPillState(dastBtn, vazirBtn);
@@ -5293,30 +5289,6 @@ function hydrateUserInterface(data) {
       } else {
         resellerCard.classList.add('hidden');
       }
-    }
-
-    const chipLoyalty = $('profileChipLoyalty');
-    const chipLoyaltyTxt = $('profileChipLoyaltyText');
-    if (chipLoyalty && chipLoyaltyTxt) {
-      if (isLoyaltyEnabled && loyalty?.name) {
-        chipLoyaltyTxt.innerText = loyalty.name;
-        chipLoyalty.classList.remove('hidden');
-      } else {
-        chipLoyalty.classList.add('hidden');
-      }
-    }
-    const chipSrvTxt = $('profileChipServiceText');
-    if (chipSrvTxt) {
-      chipSrvTxt.innerText = sub
-        ? _appTr(`سرویس فعال (${toEnglishDigits(sub.days_left ?? 0)} روز)`, `Active (${toEnglishDigits(sub.days_left ?? 0)}d)`)
-        : _appTr('بدون سرویس فعال', 'No Active Service');
-    }
-    const chipWalletTxt = $('profileChipWalletText');
-    if (chipWalletTxt) {
-      const wDisp = typeof window.formatMoneyText === 'function'
-        ? window.formatMoneyText(user.wallet_balance || 0)
-        : `${Number(user.wallet_balance || 0).toLocaleString('en-US')} ${_appTr('تومان', 'Toman')}`;
-      chipWalletTxt.innerText = wDisp;
     }
 
     const loyaltyCard = $('profileLoyaltyCard');
@@ -7549,26 +7521,6 @@ window.copyResellerInviteLink = function () {
   if (!link) return;
   if (typeof copyText === 'function') {
     copyText(link, _appTr('✅ لینک دعوت همکار کپی شد.', '✅ Reseller invite link copied.'));
-  }
-};
-
-window.jumpToProfileChip = function (kind) {
-  window.hapticFeedback?.('light');
-  if (kind === 'service') {
-    if (typeof window.switchTab === 'function') window.switchTab('tab-dashboard');
-    return;
-  }
-  if (kind === 'wallet') {
-    if (typeof window.switchTab === 'function') window.switchTab('tab-wallet');
-    return;
-  }
-  if (kind === 'loyalty') {
-    const loyBody = $('userBoxLoyalty');
-    const loyCard = $('profileLoyaltyCard');
-    if (loyBody && loyBody.classList.contains('hidden')) {
-      window.toggleSettingsBox?.('userBoxLoyalty');
-    }
-    loyCard?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
   }
 };
 

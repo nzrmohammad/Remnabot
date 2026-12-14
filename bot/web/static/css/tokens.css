@@ -8,11 +8,11 @@
 
   /* --- 1. Surfaces & Frames (Dark Theme Default — Calibrated Against OLED Halation) --- */
   --page-bg: #0c1220;
-  --frame-bg: #0f172a;
-  --frame-border: rgba(51, 65, 85, 0.78);
-  --card-bg: #182338;
-  --card-inner-bg: #0e1627;
-  --card-border: rgba(71, 85, 105, 0.72);
+  --frame-bg: #111a2e;
+  --frame-border: rgba(51, 65, 85, 0.8);
+  --card-bg: rgba(26, 36, 56, 0.9);
+  --card-inner-bg: rgba(19, 28, 46, 0.78);
+  --card-border: rgba(51, 65, 85, 0.8);
   --c-border: var(--card-border);
   --modal-bg: #1c273c;
   --modal-border: rgba(51, 65, 85, 0.9);
@@ -129,14 +129,14 @@ html.theme-light {
 
   /* Surfaces & Frames */
   --page-bg: #f1f5f9;
-  --frame-bg: #f8fafc;
-  --frame-border: #d8e0ea;
+  --frame-bg: #ffffff;
+  --frame-border: #cbd5e1;
   --card-bg: #ffffff;
-  --card-inner-bg: #f1f5f9;
-  --card-border: #d8e0ea;
+  --card-inner-bg: #f8fafc;
+  --card-border: #cbd5e1;
   --c-border: var(--card-border);
   --modal-bg: #ffffff;
-  --modal-border: #d8e0ea;
+  --modal-border: #cbd5e1;
   --inset-bg: #f1f5f9;
   --slate-750: #e2e8f0;
   --surface-overlay: rgba(15, 23, 42, 0.36);
