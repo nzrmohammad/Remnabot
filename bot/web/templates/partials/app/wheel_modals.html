@@ -219,12 +219,12 @@
 
         <div id="wheelResultModalCouponBox" class="hidden card-inset border border-amber-500/40 rounded-xl p-2.5 text-center space-y-1.5">
           <span class="text-[11px] t-muted block" data-i18n="wheel_res_coupon_label">کد تخفیف اختصاصی شما:</span>
-          <div class="relative w-full h-10 flex items-center justify-center rounded-xl overflow-hidden my-1 bg-slate-900/90 border border-slate-700/60">
+          <div class="relative w-full h-10 flex items-center justify-center rounded-xl overflow-hidden my-1 card-inset border border-card-border">
             <div class="flex items-center justify-center gap-2 w-full h-full">
               <button id="copyWheelCouponBtn" type="button" class="text-base p-1.5 t-accent hover:opacity-80 transition active:scale-90 bg-transparent border-0 shadow-none cursor-pointer flex items-center justify-center" title="کپی کد تخفیف" aria-label="کپی کد تخفیف">
                 <img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
               </button>
-              <code id="wheelResultModalCouponCode" class="font-sans text-cyan-600 dark:text-cyan-300 font-extrabold text-sm select-all tracking-wider" dir="ltr">CODE</code>
+              <code id="wheelResultModalCouponCode" class="font-sans t-accent font-extrabold text-sm select-all tracking-wider" dir="ltr">CODE</code>
             </div>
             <canvas id="wheelScratchCanvas" class="absolute inset-0 w-full h-full cursor-grab active:cursor-grabbing z-10 touch-none"></canvas>
           </div>

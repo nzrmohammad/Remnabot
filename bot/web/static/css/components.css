@@ -2703,7 +2703,8 @@ html.theme-light .skeleton-val {
    iOS Liquid Glass Surface Layer (Opt-in via html[data-surface="glass"])
    ========================================================================== */
 html[data-surface="glass"] #appBody,
-html[data-surface="glass"] #phoneFrame {
+html[data-surface="glass"] #phoneFrame,
+html[data-surface="glass"] #splashScreen {
   background: var(--glass-backdrop);
   border-color: var(--glass-border);
 }
@@ -2750,6 +2751,7 @@ html[data-surface="glass"] .shop-plan-card.shop-plan-card-bestseller {
   border-color: rgba(245, 158, 11, 0.58);
 }
 
+html[data-surface="glass"] #topupMethodTabs,
 html[data-surface="glass"] .card-inset,
 html[data-surface="glass"] .preset-chip,
 html[data-surface="glass"] .btn-secondary,
@@ -2819,6 +2821,13 @@ html[data-surface="glass"] #navBottom {
 
 html[data-surface="glass"] #navBottom .bottom-nav-indicator {
   display: none;
+}
+
+html[data-surface="glass"] #appToast {
+  background-color: var(--glass-modal-bg);
+  border-color: var(--glass-border);
+  backdrop-filter: blur(20px) saturate(1.4);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
 }
 
 html[data-surface="glass"] #navBottom .nav-btn.is-active .nav-icon-pill {
