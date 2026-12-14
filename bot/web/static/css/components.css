@@ -3236,6 +3236,10 @@ html[data-surface="glass"] [class*="btn-plan-"] {
   box-shadow: var(--shadow-accent), inset 0 1px 0 rgba(255, 255, 255, 0.34);
 }
 
+html[data-surface="glass"] :is(#transferWalletBtn, #walletSendGiftBtn) {
+  border-radius: 9999px;
+}
+
 html[data-surface="glass"] :is(.btn-primary, .btn-danger, .btn-secondary, [class*="btn-plan-"], #themeToggle, #openSupportBtn, #openAuditLogsHeaderBtn, #adminThemeToggle, .modal-close-btn):active {
   transform: scale(0.95);
   filter: brightness(1.07);

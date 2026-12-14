@@ -79,6 +79,62 @@ async def topup_decide_from_panel(
     await call.answer(note, show_alert=not changed)
 
 
+@router.callback_query(F.data.startswith("adm:c2c:"))
+async def card_auto_admin_decide(
+    call: CallbackQuery, bot: Bot, session: AsyncSession, cache=None,
+):
+    if not await authorize_callback(call, "topups", session=session, bot=bot, sync_check=_is_admin):
+        return
+    try:
+        _, _, action, inv_uuid = call.data.split(":", 3)
+    except (ValueError, TypeError):
+        await call.answer(t("fa", "acc_error"), show_alert=True)
+        return
+    if action not in ("ok", "no") or not inv_uuid:
+        await call.answer(t("fa", "acc_error"), show_alert=True)
+        return
+
+    from bot.config import get_settings
+    from bot.services.app_settings import get_store_settings
+    from bot.services.payment.card_auto_service import admin_decide_card_auto_invoice
+
+    cfg = get_settings()
+    store = await get_store_settings(session)
+    ok, note, meta = await admin_decide_card_auto_invoice(
+        session=session,
+        bot=bot,
+        settings=cfg,
+        store=store,
+        invoice_uuid=inv_uuid,
+        approve=(action == "ok"),
+        admin_id=call.from_user.id,
+        cache=cache or getattr(bot, "cache", None),
+    )
+    await session.commit()
+
+    if ok and action == "ok" and call.message:
+        try:
+            base_text = call.message.html_text or call.message.text or ""
+            status_footer = (
+                f"\n\n✅ <b>تأیید و شارژ دستی انجام شد</b> توسط ادمین <code>{call.from_user.id}</code>"
+                f"\n💳 موجودی جدید کاربر: <b>{int(meta.get('new_balance', 0)):,} تومان</b>"
+            )
+            await call.message.edit_text(
+                f"{base_text}{status_footer}",
+                parse_mode="HTML",
+                reply_markup=None,
+            )
+        except Exception as exc:
+            logger.debug("Could not edit approved card-auto admin msg %s: %s", inv_uuid, exc)
+    elif ok and action == "no" and call.message:
+        try:
+            await call.message.delete()
+        except Exception:
+            pass
+
+    await call.answer(note, show_alert=not ok)
+
+
 from aiogram.filters import StateFilter
 
 

@@ -684,7 +684,10 @@ async def _create_and_render_card_auto_invoice(
     amount: int,
     cache: FastCache | None = None,
 ) -> None:
-    from bot.services.payment.card_auto_service import generate_card_auto_invoice
+    from bot.services.payment.card_auto_service import (
+        generate_card_auto_invoice,
+        notify_admin_card_auto_created,
+    )
     lang = user.language or "fa"
     invoice = await generate_card_auto_invoice(
         session=session,
@@ -694,6 +697,21 @@ async def _create_and_render_card_auto_invoice(
         ttl_minutes=60,
     )
     await session.commit()
+    try:
+        from bot.config import get_settings as _get_cfg
+
+        await notify_admin_card_auto_created(
+            session=session,
+            bot=bot,
+            settings=_get_cfg(),
+            store=store,
+            invoice=invoice,
+            user_name=getattr(user, "full_name", None),
+            username=getattr(user, "username", None),
+        )
+        await session.commit()
+    except Exception as exc:
+        logger.debug("Card-auto bot admin notify skipped for %s: %s", invoice.invoice_uuid, exc)
     if cache and hasattr(cache, "invalidate_user"):
         await cache.invalidate_user(user.telegram_id)
     await state.clear()
@@ -1042,6 +1060,13 @@ async def c2c_cancel_callback(
     from bot.db.repositories.card_auto_repo import CardAutoRepository
     repo = CardAutoRepository(session)
     cancelled = await repo.cancel_invoice(uuid_str, call.from_user.id)
+    if cancelled:
+        try:
+            from bot.services.payment.card_auto_service import delete_admin_card_auto_message
+
+            await delete_admin_card_auto_message(session, bot, uuid_str)
+        except Exception as exc:
+            logger.debug("Card-auto admin msg delete skipped for %s: %s", uuid_str, exc)
     await session.commit()
     if cache and hasattr(cache, "invalidate_user"):
         await cache.invalidate_user(call.from_user.id)

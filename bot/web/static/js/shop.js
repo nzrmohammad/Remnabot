@@ -484,7 +484,7 @@ const GUIDANCE_ITEM_ICON_TONES = {
   rose: 'w-6 h-6 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-500 dark:text-rose-300 flex items-center justify-center shrink-0',
 };
 
-function _buildGuidanceCardContent({ leadHtml = '', items = [], noteHtml = '' }) {
+function _buildGuidanceCardContent({ leadHtml = '', leadIcon = '', leadTone = 'cyan', items = [], noteHtml = '' }) {
   const rowsHtml = items.map(item => `
     <div class="card-inset px-2.5 py-2 rounded-xl border border-card-border flex items-start gap-2.5">
       <div class="${GUIDANCE_ITEM_ICON_TONES[item.tone] || GUIDANCE_ITEM_ICON_TONES.cyan}">
@@ -494,9 +494,20 @@ function _buildGuidanceCardContent({ leadHtml = '', items = [], noteHtml = '' })
     </div>
   `).join('');
 
+  const leadBlock = leadHtml
+    ? (leadIcon
+      ? `<div class="card-inset p-3 rounded-xl border border-card-border flex items-start gap-2.5">
+          <div class="${GUIDANCE_ITEM_ICON_TONES[leadTone] || GUIDANCE_ITEM_ICON_TONES.cyan}">
+            ${_shopIcon(leadIcon, 'w-3.5 h-3.5 shrink-0')}
+          </div>
+          <div class="flex-1 min-w-0 text-[11.5px] leading-relaxed t-main text-start">${leadHtml}</div>
+        </div>`
+      : `<div class="card-inset p-3 rounded-xl border border-card-border text-[11.5px] leading-relaxed t-main text-justify">${leadHtml}</div>`)
+    : '';
+
   return `
     <div class="space-y-2.5">
-      ${leadHtml ? `<div class="card-inset p-3 rounded-xl border border-card-border text-[11.5px] leading-relaxed t-main text-justify">${leadHtml}</div>` : ''}
+      ${leadBlock}
       ${rowsHtml ? `<div class="space-y-1.5">${rowsHtml}</div>` : ''}
       ${noteHtml ? `<div class="card-inset px-2.5 py-2 rounded-xl border border-card-border flex items-start gap-2 text-[11px] t-muted leading-relaxed">${_shopIcon('lightbulb', 'w-3.5 h-3.5 shrink-0 mt-0.5 text-cyan-500')}<span class="flex-1 text-start">${noteHtml}</span></div>` : ''}
     </div>
@@ -1982,6 +1993,8 @@ function setupBuyButtons() {
             title: _shopTr('پیشنهاد هوشمند خرید حجم', 'Smart Data Add-on Tip'),
             badgeText: _shopTr('⚡ صرفه‌جویی در هزینه', '⚡ Save Money'),
             message: _buildGuidanceCardContent({
+              leadIcon: 'lightbulb',
+              leadTone: 'amber',
               leadHtml: isEn
                 ? `You still have <b class="t-accent">${safeDaysLeft} days</b> (${safePctRemaining}% data) left on your current plan! Buying a <b>Data Add-on</b> saves money and keeps your remaining validity days.`
                 : `شما هنوز <b class="t-accent">${safeDaysLeft} روز</b> اعتبار (${safePctRemaining}٪ حجم باقیمانده) دارید! با خرید «بسته افزایش حجم»، هزینه کمتری می‌پردازید و روزهای باقیمانده شما حفظ می‌شوند.`,
@@ -2054,6 +2067,8 @@ function setupBuyButtons() {
             title: _shopTr('هشدار پایان اعتبار زمانی', 'Low Remaining Validity'),
             badgeText: _shopTr('تمدید سرویس کامل', 'Renew Full Plan'),
             message: _buildGuidanceCardContent({
+              leadIcon: 'clock',
+              leadTone: 'amber',
               leadHtml: isEn
                 ? `Only <b class="t-warn">${safeDaysLeft} days</b> remain on your subscription! A Data Add-on does not extend expiry time, and unused data expires when time runs out.`
                 : `تنها <b class="t-warn">${safeDaysLeft} روز</b> از اعتبار زمانی اشتراک شما باقی مانده است! بسته افزایش حجم زمان را تمدید نمی‌کند و با اتمام زمان، حجم باقیمانده منقضی می‌شود.`,

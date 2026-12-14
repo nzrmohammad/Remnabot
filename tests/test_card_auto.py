@@ -491,3 +491,145 @@ async def test_manual_receipt_placeholder_and_rejected_reupload(async_session: A
     _, guard_hashes = await _collect_user_topup_guards(async_session, tg_id)
     assert raw_img_hash not in guard_hashes
 
+
+@pytest.mark.anyio
+async def test_card_auto_admin_topic_tracker_cancel_manual_approve_and_late_sms(async_session: AsyncSession):
+    """Verify Topups topic creation card, delete on cancel, manual approval of expired invoice, and 6h late-SMS recovery."""
+    from datetime import datetime, timedelta, timezone
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    from bot.db.models import CardAutoInvoice, User
+    from bot.db.repositories.wallet_repo import WalletRepository
+    from bot.services.payment.card_auto_service import (
+        admin_decide_card_auto_invoice,
+        delete_admin_card_auto_message,
+        notify_admin_card_auto_created,
+        process_incoming_sms,
+    )
+
+    store = StoreSettings(
+        card_auto_enabled=True,
+        card_number="6219861912345678",
+        card_holder="Test Admin",
+        topup_min_amount=10000,
+        default_squad_uuid="",
+        expiry_grace_days=3,
+        expiry_remind_days="3,1,0",
+        topic_topups=77,
+        topic_orders=None,
+        topic_support=None,
+        topic_alerts=None,
+        support_contact="",
+    )
+    settings = SimpleNamespace(ADMIN_CHAT_ID=-100123456, TIMEZONE="Asia/Tehran")
+    bot = AsyncMock()
+    bot.send_message = AsyncMock(side_effect=[SimpleNamespace(message_id=501), SimpleNamespace(message_id=502), SimpleNamespace(message_id=503), SimpleNamespace(message_id=504), SimpleNamespace(message_id=505)])
+    bot.delete_message = AsyncMock(return_value=True)
+
+    # 1. Creation tracker is idempotent and deletes cleanly on cancel
+    async_session.add(User(telegram_id=70101, username="user_one"))
+    inv1 = await generate_card_auto_invoice(async_session, 70101, 100000, store)
+    msg_id1 = await notify_admin_card_auto_created(async_session, bot, settings, store, inv1, user_name="Ali", username="user_one")
+    msg_id1_dup = await notify_admin_card_auto_created(async_session, bot, settings, store, inv1, user_name="Ali", username="user_one")
+    assert msg_id1 == 501 and msg_id1_dup == 501
+    assert bot.send_message.await_count == 1
+    assert await delete_admin_card_auto_message(async_session, bot, inv1.invoice_uuid) is True
+    bot.delete_message.assert_awaited_once_with(chat_id=-100123456, message_id=501)
+
+    # 2. Expired invoice can be manually approved once by admin (double-approve rejected)
+    now = datetime.now(timezone.utc)
+    async_session.add(User(telegram_id=70102, username="user_two"))
+    inv2 = CardAutoInvoice(
+        invoice_uuid="c2c_expired_manual",
+        telegram_id=70102,
+        base_amount=200000,
+        exact_amount=200430,
+        exact_rial=2004300,
+        card_number="6219861912345678",
+        card_holder="Test Admin",
+        status="expired",
+        expires_at=now - timedelta(hours=2),
+    )
+    async_session.add(inv2)
+    await async_session.flush()
+
+    ok, _note, meta = await admin_decide_card_auto_invoice(
+        async_session, bot, settings, store, "c2c_expired_manual", approve=True, admin_id=999
+    )
+    assert ok is True and meta["amount_toman"] == 200430
+    assert await WalletRepository(async_session).get_balance(70102) == 200430
+
+    ok_again, _, _ = await admin_decide_card_auto_invoice(
+        async_session, bot, settings, store, "c2c_expired_manual", approve=True, admin_id=999
+    )
+    assert ok_again is False
+    assert await WalletRepository(async_session).get_balance(70102) == 200430
+
+    # 3. Late bank SMS arriving 3 hours after expiry still auto-matches within 6h grace window
+    async_session.add(User(telegram_id=70103, username="user_three"))
+    inv3 = CardAutoInvoice(
+        invoice_uuid="c2c_late_sms_3h",
+        telegram_id=70103,
+        base_amount=150000,
+        exact_amount=150670,
+        exact_rial=1506700,
+        card_number="6219861912345678",
+        card_holder="Test Admin",
+        status="expired",
+        expires_at=now - timedelta(hours=3),
+    )
+    async_session.add(inv3)
+    await async_session.flush()
+
+    sms_res = await process_incoming_sms(
+        session=async_session,
+        bot=bot,
+        settings=settings,
+        store=store,
+        sender="BluBank",
+        raw_message="واریز به حساب 1,506,700 ریال کارت 5678 مانده 5,000,000 ریال",
+    )
+    assert sms_res["ok"] is True and sms_res["action"] == "credited"
+    assert sms_res["invoice_uuid"] == "c2c_late_sms_3h"
+    assert await WalletRepository(async_session).get_balance(70103) == 150670
+
+
+@pytest.mark.anyio
+async def test_expiry_lifecycle_does_not_send_duplicate_pre_expiry_reminder(async_session: AsyncSession):
+    """Pre-expiry reminders are owned solely by alerts.py; expiry.py only handles post-expiry grace & disable."""
+    from datetime import datetime, timedelta, timezone
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    from bot.db.models import User
+    from bot.services.expiry import process_panel_account_expiry
+
+    bot = AsyncMock()
+    remnawave = AsyncMock()
+    user = User(telegram_id=88101, language="fa")
+    store = SimpleNamespace(loyalty_enabled=False)
+    now = datetime.now(timezone.utc)
+    acc = {
+        "id": 9001,
+        "username": "Outbound",
+        "status": "ACTIVE",
+        "expireAt": (now + timedelta(days=3, hours=2)).isoformat(),
+    }
+    sent = await process_panel_account_expiry(
+        bot=bot,
+        session=async_session,
+        remnawave=remnawave,
+        user=user,
+        account=acc,
+        store=store,
+        grace=3,
+        remind_days={3, 1, 0},
+        now=now,
+        snapshot_started_at=now,
+        tz="Asia/Tehran",
+    )
+    assert sent is False
+    bot.send_message.assert_not_awaited()
+
+

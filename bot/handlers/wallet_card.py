@@ -148,7 +148,11 @@ async def topup_receipt(
     auto_inv_uuid = data.get("auto_invoice_uuid")
     if auto_inv_uuid:
         try:
-            await CardAutoRepository(session).cancel_invoice(str(auto_inv_uuid), user.telegram_id)
+            cancelled = await CardAutoRepository(session).cancel_invoice(str(auto_inv_uuid), user.telegram_id)
+            if cancelled:
+                from bot.services.payment.card_auto_service import delete_admin_card_auto_message
+
+                await delete_admin_card_auto_message(session, bot, str(auto_inv_uuid))
         except Exception as exc:
             logger.warning("Failed to cancel linked card auto invoice %s: %s", auto_inv_uuid, exc)
 

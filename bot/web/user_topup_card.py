@@ -389,11 +389,31 @@ async def post_user_topup_card_auto_create(request: web.Request) -> web.Response
                 status=400,
             )
 
-        from bot.services.payment.card_auto_service import generate_card_auto_invoice
+        from bot.services.payment.card_auto_service import (
+            generate_card_auto_invoice,
+            notify_admin_card_auto_created,
+        )
         invoice = await generate_card_auto_invoice(
             session=session, telegram_id=telegram_id, base_amount=amount, store=store, ttl_minutes=60
         )
         await session.commit()
+        try:
+            bot_obj = request.app.get("bot")
+            if bot_obj:
+                await notify_admin_card_auto_created(
+                    session=session,
+                    bot=bot_obj,
+                    settings=tp.get_settings(),
+                    store=store,
+                    invoice=invoice,
+                    user_name=" ".join(
+                        p for p in (user_auth.get("first_name"), user_auth.get("last_name")) if p
+                    ).strip() or None,
+                    username=user_auth.get("username"),
+                )
+                await session.commit()
+        except Exception as exc:
+            logger.debug("Card-auto admin creation notify skipped for %s: %s", invoice.invoice_uuid, exc)
         await tp._invalidate_user_caches(request.app.get("cache"), telegram_id)
         logger.info("Card-auto invoice generated: uuid=%s tg_id=%s base_amount=%s exact_amount=%s", invoice.invoice_uuid, telegram_id, invoice.base_amount, invoice.exact_amount)
 
@@ -490,6 +510,12 @@ async def post_user_topup_card_auto_cancel(request: web.Request) -> web.Response
         cancelled = await repo.cancel_invoice(str(uuid_str), telegram_id)
         if cancelled:
             logger.info("Cancelled card-auto invoice: uuid=%s tg_id=%s", uuid_str, telegram_id)
+            try:
+                from bot.services.payment.card_auto_service import delete_admin_card_auto_message
+
+                await delete_admin_card_auto_message(session, request.app.get("bot"), str(uuid_str))
+            except Exception as exc:
+                logger.debug("Card-auto admin msg delete skipped for %s: %s", uuid_str, exc)
             await session.commit()
             await tp._invalidate_user_caches(request.app.get("cache"), telegram_id)
             block_info = await repo.get_manual_card_block_info(telegram_id)

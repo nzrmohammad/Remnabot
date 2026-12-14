@@ -6,20 +6,25 @@ and processing incoming bank SMS messages to credit user wallets instantly.
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import random
 import re
 import time
+from datetime import datetime, timezone
 from html import escape
 from typing import Any
 
 from aiogram import Bot
 from aiogram.exceptions import TelegramRetryAfter
+from aiogram.utils.keyboard import InlineKeyboardBuilder
+from sqlalchemy import delete
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from bot.common import admin_thread_kwargs
-from bot.db.models import CardAutoInvoice
+from bot.db.models import AppSetting, CardAutoInvoice
+from bot.db.repositories.app_setting_repo import AppSettingRepository
 from bot.db.repositories.card_auto_repo import CardAutoRepository
 from bot.db.repositories.user_repo import UserRepository
 from bot.db.repositories.wallet_repo import WalletRepository
@@ -30,6 +35,8 @@ from bot.services.payment.bank_sms_parser import normalize_sms_digits, parse_ban
 logger = logging.getLogger(__name__)
 
 _ADMIN_CHAT_THROTTLE: dict[tuple[int, int | str], float] = {}
+CARD_AUTO_LATE_SMS_GRACE_MINUTES = 360  # 6h recovery window matching suffix cooldown
+_C2C_ADMIN_MSG_PREFIX = "c2c_admin_msg:"
 
 
 async def _send_admin_message_with_retry(
@@ -161,6 +168,242 @@ async def generate_card_auto_invoice(
             used_amounts.update(fresh)
 
     raise RuntimeError("امکان تخصیص مبلغ یکتا در شلوغی لحظه‌ای وجود نداشت. لطفاً چند لحظه بعد تلاش کنید.")
+
+
+async def notify_admin_card_auto_created(
+    session: AsyncSession,
+    bot: Bot | None,
+    settings: Any,
+    store: StoreSettings,
+    invoice: CardAutoInvoice,
+    *,
+    user_name: str | None = None,
+    username: str | None = None,
+) -> int | None:
+    """Post a live card-auto invoice tracker card to admin Topups topic with manual approval controls."""
+    if not bot or not settings or not getattr(settings, "ADMIN_CHAT_ID", None):
+        return None
+    inv_uuid = str(getattr(invoice, "invoice_uuid", "") or "").strip()
+    if not inv_uuid:
+        return None
+
+    setting_key = f"{_C2C_ADMIN_MSG_PREFIX}{inv_uuid}"
+    setting_repo = AppSettingRepository(session)
+    try:
+        existing_raw = await setting_repo.get(setting_key)
+        if existing_raw:
+            existing_meta = json.loads(existing_raw)
+            if isinstance(existing_meta, dict) and existing_meta.get("message_id"):
+                return int(existing_meta["message_id"])
+    except Exception:
+        pass
+
+    clean_uname = (username or "").strip().lstrip("@")
+    clean_name = (user_name or "").strip()
+    if not clean_uname:
+        try:
+            u_obj = await UserRepository(session).get_by_telegram_id(int(invoice.telegram_id))
+            if u_obj:
+                clean_uname = str(getattr(u_obj, "username", "") or "").strip().lstrip("@")
+                if not clean_name:
+                    clean_name = str(getattr(u_obj, "full_name", "") or "").strip()
+        except Exception:
+            pass
+
+    user_parts: list[str] = []
+    if clean_name:
+        user_parts.append(escape(clean_name))
+    if clean_uname:
+        user_parts.append(ltr_frag(f"@{escape(clean_uname)}"))
+    user_label = " · ".join(user_parts) if user_parts else "کاربر"
+
+    exact_amt = int(getattr(invoice, "exact_amount", 0) or 0)
+    exact_rial = int(getattr(invoice, "exact_rial", exact_amt * 10) or (exact_amt * 10))
+    base_amt = int(getattr(invoice, "base_amount", exact_amt) or exact_amt)
+    card_num = str(getattr(invoice, "card_number", "") or "").strip()
+    card_last4 = re.sub(r"\D", "", card_num)[-4:] if card_num else ""
+    card_line = f"💳 کارت مقصد: <code>****{card_last4}</code>\n" if card_last4 else ""
+
+    text = (
+        "🧾 <b>فاکتور کارت‌به‌کارت آنی ایجاد شد</b>\n"
+        "──────────────────\n"
+        f"🆔 شناسه فاکتور: {ltr_frag(f'<code>#{escape(inv_uuid)}</code>')}\n"
+        f"👤 کاربر: <b>{user_label}</b> — <code>{int(invoice.telegram_id)}</code>\n"
+        f"💰 مبلغ دقیق واریزی: <b>{exact_amt:,} تومان</b> ({exact_rial:,} ریال)\n"
+        f"💵 مبلغ پایه: <b>{base_amt:,} تومان</b>\n"
+        f"{card_line}"
+        "⏳ مهلت تایید خودکار: <b>1 ساعت</b> (پنجره تطبیق تاخیر پیامک: <b>6 ساعت</b>)\n"
+        "📌 وضعیت: ⏳ در انتظار پیامک بانکی..."
+    )
+
+    kb = InlineKeyboardBuilder()
+    kb.button(text="✅ تأیید و شارژ دستی", callback_data=f"adm:c2c:ok:{inv_uuid}")
+    kb.button(text="❌ لغو فاکتور", callback_data=f"adm:c2c:no:{inv_uuid}")
+    kb.adjust(2)
+
+    thread_kwargs = admin_thread_kwargs(store, settings, kind="topups")
+    try:
+        sent = await _send_admin_message_with_retry(
+            bot,
+            settings.ADMIN_CHAT_ID,
+            text,
+            parse_mode="HTML",
+            reply_markup=kb.as_markup(),
+            **thread_kwargs,
+        )
+        msg_id = getattr(sent, "message_id", None)
+        if msg_id:
+            await setting_repo.set(
+                setting_key,
+                json.dumps({"chat_id": int(settings.ADMIN_CHAT_ID), "message_id": int(msg_id)}),
+            )
+            return int(msg_id)
+    except Exception as exc:
+        logger.warning("Failed to post card-auto creation tracker for %s: %s", inv_uuid, exc)
+    return None
+
+
+async def delete_admin_card_auto_message(
+    session: AsyncSession,
+    bot: Bot | None,
+    invoice_uuid: str,
+) -> bool:
+    """Delete the admin Topups topic tracker message for a cancelled or auto-paid card-auto invoice."""
+    inv_uuid = str(invoice_uuid or "").strip()
+    if not inv_uuid:
+        return False
+    setting_key = f"{_C2C_ADMIN_MSG_PREFIX}{inv_uuid}"
+    setting_repo = AppSettingRepository(session)
+    raw_meta = None
+    try:
+        raw_meta = await setting_repo.get(setting_key)
+    except Exception:
+        raw_meta = None
+
+    deleted = False
+    if raw_meta and bot and hasattr(bot, "delete_message"):
+        try:
+            meta = json.loads(raw_meta)
+            chat_id = meta.get("chat_id")
+            message_id = meta.get("message_id")
+            if chat_id and message_id:
+                await bot.delete_message(chat_id=int(chat_id), message_id=int(message_id))
+                deleted = True
+        except Exception as exc:
+            logger.debug("Could not delete admin card-auto tracker msg for %s: %s", inv_uuid, exc)
+
+    if raw_meta is not None:
+        try:
+            await session.execute(delete(AppSetting).where(AppSetting.key == setting_key))
+        except Exception:
+            pass
+    return deleted
+
+
+async def admin_decide_card_auto_invoice(
+    session: AsyncSession,
+    bot: Bot | None,
+    settings: Any,
+    store: StoreSettings,
+    invoice_uuid: str,
+    *,
+    approve: bool,
+    admin_id: int,
+    cache: Any = None,
+) -> tuple[bool, str, dict[str, Any]]:
+    """Atomically approve (crediting wallet) or cancel a pending/expired card-auto invoice from admin controls."""
+    inv_uuid = str(invoice_uuid or "").strip()
+    repo = CardAutoRepository(session)
+    existing = await repo.get_invoice_by_uuid(inv_uuid)
+    if not existing:
+        return False, "فاکتور یافت نشد.", {}
+
+    if not approve:
+        if existing.status == "paid":
+            return False, "این فاکتور قبلاً تأیید و شارژ شده است.", {}
+        if existing.status == "cancelled":
+            await delete_admin_card_auto_message(session, bot, inv_uuid)
+            return True, "فاکتور قبلاً لغو شده بود.", {"status": "cancelled"}
+        cancelled = await repo.admin_cancel_invoice(inv_uuid)
+        if not cancelled:
+            return False, "امکان لغو این فاکتور وجود ندارد.", {}
+        if cache and hasattr(cache, "invalidate_user"):
+            try:
+                await cache.invalidate_user(existing.telegram_id)
+            except Exception:
+                pass
+        await delete_admin_card_auto_message(session, bot, inv_uuid)
+        logger.info("Admin %s cancelled card-auto invoice %s (tg_id=%s)", admin_id, inv_uuid, existing.telegram_id)
+        return True, "فاکتور لغو و پیام حذف شد.", {"status": "cancelled", "telegram_id": existing.telegram_id}
+
+    claimed = await repo.claim_invoice_by_uuid_manual(inv_uuid)
+    if not claimed:
+        if existing.status == "paid":
+            return False, "این فاکتور قبلاً تأیید و شارژ شده است.", {}
+        if existing.status == "cancelled":
+            return False, "این فاکتور قبلاً لغو شده است.", {}
+        return False, "امکان تأیید این فاکتور وجود ندارد.", {}
+
+    from bot.services.promotions import credit_topup_with_happy_hour
+
+    wallet_repo = WalletRepository(session)
+    credited_amount = int(claimed.exact_amount or 0)
+    new_bal, bonus_amt = await credit_topup_with_happy_hour(
+        session,
+        wallet_repo,
+        claimed.telegram_id,
+        credited_amount,
+        tz_name=getattr(settings, "TIMEZONE", "Asia/Tehran"),
+        reason="topup_card_auto_manual",
+        reference=f"card_auto:{claimed.id}",
+    )
+
+    setting_key = f"{_C2C_ADMIN_MSG_PREFIX}{inv_uuid}"
+    try:
+        await session.execute(delete(AppSetting).where(AppSetting.key == setting_key))
+    except Exception:
+        pass
+
+    if cache and hasattr(cache, "invalidate_user"):
+        try:
+            await cache.invalidate_user(claimed.telegram_id)
+        except Exception:
+            pass
+
+    if bot:
+        try:
+            from bot.services.menu import build_tma_open_markup
+
+            user_msg = (
+                "✅ <b>شارژ کارت‌به‌کارت شما تأیید شد!</b>\n"
+                "──────────────────\n"
+                f"💰 مبلغ شارژ: <b>{credited_amount:,} تومان</b>\n"
+                f"💳 موجودی جدید کیف پول: <b>{new_bal:,} تومان</b>\n"
+                f"🆔 شناسه فاکتور: <code>{escape(inv_uuid)}</code>\n\n"
+                "🎉 حساب شما با موفقیت شارژ شد."
+            )
+            tma_kb = build_tma_open_markup("fa", path="/app?tab=wallet")
+            await bot.send_message(
+                chat_id=claimed.telegram_id,
+                text=user_msg,
+                parse_mode="HTML",
+                **({"reply_markup": tma_kb} if tma_kb is not None else {}),
+            )
+        except Exception as exc:
+            logger.warning("Failed sending manual card-auto approval DM to %s: %s", claimed.telegram_id, exc)
+
+    logger.info(
+        "Admin %s manually approved card-auto invoice %s: tg_id=%s amount=%s new_bal=%s",
+        admin_id, inv_uuid, claimed.telegram_id, credited_amount, new_bal,
+    )
+    return True, "✅ واریز تأیید و کیف پول کاربر شارژ شد.", {
+        "status": "paid",
+        "telegram_id": claimed.telegram_id,
+        "amount_toman": credited_amount,
+        "new_balance": new_bal,
+        "bonus_amount": bonus_amt,
+        "invoice_uuid": inv_uuid,
+    }
 
 
 async def notify_admin_sms_webhook_log(
@@ -446,7 +689,11 @@ async def _process_incoming_sms_inner(
                 }
 
     amount_toman = parsed.amount_toman
-    invoice = await repo.claim_and_mark_paid(amount_toman, sms_log_id=log_entry.id)
+    invoice = await repo.claim_and_mark_paid(
+        amount_toman,
+        sms_log_id=log_entry.id,
+        expired_grace_minutes=CARD_AUTO_LATE_SMS_GRACE_MINUTES,
+    )
 
     if not invoice:
         logger.warning(
@@ -563,6 +810,9 @@ async def _process_incoming_sms_inner(
             )
         except Exception as exc:
             logger.warning("Failed to send user confirmation msg for invoice %s: %s", invoice.invoice_uuid, exc)
+
+    # Remove initial pending Topups tracker message so topic stays clean with the final confirmation
+    await delete_admin_card_auto_message(session, bot, invoice.invoice_uuid)
 
     # 2. Notify SMS logs topic
     await notify_admin_sms_webhook_log(

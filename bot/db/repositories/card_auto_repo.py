@@ -338,6 +338,41 @@ class CardAutoRepository:
         res = await self.session.execute(stmt)
         return (res.rowcount or 0) > 0
 
+    async def claim_invoice_by_uuid_manual(self, invoice_uuid: str) -> CardAutoInvoice | None:
+        """Atomically claim a pending or expired card-auto invoice for manual admin approval."""
+        invoice = await self.get_invoice_by_uuid(invoice_uuid)
+        if not invoice or invoice.status not in ("pending", "expired"):
+            return None
+        now = datetime.now(timezone.utc)
+        upd = (
+            update(CardAutoInvoice)
+            .where(
+                CardAutoInvoice.id == invoice.id,
+                CardAutoInvoice.status.in_(("pending", "expired")),
+            )
+            .values(status="paid", paid_at=now)
+        )
+        upd_res = await self.session.execute(upd)
+        if getattr(upd_res, "rowcount", 0) == 0:
+            return None
+        invoice.status = "paid"
+        invoice.paid_at = now
+        await self.session.flush()
+        return invoice
+
+    async def admin_cancel_invoice(self, invoice_uuid: str) -> bool:
+        """Cancel a pending or expired card-auto invoice from admin panel/topic."""
+        stmt = (
+            update(CardAutoInvoice)
+            .where(
+                CardAutoInvoice.invoice_uuid == invoice_uuid,
+                CardAutoInvoice.status.in_(("pending", "expired")),
+            )
+            .values(status="cancelled")
+        )
+        res = await self.session.execute(stmt)
+        return (res.rowcount or 0) > 0
+
     async def expire_pending_for_other_card(self, active_card: str) -> int:
         """Expire open pending card-auto invoices bound to a different card number."""
         clean_card = str(active_card or "").strip()

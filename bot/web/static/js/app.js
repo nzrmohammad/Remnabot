@@ -484,7 +484,7 @@ async function switchTab(targetId) {
       typeof window.ensureHtmlPartial === 'function' ? window.ensureHtmlPartial('app', 'tab_profile', 'tab-profile') : Promise.resolve(),
     ]);
     if (currentSeq !== _lastSwitchSeq) return;
-    _applyProfileLayoutToDom(_readPrefLS('remna_user_profile_layout', ['tabs', 'classic'], 'tabs'));
+    _syncUserAppearanceControls();
     if (window.lastUserData) window.renderProfileBadges?.(window.lastUserData);
   }
 }

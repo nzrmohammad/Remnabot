@@ -286,40 +286,11 @@ async def process_panel_account_expiry(
                 )
         return False
 
-    # --- pre-expiry reminders -------------------------- #
-    if days_left in remind_days and state.last_days_left != days_left:
-        # Avoid duplicate DM when an auto-renew shortage notice was already sent in the last 24h
-        if cache and days_left in (0, 1):
-            try:
-                if await cache.get(f"auto_renew_low_bal:{user.telegram_id}:{account_id}"):
-                    state.last_days_left = days_left
-                    return False
-            except Exception:
-                pass
-        try:
-            await send_clean_user_notice(
-                bot,
-                user.telegram_id,
-                t(
-                    lang, "expiry_reminder",
-                    days=days_left, username=username, date=date_str,
-                ),
-                reply_markup=_renew_keyboard(lang, account_id, web_app_url),
-                cache=cache,
-                cache_key=f"clean:expiry:{user.telegram_id}:{account_id}",
-                clean_enabled=clean_enabled,
-            )
-            state.last_days_left = days_left
-            return True
-        except TelegramAPIError:
-            logger.warning(
-                "expiry reminder failed for %s", user.telegram_id
-            )
-    elif days_left not in remind_days and state.last_days_left != days_left:
-        # Keep last_days_left fresh so a later crossing fires.
-        # Only move forward (renewal pushes days_left up).
-        if state.last_days_left is None or days_left > state.last_days_left:
-            state.last_days_left = days_left
+    # Pre-expiry reminders are owned exclusively by bot/services/alerts.py (SSOT)
+    # so users never receive duplicate expiry warnings. Keep last_days_left synced
+    # when an account is renewed so post-expiry grace notices re-arm cleanly.
+    if days_left >= 0 and (state.last_days_left is None or days_left > state.last_days_left):
+        state.last_days_left = days_left
     return False
 
 

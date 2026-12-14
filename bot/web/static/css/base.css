@@ -10,7 +10,7 @@
   font-display: swap;
   src: url('/static/fonts/vazirmatn-arabic.woff2') format('woff2-variations'),
        url('/static/fonts/vazirmatn-arabic.woff2') format('woff2');
-  unicode-range: U+0600-06FF, U+FB50-FDFF, U+FE70-FEFF, U+0750-077F, U+08A0-08FF;
+  unicode-range: U+0600-06FF, U+FB50-FDFF, U+FE70-FEFF, U+0750-077F, U+08A0-08FF, U+200C-200D;
 }
 
 /* Latin / Digits Unicode Subset for Vazirmatn (Variable Font) */
