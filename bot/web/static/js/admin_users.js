@@ -1554,12 +1554,12 @@ async applyUserModification() {
         return `
           <div class="card-inset rounded-2xl p-3 border border-card-border space-y-2 text-xs overflow-hidden">
             <div class="flex items-center justify-between gap-2 min-w-0">
-              <span class="t-main font-bold text-xs flex items-center gap-1.5 min-w-0 flex-1">
+              <span dir="rtl" class="badge badge-accent text-[11px] font-sans font-bold shrink-0 inline-flex items-center gap-1">
+                <span class="num-bidi" dir="ltr">${formatNumber(ips.length)}</span><span>اتصال</span>
+              </span>
+              <span dir="ltr" class="t-main font-bold text-xs flex items-center justify-end gap-1.5 min-w-0 flex-1">
                 <span class="text-sm shrink-0">${typeof renderFlagHtml === 'function' ? renderFlagHtml(flag, 'w-4 h-3 inline-block rounded-xs shadow-xs object-cover align-middle') : flag}</span>
                 <span class="truncate">${escapeHtml(nodeName)}</span>
-              </span>
-              <span class="badge badge-accent text-[11px] font-sans font-bold shrink-0">
-                ${formatNumber(ips.length)} اتصال
               </span>
             </div>
             <div class="space-y-1.5">

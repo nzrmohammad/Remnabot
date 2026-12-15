@@ -481,6 +481,13 @@ async function renderBarChart(containerId, totals, labels, isMonthly = false, co
   });
 }
 
+function _fmtCompactNodeTraffic(raw) {
+  const formatted = fmtTraffic(raw || '0 GB', { html: false });
+  return String(formatted).replace(/^(\d+)\.\d+(\s*(?:MB|KB|مگابایت|کیلوبایت))$/i, (_, whole, unit) => {
+    return Number(whole) >= 1 ? `${whole}${unit}` : formatted;
+  });
+}
+
 function renderNodeBreakdown(containerId, nodes, emptyText) {
   const container = document.getElementById(containerId);
   if (!container) return;
@@ -495,17 +502,15 @@ function renderNodeBreakdown(containerId, nodes, emptyText) {
     return;
   }
 
-  const totalNodes = nodes.length;
-  container.innerHTML = nodes.map((n, idx) => {
+  container.innerHTML = nodes.map(n => {
     const label = escapeHtml(String(n.name || n.country_name || n.country_code || '').trim());
-    const spanFull = totalNodes === 1 || (totalNodes % 2 === 1 && idx === totalNodes - 1);
     return `
-    <div dir="ltr" class="card-inset px-2.5 py-2 rounded-xl flex items-center justify-between gap-1.5 min-w-0 ${spanFull ? 'col-span-2' : ''}">
-      <span class="inline-flex items-center gap-1.5 min-w-0">
-        <span class="text-base shrink-0">${typeof renderFlagHtml === 'function' ? renderFlagHtml(n.flag || '🌐', 'w-4 h-3 inline-block rounded-xs shadow-xs object-cover align-middle') : (n.flag || '🌐')}</span>
-        ${label ? `<span class="t-main font-semibold ${spanFull ? '' : 'truncate'}">${label}</span>` : ''}
+    <div dir="ltr" class="card-inset px-2 py-2 rounded-xl flex items-center justify-between gap-1 min-w-0">
+      <span class="inline-flex items-center gap-1 min-w-0">
+        <span class="text-sm shrink-0">${typeof renderFlagHtml === 'function' ? renderFlagHtml(n.flag || '🌐', 'w-4 h-3 inline-block rounded-xs shadow-xs object-cover align-middle') : (n.flag || '🌐')}</span>
+        ${label ? `<span class="t-main font-semibold text-[11px] truncate">${label}</span>` : ''}
       </span>
-      <span class="font-bold t-main font-sans num-bidi shrink-0" dir="ltr">${fmtTraffic(n.total_formatted || '0 GB', { html: false })}</span>
+      <span class="font-bold t-main font-sans text-[10.5px] num-bidi shrink-0" dir="ltr">${_fmtCompactNodeTraffic(n.total_formatted)}</span>
     </div>
   `;
   }).join('');
