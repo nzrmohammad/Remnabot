@@ -992,7 +992,7 @@ async applyUserModification() {
       const filtered = allRows.filter((item) => {
         const st = String(item?.status || '');
         if (mode === 'paid') return st === 'paid';
-        if (mode === 'pending') return st === 'pending' || st === 'expired';
+        if (mode === 'pending') return st === 'pending';
         return true;
       });
 
@@ -1006,7 +1006,7 @@ async applyUserModification() {
       if (!filtered.length) {
         const emptyMsg = mode === 'paid'
           ? 'تراکنش موفقی ثبت نشده است.'
-          : (mode === 'pending' ? 'فاکتور در انتظار یا منقضی وجود ندارد.' : 'هیچ تراکنش یا فاکتوری ثبت نشده است.');
+          : (mode === 'pending' ? 'تراکنش یا فاکتور در انتظاری وجود ندارد.' : 'هیچ تراکنش یا فاکتوری ثبت نشده است.');
         walletListEl.innerHTML = `<span class="t-muted block text-center py-1.5">${emptyMsg}</span>`;
         return;
       }

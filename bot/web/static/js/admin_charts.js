@@ -404,6 +404,7 @@
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        animation: _chartWaveAnimation(28),
         plugins: {
           legend: { display: false },
           tooltip: {
@@ -484,6 +485,7 @@
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        animation: _chartWaveAnimation(28),
         plugins: {
           legend: { display: false },
           tooltip: {
@@ -567,6 +569,7 @@
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        animation: _chartWaveAnimation(28),
         plugins: {
           legend: { display: false },
           tooltip: {
@@ -719,30 +722,78 @@
     return Array.isArray(countries) && countries.some(c => /^[A-Z]{2}$/.test(c));
   }
 
-  function _hourlyBarPalette(values, day, curH) {
+  const _HOURLY_COUNTRY_RGB = {
+    TR: [244, 63, 94],    // Crimson / Rose Red (Turkey)
+    NL: [56, 189, 248],   // Luminous Ocean Sky (Netherlands)
+    DE: [245, 158, 11],   // Warm German Gold / Amber (Germany)
+    US: [99, 102, 241],   // Electric Indigo (USA)
+    GB: [168, 85, 247],   // Royal Violet (UK)
+    FR: [59, 130, 246],   // Cobalt Blue (France)
+    FI: [34, 211, 238],   // Nordic Ice Cyan (Finland)
+    SE: [14, 165, 233],   // Arctic Sky (Sweden)
+    IR: [16, 185, 129],   // Emerald Green (Iran)
+    AE: [20, 184, 166],   // Persian Gulf Teal (UAE)
+    CA: [239, 68, 68],    // Maple Red (Canada)
+    JP: [236, 72, 153],   // Sakura Pink (Japan)
+    SG: [251, 113, 133],  // Coral Rose (Singapore)
+    PL: [225, 29, 72],    // Ruby Red (Poland)
+    AT: [249, 115, 22],   // Warm Orange (Austria)
+  };
+
+  function _hourlyBarPalette(values, day, curH, countries = [], ctx = null) {
     const arr = Array.isArray(values) ? values.map(v => Number(v) || 0) : [];
+    const ccArr = Array.isArray(countries) ? countries : [];
     const maxVal = arr.length ? Math.max(...arr) : 0;
     const peakThreshold = maxVal > 0 ? maxVal * 0.85 : Infinity;
+    const canGrad = Boolean(ctx && typeof ctx.createLinearGradient === 'function');
+    const h = (ctx && ctx.canvas && ctx.canvas.clientHeight) ? ctx.canvas.clientHeight : 160;
     const bgColors = [];
     const borderColors = [];
+    const hoverColors = [];
+
     arr.forEach((val, idx) => {
       const isFuture = day === 'today' && idx > curH;
       if (isFuture || val <= 0) {
-        bgColors.push(isDark ? 'rgba(148, 163, 184, 0.16)' : 'rgba(148, 163, 184, 0.22)');
-        borderColors.push(isDark ? 'rgba(148, 163, 184, 0.28)' : 'rgba(100, 116, 139, 0.30)');
+        bgColors.push(isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(148, 163, 184, 0.20)');
+        borderColors.push(isDark ? 'rgba(148, 163, 184, 0.24)' : 'rgba(100, 116, 139, 0.26)');
+        hoverColors.push(isDark ? 'rgba(148, 163, 184, 0.28)' : 'rgba(148, 163, 184, 0.34)');
         return;
       }
-      if (val >= peakThreshold) {
-        bgColors.push(isDark ? 'rgba(251, 146, 60, 0.90)' : 'rgba(234, 88, 12, 0.85)');
-        borderColors.push(isDark ? '#fb923c' : '#ea580c');
-        return;
-      }
+      const cc = String(ccArr[idx] || '').trim().toUpperCase();
+      const isPeak = val >= peakThreshold;
       const ratio = maxVal > 0 ? Math.min(1, val / maxVal) : 0;
-      const alpha = isDark ? (0.48 + ratio * 0.36) : (0.52 + ratio * 0.34);
-      bgColors.push(isDark ? `rgba(56, 189, 248, ${alpha.toFixed(2)})` : `rgba(14, 165, 233, ${alpha.toFixed(2)})`);
-      borderColors.push(isDark ? 'rgba(125, 211, 252, 0.85)' : 'rgba(2, 132, 199, 0.85)');
+      const rgb = _HOURLY_COUNTRY_RGB[cc]
+        || (isPeak ? [249, 115, 22] : (isDark ? [56, 189, 248] : [14, 165, 233]));
+      const [r, g, b] = rgb;
+      const topA = isPeak ? 0.96 : (isDark ? (0.72 + ratio * 0.22) : (0.76 + ratio * 0.20));
+      const botA = isPeak ? (isDark ? 0.42 : 0.50) : (isDark ? 0.26 : 0.34);
+
+      if (canGrad) {
+        const grad = ctx.createLinearGradient(0, 16, 0, Math.max(96, h - 14));
+        grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${topA.toFixed(2)})`);
+        grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, ${botA.toFixed(2)})`);
+        bgColors.push(grad);
+      } else {
+        bgColors.push(`rgba(${r}, ${g}, ${b}, ${topA.toFixed(2)})`);
+      }
+      borderColors.push(isPeak
+        ? `rgba(${Math.min(255, r + 45)}, ${Math.min(255, g + 45)}, ${Math.min(255, b + 45)}, 0.98)`
+        : `rgba(${r}, ${g}, ${b}, ${isDark ? '0.88' : '0.85'})`);
+      hoverColors.push(`rgba(${r}, ${g}, ${b}, 1)`);
     });
-    return { bgColors, borderColors };
+    return { bgColors, borderColors, hoverColors };
+  }
+
+  function _chartWaveAnimation(staggerMs = 18) {
+    const reduced = typeof window !== 'undefined'
+      && typeof window.matchMedia === 'function'
+      && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) return false;
+    return {
+      duration: 680,
+      easing: 'easeOutQuart',
+      delay: (c) => (c.type === 'data' && c.mode === 'default' ? Math.min(c.dataIndex * staggerMs, 420) : 0),
+    };
   }
 
   function switchHourlyChartDay(day = 'today') {
@@ -768,9 +819,10 @@
     const curH = lastHourlyDist.current_hour ?? 24;
     _toggleAdminChartEmpty('adminHourlyEmptyOverlay', Array.isArray(vals) && vals.some(v => Number(v) > 0));
     hourlyChartInstance.data.datasets[0].data = vals;
-    const pal = _hourlyBarPalette(vals, day, curH);
+    const pal = _hourlyBarPalette(vals, day, curH, countries, hourlyChartInstance.ctx || $('adminHourlyChart')?.getContext?.('2d'));
     hourlyChartInstance.data.datasets[0].backgroundColor = pal.bgColors;
     hourlyChartInstance.data.datasets[0].borderColor = pal.borderColors;
+    hourlyChartInstance.data.datasets[0].hoverBackgroundColor = pal.hoverColors;
     if (hourlyChartInstance.options?.layout?.padding) {
       hourlyChartInstance.options.layout.padding.top = showFlags ? 20 : 4;
     }
@@ -794,7 +846,7 @@
     const countries = _hourlyBarCountries(hourlyDist, currentHourlyDay);
     const showFlags = _hasValidBarCountries(countries);
     const curH = hourlyDist?.current_hour ?? 24;
-    const pal = _hourlyBarPalette(values, currentHourlyDay, curH);
+    const pal = _hourlyBarPalette(values, currentHourlyDay, curH, countries, ctx);
     _toggleAdminChartEmpty('adminHourlyEmptyOverlay', Array.isArray(values) && values.some(v => Number(v) > 0));
     updateHourlyBadge();
 
@@ -803,6 +855,7 @@
       hourlyChartInstance.data.datasets[0].data = values;
       hourlyChartInstance.data.datasets[0].backgroundColor = pal.bgColors;
       hourlyChartInstance.data.datasets[0].borderColor = pal.borderColors;
+      hourlyChartInstance.data.datasets[0].hoverBackgroundColor = pal.hoverColors;
       if (hourlyChartInstance.options?.layout?.padding) {
         hourlyChartInstance.options.layout.padding.top = showFlags ? 20 : 4;
       }
@@ -827,7 +880,7 @@
           label: 'مصرف ساعتی (GB)',
           data: values,
           backgroundColor: pal.bgColors,
-          hoverBackgroundColor: isDark ? 'rgba(56, 189, 248, 0.96)' : 'rgba(2, 132, 199, 0.94)',
+          hoverBackgroundColor: pal.hoverColors,
           borderColor: pal.borderColors,
           borderWidth: 1,
           borderRadius: 6,
@@ -838,6 +891,7 @@
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        animation: _chartWaveAnimation(18),
         layout: {
           padding: { top: showFlags ? 20 : 4 }
         },
@@ -943,6 +997,7 @@
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        animation: _chartWaveAnimation(28),
         plugins: {
           legend: { display: false },
           tooltip: {
@@ -1285,6 +1340,7 @@
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        animation: _chartWaveAnimation(28),
         plugins: {
           legend: { display: false },
           tooltip: {
@@ -1626,6 +1682,7 @@ async openHighRiskUsersModal() {
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        animation: _chartWaveAnimation(28),
         plugins: {
           legend: {
             display: false,
