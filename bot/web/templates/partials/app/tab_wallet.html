@@ -92,28 +92,6 @@
               </div>
             </div>
           </div>
-
-          <!-- Quick Action Bar: Apple Wallet / Revolut 3-Column Circular Icon Row -->
-          <div class="grid grid-cols-3 gap-2 pt-0.5">
-            <button id="chargeWalletBtn" data-act="openTopupModal" type="button" class="wallet-quick-action flex flex-col items-center justify-center gap-1.5 py-1.5 px-1 rounded-2xl transition active:scale-95">
-              <span class="wallet-quick-orb wallet-quick-orb-primary w-11 h-11 rounded-full flex items-center justify-center">
-                <img src="/static/img/icons/plus.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0 icon-white" width="20" height="20" alt="" />
-              </span>
-              <span class="text-[11px] font-bold t-main whitespace-nowrap" data-i18n="charge_wallet_btn">شارژ کیف پول</span>
-            </button>
-            <button id="transferWalletBtn" type="button" data-act="openWalletTransferModal" class="wallet-quick-action flex flex-col items-center justify-center gap-1.5 py-1.5 px-1 rounded-2xl transition active:scale-95">
-              <span class="wallet-quick-orb card-inset w-11 h-11 rounded-full border border-card-border flex items-center justify-center shadow-sm">
-                <img src="/static/img/icons/finance.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
-              </span>
-              <span class="text-[11px] font-bold t-main whitespace-nowrap" data-i18n="transfer_wallet_btn">انتقال موجودی</span>
-            </button>
-            <button id="walletSendGiftBtn" type="button" data-act="openGiftModal" class="wallet-quick-action flex flex-col items-center justify-center gap-1.5 py-1.5 px-1 rounded-2xl transition active:scale-95">
-              <span class="wallet-quick-orb card-inset w-11 h-11 rounded-full border border-card-border flex items-center justify-center shadow-sm">
-                <img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
-              </span>
-              <span class="text-[11px] font-bold t-main whitespace-nowrap" data-i18n="send_gift_btn">ارسال هدیه</span>
-            </button>
-          </div>
         </div>
 
         <!-- Classic Wallet Hero Box (Shown when graphic card view is disabled) -->
@@ -135,23 +113,28 @@
             <div id="classicWalletTomanEquiv" class="hidden text-[11px] t-muted font-sans font-semibold mt-0.5"></div>
             <span class="text-[11px] t-muted block mt-1" data-i18n="wallet_classic_desc">قابل استفاده برای خرید، تمدید اشتراک و بسته‌های حجمی و زمانی</span>
           </div>
+        </div>
 
-          <div class="space-y-2 pt-2 border-t border-card-border">
-            <button data-act="openTopupModal" class="btn btn-primary w-full font-bold text-xs py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5">
-              <img src="/static/img/icons/credit-card.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
-              <span data-i18n="charge_wallet_btn" class="whitespace-nowrap">شارژ کیف پول</span>
-            </button>
-            <div class="grid grid-cols-2 gap-2">
-              <button type="button" data-act="openWalletTransferModal" class="btn btn-secondary w-full font-bold text-xs py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5">
-                <img src="/static/img/icons/arrow-left.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 ltr:rotate-180" width="16" height="16" alt="" />
-                <span data-i18n="transfer_wallet_btn" class="whitespace-nowrap">انتقال موجودی</span>
-              </button>
-              <button type="button" data-act="openGiftModal" class="btn btn-secondary w-full font-bold text-xs py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5">
-                <img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
-                <span data-i18n="send_gift_btn" class="whitespace-nowrap">ارسال هدیه</span>
-              </button>
-            </div>
-          </div>
+        <!-- Shared Quick Action Bar: Apple Wallet / Revolut 3-Column Circular Icon Row (Graphic & Classic) -->
+        <div class="grid grid-cols-3 gap-2 pt-0.5">
+          <button id="chargeWalletBtn" data-act="openTopupModal" type="button" class="wallet-quick-action flex flex-col items-center justify-center gap-1.5 py-1.5 px-1 rounded-2xl transition active:scale-95">
+            <span class="wallet-quick-orb wallet-quick-orb-primary w-11 h-11 rounded-full flex items-center justify-center">
+              <img src="/static/img/icons/plus.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0 icon-white" width="20" height="20" alt="" />
+            </span>
+            <span class="text-[11px] font-bold t-main whitespace-nowrap" data-i18n="charge_wallet_btn">شارژ کیف پول</span>
+          </button>
+          <button id="transferWalletBtn" type="button" data-act="openWalletTransferModal" class="wallet-quick-action flex flex-col items-center justify-center gap-1.5 py-1.5 px-1 rounded-2xl transition active:scale-95">
+            <span class="wallet-quick-orb card-inset w-11 h-11 rounded-full border border-card-border flex items-center justify-center shadow-sm">
+              <img src="/static/img/icons/finance.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
+            </span>
+            <span class="text-[11px] font-bold t-main whitespace-nowrap" data-i18n="transfer_wallet_btn">انتقال موجودی</span>
+          </button>
+          <button id="walletSendGiftBtn" type="button" data-act="openGiftModal" class="wallet-quick-action flex flex-col items-center justify-center gap-1.5 py-1.5 px-1 rounded-2xl transition active:scale-95">
+            <span class="wallet-quick-orb card-inset w-11 h-11 rounded-full border border-card-border flex items-center justify-center shadow-sm">
+              <img src="/static/img/icons/gift.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" />
+            </span>
+            <span class="text-[11px] font-bold t-main whitespace-nowrap" data-i18n="send_gift_btn">ارسال هدیه</span>
+          </button>
         </div>
 
         <!-- Compatibility element for legacy hooks / scripts (hidden) -->

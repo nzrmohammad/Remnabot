@@ -400,10 +400,13 @@ async def post_user_topup_card_auto_create(request: web.Request) -> web.Response
         try:
             bot_obj = request.app.get("bot")
             if bot_obj:
+                from bot.config import get_settings as _get_cfg
+
+                cfg_obj = request.app.get("settings") or _get_cfg()
                 await notify_admin_card_auto_created(
                     session=session,
                     bot=bot_obj,
-                    settings=tp.get_settings(),
+                    settings=cfg_obj,
                     store=store,
                     invoice=invoice,
                     user_name=" ".join(
@@ -413,7 +416,7 @@ async def post_user_topup_card_auto_create(request: web.Request) -> web.Response
                 )
                 await session.commit()
         except Exception as exc:
-            logger.debug("Card-auto admin creation notify skipped for %s: %s", invoice.invoice_uuid, exc)
+            logger.warning("Card-auto admin creation notify failed for %s: %s", invoice.invoice_uuid, exc)
         await tp._invalidate_user_caches(request.app.get("cache"), telegram_id)
         logger.info("Card-auto invoice generated: uuid=%s tg_id=%s base_amount=%s exact_amount=%s", invoice.invoice_uuid, telegram_id, invoice.base_amount, invoice.exact_amount)
 
@@ -515,7 +518,7 @@ async def post_user_topup_card_auto_cancel(request: web.Request) -> web.Response
 
                 await delete_admin_card_auto_message(session, request.app.get("bot"), str(uuid_str))
             except Exception as exc:
-                logger.debug("Card-auto admin msg delete skipped for %s: %s", uuid_str, exc)
+                logger.warning("Card-auto admin msg delete failed for %s: %s", uuid_str, exc)
             await session.commit()
             await tp._invalidate_user_caches(request.app.get("cache"), telegram_id)
             block_info = await repo.get_manual_card_block_info(telegram_id)

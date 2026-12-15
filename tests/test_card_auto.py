@@ -748,4 +748,77 @@ async def test_admin_user_wallet_history_endpoint(async_session: AsyncSession):
         assert len(data["items"]) == 2
 
 
+@pytest.mark.anyio
+async def test_web_card_auto_create_and_cancel_posts_and_deletes_topups_topic_msg(async_session: AsyncSession):
+    """End-to-end web handler test: creating card-auto invoice posts to Topups topic and cancelling deletes it."""
+    import json
+    from contextlib import asynccontextmanager
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock, patch
+
+    from bot.db.models import User
+    from bot.web.user_topup_card import (
+        post_user_topup_card_auto_cancel,
+        post_user_topup_card_auto_create,
+    )
+
+    tid = 882244
+    async_session.add(User(telegram_id=tid, username="e2e_c2c", phone_number="09123456789"))
+    await async_session.commit()
+
+    store = StoreSettings(
+        card_auto_enabled=True,
+        card_number="6219861912345678",
+        card_holder="Test Admin",
+        topup_min_amount=10000,
+        default_squad_uuid="",
+        expiry_grace_days=3,
+        expiry_remind_days="3,1,0",
+        topic_topups=91,
+        topic_orders=None,
+        topic_support=None,
+        topic_alerts=None,
+        support_contact="",
+    )
+    bot = AsyncMock()
+    bot.send_message = AsyncMock(return_value=SimpleNamespace(message_id=901))
+    bot.delete_message = AsyncMock(return_value=True)
+    cfg = SimpleNamespace(ADMIN_CHAT_ID=-100555, TIMEZONE="Asia/Tehran")
+
+    @asynccontextmanager
+    async def _fake_db(_req):
+        yield async_session
+
+    app_dict = {"bot": bot, "settings": cfg, "cache": None, "remnawave": None}
+    req_create = SimpleNamespace(
+        app=app_dict,
+        json=AsyncMock(return_value={"amount": 100000}),
+    )
+    user_auth = {"id": tid, "first_name": "Mohammad", "username": "e2e_c2c"}
+
+    with patch("bot.web.user_topup.require_user", return_value=(user_auth, None)), \
+         patch("bot.web.user_topup.enforce_invite_only", AsyncMock(return_value=None)), \
+         patch("bot.web.user_topup.db_session", side_effect=_fake_db), \
+         patch("bot.web.user_topup.get_store_settings", AsyncMock(return_value=store)):
+        resp_c = await post_user_topup_card_auto_create(req_create)
+        assert resp_c.status == 200
+        created = json.loads(resp_c.text)
+        assert created["ok"] is True
+        inv_uuid = created["invoice_uuid"]
+        bot.send_message.assert_awaited_once()
+        send_kwargs = bot.send_message.await_args.kwargs
+        assert send_kwargs["chat_id"] == -100555
+        assert send_kwargs.get("message_thread_id") == 91
+        assert inv_uuid in send_kwargs["text"]
+
+        req_cancel = SimpleNamespace(
+            app=app_dict,
+            json=AsyncMock(return_value={"uuid": inv_uuid}),
+        )
+        resp_x = await post_user_topup_card_auto_cancel(req_cancel)
+        assert resp_x.status == 200
+        bot.delete_message.assert_awaited_once_with(chat_id=-100555, message_id=901)
+
+
+
 

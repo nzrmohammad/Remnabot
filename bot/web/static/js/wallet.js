@@ -4927,8 +4927,9 @@ function renderWalletPayLinks(links = _cachedWalletPayLinks) {
     const dispMoney = typeof window.formatDisplayMoneyParts === 'function'
       ? window.formatDisplayMoneyParts(link.amount || 0)
       : { valueText: Number(link.amount || 0).toLocaleString('en-US'), unit: _wTr('تومان', 'Toman') };
+    const isEnLink = _wIsEn();
     const planHtml = typeof window.formatPlanTitle === 'function'
-      ? window.formatPlanTitle(link.service_name || '', { iconPosition: _wIsEn() ? 'right' : 'left' })
+      ? window.formatPlanTitle(link.service_name || '', { iconPosition: 'left' })
       : escapeHtml(link.service_name || '--');
     const remainTxt = isPending ? _formatPayLinkRemain(link.expires_at) : '';
     let subMeta = '';
@@ -4955,15 +4956,14 @@ function renderWalletPayLinks(links = _cachedWalletPayLinks) {
     };
     const dotCls = dotClsMap[st] || 'bg-slate-400';
 
+    const badgeEl = `<span class="badge ${b.cls} text-[10px] shrink-0 inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full ${dotCls} shrink-0" aria-hidden="true"></span><span>${escapeHtml(b.txt)}</span></span>`;
+    const amountEl = `<span class="inline-flex items-center gap-1 text-[11px] font-sans shrink-0" dir="${isEnLink ? 'ltr' : 'rtl'}"><span dir="ltr" class="num-bidi font-bold t-main">${escapeHtml(dispMoney.valueText)}</span><span class="t-muted text-[10px]">${escapeHtml(dispMoney.unit)}</span></span>`;
+    const planEl = `<b class="t-main font-bold text-xs inline-flex items-center ${isEnLink ? 'justify-start' : 'justify-end'} gap-1 min-w-0 truncate">${planHtml}</b>`;
+
     return `
       <div class="card-inset rounded-xl p-2.5 border border-card-border space-y-1.5 text-xs">
         <div class="flex items-center justify-between gap-2">
-          <span class="badge ${b.cls} text-[10px] shrink-0 inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full ${dotCls} shrink-0" aria-hidden="true"></span><span>${escapeHtml(b.txt)}</span></span>
-          <span class="inline-flex items-center gap-1 text-[11px] font-sans shrink-0" dir="${_wIsEn() ? 'ltr' : 'rtl'}">
-            <span dir="ltr" class="num-bidi font-bold t-main">${escapeHtml(dispMoney.valueText)}</span>
-            <span class="t-muted text-[10px]">${escapeHtml(dispMoney.unit)}</span>
-          </span>
-          <b class="t-main font-bold text-xs inline-flex items-center justify-end gap-1 min-w-0 truncate">${planHtml}</b>
+          ${isEnLink ? `${planEl}${amountEl}${badgeEl}` : `${badgeEl}${amountEl}${planEl}`}
         </div>
         ${subMeta ? `<div class="text-[10.5px] t-muted leading-relaxed">${escapeHtml(subMeta)}</div>` : ''}
         ${isPending ? `

@@ -413,10 +413,10 @@ html.theme-light .textarea-base {
   border-color: var(--card-border);
 }
 
-html.theme-light .input-base:focus,
-html.theme-light .input-base:focus-within,
-html.theme-light .select-base:focus,
-html.theme-light .textarea-base:focus {
+html.theme-light:not([data-surface="glass"]) .input-base:focus,
+html.theme-light:not([data-surface="glass"]) .input-base:focus-within,
+html.theme-light:not([data-surface="glass"]) .select-base:focus,
+html.theme-light:not([data-surface="glass"]) .textarea-base:focus {
   background-color: var(--card-bg);
   border-color: var(--c-accent);
 }
@@ -2886,7 +2886,7 @@ html[data-surface="glass"] #switchAccountBtn {
 /* Scrollable canvas flows smoothly behind BOTH floating header and floating dock */
 html[data-surface="glass"] #contentArea,
 html[data-surface="glass"] #adminContentArea {
-  padding-top: var(--glass-header-clearance, calc(max(1.125rem, calc(var(--tg-content-safe-area-inset-top, var(--tg-safe-area-inset-top, env(safe-area-inset-top, 0px))) + 8px)) + 3rem));
+  padding-top: var(--glass-header-clearance, calc(max(1.125rem, calc(var(--tg-content-safe-area-inset-top, var(--tg-safe-area-inset-top, env(safe-area-inset-top, 0px))) + 8px)) + 3.85rem));
   padding-bottom: calc(6.75rem + env(safe-area-inset-bottom, 0px));
 }
 
@@ -3158,7 +3158,9 @@ html.theme-light[data-surface="glass"] #topupMethodTabs > .tab-pill-active {
   color: var(--c-accent);
 }
 
-html[data-surface="glass"] :is(.input-base, .select-base, .textarea-base):focus {
+html[data-surface="glass"] :is(.input-base, .select-base, .textarea-base):focus,
+html[data-surface="glass"] .input-base:focus-within {
+  background-color: var(--glass-inset-bg);
   border-color: var(--c-accent);
   box-shadow: 0 0 0 3px var(--c-accent-soft), inset 0 1px 0 var(--glass-highlight);
 }
