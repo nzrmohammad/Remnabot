@@ -2621,8 +2621,8 @@
       if (lbl) {
         if (appId) {
           lbl.innerText = CLIENT_APP_META[appId]?.name || appId;
-          lbl.className = 'text-xs font-sans font-bold truncate ' + (
-            pickerRole === 'recommended' ? 'text-amber-400' : (pickerRole === 'alternative' ? 'text-sky-400' : 'text-emerald-400')
+          lbl.className = 'text-[11px] font-sans font-bold truncate ' + (
+            pickerRole === 'recommended' ? 't-warn' : (pickerRole === 'alternative' ? 't-accent' : 't-success')
           );
           btn?.classList.remove('border-amber-500/50', 'border-sky-500/50', 'border-emerald-500/50');
           btn?.classList.add(

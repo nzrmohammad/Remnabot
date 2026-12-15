@@ -580,7 +580,7 @@ async def get_admin_user_wallet_history(request: web.Request) -> web.Response:
                     select(CardAutoInvoice)
                     .where(CardAutoInvoice.telegram_id == tid)
                     .order_by(CardAutoInvoice.id.desc())
-                    .limit(8)
+                    .limit(12)
                 )
             ).scalars().all()
         )
@@ -590,7 +590,7 @@ async def get_admin_user_wallet_history(request: web.Request) -> web.Response:
                     select(Topup)
                     .where(Topup.telegram_id == tid)
                     .order_by(Topup.id.desc())
-                    .limit(8)
+                    .limit(12)
                 )
             ).scalars().all()
         )
@@ -600,7 +600,7 @@ async def get_admin_user_wallet_history(request: web.Request) -> web.Response:
                     select(CryptoInvoice)
                     .where(CryptoInvoice.telegram_id == tid)
                     .order_by(CryptoInvoice.id.desc())
-                    .limit(8)
+                    .limit(12)
                 )
             ).scalars().all()
         )
@@ -610,7 +610,7 @@ async def get_admin_user_wallet_history(request: web.Request) -> web.Response:
                     select(WalletLedger)
                     .where(WalletLedger.telegram_id == tid)
                     .order_by(WalletLedger.id.desc())
-                    .limit(12)
+                    .limit(16)
                 )
             ).scalars().all()
         )
@@ -718,7 +718,7 @@ async def get_admin_user_wallet_history(request: web.Request) -> web.Response:
             })
 
         entries.sort(key=lambda item: item["ts"], reverse=True)
-        trimmed = [{k: v for k, v in item.items() if k != "ts"} for item in entries[:12]]
+        trimmed = [{k: v for k, v in item.items() if k != "ts"} for item in entries[:20]]
 
         return web.json_response({
             "ok": True,

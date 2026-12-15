@@ -533,6 +533,14 @@ async def check_nodes_health_once(
     await _save_cached_json(eff_cache, "node_monitor:uptime_24h", _NODE_UPTIME_SAMPLES)
     await _prune_expired_recovered_alerts(bot, session_factory=session_factory, cache=eff_cache)
     if session_factory:
+        try:
+            from bot.services.payment.card_auto_service import sync_expired_admin_card_auto_messages
+
+            async with session_factory() as _c2c_sess:
+                if await sync_expired_admin_card_auto_messages(_c2c_sess, bot):
+                    await _c2c_sess.commit()
+        except Exception as exc:
+            logger.debug("sync_expired_admin_card_auto_messages skipped: %s", exc)
         await update_public_status_channel(bot, nodes, session_factory, cache=eff_cache)
 
 

@@ -2239,7 +2239,7 @@ html.vkb-open #adminContentArea {
 .user-wallet-sparkle[data-sp="b5"] { top: 58%; right: 18%; }
 .user-wallet-sparkle[data-sp="b6"] { bottom: 18%; right: 34%; }
 
-html.theme-light .invoice-modal-card .card-inset { background-color: rgba(248, 250, 252, 0.78); }
+html.theme-light:not([data-surface="glass"]) .invoice-modal-card .card-inset { background-color: rgba(248, 250, 252, 0.78); }
 
 /* Interactive client app icon glow halo & media badge + lightbox preview */
 @keyframes appMediaRingPulse {

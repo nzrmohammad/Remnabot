@@ -820,5 +820,84 @@ async def test_web_card_auto_create_and_cancel_posts_and_deletes_topups_topic_ms
         bot.delete_message.assert_awaited_once_with(chat_id=-100555, message_id=901)
 
 
+@pytest.mark.anyio
+async def test_sync_expired_admin_card_auto_messages_edits_once_and_cleans_paid(async_session: AsyncSession):
+    """Expired card-auto Topups topic cards edit once with manual-approve buttons; already-paid keys clean up."""
+    from datetime import datetime, timedelta, timezone
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    from bot.db.models import CardAutoInvoice, User
+    from bot.services.payment.card_auto_service import (
+        notify_admin_card_auto_created,
+        sync_expired_admin_card_auto_messages,
+    )
+
+    store = StoreSettings(
+        card_auto_enabled=True,
+        card_number="6219861912345678",
+        card_holder="Test Admin",
+        topup_min_amount=10000,
+        default_squad_uuid="",
+        expiry_grace_days=3,
+        expiry_remind_days="3,1,0",
+        topic_topups=95,
+        topic_orders=None,
+        topic_support=None,
+        topic_alerts=None,
+        support_contact="",
+    )
+    settings = SimpleNamespace(ADMIN_CHAT_ID=-100777, TIMEZONE="Asia/Tehran")
+    bot = AsyncMock()
+    bot.send_message = AsyncMock(side_effect=[SimpleNamespace(message_id=701), SimpleNamespace(message_id=702)])
+    bot.edit_message_text = AsyncMock(return_value=True)
+
+    now = datetime.now(timezone.utc)
+    async_session.add(User(telegram_id=90101, username="exp_user"))
+    inv_exp = CardAutoInvoice(
+        invoice_uuid="c2c_sync_exp_1",
+        telegram_id=90101,
+        base_amount=120000,
+        exact_amount=120310,
+        exact_rial=1203100,
+        card_number="6219861912345678",
+        card_holder="Test Admin",
+        status="pending",
+        expires_at=now - timedelta(minutes=10),
+    )
+    inv_paid = CardAutoInvoice(
+        invoice_uuid="c2c_sync_paid_2",
+        telegram_id=90101,
+        base_amount=80000,
+        exact_amount=80420,
+        exact_rial=804200,
+        card_number="6219861912345678",
+        card_holder="Test Admin",
+        status="paid",
+        expires_at=now - timedelta(minutes=20),
+    )
+    async_session.add_all([inv_exp, inv_paid])
+    await async_session.flush()
+
+    await notify_admin_card_auto_created(async_session, bot, settings, store, inv_exp, user_name="Sara", username="exp_user")
+    await notify_admin_card_auto_created(async_session, bot, settings, store, inv_paid, user_name="Sara", username="exp_user")
+
+    updated1 = await sync_expired_admin_card_auto_messages(async_session, bot)
+    assert updated1 == 1
+    assert bot.edit_message_text.await_count == 1
+    edit_kwargs = bot.edit_message_text.await_args.kwargs
+    assert edit_kwargs["chat_id"] == -100777
+    assert edit_kwargs["message_id"] == 701
+    assert "c2c_sync_exp_1" in edit_kwargs["text"]
+    assert "مهلت" in edit_kwargs["text"]
+    assert edit_kwargs["reply_markup"] is not None
+
+    # Second run is a no-op (does not spam Telegram edit API)
+    updated2 = await sync_expired_admin_card_auto_messages(async_session, bot)
+    assert updated2 == 0
+    assert bot.edit_message_text.await_count == 1
+
+
+
 
 

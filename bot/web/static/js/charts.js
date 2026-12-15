@@ -495,13 +495,15 @@ function renderNodeBreakdown(containerId, nodes, emptyText) {
     return;
   }
 
-  container.innerHTML = nodes.map(n => {
+  const totalNodes = nodes.length;
+  container.innerHTML = nodes.map((n, idx) => {
     const label = escapeHtml(String(n.name || n.country_name || n.country_code || '').trim());
+    const spanFull = totalNodes === 1 || (totalNodes % 2 === 1 && idx === totalNodes - 1);
     return `
-    <div dir="ltr" class="card-inset p-2 rounded-xl flex items-center justify-between gap-1.5 min-w-0">
+    <div dir="ltr" class="card-inset px-2.5 py-2 rounded-xl flex items-center justify-between gap-1.5 min-w-0 ${spanFull ? 'col-span-2' : ''}">
       <span class="inline-flex items-center gap-1.5 min-w-0">
         <span class="text-base shrink-0">${typeof renderFlagHtml === 'function' ? renderFlagHtml(n.flag || '🌐', 'w-4 h-3 inline-block rounded-xs shadow-xs object-cover align-middle') : (n.flag || '🌐')}</span>
-        ${label ? `<span class="t-main font-semibold truncate">${label}</span>` : ''}
+        ${label ? `<span class="t-main font-semibold ${spanFull ? '' : 'truncate'}">${label}</span>` : ''}
       </span>
       <span class="font-bold t-main font-sans num-bidi shrink-0" dir="ltr">${fmtTraffic(n.total_formatted || '0 GB', { html: false })}</span>
     </div>

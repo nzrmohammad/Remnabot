@@ -333,6 +333,8 @@ html[data-surface="glass"][data-glass-level="clear"] {
   --glass-card-bg: linear-gradient(160deg, rgba(255, 255, 255, 0.095) 0%, rgba(255, 255, 255, 0.032) 54%, rgba(255, 255, 255, 0.062) 100%);
   --glass-card-blur: 20px;
   --glass-inset-bg: rgba(255, 255, 255, 0.048);
+  --card-inner-bg: var(--glass-inset-bg);
+  --inset-bg: var(--glass-inset-bg);
   --glass-hover-bg: rgba(255, 255, 255, 0.08);
   --glass-modal-bg: rgba(13, 17, 27, 0.76);
   --glass-border: rgba(255, 255, 255, 0.12);
@@ -392,6 +394,8 @@ html.theme-light[data-surface="glass"][data-glass-level="clear"] {
   --glass-card-bg: linear-gradient(155deg, rgba(255, 255, 255, 0.40) 0%, rgba(238, 246, 255, 0.22) 55%, rgba(255, 255, 255, 0.34) 100%);
   --glass-card-blur: 22px;
   --glass-inset-bg: rgba(214, 228, 248, 0.36);
+  --card-inner-bg: var(--glass-inset-bg);
+  --inset-bg: var(--glass-inset-bg);
   --glass-hover-bg: rgba(255, 255, 255, 0.34);
   --glass-modal-bg: rgba(246, 250, 255, 0.72);
   --glass-border: rgba(255, 255, 255, 0.84);

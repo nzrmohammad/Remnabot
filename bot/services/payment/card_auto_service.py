@@ -11,13 +11,14 @@ import logging
 import random
 import re
 import time
+from datetime import datetime, timezone
 from html import escape
 from typing import Any
 
 from aiogram import Bot
 from aiogram.exceptions import TelegramRetryAfter
 from aiogram.utils.keyboard import InlineKeyboardBuilder
-from sqlalchemy import delete
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -297,6 +298,110 @@ async def delete_admin_card_auto_message(
         except Exception:
             pass
     return deleted
+
+
+async def sync_expired_admin_card_auto_messages(
+    session: AsyncSession,
+    bot: Bot | None,
+) -> int:
+    """Update admin Topups topic cards once their 1-hour card-auto invoice expires, keeping manual-approve buttons."""
+    if not bot or not hasattr(bot, "edit_message_text"):
+        return 0
+    rows = list(
+        (
+            await session.execute(
+                select(AppSetting).where(AppSetting.key.like(f"{_C2C_ADMIN_MSG_PREFIX}%"))
+            )
+        ).scalars().all()
+    )
+    if not rows:
+        return 0
+
+    now = datetime.now(timezone.utc)
+    repo = CardAutoRepository(session)
+    updated = 0
+    for row in rows:
+        inv_uuid = str(row.key or "")[len(_C2C_ADMIN_MSG_PREFIX):].strip()
+        if not inv_uuid:
+            continue
+        try:
+            meta = json.loads(row.value or "{}")
+        except Exception:
+            meta = {}
+        if not isinstance(meta, dict):
+            continue
+        if meta.get("expired_notified"):
+            continue
+        chat_id = meta.get("chat_id")
+        message_id = meta.get("message_id")
+        if not chat_id or not message_id:
+            continue
+
+        invoice = await repo.get_invoice_by_uuid(inv_uuid)
+        if not invoice or invoice.status in ("paid", "cancelled"):
+            await session.execute(delete(AppSetting).where(AppSetting.key == row.key))
+            continue
+
+        exp_at = invoice.expires_at
+        if exp_at and exp_at.tzinfo is None:
+            exp_at = exp_at.replace(tzinfo=timezone.utc)
+        is_overdue = invoice.status == "expired" or (exp_at is not None and exp_at <= now)
+        if not is_overdue:
+            continue
+
+        if invoice.status == "pending":
+            invoice.status = "expired"
+
+        exact_amt = int(getattr(invoice, "exact_amount", 0) or 0)
+        exact_rial = int(getattr(invoice, "exact_rial", exact_amt * 10) or (exact_amt * 10))
+        base_amt = int(getattr(invoice, "base_amount", exact_amt) or exact_amt)
+        card_num = str(getattr(invoice, "card_number", "") or "").strip()
+        card_last4 = re.sub(r"\D", "", card_num)[-4:] if card_num else ""
+        card_line = f"💳 کارت مقصد: <code>****{card_last4}</code>\n" if card_last4 else ""
+
+        clean_uname = ""
+        clean_name = ""
+        try:
+            u_obj = await UserRepository(session).get_by_telegram_id(int(invoice.telegram_id))
+            if u_obj:
+                clean_uname = str(getattr(u_obj, "username", "") or "").strip().lstrip("@")
+                clean_name = str(getattr(u_obj, "full_name", "") or "").strip()
+        except Exception:
+            pass
+        user_parts = [p for p in (escape(clean_name) if clean_name else "", ltr_frag(f"@{escape(clean_uname)}") if clean_uname else "") if p]
+        user_label = " · ".join(user_parts) if user_parts else "کاربر"
+
+        expired_text = (
+            "⌛ <b>فاکتور کارت‌به‌کارت آنی منقضی شد</b>\n"
+            "──────────────────\n"
+            f"🆔 شناسه فاکتور: {ltr_frag(f'<code>#{escape(inv_uuid)}</code>')}\n"
+            f"👤 کاربر: <b>{user_label}</b> — <code>{int(invoice.telegram_id)}</code>\n"
+            f"💰 مبلغ دقیق واریزی: <b>{exact_amt:,} تومان</b> ({exact_rial:,} ریال)\n"
+            f"💵 مبلغ پایه: <b>{base_amt:,} تومان</b>\n"
+            f"{card_line}"
+            "📌 وضعیت: ⌛ مهلت 1 ساعته تمام شد (پنجره پیامک تا 6 ساعت باز است؛ در صورت واریز، با دکمه زیر تأیید دستی کنید)"
+        )
+        kb = InlineKeyboardBuilder()
+        kb.button(text="✅ تأیید و شارژ دستی", callback_data=f"adm:c2c:ok:{inv_uuid}")
+        kb.button(text="❌ لغو فاکتور", callback_data=f"adm:c2c:no:{inv_uuid}")
+        kb.adjust(2)
+
+        try:
+            await bot.edit_message_text(
+                chat_id=int(chat_id),
+                message_id=int(message_id),
+                text=expired_text,
+                parse_mode="HTML",
+                reply_markup=kb.as_markup(),
+            )
+            updated += 1
+        except Exception as exc:
+            logger.debug("Could not edit expired card-auto admin card %s: %s", inv_uuid, exc)
+
+        meta["expired_notified"] = True
+        row.value = json.dumps(meta)
+
+    return updated
 
 
 async def admin_decide_card_auto_invoice(

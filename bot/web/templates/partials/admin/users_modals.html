@@ -170,7 +170,12 @@
                 </span>
                 <span id="userProfModalWalletSummaryBadge" class="badge s-neutral-soft border text-[10px] font-sans">—</span>
               </div>
-              <div id="userProfModalWalletList" class="space-y-1.5 text-[11px] max-h-40 overflow-y-auto custom-scroll">
+              <div id="userProfModalWalletFilters" class="grid grid-cols-3 gap-1 segmented-track card-inset p-0.5 rounded-lg text-center text-[10px]" role="group" aria-label="فیلتر تراکنش‌ها">
+                <button type="button" id="profWalletFilter-all" data-act="adminActions.setProfileWalletFilter" data-arg="all" class="py-1 px-1.5 rounded-md font-bold transition tab-pill-active whitespace-nowrap">همه</button>
+                <button type="button" id="profWalletFilter-paid" data-act="adminActions.setProfileWalletFilter" data-arg="paid" class="py-1 px-1.5 rounded-md font-medium transition t-muted hover:t-main whitespace-nowrap">موفق</button>
+                <button type="button" id="profWalletFilter-pending" data-act="adminActions.setProfileWalletFilter" data-arg="pending" class="py-1 px-1.5 rounded-md font-medium transition t-muted hover:t-main whitespace-nowrap">در انتظار</button>
+              </div>
+              <div id="userProfModalWalletList" class="space-y-1.5 text-[11px] max-h-44 overflow-y-auto custom-scroll">
                 <span class="t-muted block text-center py-1">در حال دریافت...</span>
               </div>
             </div>

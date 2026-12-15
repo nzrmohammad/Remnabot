@@ -41,18 +41,16 @@ html.font-dastkhat {
 
 html.font-vazirmatn {
   --app-font-family: 'Vazirmatn';
+  font-weight: 600;
 }
 
 html.font-vazirmatn body {
-  font-weight: 550;
-}
-html.font-vazirmatn .font-normal {
-  font-weight: 500;
-}
-html.font-vazirmatn .font-medium {
   font-weight: 600;
 }
-html.font-vazirmatn .font-semibold {
+html.font-vazirmatn .font-normal {
+  font-weight: 600;
+}
+html.font-vazirmatn :is(.font-medium, .font-semibold) {
   font-weight: 700;
 }
 html.font-vazirmatn .font-bold {

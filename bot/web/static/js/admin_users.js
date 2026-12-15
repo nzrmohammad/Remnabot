@@ -860,6 +860,9 @@ async applyUserModification() {
       this.toggleUserProfileEdit(false);
 
       // Load Recent Wallet & Invoice History into profile modal
+      this._profWalletRows = [];
+      this._profWalletFilter = 'all';
+      this._syncProfileWalletFilterPills?.('all');
       const walletListEl = $('userProfModalWalletList');
       const walletBadgeEl = $('userProfModalWalletSummaryBadge');
       if (walletBadgeEl) walletBadgeEl.textContent = '...';
@@ -873,43 +876,8 @@ async applyUserModification() {
             if (walletListEl) walletListEl.innerHTML = '<span class="t-muted block text-center py-1">اطلاعات مالی در دسترس نیست.</span>';
             return;
           }
-          const rows = Array.isArray(wRes.items) ? wRes.items : [];
-          if (walletBadgeEl) {
-            walletBadgeEl.textContent = rows.length ? `${formatNumber(rows.length)} مورد اخیر` : 'بدون تراکنش';
-          }
-          if (walletListEl) {
-            const statusClsMap = {
-              paid: 's-success-soft t-success',
-              pending: 's-warn-soft t-warn',
-              expired: 's-neutral-soft t-muted',
-              cancelled: 's-danger-soft t-danger',
-              debit: 's-info-soft t-info',
-              neutral: 's-neutral-soft t-muted',
-            };
-            walletListEl.innerHTML = rows.length
-              ? rows.map((item) => {
-                  const badgeCls = statusClsMap[item.status] || statusClsMap.neutral;
-                  const sign = item.is_credit ? '+' : '-';
-                  const amtCls = item.status === 'paid' ? 't-success' : (item.status === 'debit' ? 't-info' : 't-main');
-                  const refHtml = item.ref ? `<span class="text-[9.5px] t-muted font-sans num-bidi" dir="ltr">${escapeHtml(item.ref)}</span>` : '';
-                  return `
-                    <div class="card px-2.5 py-1.5 rounded-xl border border-[var(--card-border)] flex items-center justify-between gap-2">
-                      <div class="min-w-0 flex-1">
-                        <div class="flex items-center gap-1.5 min-w-0">
-                          <span class="font-bold t-main truncate">${escapeHtml(item.label || 'تراکنش')}</span>
-                          ${refHtml}
-                        </div>
-                        <span class="block text-[9.5px] t-muted font-sans num-bidi mt-0.5" dir="ltr">${escapeHtml(item.time_str || '—')}</span>
-                      </div>
-                      <div class="flex flex-col items-end gap-0.5 shrink-0">
-                        <b class="font-sans text-[11px] font-extrabold ${amtCls} inline-flex items-center gap-0.5" dir="rtl"><span dir="ltr" class="num-bidi">${sign}${formatNumber(item.amount || 0)}</span><span>ت</span></b>
-                        <span class="badge ${badgeCls} border text-[9.5px] px-1.5 py-0 font-bold">${escapeHtml(item.status_label || '—')}</span>
-                      </div>
-                    </div>
-                  `;
-                }).join('')
-              : '<span class="t-muted block text-center py-1.5">هنوز تراکنش یا فاکتوری برای این کاربر ثبت نشده است.</span>';
-          }
+          this._profWalletRows = Array.isArray(wRes.items) ? wRes.items : [];
+          this._renderProfileWalletList();
         }).catch(() => {
           if (walletBadgeEl) walletBadgeEl.textContent = 'خطا';
           if (walletListEl) walletListEl.innerHTML = '<span class="t-muted block text-center py-1">خطا در دریافت تراکنش‌ها</span>';
@@ -990,6 +958,94 @@ async applyUserModification() {
         if (typeof window.applyDataStyles === 'function') window.applyDataStyles(modal);
       }
       if (window.hapticFeedback) window.hapticFeedback('light');
+    },
+
+    _syncProfileWalletFilterPills(mode) {
+      const modes = ['all', 'paid', 'pending'];
+      const activeMode = modes.includes(mode) ? mode : 'all';
+      modes.forEach((m) => {
+        const btn = $(`profWalletFilter-${m}`);
+        if (!btn) return;
+        const isActive = m === activeMode;
+        btn.classList.toggle('tab-pill-active', isActive);
+        btn.classList.toggle('font-bold', isActive);
+        btn.classList.toggle('font-medium', !isActive);
+        btn.classList.toggle('t-muted', !isActive);
+        btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+      });
+    },
+
+    setProfileWalletFilter(mode) {
+      const next = ['all', 'paid', 'pending'].includes(mode) ? mode : 'all';
+      this._profWalletFilter = next;
+      this._syncProfileWalletFilterPills(next);
+      this._renderProfileWalletList();
+      if (window.hapticFeedback) window.hapticFeedback('selection');
+    },
+
+    _renderProfileWalletList() {
+      const walletListEl = $('userProfModalWalletList');
+      const walletBadgeEl = $('userProfModalWalletSummaryBadge');
+      const allRows = Array.isArray(this._profWalletRows) ? this._profWalletRows : [];
+      const mode = this._profWalletFilter || 'all';
+
+      const filtered = allRows.filter((item) => {
+        const st = String(item?.status || '');
+        if (mode === 'paid') return st === 'paid';
+        if (mode === 'pending') return st === 'pending' || st === 'expired';
+        return true;
+      });
+
+      if (walletBadgeEl) {
+        walletBadgeEl.textContent = allRows.length
+          ? (mode === 'all' ? `${formatNumber(allRows.length)} مورد` : `${formatNumber(filtered.length)} از ${formatNumber(allRows.length)}`)
+          : 'بدون تراکنش';
+      }
+      if (!walletListEl) return;
+
+      if (!filtered.length) {
+        const emptyMsg = mode === 'paid'
+          ? 'تراکنش موفقی ثبت نشده است.'
+          : (mode === 'pending' ? 'فاکتور در انتظار یا منقضی وجود ندارد.' : 'هیچ تراکنش یا فاکتوری ثبت نشده است.');
+        walletListEl.innerHTML = `<span class="t-muted block text-center py-1.5">${emptyMsg}</span>`;
+        return;
+      }
+
+      const statusClsMap = {
+        paid: 's-success-soft',
+        pending: 's-warn-soft',
+        expired: 's-danger-soft',
+        cancelled: 's-neutral-soft',
+        debit: 's-info-soft',
+      };
+      walletListEl.innerHTML = filtered.map((item) => {
+        const badgeCls = statusClsMap[item.status] || 's-neutral-soft';
+        const sign = item.is_credit ? '+' : '-';
+        const amtCls = item.status === 'paid'
+          ? 't-success'
+          : (item.status === 'debit' ? 't-danger' : 't-main');
+        const refPart = item.ref
+          ? `<span class="font-mono text-[9.5px] t-muted truncate max-w-[110px]" dir="ltr">${escapeHtml(String(item.ref))}</span>`
+          : '';
+        const timePart = item.time_str
+          ? `<span class="text-[9.5px] t-muted font-sans num-bidi" dir="ltr">${escapeHtml(String(item.time_str))}</span>`
+          : '';
+        return `
+          <div class="card px-2.5 py-2 rounded-xl border border-[var(--card-border)] flex items-center justify-between gap-2">
+            <div class="min-w-0 flex-1 space-y-0.5">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="font-bold t-main truncate">${escapeHtml(item.label || 'تراکنش')}</span>
+                <span class="badge ${badgeCls} border text-[9px] shrink-0">${escapeHtml(item.status_label || '—')}</span>
+              </div>
+              <div class="flex items-center gap-2 min-w-0">${timePart}${refPart}</div>
+            </div>
+            <span dir="rtl" class="font-sans font-extrabold text-[11px] shrink-0 inline-flex items-center gap-0.5 ${amtCls}">
+              <span dir="ltr" class="num-bidi">${sign}${formatNumber(item.amount || 0)}</span>
+              <span class="text-[9.5px] font-semibold opacity-80">ت</span>
+            </span>
+          </div>
+        `;
+      }).join('');
     },
 
     toggleUserProfileEdit(forceEdit) {
