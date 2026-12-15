@@ -942,7 +942,7 @@ async applyUserModification() {
                   const st = r.is_paying
                     ? `<span dir="rtl" class="t-success inline-flex items-center gap-0.5 shrink-0 font-sans font-bold text-[10.5px]"><span dir="ltr" class="num-bidi">${formatNumber(r.paid_total || 0)}</span><span>ت</span></span>`
                     : '<span class="t-muted shrink-0 text-[10.5px]">بدون خرید</span>';
-                  return `<div class="card px-2.5 py-1.5 rounded-lg border border-[var(--card-border)] flex items-center justify-between gap-2"><span class="truncate t-main font-sans font-semibold num-bidi" dir="ltr">${escapeHtml(lbl)}</span>${st}</div>`;
+                  return `<div class="card px-2.5 py-1.5 rounded-lg border border-[var(--card-border)] flex items-center justify-between gap-2">${st}<span class="truncate t-main font-sans font-semibold num-bidi text-left" dir="ltr">${escapeHtml(lbl)}</span></div>`;
                 }).join('')
               : '<span class="t-muted block text-center py-1">هنوز کاربری را دعوت نکرده است.</span>';
           }
@@ -1071,10 +1071,11 @@ async applyUserModification() {
       viewBody.classList.toggle('hidden', shouldEdit);
       editBody.classList.toggle('hidden', !shouldEdit);
       if (toggleBtn) {
-        toggleBtn.innerHTML = typeof window.uiIcon === 'function'
-          ? window.uiIcon(shouldEdit ? 'search' : 'edit', 'w-3.5 h-3.5 shrink-0')
-          : (shouldEdit ? '<span>👁️</span>' : '<span>✏️</span>');
+        toggleBtn.innerHTML = shouldEdit
+          ? '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>'
+          : '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg>';
         toggleBtn.title = shouldEdit ? 'بازگشت به حالت مشاهده' : 'ویرایش مشخصات و همکار';
+        toggleBtn.setAttribute('aria-pressed', shouldEdit ? 'true' : 'false');
       }
       if (window.hapticFeedback) window.hapticFeedback('selection');
     },

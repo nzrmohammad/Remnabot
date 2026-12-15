@@ -350,6 +350,13 @@ html[data-surface="glass"][data-glass-level="clear"] {
   --glass-lens-border: rgba(255, 255, 255, 0.26);
   --glass-lens-shadow: 0 4px 14px -2px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 -1px 0 rgba(255, 255, 255, 0.07);
   --glass-pill-btn-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.05) 100%);
+  --glass-cta-bg: linear-gradient(180deg, color-mix(in srgb, var(--c-accent-solid) 66%, rgba(255, 255, 255, 0.22)) 0%, color-mix(in srgb, var(--c-accent-solid) 74%, transparent) 100%);
+  --glass-cta-hover-bg: linear-gradient(180deg, color-mix(in srgb, var(--c-accent-solid-hover) 74%, rgba(255, 255, 255, 0.24)) 0%, color-mix(in srgb, var(--c-accent-solid-hover) 80%, transparent) 100%);
+  --glass-cta-border: color-mix(in srgb, var(--c-accent) 44%, rgba(255, 255, 255, 0.26));
+  --glass-cta-shadow: 0 10px 24px -8px color-mix(in srgb, var(--c-accent-solid) 62%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.42), inset 0 -1px 0 rgba(0, 0, 0, 0.22);
+  --glass-danger-bg: linear-gradient(180deg, rgba(244, 63, 94, 0.68) 0%, rgba(190, 18, 60, 0.74) 100%);
+  --glass-danger-border: rgba(253, 164, 175, 0.40);
+  --glass-danger-shadow: 0 10px 24px -8px rgba(225, 29, 72, 0.50), inset 0 1px 0 rgba(255, 255, 255, 0.36);
   --glass-header-fade: linear-gradient(to bottom, rgba(5, 7, 14, 0.80) 0%, rgba(5, 7, 14, 0.34) 55%, transparent 100%);
   --glass-footer-fade: linear-gradient(to top, #04060c 0%, rgba(4, 6, 12, 0.88) 38%, rgba(4, 6, 12, 0.26) 72%, transparent 100%);
   --glass-overlay: rgba(2, 5, 12, 0.56);
@@ -411,6 +418,13 @@ html.theme-light[data-surface="glass"][data-glass-level="clear"] {
   --glass-lens-border: rgba(255, 255, 255, 0.78);
   --glass-lens-shadow: 0 3px 10px -2px rgba(15, 23, 42, 0.11), 0 1px 2px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.88);
   --glass-pill-btn-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.46) 0%, rgba(236, 244, 255, 0.32) 100%);
+  --glass-cta-bg: linear-gradient(180deg, color-mix(in srgb, var(--c-accent-solid) 76%, rgba(255, 255, 255, 0.26)) 0%, color-mix(in srgb, var(--c-accent-solid) 86%, transparent) 100%);
+  --glass-cta-hover-bg: linear-gradient(180deg, color-mix(in srgb, var(--c-accent-solid-hover) 82%, rgba(255, 255, 255, 0.24)) 0%, color-mix(in srgb, var(--c-accent-solid-hover) 90%, transparent) 100%);
+  --glass-cta-border: color-mix(in srgb, #ffffff 54%, var(--c-accent-solid));
+  --glass-cta-shadow: 0 10px 24px -8px color-mix(in srgb, var(--c-accent-solid) 46%, transparent), 0 2px 6px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.58), inset 0 -1px 0 rgba(15, 23, 42, 0.12);
+  --glass-danger-bg: linear-gradient(180deg, rgba(225, 29, 72, 0.76) 0%, rgba(190, 18, 60, 0.86) 100%);
+  --glass-danger-border: rgba(255, 255, 255, 0.52);
+  --glass-danger-shadow: 0 10px 24px -8px rgba(225, 29, 72, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.50);
   --glass-header-fade: linear-gradient(to bottom, rgba(207, 220, 240, 0.84) 0%, rgba(207, 220, 240, 0.34) 56%, transparent 100%);
   --glass-footer-fade: linear-gradient(to top, #cfdcf0 0%, rgba(207, 220, 240, 0.92) 38%, rgba(207, 220, 240, 0.28) 72%, transparent 100%);
   --glass-overlay: rgba(15, 23, 42, 0.28);

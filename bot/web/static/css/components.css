@@ -920,7 +920,7 @@ img[src*="github.svg"],
 
 html.theme-light img[src*="github.svg"]:not(.icon-white),
 html.theme-light .icon-github:not(.icon-white),
-html.iconpack-telegram img[src*="/icons/telegram/"] {
+html.iconpack-telegram img[src*="/icons/telegram/"]:not(.icon-white) {
   filter: none;
 }
 
@@ -3147,14 +3147,16 @@ html.theme-light[data-surface="glass"]:is(.iconpack-lucide, .iconpack-mingcute, 
   filter: none;
 }
 
-html[data-surface="glass"] #topupMethodTabs > .tab-pill-active {
+html[data-surface="glass"] #topupMethodTabs > .tab-pill-active,
+html[data-surface="glass"] .segmented-track > .tab-pill-active {
   background: var(--glass-lens-bg);
   color: var(--text-main);
   border: 1px solid var(--glass-lens-border);
   box-shadow: var(--glass-lens-shadow);
 }
 
-html.theme-light[data-surface="glass"] #topupMethodTabs > .tab-pill-active {
+html.theme-light[data-surface="glass"] #topupMethodTabs > .tab-pill-active,
+html.theme-light[data-surface="glass"] .segmented-track > .tab-pill-active {
   color: var(--c-accent);
 }
 
@@ -3231,24 +3233,61 @@ html[data-surface="glass"] input[type="range"]::-webkit-slider-thumb {
 }
 
 html[data-surface="glass"] .btn-primary,
-html[data-surface="glass"] .btn-danger,
 html[data-surface="glass"] #startSpeedTestBtn,
-html[data-surface="glass"] [class*="btn-plan-"] {
+html[data-surface="glass"] [class*="btn-plan-"],
+html[data-surface="glass"] .admin-app-os-tab.bg-cyan-600,
+html[data-surface="glass"] .tutorial-os-tab.bg-cyan-600,
+html[data-surface="glass"] .topup-method-tab.bg-blue-600 {
   border-radius: 9999px;
-  box-shadow: var(--shadow-accent), inset 0 1px 0 rgba(255, 255, 255, 0.34);
+  background: var(--glass-cta-bg);
+  border: 1px solid var(--glass-cta-border);
+  box-shadow: var(--glass-cta-shadow);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: blur(16px) saturate(180%);
+}
+
+html[data-surface="glass"] .btn-primary:hover {
+  background: var(--glass-cta-hover-bg);
+}
+
+html[data-surface="glass"] .btn-danger {
+  border-radius: 9999px;
+  background: var(--glass-danger-bg);
+  border: 1px solid var(--glass-danger-border);
+  box-shadow: var(--glass-danger-shadow);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: blur(16px) saturate(180%);
+}
+
+html[data-surface="glass"] button[class*="bg-gradient-to-"]:not(#spinWheelBtn) {
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  box-shadow: 0 10px 24px -8px rgba(15, 23, 42, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.46);
 }
 
 html[data-surface="glass"] :is(#transferWalletBtn, #walletSendGiftBtn) {
   border-radius: 1rem;
 }
 
-/* Apple Wallet / Revolut 3-Column Circular Action Orbs */
+/* Apple Wallet / Revolut 3-Column Harmonized Glass Action Tiles */
+.wallet-quick-orb {
+  border-radius: 1rem;
+}
 .wallet-quick-orb-primary {
   background: var(--c-accent-solid);
   color: var(--on-accent);
+  border: 1px solid var(--c-accent-border);
   box-shadow: var(--shadow-accent), inset 0 1px 0 rgba(255, 255, 255, 0.34);
 }
-.wallet-quick-orb-primary img.ui-icon-img {
+html[data-surface="glass"] .wallet-quick-orb-primary {
+  background: var(--glass-cta-bg);
+  border: 1px solid var(--glass-cta-border);
+  box-shadow: var(--glass-cta-shadow);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: blur(16px) saturate(180%);
+}
+.wallet-quick-orb-primary img.ui-icon-img,
+html.iconpack-telegram .wallet-quick-orb-primary img.ui-icon-img {
   filter: brightness(0) invert(1);
 }
 html[data-surface="glass"] .wallet-quick-orb.card-inset {
