@@ -2134,6 +2134,8 @@ function uiEmojiIcon(emojiOrKey, className = 'w-4 h-4') {
   const raw = String(emojiOrKey || '').trim();
   const key = EMOJI_TO_UI_ICON[raw] || (UI_ICON_FILES[raw] ? raw : null);
   if (key) return uiIcon(key, className);
+  const flagCc = getCountryCodeFromEmoji(raw);
+  if (flagCc) return renderFlagHtml(flagCc, 'w-5 h-3.5 inline-block rounded-[3px] shadow-xs object-cover align-middle shrink-0');
   return `<span aria-hidden="true">${escapeHtml(raw)}</span>`;
 }
 

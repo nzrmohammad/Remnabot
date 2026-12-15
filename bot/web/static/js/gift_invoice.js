@@ -756,7 +756,7 @@ function renderInvoiceModalFields(inv, orderId) {
   }
 
   const rawItemTitle = (inv.item?.title || _appTr('بسته اشتراک', 'Subscription Plan')).trim();
-  const emojiRegex = /([\uD800-\uDBFF][\uDC00-\uDFFF]|[\u2600-\u27BF]|\p{Extended_Pictographic}|\p{Emoji_Presentation})/gu;
+  const emojiRegex = /(?:[\u{1F1E6}-\u{1F1FF}]{2}|[\uD800-\uDBFF][\uDC00-\uDFFF]|[\u2600-\u27BF]|\p{Extended_Pictographic}|\p{Emoji_Presentation})/gu;
   const emojiMatches = rawItemTitle.match(emojiRegex);
   let cleanItemTitle = rawItemTitle.replace(emojiRegex, '').trim() || rawItemTitle;
   cleanItemTitle = cleanItemTitle.replace(/\s*\([^)]*(?:GB|روز|day)[^)]*\)/gi, '').trim();

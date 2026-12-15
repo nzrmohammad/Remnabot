@@ -2171,7 +2171,7 @@ test('icons.js defaults to telegram pack and resolves new semantic icons cleanly
   vm.runInContext(iconsSrc, ctx);
   assert.strictEqual(win.getUserIconPack(), 'telegram');
   assert(win.resolveUiIconSrc('medal_gold').startsWith('/static/img/icons/telegram/medal-gold.svg'));
-  assert(win.resolveUiIconSrc('close').includes('telegram/close.svg?v=tg4'));
+  assert(win.resolveUiIconSrc('close').includes('telegram/close.svg?v=tg5'));
   assert(win.resolveUiIconSrc('email').startsWith('/static/img/icons/telegram/email.svg'));
   assert(win.resolveUiIconSrc('tv').startsWith('/static/img/icons/telegram/tv.svg'));
 
@@ -2193,8 +2193,8 @@ test('icons.js defaults to telegram pack and resolves new semantic icons cleanly
     closest: (sel) => sel.includes('.modal-close-btn'),
   };
   win.applyIconPackToRoot({ querySelectorAll: () => [ctaImg, closeImg] });
-  assert(ctaAttrs.src.includes('/icons/telegram/mono/zap.svg?v=tg4'));
-  assert(closeAttrs.src.includes('/icons/telegram/close.svg?v=tg4'));
+  assert(ctaAttrs.src.includes('/icons/telegram/mono/zap.svg?v=tg5'));
+  assert(closeAttrs.src.includes('/icons/telegram/close.svg?v=tg5'));
 });
 
 test('renderSmartRenewalAdvisor hides custom button when suggested GB is below custom_plan min_gb', () => {

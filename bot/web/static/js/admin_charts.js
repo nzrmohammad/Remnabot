@@ -264,8 +264,8 @@
         const sign = netVal > 0 ? '+' : (netVal < 0 ? '-' : '');
         nProf.innerHTML = `<span dir="ltr">${sign}${formatNumber(Math.abs(netVal))}</span>`;
         nProf.className = netVal >= 0
-          ? 'text-emerald-400 font-sans font-bold text-lg'
-          : 'text-rose-400 font-sans font-bold text-lg';
+          ? 't-success font-sans font-black text-lg'
+          : 't-danger font-sans font-black text-lg';
       }
 
       const pMargin = $('adminProfitMarginBadge');
@@ -765,20 +765,25 @@
       const rgb = _HOURLY_COUNTRY_RGB[cc]
         || (isPeak ? [249, 115, 22] : (isDark ? [56, 189, 248] : [14, 165, 233]));
       const [r, g, b] = rgb;
-      const topA = isPeak ? 0.96 : (isDark ? (0.72 + ratio * 0.22) : (0.76 + ratio * 0.20));
-      const botA = isPeak ? (isDark ? 0.42 : 0.50) : (isDark ? 0.26 : 0.34);
+      const topA = isPeak ? 0.96 : (isDark ? (0.72 + ratio * 0.22) : (0.86 + ratio * 0.12));
+      const botA = isPeak ? (isDark ? 0.42 : 0.72) : (isDark ? 0.26 : 0.62);
+      const lr = Math.min(255, r + 26);
+      const lg = Math.min(255, g + 26);
+      const lb = Math.min(255, b + 26);
 
       if (canGrad) {
         const grad = ctx.createLinearGradient(0, 16, 0, Math.max(96, h - 14));
         grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${topA.toFixed(2)})`);
-        grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, ${botA.toFixed(2)})`);
+        grad.addColorStop(1, isDark
+          ? `rgba(${r}, ${g}, ${b}, ${botA.toFixed(2)})`
+          : `rgba(${lr}, ${lg}, ${lb}, ${botA.toFixed(2)})`);
         bgColors.push(grad);
       } else {
         bgColors.push(`rgba(${r}, ${g}, ${b}, ${topA.toFixed(2)})`);
       }
       borderColors.push(isPeak
         ? `rgba(${Math.min(255, r + 45)}, ${Math.min(255, g + 45)}, ${Math.min(255, b + 45)}, 0.98)`
-        : `rgba(${r}, ${g}, ${b}, ${isDark ? '0.88' : '0.85'})`);
+        : `rgba(${r}, ${g}, ${b}, ${isDark ? '0.88' : '0.92'})`);
       hoverColors.push(`rgba(${r}, ${g}, ${b}, 1)`);
     });
     return { bgColors, borderColors, hoverColors };

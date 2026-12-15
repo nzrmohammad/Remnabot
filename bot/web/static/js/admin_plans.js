@@ -214,7 +214,7 @@
         const hwidText = p.hwid_limit > 0 ? `${p.hwid_limit} کاربر` : 'پیش‌فرض';
 
         const rawName = (p.name || '').trim();
-        const emojiRegex = /([\uD800-\uDBFF][\uDC00-\uDFFF]|[\u2600-\u27BF]|\p{Extended_Pictographic}|\p{Emoji_Presentation})/u;
+        const emojiRegex = /(?:[\u{1F1E6}-\u{1F1FF}]{2}|[\uD800-\uDBFF][\uDC00-\uDFFF]|[\u2600-\u27BF]|\p{Extended_Pictographic}|\p{Emoji_Presentation})/u;
         const emojiMatch = rawName.match(emojiRegex);
         const pkgIcon = emojiMatch ? emojiMatch[0] : '';
         const cleanName = pkgIcon ? rawName.replace(emojiRegex, '').trim() : rawName;
@@ -233,9 +233,12 @@
           '⭐️': 'star',
         };
         const tierKey = TIER_SVG_ICONS[pkgIcon];
+        const pkgFlagCc = pkgIcon && typeof getCountryCodeFromEmoji === 'function' ? getCountryCodeFromEmoji(pkgIcon) : '';
         const pkgIconHtml = tierKey
           ? `<span class="inline-flex items-center justify-center shrink-0" title="نشان بسته">${uiIcon(tierKey, 'w-5 h-5 shrink-0')}</span>`
-          : (pkgIcon ? `<span class="inline-flex items-center justify-center text-lg leading-none select-none shrink-0" title="آیکون بسته">${pkgIcon}</span>` : '');
+          : (pkgFlagCc && typeof renderFlagHtml === 'function'
+            ? `<span class="inline-flex items-center justify-center shrink-0" title="پرچم بسته">${renderFlagHtml(pkgFlagCc, 'w-5 h-3.5 inline-block rounded-[3px] shadow-xs object-cover shrink-0')}</span>`
+            : (pkgIcon ? `<span class="inline-flex items-center justify-center text-lg leading-none select-none shrink-0" title="آیکون بسته">${pkgIcon}</span>` : ''));
 
         const bKey = (p.badge || '').toLowerCase();
         const planCategory = getPlanCategory(p);

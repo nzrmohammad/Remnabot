@@ -2056,7 +2056,7 @@ async applyUserModification() {
       if (!plan) return;
 
       const trafficLabel = fmtTraffic(plan.traffic_gb, { html: false });
-      const pEmojiMatches = (plan.name || '').match(/([\uD800-\uDBFF][\uDC00-\uDFFF]|[\u2600-\u27BF]|\p{Extended_Pictographic}|\p{Emoji_Presentation})/gu);
+      const pEmojiMatches = (plan.name || '').match(/(?:[\u{1F1E6}-\u{1F1FF}]{2}|[\uD800-\uDBFF][\uDC00-\uDFFF]|[\u2600-\u27BF]|\p{Extended_Pictographic}|\p{Emoji_Presentation})/gu);
       let pIcon = (pEmojiMatches && pEmojiMatches[0]) ? pEmojiMatches[0] : (Number(plan.traffic_gb) > 0 && Number(plan.duration_days) === 0 ? 'zap' : (Number(plan.traffic_gb) === 0 && Number(plan.duration_days) > 0 ? 'clock' : 'package'));
       if (iconEl) iconEl.innerHTML = typeof uiEmojiIcon === 'function' ? uiEmojiIcon(pIcon, 'w-4 h-4') : pIcon;
       if (labelEl) labelEl.innerText = `${plan.name} (${trafficLabel} - ${plan.duration_days} روز)`;

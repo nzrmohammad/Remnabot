@@ -58,7 +58,7 @@
   function resolveUiIconSrc(name, version = ICON_VERSION) {
     const clean = normalizeIconName(name);
     const pack = getUserIconPack();
-    const v = encodeURIComponent(pack === 'telegram' ? 'tg4' : (version || ICON_VERSION));
+    const v = encodeURIComponent(pack === 'telegram' ? 'tg5' : (version || ICON_VERSION));
     if (pack !== 'fluent' && !SHARED_UNIVERSAL_ICONS.has(clean)) {
       return `${ICON_BASE_PATH}/${pack}/${clean}.svg?v=${v}`;
     }
@@ -81,7 +81,7 @@
       const file = normalizeIconName(m[2]);
       if (SHARED_UNIVERSAL_ICONS.has(file)) return;
       const useGlassLine = pack === 'telegram' && _needsGlassLineChrome(img);
-      const verSuffix = useGlassLine ? '?v=ri4' : (pack === 'telegram' ? '?v=tg4' : (m[3] ? `?${m[3]}` : ''));
+      const verSuffix = useGlassLine ? '?v=ri4' : (pack === 'telegram' ? '?v=tg5' : (m[3] ? `?${m[3]}` : ''));
       const subDir = useGlassLine ? 'lucide' : (pack === 'telegram' && _needsTelegramMonoGlyph(img) ? 'telegram/mono' : pack);
       const targetSrc = pack === 'fluent'
         ? `/static/img/icons/${file}.svg${verSuffix}`

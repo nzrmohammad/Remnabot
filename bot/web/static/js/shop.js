@@ -1624,7 +1624,7 @@ async function openShopGuidanceModal({ title, badgeText, badgeClass, heroIcon = 
 
   const renderLabelWithIcon = (text, fallbackIcon) => {
     if (!text) return '';
-    const emojiRegex = /([\uD800-\uDBFF][\uDC00-\uDFFF]|[\u2600-\u27BF]|\p{Extended_Pictographic}|\p{Emoji_Presentation}|\uFE0F)/gu;
+    const emojiRegex = /(?:[\u{1F1E6}-\u{1F1FF}]{2}|[\uD800-\uDBFF][\uDC00-\uDFFF]|[\u2600-\u27BF]|\p{Extended_Pictographic}|\p{Emoji_Presentation}|\uFE0F)/gu;
     const match = text.match(emojiRegex);
     let icon = match ? match[0] : fallbackIcon;
     let clean = text.replace(emojiRegex, '').replace(/^[\s\uFE0F]+|[\s\uFE0F]+$/g, '').trim();
@@ -1639,7 +1639,7 @@ async function openShopGuidanceModal({ title, badgeText, badgeClass, heroIcon = 
   }
   if (tEl) tEl.innerText = title || _shopTr('راهنمای انتخاب بسته', 'Plan Guide');
 
-  const emojiRegex = /([\uD800-\uDBFF][\uDC00-\uDFFF]|[\u2600-\u27BF]|\p{Extended_Pictographic}|\p{Emoji_Presentation}|\uFE0F)/gu;
+  const emojiRegex = /(?:[\u{1F1E6}-\u{1F1FF}]{2}|[\uD800-\uDBFF][\uDC00-\uDFFF]|[\u2600-\u27BF]|\p{Extended_Pictographic}|\p{Emoji_Presentation}|\uFE0F)/gu;
   const rawBadge = badgeText || _shopTr('پیشنهاد هوشمند', 'Smart Tip');
   const badgeMatch = rawBadge.match(emojiRegex);
   const resolvedBadgeIcon = badgeMatch
@@ -2125,7 +2125,7 @@ async function showPurchaseModal(res, fallbackPlanName, fallbackPlanPrice) {
   if (rawName.includes('بسته دلخواه')) {
     rawName = _shopTr('بسته دلخواه', 'Custom Plan');
   }
-  const emojiMatch = rawName.match(/^([\uD800-\uDBFF][\uDC00-\uDFFF]|[\u2600-\u27BF]|\p{Emoji_Presentation}|\p{Extended_Pictographic})/u);
+  const emojiMatch = rawName.match(/^(?:[\u{1F1E6}-\u{1F1FF}]{2}|[\uD800-\uDBFF][\uDC00-\uDFFF]|[\u2600-\u27BF]|\p{Emoji_Presentation}|\p{Extended_Pictographic})/u);
   if (emojiMatch) {
     const emoji = emojiMatch[0];
     const cleanName = rawName.replace(emoji, '').trim();
