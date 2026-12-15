@@ -177,7 +177,7 @@
         </div>
 
         <!-- Pending Tasks Alert (اقدامات نیازمند بررسی - مخفی در صورت عدم وجود مورد معلق) -->
-        <div id="adminPendingBanner" class="hidden bg-amber-50 dark:bg-amber-950/40 rounded-2xl p-3.5 border border-amber-200 dark:border-amber-500/40 flex items-center justify-between shadow-sm transition">
+        <div id="adminPendingBanner" class="hidden s-warn-soft rounded-2xl p-3.5 border flex items-center justify-between shadow-sm transition">
           <div class="flex items-center gap-2.5">
             <div class="relative flex items-center justify-center shrink-0">
               <span class="animate-ping absolute inline-flex h-4 w-4 rounded-full bg-amber-400/40"></span>
@@ -521,15 +521,15 @@
           </div>
           <!-- Action Buttons Toolbar -->
           <div class="grid grid-cols-3 gap-1.5">
-            <button data-act="adminActions.openCreateUserModal" class="py-2 px-1.5 sm:px-2.5 bg-blue-50 hover:bg-blue-100 text-blue-700 dark:bg-blue-600/15 dark:hover:bg-blue-600/25 dark:text-blue-400 border border-blue-200 dark:border-blue-500/30 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition active:scale-95 whitespace-nowrap shadow-xs" title="ایجاد کاربر جدید در پنل" aria-label="ایجاد کاربر جدید">
+            <button data-act="adminActions.openCreateUserModal" class="py-2 px-1.5 sm:px-2.5 s-info-soft hover:opacity-90 border font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition active:scale-95 whitespace-nowrap shadow-xs" title="ایجاد کاربر جدید در پنل" aria-label="ایجاد کاربر جدید">
               <img src="/static/img/icons/plus.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
               <span class="whitespace-nowrap">کاربر جدید</span>
             </button>
-            <button data-act="adminActions.openBulkUsersModal" class="py-2 px-1.5 sm:px-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-600/15 dark:hover:bg-indigo-600/25 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-500/30 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition active:scale-95 whitespace-nowrap shadow-xs" title="عملیات گروهی روی کاربران" aria-label="عملیات گروهی روی کاربران">
+            <button data-act="adminActions.openBulkUsersModal" class="py-2 px-1.5 sm:px-2.5 s-purple-soft hover:opacity-90 border font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition active:scale-95 whitespace-nowrap shadow-xs" title="عملیات گروهی روی کاربران" aria-label="عملیات گروهی روی کاربران">
               <img src="/static/img/icons/lightning.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
               <span class="whitespace-nowrap">عملیات گروهی</span>
             </button>
-            <button id="toggleSelectModeBtn" data-act="adminActions.toggleUserSelectMode" class="py-2 px-1.5 sm:px-2.5 bg-teal-50 hover:bg-teal-100 text-teal-700 dark:bg-teal-600/15 dark:hover:bg-teal-600/25 dark:text-teal-400 border border-teal-200 dark:border-teal-500/30 font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition active:scale-95 whitespace-nowrap shadow-xs" title="انتخاب چندگانه کاربران" aria-label="انتخاب چندگانه کاربران">
+            <button id="toggleSelectModeBtn" data-act="adminActions.toggleUserSelectMode" class="py-2 px-1.5 sm:px-2.5 s-success-soft hover:opacity-90 border font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 transition active:scale-95 whitespace-nowrap shadow-xs" title="انتخاب چندگانه کاربران" aria-label="انتخاب چندگانه کاربران">
               <img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
               <span id="toggleSelectModeBtnText" class="whitespace-nowrap">انتخاب</span>
             </button>

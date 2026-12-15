@@ -3237,7 +3237,10 @@ html[data-surface="glass"] #startSpeedTestBtn,
 html[data-surface="glass"] [class*="btn-plan-"],
 html[data-surface="glass"] .admin-app-os-tab.bg-cyan-600,
 html[data-surface="glass"] .tutorial-os-tab.bg-cyan-600,
-html[data-surface="glass"] .topup-method-tab.bg-blue-600 {
+html[data-surface="glass"] .topup-method-tab.bg-blue-600,
+html[data-surface="glass"] .user-filter-btn.bg-blue-600,
+html[data-surface="glass"] .user-sort-btn.bg-blue-600,
+html[data-surface="glass"] #adminUsersCountryChips .bg-blue-600 {
   border-radius: 9999px;
   background: var(--glass-cta-bg);
   border: 1px solid var(--glass-cta-border);
