@@ -59,6 +59,62 @@ function updateMonthlyReportView(index) {
   const repMonthlyTotal = $('repMonthlyTotal');
   if (repMonthlyTotal) repMonthlyTotal.innerHTML = fmtTraffic(mData.total_used_gb ?? '0.00', { html: true });
 
+  // Monthly comparison vs previous month & 7-day average remaining-days forecast
+  const compareEl = $('repMonthlyCompareVal');
+  if (compareEl) {
+    const parseGbVal = (v) => {
+      const n = parseFloat(String(v ?? '').replace(/[^\d.-]/g, ''));
+      return Number.isFinite(n) ? Math.max(0, n) : 0;
+    };
+    const prevMonth = history[currentMonthlyIndex + 1];
+    if (prevMonth) {
+      const curGb = parseGbVal(mData.total_used_gb);
+      const prevGb = parseGbVal(prevMonth.total_used_gb);
+      if (prevGb > 0) {
+        const diffPct = Math.round(((curGb - prevGb) / prevGb) * 100);
+        if (diffPct > 0) {
+          compareEl.textContent = `↑ ${diffPct}%`;
+          compareEl.className = 'text-xs font-sans font-extrabold t-danger num-bidi block';
+        } else if (diffPct < 0) {
+          compareEl.textContent = `↓ ${Math.abs(diffPct)}%`;
+          compareEl.className = 'text-xs font-sans font-extrabold t-success num-bidi block';
+        } else {
+          compareEl.textContent = '0%';
+          compareEl.className = 'text-xs font-sans font-extrabold t-muted num-bidi block';
+        }
+      } else {
+        compareEl.textContent = curGb > 0 ? _appTr('جدید', 'New') : '0%';
+        compareEl.className = 'text-xs font-sans font-extrabold t-info num-bidi block';
+      }
+    } else {
+      compareEl.textContent = '—';
+      compareEl.className = 'text-xs font-sans font-extrabold t-muted num-bidi block';
+    }
+  }
+
+  const forecastEl = $('repMonthlyForecastVal');
+  if (forecastEl) {
+    const totalGb = Number(sub.traffic_total_gb || 0);
+    const remRaw = sub.traffic_remaining_gb;
+    const remGb = (remRaw !== undefined && remRaw !== null && remRaw !== '') ? Number(remRaw) : NaN;
+    const weekUsed = Number(sub.week_used_gb || 0);
+    const dailyAvg = weekUsed > 0 ? (weekUsed / 7) : 0;
+    if (totalGb <= 0) {
+      forecastEl.textContent = _appTr('نامحدود', 'Unlimited');
+      forecastEl.className = 'text-xs font-sans font-extrabold t-success num-bidi block';
+    } else if (Number.isFinite(remGb) && remGb <= 0) {
+      forecastEl.textContent = _appTr('تمام شده', 'Depleted');
+      forecastEl.className = 'text-xs font-sans font-extrabold t-danger num-bidi block';
+    } else if (Number.isFinite(remGb) && dailyAvg > 0.01) {
+      const estDays = Math.max(1, Math.min(999, Math.round(remGb / dailyAvg)));
+      forecastEl.textContent = isEn ? `~${estDays} ${estDays === 1 ? 'day' : 'days'}` : `~${estDays} روز`;
+      forecastEl.className = `text-xs font-sans font-extrabold num-bidi block ${estDays <= 3 ? 't-danger' : (estDays <= 7 ? 't-warn' : 't-accent')}`;
+    } else {
+      forecastEl.textContent = '—';
+      forecastEl.className = 'text-xs font-sans font-extrabold t-muted num-bidi block';
+    }
+  }
+
   const monthlyCanvas = $('repMonthlyChartCanvas');
   const monthlyEmpty = $('repMonthlyEmptyState');
   if (monthlyCanvas && monthlyEmpty) {

@@ -7865,6 +7865,12 @@ function handleProfileCompletionStep(step) {
   }
   if (step === 'invite') {
     const refBody = _ensureProfileAccordionOpen('userBoxReferral');
+    const banner = $('profileInviteReadyBanner');
+    if (banner) {
+      banner.classList.remove('hidden');
+      banner.classList.add('ring-2', 'ring-cyan-400/50');
+      setTimeout(() => banner.classList.remove('ring-2', 'ring-cyan-400/50'), 2200);
+    }
     const target = refBody ? (refBody.closest('.settings-box') || refBody) : null;
     if (target) setTimeout(() => { try { target.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (_) {} }, 80);
   }

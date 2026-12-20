@@ -115,6 +115,7 @@ class Settings(BaseSettings):
 
     # --- Backup & Security ---
     BACKUP_PASSWORD: str = ""
+    TRUSTED_PROXY_IPS: str = ""        # Optional comma-separated proxy IPs/CIDRs (defaults to loopback/private + Cloudflare)
     SENTRY_DSN: str = ""               # Optional Sentry DSN for production error tracking
 
     @field_validator("ADMIN_IDS", mode="before")

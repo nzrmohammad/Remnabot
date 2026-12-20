@@ -19,6 +19,19 @@ logger = logging.getLogger(__name__)
 _BACKGROUND_FLASH_TASKS: set[asyncio.Task[Any]] = set()
 
 
+_SECRET_MASK_PREFIX = "••••"
+
+
+def _mask_secret(raw: str | None) -> str:
+    """Return a masked preview of a secret without exposing its full value."""
+    val = str(raw or "").strip()
+    if not val:
+        return ""
+    if len(val) <= 6:
+        return _SECRET_MASK_PREFIX
+    return f"{_SECRET_MASK_PREFIX}{val[-4:]}"
+
+
 def _check_admin(request):
     import bot.web.routes_admin as routes_admin
     check_fn = getattr(routes_admin, "_check_admin", _default_check_admin)
@@ -45,7 +58,8 @@ async def get_admin_settings(request: web.Request) -> web.Response:
             "card_enabled": store_settings.card_enabled,
             "card_auto_enabled": store_settings.card_auto_enabled,
             "card_manual_receipt_enabled": store_settings.card_manual_receipt_enabled,
-            "sms_webhook_secret": store_settings.sms_webhook_secret,
+            "sms_webhook_secret": _mask_secret(store_settings.sms_webhook_secret),
+            "has_sms_webhook_secret": bool((store_settings.sms_webhook_secret or "").strip()),
             "sms_forwarder_app": store_settings.sms_forwarder_app,
             "crypto_enabled": store_settings.crypto_enabled,
             "card_number": store_settings.card_number,
@@ -152,7 +166,8 @@ async def get_admin_settings(request: web.Request) -> web.Response:
             "wallet_bonus_min_amount": int(getattr(store_settings, "wallet_bonus_min_amount", 0) or 0),
             "wallet_bonus_ends_at": str(getattr(store_settings, "wallet_bonus_ends_at", "") or ""),
             "squad_maintenance_json": str(getattr(store_settings, "squad_maintenance_json", "") or ""),
-            "metrics_token": str(getattr(store_settings, "metrics_token", "") or ""),
+            "metrics_token": _mask_secret(getattr(store_settings, "metrics_token", "")),
+            "has_metrics_token": bool(str(getattr(store_settings, "metrics_token", "") or "").strip()),
             "admin_roles_json": str(getattr(store_settings, "admin_roles_json", "") or ""),
             "user_hourly_country_tracking": bool(getattr(store_settings, "user_hourly_country_tracking", True)),
             "telegram_proxies_json": str(getattr(store_settings, "telegram_proxies_json", "") or ""),
@@ -323,6 +338,8 @@ async def post_admin_settings(request: web.Request) -> web.Response:
             if rk in body:
                 v = body[rk]
                 if v is None:
+                    continue
+                if rk in ("sms_webhook_secret", "metrics_token") and str(v).strip().startswith(_SECRET_MASK_PREFIX):
                     continue
                 if isinstance(v, (dict, list)):
                     v = json.dumps(v, ensure_ascii=False)

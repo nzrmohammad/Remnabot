@@ -171,6 +171,18 @@
             <div class="flex justify-between"><span class="flex items-center gap-1"><img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" /> <span data-i18n="rep_monthly_total">کل مصرف ماهانه اکانت:</span></span><b id="repMonthlyTotal" class="font-sans t-purple text-sm num-bidi skeleton-val" dir="ltr">-- GB</b></div>
           </div>
 
+          <!-- Monthly Comparison & 7-Day Remaining Forecast -->
+          <div id="repMonthlyInsightsGrid" class="grid grid-cols-2 gap-2 text-center">
+            <div class="card-inset rounded-xl p-2.5 border border-card-border space-y-0.5">
+              <span class="text-[10.5px] t-muted block" data-i18n="rep_monthly_compare_label">مقایسه با ماه قبل</span>
+              <b id="repMonthlyCompareVal" dir="ltr" class="text-xs font-sans font-extrabold t-main num-bidi block">—</b>
+            </div>
+            <div class="card-inset rounded-xl p-2.5 border border-card-border space-y-0.5">
+              <span class="text-[10.5px] t-muted block" data-i18n="rep_monthly_forecast_label">پیش‌بینی اتمام حجم</span>
+              <b id="repMonthlyForecastVal" class="text-xs font-sans font-extrabold t-accent num-bidi block">—</b>
+            </div>
+          </div>
+
           <!-- Monthly 4-Week Chart (نمودار مصرف هفته‌های ماه) -->
           <div class="pt-2 border-t border-card-border">
             <span id="repMonthlyChartTitle" class="text-[11px] t-muted font-medium block mb-2" data-i18n="rep_monthly_chart_title">نمودار مصرف هفته‌های ماه:</span>

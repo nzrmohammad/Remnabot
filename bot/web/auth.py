@@ -355,19 +355,46 @@ def _normalize_ip(ip_str: str | None) -> ipaddress.IPv4Address | ipaddress.IPv6A
         return None
 
 
-def _is_trusted_proxy(ip_str: str | None) -> bool:
+def _parse_trusted_proxy_networks(
+    raw_value: str | None,
+) -> tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...]:
+    """Parse optional comma-separated `TRUSTED_PROXY_IPS` entries into IP networks."""
+    if not raw_value or not isinstance(raw_value, str):
+        return ()
+    nets: list[ipaddress.IPv4Network | ipaddress.IPv6Network] = []
+    for part in str(raw_value).split(","):
+        clean = part.strip()
+        if not clean:
+            continue
+        try:
+            nets.append(ipaddress.ip_network(clean, strict=False))
+        except ValueError:
+            logger.warning("Ignoring invalid TRUSTED_PROXY_IPS entry: %r", clean)
+    return tuple(nets)
+
+
+def _is_trusted_proxy(
+    ip_str: str | None,
+    *,
+    configured_proxies: str | None = None,
+) -> bool:
     ip = _normalize_ip(ip_str)
     if ip is None:
         return False
-    if ip.is_loopback or ip.is_private:
+    if ip.is_loopback or any(ip in net for net in CLOUDFLARE_NETWORKS):
         return True
-    return any(ip in net for net in CLOUDFLARE_NETWORKS)
+    explicit_nets = _parse_trusted_proxy_networks(configured_proxies)
+    if explicit_nets:
+        return any(ip in net for net in explicit_nets)
+    return ip.is_private
 
 
 def get_client_ip(request: web.Request) -> str:
     """Extract public client IP prioritizing Cloudflare, X-Real-IP, X-Forwarded-For when behind a trusted proxy."""
     remote = request.remote or "127.0.0.1"
-    if _is_trusted_proxy(remote):
+    settings = request.app.get("settings") if hasattr(request, "app") and hasattr(request.app, "get") else None
+    configured_proxies = getattr(settings, "TRUSTED_PROXY_IPS", None) if settings is not None else None
+    if _is_trusted_proxy(remote, configured_proxies=configured_proxies):
         remote_ip = _normalize_ip(remote)
         is_cf = bool(remote_ip is not None and any(remote_ip in net for net in CLOUDFLARE_NETWORKS))
 
@@ -388,7 +415,7 @@ def get_client_ip(request: web.Request) -> str:
                 ip_obj = _normalize_ip(clean)
                 if ip_obj is None:
                     continue
-                if not _is_trusted_proxy(clean):
+                if not _is_trusted_proxy(clean, configured_proxies=configured_proxies):
                     return str(ip_obj)
             # All hops in XFF are trusted proxies/private; fall back to leftmost valid IP
             for candidate in xff.split(","):

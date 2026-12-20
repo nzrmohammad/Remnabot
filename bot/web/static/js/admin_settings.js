@@ -2732,6 +2732,10 @@
       if (typeof showToast === 'function') showToast('⚠️ ابتدا کلید امنیتی وب‌هوک را وارد یا تولید کنید.');
       return;
     }
+    if (val.startsWith('••••')) {
+      if (typeof showToast === 'function') showToast('🔒 کلید فعلی برای امنیت مخفی شده است؛ برای کپی، کلید جدید تولید کنید.');
+      return;
+    }
     const copyFn = typeof copyToClipboard === 'function' ? copyToClipboard : window.copyToClipboard;
     if (copyFn) {
       copyFn(val, '📋 کلید امنیتی در کلیپ‌بورد کپی شد.');
@@ -2780,6 +2784,10 @@
   window.copyMetricsToken = function () {
     const val = $('settingMetricsToken')?.value?.trim() || '';
     if (!val) return;
+    if (val.startsWith('••••')) {
+      if (typeof showToast === 'function') showToast('🔒 توکن فعلی برای امنیت مخفی شده است؛ برای کپی، توکن جدید تولید کنید.');
+      return;
+    }
     const copyFn = typeof copyToClipboard === 'function' ? copyToClipboard : window.copyToClipboard;
     if (copyFn) {
       copyFn(val, '📋 توکن Prometheus در کلیپ‌بورد کپی شد.');
@@ -2927,7 +2935,10 @@
       if (typeof window._loadSquadMaintPicker === 'function') window._loadSquadMaintPicker();
 
       const metricsTok = $('settingMetricsToken');
-      if (metricsTok) metricsTok.value = s.metrics_token || '';
+      if (metricsTok) {
+        metricsTok.value = s.metrics_token || '';
+        metricsTok.dataset.secretConfigured = s.has_metrics_token ? '1' : '0';
+      }
       const rolesInput = $('settingAdminRolesJson');
       if (rolesInput) {
         rolesInput.value = s.admin_roles_json || '{}';
@@ -2955,6 +2966,7 @@
       const smsSecretInput = $('settingSmsWebhookSecret');
       if (smsSecretInput) {
         smsSecretInput.value = s.sms_webhook_secret || '';
+        smsSecretInput.dataset.secretConfigured = s.has_sms_webhook_secret ? '1' : '0';
       }
       updateSmsWebhookUrlDisplay();
       if (typeof window.selectSmsApp === 'function') {
@@ -3456,7 +3468,13 @@
       card_enabled: $('settingCardSwitch')?.checked ?? true,
       card_auto_enabled: $('settingCardAutoSwitch')?.checked ?? false,
       card_manual_receipt_enabled: $('settingCardManualReceiptSwitch')?.checked ?? true,
-      sms_webhook_secret: $('settingSmsWebhookSecret')?.value?.trim() || '',
+      sms_webhook_secret: (() => {
+        const inp = $('settingSmsWebhookSecret');
+        const v = inp?.value?.trim() || '';
+        if (v.startsWith('••••')) return undefined;
+        if (!v && inp?.dataset?.secretConfigured === '1') return undefined;
+        return v;
+      })(),
       sms_forwarder_app: $('settingSmsForwarderApp')?.value || 'forapp',
       card_require_phone_verification: $('settingCardRequirePhoneSwitch')?.checked ?? true,
       card_phone_iran_only: $('settingCardPhoneIranSwitch')?.checked ?? true,
@@ -3584,7 +3602,13 @@
       wallet_bonus_min_amount: Math.max(0, parseInt($('settingWalletBonusMinAmount')?.value || '0', 10) || 0),
       wallet_bonus_ends_at: $('settingWalletBonusEndsAt')?.value?.trim() || '',
       squad_maintenance_json: _serializeSquadMaintenanceJson(),
-      metrics_token: $('settingMetricsToken')?.value?.trim() || '',
+      metrics_token: (() => {
+        const inp = $('settingMetricsToken');
+        const v = inp?.value?.trim() || '';
+        if (v.startsWith('••••')) return undefined;
+        if (!v && inp?.dataset?.secretConfigured === '1') return undefined;
+        return v;
+      })(),
       admin_roles_json: $('settingAdminRolesJson')?.value?.trim() || '{}',
       trial_traffic_gb: parseInt($('settingTrialTraffic')?.value || '1', 10),
       trial_duration_days: parseInt($('settingTrialDays')?.value || '1', 10),

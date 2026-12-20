@@ -903,7 +903,9 @@ async def test_metrics_rejects_query_token_and_cors_allows_session_token(session
 @pytest.mark.anyio
 async def test_admin_upload_media_does_not_leak_os_error(tmp_path):
     from io import BytesIO
+
     from PIL import Image
+
     from bot.web.admin_settings_api import post_admin_upload_media
 
     buf = BytesIO()
@@ -979,3 +981,53 @@ async def test_profile_completion_reward_enforces_eligibility_and_idempotency(se
         assert r_dup.status == 200
         d_dup = await r_dup.json()
         assert d_dup["ok"] is True and d_dup["already_claimed"] is True and d_dup["spin_tickets"] == 1
+
+
+def test_trusted_proxy_ips_restricts_private_ranges():
+    from bot.web.auth import get_client_ip
+
+    req_untrusted_priv = MagicMock()
+    req_untrusted_priv.remote = "10.0.0.99"
+    req_untrusted_priv.headers = {"X-Forwarded-For": "45.87.41.10"}
+    req_untrusted_priv.app = {"settings": SimpleNamespace(TRUSTED_PROXY_IPS="10.0.0.1/32")}
+    assert get_client_ip(req_untrusted_priv) == "10.0.0.99"
+
+    req_trusted_priv = MagicMock()
+    req_trusted_priv.remote = "10.0.0.1"
+    req_trusted_priv.headers = {"X-Forwarded-For": "45.87.41.10"}
+    req_trusted_priv.app = {"settings": SimpleNamespace(TRUSTED_PROXY_IPS="10.0.0.1/32")}
+    assert get_client_ip(req_trusted_priv) == "45.87.41.10"
+
+
+@pytest.mark.anyio
+async def test_admin_settings_masks_secrets_and_preserves_on_masked_save(session_factory):
+    from bot.db.repositories.app_setting_repo import AppSettingRepository
+    from bot.web.admin_settings_api import get_admin_settings, post_admin_settings
+
+    async with session_factory() as s:
+        repo = AppSettingRepository(s)
+        await repo.set("sms_webhook_secret", "super-secret-sms-9876")
+        await repo.set("metrics_token", "prom-bearer-token-5432")
+        await s.commit()
+
+    app = {"session_factory": session_factory, "cache": FastCache(), "bot": None, "settings": None}
+    with patch("bot.web.admin_settings_api._check_admin", return_value={"id": 1, "is_admin": True}):
+        r_get = await get_admin_settings(make_mocked_request("GET", "/api/admin/settings", app=app))
+        d_get = json.loads(r_get.text)["settings"]
+        assert d_get["sms_webhook_secret"] == "••••9876"
+        assert d_get["has_sms_webhook_secret"] is True
+        assert d_get["metrics_token"] == "••••5432"
+        assert d_get["has_metrics_token"] is True
+
+        r_post = make_mocked_request("POST", "/api/admin/settings", app=app)
+        r_post.json = AsyncMock(return_value={
+            "sms_webhook_secret": "••••9876",
+            "metrics_token": "••••5432",
+        })
+        resp = await post_admin_settings(r_post)
+        assert resp.status == 200
+
+    async with session_factory() as s:
+        repo = AppSettingRepository(s)
+        assert await repo.get("sms_webhook_secret") == "super-secret-sms-9876"
+        assert await repo.get("metrics_token") == "prom-bearer-token-5432"
