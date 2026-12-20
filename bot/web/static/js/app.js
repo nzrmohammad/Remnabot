@@ -7495,6 +7495,7 @@ function initApp() {
       setupRevokeAndKill();
       setupAccordion('toggleProfileBadgesBtn', 'profileBadgesBody', null);
       _applyTgProfileDefaults();
+      window.syncSeasonalSnowSettingsUI?.();
       if (window.lastUserData) {
         hydrateUserInterface(window.lastUserData);
         window.renderProfileBadges?.(window.lastUserData);

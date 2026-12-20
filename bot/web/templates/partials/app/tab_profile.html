@@ -43,7 +43,7 @@
                 <img id="profileCompletionChevron" src="/static/img/icons/chevron-down.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 t-muted transition-transform duration-200" width="14" height="14" alt="" />
               </div>
             </button>
-            <div id="profileCompletionBody" class="hidden profile-completion-body pt-2.5 space-y-2.5">
+            <div id="profileCompletionBody" class="hidden profile-completion-body space-y-2.5">
               <div class="profile-completion-track" role="progressbar" id="profileCompletionTrack" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="تکمیل پروفایل" data-i18n-aria="prof_completion_title">
                 <div id="profileCompletionBar" class="profile-completion-bar"></div>
               </div>
@@ -832,6 +832,50 @@
                   <button type="button" data-color-group="me" data-color-key="cyan" data-act="setUserChartMeColor" data-arg="cyan" class="chart-bar-color-swatch w-6 h-6 rounded-full border border-white/40 shadow-xs transition active:scale-90" title="فیروزه‌ای" aria-label="فیروزه‌ای"></button>
                 </div>
               </div>
+          </div>
+        </div>
+
+        <!-- 1E. Box: افکت برف زمستانی -->
+        <div data-profile-pane="appearance" class="settings-box shadow transition-all">
+          <div role="button" tabindex="0" class="settings-box-header p-3.5 flex items-center justify-between gap-2 cursor-pointer select-none transition" data-act="toggleSettingsBox" data-arg="appSubpane-snow">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              <div class="w-5 h-5 flex items-center justify-center flex-shrink-0 t-accent">
+                <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/><path d="m20 16-4-4 4-4"/><path d="m4 8 4 4-4 4"/><path d="m16 4-4 4-4-4"/><path d="m8 20 4-4 4 4"/></svg>
+              </div>
+              <div class="min-w-0 flex-1">
+                <b class="text-xs t-main block" data-i18n="snow_box_title">افکت برف زمستانی</b>
+                <span class="text-[11px] t-muted block mt-0.5" data-i18n="snow_box_sub">بارش خودکار شب یلدا و زمستان، شدت و نشستن برف</span>
+              </div>
+            </div>
+            <img src="/static/img/icons/chevron-down.svg?v=fl2" class="settings-box-chevron ui-icon-img w-4 h-4 shrink-0 t-muted transition-transform duration-200" width="16" height="16" alt="" />
+          </div>
+          <div id="appSubpane-snow" class="settings-box-body p-3.5 pt-2.5 border-t border-card-border space-y-3 text-xs hidden">
+            <div class="flex items-center justify-between gap-2 py-1">
+              <span class="t-main font-medium" data-i18n="snow_mode_label">وضعیت نمایش</span>
+              <div class="flex items-center gap-1 segmented-track card-inset p-0.5 rounded-lg shrink-0" role="group" aria-label="وضعیت برف">
+                <button type="button" id="snowModeBtn-auto" data-act="setSeasonalSnowMode" data-arg="auto" data-i18n="snow_mode_auto" class="px-2 py-1 text-[11px] rounded-md font-bold transition tab-pill-active whitespace-nowrap">خودکار</button>
+                <button type="button" id="snowModeBtn-on" data-act="setSeasonalSnowMode" data-arg="on" data-i18n="snow_on" class="px-2 py-1 text-[11px] rounded-md font-medium transition t-muted hover:t-main whitespace-nowrap">روشن</button>
+                <button type="button" id="snowModeBtn-off" data-act="setSeasonalSnowMode" data-arg="off" data-i18n="snow_off" class="px-2 py-1 text-[11px] rounded-md font-medium transition t-muted hover:t-main whitespace-nowrap">خاموش</button>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2 py-1 border-t border-card-border pt-2.5">
+              <span class="t-main font-medium" data-i18n="snow_intensity_label">شدت بارش</span>
+              <div class="flex items-center gap-1 segmented-track card-inset p-0.5 rounded-lg shrink-0" role="group" aria-label="شدت برف">
+                <button type="button" id="snowIntensityBtn-light" data-act="setSeasonalSnowIntensity" data-arg="light" data-i18n="snow_int_light" class="px-2 py-1 text-[11px] rounded-md font-bold transition tab-pill-active whitespace-nowrap">ملایم</button>
+                <button type="button" id="snowIntensityBtn-medium" data-act="setSeasonalSnowIntensity" data-arg="medium" data-i18n="snow_int_medium" class="px-2 py-1 text-[11px] rounded-md font-medium transition t-muted hover:t-main whitespace-nowrap">متوسط</button>
+                <button type="button" id="snowIntensityBtn-heavy" data-act="setSeasonalSnowIntensity" data-arg="heavy" data-i18n="snow_int_heavy" class="px-2 py-1 text-[11px] rounded-md font-medium transition t-muted hover:t-main whitespace-nowrap">شدید</button>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2 py-1 border-t border-card-border pt-2.5">
+              <div class="min-w-0 flex-1">
+                <span class="t-main font-medium block" data-i18n="snow_caps_label">نشستن برف</span>
+                <span class="text-[10.5px] t-muted block mt-0.5" data-i18n="snow_caps_sub">روی لبه کارت‌ها، دکمه‌ها و نوار پایین</span>
+              </div>
+              <div class="flex items-center gap-1 segmented-track card-inset p-0.5 rounded-lg shrink-0" role="group" aria-label="نشستن برف">
+                <button type="button" id="snowCapsBtn-on" data-act="setSeasonalSnowCaps" data-arg="on" data-i18n="snow_on" class="px-2.5 py-1 text-[11px] rounded-md font-bold transition tab-pill-active whitespace-nowrap">روشن</button>
+                <button type="button" id="snowCapsBtn-off" data-act="setSeasonalSnowCaps" data-arg="off" data-i18n="snow_off" class="px-2.5 py-1 text-[11px] rounded-md font-medium transition t-muted hover:t-main whitespace-nowrap">خاموش</button>
+              </div>
+            </div>
           </div>
         </div>
 

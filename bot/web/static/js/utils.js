@@ -3801,4 +3801,225 @@ if (typeof module !== 'undefined' && module.exports) {
   };
 }
 
+// Auto-seasonal lightweight winter/Yalda snow effect (Dec 19 – Jan 10, zero bloat)
+const _SEASONAL_SNOW_KEY = 'remna_seasonal_snow';
+const _SEASONAL_SNOW_INTENSITY_KEY = 'remna_seasonal_snow_intensity';
+const _SEASONAL_SNOW_CAPS_KEY = 'remna_seasonal_snow_caps';
+let _snowCleanupFn = null;
+
+const _SNOW_PRESETS = {
+  light: { mob: 20, desk: 30, rMin: 1.2, rSpan: 1.9, vyMin: 0.35, vySpan: 0.65, vxDrift: 0, sway: 0.18, alphaMin: 0.28, alphaSpan: 0.42 },
+  medium: { mob: 40, desk: 60, rMin: 1.4, rSpan: 2.2, vyMin: 0.6, vySpan: 0.85, vxDrift: 0.22, sway: 0.28, alphaMin: 0.34, alphaSpan: 0.46 },
+  heavy: { mob: 72, desk: 105, rMin: 1.6, rSpan: 2.7, vyMin: 0.95, vySpan: 1.25, vxDrift: 0.65, sway: 0.45, alphaMin: 0.4, alphaSpan: 0.5 },
+};
+
+function isSeasonalSnowDate(dateObj = new Date()) {
+  const m = dateObj.getMonth() + 1; // 1..12
+  const d = dateObj.getDate();      // 1..31
+  // Dec 19..31 (Yalda / Winter Solstice / Christmas / New Year) or Jan 1..10
+  return (m === 12 && d >= 19) || (m === 1 && d <= 10);
+}
+
+function getSeasonalSnowMode() {
+  try {
+    const raw = String(localStorage.getItem(_SEASONAL_SNOW_KEY) || 'auto').toLowerCase();
+    return (raw === 'on' || raw === 'off' || raw === 'auto') ? raw : 'auto';
+  } catch (_) {
+    return 'auto';
+  }
+}
+
+function getSeasonalSnowIntensity() {
+  try {
+    const raw = String(localStorage.getItem(_SEASONAL_SNOW_INTENSITY_KEY) || 'light').toLowerCase();
+    return _SNOW_PRESETS[raw] ? raw : 'light';
+  } catch (_) {
+    return 'light';
+  }
+}
+
+function getSeasonalSnowCapsEnabled() {
+  try {
+    return localStorage.getItem(_SEASONAL_SNOW_CAPS_KEY) !== '0';
+  } catch (_) {
+    return true;
+  }
+}
+
+function _syncSnowPillGroup(prefix, activeVal, values) {
+  values.forEach((v) => {
+    const btn = document.getElementById(`${prefix}-${v}`);
+    if (!btn) return;
+    const isAct = v === activeVal;
+    btn.classList.toggle('tab-pill-active', isAct);
+    btn.classList.toggle('font-bold', isAct);
+    btn.classList.toggle('font-medium', !isAct);
+    btn.classList.toggle('t-muted', !isAct);
+  });
+}
+
+function syncSeasonalSnowSettingsUI() {
+  if (typeof document === 'undefined' || typeof document.getElementById !== 'function') return;
+  _syncSnowPillGroup('snowModeBtn', getSeasonalSnowMode(), ['auto', 'on', 'off']);
+  _syncSnowPillGroup('snowIntensityBtn', getSeasonalSnowIntensity(), ['light', 'medium', 'heavy']);
+  _syncSnowPillGroup('snowCapsBtn', getSeasonalSnowCapsEnabled() ? 'on' : 'off', ['on', 'off']);
+}
+
+function initSeasonalSnowEffect() {
+  if (
+    typeof window === 'undefined'
+    || typeof document === 'undefined'
+    || typeof document.createElement !== 'function'
+    || !document.body
+    || typeof window.requestAnimationFrame !== 'function'
+  ) return;
+
+  if (_snowCleanupFn) {
+    _snowCleanupFn();
+    _snowCleanupFn = null;
+  }
+
+  const root = document.documentElement;
+  const mode = getSeasonalSnowMode();
+  const intensity = getSeasonalSnowIntensity();
+  const capsOn = getSeasonalSnowCapsEnabled();
+  const prefersReduced = Boolean(
+    window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+  const shouldRun = !prefersReduced && (mode === 'on' || (mode === 'auto' && isSeasonalSnowDate()));
+
+  if (root && root.classList) {
+    root.classList.toggle('seasonal-snow-active', shouldRun);
+    root.classList.toggle('seasonal-snow-caps', shouldRun && capsOn);
+    if (root.dataset) root.dataset.snowIntensity = intensity;
+  }
+  syncSeasonalSnowSettingsUI();
+  if (!shouldRun) return;
+
+  const preset = _SNOW_PRESETS[intensity] || _SNOW_PRESETS.light;
+  const canvas = document.createElement('canvas');
+  canvas.id = 'seasonalSnowCanvas';
+  canvas.className = 'seasonal-snow-canvas';
+  canvas.setAttribute('aria-hidden', 'true');
+  const ctx = canvas.getContext && canvas.getContext('2d');
+  if (!ctx) return;
+
+  document.body.appendChild(canvas);
+
+  let width = 0;
+  let height = 0;
+  let dpr = 1;
+  const resize = () => {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = window.innerWidth || 360;
+    height = window.innerHeight || 640;
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  };
+  resize();
+
+  const count = width < 640 ? preset.mob : preset.desk;
+  const flakes = Array.from({ length: count }, () => ({
+    x: Math.random() * width,
+    y: Math.random() * height,
+    r: preset.rMin + Math.random() * preset.rSpan,
+    vy: preset.vyMin + Math.random() * preset.vySpan,
+    vx: preset.vxDrift + (Math.random() - 0.5) * 0.35,
+    phase: Math.random() * Math.PI * 2,
+    alpha: preset.alphaMin + Math.random() * preset.alphaSpan,
+  }));
+
+  let rafId = 0;
+  let active = true;
+
+  const tick = (ts) => {
+    if (!active || document.hidden) {
+      rafId = 0;
+      return;
+    }
+    const isLight = root.classList.contains('theme-light');
+    ctx.clearRect(0, 0, width, height);
+    for (let i = 0; i < flakes.length; i++) {
+      const f = flakes[i];
+      f.y += f.vy;
+      f.x += f.vx + Math.sin(ts * 0.0007 + f.phase) * preset.sway;
+      if (f.y > height + 8) {
+        f.y = -8;
+        f.x = Math.random() * width;
+      }
+      if (f.x < -10) f.x = width + 10;
+      else if (f.x > width + 10) f.x = -10;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fillStyle = isLight
+        ? `rgba(56, 189, 248, ${(f.alpha * 0.65).toFixed(2)})`
+        : `rgba(255, 255, 255, ${f.alpha.toFixed(2)})`;
+      ctx.fill();
+    }
+    rafId = window.requestAnimationFrame(tick);
+  };
+
+  const onVisChange = () => {
+    if (document.hidden) {
+      if (rafId) { window.cancelAnimationFrame(rafId); rafId = 0; }
+    } else if (active && !rafId) {
+      rafId = window.requestAnimationFrame(tick);
+    }
+  };
+
+  window.addEventListener('resize', resize, { passive: true });
+  document.addEventListener('visibilitychange', onVisChange);
+  rafId = window.requestAnimationFrame(tick);
+
+  _snowCleanupFn = () => {
+    active = false;
+    if (rafId) window.cancelAnimationFrame(rafId);
+    window.removeEventListener('resize', resize);
+    document.removeEventListener('visibilitychange', onVisChange);
+    canvas.remove();
+  };
+}
+
+function setSeasonalSnowMode(mode) {
+  const clean = (mode === 'on' || mode === 'off') ? mode : 'auto';
+  try { localStorage.setItem(_SEASONAL_SNOW_KEY, clean); } catch (_) {}
+  initSeasonalSnowEffect();
+  if (typeof window.hapticFeedback === 'function') window.hapticFeedback('selection');
+  return clean;
+}
+
+function setSeasonalSnowIntensity(level) {
+  const clean = _SNOW_PRESETS[level] ? level : 'light';
+  try { localStorage.setItem(_SEASONAL_SNOW_INTENSITY_KEY, clean); } catch (_) {}
+  initSeasonalSnowEffect();
+  if (typeof window.hapticFeedback === 'function') window.hapticFeedback('selection');
+  return clean;
+}
+
+function setSeasonalSnowCaps(val) {
+  const enabled = (val === true || val === 'on' || val === '1');
+  try { localStorage.setItem(_SEASONAL_SNOW_CAPS_KEY, enabled ? '1' : '0'); } catch (_) {}
+  initSeasonalSnowEffect();
+  if (typeof window.hapticFeedback === 'function') window.hapticFeedback('selection');
+  return enabled;
+}
+
+if (typeof window !== 'undefined') {
+  window.isSeasonalSnowDate = isSeasonalSnowDate;
+  window.getSeasonalSnowMode = getSeasonalSnowMode;
+  window.getSeasonalSnowIntensity = getSeasonalSnowIntensity;
+  window.getSeasonalSnowCapsEnabled = getSeasonalSnowCapsEnabled;
+  window.syncSeasonalSnowSettingsUI = syncSeasonalSnowSettingsUI;
+  window.setSeasonalSnowMode = setSeasonalSnowMode;
+  window.setSeasonalSnowIntensity = setSeasonalSnowIntensity;
+  window.setSeasonalSnowCaps = setSeasonalSnowCaps;
+  window.initSeasonalSnowEffect = initSeasonalSnowEffect;
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => initSeasonalSnowEffect(), { once: true });
+  } else {
+    initSeasonalSnowEffect();
+  }
+}
+
 
