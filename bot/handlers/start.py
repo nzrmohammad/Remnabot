@@ -21,6 +21,7 @@ from bot.keyboards.inline import (
 )
 from bot.locales.texts import CHOOSE_LANGUAGE, INVITE_ONLY_NOTICE, MAINTENANCE_NOTICE, t
 from bot.services.app_settings import get_store_settings, is_maintenance
+from bot.services.bot_block_tracker import get_blocked_user_ids, set_bot_blocked
 from bot.services.menu import (
     cleanup_verify_phone_prompt,
     render_menu,
@@ -73,6 +74,12 @@ async def cmd_start(
 
     # Maintenance mode & Access mode checks:
     existing = await user_repo.get_by_telegram_id(message.from_user.id)
+    with contextlib.suppress(Exception):
+        blocked_ids = await get_blocked_user_ids(session, cache=cache or getattr(bot, "cache", None))
+        if message.from_user.id in blocked_ids:
+            await set_bot_blocked(
+                session, message.from_user.id, blocked=False, cache=cache or getattr(bot, "cache", None)
+            )
     is_admin = await is_admin_or_subadmin(
         message.from_user.id,
         session=session,
@@ -619,3 +626,16 @@ async def confirm_shared_pay_link_cb(
         await call.answer("✅ پرداخت شد!")
     else:
         await call.answer(str(res.get("message") or "خطا در پرداخت"), show_alert=True)
+
+
+@router.my_chat_member()
+async def on_my_chat_member(event: ChatMemberUpdated, session, bot: Bot, cache=None):
+    """Track users blocking/unblocking the bot in private chat in real time."""
+    if not event.chat or event.chat.type != "private" or not event.from_user:
+        return
+    new_status = str(getattr(event.new_chat_member, "status", "") or "").lower()
+    eff_cache = cache or getattr(bot, "cache", None)
+    if new_status in ("kicked", "left"):
+        await set_bot_blocked(session, event.from_user.id, blocked=True, cache=eff_cache)
+    elif new_status == "member":
+        await set_bot_blocked(session, event.from_user.id, blocked=False, cache=eff_cache)

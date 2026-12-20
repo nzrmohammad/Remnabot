@@ -175,8 +175,12 @@ async def _deliver_one(
     photo_obj: Any,
     text: str,
     parse_mode: str | None,
+    *,
+    blocked_out: set[int] | None = None,
 ) -> tuple[bool, int | None, str | None]:
     """Send a single broadcast message with flood-wait retry and text fallback."""
+    from bot.services.bot_block_tracker import is_bot_blocked_error
+
     kwargs = {"parse_mode": parse_mode} if parse_mode else {}
 
     async def _attempt_send(use_photo: bool):
@@ -193,14 +197,20 @@ async def _deliver_one(
         try:
             await asyncio.sleep(float(retry_err.retry_after) + 1.0)
             return await _attempt_send(use_photo=photo_obj is not None)
-        except Exception:
+        except Exception as exc:
+            if blocked_out is not None and is_bot_blocked_error(exc):
+                blocked_out.add(int(tid))
             return False, None, None
-    except Exception:
+    except Exception as exc:
+        if blocked_out is not None and is_bot_blocked_error(exc):
+            blocked_out.add(int(tid))
+            return False, None, None
         if photo_obj is not None and text:
             try:
                 return await _attempt_send(use_photo=False)
-            except Exception:
-                pass
+            except Exception as fb_exc:
+                if blocked_out is not None and is_bot_blocked_error(fb_exc):
+                    blocked_out.add(int(tid))
         return False, None, None
 
 
@@ -213,6 +223,7 @@ async def execute_broadcast_job(
     sync_status_fn: Callable[[dict[str, Any], bool], Awaitable[None]] | None = None,
     on_progress: Callable[[dict[str, Any]], Awaitable[None]] | None = None,
     on_complete: Callable[[dict[str, Any]], Awaitable[None]] | None = None,
+    session_factory: Any = None,
 ) -> dict[str, Any]:
     """Run or resume a rate-limited broadcast job from cursor_idx with periodic Redis checkpoints."""
     job_id = str(job["job_id"])
@@ -228,6 +239,7 @@ async def execute_broadcast_job(
         photo_obj, msg_text, parse_mode = _prepare_media_and_text(job)
         reusable_photo_id: str | None = job.get("photo_id")
         sent_chunk: list[list[int]] = []
+        blocked_tids: set[int] = set()
 
         async def _flush_checkpoint() -> None:
             nonlocal sent_chunk
@@ -254,7 +266,7 @@ async def execute_broadcast_job(
                 tid = recipients[idx]
                 active_photo = reusable_photo_id or photo_obj
                 ok, sent_msg_id, new_file_id = await _deliver_one(
-                    bot, tid, active_photo, msg_text, parse_mode
+                    bot, tid, active_photo, msg_text, parse_mode, blocked_out=blocked_tids
                 )
                 if new_file_id and not reusable_photo_id:
                     reusable_photo_id = new_file_id
@@ -298,6 +310,14 @@ async def execute_broadcast_job(
 
         if job.get("status") != "stopped":
             job["status"] = "finished"
+
+        if blocked_tids and session_factory is not None:
+            try:
+                from bot.services.bot_block_tracker import set_bot_blocked_batch
+
+                await set_bot_blocked_batch(session_factory, blocked_tids, cache=cache)
+            except Exception as blk_exc:
+                logger.debug("Failed recording blocked users from broadcast: %s", blk_exc)
 
         if in_memory_ref is not None:
             if "status" in in_memory_ref:

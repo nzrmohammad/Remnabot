@@ -265,10 +265,11 @@ def test_frontend_ux_polish_contracts():
     assert "transfer_note_lbl: 'Note:'" in i18n_js
     assert "${isEn ? `${infoHtml}${priceHtml}` : `${priceHtml}${infoHtml}`}" in app_js
 
-    # 15. Select Active Account uses logical text-start container without leading whitespace or right-shifted num-bidi
-    acc_section = app_js[app_js.find("switchAccountList.innerHTML"):app_js.find("document.querySelectorAll('.select-acc-item')")]
+    # 15. Select Active Account uses shared _renderSwitchableAccountsList with left-aligned name/volume & right badge
+    acc_section = app_js[app_js.find("function _renderSwitchableAccountsList"):app_js.find("window.copyProfileShowcaseId")]
     assert "text-right flex" not in acc_section
-    assert '<div class="text-[11px] t-muted mt-0.5 text-start"><span class="font-sans num-bidi" dir="ltr">${usedStr} / ${totalStr}</span></div>' in acc_section
+    assert '<span class="font-sans num-bidi" dir="ltr">${usedStr} / ${totalStr}</span>' in acc_section
+    assert "hdr-switch-acc-item" in acc_section
 
 
 @pytest.mark.anyio

@@ -71,6 +71,7 @@ function updateMonthlyReportView(index) {
       const curGb = parseGbVal(mData.total_used_gb);
       const prevGb = parseGbVal(prevMonth.total_used_gb);
       if (prevGb > 0) {
+        compareEl.dir = 'ltr';
         const diffPct = Math.round(((curGb - prevGb) / prevGb) * 100);
         if (diffPct > 0) {
           compareEl.textContent = `↑ ${diffPct}%`;
@@ -83,8 +84,16 @@ function updateMonthlyReportView(index) {
           compareEl.className = 'text-xs font-sans font-extrabold t-muted num-bidi block';
         }
       } else {
-        compareEl.textContent = curGb > 0 ? _appTr('جدید', 'New') : '0%';
-        compareEl.className = 'text-xs font-sans font-extrabold t-info num-bidi block';
+        if (curGb > 0) {
+          compareEl.dir = isEn ? 'ltr' : 'rtl';
+          compareEl.innerHTML = isEn
+            ? 'Prev: <span dir="ltr">0 GB</span>'
+            : 'ماه قبل: <span dir="ltr">0 GB</span>';
+        } else {
+          compareEl.dir = 'ltr';
+          compareEl.textContent = '0%';
+        }
+        compareEl.className = 'text-[11px] font-sans font-extrabold t-info num-bidi block';
       }
     } else {
       compareEl.textContent = '—';
@@ -107,7 +116,10 @@ function updateMonthlyReportView(index) {
       forecastEl.className = 'text-xs font-sans font-extrabold t-danger num-bidi block';
     } else if (Number.isFinite(remGb) && dailyAvg > 0.01) {
       const estDays = Math.max(1, Math.min(999, Math.round(remGb / dailyAvg)));
-      forecastEl.textContent = isEn ? `~${estDays} ${estDays === 1 ? 'day' : 'days'}` : `~${estDays} روز`;
+      forecastEl.dir = isEn ? 'ltr' : 'rtl';
+      forecastEl.innerHTML = isEn
+        ? `<span dir="ltr">~${estDays}</span> ${estDays === 1 ? 'day' : 'days'}`
+        : `<span dir="ltr">~${estDays}</span> روز`;
       forecastEl.className = `text-xs font-sans font-extrabold num-bidi block ${estDays <= 3 ? 't-danger' : (estDays <= 7 ? 't-warn' : 't-accent')}`;
     } else {
       forecastEl.textContent = '—';

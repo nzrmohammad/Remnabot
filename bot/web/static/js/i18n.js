@@ -273,7 +273,7 @@
     // Profile & Settings Tab
     profile_avatar_aria: 'User Avatar',
     prof_completion_title: 'Profile Completion',
-    prof_completion_reward_hint: '+1 Ticket',
+    prof_completion_reward_unit: 'Ticket',
     prof_completion_claim_btn: 'Claim Reward (+1 Spin Ticket)',
     prof_invite_banner_title: 'Your invite card is ready!',
     prof_invite_banner_sub: 'Send the link or ready promo text below to your friend to earn rewards.',

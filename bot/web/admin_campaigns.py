@@ -117,6 +117,7 @@ async def post_admin_broadcast(request: web.Request) -> web.Response:
             cache=cache,
             in_memory_ref=_BROADCAST_STATUSES[broadcast_id],
             sync_status_fn=_sync_web_status,
+            session_factory=request.app.get("session_factory"),
         ),
         name=f"web-broadcast-{broadcast_id}",
     )

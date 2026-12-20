@@ -7732,6 +7732,21 @@ function _ensureProfileAccordionOpen(targetId) {
   return body;
 }
 
+function toggleProfileCompletionBody(forceOpen) {
+  const body = $('profileCompletionBody');
+  const toggleBtn = $('profileCompletionToggleBtn');
+  const chevron = $('profileCompletionChevron');
+  if (!body) return;
+  const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : body.classList.contains('hidden');
+  body.classList.toggle('hidden', !shouldOpen);
+  if (toggleBtn) toggleBtn.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+  if (chevron) chevron.classList.toggle('rotate-180', shouldOpen);
+  if (typeof forceOpen !== 'boolean' && typeof window.hapticFeedback === 'function') {
+    window.hapticFeedback('selection');
+  }
+}
+window.toggleProfileCompletionBody = toggleProfileCompletionBody;
+
 function renderProfileCompletion(data) {
   const card = $('profileCompletionCard');
   if (!card) return;
@@ -7753,7 +7768,6 @@ function renderProfileCompletion(data) {
   ];
   const doneCount = steps.filter((s) => s.done).length;
   const pct = Math.round((doneCount / steps.length) * 100);
-  const missing = steps.filter((s) => !s.done);
 
   const phoneRewardCard = $('profilePhoneRewardCard');
   if (pct >= 100 && rewardClaimed) {
@@ -7783,21 +7797,23 @@ function renderProfileCompletion(data) {
   if (hintEl) hintEl.classList.toggle('hidden', pct >= 100 || rewardClaimed);
 
   if (chipsEl) {
-    if (missing.length > 0) {
-      chipsEl.classList.remove('hidden');
-      chipsEl.innerHTML = missing
-        .map(
-          (s) =>
-            `<button type="button" data-act="handleProfileCompletionStep" data-arg="${s.key}" class="profile-completion-chip"><span aria-hidden="true">+</span><span>${escapeHtml(s.label)}</span></button>`
-        )
-        .join('');
-    } else {
-      chipsEl.classList.add('hidden');
-      chipsEl.innerHTML = '';
-    }
+    const checkSvg = '<svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+    chipsEl.innerHTML = steps
+      .map((s) => {
+        if (s.done) {
+          return `<span class="profile-completion-chip is-done" aria-label="${escapeHtml(s.label)} — ${isEn ? 'Done' : 'انجام شده'}">${checkSvg}<span>${escapeHtml(s.label)}</span></span>`;
+        }
+        return `<button type="button" data-act="handleProfileCompletionStep" data-arg="${s.key}" class="profile-completion-chip"><span aria-hidden="true">+</span><span>${escapeHtml(s.label)}</span></button>`;
+      })
+      .join('');
   }
+  const canClaim = pct >= 100 && !rewardClaimed;
   if (claimBtn) {
-    claimBtn.classList.toggle('hidden', pct < 100 || rewardClaimed);
+    claimBtn.classList.toggle('hidden', !canClaim);
+  }
+  // Auto-expand when reward is ready to claim so user never misses their free ticket
+  if (canClaim) {
+    toggleProfileCompletionBody(true);
   }
 }
 window.renderProfileCompletion = renderProfileCompletion;

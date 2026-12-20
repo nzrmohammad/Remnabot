@@ -2224,8 +2224,13 @@ async def test_get_user_avatar_falls_back_to_telegram_url_when_bot_photos_empty(
         status = 200
         headers = {"Content-Type": "image/jpeg"}
 
-        async def read(self):
-            return b"\xff\xd8\xff\xe0FAKEJPEG"
+        @property
+        def content(self):
+            return self
+
+        async def read(self, n=-1):
+            data = b"\xff\xd8\xff\xe0FAKEJPEG"
+            return data[:n] if n and n > 0 else data
 
         async def __aenter__(self):
             return self

@@ -443,6 +443,7 @@ def _serialize_user_item(
     active_uids: set[str] | None = None,
     nodes_by_uuid: dict[str, dict[str, Any]] | None = None,
     partner_map: dict[int, dict[str, Any]] | None = None,
+    blocked_ids: set[int] | None = None,
 ) -> dict[str, Any] | None:
     """Format single user record and apply status filtering."""
     info = _classify_panel_account(panel_users, now_utc)
@@ -520,6 +521,7 @@ def _serialize_user_item(
         "full_name": profile_name or f"کاربر {u.telegram_id}",
         "wallet_balance": balances.get(u.telegram_id, 0),
         "is_banned": u.is_banned,
+        "bot_blocked": bool(blocked_ids and int(u.telegram_id) in blocked_ids),
         "is_online": is_online,
         "connected_countries": connected_countries,
         "connected_flag": connected_countries[0]["flag"] if connected_countries else "",
@@ -683,9 +685,14 @@ async def get_admin_users(request: web.Request) -> web.Response:
         user_repo = UserRepository(session)
         online_ids, active_uids = await _extract_online_data(remnawave, panel_users=all_panel or [])
         store_settings = await get_store_settings(session)
+        from bot.services.bot_block_tracker import get_blocked_user_ids
+
+        blocked_ids = await get_blocked_user_ids(session, cache=cache)
 
         if status_filter == "banned":
             condition = User.is_banned.is_(True)
+        elif status_filter == "bot_blocked":
+            condition = User.telegram_id.in_(list(blocked_ids) or [-1])
         elif status_filter == "online":
             condition = User.telegram_id.in_(list(online_ids)) if online_ids else User.telegram_id.in_([-1])
         elif status_filter == "partners":
@@ -783,6 +790,7 @@ async def get_admin_users(request: web.Request) -> web.Response:
             active_uids,
             nodes_by_uuid=nodes_by_uuid,
             partner_map=partner_map,
+            blocked_ids=blocked_ids,
         )
         if item is not None:
             if country_filter and (query or use_fallback_status_scan):

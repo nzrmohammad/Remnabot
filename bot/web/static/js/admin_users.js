@@ -152,6 +152,10 @@
       const expiringBadgeHtml = isExpiring
         ? `<span class="inline-flex items-center justify-center h-[22px] px-1 rounded-md border border-amber-500/45 text-amber-500 bg-transparent animate-pulse shrink-0" title="هشدار: حجم یا زمان رو به اتمام است" aria-label="رو به اتمام">${uiIcon('warning', 'w-3 h-3 shrink-0')}</span>`
         : '';
+      const isBotBlocked = Boolean(u.bot_blocked);
+      const botBlockedBadgeHtml = isBotBlocked
+        ? `<span class="inline-flex items-center justify-center gap-0.5 h-[22px] px-1.5 rounded-md border border-rose-500/50 text-rose-500 dark:text-rose-400 bg-rose-500/10 text-[10px] font-bold shrink-0" title="کاربر ربات را بلاک کرده است" aria-label="بلاک ربات"><svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></svg><span>بلاک</span></span>`
+        : '';
 
       let serviceLineHtml = `
         <div class="bg-transparent p-2.5 rounded-xl border border-dashed border-card-border flex items-center justify-center text-[11px] t-muted gap-1.5">
@@ -325,19 +329,28 @@
                    data-avatar-username="${escapeHtml(u.username ? `@${String(u.username).replace(/^@+/, '')}` : '')}"
                    data-avatar-initial="${escapeHtml(initial)}"
                    title="نگه‌داشتن برای بزرگنمایی عکس پروفایل">
-                <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center font-bold text-white text-xs shadow ring-2 ring-cyan-500/20 overflow-hidden transition">
+                <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center font-bold text-white text-xs shadow ring-2 ${isBotBlocked ? 'ring-rose-500/65' : 'ring-cyan-500/20'} overflow-hidden transition">
                   <img data-auth-avatar="${escapeHtml(avatarSrc)}" alt="Avatar" class="w-full h-full object-cover hidden pointer-events-none" />
                   <span class="font-bold pointer-events-none">${escapeHtml(initial)}</span>
                 </div>
-                <!-- Online / Offline Badge -->
+                <!-- Online / Offline / Bot-Blocked Indicator Badge -->
                 ${u.is_online ? `
                   <span class="absolute bottom-0 right-0 w-3 h-3 flex items-center justify-center pointer-events-none" title="آنلاین (متصل به سرور)">
                     <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                     <span class="relative inline-flex rounded-full w-2.5 h-2.5 bg-emerald-500 border-2 border-[var(--card-bg)]"></span>
                   </span>
+                ` : (isBotBlocked ? `
+                  <span class="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full border-2 border-[var(--card-bg)] bg-rose-500 flex items-center justify-center text-white pointer-events-none" title="کاربر ربات را بلاک کرده است">
+                    <svg class="w-2 h-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                  </span>
                 ` : `
                   <span class="absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-[var(--card-bg)] bg-slate-400 dark:bg-slate-500" title="آفلاین"></span>
-                `}
+                `)}
+                ${(u.is_online && isBotBlocked) ? `
+                  <span class="absolute bottom-0 left-0 w-3.5 h-3.5 rounded-full border-2 border-[var(--card-bg)] bg-rose-500 flex items-center justify-center text-white pointer-events-none" title="کاربر ربات را بلاک کرده است">
+                    <svg class="w-2 h-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                  </span>
+                ` : ''}
               </div>
 
               <!-- Name and Status Badge side-by-side -->
@@ -346,7 +359,7 @@
                   <span class="text-xs font-bold t-main truncate max-w-[120px] sm:max-w-[160px] group-hover:t-accent transition font-sans bidi-isolate" dir="ltr">
                     ${escapeHtml(displayName)}
                   </span>
-                  <span class="flex items-center gap-1 shrink-0" dir="rtl">${statusBadge}${expiringBadgeHtml}</span>
+                  <span class="flex items-center gap-1 shrink-0" dir="rtl">${statusBadge}${expiringBadgeHtml}${botBlockedBadgeHtml}</span>
                   <span class="flex items-center gap-1 shrink-0" dir="ltr">${renderUserCountryFlagsHtml(u)}</span>
                   ${resellerBadgeHtml}
                   ${partnerBadgeHtml}
@@ -765,10 +778,14 @@ async applyUserModification() {
 
       // Status Badge (Unified SSOT, icon-only)
       const statusBadge = renderUserStatusBadge(user, { iconOnly: true, outlineOnly: true });
+      const modalBlockedPill = user.bot_blocked
+        ? '<span class="inline-flex items-center gap-0.5 h-[22px] px-1.5 rounded-md border border-rose-500/50 text-rose-500 dark:text-rose-400 bg-rose-500/10 text-[10px] font-bold shrink-0" title="کاربر ربات را بلاک کرده است"><svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></svg><span>بلاک ربات</span></span>'
+        : '';
       const statusBadgeElem = $('userProfModalStatusBadge');
       if (statusBadgeElem) {
-        statusBadgeElem.innerHTML = statusBadge;
-        statusBadgeElem.classList.toggle('hidden', !statusBadge);
+        const combinedStatus = `${statusBadge}${modalBlockedPill}`;
+        statusBadgeElem.innerHTML = combinedStatus;
+        statusBadgeElem.classList.toggle('hidden', !combinedStatus);
       }
 
       const expBadgeElem = $('userProfModalExpiringBadge');

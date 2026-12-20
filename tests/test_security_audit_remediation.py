@@ -1031,3 +1031,34 @@ async def test_admin_settings_masks_secrets_and_preserves_on_masked_save(session
         repo = AppSettingRepository(s)
         assert await repo.get("sms_webhook_secret") == "super-secret-sms-9876"
         assert await repo.get("metrics_token") == "prom-bearer-token-5432"
+
+
+@pytest.mark.anyio
+async def test_bot_block_tracker_records_and_clears_blocked_users(session_factory):
+    from aiogram.exceptions import TelegramForbiddenError
+    from aiogram.methods import SendMessage
+
+    from bot.services.bot_block_tracker import (
+        get_blocked_user_ids,
+        is_bot_blocked_error,
+        set_bot_blocked,
+        set_bot_blocked_batch,
+    )
+
+    err = TelegramForbiddenError(method=SendMessage(chat_id=1, text="hi"), message="Forbidden: bot was blocked by the user")
+    assert is_bot_blocked_error(err) is True
+    assert is_bot_blocked_error(RuntimeError("network timeout")) is False
+
+    cache = FastCache()
+    async with session_factory() as s:
+        assert await set_bot_blocked(s, 70001, blocked=True, cache=cache) is True
+        assert await set_bot_blocked(s, 70001, blocked=True, cache=cache) is False
+        assert 70001 in await get_blocked_user_ids(s, cache=cache)
+
+        assert await set_bot_blocked(s, 70001, blocked=False, cache=cache) is True
+        assert 70001 not in await get_blocked_user_ids(s, cache=cache)
+
+    added = await set_bot_blocked_batch(session_factory, [70002, 70003], cache=cache)
+    assert added == 2
+    async with session_factory() as s:
+        assert {70002, 70003}.issubset(await get_blocked_user_ids(s, cache=cache))
