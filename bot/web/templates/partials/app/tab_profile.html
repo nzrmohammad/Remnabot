@@ -736,6 +736,19 @@
                 </div>
               </div>
 
+              <!-- Bar Inner Country Flag / Color Fill (Default: Off) -->
+              <div class="flex items-center justify-between gap-2 py-1 border-t border-card-border pt-2.5">
+                <div class="min-w-0 flex-1">
+                  <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/globe.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="chart_bar_flag_fill_t">پرچم داخل ستون‌ها</span></span>
+                  <span class="text-[10.5px] t-muted block mt-0.5 leading-snug" data-i18n="chart_bar_flag_fill_d">رنگ‌بندی یا طرح پرچم کشور روی بدنه ستون‌ها</span>
+                </div>
+                <div class="flex items-center gap-1 segmented-track card-inset p-0.5 rounded-lg shrink-0" role="group" aria-label="پرکردن ستون با پرچم کشور">
+                  <button type="button" id="chartBarFlagFillOffBtn" data-act="setUserChartBarFlagFill" data-arg="off" data-i18n="chart_bar_flag_fill_off" class="px-2 py-1 text-[10.5px] rounded-md font-bold transition tab-pill-active whitespace-nowrap">خاموش</button>
+                  <button type="button" id="chartBarFlagFillColorBtn" data-act="setUserChartBarFlagFill" data-arg="color" data-i18n="chart_bar_flag_fill_color" class="px-2 py-1 text-[10.5px] rounded-md font-medium transition t-muted hover:t-main whitespace-nowrap">رنگ</button>
+                  <button type="button" id="chartBarFlagFillFlagBtn" data-act="setUserChartBarFlagFill" data-arg="flag" data-i18n="chart_bar_flag_fill_flag" class="px-2 py-1 text-[10.5px] rounded-md font-medium transition t-muted hover:t-main whitespace-nowrap">پرچم</button>
+                </div>
+              </div>
+
               <!-- Usage Bar Chart Color -->
               <div id="userChartBarColorRow" class="flex flex-col gap-2 py-1 border-t border-card-border pt-2.5">
                 <div class="flex items-center justify-between gap-2">

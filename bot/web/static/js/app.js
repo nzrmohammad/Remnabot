@@ -2341,6 +2341,8 @@ const EXTERNAL_TOOL_GROUPS = [
       { id: 'whoer', icon: 'shield', domain: 'whoer.net', url: 'https://whoer.net/' },
       { id: 'whox', icon: 'globe', domain: 'whox.com', url: 'https://whox.com/' },
       { id: 'browserleaks', icon: 'lock-shield', domain: 'browserleaks.com', url: 'https://browserleaks.com/' },
+      { id: 'ipdata', icon: 'database', domain: 'ipdata.co', url: 'https://ipdata.co/' },
+      { id: 'ipok', icon: 'verified', domain: 'ipok.io', url: 'https://ipok.io/' },
     ],
   },
   {
@@ -4018,6 +4020,10 @@ const _CHART_COLOR_GROUPS = [
   { group: 'me', storageKey: 'remna_chart_me_color', defaultKey: 'emerald', subId: 'userChartMeColorSubtext', labelFa: 'رنگ ستون شما', labelEn: 'Your bar color' },
 ];
 
+function getUserChartBarFlagFillMode() {
+  return _readPrefLS('remna_chart_bar_flag_fill', ['off', 'color', 'flag'], 'off');
+}
+
 const _ACCENT_META = {
   blue: { fa: 'آبی اقیانوسی', en: 'Ocean Blue' },
   emerald: { fa: 'سبز زمردی', en: 'Emerald' },
@@ -4223,6 +4229,12 @@ function _syncUserAppearanceControls() {
   if (flagsOn) _applySegmentedPillState(flagsBtn, simpleBtn);
   else _applySegmentedPillState(simpleBtn, flagsBtn);
 
+  _applyMultiPillState([
+    ['off', $('chartBarFlagFillOffBtn')],
+    ['color', $('chartBarFlagFillColorBtn')],
+    ['flag', $('chartBarFlagFillFlagBtn')],
+  ], getUserChartBarFlagFillMode());
+
   const pack = typeof window.getUserIconPack === 'function' ? window.getUserIconPack() : 'telegram';
   document.documentElement.classList.remove('iconpack-fluent', 'iconpack-solar', 'iconpack-lucide', 'iconpack-phosphor', 'iconpack-mingcute', 'iconpack-telegram');
   document.documentElement.classList.add(`iconpack-${pack}`);
@@ -4361,6 +4373,24 @@ window.setUserFont = function(fontName, showFeedback = true) {
         : _appTr('✅ فونت برنامه به «وزیرمتن» تغییر یافت.', '✅ Font changed to Vazirmatn.'),
       'success'
     );
+    window.reportPersonalizationQuestAction?.();
+  }
+};
+
+window.setUserChartBarFlagFill = function(mode, showFeedback = true) {
+  const raw = String(mode || '').trim().toLowerCase();
+  const norm = ['off', 'color', 'flag'].includes(raw) ? raw : 'off';
+  try { localStorage.setItem('remna_chart_bar_flag_fill', norm); } catch (_) {}
+  _syncUserAppearanceControls();
+  window.hapticFeedback?.('selection');
+  _refreshReportsVisualsIfReady();
+  if (showFeedback) {
+    const msgs = {
+      off: _appTr('✅ پرکردن ستون‌ها با پرچم خاموش شد.', '✅ Bar country flag fill turned off.'),
+      color: _appTr('✅ رنگ‌بندی ستون‌ها بر اساس پرچم کشور فعال شد.', '✅ Country flag color stripes enabled on bars.'),
+      flag: _appTr('✅ نمایش خود پرچم کشور داخل ستون‌ها فعال شد.', '✅ Real country flags enabled inside bars.'),
+    };
+    showToast(msgs[norm], 'success');
     window.reportPersonalizationQuestAction?.();
   }
 };
@@ -4661,6 +4691,7 @@ window.resetUserAppearanceDefaults = function() {
     user_wallet_card_view: 'graphic',
     user_wallet_card_color: 'auto',
     remna_chart_flags: 'flags',
+    remna_chart_bar_flag_fill: 'off',
     remna_chart_bar_color: 'ocean',
     remna_chart_top1_color: 'amber',
     remna_chart_me_color: 'emerald',
@@ -4791,6 +4822,7 @@ window.saveLeaderboardAliasName = async function() {
 
 window.getAppFontFamily = getAppFontFamily;
 window.isChartBarFlagsEnabled = isChartBarFlagsEnabled;
+window.getUserChartBarFlagFillMode = getUserChartBarFlagFillMode;
 
 window.jumpToProfileSetting = function(boxId, subTarget = null) {
   const layout = _readPrefLS('remna_user_profile_layout', ['tabs', 'classic'], 'tabs');

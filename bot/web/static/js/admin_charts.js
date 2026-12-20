@@ -71,7 +71,12 @@
 
   const updateChartsTheme = () => {
     const colors = getThemeColors();
-    const { grid, tick, legendText, pointBorder, success, accent, warn } = colors;
+    const { grid, pointBorder, success, accent, warn } = colors;
+    const tick = _getChartTickColor();
+    const legendText = _getDoughnutLegendTextColor();
+    if (typeof Chart !== 'undefined') {
+      Chart.defaults.color = legendText;
+    }
 
     const updateScaleChart = (chart) => {
       if (!chart) return;
@@ -79,13 +84,13 @@
       if (chart.options?.scales?.y?.ticks) chart.options.scales.y.ticks.color = tick;
       if (chart.options?.scales?.y?.grid) chart.options.scales.y.grid.color = grid;
       if (chart.options?.scales?.x?.grid) chart.options.scales.x.grid.color = grid;
-      chart.update();
+      chart.update('none');
     };
 
     const updateDoughnutChart = (chart) => {
       if (!chart) return;
       _syncDoughnutLegendText(chart, legendText);
-      chart.update();
+      chart.update('none');
     };
 
     updateScaleChart(salesChartInstance);
@@ -592,14 +597,16 @@
     });
   }
 
+  function _isAdminChartDark() {
+    return !document.documentElement.classList.contains('theme-light');
+  }
+
   function _getDoughnutLegendTextColor() {
-    const htmlCls = document.documentElement.classList;
-    const curIsDark = htmlCls.contains('theme-light') ? false : (htmlCls.contains('dark') || Boolean(isDark));
-    if (typeof getChartThemeTokens === 'function') {
-      const tok = getChartThemeTokens(!curIsDark);
-      if (tok?.legend) return tok.legend;
-    }
-    return curIsDark ? '#f8fafc' : '#0f172a';
+    return _isAdminChartDark() ? '#f1f5f9' : '#0f172a';
+  }
+
+  function _getChartTickColor() {
+    return _isAdminChartDark() ? '#cbd5e1' : '#334155';
   }
 
   function _syncDoughnutLegendText(chart, explicitColor) {
@@ -608,6 +615,9 @@
     if (chart.options?.plugins?.legend?.labels) {
       chart.options.plugins.legend.labels.color = textColor;
     }
+    if (chart.legend?.options?.labels) {
+      chart.legend.options.labels.color = textColor;
+    }
     if (chart.legend?.legendItems) {
       chart.legend.legendItems.forEach((item) => {
         item.fontColor = textColor;
@@ -615,6 +625,13 @@
       });
     }
   }
+
+  const _doughnutLegendThemePlugin = {
+    id: 'remnaDoughnutLegendTheme',
+    beforeDraw(chart) {
+      _syncDoughnutLegendText(chart);
+    }
+  };
 
   function createDoughnutLegendLabels() {
     const initialColor = _getDoughnutLegendTextColor();
@@ -625,7 +642,7 @@
       boxHeight: 7,
       padding: 10,
       color: initialColor,
-      font: { family: 'Vazirmatn', size: 10, weight: '600' },
+      font: { family: 'Vazirmatn', size: 10.5, weight: '700' },
       generateLabels: (chart) => {
         const data = chart.data;
         if (!data.labels?.length || !data.datasets?.length) return [];
@@ -677,6 +694,7 @@
 
     locationChartInstance = new Chart(ctx, {
       type: 'doughnut',
+      plugins: [_doughnutLegendThemePlugin],
       data: {
         labels: labels,
         datasets: [{
@@ -869,6 +887,14 @@
     _toggleAdminChartEmpty('adminHourlyEmptyOverlay', Array.isArray(values) && values.some(v => Number(v) > 0));
     updateHourlyBadge();
 
+    const barFlagFillMode = typeof window.getUserChartBarFlagFillMode === 'function'
+      ? window.getUserChartBarFlagFillMode()
+      : 'off';
+    const hasBarCountries = _hasValidBarCountries(countries);
+    const barFlagsCfg = hasBarCountries && (showFlags || barFlagFillMode !== 'off')
+      ? { countries, showTopFlags: showFlags, fillMode: barFlagFillMode }
+      : undefined;
+
     if (hourlyChartInstance) {
       hourlyChartInstance.data.labels = labels;
       hourlyChartInstance.data.datasets[0].data = values;
@@ -879,7 +905,7 @@
         hourlyChartInstance.options.layout.padding.top = showFlags ? 20 : 4;
       }
       if (hourlyChartInstance.options?.plugins) {
-        hourlyChartInstance.options.plugins.barCountryFlags = showFlags ? { countries } : undefined;
+        hourlyChartInstance.options.plugins.barCountryFlags = barFlagsCfg;
       }
       hourlyChartInstance.options.scales.y.suggestedMax = (values && values.some(v => v > 0)) ? undefined : 1;
       hourlyChartInstance.update();
@@ -915,7 +941,7 @@
           padding: { top: showFlags ? 20 : 4 }
         },
         plugins: {
-          barCountryFlags: showFlags ? { countries } : undefined,
+          barCountryFlags: barFlagsCfg,
           legend: { display: false },
           tooltip: {
             rtl: true,
@@ -1073,6 +1099,7 @@
 
     planSalesChartInstance = new Chart(ctx, {
       type: 'doughnut',
+      plugins: [_doughnutLegendThemePlugin],
       data: {
         labels: labels,
         datasets: [{
@@ -1137,6 +1164,7 @@
 
     platformChartInstance = new Chart(ctx, {
       type: 'doughnut',
+      plugins: [_doughnutLegendThemePlugin],
       data: {
         labels: labels,
         datasets: [{
@@ -1212,6 +1240,7 @@
 
     paymentChartInstance = new Chart(ctx, {
       type: 'doughnut',
+      plugins: [_doughnutLegendThemePlugin],
       data: {
         labels: labels,
         datasets: [{
@@ -1274,6 +1303,7 @@
 
     churnChartInstance = new Chart(ctx, {
       type: 'doughnut',
+      plugins: [_doughnutLegendThemePlugin],
       data: {
         labels: labels,
         datasets: [{
@@ -1341,7 +1371,8 @@
       return;
     }
 
-    const { grid: gridColor, tick: tickColor } = getThemeColors();
+    const { grid: gridColor } = getThemeColors();
+    const tickColor = _getChartTickColor();
 
     hwidChartInstance = new Chart(ctx, {
       type: 'bar',
@@ -1379,14 +1410,14 @@
             grid: { display: false },
             ticks: {
               color: tickColor,
-              font: { family: 'Vazirmatn', size: 9.5, weight: '500' },
+              font: { family: 'Vazirmatn', size: 10, weight: '600' },
             }
           },
           y: {
             grid: { color: gridColor },
             ticks: {
               color: tickColor,
-              font: { family: 'Vazirmatn', size: 9.5, weight: '500' },
+              font: { family: 'Vazirmatn', size: 10, weight: '600' },
               precision: 0,
             }
           }

@@ -1033,17 +1033,17 @@ async applyUserModification() {
         const metaSep = (timePart && refPart) ? '<span class="t-muted text-[10px] select-none" aria-hidden="true">·</span>' : '';
         return `
           <div class="card px-2.5 py-2 rounded-xl border border-[var(--card-border)] flex items-center justify-between gap-2">
-            <div class="min-w-0 flex-1 space-y-0.5">
-              <div class="flex items-center gap-1.5 min-w-0">
-                <span class="font-bold t-main truncate">${escapeHtml(item.label || 'تراکنش')}</span>
-                <span class="badge ${badgeCls} border text-[9px] shrink-0">${escapeHtml(item.status_label || '—')}</span>
-              </div>
-              <div class="flex items-center gap-1.5 min-w-0">${timePart}${metaSep}${refPart}</div>
-            </div>
             <span dir="rtl" class="font-sans font-extrabold text-[11px] shrink-0 inline-flex items-center gap-0.5 ${amtCls}">
               <span dir="ltr" class="num-bidi">${sign}${formatNumber(item.amount || 0)}</span>
               <span class="text-[9.5px] font-semibold opacity-80">ت</span>
             </span>
+            <div class="min-w-0 flex-1 space-y-0.5 text-left">
+              <div class="flex items-center justify-end gap-1.5 min-w-0">
+                <span class="badge ${badgeCls} border text-[9px] shrink-0">${escapeHtml(item.status_label || '—')}</span>
+                <span class="font-bold t-main truncate">${escapeHtml(item.label || 'تراکنش')}</span>
+              </div>
+              <div class="flex items-center justify-end gap-1.5 min-w-0">${timePart}${metaSep}${refPart}</div>
+            </div>
           </div>
         `;
       }).join('');

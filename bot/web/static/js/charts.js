@@ -173,12 +173,122 @@ function _formatHourRangeLabel(lbl, isEn) {
   return isEn ? range : `\u2066${range}\u2069`;
 }
 
+const COUNTRY_FLAG_COLORS = {
+  NL: { dir: 'v', stripes: ['#ae1c28', '#f8fafc', '#21468b'] },
+  DE: { dir: 'v', stripes: ['#111827', '#dd0000', '#ffce00'] },
+  IR: { dir: 'v', stripes: ['#239f40', '#f8fafc', '#da0000'] },
+  RU: { dir: 'v', stripes: ['#f8fafc', '#0039a6', '#d52b1e'] },
+  AT: { dir: 'v', stripes: ['#ed2939', '#f8fafc', '#ed2939'] },
+  UA: { dir: 'v', stripes: ['#0057b7', '#ffd700'] },
+  PL: { dir: 'v', stripes: ['#f8fafc', '#dc143c'] },
+  AZ: { dir: 'v', stripes: ['#00b5e2', '#ef3340', '#509e2f'] },
+  ES: { dir: 'v', stripes: ['#aa151b', '#f1bf00', '#f1bf00', '#aa151b'] },
+  SG: { dir: 'v', stripes: ['#ef3340', '#f8fafc'] },
+  FR: { dir: 'h', stripes: ['#0055a4', '#f8fafc', '#ef4135'] },
+  IT: { dir: 'h', stripes: ['#009246', '#f8fafc', '#ce2b37'] },
+  RO: { dir: 'h', stripes: ['#002b7f', '#fcd116', '#ce1126'] },
+  CA: { dir: 'h', stripes: ['#d80621', '#f8fafc', '#f8fafc', '#d80621'] },
+  US: { dir: 'v', stripes: ['#3c3b6e', '#b22234', '#f8fafc', '#b22234', '#f8fafc', '#b22234'] },
+  GB: { dir: 'v', stripes: ['#012169', '#f8fafc', '#c8102e', '#f8fafc', '#012169'] },
+  TR: { dir: 'v', stripes: ['#e30a17', '#f8fafc', '#e30a17'] },
+  FI: { dir: 'v', stripes: ['#f8fafc', '#003580', '#f8fafc'] },
+  SE: { dir: 'v', stripes: ['#006aa7', '#fecc00', '#006aa7'] },
+  CH: { dir: 'v', stripes: ['#da291c', '#f8fafc', '#da291c'] },
+  JP: { dir: 'v', stripes: ['#f8fafc', '#bc002d', '#f8fafc'] },
+  AE: { dir: 'v', stripes: ['#00732f', '#f8fafc', '#111827'] },
+};
+
+function getUserChartBarFlagFillMode() {
+  try {
+    const raw = String(localStorage.getItem('remna_chart_bar_flag_fill') || '').trim().toLowerCase();
+    return ['off', 'color', 'flag'].includes(raw) ? raw : 'off';
+  } catch (_) {
+    return 'off';
+  }
+}
+
+function _drawRoundedBarPath(ctx, x, y, w, h, r) {
+  const rad = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(x, y, w, h, [rad, rad, Math.min(rad, 4), Math.min(rad, 4)]);
+  else ctx.rect(x, y, w, h);
+}
+
+function _fillBarWithFlagColors(ctx, x, y, w, h, cc) {
+  const spec = COUNTRY_FLAG_COLORS[cc];
+  if (!spec || !Array.isArray(spec.stripes) || !spec.stripes.length) return false;
+  const n = spec.stripes.length;
+  spec.stripes.forEach((col, i) => {
+    ctx.fillStyle = col;
+    if (spec.dir === 'h') {
+      const sx = x + (w * i) / n;
+      ctx.fillRect(sx, y, w / n + 0.6, h);
+    } else {
+      const sy = y + (h * i) / n;
+      ctx.fillRect(x, sy, w, h / n + 0.6);
+    }
+  });
+  return true;
+}
+
+function _drawBarFlagFill(ctx, bar, cc, fillMode, chart, isLight) {
+  if (fillMode !== 'color' && fillMode !== 'flag') return;
+  const barW = Math.max(2, Number(bar.width || 16));
+  const topY = Math.min(bar.y, bar.base);
+  const botY = Math.max(bar.y, bar.base);
+  const barH = Math.max(2, botY - topY);
+  const leftX = bar.x - barW / 2;
+  const radius = Math.min(6, barW / 2, barH / 2);
+
+  let painted = false;
+  ctx.save();
+  _drawRoundedBarPath(ctx, leftX, topY, barW, barH, radius);
+  ctx.clip();
+
+  if (fillMode === 'flag') {
+    const entry = _getChartFlagEntry(cc, chart);
+    if (entry?.loaded && entry.img) {
+      const img = entry.img;
+      const iw = img.naturalWidth || img.width || 3;
+      const ih = img.naturalHeight || img.height || 2;
+      const imgAspect = iw / Math.max(1, ih);
+      const boxAspect = barW / Math.max(1, barH);
+      let dw = barW, dh = barH, dx = leftX, dy = topY;
+      if (boxAspect > imgAspect) {
+        dh = barW / imgAspect;
+        dy = topY + (barH - dh) / 2;
+      } else {
+        dw = barH * imgAspect;
+        dx = leftX + (barW - dw) / 2;
+      }
+      ctx.drawImage(img, dx, dy, dw, dh);
+      painted = true;
+    }
+  }
+
+  if (!painted) {
+    painted = _fillBarWithFlagColors(ctx, leftX, topY, barW, barH, cc);
+  }
+  ctx.restore();
+
+  if (painted) {
+    ctx.save();
+    _drawRoundedBarPath(ctx, leftX, topY, barW, barH, radius);
+    ctx.strokeStyle = isLight ? 'rgba(15, 23, 42, 0.20)' : 'rgba(255, 255, 255, 0.26)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
 const _barCountryFlagsPlugin = {
   id: 'barCountryFlags',
   afterDatasetsDraw(chart) {
     const cfg = chart.options?.plugins?.barCountryFlags;
     const codes = cfg?.countries;
     if (!Array.isArray(codes) || !codes.length) return;
+    const showTopFlags = cfg.showTopFlags !== false;
+    const fillMode = cfg.fillMode || 'off';
     const meta = chart.getDatasetMeta(0);
     if (!meta || !Array.isArray(meta.data) || !meta.data.length) return;
 
@@ -191,6 +301,12 @@ const _barCountryFlagsPlugin = {
       if (!rawCc || val <= 0) return;
       const cc = String(rawCc).trim().toUpperCase();
       if (!/^[A-Z]{2}$/.test(cc)) return;
+
+      if (fillMode === 'color' || fillMode === 'flag') {
+        _drawBarFlagFill(ctx, bar, cc, fillMode, chart, isLight);
+      }
+
+      if (!showTopFlags) return;
 
       const barW = bar.width || 16;
       const flagW = Math.min(18, Math.max(10, Math.round(barW * 0.85)));
@@ -332,7 +448,12 @@ async function renderBarChart(containerId, totals, labels, isMonthly = false, co
     try { flagsSettingOn = localStorage.getItem('remna_chart_flags') !== 'simple'; } catch (_) {}
   }
   const cleanCountries = Array.isArray(countries) ? countries.map(c => (c ? String(c).trim().toUpperCase() : '')) : [];
-  const showFlags = flagsSettingOn && cleanCountries.some(c => /^[A-Z]{2}$/.test(c));
+  const hasCountries = cleanCountries.some(c => /^[A-Z]{2}$/.test(c));
+  const showFlags = flagsSettingOn && hasCountries;
+  const barFlagFillMode = typeof window.getUserChartBarFlagFillMode === 'function'
+    ? window.getUserChartBarFlagFillMode()
+    : getUserChartBarFlagFillMode();
+  const useBarPlugin = hasCountries && (showFlags || barFlagFillMode !== 'off');
 
   const zeroFill = isLight ? 'rgba(148, 163, 184, 0.28)' : 'rgba(148, 163, 184, 0.22)';
   const zeroBorder = isLight ? 'rgba(100, 116, 139, 0.45)' : 'rgba(148, 163, 184, 0.45)';
@@ -341,7 +462,7 @@ async function renderBarChart(containerId, totals, labels, isMonthly = false, co
   const ctx = canvas.getContext('2d');
   window.chartInstances[chartKey] = new Chart(ctx, {
     type: 'bar',
-    plugins: showFlags ? [_barCountryFlagsPlugin] : [],
+    plugins: useBarPlugin ? [_barCountryFlagsPlugin] : [],
     data: {
       labels: cleanLabels,
       datasets: [{
@@ -366,7 +487,7 @@ async function renderBarChart(containerId, totals, labels, isMonthly = false, co
         active: { animation: { duration: 200 } },
       },
       plugins: {
-        barCountryFlags: showFlags ? { countries: cleanCountries } : undefined,
+        barCountryFlags: useBarPlugin ? { countries: cleanCountries, showTopFlags: showFlags, fillMode: barFlagFillMode } : undefined,
         legend: { display: false },
         tooltip: {
           rtl: !isEn,
@@ -927,3 +1048,5 @@ window.getChartBarPaletteByKey = getChartBarPaletteByKey;
 window.getUserChartBarColorKey = getUserChartBarColorKey;
 window.getUserChartBarPalette = getUserChartBarPalette;
 window.getUserLeaderboardColors = getUserLeaderboardColors;
+window.getUserChartBarFlagFillMode = getUserChartBarFlagFillMode;
+window.COUNTRY_FLAG_COLORS = COUNTRY_FLAG_COLORS;
