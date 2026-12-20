@@ -1025,11 +1025,12 @@ async applyUserModification() {
           ? 't-success'
           : (item.status === 'debit' ? 't-danger' : 't-main');
         const refPart = item.ref
-          ? `<span class="font-mono text-[9.5px] t-muted truncate max-w-[110px]" dir="ltr">${escapeHtml(String(item.ref))}</span>`
+          ? `<span class="font-mono text-[10px] t-muted truncate max-w-[130px]" dir="ltr">${escapeHtml(String(item.ref))}</span>`
           : '';
         const timePart = item.time_str
-          ? `<span class="text-[9.5px] t-muted font-sans num-bidi" dir="ltr">${escapeHtml(String(item.time_str))}</span>`
+          ? `<span class="text-[10px] t-muted font-sans num-bidi shrink-0" dir="ltr">${escapeHtml(String(item.time_str))}</span>`
           : '';
+        const metaSep = (timePart && refPart) ? '<span class="t-muted text-[10px] select-none" aria-hidden="true">·</span>' : '';
         return `
           <div class="card px-2.5 py-2 rounded-xl border border-[var(--card-border)] flex items-center justify-between gap-2">
             <div class="min-w-0 flex-1 space-y-0.5">
@@ -1037,7 +1038,7 @@ async applyUserModification() {
                 <span class="font-bold t-main truncate">${escapeHtml(item.label || 'تراکنش')}</span>
                 <span class="badge ${badgeCls} border text-[9px] shrink-0">${escapeHtml(item.status_label || '—')}</span>
               </div>
-              <div class="flex items-center gap-2 min-w-0">${timePart}${refPart}</div>
+              <div class="flex items-center gap-1.5 min-w-0">${timePart}${metaSep}${refPart}</div>
             </div>
             <span dir="rtl" class="font-sans font-extrabold text-[11px] shrink-0 inline-flex items-center gap-0.5 ${amtCls}">
               <span dir="ltr" class="num-bidi">${sign}${formatNumber(item.amount || 0)}</span>

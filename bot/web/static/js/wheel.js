@@ -366,8 +366,8 @@ function updateWheelUIState(canSpin, hasActiveSub, nextSeconds, streak, multipli
       if (resultBox) resultBox.classList.add('hidden');
     } else {
       spinBtn.disabled = true;
-      const lockSm = typeof window.uiIcon === 'function' ? window.uiIcon('lock-shield', 'w-3 h-3 inline-block brightness-0 invert') : '🔒';
-      spinBtn.innerHTML = `<span class="text-[11px] font-bold inline-flex items-center gap-1">${lockSm}<span>${_wheelTr('24 ساعت', '24h')}</span></span>`;
+      const clockSm = '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+      spinBtn.innerHTML = `<span class="text-[10px] font-extrabold leading-tight flex flex-col items-center justify-center gap-0.5 text-center">${clockSm}<span class="whitespace-nowrap">${_wheelTr('24 ساعت', '24h')}</span></span>`;
       if (timerBox) timerBox.classList.remove('hidden');
       if (resultBox) resultBox.classList.add('hidden');
     }

@@ -967,6 +967,7 @@
       grid.querySelectorAll('button[data-toman]').forEach((btn, idx) => {
         const item = cfg.presets[idx];
         if (!item) return;
+        btn.dir = (cfg.isToman && !_isEn()) ? 'rtl' : 'ltr';
         btn.innerText = item.label;
       });
     }

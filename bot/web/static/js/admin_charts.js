@@ -84,15 +84,7 @@
 
     const updateDoughnutChart = (chart) => {
       if (!chart) return;
-      if (chart.options?.plugins?.legend?.labels) {
-        chart.options.plugins.legend.labels.color = legendText;
-      }
-      if (chart.legend?.legendItems) {
-        chart.legend.legendItems.forEach(i => {
-          i.fontColor = legendText;
-          i.color = legendText;
-        });
-      }
+      _syncDoughnutLegendText(chart, legendText);
       chart.update();
     };
 
@@ -600,24 +592,45 @@
     });
   }
 
+  function _getDoughnutLegendTextColor() {
+    const htmlCls = document.documentElement.classList;
+    const curIsDark = htmlCls.contains('theme-light') ? false : (htmlCls.contains('dark') || Boolean(isDark));
+    if (typeof getChartThemeTokens === 'function') {
+      const tok = getChartThemeTokens(!curIsDark);
+      if (tok?.legend) return tok.legend;
+    }
+    return curIsDark ? '#f8fafc' : '#0f172a';
+  }
+
+  function _syncDoughnutLegendText(chart, explicitColor) {
+    if (!chart) return;
+    const textColor = explicitColor || _getDoughnutLegendTextColor();
+    if (chart.options?.plugins?.legend?.labels) {
+      chart.options.plugins.legend.labels.color = textColor;
+    }
+    if (chart.legend?.legendItems) {
+      chart.legend.legendItems.forEach((item) => {
+        item.fontColor = textColor;
+        item.color = textColor;
+      });
+    }
+  }
+
   function createDoughnutLegendLabels() {
+    const initialColor = _getDoughnutLegendTextColor();
     return {
       usePointStyle: true,
       pointStyle: 'circle',
       boxWidth: 7,
       boxHeight: 7,
       padding: 10,
-      color: () => {
-        const curIsDark = document.documentElement.classList.contains('dark') || !document.documentElement.classList.contains('theme-light');
-        return curIsDark ? '#f8fafc' : '#0f172a';
-      },
+      color: initialColor,
       font: { family: 'Vazirmatn', size: 10, weight: '600' },
       generateLabels: (chart) => {
         const data = chart.data;
         if (!data.labels?.length || !data.datasets?.length) return [];
         const dataset = data.datasets[0];
-        const curIsDark = document.documentElement.classList.contains('dark') || !document.documentElement.classList.contains('theme-light');
-        const textColor = curIsDark ? '#f8fafc' : '#0f172a';
+        const textColor = _getDoughnutLegendTextColor();
         return data.labels.map((label, i) => {
           const fill = Array.isArray(dataset.backgroundColor) ? dataset.backgroundColor[i] : dataset.backgroundColor;
           return {
@@ -657,6 +670,7 @@
       locationChartInstance.data.labels = labels;
       locationChartInstance.data.datasets[0].data = values;
       locationChartInstance.data.datasets[0].backgroundColor = bgColors;
+      _syncDoughnutLegendText(locationChartInstance);
       locationChartInstance.update();
       return;
     }
@@ -1052,6 +1066,7 @@
       planSalesChartInstance.data.labels = labels;
       planSalesChartInstance.data.datasets[0].data = values;
       planSalesChartInstance.data.datasets[0].backgroundColor = bgColors;
+      _syncDoughnutLegendText(planSalesChartInstance);
       planSalesChartInstance.update();
       return;
     }
@@ -1115,6 +1130,7 @@
       platformChartInstance.data.labels = labels;
       platformChartInstance.data.datasets[0].data = values;
       platformChartInstance.data.datasets[0].backgroundColor = platformColors;
+      _syncDoughnutLegendText(platformChartInstance);
       platformChartInstance.update();
       return;
     }
@@ -1189,6 +1205,7 @@
       paymentChartInstance.data.labels = labels;
       paymentChartInstance.data.datasets[0].data = values;
       paymentChartInstance.data.datasets[0].backgroundColor = chartColors.slice(0, labels.length);
+      _syncDoughnutLegendText(paymentChartInstance);
       paymentChartInstance.update();
       return;
     }
@@ -1250,6 +1267,7 @@
     if (churnChartInstance) {
       churnChartInstance.data.labels = labels;
       churnChartInstance.data.datasets[0].data = values;
+      _syncDoughnutLegendText(churnChartInstance);
       churnChartInstance.update();
       return;
     }
