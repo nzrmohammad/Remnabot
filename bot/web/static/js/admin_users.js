@@ -317,20 +317,26 @@
             <!-- Left: Checkbox + Avatar + Profile Name + Status Badge -->
             <div class="flex items-center gap-2.5 min-w-0 cursor-pointer group select-none" dir="ltr" data-act="_openUserOrSelect" data-arg="${escapeHtml(String(u.telegram_id))}" title="مشاهده شناسنامه و پروفایل کاربر">
               ${checkboxHtml}
-              <!-- User Profile Avatar with Online/Offline indicator badge -->
-              <div class="relative flex-shrink-0">
-                <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center font-bold text-white text-xs shadow overflow-hidden transition">
-                  <img data-auth-avatar="${escapeHtml(avatarSrc)}" alt="Avatar" class="w-full h-full object-cover hidden" />
-                  <span class="font-bold">${escapeHtml(initial)}</span>
+              <!-- User Profile Avatar with Online/Offline indicator badge (long-press for enlarged preview) -->
+              <div class="admin-user-avatar-trigger relative flex-shrink-0 select-none active:scale-95 transition"
+                   data-avatar-uid="${escapeHtml(String(u.telegram_id || ''))}"
+                   data-avatar-url="${escapeHtml(avatarSrc)}"
+                   data-avatar-name="${escapeHtml(displayName)}"
+                   data-avatar-username="${escapeHtml(u.username ? `@${String(u.username).replace(/^@+/, '')}` : '')}"
+                   data-avatar-initial="${escapeHtml(initial)}"
+                   title="نگه‌داشتن برای بزرگنمایی عکس پروفایل">
+                <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center font-bold text-white text-xs shadow ring-2 ring-cyan-500/20 overflow-hidden transition">
+                  <img data-auth-avatar="${escapeHtml(avatarSrc)}" alt="Avatar" class="w-full h-full object-cover hidden pointer-events-none" />
+                  <span class="font-bold pointer-events-none">${escapeHtml(initial)}</span>
                 </div>
                 <!-- Online / Offline Badge -->
                 ${u.is_online ? `
                   <span class="absolute bottom-0 right-0 w-3 h-3 flex items-center justify-center pointer-events-none" title="آنلاین (متصل به سرور)">
                     <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                    <span class="relative inline-flex rounded-full w-2.5 h-2.5 bg-emerald-500 border-2 border-slate-900"></span>
+                    <span class="relative inline-flex rounded-full w-2.5 h-2.5 bg-emerald-500 border-2 border-[var(--card-bg)]"></span>
                   </span>
                 ` : `
-                  <span class="absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-slate-900 bg-slate-500" title="آفلاین"></span>
+                  <span class="absolute bottom-0 right-0 w-3 h-3 rounded-full border-2 border-[var(--card-bg)] bg-slate-400 dark:bg-slate-500" title="آفلاین"></span>
                 `}
               </div>
 
@@ -386,6 +392,72 @@
       `;
     }).join('');
     if (typeof window.hydrateAuthAvatars === 'function') window.hydrateAuthAvatars(listContainer);
+    _bindAdminAvatarLongPress(listContainer);
+  }
+
+  let _avatarLongPressTimer = null;
+  let _avatarPressStartX = 0;
+  let _avatarPressStartY = 0;
+  let _suppressNextAvatarClick = false;
+
+  function _clearAvatarLongPress() {
+    if (_avatarLongPressTimer) {
+      clearTimeout(_avatarLongPressTimer);
+      _avatarLongPressTimer = null;
+    }
+  }
+
+  function _bindAdminAvatarLongPress(listContainer) {
+    if (!listContainer || listContainer.dataset.avatarLongPressBound === '1') return;
+    listContainer.dataset.avatarLongPressBound = '1';
+
+    listContainer.addEventListener('pointerdown', (e) => {
+      const target = e.target.closest?.('.admin-user-avatar-trigger');
+      if (!target) return;
+      _avatarPressStartX = e.clientX || 0;
+      _avatarPressStartY = e.clientY || 0;
+      _clearAvatarLongPress();
+      _avatarLongPressTimer = setTimeout(() => {
+        _avatarLongPressTimer = null;
+        _suppressNextAvatarClick = true;
+        const loadedImg = target.querySelector('img[data-auth-avatar]');
+        const cachedSrc = (loadedImg && !loadedImg.classList.contains('hidden') && loadedImg.src) ? loadedImg.src : '';
+        window.adminActions?.openAdminAvatarPreview?.({
+          uid: target.dataset.avatarUid || '',
+          avatarUrl: target.dataset.avatarUrl || '',
+          cachedSrc,
+          name: target.dataset.avatarName || '',
+          username: target.dataset.avatarUsername || '',
+          initial: target.dataset.avatarInitial || 'U',
+        });
+        window.hapticFeedback?.('medium');
+      }, 420);
+    }, { passive: true });
+
+    listContainer.addEventListener('pointermove', (e) => {
+      if (!_avatarLongPressTimer) return;
+      const dx = Math.abs((e.clientX || 0) - _avatarPressStartX);
+      const dy = Math.abs((e.clientY || 0) - _avatarPressStartY);
+      if (dx > 10 || dy > 10) _clearAvatarLongPress();
+    }, { passive: true });
+
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach((evt) => {
+      listContainer.addEventListener(evt, _clearAvatarLongPress, { passive: true });
+    });
+
+    listContainer.addEventListener('contextmenu', (e) => {
+      if (e.target.closest?.('.admin-user-avatar-trigger')) {
+        e.preventDefault();
+      }
+    });
+
+    listContainer.addEventListener('click', (e) => {
+      if (_suppressNextAvatarClick) {
+        _suppressNextAvatarClick = false;
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
   }
 
   // Search input debounce
@@ -1031,16 +1103,35 @@ async applyUserModification() {
           ? `<span class="text-[10px] t-muted font-sans num-bidi shrink-0" dir="ltr">${escapeHtml(String(item.time_str))}</span>`
           : '';
         const metaSep = (timePart && refPart) ? '<span class="t-muted text-[10px] select-none" aria-hidden="true">·</span>' : '';
+        const rawLabel = String(item.label || 'تراکنش');
+        const firstLetter = rawLabel.replace(/^[^\p{L}]+/u, '').charAt(0);
+        const isFaLabel = /[\u0600-\u06FF]/.test(firstLetter);
+        const amountHtml = `
+          <span dir="rtl" class="font-sans font-extrabold text-[11px] shrink-0 inline-flex items-center gap-0.5 ${amtCls}">
+            <span dir="ltr" class="num-bidi">${sign}${formatNumber(item.amount || 0)}</span>
+            <span class="text-[9.5px] font-semibold opacity-80">ت</span>
+          </span>`;
+        if (isFaLabel) {
+          return `
+            <div class="card px-2.5 py-2 rounded-xl border border-[var(--card-border)] flex items-center justify-between gap-2">
+              <div class="min-w-0 flex-1 space-y-0.5 text-right">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="font-bold t-main truncate" dir="rtl">${escapeHtml(rawLabel)}</span>
+                  <span class="badge ${badgeCls} border text-[9px] shrink-0">${escapeHtml(item.status_label || '—')}</span>
+                </div>
+                <div class="flex items-center gap-1.5 min-w-0">${timePart}${metaSep}${refPart}</div>
+              </div>
+              ${amountHtml}
+            </div>
+          `;
+        }
         return `
           <div class="card px-2.5 py-2 rounded-xl border border-[var(--card-border)] flex items-center justify-between gap-2">
-            <span dir="rtl" class="font-sans font-extrabold text-[11px] shrink-0 inline-flex items-center gap-0.5 ${amtCls}">
-              <span dir="ltr" class="num-bidi">${sign}${formatNumber(item.amount || 0)}</span>
-              <span class="text-[9.5px] font-semibold opacity-80">ت</span>
-            </span>
+            ${amountHtml}
             <div class="min-w-0 flex-1 space-y-0.5 text-left">
               <div class="flex items-center justify-end gap-1.5 min-w-0">
                 <span class="badge ${badgeCls} border text-[9px] shrink-0">${escapeHtml(item.status_label || '—')}</span>
-                <span class="font-bold t-main truncate">${escapeHtml(item.label || 'تراکنش')}</span>
+                <span class="font-bold t-main truncate" dir="ltr">${escapeHtml(rawLabel)}</span>
               </div>
               <div class="flex items-center justify-end gap-1.5 min-w-0">${timePart}${metaSep}${refPart}</div>
             </div>
@@ -1134,6 +1225,61 @@ async applyUserModification() {
       const modal = $('userProfileModal');
       if (modal) modal.classList.add('hidden');
       if (window.hapticFeedback) window.hapticFeedback('selection');
+    },
+
+    async openAdminAvatarPreview(info = {}) {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('admin', 'users_modals');
+      }
+      const modal = $('adminAvatarPreviewModal');
+      const imgEl = $('adminAvatarPreviewImg');
+      const initEl = $('adminAvatarPreviewInitial');
+      const nameEl = $('adminAvatarPreviewName');
+      const metaEl = $('adminAvatarPreviewMeta');
+      if (!modal || !imgEl || !initEl) return;
+
+      const initChar = String(info.initial || info.name || 'U').trim().charAt(0).toUpperCase() || 'U';
+      initEl.textContent = initChar;
+      initEl.classList.remove('hidden');
+      imgEl.classList.add('hidden');
+      imgEl.removeAttribute('src');
+
+      if (info.cachedSrc) {
+        imgEl.src = info.cachedSrc;
+        imgEl.classList.remove('hidden');
+        initEl.classList.add('hidden');
+      } else if (typeof window.loadAvatarWithFallback === 'function') {
+        window.loadAvatarWithFallback(imgEl, initEl, null, info.uid || '', info.avatarUrl || '');
+      }
+
+      if (nameEl) nameEl.textContent = info.name || 'کاربر';
+      const metaParts = [];
+      if (info.username) metaParts.push(info.username);
+      if (info.uid) metaParts.push(`ID #${info.uid}`);
+      if (metaEl) metaEl.textContent = metaParts.join(' · ') || '—';
+
+      modal.classList.remove('hidden');
+    },
+
+    openCurrentProfileAvatarPreview() {
+      if (!currentProfileTarget) return;
+      const loadedImg = $('userProfModalAvatar');
+      const cachedSrc = (loadedImg && !loadedImg.classList.contains('hidden') && loadedImg.src) ? loadedImg.src : '';
+      const dispName = currentProfileTarget.full_name || currentProfileTarget.first_name || currentProfileTarget.username || String(currentProfileTarget.telegram_id || '');
+      this.openAdminAvatarPreview({
+        uid: String(currentProfileTarget.telegram_id || ''),
+        avatarUrl: currentProfileTarget.avatar_url || '',
+        cachedSrc,
+        name: dispName,
+        username: currentProfileTarget.username ? `@${String(currentProfileTarget.username).replace(/^@+/, '')}` : '',
+        initial: dispName.charAt(0).toUpperCase() || 'U',
+      });
+      window.hapticFeedback?.('light');
+    },
+
+    closeAdminAvatarPreview() {
+      $('adminAvatarPreviewModal')?.classList.add('hidden');
+      window.hapticFeedback?.('selection');
     },
 
 // --- Subscription URL Inspector & Regenerator ---

@@ -781,7 +781,7 @@
           </div>
 
           <div class="space-y-1">
-            <div class="flex items-center justify-center gap-1.5 flex-wrap">
+            <div class="flex items-center justify-center gap-1.5 flex-wrap" dir="ltr">
               <b id="showcaseFullName" class="text-base font-black t-main">—</b>
               <span id="showcaseNameSep" class="text-xs t-muted font-bold">-</span>
               <span id="showcaseUsername" dir="ltr" class="text-sm font-bold t-accent font-sans">@user</span>
@@ -798,9 +798,9 @@
               <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
               <span id="showcaseTierText">فعال</span>
             </span>
-            <span id="showcaseBirthBadge" class="hidden badge s-pink-soft border text-[11px] font-bold inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-sans" dir="ltr">
+            <span id="showcaseBirthBadge" class="hidden badge s-pink-soft border text-[11px] font-bold inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-sans" dir="rtl">
               <img src="/static/img/icons/cake.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
-              <span id="showcaseBirthText">—</span>
+              <span id="showcaseBirthText" dir="ltr">—</span>
             </span>
             <span id="showcaseStreakBadge" class="hidden badge s-success-soft border text-[11px] font-bold inline-flex items-center gap-1 px-2.5 py-1 rounded-full">
               <img src="/static/img/icons/flame.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
@@ -814,28 +814,28 @@
           <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-bold t-main flex items-center gap-1.5">
               <img src="/static/img/icons/sparkles.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
-              <span>کارنامه همراهی با ما</span>
+              <span data-i18n="showcase_journey_t">کارنامه همراهی با ما</span>
             </span>
             <span id="showcaseTenureBadge" class="hidden badge s-info-soft border text-[10.5px] font-bold px-2 py-0.5 rounded-full">—</span>
           </div>
           <div class="grid grid-cols-2 gap-2">
-            <div class="card rounded-xl p-2.5 border border-card-border flex items-center justify-between gap-2 min-w-0">
+            <div class="card rounded-xl p-2.5 border border-card-border space-y-1.5 min-w-0">
               <div class="flex items-center gap-1.5 min-w-0">
-                <span class="w-7 h-7 rounded-lg s-accent-soft border border-cyan-500/25 flex items-center justify-center shrink-0">
+                <span class="w-6 h-6 rounded-lg s-accent-soft border border-cyan-500/25 flex items-center justify-center shrink-0">
                   <img src="/static/img/icons/gauge.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
                 </span>
-                <span class="text-[10.5px] t-muted font-medium truncate">مصرف کل</span>
+                <span class="text-[11px] t-muted font-semibold whitespace-nowrap" data-i18n="showcase_total_used_lbl">مصرف کل</span>
               </div>
-              <b id="showcaseUsedTraffic" class="text-[11px] font-sans font-extrabold t-main num-bidi shrink-0" dir="ltr">—</b>
+              <b id="showcaseUsedTraffic" class="block text-xs font-sans font-black t-main num-bidi text-start" dir="ltr">—</b>
             </div>
-            <div class="card rounded-xl p-2.5 border border-card-border flex items-center justify-between gap-2 min-w-0">
+            <div class="card rounded-xl p-2.5 border border-card-border space-y-1.5 min-w-0">
               <div class="flex items-center gap-1.5 min-w-0">
-                <span class="w-7 h-7 rounded-lg s-success-soft border border-emerald-500/25 flex items-center justify-center shrink-0">
+                <span class="w-6 h-6 rounded-lg s-success-soft border border-emerald-500/25 flex items-center justify-center shrink-0">
                   <img src="/static/img/icons/wallet.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
                 </span>
-                <span class="text-[10.5px] t-muted font-medium truncate">کیف پول</span>
+                <span class="text-[11px] t-muted font-semibold whitespace-nowrap" data-i18n="showcase_wallet_lbl">کیف پول</span>
               </div>
-              <b id="showcaseWalletBalance" class="text-[11px] font-sans font-extrabold t-success shrink-0">—</b>
+              <b id="showcaseWalletBalance" class="block text-xs font-sans font-black t-success text-start whitespace-nowrap">—</b>
             </div>
           </div>
         </div>
@@ -855,7 +855,7 @@
             <span class="w-8 h-8 rounded-xl s-info-soft border border-blue-500/30 flex items-center justify-center shrink-0">
               <img src="/static/img/icons/profile.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
             </span>
-            <span>خلاصه وضعیت حساب</span>
+            <span data-i18n="hdr_acc_modal_t">خلاصه وضعیت حساب</span>
           </span>
           <button type="button" data-act="closeHeaderAccountModal" class="modal-close-btn shrink-0" title="بستن" aria-label="بستن خلاصه حساب">
             <img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
@@ -865,38 +865,38 @@
         <!-- Identity & Key Summary Card -->
         <div class="card-inset rounded-2xl p-3.5 border border-card-border space-y-3">
           <div class="flex items-center justify-between gap-2.5 pb-2.5 border-b border-card-border">
+            <button type="button" data-act="copyProfileShowcaseId" class="btn-icon w-8 h-8 rounded-xl card border border-card-border t-accent hover:border-cyan-500/45 shrink-0 flex items-center justify-center active:scale-95 transition" title="کپی شناسه کاربری" aria-label="کپی شناسه">
+              <img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+            </button>
             <div class="flex items-center gap-2.5 min-w-0">
+              <div class="min-w-0 text-left">
+                <div class="flex items-center justify-end gap-1 flex-wrap" dir="ltr">
+                  <b id="hdrModalFullName" class="text-xs font-black t-main truncate">—</b>
+                  <span id="hdrModalNameSep" class="text-[11px] t-muted">-</span>
+                  <span id="hdrModalUsername" dir="ltr" class="text-[11.5px] font-bold t-accent font-sans truncate">@user</span>
+                </div>
+                <span id="hdrModalSubHint" class="text-[10.5px] t-muted block mt-0.5 truncate text-left">—</span>
+              </div>
               <div class="avatar-showcase-mini-rim">
-                <div class="w-full h-full rounded-full overflow-hidden bg-slate-900 flex items-center justify-center">
+                <div class="w-full h-full rounded-full overflow-hidden bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center">
                   <img id="hdrModalAvatarImg" class="w-full h-full object-cover hidden" alt="Avatar" referrerpolicy="no-referrer" width="52" height="52" />
                   <span id="hdrModalAvatarInitial" class="text-lg font-black text-white">U</span>
                 </div>
               </div>
-              <div class="min-w-0">
-                <div class="flex items-center gap-1 flex-wrap">
-                  <b id="hdrModalFullName" class="text-xs font-black t-main truncate">—</b>
-                  <span class="text-[11px] t-muted">-</span>
-                  <span id="hdrModalUsername" dir="ltr" class="text-[11.5px] font-bold t-accent font-sans truncate">@user</span>
-                </div>
-                <span id="hdrModalSubHint" class="text-[10.5px] t-muted block mt-0.5 truncate">—</span>
-              </div>
             </div>
-            <button type="button" data-act="copyProfileShowcaseId" class="btn-icon w-8 h-8 rounded-xl card border border-card-border t-accent hover:border-cyan-500/45 shrink-0 flex items-center justify-center active:scale-95 transition" title="کپی شناسه کاربری" aria-label="کپی شناسه">
-              <img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
-            </button>
           </div>
 
           <div class="space-y-2 text-xs">
             <div class="flex items-center justify-between gap-2">
-              <span class="t-muted font-medium">موجودی کیف پول</span>
+              <span class="t-muted font-medium" data-i18n="hdr_acc_balance_lbl">موجودی کیف پول</span>
               <b id="hdrModalBalance" class="font-sans font-black t-success">—</b>
             </div>
             <div class="flex items-center justify-between gap-2">
-              <span class="t-muted font-medium">سرویس فعال</span>
+              <span class="t-muted font-medium" data-i18n="hdr_acc_service_lbl">سرویس فعال</span>
               <b id="hdrModalActiveService" class="font-sans font-bold t-main truncate max-w-[190px]" dir="ltr">—</b>
             </div>
             <div class="flex items-center justify-between gap-2">
-              <span class="t-muted font-medium">نوع حساب</span>
+              <span class="t-muted font-medium" data-i18n="hdr_acc_tier_lbl">نوع حساب</span>
               <b id="hdrModalTier" class="font-bold t-main">—</b>
             </div>
           </div>
@@ -907,30 +907,30 @@
           <div class="flex items-center justify-between gap-2 px-0.5">
             <span class="text-[11.5px] font-bold t-main flex items-center gap-1.5">
               <img src="/static/img/icons/users.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
-              <span>مدیریت اکانت‌ها</span>
+              <span data-i18n="hdr_acc_manage_t">مدیریت اکانت‌ها</span>
             </span>
-            <button type="button" data-act="openAdvancedAccountSwitcher" class="text-[10.5px] font-bold t-accent hover:underline bg-transparent border-0 p-0">انتقال حجم / بیشتر</button>
+            <button type="button" data-act="openAdvancedAccountSwitcher" class="text-[10.5px] font-bold t-accent hover:underline bg-transparent border-0 p-0" data-i18n="hdr_acc_transfer_more">انتقال حجم / بیشتر</button>
           </div>
           <div id="hdrModalAccountsList" class="space-y-1.5 max-h-36 overflow-y-auto custom-scroll"></div>
         </div>
 
         <!-- 2x2 Quick Action Grid -->
-        <div class="grid grid-cols-2 gap-2 text-xs">
-          <button type="button" data-act="quickTopupFromHeaderModal" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition shadow-sm active:scale-95 flex items-center justify-center gap-1.5">
-            <img src="/static/img/icons/wallet.svg?v=fl2" class="ui-icon-img w-4 h-4 brightness-0 invert shrink-0" width="16" height="16" alt="" />
-            <span class="whitespace-nowrap">شارژ سریع کیف پول</span>
+        <div class="grid grid-cols-2 gap-2 text-[11px]">
+          <button type="button" data-act="quickTopupFromHeaderModal" class="py-2.5 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition shadow-sm active:scale-95 flex items-center justify-center gap-1.5 min-w-0">
+            <img src="/static/img/icons/wallet.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+            <span class="truncate" data-i18n="hdr_acc_btn_topup">شارژ سریع کیف پول</span>
           </button>
-          <button type="button" data-act="quickPrivacyFromHeaderModal" class="py-2.5 px-3 rounded-xl card-inset border border-card-border hover:border-cyan-500/45 t-main font-bold transition active:scale-95 flex items-center justify-center gap-1.5">
-            <img src="/static/img/icons/shield.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
-            <span class="whitespace-nowrap">سلامت اتصال</span>
+          <button type="button" data-act="quickPrivacyFromHeaderModal" class="py-2.5 px-2 rounded-xl card-inset border border-card-border hover:border-cyan-500/45 t-main font-bold transition active:scale-95 flex items-center justify-center gap-1.5 min-w-0">
+            <img src="/static/img/icons/shield.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+            <span class="truncate" data-i18n="hdr_acc_btn_health">سلامت اتصال</span>
           </button>
-          <button type="button" data-act="refreshFromHeaderAccountModal" class="py-2.5 px-3 rounded-xl card-inset border border-card-border hover:border-cyan-500/45 t-main font-bold transition active:scale-95 flex items-center justify-center gap-1.5">
-            <img src="/static/img/icons/sync.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" />
-            <span class="whitespace-nowrap">بروزرسانی اطلاعات</span>
+          <button type="button" data-act="refreshFromHeaderAccountModal" class="py-2.5 px-2 rounded-xl card-inset border border-card-border hover:border-cyan-500/45 t-main font-bold transition active:scale-95 flex items-center justify-center gap-1.5 min-w-0">
+            <img src="/static/img/icons/sync.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+            <span class="truncate" data-i18n="hdr_acc_btn_refresh">بروزرسانی اطلاعات</span>
           </button>
-          <button type="button" data-act="goToProfileFromHeaderAccountModal" class="btn btn-primary py-2.5 px-3 rounded-xl font-bold shadow-sm transition active:scale-95 flex items-center justify-center gap-1.5">
-            <img src="/static/img/icons/settings.svg?v=fl2" class="ui-icon-img w-4 h-4 brightness-0 invert shrink-0" width="16" height="16" alt="" />
-            <span class="whitespace-nowrap">تنظیمات کامل حساب</span>
+          <button type="button" data-act="goToProfileFromHeaderAccountModal" class="btn btn-primary py-2.5 px-2 rounded-xl font-bold shadow-sm transition active:scale-95 flex items-center justify-center gap-1.5 min-w-0">
+            <img src="/static/img/icons/settings.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+            <span class="truncate" data-i18n="hdr_acc_btn_settings">تنظیمات کامل حساب</span>
           </button>
         </div>
       </div>

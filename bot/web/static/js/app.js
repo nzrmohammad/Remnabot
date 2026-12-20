@@ -4836,14 +4836,14 @@ function _renderSwitchableAccountsList(containerEl, accounts, onSelectDone) {
     const usedStr = fmtTraffic(acc.used_gb, { html: false });
     const totalStr = acc.total_gb > 0 ? fmtTraffic(acc.total_gb, { html: false }) : _appTr('نامحدود', 'Unlimited');
     return `
-      <button type="button" class="hdr-switch-acc-item w-full p-2.5 rounded-xl border ${acc.is_active ? 'border-cyan-500/60 s-accent-soft' : 'border-card-border card-inset hover:border-cyan-500/40'} text-start flex items-center justify-between gap-2 transition active:scale-[0.99]" data-id="${escapeHtml(String(acc.id || ''))}">
-        <div class="min-w-0 flex-1 text-start">
-          <div class="font-bold t-main text-xs truncate font-sans" dir="ltr">${escapeHtml(acc.username || '')}</div>
-          <div class="text-[10.5px] t-muted mt-0.5"><span class="font-sans num-bidi" dir="ltr">${usedStr} / ${totalStr}</span></div>
-        </div>
+      <button type="button" class="hdr-switch-acc-item w-full p-2.5 rounded-xl border ${acc.is_active ? 'border-cyan-500/60 s-accent-soft' : 'border-card-border card-inset hover:border-cyan-500/40'} flex items-center justify-between gap-2 transition active:scale-[0.99]" data-id="${escapeHtml(String(acc.id || ''))}">
         ${acc.is_active
           ? `<span class="badge s-accent-soft border text-[10px] font-bold shrink-0 inline-flex items-center gap-1"><img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-3 h-3 shrink-0" width="12" height="12" alt="" /><span>${_appTr('فعال', 'Active')}</span></span>`
           : `<span class="badge s-neutral-soft border text-[10px] shrink-0">${_appTr('انتخاب', 'Select')}</span>`}
+        <div class="min-w-0 flex-1 text-left">
+          <div class="font-bold t-main text-xs truncate font-sans" dir="ltr">${escapeHtml(acc.username || '')}</div>
+          <div class="text-[10.5px] t-muted mt-0.5"><span class="font-sans num-bidi" dir="ltr">${usedStr} / ${totalStr}</span></div>
+        </div>
       </button>
     `;
   }).join('');
@@ -4925,7 +4925,11 @@ window.openProfileAvatarModal = async function() {
 
   const usedEl = $('showcaseUsedTraffic');
   if (usedEl) {
-    usedEl.textContent = snap.activeSub ? fmtTraffic(snap.activeSub.used_gb || 0, { html: false }) : '0 GB';
+    const lifetimeGb = Number(snap.activeSub?.lifetime_used_traffic_gb || 0);
+    const activeUsedGb = Number(snap.activeSub?.traffic_used_gb ?? snap.activeSub?.used_gb ?? 0);
+    const accountsSumGb = snap.accounts.reduce((acc, item) => acc + Number(item?.used_gb || item?.traffic_used_gb || 0), 0);
+    const usedGb = lifetimeGb > 0 ? lifetimeGb : (activeUsedGb > 0 ? activeUsedGb : accountsSumGb);
+    usedEl.textContent = fmtTraffic(usedGb, { html: false });
   }
   const balEl = $('showcaseWalletBalance');
   if (balEl) {
@@ -4954,13 +4958,16 @@ window.openHeaderAccountModal = async function() {
   if (imgEl && initEl) loadAvatarWithFallback(imgEl, initEl, snap.photoUrl, snap.uid);
 
   const nameEl = $('hdrModalFullName');
+  const nameSepEl = $('hdrModalNameSep');
   const userEl = $('hdrModalUsername');
   const hintEl = $('hdrModalSubHint');
   const balEl = $('hdrModalBalance');
   const svcEl = $('hdrModalActiveService');
   const tierEl = $('hdrModalTier');
+  const userText = snap.cleanUsername ? `@${snap.cleanUsername}` : (snap.uid ? `ID: ${snap.uid}` : '');
   if (nameEl) nameEl.textContent = snap.fullName;
-  if (userEl) userEl.textContent = snap.cleanUsername ? `@${snap.cleanUsername}` : (snap.uid ? `ID: ${snap.uid}` : '');
+  if (userEl) userEl.textContent = userText;
+  if (nameSepEl) nameSepEl.classList.toggle('hidden', !userText);
   if (hintEl) {
     hintEl.textContent = snap.hasActiveSub
       ? _appTr(`${toEnglishDigits(snap.activeSub.days_left ?? 0)} روز باقی‌مانده`, `${snap.activeSub.days_left ?? 0} days left`)
@@ -4972,8 +4979,12 @@ window.openHeaderAccountModal = async function() {
   }
   if (svcEl) {
     if (snap.activeSub) {
-      const rem = snap.activeSub.total_gb > 0
-        ? fmtTraffic(Math.max(0, Number(snap.activeSub.total_gb) - Number(snap.activeSub.used_gb || 0)), { html: false })
+      const totalGb = Number(snap.activeSub.traffic_total_gb ?? snap.activeSub.total_gb ?? 0);
+      const remGb = snap.activeSub.traffic_remaining_gb !== undefined
+        ? Math.max(0, Number(snap.activeSub.traffic_remaining_gb || 0))
+        : Math.max(0, totalGb - Number(snap.activeSub.traffic_used_gb ?? snap.activeSub.used_gb ?? 0));
+      const rem = totalGb > 0
+        ? fmtTraffic(remGb, { html: false })
         : _appTr('نامحدود', 'Unlimited');
       svcEl.textContent = `${snap.activeSub.username || '—'} · ${rem}`;
     } else {

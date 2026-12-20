@@ -20,8 +20,8 @@
         <div id="userProfModalScrollBody" class="flex-1 min-h-0 overflow-y-auto custom-scroll scroll-right space-y-3 pt-2.5 pr-1.5 pl-0.5">
         <!-- Hero Identity Box -->
         <div class="card-inset rounded-2xl p-3.5 border border-card-border flex items-center justify-start gap-3 relative overflow-hidden flex-shrink-0" dir="ltr">
-          <div class="relative w-14 h-14 flex-shrink-0">
-            <div class="w-full h-full rounded-full bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center font-bold text-white text-base shadow-md overflow-hidden">
+          <div id="userProfModalAvatarBox" class="relative w-14 h-14 flex-shrink-0 cursor-pointer active:scale-95 transition select-none" data-stop="1" data-act="adminActions.openCurrentProfileAvatarPreview" title="مشاهده عکس بزرگ کاربر">
+            <div class="w-full h-full rounded-full bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center font-bold text-white text-base shadow-md ring-2 ring-cyan-500/25 overflow-hidden">
               <img id="userProfModalAvatar" src="" alt="Avatar" class="w-full h-full object-cover hidden" data-img-fallback="next" width="48" height="48">
               <span id="userProfModalInitial" class="font-bold text-lg">U</span>
             </div>
@@ -786,6 +786,31 @@
             تایید و حذف کاربر
           </button>
           <button type="button" data-act="adminActions.closeDeleteUserModal" class="btn btn-secondary px-4 py-2.5 rounded-xl text-xs font-bold">انصراف</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: Admin User Avatar Enlarged Preview (نمایش بزرگ عکس پروفایل کاربر) -->
+    <div id="adminAvatarPreviewModal" role="dialog" aria-modal="true" data-self-only="1" data-act="adminActions.closeAdminAvatarPreview" class="fixed inset-0 modal-backdrop z-[90] flex items-center justify-center p-4 hidden animate-fadeIn">
+      <div class="modal-card border border-card-border rounded-3xl p-5 w-full max-w-[320px] shadow-2xl relative text-center space-y-3 overflow-hidden">
+        <button type="button" data-act="adminActions.closeAdminAvatarPreview" class="modal-close-btn absolute top-3.5 end-3.5 z-10" title="بستن" aria-label="بستن پیش‌نمایش عکس">
+          <img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
+        </button>
+        <div class="pt-2">
+          <div class="avatar-showcase-stage select-none">
+            <div class="avatar-showcase-halo" aria-hidden="true"></div>
+            <div class="avatar-showcase-orbit" aria-hidden="true"></div>
+            <div class="avatar-showcase-rim">
+              <div class="avatar-showcase-rim-inner">
+                <img id="adminAvatarPreviewImg" class="w-full h-full object-cover hidden" alt="Avatar Preview" referrerpolicy="no-referrer" width="122" height="122" />
+                <span id="adminAvatarPreviewInitial" class="text-4xl font-black t-main">U</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="space-y-0.5">
+          <b id="adminAvatarPreviewName" class="text-sm font-black t-main block truncate" dir="ltr">—</b>
+          <span id="adminAvatarPreviewMeta" class="text-xs t-muted font-sans block truncate" dir="ltr">—</span>
         </div>
       </div>
     </div>
