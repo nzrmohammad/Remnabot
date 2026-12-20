@@ -458,6 +458,18 @@
         e.stopPropagation();
       }
     }, true);
+
+    if (document.documentElement && document.documentElement.dataset.adminAvatarEscBound !== '1') {
+      document.documentElement.dataset.adminAvatarEscBound = '1';
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        const preview = $('adminAvatarPreviewModal');
+        if (preview && !preview.classList.contains('hidden')) {
+          e.stopPropagation();
+          window.adminActions?.closeAdminAvatarPreview?.();
+        }
+      }, true);
+    }
   }
 
   // Search input debounce

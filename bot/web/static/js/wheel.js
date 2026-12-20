@@ -346,7 +346,7 @@ function updateWheelUIState(canSpin, hasActiveSub, nextSeconds, streak, multipli
 
   if (!hasActiveSub) {
     spinBtn.disabled = true;
-    const lockIc = typeof window.uiIcon === 'function' ? window.uiIcon('lock-shield', 'w-4 h-4 mx-auto mb-0.5 brightness-0 invert') : '🔒<br/>';
+    const lockIc = '<svg class="w-3.5 h-3.5 mx-auto mb-0.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
     spinBtn.innerHTML = `<span class="text-[9.5px] font-extrabold leading-[1.15] flex flex-col items-center justify-center text-center">${lockIc}<span>${_wheelTr('نیاز به<br/>اشتراک', 'Sub<br/>Required')}</span></span>`;
     if (warningBox) warningBox.classList.remove('hidden');
     if (timerBox) timerBox.classList.add('hidden');
@@ -360,8 +360,8 @@ function updateWheelUIState(canSpin, hasActiveSub, nextSeconds, streak, multipli
     startWheelCountdown(nextSeconds);
     if (hasTicket) {
       spinBtn.disabled = false;
-      const tickIc = typeof window.uiIcon === 'function' ? window.uiIcon('ticket', 'w-3 h-3 inline-block brightness-0 invert') : '🎫';
-      spinBtn.innerHTML = `<span class="text-[11px] font-extrabold tracking-tight leading-tight">${_wheelTr('بچرخون!', 'Spin!')}<br/><span class="text-[8px] opacity-90 inline-flex items-center gap-0.5">(1 ${tickIc})</span></span>`;
+      const tickIc = '<svg class="w-3 h-3 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2m0 4v2m0 4v2"/></svg>';
+      spinBtn.innerHTML = `<span class="text-[11px] font-extrabold tracking-tight leading-tight">${_wheelTr('بچرخون!', 'Spin!')}<br/><span class="text-[8.5px] opacity-90 inline-flex items-center gap-0.5">(1 ${tickIc})</span></span>`;
       if (timerBox) timerBox.classList.remove('hidden');
       if (resultBox) resultBox.classList.add('hidden');
     } else {
