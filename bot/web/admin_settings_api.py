@@ -799,7 +799,7 @@ async def post_admin_upload_media(request: web.Request) -> web.Response:
             return None, "فایل انتخاب‌شده معتبر یا در محدوده ابعاد مجاز نیست (PNG، JPEG، WEBP).", 400
         except OSError as exc:
             logger.warning("Admin media image decode OSError bytes=%s (admin_id=%s): %s", len(img_bytes), admin.get("id"), exc)
-            return None, f"خطا در خواندن ساختار تصویر: {exc}", 400
+            return None, "خطا در خواندن ساختار تصویر انتخاب‌شده.", 400
 
         try:
             uploads_base.mkdir(parents=True, exist_ok=True)
@@ -809,7 +809,7 @@ async def post_admin_upload_media(request: web.Request) -> web.Response:
             return fname, None, 200
         except OSError as exc:
             logger.exception("Failed saving admin media upload to %s: %s", uploads_base, exc)
-            return None, f"خطا در ذخیره فایل تصویر روی سرور ({type(exc).__name__}): {exc}", 500
+            return None, "خطا در ذخیره فایل تصویر روی سرور.", 500
 
     filename, save_err, err_status = await asyncio.to_thread(_convert_and_save)
     if not filename:

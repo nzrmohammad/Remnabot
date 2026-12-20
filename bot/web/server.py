@@ -346,7 +346,7 @@ async def cors_and_security_middleware(request: web.Request, handler):
 
     response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
     response.headers["Access-Control-Allow-Headers"] = (
-        "Content-Type, Authorization, X-Telegram-Init-Data, X-Dev-Mode"
+        "Content-Type, Authorization, X-Telegram-Init-Data, X-Session-Token, X-Dev-Mode"
     )
     # Telegram Mini Apps run inside iframe in web.telegram.org with strict CSP (zero unsafe-inline)
     dns_leak_domain = ""
@@ -633,9 +633,7 @@ async def metrics_endpoint(request: web.Request) -> web.Response:
                 )
         else:
             auth_hdr = str(request.headers.get("Authorization") or "").strip()
-            bearer_token = auth_hdr[7:].strip() if auth_hdr.lower().startswith("bearer ") else ""
-            query_token = str(request.query.get("token") or "").strip()
-            provided = bearer_token or query_token
+            provided = auth_hdr[7:].strip() if auth_hdr.lower().startswith("bearer ") else ""
             if not provided or not hmac.compare_digest(provided, expected_token):
                 return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
 

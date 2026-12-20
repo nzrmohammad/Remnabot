@@ -38,21 +38,22 @@
         tagEl.innerText = user.username ? `@${user.username}` : '';
         tagEl.style.display = user.username ? 'block' : 'none';
       }
+      const safeTid = escapeHtml(String(telegram_id ?? ''));
       const idEl = $('activeChatUserId');
-      if (idEl) idEl.innerHTML = `<span data-act="adminActions.quickCopy" data-args="${escapeHtml(JSON.stringify([String(telegram_id), 'شناسه عددی']))}" class="cursor-pointer hover:text-cyan-300 transition">${telegram_id}</span>`;
+      if (idEl) idEl.innerHTML = `<span data-act="adminActions.quickCopy" data-args="${escapeHtml(JSON.stringify([String(telegram_id), 'شناسه عددی']))}" class="cursor-pointer hover:text-cyan-300 transition">${safeTid}</span>`;
       const avatarEl = $('activeChatUserAvatar');
       if (avatarEl) {
-        const initial = ((user.full_name || user.username || String(telegram_id)).replace('@', '')[0] || 'U').toUpperCase();
-        avatarEl.innerHTML = `<img data-auth-avatar="/api/user/avatar?user_id=${telegram_id}" alt="Avatar" class="w-full h-full object-cover hidden" /><span class="font-bold">${initial}</span>`;
+        const initial = escapeHtml(((user.full_name || user.username || String(telegram_id)).replace('@', '')[0] || 'U').toUpperCase());
+        avatarEl.innerHTML = `<img data-auth-avatar="/api/user/avatar?user_id=${encodeURIComponent(String(telegram_id))}" alt="Avatar" class="w-full h-full object-cover hidden" /><span class="font-bold">${initial}</span>`;
         if (typeof window.hydrateAuthAvatars === 'function') window.hydrateAuthAvatars(avatarEl);
       }
 
       const badgeEl = $('activeChatStatusBadge');
       if (badgeEl) {
-        const vipTag = user.is_vip_priority ? `<span class="inline-flex items-center gap-1">${typeof window.uiEmojiIcon === 'function' ? window.uiEmojiIcon(user.vip_icon || '💎', 'w-3.5 h-3.5 inline-block') : (user.vip_icon || '💎')} ${escapeHtml(user.vip_tier || 'VIP')}</span> ` : '';
+        const vipTag = user.is_vip_priority ? `<span class="inline-flex items-center gap-1">${typeof window.uiEmojiIcon === 'function' ? window.uiEmojiIcon(user.vip_icon || '💎', 'w-3.5 h-3.5 inline-block') : escapeHtml(user.vip_icon || '💎')} ${escapeHtml(user.vip_tier || 'VIP')}</span> ` : '';
         if (user.pending_topup_id) {
           badgeEl.className = 'text-[10px] s-warn-soft border px-2 py-0.5 rounded-lg font-bold flex items-center gap-1';
-          badgeEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>${vipTag}فیش ${user.pending_topup_id}`;
+          badgeEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>${vipTag}فیش ${escapeHtml(String(user.pending_topup_id))}`;
         } else if (user.is_vip_priority) {
           badgeEl.className = 'text-[10px] s-purple-soft border px-2 py-0.5 rounded-lg font-bold flex items-center gap-1';
           badgeEl.innerHTML = `${vipTag}<span>· ${formatNumber(user.wallet_balance || 0)} ت</span>`;
@@ -122,7 +123,7 @@
       if (statusBadgeEl) {
         if (topup_id) {
           statusBadgeEl.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-amber-500/15 t-warn border border-amber-500/30';
-          statusBadgeEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>فیش ${topup_id}`;
+          statusBadgeEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>فیش ${escapeHtml(String(topup_id))}`;
         } else {
           statusBadgeEl.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-blue-500/15 text-blue-400 border border-blue-500/30';
           statusBadgeEl.innerText = 'پشتیبانی کاربر';
@@ -134,8 +135,8 @@
 
       const avatarEl = $('activeChatUserAvatar');
       if (avatarEl) {
-        const initial = ((name || 'U').replace('@', '')[0] || 'U').toUpperCase();
-        avatarEl.innerHTML = `<img data-auth-avatar="/api/user/avatar?user_id=${telegram_id}" alt="Avatar" class="w-full h-full object-cover hidden" /><span class="font-bold">${initial}</span>`;
+        const initial = escapeHtml(((name || 'U').replace('@', '')[0] || 'U').toUpperCase());
+        avatarEl.innerHTML = `<img data-auth-avatar="/api/user/avatar?user_id=${encodeURIComponent(String(telegram_id))}" alt="Avatar" class="w-full h-full object-cover hidden" /><span class="font-bold">${initial}</span>`;
         if (typeof window.hydrateAuthAvatars === 'function') window.hydrateAuthAvatars(avatarEl);
       }
 
@@ -147,7 +148,7 @@
       }
 
       const idEl = $('activeChatUserId');
-      if (idEl) idEl.innerHTML = `<span data-act="adminActions.quickCopy" data-args="${escapeHtml(JSON.stringify([String(telegram_id), 'شناسه عددی']))}" class="cursor-pointer hover:text-cyan-300 transition">${telegram_id}</span>`;
+      if (idEl) idEl.innerHTML = `<span data-act="adminActions.quickCopy" data-args="${escapeHtml(JSON.stringify([String(telegram_id), 'شناسه عددی']))}" class="cursor-pointer hover:text-cyan-300 transition">${escapeHtml(String(telegram_id ?? ''))}</span>`;
 
       loadUserChatMessages(telegram_id);
 

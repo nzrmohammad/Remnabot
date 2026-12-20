@@ -383,11 +383,17 @@ def get_client_ip(request: web.Request) -> str:
                     pass
         xff = request.headers.get("X-Forwarded-For")
         if xff:
-            first_ip = xff.split(",")[0].strip()
-            if first_ip:
-                try:
-                    ipaddress.ip_address(first_ip)
-                    return first_ip
-                except ValueError:
-                    pass
+            for candidate in reversed(xff.split(",")):
+                clean = candidate.strip()
+                ip_obj = _normalize_ip(clean)
+                if ip_obj is None:
+                    continue
+                if not _is_trusted_proxy(clean):
+                    return str(ip_obj)
+            # All hops in XFF are trusted proxies/private; fall back to leftmost valid IP
+            for candidate in xff.split(","):
+                clean = candidate.strip()
+                ip_obj = _normalize_ip(clean)
+                if ip_obj is not None:
+                    return str(ip_obj)
     return remote

@@ -142,6 +142,27 @@ def _parse_dt(val: Any) -> datetime | None:
         return None
 
 
+_MAX_UNCOMPRESSED_BACKUP_BYTES = 200 * 1024 * 1024  # 200 MB zip-bomb guard
+
+
+def _load_json_from_zip(zf: Any, *, zip_exc: Exception | None = None) -> Any:
+    """Safely locate, size-bound, and JSON-decode the first dump entry inside a ZIP archive."""
+    json_names = [n for n in zf.namelist() if n.endswith((".json", ".dump"))]
+    if not json_names:
+        if zip_exc is not None:
+            raise ValueError("No JSON dump found inside ZIP archive") from zip_exc
+        raise ValueError("No JSON dump found inside ZIP archive")
+    entry_name = json_names[0]
+    info = zf.getinfo(entry_name)
+    if getattr(info, "file_size", 0) > _MAX_UNCOMPRESSED_BACKUP_BYTES:
+        raise ValueError("Backup entry exceeds maximum allowed uncompressed size")
+    with zf.open(entry_name) as jf:
+        raw = jf.read(_MAX_UNCOMPRESSED_BACKUP_BYTES + 1)
+    if len(raw) > _MAX_UNCOMPRESSED_BACKUP_BYTES:
+        raise ValueError("Backup entry exceeds maximum allowed uncompressed size")
+    return json.loads(raw)
+
+
 def _read_backup_file(path: Path, password: str | None) -> Any:
     """Read and decode a JSON or encrypted/plain ZIP database backup synchronously."""
     if path.suffix.lower() != ".zip":
@@ -162,11 +183,7 @@ def _read_backup_file(path: Path, password: str | None) -> Any:
         with pyzipper.AESZipFile(path, "r") as zf:
             if pwd:
                 zf.setpassword(pwd.encode("utf-8"))
-            json_names = [n for n in zf.namelist() if n.endswith((".json", ".dump"))]
-            if not json_names:
-                raise ValueError("No JSON dump found inside ZIP archive")
-            with zf.open(json_names[0]) as jf:
-                return json.load(jf)
+            return _load_json_from_zip(zf)
     except ValueError:
         raise
     except (ImportError, Exception) as zip_exc:
@@ -174,11 +191,7 @@ def _read_backup_file(path: Path, password: str | None) -> Any:
         with zipfile.ZipFile(path, "r") as zf:
             if pwd:
                 zf.setpassword(pwd.encode("utf-8"))
-            json_names = [n for n in zf.namelist() if n.endswith((".json", ".dump"))]
-            if not json_names:
-                raise ValueError("No JSON dump found inside ZIP archive") from zip_exc
-            with zf.open(json_names[0]) as jf:
-                return json.load(jf)
+            return _load_json_from_zip(zf, zip_exc=zip_exc)
 
 
 async def _restore_insert_by_pk(

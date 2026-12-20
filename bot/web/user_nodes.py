@@ -419,9 +419,13 @@ async def get_user_avatar(request: web.Request) -> web.Response:
                                 continue
                             break
                         ctype = (resp.headers.get("Content-Type") or "image/jpeg").lower()
+                        content_len = resp.headers.get("Content-Length")
+                        max_avatar_bytes = 5 * 1024 * 1024
+                        if content_len and content_len.isdigit() and int(content_len) > max_avatar_bytes:
+                            break
                         if resp.status == 200 and ctype.startswith("image/") and "svg" not in ctype:
-                            img_bytes = await resp.read()
-                            if img_bytes:
+                            img_bytes = await resp.content.read(max_avatar_bytes + 1)
+                            if img_bytes and len(img_bytes) <= max_avatar_bytes:
                                 if cache:
                                     await cache.set(cache_key, img_bytes, ttl_seconds=900)
                                 return web.Response(
