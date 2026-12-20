@@ -5881,6 +5881,7 @@ function hydrateUserInterface(data) {
     if (refRewardTotalEl) refRewardTotalEl.innerText = `${toEnglishDigits(refEarnedGb)}`;
 
     renderReferralCommissionStat(data);
+    renderProfileCompletion(data);
 
     const refTitleEl = document.getElementById('profileReferralCardTitle');
     const refNoteEl = document.getElementById('profileReferralNoteText');
@@ -7720,6 +7721,156 @@ function toggleEmailEditor(mode) {
 }
 window.toggleEmailEditor = toggleEmailEditor;
 
+function _ensureProfileAccordionOpen(targetId) {
+  if (typeof window.setUserProfileTab === 'function') {
+    window.setUserProfileTab('account');
+  }
+  const body = $(targetId);
+  if (body && body.classList.contains('hidden')) {
+    toggleSettingsBox(targetId);
+  }
+  return body;
+}
+
+function renderProfileCompletion(data) {
+  const card = $('profileCompletionCard');
+  if (!card) return;
+  const srcData = data || window.lastUserData || {};
+  const user = srcData.user || {};
+  const achievements = srcData.achievements || {};
+  const rewardClaimed = Boolean(achievements.profile_completion_reward_claimed);
+  const hasPhone = Boolean(user.phone_number || user.is_phone_verified);
+  const hasEmail = Boolean(typeof user.email === 'string' && user.email.trim());
+  const hasBirthDate = Boolean(user.birth_date && String(user.birth_date).trim());
+  const hasInvite = Number(user.referrals_count || 0) > 0;
+
+  const isEn = _appIsEn();
+  const steps = [
+    { key: 'phone', done: hasPhone, label: isEn ? 'Phone' : 'شماره' },
+    { key: 'email', done: hasEmail, label: isEn ? 'Email' : 'ایمیل' },
+    { key: 'birthday', done: hasBirthDate, label: isEn ? 'Birthday' : 'تولد' },
+    { key: 'invite', done: hasInvite, label: isEn ? 'Invite' : 'دعوت' },
+  ];
+  const doneCount = steps.filter((s) => s.done).length;
+  const pct = Math.round((doneCount / steps.length) * 100);
+  const missing = steps.filter((s) => !s.done);
+
+  const phoneRewardCard = $('profilePhoneRewardCard');
+  if (pct >= 100 && rewardClaimed) {
+    card.classList.add('hidden');
+    if (phoneRewardCard && hasPhone) phoneRewardCard.classList.add('hidden');
+    return;
+  }
+
+  // Keep hero completion widget as the single phone prompt on the profile tab
+  if (phoneRewardCard) phoneRewardCard.classList.add('hidden');
+
+  card.classList.remove('hidden');
+  card.dir = isEn ? 'ltr' : 'rtl';
+  card.classList.toggle('text-left', isEn);
+  card.classList.toggle('text-right', !isEn);
+
+  const pctEl = $('profileCompletionPct');
+  const barEl = $('profileCompletionBar');
+  const trackEl = $('profileCompletionTrack');
+  const chipsEl = $('profileCompletionChips');
+  const claimBtn = $('profileCompletionClaimBtn');
+  const hintEl = $('profileCompletionRewardHint');
+
+  if (pctEl) pctEl.textContent = `${pct}%`;
+  if (trackEl) trackEl.setAttribute('aria-valuenow', String(pct));
+  if (barEl) barEl.style.width = `${Math.max(4, pct)}%`;
+  if (hintEl) hintEl.classList.toggle('hidden', pct >= 100 || rewardClaimed);
+
+  if (chipsEl) {
+    if (missing.length > 0) {
+      chipsEl.classList.remove('hidden');
+      chipsEl.innerHTML = missing
+        .map(
+          (s) =>
+            `<button type="button" data-act="handleProfileCompletionStep" data-arg="${s.key}" class="profile-completion-chip"><span aria-hidden="true">+</span><span>${escapeHtml(s.label)}</span></button>`
+        )
+        .join('');
+    } else {
+      chipsEl.classList.add('hidden');
+      chipsEl.innerHTML = '';
+    }
+  }
+  if (claimBtn) {
+    claimBtn.classList.toggle('hidden', pct < 100 || rewardClaimed);
+  }
+}
+window.renderProfileCompletion = renderProfileCompletion;
+
+async function claimProfileCompletionReward() {
+  const btn = $('profileCompletionClaimBtn');
+  if (!window.api?.claimProfileCompletionReward) return;
+  if (btn) btn.disabled = true;
+  try {
+    const res = await window.api.claimProfileCompletionReward();
+    if (!res || !res.ok) {
+      if (typeof showToast === 'function') {
+        showToast(res?.error || _appTr('دریافت جایزه ناموفق بود.', 'Could not claim reward.'), 'error');
+      }
+      if (window.hapticFeedback) window.hapticFeedback('error');
+      return;
+    }
+    if (window.lastUserData) {
+      window.lastUserData.achievements = window.lastUserData.achievements || {};
+      window.lastUserData.achievements.profile_completion_reward_claimed = true;
+      if (typeof res.spin_tickets === 'number') {
+        window.lastUserData.achievements.spin_tickets = res.spin_tickets;
+        if (window.lastUserData.wheel_status) {
+          window.lastUserData.wheel_status.spin_tickets = res.spin_tickets;
+        }
+      }
+      if (typeof window.syncWheelTicketsUI === 'function') {
+        window.syncWheelTicketsUI(res.spin_tickets);
+      }
+    }
+    if (typeof showToast === 'function') {
+      showToast(
+        res.message || _appTr('🎉 1 تیکت رایگان گردونه شانس اضافه شد!', '🎉 +1 free Lucky Wheel ticket added!'),
+        'success'
+      );
+    }
+    if (window.hapticFeedback) window.hapticFeedback('success');
+    renderProfileCompletion(window.lastUserData);
+  } catch (err) {
+    if (typeof showToast === 'function') {
+      showToast(_appTr('خطا در ارتباط با سرور.', 'Connection error.'), 'error');
+    }
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+window.claimProfileCompletionReward = claimProfileCompletionReward;
+
+function handleProfileCompletionStep(step) {
+  if (typeof window.hapticFeedback === 'function') window.hapticFeedback('light');
+  if (step === 'phone') {
+    if (typeof window.verifyPhoneNative === 'function') window.verifyPhoneNative();
+    return;
+  }
+  if (step === 'birthday') {
+    if (typeof window.openBirthdayModal === 'function') window.openBirthdayModal();
+    return;
+  }
+  if (step === 'email') {
+    _ensureProfileAccordionOpen('userBoxIdentity');
+    toggleEmailEditor('open');
+    const editor = $('profileEmailEditor');
+    if (editor) setTimeout(() => { try { editor.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (_) {} }, 80);
+    return;
+  }
+  if (step === 'invite') {
+    const refBody = _ensureProfileAccordionOpen('userBoxReferral');
+    const target = refBody ? (refBody.closest('.settings-box') || refBody) : null;
+    if (target) setTimeout(() => { try { target.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (_) {} }, 80);
+  }
+}
+window.handleProfileCompletionStep = handleProfileCompletionStep;
+
 const _ALLOWED_EMAIL_DOMAINS = new Set([
   'gmail.com', 'googlemail.com',
   'outlook.com', 'hotmail.com', 'live.com', 'msn.com', 'outlook.de', 'outlook.fr', 'outlook.co.uk', 'hotmail.co.uk',
@@ -8157,6 +8308,7 @@ window.syncAllCurrencyViews = function() {
     }
     renderWalletAndShopCurrency(data);
     renderReferralCommissionStat(data);
+    renderProfileCompletion(data);
     renderLoyaltyCurrencySummary(data?.loyalty);
     if (typeof window.renderWalletTransactions === 'function') {
       window.renderWalletTransactions();

@@ -168,8 +168,21 @@ async def post_user_send_invoice_telegram(request: web.Request) -> web.Response:
         })
 
 
-async def post_user_easter_egg(request: web.Request) -> web.Response:
-    """Grant a one-time secret VIP reward (+1 Lucky Wheel ticket) upon discovering the Easter egg."""
+async def _claim_one_time_spin_ticket(
+    request: web.Request,
+    *,
+    action_key: str,
+    lock_name: str,
+    audit_detail: str,
+    preview_msg_fa: str,
+    preview_msg_en: str,
+    already_msg_fa: str,
+    already_msg_en: str,
+    success_msg_fa: str,
+    success_msg_en: str,
+    eligibility_check=None,
+) -> web.Response:
+    """Atomically and idempotently grant a one-time +1 Lucky Wheel ticket reward."""
     shop = _shop()
     user_auth, err = shop.require_user(request)
     if err:
@@ -181,17 +194,13 @@ async def post_user_easter_egg(request: web.Request) -> web.Response:
             "ok": True,
             "already_claimed": True,
             "spin_tickets": 0,
-            "message": (
-                "🎉 Preview mode active! In Telegram you'll receive 1 free Lucky Wheel ticket."
-                if is_en
-                else "🎉 حالت پیش‌نمایش فعال است! در تلگرام 1 تیکت رایگان گردونه شانس هدیه می‌گیرید."
-            ),
+            "message": preview_msg_en if is_en else preview_msg_fa,
         })
 
     telegram_id = int(user_auth["id"])
     cache: FastCache | None = request.app.get("cache")
 
-    async with shop._user_action_lock(cache, telegram_id, "easter_egg", ttl_seconds=15) as acquired:
+    async with shop._user_action_lock(cache, telegram_id, lock_name, ttl_seconds=15) as acquired:
         if not acquired:
             return web.json_response(
                 {"ok": False, "error": "Request in progress. Please try again shortly." if is_en else "درخواست در حال پردازش است. لطفاً چند لحظه بعد تلاش کنید."},
@@ -216,7 +225,7 @@ async def post_user_easter_egg(request: web.Request) -> web.Response:
                 claimed_res = await session.execute(
                     select(AdminLog.id)
                     .where(
-                        AdminLog.action == "easter_egg_vip",
+                        AdminLog.action == action_key,
                         AdminLog.target_user_id == telegram_id,
                     )
                     .limit(1)
@@ -229,12 +238,13 @@ async def post_user_easter_egg(request: web.Request) -> web.Response:
                         "ok": True,
                         "already_claimed": True,
                         "spin_tickets": cur_tickets,
-                        "message": (
-                            "✨ VIP Club! The secret reward (1 free Lucky Wheel ticket) has already been claimed."
-                            if is_en
-                            else "✨ باشگاه VIP رمنا! هدیه مخفی (1 تیکت رایگان گردونه شانس) قبلاً برای شما فعال شده است."
-                        ),
+                        "message": already_msg_en if is_en else already_msg_fa,
                     })
+
+                if eligibility_check is not None:
+                    ineligible_msg = await eligibility_check(session, db_user, telegram_id, is_en)
+                    if ineligible_msg:
+                        return web.json_response({"ok": False, "error": ineligible_msg}, status=400)
 
                 new_tickets = cur_tickets + 1
                 await session.execute(
@@ -245,9 +255,9 @@ async def post_user_easter_egg(request: web.Request) -> web.Response:
                 session.add(
                     AdminLog(
                         admin_id=telegram_id,
-                        action="easter_egg_vip",
+                        action=action_key,
                         target_user_id=telegram_id,
-                        detail="کشف ایستراگ مخفی VIP و دریافت 1 تیکت رایگان گردونه شانس",
+                        detail=audit_detail,
                     )
                 )
 
@@ -258,9 +268,56 @@ async def post_user_easter_egg(request: web.Request) -> web.Response:
             "reward_type": "spin_ticket",
             "reward_amount": 1,
             "spin_tickets": new_tickets,
-            "message": (
-                "🎉 Congrats! You found the secret VIP Easter Egg!\n🎟 +1 free Lucky Wheel ticket added ✨"
-                if is_en
-                else "🎉 تبریک! ایستراگ مخفی رمنا را کشف کردید!\n🎟 1 تیکت رایگان گردونه شانس به اکانت شما اضافه شد ✨"
-            ),
+            "message": success_msg_en if is_en else success_msg_fa,
         })
+
+
+async def post_user_easter_egg(request: web.Request) -> web.Response:
+    """Grant a one-time secret VIP reward (+1 Lucky Wheel ticket) upon discovering the Easter egg."""
+    return await _claim_one_time_spin_ticket(
+        request,
+        action_key="easter_egg_vip",
+        lock_name="easter_egg",
+        audit_detail="کشف ایستراگ مخفی VIP و دریافت 1 تیکت رایگان گردونه شانس",
+        preview_msg_fa="🎉 حالت پیش‌نمایش فعال است! در تلگرام 1 تیکت رایگان گردونه شانس هدیه می‌گیرید.",
+        preview_msg_en="🎉 Preview mode active! In Telegram you'll receive 1 free Lucky Wheel ticket.",
+        already_msg_fa="✨ باشگاه VIP رمنا! هدیه مخفی (1 تیکت رایگان گردونه شانس) قبلاً برای شما فعال شده است.",
+        already_msg_en="✨ VIP Club! The secret reward (1 free Lucky Wheel ticket) has already been claimed.",
+        success_msg_fa="🎉 تبریک! ایستراگ مخفی رمنا را کشف کردید!\n🎟 1 تیکت رایگان گردونه شانس به اکانت شما اضافه شد ✨",
+        success_msg_en="🎉 Congrats! You found the secret VIP Easter Egg!\n🎟 +1 free Lucky Wheel ticket added ✨",
+    )
+
+
+async def _check_profile_completion_eligible(session, db_user: User, telegram_id: int, is_en: bool) -> str | None:
+    """Verify all 4 profile completion requirements server-side before awarding the ticket."""
+    from bot.db.repositories.referral_repo import ReferralRepository
+
+    has_phone = bool((getattr(db_user, "phone_number", "") or "").strip())
+    has_email = bool((getattr(db_user, "email", "") or "").strip())
+    has_birthday = bool((getattr(db_user, "birth_date", "") or "").strip())
+    has_invite = (await ReferralRepository(session).get_invites_count(telegram_id)) > 0
+
+    if has_phone and has_email and has_birthday and has_invite:
+        return None
+    return (
+        "Please complete all 4 steps (phone, email, birthday, and at least 1 invite) first."
+        if is_en
+        else "لطفاً ابتدا هر ۴ بخش (شماره تماس، ایمیل، تاریخ تولد و حداقل ۱ دعوت موفق) را تکمیل کنید."
+    )
+
+
+async def post_user_profile_completion_reward(request: web.Request) -> web.Response:
+    """Grant a one-time +1 Lucky Wheel ticket when all 4 profile completion steps are verified."""
+    return await _claim_one_time_spin_ticket(
+        request,
+        action_key="profile_completion_reward",
+        lock_name="profile_completion_reward",
+        audit_detail="تکمیل ۱۰۰٪ پروفایل و دریافت 1 تیکت رایگان گردونه شانس",
+        preview_msg_fa="🎉 حالت پیش‌نمایش فعال است! در تلگرام 1 تیکت رایگان گردونه شانس هدیه می‌گیرید.",
+        preview_msg_en="🎉 Preview mode active! In Telegram you'll receive 1 free Lucky Wheel ticket.",
+        already_msg_fa="✅ جایزه تکمیل پروفایل قبلاً برای شما ثبت شده است.",
+        already_msg_en="✅ The profile completion reward has already been claimed.",
+        success_msg_fa="🎉 آفرین! پروفایل شما کامل شد!\n🎟 1 تیکت رایگان گردونه شانس به حساب شما اضافه شد.",
+        success_msg_en="🎉 Awesome! Your profile is 100% complete!\n🎟 +1 free Lucky Wheel ticket added.",
+        eligibility_check=_check_profile_completion_eligible,
+    )

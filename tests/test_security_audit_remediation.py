@@ -935,3 +935,47 @@ def test_admin_tickets_js_escapes_dynamic_html_fields():
     assert "escapeHtml(String(topup_id))" in src
     assert "encodeURIComponent(String(telegram_id))" in src
     assert "const initial = escapeHtml(" in src
+
+
+@pytest.mark.anyio
+async def test_profile_completion_reward_enforces_eligibility_and_idempotency(session_factory):
+    from bot.web.server import create_web_app
+    from tests.test_tma_web import generate_valid_init_data
+
+    bot_token = "123:abc"
+    uid = 880101
+    invitee_id = 880102
+    async with session_factory() as s:
+        s.add(User(telegram_id=uid, username="comp_user", phone_number="989121112233", email="u@gmail.com", birth_date="1375/01/01", spin_tickets=0))
+        await s.commit()
+
+    settings = SimpleNamespace(BOT_TOKEN=bot_token, ADMIN_IDS=[], TIMEZONE="Asia/Tehran", WEB_APP_URL="")
+    app = create_web_app(
+        bot=SimpleNamespace(_me=SimpleNamespace(username="test_bot")),
+        session_factory=session_factory,
+        remnawave=MagicMock(),
+        settings=settings,
+        cache=FastCache(),
+        is_dev=False,
+    )
+    headers = {"X-Telegram-Init-Data": generate_valid_init_data(bot_token, {"id": uid, "username": "comp_user"})}
+    async with TestClient(TestServer(app)) as client:
+        # Missing invite -> must reject with 400
+        r_fail = await client.post("/api/user/profile-completion/claim", headers=headers, json={})
+        assert r_fail.status == 400
+
+        # Add 1 invited user -> now eligible
+        async with session_factory() as s:
+            s.add(User(telegram_id=invitee_id, username="inv_friend", referred_by_id=uid))
+            await s.commit()
+
+        r_ok = await client.post("/api/user/profile-completion/claim", headers=headers, json={})
+        assert r_ok.status == 200
+        d_ok = await r_ok.json()
+        assert d_ok["ok"] is True and d_ok["already_claimed"] is False and d_ok["spin_tickets"] == 1
+
+        # Second claim -> idempotent, must NOT grant a second ticket
+        r_dup = await client.post("/api/user/profile-completion/claim", headers=headers, json={})
+        assert r_dup.status == 200
+        d_dup = await r_dup.json()
+        assert d_dup["ok"] is True and d_dup["already_claimed"] is True and d_dup["spin_tickets"] == 1

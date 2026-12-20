@@ -535,6 +535,10 @@ const api = {
     return this.post('/api/user/easter-egg', {});
   },
 
+  async claimProfileCompletionReward() {
+    return this.post('/api/user/profile-completion/claim', {});
+  },
+
   async claimWeeklyQuest(questId) {
     return this.post('/api/user/quests/claim', { quest_id: questId });
   },

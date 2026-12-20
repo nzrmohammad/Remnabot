@@ -214,6 +214,7 @@ async def api_rate_limit_middleware(request: web.Request, handler):
             "/api/user/purchase",
             "/api/user/custom-plan/purchase",
             "/api/user/spin",
+            "/api/user/profile-completion/claim",
             "/api/user/gift/claim",
             "/api/user/gift/create",
             "/api/user/quests/claim",
@@ -1029,6 +1030,7 @@ def create_web_app(
     app.router.add_post("/api/user/reseller/brand", routes_user.post_user_reseller_brand)
     app.router.add_post("/api/user/spin", routes_user.post_user_spin)
     app.router.add_post("/api/user/easter-egg", routes_user.post_user_easter_egg)
+    app.router.add_post("/api/user/profile-completion/claim", routes_user.post_user_profile_completion_reward)
     app.router.add_post("/api/user/revoke_sub", routes_user.post_user_revoke_sub)
     app.router.add_post("/api/user/kill_device", routes_user.post_user_kill_device)
     app.router.add_get("/api/user/nodes", routes_user.get_user_nodes)

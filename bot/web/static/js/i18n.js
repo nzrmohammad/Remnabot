@@ -270,6 +270,9 @@
 
     // Profile & Settings Tab
     profile_avatar_aria: 'User Avatar',
+    prof_completion_title: 'Profile Completion',
+    prof_completion_reward_hint: '+1 Ticket',
+    prof_completion_claim_btn: 'Claim Reward (+1 Spin Ticket)',
     prof_badges_title: 'Achievements & Badges',
     phone_card_title: 'Boost Security & Unlock Rewards',
     phone_card_badge: 'Fast',

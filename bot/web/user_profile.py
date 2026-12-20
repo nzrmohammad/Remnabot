@@ -1288,14 +1288,19 @@ async def _get_user_me_uncached(
         support_link = _resolve_support_link(raw_support_contact)
 
         easter_egg_claimed = False
+        profile_completion_reward_claimed = False
         try:
             from bot.db.models import AdminLog
-            ee_res = await session.execute(
-                select(AdminLog.id)
-                .where(AdminLog.action == "easter_egg_vip", AdminLog.target_user_id == telegram_id)
-                .limit(1)
+            claim_res = await session.execute(
+                select(AdminLog.action)
+                .where(
+                    AdminLog.action.in_(("easter_egg_vip", "profile_completion_reward")),
+                    AdminLog.target_user_id == telegram_id,
+                )
             )
-            easter_egg_claimed = ee_res.scalar_one_or_none() is not None
+            claimed_actions = set(claim_res.scalars().all())
+            easter_egg_claimed = "easter_egg_vip" in claimed_actions
+            profile_completion_reward_claimed = "profile_completion_reward" in claimed_actions
         except Exception:
             pass
 
@@ -1314,6 +1319,7 @@ async def _get_user_me_uncached(
             "is_birthday_today": is_birthday_today,
             "birthday_claimed": birthday_claimed,
             "easter_egg_claimed": easter_egg_claimed,
+            "profile_completion_reward_claimed": profile_completion_reward_claimed,
             "membership_days": membership_days,
         }
 

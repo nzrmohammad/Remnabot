@@ -490,6 +490,7 @@ async function saveBirthday() {
       if (window.lastUserData?.user) {
         window.lastUserData.user.birth_date = formattedDate;
         window.renderDashboardBirthdayCountdown?.(window.lastUserData.user);
+        window.renderProfileCompletion?.(window.lastUserData);
       }
 
       if (typeof syncUserDataWithApi === 'function') {

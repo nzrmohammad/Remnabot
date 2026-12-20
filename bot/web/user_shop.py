@@ -27,6 +27,7 @@ from bot.web.user_shop_invoice import (
     _decode_optional_invoice_image,
     get_user_invoice,
     post_user_easter_egg,
+    post_user_profile_completion_reward,
     post_user_send_invoice_telegram,
 )
 
@@ -649,6 +650,7 @@ __all__ = [
     "post_user_custom_plan_calculate",
     "post_user_custom_plan_purchase",
     "post_user_easter_egg",
+    "post_user_profile_completion_reward",
     "post_user_kill_device",
     "post_user_purchase",
     "post_user_revoke_sub",
