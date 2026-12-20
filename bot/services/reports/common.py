@@ -214,22 +214,8 @@ async def clean_prior_user_report(
     except Exception as exc:
         err_l = str(exc).lower()
         if any(p in err_l for p in ("can't be deleted", "cant be deleted", "too old", "for everyone")):
-            placeholder = (
-                "🗂 <i>گزارش قبلی با گزارش جدید جایگزین شد.</i>"
-                if lang == "fa"
-                else "🗂 <i>Previous report replaced by a newer report.</i>"
-            )
-            try:
-                await bot.edit_message_text(
-                    chat_id=chat_id,
-                    message_id=int(eff_mid),
-                    text=placeholder,
-                    reply_markup=None,
-                    parse_mode="HTML",
-                )
-                return
-            except Exception as edit_exc:
-                logger.debug("Fallback edit for >48h report msg %s failed: %s", eff_mid, edit_exc)
+            logger.debug("Skipping delete for >48h report msg %s: %s", eff_mid, exc)
+            return
         logger.warning("Failed to delete last report message %s: %s", eff_mid, exc)
 
 

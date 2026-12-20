@@ -64,17 +64,17 @@
       </div>
 
       <!-- Left Side (in RTL): Avatar + Active Account + Loyalty + Switch Btn -->
-      <div id="headerProfileCluster" dir="ltr" class="flex items-center gap-2 min-w-0">
-        <div id="headerUserAvatar" data-act="triggerLogoEasterEgg" class="w-7 h-7 rounded-full bg-gradient-to-tr from-blue-500 to-indigo-500 flex items-center justify-center text-xs font-bold text-white shadow overflow-hidden flex-shrink-0 cursor-pointer active:scale-90 transition select-none" title="پروفایل کاربری (لمس متوالی برای وضعیت VIP)" data-i18n-title="header_avatar_title">
+      <div id="headerProfileCluster" dir="ltr" data-act="openHeaderAccountModal" role="button" tabindex="0" aria-label="خلاصه وضعیت حساب و مدیریت اکانت‌ها" class="flex items-center gap-2 min-w-0 cursor-pointer rounded-xl px-1.5 py-1 -mx-1.5 hover:bg-slate-500/10 transition active:scale-[0.98]">
+        <div id="headerUserAvatar" class="w-7 h-7 rounded-full bg-gradient-to-tr from-blue-500 to-indigo-500 flex items-center justify-center text-xs font-bold text-white shadow overflow-hidden flex-shrink-0 select-none ring-1 ring-white/15" title="خلاصه وضعیت حساب" data-i18n-title="header_avatar_title">
           <img id="headerUserAvatarImg" class="w-full h-full object-cover hidden" alt="Avatar" referrerpolicy="no-referrer" width="28" height="28">
           <span id="headerUserAvatarInitial">U</span>
         </div>
         <div class="flex items-center gap-1.5 min-w-0">
           <span id="headerUsername" class="font-bold t-accent text-xs max-w-[100px] truncate font-sans">کاربر</span>
-          <span id="headerLoyaltyBadge" role="button" tabindex="0" data-act="openLoyaltyModal" class="hidden w-7 h-7 flex items-center justify-center bg-transparent border-0 transition cursor-pointer active:scale-95 shrink-0 select-none" title="سطح وفاداری شما" aria-label="سطح وفاداری شما" data-i18n-title="header_loyalty_title" data-i18n-aria="header_loyalty_title">
+          <span id="headerLoyaltyBadge" role="button" tabindex="0" data-stop="1" data-act="openLoyaltyModal" class="hidden w-7 h-7 flex items-center justify-center bg-transparent border-0 transition cursor-pointer active:scale-95 shrink-0 select-none" title="سطح وفاداری شما" aria-label="سطح وفاداری شما" data-i18n-title="header_loyalty_title" data-i18n-aria="header_loyalty_title">
             <img src="/static/img/icons/medal-silver.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" alt="" aria-hidden="true" loading="eager" width="20" height="20">
           </span>
-          <button id="switchAccountBtn" class="hidden inline-flex items-center justify-center min-w-[32px] min-h-[32px] -mx-1 t-muted hover:t-main active:scale-95 text-[11px] cursor-pointer transition flex-shrink-0 rounded-lg" title="تعویض اکانت" aria-label="تعویض اکانت" data-i18n-title="switch_account_title" data-i18n-aria="switch_account_title">
+          <button id="switchAccountBtn" type="button" data-stop="1" data-act="openHeaderAccountModal" class="hidden inline-flex items-center justify-center min-w-[28px] min-h-[28px] -mx-1 t-muted hover:t-main active:scale-95 text-[11px] cursor-pointer transition flex-shrink-0 rounded-lg" title="مدیریت و تعویض اکانت" aria-label="تعویض اکانت" data-i18n-title="switch_account_title" data-i18n-aria="switch_account_title">
             <img src="/static/img/icons/chevron-down.svg?v=fl2" class="ui-icon-img w-3 h-3 shrink-0 opacity-75" width="12" height="12" alt="" aria-hidden="true" />
           </button>
         </div>

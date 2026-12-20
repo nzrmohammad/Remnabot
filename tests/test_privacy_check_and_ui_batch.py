@@ -424,10 +424,7 @@ async def test_report_cleanup_48h_fallback_and_error_sig_normalization() -> None
     )
     await clean_prior_user_report(bot, 123456, 789, lang="fa")
     bot.delete_message.assert_awaited_once_with(123456, 789)
-    bot.edit_message_text.assert_awaited_once()
-    edit_kw = bot.edit_message_text.call_args.kwargs
-    assert edit_kw["chat_id"] == 123456 and edit_kw["message_id"] == 789
-    assert edit_kw["reply_markup"] is None
+    bot.edit_message_text.assert_not_awaited()
 
     s1 = _normalize_error_sig(
         "Error",

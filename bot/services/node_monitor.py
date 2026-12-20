@@ -24,6 +24,7 @@ logger = logging.getLogger(__name__)
 # In-memory fallback state (synchronized with Redis cache when available)
 _NODE_STATES: dict[str, dict[str, Any]] = {}
 _NODE_UPTIME_SAMPLES: dict[str, list[int]] = {}
+_ALERT_DEDUP_LOCKS: dict[str, asyncio.Lock] = {}
 COOLDOWN_SECONDS = 3600  # 1 hour cooldown for repeated high-resource or offline alerts
 
 
@@ -131,66 +132,68 @@ async def _send_dedup_topic_alert(
     delete_after_seconds: int | None = None,
 ) -> bool:
     """Delete previous topic alert message for the same item/node, send fresh alert, and persist IDs."""
-    eff_cache = cache or getattr(bot, "cache", None)
-    loaded_map = msg_map
-    own_session = None
-    own_repo = app_repo
-    try:
-        if loaded_map is None:
-            if own_repo is None and session_factory:
-                try:
-                    from bot.db.repositories.app_setting_repo import AppSettingRepository
-                    own_session = session_factory()
-                    sess = await own_session.__aenter__()
-                    own_repo = AppSettingRepository(sess)
-                except Exception:
-                    own_session = None
-                    own_repo = None
-            loaded_map = await _load_alert_msg_map(store_key, app_repo=own_repo, cache=eff_cache)
+    lock = _ALERT_DEDUP_LOCKS.setdefault(store_key, asyncio.Lock())
+    async with lock:
+        eff_cache = cache or getattr(bot, "cache", None)
+        loaded_map = msg_map
+        own_session = None
+        own_repo = app_repo
+        try:
+            if loaded_map is None:
+                if own_repo is None and session_factory:
+                    try:
+                        from bot.db.repositories.app_setting_repo import AppSettingRepository
+                        own_session = session_factory()
+                        sess = await own_session.__aenter__()
+                        own_repo = AppSettingRepository(sess)
+                    except Exception:
+                        own_session = None
+                        own_repo = None
+                loaded_map = await _load_alert_msg_map(store_key, app_repo=own_repo, cache=eff_cache)
 
-        prev = loaded_map.get(item_key)
-        if isinstance(prev, dict):
-            prev_cid, prev_mid = prev.get("chat_id"), prev.get("message_id")
-            if isinstance(prev_cid, int) and isinstance(prev_mid, int):
+            prev = loaded_map.get(item_key)
+            if isinstance(prev, dict):
+                prev_cid, prev_mid = prev.get("chat_id"), prev.get("message_id")
+                if isinstance(prev_cid, int) and isinstance(prev_mid, int):
+                    try:
+                        await bot.delete_message(chat_id=prev_cid, message_id=prev_mid)
+                    except Exception as del_exc:
+                        logger.debug("Could not delete prior topic alert %s/%s (%s): %s", store_key, item_key, prev_mid, del_exc)
+
+            sent_msg = None
+            if _notify_admins is not _DEFAULT_NOTIFY_ADMINS:
+                ok = await _notify_admins(bot, text, session_factory=session_factory)
+                return bool(ok)
+            sent_msg = await _notify_admins_msg(bot, text, session_factory=session_factory)
+            if sent_msg is None:
+                return False
+
+            cid = getattr(getattr(sent_msg, "chat", None), "id", None)
+            mid = getattr(sent_msg, "message_id", None)
+            if isinstance(cid, int) and isinstance(mid, int):
+                entry: dict[str, Any] = {"chat_id": cid, "message_id": mid}
+                if delete_after_seconds and delete_after_seconds > 0:
+                    entry["delete_after"] = int(datetime.now(timezone.utc).timestamp()) + int(delete_after_seconds)
+                loaded_map[item_key] = entry
+                if eff_cache and hasattr(eff_cache, "set"):
+                    try:
+                        await eff_cache.set(f"node_monitor:msg_map:{store_key}", loaded_map, ttl_seconds=86400 * 30)
+                    except Exception:
+                        pass
+                if own_repo is not None:
+                    try:
+                        await own_repo.set(store_key, json.dumps(loaded_map))
+                        if own_session is not None and hasattr(own_repo, "session"):
+                            await own_repo.session.commit()
+                    except Exception:
+                        pass
+            return True
+        finally:
+            if own_session is not None:
                 try:
-                    await bot.delete_message(chat_id=prev_cid, message_id=prev_mid)
+                    await own_session.__aexit__(None, None, None)
                 except Exception:
                     pass
-
-        sent_msg = None
-        if _notify_admins is not _DEFAULT_NOTIFY_ADMINS:
-            ok = await _notify_admins(bot, text, session_factory=session_factory)
-            return bool(ok)
-        sent_msg = await _notify_admins_msg(bot, text, session_factory=session_factory)
-        if sent_msg is None:
-            return False
-
-        cid = getattr(getattr(sent_msg, "chat", None), "id", None)
-        mid = getattr(sent_msg, "message_id", None)
-        if isinstance(cid, int) and isinstance(mid, int):
-            entry: dict[str, Any] = {"chat_id": cid, "message_id": mid}
-            if delete_after_seconds and delete_after_seconds > 0:
-                entry["delete_after"] = int(datetime.now(timezone.utc).timestamp()) + int(delete_after_seconds)
-            loaded_map[item_key] = entry
-            if eff_cache and hasattr(eff_cache, "set"):
-                try:
-                    await eff_cache.set(f"node_monitor:msg_map:{store_key}", loaded_map, ttl_seconds=86400 * 30)
-                except Exception:
-                    pass
-            if own_repo is not None:
-                try:
-                    await own_repo.set(store_key, json.dumps(loaded_map))
-                    if own_session is not None and hasattr(own_repo, "session"):
-                        await own_repo.session.commit()
-                except Exception:
-                    pass
-        return True
-    finally:
-        if own_session is not None:
-            try:
-                await own_session.__aexit__(None, None, None)
-            except Exception:
-                pass
 
 
 async def _notify_node_health_alert(

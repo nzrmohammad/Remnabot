@@ -174,34 +174,33 @@ function _formatHourRangeLabel(lbl, isEn) {
 }
 
 const COUNTRY_FLAG_COLORS = {
-  NL: { dir: 'v', stripes: ['#ae1c28', '#f8fafc', '#21468b'] },
-  DE: { dir: 'v', stripes: ['#111827', '#dd0000', '#ffce00'] },
-  IR: { dir: 'v', stripes: ['#239f40', '#f8fafc', '#da0000'] },
-  RU: { dir: 'v', stripes: ['#f8fafc', '#0039a6', '#d52b1e'] },
-  AT: { dir: 'v', stripes: ['#ed2939', '#f8fafc', '#ed2939'] },
-  UA: { dir: 'v', stripes: ['#0057b7', '#ffd700'] },
-  PL: { dir: 'v', stripes: ['#f8fafc', '#dc143c'] },
-  AZ: { dir: 'v', stripes: ['#00b5e2', '#ef3340', '#509e2f'] },
-  ES: { dir: 'v', stripes: ['#aa151b', '#f1bf00', '#f1bf00', '#aa151b'] },
-  SG: { dir: 'v', stripes: ['#ef3340', '#f8fafc'] },
-  FR: { dir: 'h', stripes: ['#0055a4', '#f8fafc', '#ef4135'] },
-  IT: { dir: 'h', stripes: ['#009246', '#f8fafc', '#ce2b37'] },
-  RO: { dir: 'h', stripes: ['#002b7f', '#fcd116', '#ce1126'] },
-  CA: { dir: 'h', stripes: ['#d80621', '#f8fafc', '#f8fafc', '#d80621'] },
-  US: { dir: 'v', stripes: ['#3c3b6e', '#b22234', '#f8fafc', '#b22234', '#f8fafc', '#b22234'] },
-  GB: { dir: 'v', stripes: ['#012169', '#f8fafc', '#c8102e', '#f8fafc', '#012169'] },
-  TR: { dir: 'v', stripes: ['#e30a17', '#f8fafc', '#e30a17'] },
-  FI: { dir: 'v', stripes: ['#f8fafc', '#003580', '#f8fafc'] },
-  SE: { dir: 'v', stripes: ['#006aa7', '#fecc00', '#006aa7'] },
-  CH: { dir: 'v', stripes: ['#da291c', '#f8fafc', '#da291c'] },
-  JP: { dir: 'v', stripes: ['#f8fafc', '#bc002d', '#f8fafc'] },
-  AE: { dir: 'v', stripes: ['#00732f', '#f8fafc', '#111827'] },
+  TR: '#e11d48', // Red (Turkey)
+  NL: '#f97316', // Oranje (Netherlands)
+  DE: '#f59e0b', // Gold (Germany)
+  IR: '#10b981', // Emerald Green (Iran)
+  US: '#3b82f6', // Royal Blue (USA)
+  GB: '#6366f1', // Indigo (UK)
+  FR: '#2563eb', // Cobalt Blue (France)
+  FI: '#06b6d4', // Ice Cyan (Finland)
+  SE: '#eab308', // Yellow (Sweden)
+  AT: '#dc2626', // Red (Austria)
+  CA: '#ef4444', // Maple Red (Canada)
+  JP: '#f43f5e', // Sakura Rose (Japan)
+  PL: '#be123c', // Ruby Red (Poland)
+  RU: '#1d4ed8', // Blue (Russia)
+  UA: '#0ea5e9', // Azure (Ukraine)
+  AZ: '#0284c7', // Sky Blue (Azerbaijan)
+  ES: '#ea580c', // Amber Red (Spain)
+  SG: '#fb7185', // Coral Rose (Singapore)
+  IT: '#059669', // Green (Italy)
+  RO: '#d97706', // Gold Amber (Romania)
+  CH: '#e11d48', // Crimson (Switzerland)
+  AE: '#14b8a6', // Teal (UAE)
 };
 
 function getUserChartBarFlagFillMode() {
   try {
-    const raw = String(localStorage.getItem('remna_chart_bar_flag_fill') || '').trim().toLowerCase();
-    return ['off', 'color', 'flag'].includes(raw) ? raw : 'off';
+    return String(localStorage.getItem('remna_chart_bar_flag_fill') || '').trim().toLowerCase() === 'color' ? 'color' : 'off';
   } catch (_) {
     return 'off';
   }
@@ -214,25 +213,10 @@ function _drawRoundedBarPath(ctx, x, y, w, h, r) {
   else ctx.rect(x, y, w, h);
 }
 
-function _fillBarWithFlagColors(ctx, x, y, w, h, cc) {
-  const spec = COUNTRY_FLAG_COLORS[cc];
-  if (!spec || !Array.isArray(spec.stripes) || !spec.stripes.length) return false;
-  const n = spec.stripes.length;
-  spec.stripes.forEach((col, i) => {
-    ctx.fillStyle = col;
-    if (spec.dir === 'h') {
-      const sx = x + (w * i) / n;
-      ctx.fillRect(sx, y, w / n + 0.6, h);
-    } else {
-      const sy = y + (h * i) / n;
-      ctx.fillRect(x, sy, w, h / n + 0.6);
-    }
-  });
-  return true;
-}
-
-function _drawBarFlagFill(ctx, bar, cc, fillMode, chart, isLight) {
-  if (fillMode !== 'color' && fillMode !== 'flag') return;
+function _drawBarFlagFill(ctx, bar, cc, fillMode, isLight) {
+  if (fillMode !== 'color') return;
+  const col = COUNTRY_FLAG_COLORS[cc];
+  if (!col) return;
   const barW = Math.max(2, Number(bar.width || 16));
   const topY = Math.min(bar.y, bar.base);
   const botY = Math.max(bar.y, bar.base);
@@ -240,45 +224,14 @@ function _drawBarFlagFill(ctx, bar, cc, fillMode, chart, isLight) {
   const leftX = bar.x - barW / 2;
   const radius = Math.min(6, barW / 2, barH / 2);
 
-  let painted = false;
   ctx.save();
   _drawRoundedBarPath(ctx, leftX, topY, barW, barH, radius);
-  ctx.clip();
-
-  if (fillMode === 'flag') {
-    const entry = _getChartFlagEntry(cc, chart);
-    if (entry?.loaded && entry.img) {
-      const img = entry.img;
-      const iw = img.naturalWidth || img.width || 3;
-      const ih = img.naturalHeight || img.height || 2;
-      const imgAspect = iw / Math.max(1, ih);
-      const boxAspect = barW / Math.max(1, barH);
-      let dw = barW, dh = barH, dx = leftX, dy = topY;
-      if (boxAspect > imgAspect) {
-        dh = barW / imgAspect;
-        dy = topY + (barH - dh) / 2;
-      } else {
-        dw = barH * imgAspect;
-        dx = leftX + (barW - dw) / 2;
-      }
-      ctx.drawImage(img, dx, dy, dw, dh);
-      painted = true;
-    }
-  }
-
-  if (!painted) {
-    painted = _fillBarWithFlagColors(ctx, leftX, topY, barW, barH, cc);
-  }
+  ctx.fillStyle = col;
+  ctx.fill();
+  ctx.strokeStyle = isLight ? 'rgba(15, 23, 42, 0.16)' : 'rgba(255, 255, 255, 0.22)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
   ctx.restore();
-
-  if (painted) {
-    ctx.save();
-    _drawRoundedBarPath(ctx, leftX, topY, barW, barH, radius);
-    ctx.strokeStyle = isLight ? 'rgba(15, 23, 42, 0.20)' : 'rgba(255, 255, 255, 0.26)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    ctx.restore();
-  }
 }
 
 const _barCountryFlagsPlugin = {
@@ -302,8 +255,8 @@ const _barCountryFlagsPlugin = {
       const cc = String(rawCc).trim().toUpperCase();
       if (!/^[A-Z]{2}$/.test(cc)) return;
 
-      if (fillMode === 'color' || fillMode === 'flag') {
-        _drawBarFlagFill(ctx, bar, cc, fillMode, chart, isLight);
+      if (fillMode === 'color') {
+        _drawBarFlagFill(ctx, bar, cc, fillMode, isLight);
       }
 
       if (!showTopFlags) return;

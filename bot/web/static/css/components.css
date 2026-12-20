@@ -3463,10 +3463,98 @@ html.theme-light[data-surface="glass"]:is(.iconpack-lucide, .iconpack-mingcute, 
   padding-top: 0;
 }
 
+/* Profile Avatar Showcase Ring & Header Identity Effects */
+@keyframes avatarHaloPulse {
+  0%, 100% { opacity: 0.55; transform: scale(0.96); }
+  50% { opacity: 0.92; transform: scale(1.06); }
+}
+@keyframes avatarOrbitSpin {
+  to { transform: rotate(360deg); }
+}
+@keyframes avatarZoomHint {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+.avatar-showcase-stage {
+  position: relative;
+  width: 154px;
+  height: 154px;
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.avatar-showcase-halo {
+  position: absolute;
+  inset: -14px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--c-accent) 42%, transparent) 0%, rgba(16, 185, 129, 0.20) 46%, transparent 72%);
+  filter: blur(12px);
+  pointer-events: none;
+  animation: avatarHaloPulse 3.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+.avatar-showcase-orbit {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 1.5px dashed color-mix(in srgb, var(--c-accent) 55%, transparent);
+  pointer-events: none;
+  animation: avatarOrbitSpin 22s linear infinite;
+  will-change: transform;
+}
+.avatar-showcase-rim {
+  position: relative;
+  width: 122px;
+  height: 122px;
+  border-radius: 9999px;
+  padding: 3.5px;
+  background: conic-gradient(from 0deg, #f59e0b, #38bdf8, #10b981, #8b5cf6, #f59e0b);
+  box-shadow: 0 12px 32px -10px color-mix(in srgb, var(--c-accent) 45%, transparent), 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+.avatar-showcase-rim-inner {
+  width: 100%;
+  height: 100%;
+  border-radius: 9999px;
+  overflow: hidden;
+  background: var(--modal-bg);
+  border: 2px solid var(--modal-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.avatar-showcase-mini-rim {
+  width: 54px;
+  height: 54px;
+  border-radius: 9999px;
+  padding: 2.5px;
+  background: linear-gradient(135deg, #f59e0b, var(--c-accent), #10b981);
+  box-shadow: 0 0 16px -4px color-mix(in srgb, var(--c-accent) 55%, transparent);
+  flex-shrink: 0;
+}
+.avatar-zoom-badge {
+  position: absolute;
+  bottom: -1px;
+  left: -1px;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: var(--c-accent-solid);
+  color: #ffffff;
+  border: 2px solid var(--card-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 10px -2px rgba(2, 132, 199, 0.55);
+  pointer-events: none;
+  animation: avatarZoomHint 3.2s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html[data-surface="glass"] :is(#navBottom, #adminNavBottom) .bottom-nav-indicator,
   html[data-surface="glass"] :is(#navBottom, #adminNavBottom) .bottom-nav-indicator.is-morphing,
-  html[data-surface="glass"] .modal-card {
+  html[data-surface="glass"] .modal-card,
+  .avatar-showcase-halo, .avatar-showcase-orbit, .avatar-zoom-badge {
     animation: none;
     transition: none;
   }

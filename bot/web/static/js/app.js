@@ -3633,6 +3633,7 @@ const APP_MODAL_IDS = [
   'expiryCountdownModal', 'birthdayCountdownModal', 'membershipModal', 'giftModal',
   'giftServiceSelectModal', 'invoiceModal', 'loyaltyModal', 'killAllSessionsModal', 'killSingleDeviceModal',
   'walletTransferModal', 'weeklyQuestsModal', 'sharedPayLinkModal',
+  'profileAvatarModal', 'headerAccountModal',
 ];
 
 function applyUserTopPadding() {
@@ -3930,48 +3931,8 @@ function _bindSwitchAccountModalInner() {
   window.syncTrafficTransferOptions?.();
 }
 
-// 12. Multi-Account Switcher
+// 12. Multi-Account Switcher (unified via headerAccountModal; switchAccountModal kept for traffic transfer)
 function setupAccountSwitcher() {
-  const switchAccountBtn = $('switchAccountBtn');
-
-  switchAccountBtn?.addEventListener('click', async () => {
-    if (typeof window.ensureHtmlPartial === 'function') {
-      await window.ensureHtmlPartial('app', 'account_modals');
-    }
-    _bindSwitchAccountModalInner();
-    const accounts = window.lastUserData?.accounts || [];
-    const switchAccountList = $('switchAccountList');
-    if (!switchAccountList) return;
-    switchAccountList.innerHTML = accounts.map(acc => {
-      const usedStr = fmtTraffic(acc.used_gb, { html: false });
-      const totalStr = acc.total_gb > 0 ? fmtTraffic(acc.total_gb, { html: false }) : _appTr('نامحدود', 'Unlimited');
-      return `
-      <button class="select-acc-item w-full p-2.5 rounded-xl border ${acc.is_active ? 'border-blue-500 bg-transparent' : 'border-card-border bg-transparent hover:border-cyan-500/40'} text-start flex items-center justify-between gap-2 transition" data-id="${acc.id}">
-        <div class="min-w-0 flex-1 text-start">
-          <div class="font-bold t-main text-xs flex items-center gap-1.5">
-            <span>👤</span> <span class="truncate">${escapeHtml(acc.username || '')}</span>
-          </div>
-          <div class="text-[11px] t-muted mt-0.5 text-start"><span class="font-sans num-bidi" dir="ltr">${usedStr} / ${totalStr}</span></div>
-        </div>
-        ${acc.is_active ? `<span class="text-xs text-blue-600 dark:text-blue-400 font-bold bg-blue-500/10 px-2 py-0.5 rounded-full border border-blue-500/30 inline-flex items-center gap-1 shrink-0"><img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 inline-block" width="14" height="14" alt="" /><span>${_appTr('فعال', 'Active')}</span></span>` : `<span class="text-xs t-muted bg-transparent border border-card-border px-2 py-0.5 rounded-full shrink-0">${_appTr('انتخاب', 'Select')}</span>`}
-      </button>
-    `;
-    }).join('');
-
-    document.querySelectorAll('.select-acc-item').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const accId = btn.getAttribute('data-id');
-        window.currentAccountId = accId;
-        closeModal('switchAccountModal');
-        document.querySelectorAll('#dashboardSubGaugeCard #dashboardRemainingTraffic, #dashboardSubGaugeCard #dashboardPercentRemaining, #dashboardSubGaugeCard #dashboardUsagePill, #dashboardSubGaugeCard #dashboardDaysLeft, #dashboardSubGaugeCard #dashboardTodayUsed').forEach((el) => el.classList.add('skeleton-val'));
-        syncUserDataWithApi(accId);
-        showToast(_appTr('🔄 اکانت فعال تغییر یافت.', '🔄 Active account switched.'));
-      });
-    });
-
-    openModal('switchAccountModal');
-  });
-
   _bindSwitchAccountModalInner();
 }
 
@@ -4021,7 +3982,7 @@ const _CHART_COLOR_GROUPS = [
 ];
 
 function getUserChartBarFlagFillMode() {
-  return _readPrefLS('remna_chart_bar_flag_fill', ['off', 'color', 'flag'], 'off');
+  return _readPrefLS('remna_chart_bar_flag_fill', ['off', 'color'], 'off');
 }
 
 const _ACCENT_META = {
@@ -4229,11 +4190,11 @@ function _syncUserAppearanceControls() {
   if (flagsOn) _applySegmentedPillState(flagsBtn, simpleBtn);
   else _applySegmentedPillState(simpleBtn, flagsBtn);
 
-  _applyMultiPillState([
-    ['off', $('chartBarFlagFillOffBtn')],
-    ['color', $('chartBarFlagFillColorBtn')],
-    ['flag', $('chartBarFlagFillFlagBtn')],
-  ], getUserChartBarFlagFillMode());
+  const barColorFillOn = getUserChartBarFlagFillMode() === 'color';
+  const fillOffBtn = $('chartBarFlagFillOffBtn');
+  const fillColorBtn = $('chartBarFlagFillColorBtn');
+  if (barColorFillOn) _applySegmentedPillState(fillColorBtn, fillOffBtn);
+  else _applySegmentedPillState(fillOffBtn, fillColorBtn);
 
   const pack = typeof window.getUserIconPack === 'function' ? window.getUserIconPack() : 'telegram';
   document.documentElement.classList.remove('iconpack-fluent', 'iconpack-solar', 'iconpack-lucide', 'iconpack-phosphor', 'iconpack-mingcute', 'iconpack-telegram');
@@ -4378,19 +4339,18 @@ window.setUserFont = function(fontName, showFeedback = true) {
 };
 
 window.setUserChartBarFlagFill = function(mode, showFeedback = true) {
-  const raw = String(mode || '').trim().toLowerCase();
-  const norm = ['off', 'color', 'flag'].includes(raw) ? raw : 'off';
+  const norm = String(mode || '').trim().toLowerCase() === 'color' ? 'color' : 'off';
   try { localStorage.setItem('remna_chart_bar_flag_fill', norm); } catch (_) {}
   _syncUserAppearanceControls();
   window.hapticFeedback?.('selection');
   _refreshReportsVisualsIfReady();
   if (showFeedback) {
-    const msgs = {
-      off: _appTr('✅ پرکردن ستون‌ها با پرچم خاموش شد.', '✅ Bar country flag fill turned off.'),
-      color: _appTr('✅ رنگ‌بندی ستون‌ها بر اساس پرچم کشور فعال شد.', '✅ Country flag color stripes enabled on bars.'),
-      flag: _appTr('✅ نمایش خود پرچم کشور داخل ستون‌ها فعال شد.', '✅ Real country flags enabled inside bars.'),
-    };
-    showToast(msgs[norm], 'success');
+    showToast(
+      norm === 'color'
+        ? _appTr('✅ رنگ‌بندی تک‌رنگ ستون‌ها بر اساس کشور فعال شد.', '✅ Country-colored bars enabled.')
+        : _appTr('✅ رنگ کشور روی ستون‌ها خاموش شد.', '✅ Country-colored bars turned off.'),
+      'success'
+    );
     window.reportPersonalizationQuestAction?.();
   }
 };
@@ -4823,6 +4783,266 @@ window.saveLeaderboardAliasName = async function() {
 window.getAppFontFamily = getAppFontFamily;
 window.isChartBarFlagsEnabled = isChartBarFlagsEnabled;
 window.getUserChartBarFlagFillMode = getUserChartBarFlagFillMode;
+
+function _getUserAccountSnapshot() {
+  const data = window.lastUserData || {};
+  const user = data.user || {};
+  const sub = data.active_sub || null;
+  const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
+  const tgFullName = tgUser ? [tgUser.first_name, tgUser.last_name].filter(Boolean).join(' ').trim() : '';
+  const fullName = user.full_name || tgFullName || user.first_name || sub?.username || user.username || _appTr('کاربر گرامی', 'Valued User');
+  const cleanUsername = user.username ? String(user.username).replace(/^@+/, '') : '';
+  const uid = tgUser?.id || user.id || '';
+  const photoUrl = tgUser?.photo_url || user.photo_url || '';
+  let joinDays = 0;
+  if (user.created_at) {
+    const ct = new Date(user.created_at).getTime();
+    if (!Number.isNaN(ct)) {
+      joinDays = Math.max(1, Math.floor((Date.now() - ct) / 86400000));
+    }
+  }
+  const hasBirth = Boolean(user.birth_date && String(user.birth_date).trim());
+  const birthStr = hasBirth
+    ? (typeof window.formatBirthDateForDisplay === 'function'
+      ? window.formatBirthDateForDisplay(user.birth_date, _appIsEn())
+      : toEnglishDigits(user.birth_date))
+    : '';
+  const streak = Math.max(0, Number(data.wheel_status?.streak || 0));
+  const loyalty = data.loyalty || null;
+  const loyaltyName = (loyalty && loyalty.enabled !== false && (loyalty.name || loyalty.tier_name))
+    ? String(loyalty.name || loyalty.tier_name)
+    : (sub && sub.status === 'ACTIVE' ? _appTr('اشتراک فعال', 'Active') : _appTr('حساب عادی', 'Standard'));
+  const hasActiveSub = Boolean(sub && String(sub.status || '').toUpperCase() === 'ACTIVE');
+  return {
+    uid: uid ? String(uid) : '',
+    fullName,
+    cleanUsername,
+    photoUrl,
+    initial: (fullName || 'U').charAt(0).toUpperCase(),
+    joinDays,
+    birthStr,
+    streak,
+    walletBalance: Number(user.wallet_balance || 0),
+    activeSub: sub,
+    hasActiveSub,
+    loyaltyName,
+    accounts: Array.isArray(data.accounts) ? data.accounts : [],
+  };
+}
+
+function _renderSwitchableAccountsList(containerEl, accounts, onSelectDone) {
+  if (!containerEl) return;
+  containerEl.innerHTML = accounts.map((acc) => {
+    const usedStr = fmtTraffic(acc.used_gb, { html: false });
+    const totalStr = acc.total_gb > 0 ? fmtTraffic(acc.total_gb, { html: false }) : _appTr('نامحدود', 'Unlimited');
+    return `
+      <button type="button" class="hdr-switch-acc-item w-full p-2.5 rounded-xl border ${acc.is_active ? 'border-cyan-500/60 s-accent-soft' : 'border-card-border card-inset hover:border-cyan-500/40'} text-start flex items-center justify-between gap-2 transition active:scale-[0.99]" data-id="${escapeHtml(String(acc.id || ''))}">
+        <div class="min-w-0 flex-1 text-start">
+          <div class="font-bold t-main text-xs truncate font-sans" dir="ltr">${escapeHtml(acc.username || '')}</div>
+          <div class="text-[10.5px] t-muted mt-0.5"><span class="font-sans num-bidi" dir="ltr">${usedStr} / ${totalStr}</span></div>
+        </div>
+        ${acc.is_active
+          ? `<span class="badge s-accent-soft border text-[10px] font-bold shrink-0 inline-flex items-center gap-1"><img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-3 h-3 shrink-0" width="12" height="12" alt="" /><span>${_appTr('فعال', 'Active')}</span></span>`
+          : `<span class="badge s-neutral-soft border text-[10px] shrink-0">${_appTr('انتخاب', 'Select')}</span>`}
+      </button>
+    `;
+  }).join('');
+
+  containerEl.querySelectorAll('.hdr-switch-acc-item').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const accId = btn.getAttribute('data-id');
+      if (!accId) return;
+      window.currentAccountId = accId;
+      onSelectDone?.();
+      document.querySelectorAll('#dashboardSubGaugeCard #dashboardRemainingTraffic, #dashboardSubGaugeCard #dashboardPercentRemaining, #dashboardSubGaugeCard #dashboardUsagePill, #dashboardSubGaugeCard #dashboardDaysLeft, #dashboardSubGaugeCard #dashboardTodayUsed').forEach((el) => el.classList.add('skeleton-val'));
+      syncUserDataWithApi(accId);
+      showToast(_appTr('🔄 اکانت فعال تغییر یافت.', '🔄 Active account switched.'));
+      window.hapticFeedback?.('selection');
+    });
+  });
+}
+
+window.copyProfileShowcaseId = function() {
+  const snap = _getUserAccountSnapshot();
+  if (!snap.uid) return;
+  copyToClipboard(snap.uid, _appTr('✅ شناسه کاربری کپی شد.', '✅ User ID copied.'));
+};
+
+window.openProfileAvatarModal = async function() {
+  window.hapticFeedback?.('light');
+  if (typeof window.ensureHtmlPartial === 'function') {
+    await window.ensureHtmlPartial('app', 'account_modals');
+  }
+  const snap = _getUserAccountSnapshot();
+  const imgEl = $('showcaseAvatarImg');
+  const initEl = $('showcaseAvatarInitial');
+  if (initEl) initEl.textContent = snap.initial;
+  if (imgEl && initEl) loadAvatarWithFallback(imgEl, initEl, snap.photoUrl, snap.uid);
+
+  const nameEl = $('showcaseFullName');
+  const sepEl = $('showcaseNameSep');
+  const userEl = $('showcaseUsername');
+  const idEl = $('showcaseTelegramId');
+  if (nameEl) nameEl.textContent = snap.fullName;
+  if (userEl) userEl.textContent = snap.cleanUsername ? `@${snap.cleanUsername}` : '';
+  if (sepEl) sepEl.classList.toggle('hidden', !snap.cleanUsername);
+  if (idEl) idEl.textContent = snap.uid || '—';
+
+  const tierTxt = $('showcaseTierText');
+  if (tierTxt) tierTxt.textContent = snap.loyaltyName;
+
+  const birthBadge = $('showcaseBirthBadge');
+  const birthTxt = $('showcaseBirthText');
+  if (birthBadge && birthTxt) {
+    if (snap.birthStr) {
+      birthTxt.textContent = snap.birthStr;
+      birthBadge.classList.remove('hidden');
+    } else {
+      birthBadge.classList.add('hidden');
+    }
+  }
+
+  const streakBadge = $('showcaseStreakBadge');
+  const streakTxt = $('showcaseStreakText');
+  if (streakBadge && streakTxt) {
+    if (snap.streak > 0) {
+      streakTxt.textContent = _appTr(`${toEnglishDigits(snap.streak)} روز زنجیره`, `${snap.streak}d streak`);
+      streakBadge.classList.remove('hidden');
+    } else {
+      streakBadge.classList.add('hidden');
+    }
+  }
+
+  const tenureBadge = $('showcaseTenureBadge');
+  if (tenureBadge) {
+    if (snap.joinDays > 0) {
+      tenureBadge.textContent = _appTr(`${toEnglishDigits(snap.joinDays)} روز همراهی`, `${snap.joinDays}d member`);
+      tenureBadge.classList.remove('hidden');
+    } else {
+      tenureBadge.classList.add('hidden');
+    }
+  }
+
+  const usedEl = $('showcaseUsedTraffic');
+  if (usedEl) {
+    usedEl.textContent = snap.activeSub ? fmtTraffic(snap.activeSub.used_gb || 0, { html: false }) : '0 GB';
+  }
+  const balEl = $('showcaseWalletBalance');
+  if (balEl) {
+    const m = _appFmtMoney(snap.walletBalance, { floorStars: true });
+    balEl.textContent = m.fullText;
+  }
+
+  openModal('profileAvatarModal');
+  syncTelegramBackButton();
+};
+
+window.closeProfileAvatarModal = function() {
+  closeModal('profileAvatarModal');
+  syncTelegramBackButton();
+};
+
+window.openHeaderAccountModal = async function() {
+  window.hapticFeedback?.('light');
+  if (typeof window.ensureHtmlPartial === 'function') {
+    await window.ensureHtmlPartial('app', 'account_modals');
+  }
+  const snap = _getUserAccountSnapshot();
+  const imgEl = $('hdrModalAvatarImg');
+  const initEl = $('hdrModalAvatarInitial');
+  if (initEl) initEl.textContent = snap.initial;
+  if (imgEl && initEl) loadAvatarWithFallback(imgEl, initEl, snap.photoUrl, snap.uid);
+
+  const nameEl = $('hdrModalFullName');
+  const userEl = $('hdrModalUsername');
+  const hintEl = $('hdrModalSubHint');
+  const balEl = $('hdrModalBalance');
+  const svcEl = $('hdrModalActiveService');
+  const tierEl = $('hdrModalTier');
+  if (nameEl) nameEl.textContent = snap.fullName;
+  if (userEl) userEl.textContent = snap.cleanUsername ? `@${snap.cleanUsername}` : (snap.uid ? `ID: ${snap.uid}` : '');
+  if (hintEl) {
+    hintEl.textContent = snap.hasActiveSub
+      ? _appTr(`${toEnglishDigits(snap.activeSub.days_left ?? 0)} روز باقی‌مانده`, `${snap.activeSub.days_left ?? 0} days left`)
+      : _appTr('فاقد اشتراک فعال', 'No active subscription');
+  }
+  if (balEl) {
+    const m = _appFmtMoney(snap.walletBalance, { floorStars: true });
+    balEl.textContent = m.fullText;
+  }
+  if (svcEl) {
+    if (snap.activeSub) {
+      const rem = snap.activeSub.total_gb > 0
+        ? fmtTraffic(Math.max(0, Number(snap.activeSub.total_gb) - Number(snap.activeSub.used_gb || 0)), { html: false })
+        : _appTr('نامحدود', 'Unlimited');
+      svcEl.textContent = `${snap.activeSub.username || '—'} · ${rem}`;
+    } else {
+      svcEl.textContent = _appTr('بدون سرویس', 'None');
+    }
+  }
+  if (tierEl) tierEl.textContent = snap.loyaltyName;
+
+  const accWrap = $('hdrModalAccountsWrap');
+  const accList = $('hdrModalAccountsList');
+  if (accWrap && accList) {
+    if (snap.accounts.length > 1) {
+      accWrap.classList.remove('hidden');
+      _renderSwitchableAccountsList(accList, snap.accounts, () => closeModal('headerAccountModal'));
+    } else {
+      accWrap.classList.add('hidden');
+      accList.innerHTML = '';
+    }
+  }
+
+  openModal('headerAccountModal');
+  syncTelegramBackButton();
+};
+
+window.closeHeaderAccountModal = function() {
+  closeModal('headerAccountModal');
+  syncTelegramBackButton();
+};
+
+window.openAdvancedAccountSwitcher = function() {
+  closeModal('headerAccountModal');
+  const btn = $('switchAccountBtn');
+  if (btn) {
+    // Open the full switchAccountModal directly (with traffic transfer)
+    (async () => {
+      if (typeof window.ensureHtmlPartial === 'function') {
+        await window.ensureHtmlPartial('app', 'account_modals');
+      }
+      _bindSwitchAccountModalInner();
+      const accounts = window.lastUserData?.accounts || [];
+      const list = $('switchAccountList');
+      if (list) _renderSwitchableAccountsList(list, accounts, () => closeModal('switchAccountModal'));
+      openModal('switchAccountModal');
+      syncTelegramBackButton();
+    })();
+  }
+};
+
+window.quickTopupFromHeaderModal = function() {
+  closeModal('headerAccountModal');
+  window.openTopupModal?.();
+};
+
+window.quickPrivacyFromHeaderModal = function() {
+  closeModal('headerAccountModal');
+  window.openPrivacyCheckModal?.();
+};
+
+window.refreshFromHeaderAccountModal = function() {
+  closeModal('headerAccountModal');
+  window.hapticFeedback?.('impact');
+  syncUserDataWithApi(window.currentAccountId, { refresh: true });
+  showToast(_appTr('🔄 اطلاعات حساب در حال بروزرسانی است...', '🔄 Refreshing account info...'));
+};
+
+window.goToProfileFromHeaderAccountModal = function() {
+  closeModal('headerAccountModal');
+  switchTab('tab-profile');
+};
 
 window.jumpToProfileSetting = function(boxId, subTarget = null) {
   const layout = _readPrefLS('remna_user_profile_layout', ['tabs', 'classic'], 'tabs');
@@ -5460,17 +5680,13 @@ function hydrateUserInterface(data) {
     if (switchBtn) {
       if (accounts.length > 1) {
         switchBtn.classList.remove('hidden');
-        if (usernameEl) {
-          usernameEl.classList.add('cursor-pointer', 'hover:text-blue-200');
-          usernameEl.onclick = () => switchBtn.click();
-        }
       } else {
         switchBtn.classList.add('hidden');
-        if (usernameEl) {
-          usernameEl.classList.remove('cursor-pointer', 'hover:text-blue-200');
-          usernameEl.onclick = null;
-        }
       }
+    }
+    if (usernameEl) {
+      usernameEl.classList.remove('cursor-pointer', 'hover:text-blue-200');
+      usernameEl.onclick = null;
     }
 
     // --- VIP Loyalty Tier & Club Integration ---
