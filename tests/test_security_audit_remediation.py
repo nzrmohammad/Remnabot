@@ -15,7 +15,7 @@ from aiogram.fsm.context import FSMContext
 from aiogram.fsm.storage.base import StorageKey
 from aiogram.fsm.storage.memory import MemoryStorage
 from aiohttp import web
-from aiohttp.test_utils import make_mocked_request
+from aiohttp.test_utils import TestClient, TestServer, make_mocked_request
 
 from bot.db.models import Coupon, GiftCard, Order, Service, User, Wallet
 from bot.db.repositories.coupon_repo import CouponRepository
@@ -836,3 +836,102 @@ def test_ui_ux_accessibility_keyboard_haptics_and_zero_js_dark_leaks():
             if m:
                 js_leaks.append(f"{p.name}:{ln_no}: {m.group(0)}")
     assert not js_leaks, "Found untokenized dark-mode class leaks in JS:\n" + "\n".join(js_leaks)
+
+
+# ---------------------------------------------------------------------- #
+# 9. Security Hardening Regressions (XFF, Zip-Bomb, Metrics Bearer, Escaping)
+# ---------------------------------------------------------------------- #
+def test_client_ip_xff_picks_rightmost_untrusted_ip():
+    from bot.web.auth import get_client_ip
+
+    req_multi = MagicMock()
+    req_multi.remote = "127.0.0.1"
+    req_multi.headers = {"X-Forwarded-For": "1.1.1.1, 45.87.41.10, 10.0.0.5"}
+    assert get_client_ip(req_multi) == "45.87.41.10"
+
+    req_private_only = MagicMock()
+    req_private_only.remote = "127.0.0.1"
+    req_private_only.headers = {"X-Forwarded-For": "10.0.0.2, 172.16.0.3"}
+    assert get_client_ip(req_private_only) == "10.0.0.2"
+
+
+def test_backup_zip_rejects_oversized_uncompressed_entry():
+    from bot.services.backup_restore import _MAX_UNCOMPRESSED_BACKUP_BYTES, _load_json_from_zip
+
+    fake_zf = MagicMock()
+    fake_zf.namelist.return_value = ["dump.json"]
+    fake_info = MagicMock()
+    fake_info.file_size = _MAX_UNCOMPRESSED_BACKUP_BYTES + 1
+    fake_zf.getinfo.return_value = fake_info
+
+    with pytest.raises(ValueError, match="uncompressed size"):
+        _load_json_from_zip(fake_zf)
+
+
+@pytest.mark.anyio
+async def test_metrics_rejects_query_token_and_cors_allows_session_token(session_factory):
+    from bot.db.repositories.app_setting_repo import AppSettingRepository
+    from bot.web.cache import FastCache
+    from bot.web.server import create_web_app
+
+    async with session_factory() as s:
+        await AppSettingRepository(s).set("metrics_token", "prom-secret-999")
+        await s.commit()
+
+    settings = SimpleNamespace(BOT_TOKEN="123:abc", ADMIN_IDS=[1], TIMEZONE="Asia/Tehran", WEB_APP_URL="")
+    app = create_web_app(
+        bot=SimpleNamespace(_me=SimpleNamespace(username="test_bot")),
+        session_factory=session_factory,
+        remnawave=MagicMock(),
+        settings=settings,
+        cache=FastCache(),
+        is_dev=False,
+    )
+    async with TestClient(TestServer(app)) as client:
+        # Query-string token must be rejected
+        r_query = await client.get("/metrics?token=prom-secret-999")
+        assert r_query.status == 403
+        assert "X-Session-Token" in (r_query.headers.get("Access-Control-Allow-Headers") or "")
+
+        # Bearer header must succeed
+        with patch("bot.services.system_health.collect_system_health", AsyncMock(return_value={})), \
+             patch("bot.services.system_health.format_prometheus_metrics", return_value="# ok\n"):
+            r_bearer = await client.get("/metrics", headers={"Authorization": "Bearer prom-secret-999"})
+            assert r_bearer.status == 200
+
+
+@pytest.mark.anyio
+async def test_admin_upload_media_does_not_leak_os_error(tmp_path):
+    from io import BytesIO
+    from PIL import Image
+    from bot.web.admin_settings_api import post_admin_upload_media
+
+    buf = BytesIO()
+    Image.new("RGB", (8, 8), (255, 0, 0)).save(buf, format="PNG")
+    raw_png = buf.getvalue()
+
+    req = make_mocked_request(
+        "POST",
+        "/api/admin/media/upload",
+        headers={"Content-Type": "application/json"},
+        app={"uploads_dir": str(tmp_path)},
+    )
+    req.json = AsyncMock(return_value={"image": __import__("base64").b64encode(raw_png).decode()})
+
+    with patch("bot.web.admin_settings_api._check_admin", return_value={"id": 1, "is_admin": True}), \
+         patch("PIL.Image.Image.save", side_effect=OSError("/secret/internal/path permission denied")):
+        resp = await post_admin_upload_media(req)
+
+    assert resp.status == 500
+    body = json.loads(resp.text)
+    assert "/secret/internal/path" not in body.get("error", "")
+    assert "OSError" not in body.get("error", "")
+
+
+def test_admin_tickets_js_escapes_dynamic_html_fields():
+    src = Path("bot/web/static/js/admin_tickets.js").read_text(encoding="utf-8")
+    assert "escapeHtml(user.vip_icon" in src
+    assert "escapeHtml(String(user.pending_topup_id))" in src
+    assert "escapeHtml(String(topup_id))" in src
+    assert "encodeURIComponent(String(telegram_id))" in src
+    assert "const initial = escapeHtml(" in src

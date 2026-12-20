@@ -2585,7 +2585,7 @@ function renderTutorialApps(osKey) {
                   </div>
                 </div>
                 <button type="button" class="btn-download-prereq shrink-0 w-8 h-8 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white transition flex items-center justify-center active:scale-95 shadow-sm" data-url="${escapeHtml(itemUrl)}" title="${_appTr('دانلود', 'Download')}">
-                  <img src="/static/img/icons/download.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 brightness-0 invert" width="16" height="16" alt="${_appTr('دانلود', 'Download')}" />
+                  <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                 </button>
               </div>
               <p class="text-[11px] t-muted leading-relaxed ${isEn ? 'text-left' : 'text-right'} font-medium" dir="${isEn ? 'ltr' : 'rtl'}">${escapeHtml(itemDesc)}</p>
@@ -2810,7 +2810,7 @@ function renderTutorialApps(osKey) {
             </div>
           </div>
           <button type="button" class="btn-download-dnstool shrink-0 w-8 h-8 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white transition flex items-center justify-center active:scale-95 shadow-sm" data-url="${escapeHtml(toolUrl)}" title="${_appTr('دریافت نرم‌افزار', 'Download Tool')}">
-            <img src="/static/img/icons/download.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 brightness-0 invert" width="16" height="16" alt="${_appTr('دانلود', 'Download')}" />
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           </button>
         </div>
         <p class="text-[11px] t-muted leading-relaxed ${isEn ? 'text-left' : 'text-right'} font-medium" dir="${isEn ? 'ltr' : 'rtl'}">${escapeHtml(toolDesc)}</p>
@@ -3365,7 +3365,7 @@ function _buildTelegramProxiesListHtml(proxies) {
             <span>${_appTr('کپی', 'Copy')}</span>
           </button>
           <button type="button" data-tg-proxy-connect="${safeUrl}" class="btn btn-primary px-2.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1 active:scale-95">
-            ${typeof window.uiIcon === 'function' ? window.uiIcon('link', 'w-3.5 h-3.5 shrink-0 brightness-0 invert') : ''}
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
             <span>${_appTr('اتصال', 'Connect')}</span>
           </button>
         </div>

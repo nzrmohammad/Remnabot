@@ -80,7 +80,7 @@ function showWheelResultModal({ icon = '🎉', title = _wheelTr('تبریک!', '
       anchor.className = 'btn btn-primary inline-flex items-center gap-1.5 px-4 py-2 rounded-xl font-bold text-xs shadow transition active:scale-95';
       const icSpan = document.createElement('span');
       icSpan.className = 'inline-flex items-center justify-center shrink-0';
-      icSpan.innerHTML = typeof window.uiIcon === 'function' ? window.uiIcon('bell', 'w-4 h-4 brightness-0 invert') : '';
+      icSpan.innerHTML = '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>';
       const lblSpan = document.createElement('span');
       lblSpan.textContent = _wheelTr('عضویت در کانال رسمی', 'Join Official Channel');
       anchor.appendChild(icSpan);
