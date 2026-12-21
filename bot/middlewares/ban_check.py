@@ -47,18 +47,18 @@ class BanCheckMiddleware(BaseMiddleware):
         if isinstance(reply_event, CallbackQuery):
             try:
                 await reply_event.answer(BAN_TOAST, show_alert=True)
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.debug("Failed to send ban alert callback answer: %s", exc)
         elif isinstance(reply_event, Message):
             try:
                 await reply_event.answer(ban_text)
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.debug("Failed to send ban notice message: %s", exc)
         elif isinstance(reply_event, InlineQuery):
             try:
                 await reply_event.answer([], cache_time=30, is_personal=True)
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.debug("Failed to answer banned inline query: %s", exc)
 
     async def __call__(
         self,
@@ -88,8 +88,8 @@ class BanCheckMiddleware(BaseMiddleware):
                 if cached in ("1", 1, True):
                     await self._send_banned_reply(reply_event, "fa")
                     return None
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.debug("Ban cache lookup failed for %s: %s", uid, exc)
 
         session = data.get("session")
         if session is not None:
@@ -100,8 +100,8 @@ class BanCheckMiddleware(BaseMiddleware):
                 try:
                     val: Any = {"b": True, "l": lang} if is_banned else "0"
                     await cache.set(ban_cache_key, val, ttl_seconds=60)
-                except Exception:
-                    pass
+                except Exception as exc:
+                    logger.debug("Ban cache write failed for %s: %s", uid, exc)
             if is_banned:
                 logger.warning("Blocked action from banned user %s", uid)
                 await self._send_banned_reply(reply_event, lang)

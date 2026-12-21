@@ -117,8 +117,8 @@ async def get_wheel_status(
         try:
             won_traffic = float(await cache.get(f"wheel:total_won_traffic:{telegram_id}") or 0.0)
             user_coupons = (await cache.get(f"wheel:user_coupons:{telegram_id}")) or []
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.debug("Wheel cache read failed for user %s: %s", telegram_id, exc)
 
     # Fallback to DB for bound wheel coupons when cache/Redis is empty or restarted
     if not user_coupons and session is not None:
@@ -153,8 +153,8 @@ async def get_wheel_status(
                         user_coupons,
                         ttl_seconds=86400 * 8,
                     )
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.debug("Wheel coupon cache backfill failed for user %s: %s", telegram_id, exc)
 
     return {
         "can_spin": not is_cooldown or spin_tickets > 0,
@@ -362,8 +362,8 @@ async def execute_lucky_wheel_spin(
                             try:
                                 cur_traffic = float(await cache.get(f"wheel:total_won_traffic:{telegram_id}") or 0.0)
                                 await cache.set(f"wheel:total_won_traffic:{telegram_id}", cur_traffic + float(chosen["value"]), ttl_seconds=86400 * 365)
-                            except Exception:
-                                pass
+                            except Exception as exc:
+                                logger.debug("Wheel total_won_traffic cache update failed for user %s: %s", telegram_id, exc)
                 else:
                     # Unlimited traffic account: convert volume prize into +1 day bonus so the spin isn't wasted
                     from bot.services.formatting import parse_iso

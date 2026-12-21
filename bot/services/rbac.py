@@ -172,8 +172,8 @@ async def get_cached_admin_roles(session_factory: Any, cache: Any = None) -> dic
             cached = await cache.get(_CACHE_KEY)
             if isinstance(cached, dict):
                 return cached
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.debug("RBAC roles cache read failed: %s", exc)
 
     roles_map: dict[str, str] = {}
     if session_factory is not None:
@@ -189,8 +189,8 @@ async def get_cached_admin_roles(session_factory: Any, cache: Any = None) -> dic
     if cache is not None and hasattr(cache, "set"):
         try:
             await cache.set(_CACHE_KEY, roles_map, ttl_seconds=60)
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.debug("RBAC roles cache write failed: %s", exc)
     return roles_map
 
 
@@ -199,8 +199,8 @@ async def invalidate_admin_roles_cache(cache: Any = None) -> None:
     if cache is not None and hasattr(cache, "delete"):
         try:
             await cache.delete(_CACHE_KEY)
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.debug("RBAC roles cache invalidation failed: %s", exc)
 
 
 async def get_effective_admin_role(
@@ -226,8 +226,8 @@ async def get_effective_admin_role(
             cached = await cache.get(_CACHE_KEY)
             if isinstance(cached, dict):
                 roles_map = cached
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.debug("RBAC roles cache lookup failed: %s", exc)
 
     if roles_map is None and session is not None:
         try:
@@ -237,8 +237,8 @@ async def get_effective_admin_role(
             if cache is not None and hasattr(cache, "set"):
                 try:
                     await cache.set(_CACHE_KEY, roles_map, ttl_seconds=60)
-                except Exception:
-                    pass
+                except Exception as cache_exc:
+                    logger.debug("RBAC roles cache populate failed: %s", cache_exc)
         except Exception as exc:
             logger.debug("Failed reading admin_roles_json from active session: %s", exc)
             roles_map = {}
