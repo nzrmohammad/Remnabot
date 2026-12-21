@@ -2061,10 +2061,19 @@ function _bindMediaLightboxInteractions() {
     if (Math.abs(dx) < 42) return;
     stepMediaLightbox(dx < 0 ? 1 : -1);
   }, { passive: true });
+  const _closeMediaLightboxOnEsc = () => {
+    const m = $('mediaLightboxModal');
+    if (!m || m.classList.contains('hidden')) return false;
+    closeMediaLightbox();
+    return true;
+  };
+  if (typeof window.registerEscapeHandler === 'function') {
+    window.registerEscapeHandler('mediaLightbox', _closeMediaLightboxOnEsc, { priority: 90 });
+  }
   document.addEventListener('keydown', (e) => {
     const m = $('mediaLightboxModal');
     if (!m || m.classList.contains('hidden')) return;
-    if (e.key === 'Escape') {
+    if (e.key === 'Escape' && typeof window.registerEscapeHandler !== 'function') {
       closeMediaLightbox();
     } else if (e.key === 'ArrowRight') {
       stepMediaLightbox(1);

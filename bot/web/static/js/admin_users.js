@@ -472,15 +472,20 @@
       }
     }, true);
 
-    if (document.documentElement && document.documentElement.dataset.adminAvatarEscBound !== '1') {
+    const _closeAdminAvatarOnEsc = () => {
+      const preview = $('adminAvatarPreviewModal');
+      if (preview && !preview.classList.contains('hidden')) {
+        window.adminActions?.closeAdminAvatarPreview?.();
+        return true;
+      }
+      return false;
+    };
+    if (typeof window.registerEscapeHandler === 'function') {
+      window.registerEscapeHandler('adminAvatarPreview', _closeAdminAvatarOnEsc, { priority: 100 });
+    } else if (document.documentElement && document.documentElement.dataset.adminAvatarEscBound !== '1') {
       document.documentElement.dataset.adminAvatarEscBound = '1';
       document.addEventListener('keydown', (e) => {
-        if (e.key !== 'Escape') return;
-        const preview = $('adminAvatarPreviewModal');
-        if (preview && !preview.classList.contains('hidden')) {
-          e.stopPropagation();
-          window.adminActions?.closeAdminAvatarPreview?.();
-        }
+        if (e.key === 'Escape' && _closeAdminAvatarOnEsc()) e.stopPropagation();
       }, true);
     }
   }

@@ -13,6 +13,8 @@ const {
   fmtMoney,
   fmtCompact,
   escapeHtml,
+  registerEscapeHandler,
+  _dispatchEscapeHandlers,
   parseDeviceMeta,
   hapticFeedback,
   getUserHapticProfile,
@@ -2339,6 +2341,35 @@ test('iOS 26 Liquid Glass syncSlidingNavIndicator & chrome colors work across cl
     if (prevDoc === undefined) delete global.document;
     else global.document = prevDoc;
   }
+});
+
+test('registerEscapeHandler dispatches by descending priority and unregisters cleanly', () => {
+  const calls = [];
+  let stopped = false;
+  const fakeEvent = { key: 'Escape', stopPropagation: () => { stopped = true; } };
+
+  registerEscapeHandler('test_low', () => { calls.push('low'); return true; }, { priority: 10 });
+  registerEscapeHandler('test_high_noop', () => { calls.push('high_noop'); return false; }, { priority: 100 });
+  registerEscapeHandler('test_mid', () => { calls.push('mid'); return true; }, { priority: 50 });
+
+  assert.strictEqual(_dispatchEscapeHandlers(fakeEvent), true);
+  assert.deepStrictEqual(calls, ['high_noop', 'mid']);
+  assert.strictEqual(stopped, true);
+
+  // Overwriting by same id replaces handler idempotently
+  calls.length = 0;
+  stopped = false;
+  registerEscapeHandler('test_mid', () => { calls.push('mid_v2'); return false; }, { priority: 50 });
+  assert.strictEqual(_dispatchEscapeHandlers(fakeEvent), true);
+  assert.deepStrictEqual(calls, ['high_noop', 'mid_v2', 'low']);
+
+  // Non-function handler unregisters entry
+  calls.length = 0;
+  registerEscapeHandler('test_low', null);
+  registerEscapeHandler('test_mid', null);
+  registerEscapeHandler('test_high_noop', null);
+  assert.strictEqual(_dispatchEscapeHandlers(fakeEvent), false);
+  assert.deepStrictEqual(calls, []);
 });
 
 (async () => {

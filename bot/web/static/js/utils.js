@@ -2680,6 +2680,31 @@ if (typeof window !== 'undefined') {
   window.getChartThemeTokens = getChartThemeTokens;
 }
 
+// Centralized priority registry for Escape-key dismissal handlers (SSOT)
+const _escapeHandlers = new Map();
+function registerEscapeHandler(id, handler, { priority = 0 } = {}) {
+  const key = String(id || '').trim();
+  if (!key) return;
+  if (typeof handler !== 'function') {
+    _escapeHandlers.delete(key);
+    return;
+  }
+  _escapeHandlers.set(key, { handler, priority: Number(priority) || 0 });
+}
+function _dispatchEscapeHandlers(e) {
+  const entries = Array.from(_escapeHandlers.values()).sort((a, b) => b.priority - a.priority);
+  for (const entry of entries) {
+    if (entry.handler(e) === true) {
+      e?.stopPropagation?.();
+      return true;
+    }
+  }
+  return false;
+}
+if (typeof window !== 'undefined') {
+  window.registerEscapeHandler = registerEscapeHandler;
+}
+
 // Global keyboard accessibility: Tab focus trap in open modal, Enter/Space on [role="button"], Escape to close top dialog
 if (typeof window !== 'undefined' && typeof document !== 'undefined' && !window.__remnaA11yBound) {
   window.__remnaA11yBound = true;
@@ -2712,6 +2737,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined' && !window.
     }
 
     if (e.key === 'Escape') {
+      if (_dispatchEscapeHandlers(e)) return;
       const openModals = Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"]:not(.hidden)'));
       const topModal = getTopOpenModal() || openModals[openModals.length - 1];
       if (!topModal) return;
@@ -3103,24 +3129,23 @@ function renderModalPickerRow({
   subDir = 'ltr',
   extraRowCls = '',
 }) {
-  const esc = typeof escapeHtml === 'function' ? escapeHtml : s => String(s ?? '');
   const baseCls = selected
     ? 'w-full p-2.5 rounded-xl border border-cyan-500/40 bg-cyan-500/10 flex items-center justify-between gap-2 transition'
     : 'w-full p-2.5 rounded-xl border border-card-border card-inset hover:border-cyan-500/30 flex items-center justify-between gap-2 transition';
-  const dirAttr = rowDir ? ` dir="${esc(rowDir)}"` : '';
+  const dirAttr = rowDir ? ` dir="${escapeHtml(rowDir)}"` : '';
   const alignCls = isEnglish ? 'text-left font-en' : 'text-right font-sans';
   const txtDir = isEnglish ? 'ltr' : 'rtl';
   let dataAttrs = '';
   if (data && typeof data === 'object') {
     dataAttrs = Object.entries(data)
-      .map(([k, v]) => ` data-${k.replace(/[A-Z]/g, m => '-' + m.toLowerCase())}="${esc(v ?? '')}"`)
+      .map(([k, v]) => ` data-${k.replace(/[A-Z]/g, m => '-' + m.toLowerCase())}="${escapeHtml(v ?? '')}"`)
       .join('');
   }
   return `
     <button type="button"${dirAttr}${dataAttrs} class="${baseCls} ${extraRowCls}">
       <div class="min-w-0 flex-1 ${alignCls}" dir="${txtDir}">
-        <span class="font-bold t-main block truncate">${esc(title)}</span>
-        ${sub ? `<span class="text-[10px] t-muted block truncate" dir="${esc(subDir)}">${esc(sub)}</span>` : ''}
+        <span class="font-bold t-main block truncate">${escapeHtml(title)}</span>
+        ${sub ? `<span class="text-[10px] t-muted block truncate" dir="${escapeHtml(subDir)}">${escapeHtml(sub)}</span>` : ''}
       </div>
       <span class="w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${selected ? 'bg-cyan-500 text-white' : 'border border-card-border'}">
         ${selected ? '<svg class="w-3 h-3 text-white" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
@@ -3476,7 +3501,6 @@ if (typeof window !== 'undefined') {
 
 function renderFinancialDiagnosticsHtml(diag, { compact = false } = {}) {
   if (!diag || typeof diag !== 'object') return '';
-  const esc = escapeHtml;
   const funnel = diag.funnel || {};
   const overall = funnel.overall || {};
   const cardAuto = funnel.card_auto || {};
@@ -3514,8 +3538,8 @@ function renderFinancialDiagnosticsHtml(diag, { compact = false } = {}) {
           const iconChar = c.ok ? '✅' : (c.severity === 'error' ? '⛔' : '⚠️');
           return `
             <div class="px-2.5 py-1.5 rounded-xl flex items-center justify-between gap-2 text-[10.5px] ${badgeCls}">
-              <span class="font-bold flex items-center gap-1.5 shrink-0">${iconChar} ${esc(c.label)}</span>
-              <span class="truncate text-left opacity-90">${esc(c.detail)}</span>
+              <span class="font-bold flex items-center gap-1.5 shrink-0">${iconChar} ${escapeHtml(c.label)}</span>
+              <span class="truncate text-left opacity-90">${escapeHtml(c.detail)}</span>
             </div>
           `;
         }).join('')}
@@ -3749,6 +3773,8 @@ if (typeof module !== 'undefined' && module.exports) {
     renderFlagHtml,
     getCountryCodeFromEmoji,
     escapeHtml,
+    registerEscapeHandler,
+    _dispatchEscapeHandlers,
     toEnglishDigits,
     toPersianDigits,
     formatPrice,

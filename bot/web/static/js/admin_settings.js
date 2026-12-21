@@ -8,6 +8,11 @@
   const $ = id => document.getElementById(id);
   const api = window.api;
   const tg = window.Telegram?.WebApp;
+  const esc = s => (
+    typeof window.escapeHtml === 'function'
+      ? window.escapeHtml(s)
+      : String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+  );
   const _safeFormatNumber = window.formatNumber || (n => String(n));
   void _safeFormatNumber;
   window.adminActions = window.adminActions || {};
@@ -4312,7 +4317,6 @@
   function _renderAdminRbacList() {
     const box = $('adminRbacList');
     if (!box) return;
-    const esc = typeof window.escapeHtml === 'function' ? window.escapeHtml : (s => String(s ?? ''));
     const roles = _readAdminRolesObj();
     const entries = Object.entries(roles);
     if (!entries.length) {
@@ -4471,7 +4475,6 @@
       return;
     }
 
-    const esc = window.escapeHtml || (s => String(s ?? ''));
     listEl.innerHTML = logs.map((log, idx) => {
       const dt = log.created_at_jalali || (log.created_at ? (window.formatLocalizedDate?.(log.created_at, { withTime: true }) || String(log.created_at).slice(0, 16).replace('T', ' ')) : '—');
       const actionLabel = _formatAuditActionName(log.action);
@@ -4529,7 +4532,6 @@
         badgeEl.textContent = meta.badge;
       }
       if (subEl) subEl.textContent = meta.subtitle;
-      const esc = window.escapeHtml || (s => String(s ?? ''));
       if (allowedList) {
         allowedList.innerHTML = meta.allowed.map(item => `
           <li class="flex items-start gap-1.5">
@@ -4786,7 +4788,6 @@
       const curAction = $('auditLogActionFilter')?.value?.trim() || '';
       const rawActions = Array.isArray(_auditState.actions) ? _auditState.actions : [];
       const rowRenderer = window.renderModalPickerRow;
-      const esc = window.escapeHtml || (s => String(s ?? ''));
 
       const renderOption = (value, title, sub) => {
         const selected = curAction === value;
@@ -4832,7 +4833,6 @@
       if (!row) return;
       const titleEl = $('auditLogDetailTitle');
       const bodyEl = $('auditLogDetailBody');
-      const esc = window.escapeHtml || (s => String(s ?? ''));
       const when = row.created_at_jalali || (row.created_at ? (window.formatLocalizedDate?.(row.created_at, { withTime: true }) || String(row.created_at).slice(0, 16).replace('T', ' ')) : '—');
       const actionTitle = _formatAuditActionName(row.action);
       if (titleEl) titleEl.textContent = actionTitle;
@@ -5337,7 +5337,6 @@
       container.innerHTML = '<div class="text-center py-2.5 text-[11px] t-muted card-inset rounded-xl border border-dashed border-[var(--card-border)]">هنوز پروکسی تلگرامی ثبت نشده است.</div>';
       return;
     }
-    const esc = window.escapeHtml || (s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])));
     container.innerHTML = _adminTelegramProxies.map((item, idx) => {
       const parsed = _normalizeAdminTelegramProxyUrl(item.url);
       const meta = parsed ? `${parsed.server}:${parsed.port}` : item.url;
