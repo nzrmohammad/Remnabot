@@ -39,7 +39,7 @@ from bot.db.models import (
 from bot.db.repositories.user_repo import UserRepository, normalize_email_address
 from bot.db.repositories.wallet_repo import WalletRepository
 from bot.services.formatting import ltr_frag
-from bot.web.admin_common import _check_admin, db_session
+from bot.web.admin_common import _check_admin, api_error_response, db_session, parse_json_object
 from bot.web.cache import FastCache, invalidate_user_cache
 
 _DIGIT_TRANS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
@@ -91,12 +91,9 @@ async def post_admin_modify_user(request: web.Request) -> web.Response:
     if not admin:
         return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
 
-    try:
-        body = await request.json()
-    except Exception:
-        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
-    if not isinstance(body, dict):
-        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
+    body, json_err = await parse_json_object(request)
+    if json_err:
+        return json_err
 
     target_id, err_resp = _parse_telegram_id(body.get("telegram_id"))
     if err_resp:
@@ -317,12 +314,9 @@ async def post_admin_user_wallet(request: web.Request) -> web.Response:
     if not admin:
         return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
 
-    try:
-        body = await request.json()
-    except Exception:
-        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
-    if not isinstance(body, dict):
-        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
+    body, json_err = await parse_json_object(request)
+    if json_err:
+        return json_err
 
     target_id, err_resp = _parse_telegram_id(body.get("telegram_id"))
     if err_resp:
@@ -525,15 +519,10 @@ async def post_admin_create_user(request: web.Request) -> web.Response:
     )
 
     if not created_user:
-        from bot.services.error_reporter import attach_request_error
-
-        attach_request_error(
+        return api_error_response(
             request,
             f"remnawave.create_user returned falsy for username={username} telegram_id={telegram_id}",
-        )
-        return web.json_response(
-            {"ok": False, "error": "خطا در ایجاد کاربر در پنل رمناویو."},
-            status=500,
+            "خطا در ایجاد کاربر در پنل رمناویو.",
         )
 
     # Step 2: Atomic DB registration with compensation rollback
@@ -617,12 +606,9 @@ async def post_admin_update_user_profile(request: web.Request) -> web.Response:
     if not admin:
         return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
 
-    try:
-        body = await request.json()
-    except Exception:
-        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
-    if not isinstance(body, dict):
-        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
+    body, json_err = await parse_json_object(request)
+    if json_err:
+        return json_err
 
     target_id, err_resp = _parse_telegram_id(body.get("telegram_id"))
     if err_resp:
@@ -844,12 +830,9 @@ async def post_admin_user_delete(request: web.Request) -> web.Response:
     if not admin:
         return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
 
-    try:
-        body = await request.json()
-    except Exception:
-        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
-    if not isinstance(body, dict):
-        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
+    body, json_err = await parse_json_object(request)
+    if json_err:
+        return json_err
 
     target_id, err_resp = _parse_telegram_id(body.get("telegram_id"))
     if err_resp:

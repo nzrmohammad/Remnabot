@@ -256,8 +256,8 @@ def _classify_panel_account(panel_users: list[dict[str, Any]], now_utc: datetime
             if jdatetime:
                 exp_j = jdatetime.datetime.fromgregorian(datetime=exp_dt)
                 expire_jalali_str = f"{exp_j.year}/{exp_j.month:02d}/{exp_j.day:02d}"
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.debug("Failed parsing expireAt %r: %s", expire_at_str, exc)
 
     is_expiring = False
     is_expired = False
@@ -505,8 +505,8 @@ def _serialize_user_item(
                 datetime=reg_dt if reg_dt.tzinfo else reg_dt.replace(tzinfo=timezone.utc)
             )
             user_reg_jalali = f"{j_reg.year}/{j_reg.month:02d}/{j_reg.day:02d}"
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.debug("Failed formatting created_at Jalali for user %s: %s", u.telegram_id, exc)
 
     connected_countries = _resolve_user_connected_countries(
         u.telegram_id,

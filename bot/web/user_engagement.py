@@ -20,17 +20,17 @@ from bot.services.engagement_service import (
     transfer_wallet_balance,
 )
 from bot.web.cache import FastCache, invalidate_user_cache, user_action_lock
-from bot.web.user_common import db_session, enforce_invite_only, require_user, resolve_tma_lang
+from bot.web.user_common import (
+    db_session,
+    enforce_invite_only,
+    parse_json_or_empty,
+    require_user,
+    resolve_tma_lang,
+)
 
 logger = logging.getLogger(__name__)
 
-
-async def _parse_json_dict(request: web.Request) -> dict:
-    try:
-        body = await request.json()
-        return body if isinstance(body, dict) else {}
-    except Exception:
-        return {}
+_parse_json_dict = parse_json_or_empty
 
 
 async def post_user_quest_event(request: web.Request) -> web.Response:

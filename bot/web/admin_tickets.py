@@ -23,7 +23,7 @@ from bot.services.support_chat import (
     get_active_thread_ids,
     get_support_messages,
 )
-from bot.web.admin_common import _check_admin, db_session
+from bot.web.admin_common import _check_admin, api_error_response, db_session, parse_json_object
 from bot.web.cache import FastCache
 
 logger = logging.getLogger(__name__)
@@ -237,12 +237,9 @@ async def post_admin_reply_ticket(request: web.Request) -> web.Response:
     if not admin:
         return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
 
-    try:
-        body = await request.json()
-    except Exception:
-        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
-    if not isinstance(body, dict):
-        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
+    body, json_err = await parse_json_object(request)
+    if json_err:
+        return json_err
 
     target_id_raw = body.get("telegram_id")
     reply_text = str(body.get("reply_text") or "").strip()
@@ -268,11 +265,14 @@ async def post_admin_reply_ticket(request: web.Request) -> web.Response:
             **({"reply_markup": tma_kb} if tma_kb is not None else {}),
         )
     except Exception as exc:
-        from bot.services.error_reporter import attach_request_error
-
-        logger.exception("Failed to send reply to user %s: %s", target_id, exc)
-        attach_request_error(request, exc, note=f"reply_target={target_id}")
-        return web.json_response({"ok": False, "error": "خطا در ارسال پیام به تلگرام کاربر."}, status=500)
+        return api_error_response(
+            request,
+            exc,
+            "خطا در ارسال پیام به تلگرام کاربر.",
+            note=f"reply_target={target_id}",
+            log=logger,
+            log_msg=f"Failed to send reply to user {target_id}",
+        )
 
     cache: FastCache = request.app["cache"]
     now_ts = int(time.time())

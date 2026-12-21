@@ -1109,3 +1109,31 @@ async def test_global_error_middleware_forwards_attached_exception():
     assert kwargs["exc"] is orig_exc
     assert "bytes=2500" in kwargs["context"]
     assert kwargs["user_id"] == 999111
+
+
+@pytest.mark.anyio
+async def test_shared_parse_json_object_and_api_error_response():
+    from bot.web.admin_common import api_error_response, parse_json_object
+
+    req_bad = make_mocked_request("POST", "/api/admin/plan/save")
+    req_bad.json = AsyncMock(side_effect=ValueError("bad json"))
+    data, err = await parse_json_object(req_bad)
+    assert data is None and err is not None and err.status == 400
+
+    req_list = make_mocked_request("POST", "/api/admin/plan/save")
+    req_list.json = AsyncMock(return_value=[1, 2, 3])
+    data, err = await parse_json_object(req_list)
+    assert data is None and err is not None and err.status == 400
+
+    req_ok = make_mocked_request("POST", "/api/admin/plan/save")
+    req_ok.json = AsyncMock(return_value={"id": 5})
+    data, err = await parse_json_object(req_ok)
+    assert err is None and data == {"id": 5}
+
+    req_err = make_mocked_request("GET", "/api/admin/test")
+    boom = RuntimeError("secret db detail")
+    resp = api_error_response(req_err, boom, "خطای عمومی", note="ctx=1", error_key="message")
+    assert resp.status == 500
+    assert json.loads(resp.text) == {"ok": False, "message": "خطای عمومی"}
+    assert req_err["_error_exc"] is boom
+    assert req_err["_error_note"] == "ctx=1"

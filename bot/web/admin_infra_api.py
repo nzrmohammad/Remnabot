@@ -10,8 +10,7 @@ from sqlalchemy import func, select
 
 from bot.db.models import AdminLog, Order
 from bot.db.repositories.node_cost_repo import NodeCostRepository
-from bot.web.admin_common import _check_admin as _default_check_admin
-from bot.web.admin_common import db_session
+from bot.web.admin_common import api_error_response, check_admin_via_routes, db_session
 from bot.web.admin_infra_ssl_releases import (
     APPSTORE_IDS,
     GITHUB_REPOS,
@@ -42,9 +41,7 @@ logger = logging.getLogger(__name__)
 
 
 def _check_admin(request):
-    import bot.web.routes_admin as routes_admin
-    check_fn = getattr(routes_admin, "_check_admin", _default_check_admin)
-    return check_fn(request)
+    return check_admin_via_routes(request)
 
 
 async def get_admin_infra_billing(request: web.Request) -> web.Response:
@@ -158,11 +155,9 @@ async def get_admin_infra_billing(request: web.Request) -> web.Response:
                 }
             })
     except Exception as exc:
-        from bot.services.error_reporter import attach_request_error
-
-        logger.exception("Error in get_admin_infra_billing: %s", exc)
-        attach_request_error(request, exc, note="infra_billing")
-        return web.json_response({"ok": False, "error": "خطا در محاسبه هزینه‌های زیرساخت."}, status=500)
+        return api_error_response(
+            request, exc, "خطا در محاسبه هزینه‌های زیرساخت.", note="infra_billing", log=logger, log_msg="Error in get_admin_infra_billing"
+        )
 
 
 async def _invalidate_node_caches(request: web.Request) -> None:

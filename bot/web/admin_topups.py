@@ -17,7 +17,7 @@ from bot.db.repositories.wallet_repo import WalletRepository
 from bot.services.app_settings import get_store_settings
 from bot.services.system_health import collect_financial_diagnostics
 from bot.services.topups import decide_topup
-from bot.web.admin_common import _check_admin, db_session
+from bot.web.admin_common import _check_admin, db_session, parse_json_object
 
 logger = logging.getLogger(__name__)
 
@@ -119,12 +119,9 @@ async def post_admin_topup_action(request: web.Request) -> web.Response:
     if not admin:
         return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
 
-    try:
-        body = await request.json()
-    except Exception:
-        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
-    if not isinstance(body, dict):
-        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
+    body, json_err = await parse_json_object(request)
+    if json_err:
+        return json_err
 
     topup_id = body.get("topup_id")
     raw_approved = body.get("approved") if "approved" in body else body.get("approve")
@@ -374,12 +371,9 @@ async def post_admin_verify_crypto_tx(request: web.Request) -> web.Response:
     if not admin:
         return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
 
-    try:
-        body = await request.json()
-    except Exception:
-        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
-    if not isinstance(body, dict):
-        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
+    body, json_err = await parse_json_object(request)
+    if json_err:
+        return json_err
 
     tx_id = str(body.get("tx_id") or "").strip()
     network = str(body.get("network") or "auto").strip()

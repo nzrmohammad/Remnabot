@@ -11,7 +11,14 @@ from bot.locales.texts import normalize_lang, t
 from bot.services.loyalty import get_user_loyalty
 from bot.services.purchases import execute_purchase, filter_active_panel_users
 from bot.web.cache import FastCache, invalidate_user_cache, user_action_lock
-from bot.web.user_common import db_session, enforce_invite_only, require_user, resolve_tma_lang
+from bot.web.user_common import (
+    api_error_response,
+    db_session,
+    enforce_invite_only,
+    parse_json_or_empty,
+    require_user,
+    resolve_tma_lang,
+)
 from bot.web.user_shop_custom import (
     compute_custom_plan_price,
     get_extra_device_rate,
@@ -76,13 +83,7 @@ async def _do_user_spin(
     from bot.services.wheel_service import execute_lucky_wheel_spin
 
     resolved_lang = req_lang or resolve_tma_lang(request)
-    body = {}
-    try:
-        body = await request.json()
-    except Exception:
-        pass
-    if not isinstance(body, dict):
-        body = {}
+    body = await parse_json_or_empty(request)
     use_ticket_req = bool(body.get("use_ticket") or request.query.get("use_ticket") in ("1", "true", "True"))
 
     settings = request.app.get("settings")
@@ -186,13 +187,7 @@ async def post_user_revoke_sub(request: web.Request) -> web.Response:
         )
 
     telegram_id = int(user_auth["id"])
-    data = {}
-    try:
-        data = await request.json()
-    except Exception:
-        pass
-    if not isinstance(data, dict):
-        data = {}
+    data = await parse_json_or_empty(request)
 
     remnawave = request.app["remnawave"]
     panel_users = await remnawave.get_users_by_telegram_id(telegram_id)
@@ -211,15 +206,10 @@ async def post_user_revoke_sub(request: web.Request) -> web.Response:
     else:
         revoked = await remnawave.revoke_user_subscription(primary_id)
     if not revoked:
-        from bot.services.error_reporter import attach_request_error
-
-        attach_request_error(
+        return api_error_response(
             request,
             f"revoke_user_subscription returned falsy for user={telegram_id} primary_id={primary_id}",
-        )
-        return web.json_response(
-            {"ok": False, "error": "Failed to revoke subscription link." if is_en else "خطا در تغییر لینک اشتراک."},
-            status=500,
+            "Failed to revoke subscription link." if is_en else "خطا در تغییر لینک اشتراک.",
         )
 
     cache: FastCache = request.app["cache"]

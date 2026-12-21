@@ -475,8 +475,8 @@ async def _fetch_user_perks_and_settings(
         raw_gt = await cache.get(f"wheel:total_won_traffic:{telegram_id}")
         if raw_gt is not None:
             total_gift_traffic = float(raw_gt)
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.debug("Failed reading total_won_traffic cache for %s: %s", telegram_id, exc)
 
     birthday_claimed = False
     try:
@@ -485,8 +485,8 @@ async def _fetch_user_perks_and_settings(
         today_j = jdatetime.date.fromgregorian(date=now_tehran.date()) if jdatetime else None
         if today_j:
             birthday_claimed = bool(await cache.get(f"birthday_reward:{telegram_id}:{today_j.year}"))
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.debug("Failed reading birthday_reward cache for %s: %s", telegram_id, exc)
 
     return settings_combined, active_won_coupons, wheel_status, total_gift_traffic, birthday_claimed
 
@@ -1245,8 +1245,8 @@ async def _get_user_me_uncached(
                     datetime=db_user.created_at.astimezone(ZoneInfo(tz_name)) if db_user.created_at.tzinfo else db_user.created_at
                 )
                 user_reg_jalali = f"{u_j.year}/{u_j.month:02d}/{u_j.day:02d}"
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.debug("Failed formatting registration Jalali date for %s: %s", telegram_id, exc)
 
         days_until_birthday = None
         is_birthday_today = False
@@ -1301,8 +1301,8 @@ async def _get_user_me_uncached(
             claimed_actions = set(claim_res.scalars().all())
             easter_egg_claimed = "easter_egg_vip" in claimed_actions
             profile_completion_reward_claimed = "profile_completion_reward" in claimed_actions
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.debug("Failed checking claimed reward flags for %s: %s", telegram_id, exc)
 
         membership_days = 0
         if db_user.created_at:

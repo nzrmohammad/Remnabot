@@ -38,6 +38,38 @@ async def parse_json_dict(request: web.Request) -> tuple[dict[str, Any] | None, 
         return None, web.json_response({"ok": False, "message": t(lang, "err_invalid_json")}, status=400)
 
 
+async def parse_json_or_empty(request: web.Request) -> dict[str, Any]:
+    """Safely parse request body as a JSON dict, returning {} on malformed or non-object payloads."""
+    try:
+        body = await request.json()
+        return body if isinstance(body, dict) else {}
+    except Exception:
+        return {}
+
+
+def api_error_response(
+    request: web.Request,
+    exc: BaseException | str,
+    message: str,
+    *,
+    status: int = 500,
+    note: str | None = None,
+    log: Any = None,
+    log_msg: str | None = None,
+    error_key: str = "error",
+) -> web.Response:
+    """Log exception cleanly, attach real error context for 5xx alerts, and return a safe JSON response."""
+    from bot.services.error_reporter import attach_request_error
+
+    if log is not None:
+        if isinstance(exc, BaseException):
+            log.exception("%s: %s", log_msg or message, exc)
+        else:
+            log.error("%s: %s", log_msg or message, exc)
+    attach_request_error(request, exc, note=note)
+    return web.json_response({"ok": False, error_key: message}, status=status)
+
+
 def format_support_link(raw_contact: str) -> str:
     """Normalize Telegram username/URL into a clickable https support URL."""
     raw = (raw_contact or "").strip()

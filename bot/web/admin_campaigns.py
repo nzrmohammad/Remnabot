@@ -9,7 +9,7 @@ from aiohttp import web
 from bot.common.links import ad_link, resolve_bot_username
 from bot.services.broadcast import resolve_broadcast_recipients as _resolve_broadcast_recipients
 from bot.services.task_queue import execute_broadcast_job, save_broadcast_job
-from bot.web.admin_common import _check_admin, db_session
+from bot.web.admin_common import _check_admin, db_session, parse_json_object
 
 logger = logging.getLogger(__name__)
 
@@ -23,12 +23,9 @@ async def post_admin_broadcast(request: web.Request) -> web.Response:
     if not admin:
         return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
 
-    try:
-        body = await request.json()
-    except Exception:
-        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
-    if not isinstance(body, dict):
-        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
+    body, json_err = await parse_json_object(request)
+    if json_err:
+        return json_err
 
     text = (body.get("message") or "").strip()
     photo_raw = (body.get("photo") or body.get("photo_url") or "").strip()
@@ -181,12 +178,9 @@ async def post_admin_campaign_create(request: web.Request) -> web.Response:
     if not admin:
         return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
 
-    try:
-        body = await request.json()
-    except Exception:
-        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
-    if not isinstance(body, dict):
-        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
+    body, json_err = await parse_json_object(request)
+    if json_err:
+        return json_err
 
     name = str(body.get("name") or "").strip()
     code = str(body.get("code") or "").strip().lower()
@@ -235,12 +229,9 @@ async def post_admin_campaign_delete(request: web.Request) -> web.Response:
     if not admin:
         return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
 
-    try:
-        body = await request.json()
-    except Exception:
-        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
-    if not isinstance(body, dict):
-        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
+    body, json_err = await parse_json_object(request)
+    if json_err:
+        return json_err
 
     cid = body.get("id")
     if not cid:
@@ -282,12 +273,9 @@ async def post_admin_giveaway_create(request: web.Request) -> web.Response:
     admin = _check_admin(request)
     if not admin:
         return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
-    try:
-        body = await request.json()
-    except Exception:
-        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
-    if not isinstance(body, dict):
-        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
+    body, json_err = await parse_json_object(request)
+    if json_err:
+        return json_err
 
     from bot.services.giveaway_service import create_giveaway
 
@@ -310,11 +298,10 @@ async def post_admin_giveaway_draw(request: web.Request) -> web.Response:
     admin = _check_admin(request)
     if not admin:
         return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
-    try:
-        body = await request.json()
-    except Exception:
-        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
-    raw_id = body.get("id") if isinstance(body, dict) else None
+    body, json_err = await parse_json_object(request)
+    if json_err:
+        return json_err
+    raw_id = body.get("id")
     if isinstance(raw_id, bool) or not str(raw_id or "").isdigit():
         return web.json_response({"ok": False, "error": "شناسه قرعه‌کشی نامعتبر است."}, status=400)
 
@@ -336,11 +323,10 @@ async def post_admin_giveaway_cancel(request: web.Request) -> web.Response:
     admin = _check_admin(request)
     if not admin:
         return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
-    try:
-        body = await request.json()
-    except Exception:
-        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
-    raw_id = body.get("id") if isinstance(body, dict) else None
+    body, json_err = await parse_json_object(request)
+    if json_err:
+        return json_err
+    raw_id = body.get("id")
     if isinstance(raw_id, bool) or not str(raw_id or "").isdigit():
         return web.json_response({"ok": False, "error": "شناسه قرعه‌کشی نامعتبر است."}, status=400)
 
@@ -356,11 +342,10 @@ async def post_admin_giveaway_delete(request: web.Request) -> web.Response:
     admin = _check_admin(request)
     if not admin:
         return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
-    try:
-        body = await request.json()
-    except Exception:
-        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
-    raw_id = body.get("id") if isinstance(body, dict) else None
+    body, json_err = await parse_json_object(request)
+    if json_err:
+        return json_err
+    raw_id = body.get("id")
     if isinstance(raw_id, bool) or not str(raw_id or "").isdigit():
         return web.json_response({"ok": False, "error": "شناسه قرعه‌کشی نامعتبر است."}, status=400)
 

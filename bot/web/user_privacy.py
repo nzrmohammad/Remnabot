@@ -147,8 +147,8 @@ async def _lookup_ip_intel(ip_str: str, *, cache: Any = None, lang: str = "fa") 
                             intel["asn"] = f"AS{asn_val}" if asn_val else ""
                             intel["timezone"] = str(tz.get("id") or "").strip()
                             intel["timezone_offset"] = str(tz.get("utc") or "").strip()
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.debug("ipwho.is lookup failed for %s: %s", norm, exc)
 
             # Secondary enrichment / fallback: ip-api.com (provides proxy, hosting & mobile flags)
             ip_api_ok = False
@@ -179,8 +179,8 @@ async def _lookup_ip_intel(ip_str: str, *, cache: Any = None, lang: str = "fa") 
                             intel["is_proxy"] = bool(d2.get("proxy"))
                             intel["is_hosting"] = bool(d2.get("hosting"))
                             intel["is_mobile"] = bool(d2.get("mobile"))
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.debug("ip-api.com lookup failed for %s: %s", norm, exc)
     except Exception:
         ip_api_ok = False
 
@@ -229,8 +229,8 @@ async def _lookup_abuse_score(
                         result["abuse_confidence_score"] = int(score)
                         result["abuse_reports"] = int(data.get("totalReports") or 0)
                         await _cache_set_json(cache, cache_key, result, _ABUSE_INTEL_TTL)
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.debug("AbuseIPDB lookup failed for %s: %s", norm, exc)
     return result
 
 

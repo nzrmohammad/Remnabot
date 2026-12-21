@@ -11,26 +11,17 @@ from aiohttp import web
 
 from bot.db.models import AdminLog
 from bot.db.repositories.node_cost_repo import NodeCostRepository
-from bot.web.admin_common import _check_admin as _default_check_admin
-from bot.web.admin_common import db_session
+from bot.web.admin_common import check_admin_via_routes, db_session, parse_json_or_empty
 from bot.web.admin_infra_api import _invalidate_node_caches
 
 logger = logging.getLogger(__name__)
 
 
 def _check_admin(request: web.Request) -> dict[str, Any] | None:
-    import bot.web.routes_admin as routes_admin
-
-    check_fn = getattr(routes_admin, "_check_admin", _default_check_admin)
-    return check_fn(request)
+    return check_admin_via_routes(request)
 
 
-async def _parse_json(request: web.Request) -> dict[str, Any]:
-    try:
-        body = await request.json()
-        return body if isinstance(body, dict) else {}
-    except Exception:
-        return {}
+_parse_json = parse_json_or_empty
 
 
 def _require_admin_remnawave(

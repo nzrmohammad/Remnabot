@@ -18,7 +18,7 @@ from bot.db.models import (
     Wallet,
     WalletLedger,
 )
-from bot.web.admin_common import _check_admin, db_session
+from bot.web.admin_common import _check_admin, api_error_response, db_session
 
 try:
     import jdatetime
@@ -295,11 +295,14 @@ async def get_admin_user_sessions(request: web.Request) -> web.Response:
         user_sessions = await remnawave.get_user_live_sessions(primary_id)
         return web.json_response({"ok": True, "data": user_sessions})
     except Exception as exc:
-        from bot.services.error_reporter import attach_request_error
-
-        logger.exception("Error fetching user live sessions for target_id=%s: %s", target_id, exc)
-        attach_request_error(request, exc, note=f"target_id={target_id}")
-        return web.json_response({"ok": False, "error": "خطا در دریافت نشست‌های زنده کاربر."}, status=500)
+        return api_error_response(
+            request,
+            exc,
+            "خطا در دریافت نشست‌های زنده کاربر.",
+            note=f"target_id={target_id}",
+            log=logger,
+            log_msg=f"Error fetching user live sessions for target_id={target_id}",
+        )
 
 
 async def get_admin_sessions_explorer(request: web.Request) -> web.Response:
@@ -320,11 +323,14 @@ async def get_admin_sessions_explorer(request: web.Request) -> web.Response:
                     u["uniqueIps"] = sorted(list(u["uniqueIps"]))
         return web.json_response({"ok": True, "data": data})
     except Exception as exc:
-        from bot.services.error_reporter import attach_request_error
-
-        logger.exception("Error fetching sessions explorer data: %s", exc)
-        attach_request_error(request, exc, note="sessions_explorer")
-        return web.json_response({"ok": False, "error": "خطا در دریافت لیست اتصالات زنده."}, status=500)
+        return api_error_response(
+            request,
+            exc,
+            "خطا در دریافت لیست اتصالات زنده.",
+            note="sessions_explorer",
+            log=logger,
+            log_msg="Error fetching sessions explorer data",
+        )
 
 
 def _clean_query_ident(val: str | None) -> str | None:

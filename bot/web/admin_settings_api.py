@@ -12,8 +12,7 @@ from bot.db.repositories.app_setting_repo import AppSettingRepository
 from bot.db.repositories.card_auto_repo import CardAutoRepository
 from bot.db.repositories.crypto_repo import CryptoRepository
 from bot.services.app_settings import get_store_settings, parse_allowed_squad_uuids
-from bot.web.admin_common import _check_admin as _default_check_admin
-from bot.web.admin_common import db_session
+from bot.web.admin_common import check_admin_via_routes, db_session, parse_json_object
 
 logger = logging.getLogger(__name__)
 _BACKGROUND_FLASH_TASKS: set[asyncio.Task[Any]] = set()
@@ -33,9 +32,7 @@ def _mask_secret(raw: str | None) -> str:
 
 
 def _check_admin(request):
-    import bot.web.routes_admin as routes_admin
-    check_fn = getattr(routes_admin, "_check_admin", _default_check_admin)
-    return check_fn(request)
+    return check_admin_via_routes(request)
 
 
 async def get_admin_settings(request: web.Request) -> web.Response:
@@ -258,12 +255,9 @@ async def post_admin_settings(request: web.Request) -> web.Response:
     if not admin:
         return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
 
-    try:
-        body = await request.json()
-    except Exception:
-        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
-    if not isinstance(body, dict):
-        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
+    body, json_err = await parse_json_object(request)
+    if json_err:
+        return json_err
 
     async with db_session(request) as session:
         app_repo = AppSettingRepository(session)

@@ -7,10 +7,33 @@ from aiohttp import web
 from bot.services.rbac import VALID_ADMIN_ROLES, has_admin_permission, permissions_for_role
 from bot.web.auth import get_authenticated_user, resolve_cached_auth
 from bot.web.db import db_session as db_session
+from bot.web.user_common import api_error_response as api_error_response
+from bot.web.user_common import parse_json_or_empty as parse_json_or_empty
 
 EMOJI_PATTERN = re.compile(
     r"[\U00010000-\U0010ffff]|[\u200d\u200c\u2600-\u27bf\u2300-\u23ff\u2b50-\u2b55\u203c-\u2049\u2122\u2139\u24c2\u3030\u303d\u3297\u3299]"
 )
+
+
+def check_admin_via_routes(request: web.Request) -> dict[str, Any] | None:
+    """Resolve admin auth while respecting monkeypatches on `bot.web.routes_admin._check_admin`."""
+    import bot.web.routes_admin as routes_admin
+
+    check_fn = getattr(routes_admin, "_check_admin", _check_admin)
+    return check_fn(request)
+
+
+async def parse_json_object(
+    request: web.Request,
+) -> tuple[dict[str, Any] | None, web.Response | None]:
+    """Parse an admin request JSON body as a dict or return a standard 400 Invalid JSON response."""
+    try:
+        body = await request.json()
+    except Exception:
+        return None, web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
+    if not isinstance(body, dict):
+        return None, web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
+    return body, None
 
 
 def _check_admin(request: web.Request) -> dict[str, Any] | None:

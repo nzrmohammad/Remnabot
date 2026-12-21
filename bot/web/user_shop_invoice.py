@@ -156,13 +156,14 @@ async def post_user_send_invoice_telegram(request: web.Request) -> web.Response:
             clean_enabled=clean_invoice,
         )
         if not sent:
-            from bot.services.error_reporter import attach_request_error
+            from bot.web.user_common import api_error_response
 
-            attach_request_error(
+            return api_error_response(
                 request,
                 f"send_invoice_to_telegram returned False for order_id={order_id} user={telegram_id}",
+                "Failed to send message to your Telegram." if is_en else "خطا در ارسال پیام به تلگرام شما.",
+                error_key="message",
             )
-            return web.json_response({"ok": False, "message": "Failed to send message to your Telegram." if is_en else "خطا در ارسال پیام به تلگرام شما."}, status=500)
 
         return web.json_response({
             "ok": True,

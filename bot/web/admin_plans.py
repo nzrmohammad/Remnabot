@@ -16,7 +16,7 @@ from bot.db.repositories.service_repo import SERVICE_ORDER_BY
 from bot.db.repositories.user_repo import UserRepository
 from bot.services.app_settings import get_store_settings
 from bot.services.promotions import get_active_flash_sale
-from bot.web.admin_common import _check_admin, db_session
+from bot.web.admin_common import _check_admin, api_error_response, db_session, parse_json_object
 
 logger = logging.getLogger(__name__)
 
@@ -146,11 +146,14 @@ async def get_admin_remnawave_squads(request: web.Request) -> web.Response:
                 squads.append({"uuid": str(uuid), "name": str(name)})
         return web.json_response({"ok": True, "squads": squads})
     except Exception as exc:
-        from bot.services.error_reporter import attach_request_error
-
-        logger.exception("Failed to fetch internal squads from Remnawave: %s", exc)
-        attach_request_error(request, exc, note="remnawave.get_internal_squads")
-        return web.json_response({"ok": False, "error": "خطا در دریافت لیست اسکوادها از پنل"}, status=500)
+        return api_error_response(
+            request,
+            exc,
+            "خطا در دریافت لیست اسکوادها از پنل",
+            note="remnawave.get_internal_squads",
+            log=logger,
+            log_msg="Failed to fetch internal squads from Remnawave",
+        )
 
 
 async def post_admin_plan_save(request: web.Request) -> web.Response:
@@ -159,12 +162,9 @@ async def post_admin_plan_save(request: web.Request) -> web.Response:
     if not admin:
         return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
 
-    try:
-        body = await request.json()
-    except Exception:
-        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
-    if not isinstance(body, dict):
-        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
+    body, json_err = await parse_json_object(request)
+    if json_err:
+        return json_err
 
     plan_id = body.get("id")
     name = str(body.get("name") or "").strip()
@@ -271,12 +271,9 @@ async def post_admin_plan_reorder(request: web.Request) -> web.Response:
     if not admin:
         return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
 
-    try:
-        body = await request.json()
-    except Exception:
-        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
-    if not isinstance(body, dict):
-        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
+    body, json_err = await parse_json_object(request)
+    if json_err:
+        return json_err
 
     raw_ids = body.get("plan_ids")
     if not isinstance(raw_ids, list) or not raw_ids:
@@ -377,12 +374,9 @@ async def post_admin_plans_bulk_toggle(request: web.Request) -> web.Response:
     if not admin:
         return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
 
-    try:
-        body = await request.json()
-    except Exception:
-        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
-    if not isinstance(body, dict):
-        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
+    body, json_err = await parse_json_object(request)
+    if json_err:
+        return json_err
 
     if "is_active" not in body:
         return web.json_response({"ok": False, "error": "وضعیت هدف الزامی است."}, status=400)
@@ -501,12 +495,9 @@ async def post_admin_coupon_save(request: web.Request) -> web.Response:
     if not admin:
         return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
 
-    try:
-        body = await request.json()
-    except Exception:
-        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
-    if not isinstance(body, dict):
-        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
+    body, json_err = await parse_json_object(request)
+    if json_err:
+        return json_err
 
     code = str(body.get("code") or "").strip().upper()
     if not code:
@@ -664,12 +655,9 @@ async def post_admin_batch_vouchers(request: web.Request) -> web.Response:
     if not admin:
         return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
 
-    try:
-        body = await request.json()
-    except Exception:
-        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
-    if not isinstance(body, dict):
-        return web.json_response({"ok": False, "error": "Invalid JSON"}, status=400)
+    body, json_err = await parse_json_object(request)
+    if json_err:
+        return json_err
 
     if not isinstance(body, dict):
         return web.json_response({"ok": False, "error": "فرمت داده نامعتبر است."}, status=400)
