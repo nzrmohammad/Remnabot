@@ -28,12 +28,7 @@ MAX_GIVEAWAY_HOURS = 720
 _SYS_RNG = secrets.SystemRandom()
 
 
-def _as_utc(dt: datetime | None) -> datetime | None:
-    if dt is None:
-        return None
-    if dt.tzinfo is None:
-        return dt.replace(tzinfo=timezone.utc)
-    return dt.astimezone(timezone.utc)
+from bot.services.formatting import as_utc as _as_utc
 
 
 def _generate_giveaway_code() -> str:

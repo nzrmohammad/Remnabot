@@ -19,10 +19,7 @@ logger = logging.getLogger(__name__)
 MANUAL_CARD_COOLDOWN_HOURS = 1
 
 
-def _as_utc(dt: datetime | None) -> datetime | None:
-    if dt is None or not isinstance(dt, datetime):
-        return None
-    return dt if dt.tzinfo is not None else dt.replace(tzinfo=timezone.utc)
+from bot.services.formatting import as_utc as _as_utc
 
 
 def format_manual_card_block_message(remaining_seconds: int, lang: str = "fa") -> str:

@@ -94,11 +94,9 @@ def _format_crypto_curr_name(currency: str | None, is_en: bool = False) -> str:
 
 def _as_utc(dt: datetime | None) -> datetime:
     """Ensure datetime is offset-aware in UTC to prevent naive vs aware comparison bugs."""
-    if dt is None:
-        return datetime.now(timezone.utc)
-    if dt.tzinfo is None:
-        return dt.replace(tzinfo=timezone.utc)
-    return dt.astimezone(timezone.utc)
+    from bot.services.formatting import as_utc
+
+    return as_utc(dt) or datetime.now(timezone.utc)
 
 
 async def _invalidate_user_caches(cache: FastCache | None, telegram_id: int | str) -> None:

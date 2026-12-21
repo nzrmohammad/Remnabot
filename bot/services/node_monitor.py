@@ -35,8 +35,8 @@ async def _load_cached_json(cache: Any, key: str, fallback: dict[str, Any]) -> d
             if isinstance(raw, dict):
                 fallback.update(raw)
                 return fallback
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.debug("node_monitor cache get failed for %s: %s", key, exc)
     return fallback
 
 
@@ -44,8 +44,8 @@ async def _save_cached_json(cache: Any, key: str, value: dict[str, Any], ttl_sec
     if cache and hasattr(cache, "set"):
         try:
             await cache.set(key, value, ttl_seconds=ttl_seconds)
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.debug("node_monitor cache set failed for %s: %s", key, exc)
 
 
 async def _notify_admins_msg(bot: Bot, text: str, session_factory: Any = None) -> Any:
@@ -86,15 +86,15 @@ async def _load_alert_msg_map(
                 parsed = json.loads(raw)
                 if isinstance(parsed, dict):
                     return {str(k): v for k, v in parsed.items() if isinstance(v, dict)}
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.debug("node_monitor DB alert map load failed for %s: %s", store_key, exc)
     if cache and hasattr(cache, "get"):
         try:
             cached = await cache.get(f"node_monitor:msg_map:{store_key}")
             if isinstance(cached, dict):
                 return {str(k): v for k, v in cached.items() if isinstance(v, dict)}
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.debug("node_monitor cache alert map load failed for %s: %s", store_key, exc)
     return {}
 
 

@@ -26,12 +26,7 @@ logger = logging.getLogger(__name__)
 _GB = 1024**3
 
 
-def _as_utc(dt: datetime | None) -> datetime | None:
-    if dt is None:
-        return None
-    if dt.tzinfo is None:
-        return dt.replace(tzinfo=timezone.utc)
-    return dt.astimezone(timezone.utc)
+from bot.services.formatting import as_utc as _as_utc
 
 
 def _extract_used_bytes(account: dict[str, Any]) -> int:

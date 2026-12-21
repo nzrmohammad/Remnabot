@@ -62,8 +62,8 @@ async def process_auto_renewals(
                     snap = await cache.get("snapshot:remnawave:cluster")
                     if isinstance(snap, dict) and isinstance(snap.get("panel_users"), list) and snap["panel_users"]:
                         raw_bulk = snap["panel_users"]
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.debug("auto_renew bulk panel cache read failed: %s", exc)
         if raw_bulk is None and hasattr(remnawave, "get_all_panel_users"):
             try:
                 fetched = await remnawave.get_all_panel_users(size=1000)
@@ -109,8 +109,8 @@ async def process_auto_renewals(
                     try:
                         exp_dt = datetime.fromisoformat(str(expire_str).replace("Z", "+00:00"))
                         days_left = (exp_dt - now_utc).total_seconds() / 86400.0
-                    except Exception:
-                        pass
+                    except Exception as exc:
+                        logger.debug("auto_renew expireAt parse failed for %s: %s", expire_str, exc)
 
                 used_bytes = get_used_bytes(acc)
                 limit_bytes = int(acc.get("trafficLimitBytes") or 0)
@@ -230,8 +230,8 @@ async def process_auto_renewals(
                                         cache_key=f"clean:auto_renew:{tid}:{acc_id}",
                                         clean_enabled=is_clean_scope_enabled(rep_p, "alerts"),
                                     )
-                                except Exception:
-                                    pass
+                                except Exception as exc:
+                                    logger.debug("auto_renew missing-plan DM failed for %s: %s", tid, exc)
                         continue
 
                     from bot.services.loyalty import apply_loyalty_discount, get_user_loyalty
@@ -283,8 +283,8 @@ async def process_auto_renewals(
                                         cache_key=f"clean:auto_renew:{tid}:{acc_id}",
                                         clean_enabled=is_clean_scope_enabled(rep_p, "alerts"),
                                     )
-                                except Exception:
-                                    pass
+                                except Exception as exc:
+                                    logger.debug("auto_renew success DM failed for %s: %s", tid, exc)
                                 if bot:
                                     try:
                                         from bot.services.purchases import notify_admin
@@ -304,8 +304,8 @@ async def process_auto_renewals(
                                             loyalty_discount_amount=loyalty_disc_amt,
                                             full_name=getattr(user_obj, "full_name", None),
                                         )
-                                    except Exception:
-                                        pass
+                                    except Exception as exc:
+                                        logger.debug("auto_renew admin notify failed for %s: %s", tid, exc)
                         else:
                             await session.rollback()
                     else:
@@ -374,8 +374,8 @@ async def process_auto_renewals(
                                     cache_key=f"clean:expiry:{tid}:{acc_id}",
                                     clean_enabled=is_clean_scope_enabled(rep_p, "alerts"),
                                 )
-                            except Exception:
-                                pass
+                            except Exception as exc:
+                                logger.debug("auto_renew shortage DM failed for %s: %s", tid, exc)
         except Exception as u_exc:
             logger.warning("Error checking auto_renew for telegram_id %s: %s", tid, u_exc)
 

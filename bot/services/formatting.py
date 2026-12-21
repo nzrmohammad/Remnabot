@@ -344,6 +344,15 @@ def parse_iso(value: str | None) -> datetime | None:
         return None
 
 
+def as_utc(dt: datetime | None) -> datetime | None:
+    """Normalize a datetime to timezone-aware UTC (returns None if missing or invalid)."""
+    if dt is None or not isinstance(dt, datetime):
+        return None
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
 def dominant_country_from_counts(counts: dict[str, int | float] | None) -> str | None:
     """Return the uppercase 2-letter country code with the highest traffic weight."""
     if not counts:

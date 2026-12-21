@@ -333,8 +333,8 @@ async def stars_successful_payment_handler(
         if nonce and cache and hasattr(cache, "delete"):
             try:
                 await cache.delete(f"stars:nonce:{nonce}")
-            except Exception:
-                pass
+            except Exception as del_exc:
+                logger.debug("Failed deleting Stars nonce %s: %s", nonce, del_exc)
         logger.error("Failed to credit wallet for Stars topup: user=%s, amount=%s: %s", user_tid, amount_toman, exc)
         try:
             from bot.services.error_reporter import report_error
@@ -345,8 +345,8 @@ async def stars_successful_payment_handler(
                 context=f"Failed to credit wallet after Stars payment: {amount_toman} Toman",
                 user_id=user_tid,
             )
-        except Exception:
-            pass
+        except Exception as rep_exc:
+            logger.debug("Failed reporting Stars topup error for %s: %s", user_tid, rep_exc)
         raise
 
     user = await user_repo.get_by_telegram_id(user_tid)

@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import logging
 import re
-from datetime import datetime, timezone
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -51,12 +50,7 @@ def classify_topup_method(receipt_hash: str | None, lang: str = "fa") -> tuple[s
     return "card", ("💳 کارت به کارت" if lang == "fa" else "💳 Card Transfer")
 
 
-def _as_utc(dt: datetime | None) -> datetime | None:
-    if dt is None:
-        return None
-    if dt.tzinfo is None:
-        return dt.replace(tzinfo=timezone.utc)
-    return dt.astimezone(timezone.utc)
+from bot.services.formatting import as_utc as _as_utc
 
 
 def format_jalali_dt(dt: Any, tz_name: str) -> str:

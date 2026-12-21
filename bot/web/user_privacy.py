@@ -41,10 +41,10 @@ def _is_public_ip(ip_str: str) -> bool:
 
 
 def _normalize_ip(ip_str: str) -> str:
-    try:
-        return str(ipaddress.ip_address(str(ip_str or "").strip()))
-    except ValueError:
-        return ""
+    from bot.web.auth import _normalize_ip as _auth_normalize_ip
+
+    ip_obj = _auth_normalize_ip(str(ip_str or "").strip())
+    return str(ip_obj) if ip_obj is not None else ""
 
 
 async def _cache_get_json(cache: Any, key: str) -> Any:
