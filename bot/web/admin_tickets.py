@@ -268,8 +268,11 @@ async def post_admin_reply_ticket(request: web.Request) -> web.Response:
             **({"reply_markup": tma_kb} if tma_kb is not None else {}),
         )
     except Exception as exc:
-        logger.warning("Failed to send reply to user %s: %s", target_id, exc)
-        return web.json_response({"ok": False, "error": f"خطا در ارسال به تلگرام: {exc}"}, status=500)
+        from bot.services.error_reporter import attach_request_error
+
+        logger.exception("Failed to send reply to user %s: %s", target_id, exc)
+        attach_request_error(request, exc, note=f"reply_target={target_id}")
+        return web.json_response({"ok": False, "error": "خطا در ارسال پیام به تلگرام کاربر."}, status=500)
 
     cache: FastCache = request.app["cache"]
     now_ts = int(time.time())

@@ -80,7 +80,7 @@ async def api_ban_check_middleware(request: web.Request, handler):
                     db_user = await UserRepository(session).get_by_telegram_id(user_id)
                     is_banned = bool(db_user and getattr(db_user, "is_banned", False))
             except Exception as exc:
-                logger.warning("Ban check DB lookup failed for user %s: %s", user_id, exc)
+                logger.warning("Ban check DB lookup failed for user %s: %s", user_id, exc, exc_info=True)
                 is_banned = False
                 db_error = True
 
@@ -820,56 +820,56 @@ async def global_error_middleware(request: web.Request, handler):
         except Exception:
             pass
 
+    def _extract_req_user_id() -> object:
+        if "user" in request and isinstance(request["user"], dict):
+            return request["user"].get("id")
+        if "user_auth" in request and isinstance(request["user_auth"], dict):
+            return request["user_auth"].get("id")
+        if "user_id" in request:
+            return request["user_id"]
+        return None
+
+    async def _dispatch_web_error(exc_obj: object, *, context_suffix: str = "", log_label: str = "web error") -> None:
+        try:
+            from bot.services.error_reporter import report_error
+
+            bot = request.app.get("bot")
+            session_factory = request.app.get("session_factory")
+            if not (bot and session_factory):
+                return
+            note = request.get("_error_note") if hasattr(request, "get") else None
+            ctx = f"WEB {request.method} {request.path}{context_suffix}"
+            if note:
+                ctx = f"{ctx} | {note}"
+            await report_error(
+                bot,
+                session_factory,
+                exc=exc_obj,
+                context=ctx,
+                user_id=_extract_req_user_id(),
+            )
+        except Exception as rep_err:
+            logger.warning("Failed to dispatch %s to topic: %s", log_label, rep_err)
+
     try:
         response = await handler(request)
         if isinstance(response, web.Response) and response.status >= 500 and request.path.startswith("/api/"):
             await _track_5xx_spike(response.status)
-            try:
-                from bot.services.error_reporter import report_error
-                bot = request.app.get("bot")
-                session_factory = request.app.get("session_factory")
-                if bot and session_factory:
-                    user_id = None
-                    if "user" in request and isinstance(request["user"], dict):
-                        user_id = request["user"].get("id")
-                    elif "user_auth" in request and isinstance(request["user_auth"], dict):
-                        user_id = request["user_auth"].get("id")
-                    elif "user_id" in request:
-                        user_id = request["user_id"]
-                    resp_body = response.text[:300] if hasattr(response, "text") and response.text else "HTTP 500 Internal Error"
-                    await report_error(
-                        bot,
-                        session_factory,
-                        exc=f"HTTPResponseError({response.status}): {resp_body}",
-                        context=f"WEB {request.method} {request.path}",
-                        user_id=user_id,
-                    )
-            except Exception as rep_err:
-                logger.warning("Failed to dispatch web status error to topic: %s", rep_err)
+            attached_exc = request.get("_error_exc") if hasattr(request, "get") else None
+            if attached_exc is not None:
+                err_payload = attached_exc
+            else:
+                resp_body = response.text[:300] if hasattr(response, "text") and response.text else "HTTP 500 Internal Error"
+                err_payload = f"HTTPResponseError({response.status}): {resp_body}"
+            await _dispatch_web_error(err_payload, log_label="web status error")
         return response
     except web.HTTPException as http_exc:
         if http_exc.status >= 500 and request.path.startswith("/api/"):
-            try:
-                from bot.services.error_reporter import report_error
-                bot = request.app.get("bot")
-                session_factory = request.app.get("session_factory")
-                if bot and session_factory:
-                    user_id = None
-                    if "user" in request and isinstance(request["user"], dict):
-                        user_id = request["user"].get("id")
-                    elif "user_auth" in request and isinstance(request["user_auth"], dict):
-                        user_id = request["user_auth"].get("id")
-                    elif "user_id" in request:
-                        user_id = request["user_id"]
-                    await report_error(
-                        bot,
-                        session_factory,
-                        exc=http_exc,
-                        context=f"WEB {request.method} {request.path} [{http_exc.status}]",
-                        user_id=user_id,
-                    )
-            except Exception as rep_err:
-                logger.warning("Failed to dispatch HTTPException to topic: %s", rep_err)
+            await _dispatch_web_error(
+                http_exc,
+                context_suffix=f" [{http_exc.status}]",
+                log_label="HTTPException",
+            )
         raise
     except Exception as exc:
         if isinstance(exc, (ConnectionResetError, BrokenPipeError)) or (
@@ -880,27 +880,7 @@ async def global_error_middleware(request: web.Request, handler):
         logger.exception("Unhandled TMA web error on %s %s: %s", request.method, request.path, exc)
         if request.path.startswith("/api/"):
             await _track_5xx_spike(500)
-            try:
-                from bot.services.error_reporter import report_error
-                bot = request.app.get("bot")
-                session_factory = request.app.get("session_factory")
-                if bot and session_factory:
-                    user_id = None
-                    if "user" in request and isinstance(request["user"], dict):
-                        user_id = request["user"].get("id")
-                    elif "user_auth" in request and isinstance(request["user_auth"], dict):
-                        user_id = request["user_auth"].get("id")
-                    elif "user_id" in request:
-                        user_id = request["user_id"]
-                    await report_error(
-                        bot,
-                        session_factory,
-                        exc,
-                        context=f"WEB {request.method} {request.path}",
-                        user_id=user_id,
-                    )
-            except Exception as rep_err:
-                logger.warning("Failed to dispatch web error to topic: %s", rep_err)
+            await _dispatch_web_error(exc, log_label="web error")
         return web.json_response(
             {"ok": False, "error": "خطای داخلی سرور رخ داد.", "code": "internal_error"},
             status=500,

@@ -230,7 +230,7 @@ async def post_admin_backup_preview(request: web.Request) -> web.Response:
         preview["replace_existing"] = replace_existing
         return web.json_response({"ok": True, "preview": preview})
     except Exception as exc:
-        logger.warning("Backup dry-run preview failed: %s", exc)
+        logger.warning("Backup dry-run preview failed: %s", exc, exc_info=True)
         return web.json_response(
             {"ok": False, "error": "خطا در خواندن یا رمزگشایی فایل بکاپ. لطفاً فرمت فایل و رمز عبور را بررسی کنید."},
             status=400,
@@ -283,7 +283,7 @@ async def post_admin_backup_restore(request: web.Request) -> web.Response:
             "message": f"بکاپ با موفقیت بازیابی شد ({stats.get('users', 0)} کاربر، {stats.get('orders', 0)} سفارش).",
         })
     except Exception as exc:
-        logger.warning("Admin backup restore failed: %s", exc)
+        logger.warning("Admin backup restore failed: %s", exc, exc_info=True)
         return web.json_response(
             {"ok": False, "error": "خطا در بازیابی بکاپ. لطفاً ساختار فایل و رمز عبور آن را بررسی کنید."},
             status=400,

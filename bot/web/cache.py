@@ -290,7 +290,7 @@ async def user_action_lock(
                 return
             dist_acquired = True
         except Exception as exc:
-            logger.warning("Distributed lock set_nx failed for %s (%s): %s", lock_key, action, exc)
+            logger.warning("Distributed lock set_nx failed for %s (%s): %s", lock_key, action, exc, exc_info=True)
 
     try:
         yield True
@@ -302,7 +302,7 @@ async def user_action_lock(
                 elif hasattr(cache, "delete"):
                     await cache.delete(lock_key)
             except Exception as exc:
-                logger.warning("Distributed lock release failed for %s: %s", lock_key, exc)
+                logger.warning("Distributed lock release failed for %s: %s", lock_key, exc, exc_info=True)
         if local_locks is not None:
             local_locks.discard(tid)
         else:

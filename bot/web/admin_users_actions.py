@@ -525,6 +525,12 @@ async def post_admin_create_user(request: web.Request) -> web.Response:
     )
 
     if not created_user:
+        from bot.services.error_reporter import attach_request_error
+
+        attach_request_error(
+            request,
+            f"remnawave.create_user returned falsy for username={username} telegram_id={telegram_id}",
+        )
         return web.json_response(
             {"ok": False, "error": "خطا در ایجاد کاربر در پنل رمناویو."},
             status=500,

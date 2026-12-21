@@ -146,7 +146,10 @@ async def get_admin_remnawave_squads(request: web.Request) -> web.Response:
                 squads.append({"uuid": str(uuid), "name": str(name)})
         return web.json_response({"ok": True, "squads": squads})
     except Exception as exc:
-        logger.warning("Failed to fetch internal squads from Remnawave: %s", exc)
+        from bot.services.error_reporter import attach_request_error
+
+        logger.exception("Failed to fetch internal squads from Remnawave: %s", exc)
+        attach_request_error(request, exc, note="remnawave.get_internal_squads")
         return web.json_response({"ok": False, "error": "خطا در دریافت لیست اسکوادها از پنل"}, status=500)
 
 

@@ -193,7 +193,10 @@ async def post_user_topup_card(request: web.Request) -> web.Response:
                             f"به مبلغ <b>{recent_paid_auto.exact_amount:,} تومان</b> را با موفقیت شارژ کرده است. لطفاً زمان/پیگیری فیش را با دقت بررسی کنید."
                         )
             except Exception as af_exc:
-                logger.error("Anti-fraud card verification check failed for user %s: %s", telegram_id, af_exc)
+                from bot.services.error_reporter import attach_request_error
+
+                logger.exception("Anti-fraud card verification check failed for user %s: %s", telegram_id, af_exc)
+                attach_request_error(request, af_exc, note=f"anti_fraud_check user={telegram_id}")
                 return web.json_response(
                     {"ok": False, "message": "خطای موقت در بررسی اعتبارسنجی کارت. لطفاً لحظاتی دیگر مجدداً تلاش کنید."},
                     status=500,

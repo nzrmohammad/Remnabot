@@ -59,6 +59,16 @@ def get_cached_topic_errors() -> int | None:
     return _cached_topic_errors
 
 
+def attach_request_error(request: Any, exc: BaseException | str, note: str | None = None) -> None:
+    """Attach the original exception and optional diagnostic note onto a web request for rich 5xx alerts."""
+    try:
+        request["_error_exc"] = exc
+        if note:
+            request["_error_note"] = note
+    except Exception:
+        pass
+
+
 def safe_html_truncate(html_text: str, max_chars: int = 3900) -> str:
     """Safely truncate HTML text ensuring that all opened tags are properly closed."""
     if len(html_text) <= max_chars:

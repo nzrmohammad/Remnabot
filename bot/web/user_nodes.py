@@ -450,6 +450,11 @@ async def get_qr_code(request: web.Request) -> web.Response:
     if not text or len(text) > 4096:
         return web.Response(status=400, text="Invalid or missing text parameter")
 
+    # QR Code v40 byte capacity: ERROR_CORRECT_M <= 2331 bytes, ERROR_CORRECT_L <= 2953 bytes
+    text_bytes = len(text.encode("utf-8"))
+    if text_bytes > 2953:
+        return web.Response(status=400, text="Text exceeds QR code capacity (max 2953 UTF-8 bytes)")
+
     is_dev = bool(request.app.get("is_dev", False))
     bot_token = str(request.app.get("bot_token", "") or "")
     has_auth = bool(get_authenticated_user(request))
@@ -463,10 +468,16 @@ async def get_qr_code(request: web.Request) -> web.Response:
 
         import qrcode
 
+        error_level = (
+            qrcode.constants.ERROR_CORRECT_L
+            if text_bytes > 2331
+            else qrcode.constants.ERROR_CORRECT_M
+        )
+
         def _render_qr():
             qr = qrcode.QRCode(
                 version=None,
-                error_correction=qrcode.constants.ERROR_CORRECT_M,
+                error_correction=error_level,
                 box_size=6,
                 border=2,
             )
@@ -486,5 +497,8 @@ async def get_qr_code(request: web.Request) -> web.Response:
             },
         )
     except Exception as exc:
-        logger.warning("QR generation error: %s", exc)
+        from bot.services.error_reporter import attach_request_error
+
+        logger.exception("QR generation error (bytes=%d, chars=%d): %s", text_bytes, len(text), exc)
+        attach_request_error(request, exc, note=f"bytes={text_bytes} chars={len(text)}")
         return web.Response(status=500, text="QR generation failed")

@@ -211,6 +211,12 @@ async def post_user_revoke_sub(request: web.Request) -> web.Response:
     else:
         revoked = await remnawave.revoke_user_subscription(primary_id)
     if not revoked:
+        from bot.services.error_reporter import attach_request_error
+
+        attach_request_error(
+            request,
+            f"revoke_user_subscription returned falsy for user={telegram_id} primary_id={primary_id}",
+        )
         return web.json_response(
             {"ok": False, "error": "Failed to revoke subscription link." if is_en else "خطا در تغییر لینک اشتراک."},
             status=500,

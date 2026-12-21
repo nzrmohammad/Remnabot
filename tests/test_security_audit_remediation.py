@@ -1062,3 +1062,50 @@ async def test_bot_block_tracker_records_and_clears_blocked_users(session_factor
     assert added == 2
     async with session_factory() as s:
         assert {70002, 70003}.issubset(await get_blocked_user_ids(s, cache=cache))
+
+
+@pytest.mark.anyio
+async def test_qr_code_capacity_fallback_and_400_on_overflow():
+    from bot.web.user_nodes import get_qr_code
+
+    # 2500 bytes (> 2331 M-limit, <= 2953 L-limit) must succeed via ERROR_CORRECT_L fallback
+    req_ok = make_mocked_request("GET", f"/api/user/qr?text={'a' * 2500}", app={"is_dev": True})
+    resp_ok = await get_qr_code(req_ok)
+    assert resp_ok.status == 200
+    assert resp_ok.content_type == "image/png"
+
+    # 3000 bytes (> 2953 L-limit) must return 400 cleanly instead of 500
+    req_big = make_mocked_request("GET", f"/api/user/qr?text={'a' * 3000}", app={"is_dev": True})
+    resp_big = await get_qr_code(req_big)
+    assert resp_big.status == 400
+
+
+@pytest.mark.anyio
+async def test_global_error_middleware_forwards_attached_exception():
+    from bot.services.error_reporter import attach_request_error
+    from bot.web.server import global_error_middleware
+
+    orig_exc = ValueError("boom root cause")
+
+    async def _failing_handler(request):
+        attach_request_error(request, orig_exc, note="bytes=2500")
+        return web.Response(status=500, text="generic text")
+
+    req = make_mocked_request(
+        "GET",
+        "/api/user/qr",
+        app={"bot": MagicMock(), "session_factory": MagicMock(), "cache": None},
+    )
+    req["user"] = {"id": 999111}
+
+    mock_report = AsyncMock()
+    with patch("bot.services.error_reporter.report_error", mock_report), \
+         patch("bot.services.system_health.record_api_error_spike", AsyncMock()):
+        resp = await global_error_middleware(req, _failing_handler)
+
+    assert resp.status == 500
+    mock_report.assert_awaited_once()
+    kwargs = mock_report.await_args.kwargs
+    assert kwargs["exc"] is orig_exc
+    assert "bytes=2500" in kwargs["context"]
+    assert kwargs["user_id"] == 999111

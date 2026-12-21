@@ -295,8 +295,11 @@ async def get_admin_user_sessions(request: web.Request) -> web.Response:
         user_sessions = await remnawave.get_user_live_sessions(primary_id)
         return web.json_response({"ok": True, "data": user_sessions})
     except Exception as exc:
-        logger.warning("Error fetching user live sessions: %s", exc)
-        return web.json_response({"ok": False, "error": str(exc)}, status=500)
+        from bot.services.error_reporter import attach_request_error
+
+        logger.exception("Error fetching user live sessions for target_id=%s: %s", target_id, exc)
+        attach_request_error(request, exc, note=f"target_id={target_id}")
+        return web.json_response({"ok": False, "error": "خطا در دریافت نشست‌های زنده کاربر."}, status=500)
 
 
 async def get_admin_sessions_explorer(request: web.Request) -> web.Response:
@@ -317,8 +320,11 @@ async def get_admin_sessions_explorer(request: web.Request) -> web.Response:
                     u["uniqueIps"] = sorted(list(u["uniqueIps"]))
         return web.json_response({"ok": True, "data": data})
     except Exception as exc:
-        logger.warning("Error fetching sessions explorer data: %s", exc)
-        return web.json_response({"ok": False, "error": str(exc)}, status=500)
+        from bot.services.error_reporter import attach_request_error
+
+        logger.exception("Error fetching sessions explorer data: %s", exc)
+        attach_request_error(request, exc, note="sessions_explorer")
+        return web.json_response({"ok": False, "error": "خطا در دریافت لیست اتصالات زنده."}, status=500)
 
 
 def _clean_query_ident(val: str | None) -> str | None:

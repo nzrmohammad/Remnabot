@@ -158,8 +158,11 @@ async def get_admin_infra_billing(request: web.Request) -> web.Response:
                 }
             })
     except Exception as exc:
+        from bot.services.error_reporter import attach_request_error
+
         logger.exception("Error in get_admin_infra_billing: %s", exc)
-        return web.json_response({"ok": False, "error": str(exc)}, status=500)
+        attach_request_error(request, exc, note="infra_billing")
+        return web.json_response({"ok": False, "error": "خطا در محاسبه هزینه‌های زیرساخت."}, status=500)
 
 
 async def _invalidate_node_caches(request: web.Request) -> None:
