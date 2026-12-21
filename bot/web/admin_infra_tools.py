@@ -12,25 +12,12 @@ import aiohttp
 from aiohttp import web
 
 from bot.services.configs import _is_internal_host
+from bot.services.formatting import country_flag as _cc_to_flag
+from bot.web.admin_common import check_admin_infra as _require_admin
 
 logger = logging.getLogger(__name__)
 
 _CHECKHOST_NODES_CACHE: dict[str, Any] = {"ts": 0.0, "nodes": {}}
-
-
-def _require_admin(request: web.Request) -> dict[str, Any] | None:
-    from bot.web import admin_infra_api
-    return admin_infra_api._check_admin(request)
-
-
-def _cc_to_flag(cc: str) -> str:
-    """Convert 2-letter country code to flag emoji."""
-    if not cc or len(cc) != 2:
-        return "🌐"
-    try:
-        return "".join(chr(127397 + ord(c)) for c in cc.upper())
-    except Exception:
-        return "🌐"
 
 
 async def _pick_checkhost_nodes(session: Any, max_nodes: int) -> list[str]:

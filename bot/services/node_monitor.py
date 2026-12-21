@@ -178,22 +178,22 @@ async def _send_dedup_topic_alert(
                 if eff_cache and hasattr(eff_cache, "set"):
                     try:
                         await eff_cache.set(f"node_monitor:msg_map:{store_key}", loaded_map, ttl_seconds=86400 * 30)
-                    except Exception:
-                        pass
+                    except Exception as cache_exc:
+                        logger.debug("Failed to cache alert msg_map %s: %s", store_key, cache_exc)
                 if own_repo is not None:
                     try:
                         await own_repo.set(store_key, json.dumps(loaded_map))
                         if own_session is not None and hasattr(own_repo, "session"):
                             await own_repo.session.commit()
-                    except Exception:
-                        pass
+                    except Exception as db_exc:
+                        logger.debug("Failed to persist alert msg_map %s: %s", store_key, db_exc)
             return True
         finally:
             if own_session is not None:
                 try:
                     await own_session.__aexit__(None, None, None)
-                except Exception:
-                    pass
+                except Exception as sess_exc:
+                    logger.debug("Failed to close own session in _send_dedup_topic_alert: %s", sess_exc)
 
 
 async def _notify_node_health_alert(
@@ -254,8 +254,8 @@ async def _prune_expired_recovered_alerts(
             if isinstance(cid, int) and isinstance(mid, int):
                 try:
                     await bot.delete_message(chat_id=cid, message_id=mid)
-                except Exception:
-                    pass
+                except Exception as del_exc:
+                    logger.debug("Failed to delete expired recovered alert (%s/%s): %s", cid, mid, del_exc)
             loaded_map.pop(item_key, None)
             deleted_count += 1
             dirty = True
@@ -263,22 +263,22 @@ async def _prune_expired_recovered_alerts(
             if eff_cache and hasattr(eff_cache, "set"):
                 try:
                     await eff_cache.set(f"node_monitor:msg_map:{_NODE_HEALTH_ALERTS_KEY}", loaded_map, ttl_seconds=86400 * 30)
-                except Exception:
-                    pass
+                except Exception as cache_exc:
+                    logger.debug("Failed to cache pruned alert msg_map: %s", cache_exc)
             if own_repo is not None:
                 try:
                     await own_repo.set(_NODE_HEALTH_ALERTS_KEY, json.dumps(loaded_map))
                     if own_session is not None and hasattr(own_repo, "session"):
                         await own_repo.session.commit()
-                except Exception:
-                    pass
+                except Exception as db_exc:
+                    logger.debug("Failed to persist pruned alert msg_map: %s", db_exc)
         return deleted_count
     finally:
         if own_session is not None:
             try:
                 await own_session.__aexit__(None, None, None)
-            except Exception:
-                pass
+            except Exception as sess_exc:
+                logger.debug("Failed to close own session in _prune_expired_recovered_alerts: %s", sess_exc)
 
 
 def _format_node_offline_msg(flag: str, safe_name: str, safe_address: str, online_users: int, timestamp: str) -> str:
@@ -407,8 +407,8 @@ async def handle_node_webhook_event(
         try:
             from bot.services.panel_snapshot import SNAPSHOT_CLUSTER_KEY
             await eff_cache.delete(SNAPSHOT_CLUSTER_KEY)
-        except Exception:
-            pass
+        except Exception as cache_exc:
+            logger.debug("Failed to invalidate cluster snapshot cache: %s", cache_exc)
     return sent
 
 
@@ -871,8 +871,8 @@ async def update_public_status_channel(
                 try:
                     rec = json.loads(saved_raw)
                     saved_cid, saved_mid = rec.get("chat_id"), rec.get("message_id")
-                except Exception:
-                    pass
+                except Exception as parse_exc:
+                    logger.debug("Invalid public_status_message_record JSON: %s", parse_exc)
 
             if saved_cid == target_chat and saved_mid:
                 try:
@@ -909,8 +909,8 @@ async def update_public_status_channel(
                         message_id=sent.message_id,
                         disable_notification=True,
                     )
-                except Exception:
-                    pass
+                except Exception as pin_exc:
+                    logger.debug("Failed to pin public status message: %s", pin_exc)
                 if cache and hasattr(cache, "set"):
                     await cache.set("node_monitor:public_status_sig", sig, ttl_seconds=600)
                 return True

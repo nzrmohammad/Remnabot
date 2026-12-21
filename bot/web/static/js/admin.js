@@ -16,6 +16,11 @@
   };
   window.$ = $;
   const el = new Proxy({}, { get: (_, id) => $(id) });
+  const esc = s => (
+    typeof window.escapeHtml === 'function'
+      ? window.escapeHtml(s)
+      : String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+  );
 
   window.adminActions = window.adminActions || {};
 
@@ -383,7 +388,6 @@
     }
 
     if (contentEl) {
-      const esc = typeof window.escapeHtml === 'function' ? window.escapeHtml : (s => String(s ?? ''));
       const allowedDirs = new Set(['ltr', 'rtl', 'auto']);
       contentEl.innerHTML = items.map(item => {
         const safeLabel = esc(item.label ?? '');

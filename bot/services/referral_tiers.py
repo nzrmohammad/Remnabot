@@ -4,6 +4,8 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from bot.services.formatting import safe_int
+
 DEFAULT_PARTNER_TIERS: tuple[dict[str, Any], ...] = (
     {
         "level": 1,
@@ -95,12 +97,7 @@ def sanitize_partner_tiers_json(raw: Any) -> str:
 
 
 def _safe_int(raw: Any, low: int, high: int, default: int = 0) -> int:
-    if isinstance(raw, bool):
-        return default
-    try:
-        return max(low, min(high, int(raw)))
-    except (TypeError, ValueError):
-        return default
+    return safe_int(raw, default, low=low, high=high, reject_bool=True)
 
 
 def resolve_partner_status(

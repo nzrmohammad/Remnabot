@@ -10,6 +10,11 @@
   const tg = window.Telegram?.WebApp;
   const formatNumber = window.formatNumber || (n => String(n));
   const formatDateToJalali = window.formatDateToJalali || (d => d);
+  const esc = s => (
+    typeof window.escapeHtml === 'function'
+      ? window.escapeHtml(s)
+      : String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+  );
   window.adminActions = window.adminActions || {};
 
   window.adminPlansData = window.adminPlansData || [];
@@ -56,7 +61,6 @@
     if (titleEl) titleEl.textContent = adminFlashSaleData.title || 'فروش ویژه فعال در فروشگاه';
     if (badgeEl) badgeEl.textContent = `${formatNumber(adminFlashSaleData.discount_percent || 0)}% تخفیف`;
     if (metaEl) {
-      const esc = window.escapeHtml || (s => String(s ?? ''));
       const parts = [];
       if (Number(adminFlashSaleData.min_gb || 0) > 0) {
         const minGbText = fmtTraffic(adminFlashSaleData.min_gb, { html: false });

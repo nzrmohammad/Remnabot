@@ -16,6 +16,7 @@ from bot.services.ssl_checker import (
     delete_custom_ssl_domain,
     get_system_ssl_domains,
 )
+from bot.web.admin_common import check_admin_infra as _require_admin
 from bot.web.admin_common import db_session
 
 logger = logging.getLogger(__name__)
@@ -65,11 +66,6 @@ _ASSET_IGNORE_TOKENS = (
     ".sig", ".asc", ".sha256", ".txt", ".json", ".aab",
     "fdroid", "webapi", "web.tar", "web.zip", "-core",
 )
-
-
-def _require_admin(request: web.Request) -> dict[str, Any] | None:
-    from bot.web import admin_infra_api
-    return admin_infra_api._check_admin(request)
 
 
 async def get_admin_ssl_health(request: web.Request) -> web.Response:

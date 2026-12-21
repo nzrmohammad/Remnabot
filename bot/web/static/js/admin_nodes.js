@@ -12,6 +12,11 @@
   const getFlagEmoji = window.getFlagEmoji || (() => '🌐');
   const formatSpeed = window.formatSpeed || (n => String(n));
   const formatDateToJalali = window.formatDateToJalali || (d => d);
+  const esc = s => (
+    typeof window.escapeHtml === 'function'
+      ? window.escapeHtml(s)
+      : String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+  );
   window.adminActions = window.adminActions || {};
 
   let currentEditSslDomainTarget = null;
@@ -2154,7 +2159,6 @@ async openEditSslDomainModal(domain) {
   function renderSystemHealth(h) {
     const box = $('adminSystemHealthBody');
     if (!box || !h) return;
-    const esc = typeof window.escapeHtml === 'function' ? window.escapeHtml : (s => String(s ?? ''));
     const dbOk = Boolean(h.db?.ok);
     const redisSt = h.redis?.status || 'disabled';
     const panelOk = Boolean(h.remnawave?.healthy);

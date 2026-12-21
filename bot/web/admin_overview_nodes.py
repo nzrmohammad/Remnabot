@@ -10,7 +10,7 @@ from sqlalchemy import func, select
 from bot.common.helpers import get_used_bytes
 from bot.db.models import Order, Topup, User
 from bot.db.repositories.node_cost_repo import NodeCostRepository
-from bot.services.formatting import COUNTRY_FLAGS_MAP, country_flag, country_name
+from bot.services.formatting import country_name, extract_node_flag
 
 try:
     import jdatetime
@@ -106,15 +106,7 @@ def extract_speeds(src: dict) -> tuple[float, float]:
 
 def _extract_node_flag(raw_name: str, country_code: str, country_name: str) -> str:
     """Resolve country flag emoji from code or node name."""
-    flag = None
-    if len(country_code) == 2 and country_code.isalpha() and country_code != "XX":
-        flag = country_flag(country_code)
-    if not flag or flag == "🌐":
-        for kw, (f_emoji, _) in sorted(COUNTRY_FLAGS_MAP.items(), key=lambda x: len(x[0]), reverse=True):
-            if kw in raw_name.lower() or kw in country_name:
-                flag = f_emoji
-                break
-    return flag or (country_flag(country_code) if country_code else "🌐")
+    return extract_node_flag(name=raw_name, country_code=country_code, country_name_hint=country_name) or "🌐"
 
 
 def _extract_node_metrics(raw_sys: dict, n: dict, is_connected: bool) -> tuple[float, float, float, float]:

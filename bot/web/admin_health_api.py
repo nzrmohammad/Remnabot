@@ -12,6 +12,7 @@ from aiohttp import web
 from bot.db.models import AdminLog
 from bot.db.repositories.admin_log_repo import AdminLogRepository
 from bot.services.backup_restore import preview_database_backup, restore_database_backup
+from bot.services.formatting import opt_int as _opt_int
 from bot.services.reconcile import run_reconcile
 from bot.services.system_health import collect_system_health
 from bot.web.admin_common import _check_admin, db_session, require_admin
@@ -67,12 +68,6 @@ async def get_admin_logs(request: web.Request) -> web.Response:
     admin, err = require_admin(request, "logs")
     if err:
         return err
-
-    def _opt_int(raw: str | None) -> int | None:
-        s = str(raw or "").strip()
-        if s and s.lstrip("-").isdigit():
-            return int(s)
-        return None
 
     action = (request.query.get("action") or "").strip() or None
     admin_id = _opt_int(request.query.get("admin_id"))

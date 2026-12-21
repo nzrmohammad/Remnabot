@@ -278,7 +278,7 @@
 
         <div class="space-y-3.5 text-xs">
           <!-- User info preview line -->
-          <div class="card-inset p-2.5 rounded-2xl border border-slate-200 dark:border-[var(--card-border)] flex items-center justify-between text-xs gap-2">
+          <div class="card-inset p-2.5 rounded-2xl border border-[var(--card-border)] flex items-center justify-between text-xs gap-2">
             <span class="text-[11px] t-muted flex-shrink-0">کاربر منتخب:</span>
             <span id="modifyModalUserDisplay" class="font-sans t-accent text-xs font-bold truncate select-all" dir="ltr">@user - 123456</span>
           </div>
@@ -304,12 +304,12 @@
               <label class="text-[11px] t-muted font-medium">تمدید مدت زمان (روز):</label>
               <span class="badge-optional">اختیاری</span>
             </div>
-            <input type="number" inputmode="numeric" pattern="[0-9]*" id="modifyModalDays" placeholder="0 = بدون تغییر" min="0" step="1" class="input-base font-sans text-amber-700 dark:text-amber-300" />
+            <input type="number" inputmode="numeric" pattern="[0-9]*" id="modifyModalDays" placeholder="0 = بدون تغییر" min="0" step="1" class="input-base font-sans t-warn" />
             <div class="flex gap-1.5 pt-0.5" dir="rtl">
-              <button type="button" data-act="adminActions.setModifyDays" data-args="[7]" class="flex-1 py-1.5 rounded-xl card-inset border border-amber-500/40 hover:border-amber-500/70 text-amber-700 dark:text-amber-300 text-[11px] font-sans font-bold transition active:scale-95 text-center"><span dir="ltr">+7</span> روز</button>
-              <button type="button" data-act="adminActions.setModifyDays" data-args="[15]" class="flex-1 py-1.5 rounded-xl card-inset border border-amber-500/40 hover:border-amber-500/70 text-amber-700 dark:text-amber-300 text-[11px] font-sans font-bold transition active:scale-95 text-center"><span dir="ltr">+15</span> روز</button>
-              <button type="button" data-act="adminActions.setModifyDays" data-args="[30]" class="flex-1 py-1.5 rounded-xl card-inset border border-amber-500/40 hover:border-amber-500/70 text-amber-700 dark:text-amber-300 text-[11px] font-sans font-bold transition active:scale-95 text-center"><span dir="ltr">+30</span> روز</button>
-              <button type="button" data-act="adminActions.setModifyDays" data-args="[60]" class="flex-1 py-1.5 rounded-xl card-inset border border-amber-500/40 hover:border-amber-500/70 text-amber-700 dark:text-amber-300 text-[11px] font-sans font-bold transition active:scale-95 text-center"><span dir="ltr">+60</span> روز</button>
+              <button type="button" data-act="adminActions.setModifyDays" data-args="[7]" class="flex-1 py-1.5 rounded-xl card-inset border border-amber-500/40 hover:border-amber-500/70 t-warn text-[11px] font-sans font-bold transition active:scale-95 text-center"><span dir="ltr">+7</span> روز</button>
+              <button type="button" data-act="adminActions.setModifyDays" data-args="[15]" class="flex-1 py-1.5 rounded-xl card-inset border border-amber-500/40 hover:border-amber-500/70 t-warn text-[11px] font-sans font-bold transition active:scale-95 text-center"><span dir="ltr">+15</span> روز</button>
+              <button type="button" data-act="adminActions.setModifyDays" data-args="[30]" class="flex-1 py-1.5 rounded-xl card-inset border border-amber-500/40 hover:border-amber-500/70 t-warn text-[11px] font-sans font-bold transition active:scale-95 text-center"><span dir="ltr">+30</span> روز</button>
+              <button type="button" data-act="adminActions.setModifyDays" data-args="[60]" class="flex-1 py-1.5 rounded-xl card-inset border border-amber-500/40 hover:border-amber-500/70 t-warn text-[11px] font-sans font-bold transition active:scale-95 text-center"><span dir="ltr">+60</span> روز</button>
             </div>
           </div>
         </div>
@@ -503,7 +503,7 @@
             </div>
           </div>
 
-          <div id="bulkWarningBox" class="p-2.5 bg-amber-500/10 border border-amber-500/30 rounded-xl text-[11px] text-amber-700 dark:text-amber-300 font-medium leading-relaxed flex items-start gap-1.5">
+          <div id="bulkWarningBox" class="p-2.5 bg-amber-500/10 border border-amber-500/30 rounded-xl text-[11px] t-warn font-medium leading-relaxed flex items-start gap-1.5">
             <span class="flex-shrink-0 text-xs flex items-center"><img src="/static/img/icons/warning.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" /></span>
             <span id="bulkWarningText">این عملیات به صورت مستقیم در پنل رمناویو اعمال می‌شود و حجم یا روز مشخص‌شده به تمام کاربران منتخب افزوده خواهد شد.</span>
           </div>
@@ -556,7 +556,7 @@
             </div>
           </div>
 
-          <div class="p-2.5 bg-amber-500/10 border border-amber-500/30 rounded-xl text-[11px] text-amber-700 dark:text-amber-300 font-medium leading-relaxed">
+          <div class="p-2.5 bg-amber-500/10 border border-amber-500/30 rounded-xl text-[11px] t-warn font-medium leading-relaxed">
             <img src="/static/img/icons/warning.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 inline-block align-middle shrink-0" width="14" height="14" alt="" /> در صورت ایجاد مجدد، لینک و کانفیگ‌های قبلی کاربر بلافاصله باطل شده و لینک جدید صادر و فعال خواهد شد.
           </div>
         </div>
@@ -593,7 +593,7 @@
           </div>
 
           <div class="card-inset p-3 rounded-2xl border border-purple-500/30 text-[11px] leading-relaxed space-y-1">
-            <div class="font-bold flex items-center gap-1 text-purple-700 dark:text-purple-300">
+            <div class="font-bold flex items-center gap-1 t-purple">
               <img src="/static/img/icons/lightbulb.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" />
               <span>توضیح عملیات:</span>
             </div>

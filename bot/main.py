@@ -156,8 +156,8 @@ async def _monitor_instance_lock(
         logger.critical("Instance lock monitor crashed (%s); stopping polling.", ex)
         try:
             await on_lock_lost()
-        except Exception:
-            pass
+        except Exception as stop_exc:
+            logger.debug("on_lock_lost callback failed: %s", stop_exc)
         return True
 
 
@@ -243,15 +243,15 @@ async def main() -> None:
         if file_lock_fd:
             try:
                 file_lock_fd.close()
-            except Exception:
-                pass
+            except Exception as close_exc:
+                logger.debug("Failed to close lock file during startup abort: %s", close_exc)
         await remnawave.close()
         await bot.session.close()
         try:
             from bot.services.http_client import close_http_sessions
             await close_http_sessions()
-        except Exception:
-            pass
+        except Exception as http_exc:
+            logger.debug("Failed to close HTTP sessions during startup abort: %s", http_exc)
         await engine.dispose()
         sys.exit(1)
 
@@ -271,8 +271,8 @@ async def main() -> None:
                 if file_lock_fd:
                     try:
                         file_lock_fd.close()
-                    except Exception:
-                        pass
+                    except Exception as close_exc:
+                        logger.debug("Failed to close lock file after Redis lock conflict: %s", close_exc)
                 await remnawave.close()
                 await bot.session.close()
                 await engine.dispose()
@@ -450,8 +450,8 @@ async def main() -> None:
                     wait_tasks = getattr(dp, "_wait_for_handle_update_tasks", None)
                     if callable(wait_tasks):
                         await wait_tasks(timeout=10.0)
-                except Exception:
-                    pass
+                except Exception as wait_exc:
+                    logger.debug("Waiting for webhook update tasks failed: %s", wait_exc)
                 await dp.emit_shutdown(bot=bot, **workflow_data)
         else:
             logger.info("Bot started in POLLING mode.")
@@ -470,13 +470,13 @@ async def main() -> None:
                     file_lock_fd.seek(0)
                     msvcrt.locking(file_lock_fd.fileno(), msvcrt.LK_UNLCK, 1)
                 file_lock_fd.close()
-            except Exception:
-                pass
+            except Exception as unlock_exc:
+                logger.debug("Failed to unlock/close instance lock file: %s", unlock_exc)
             try:
                 if os.path.exists(file_lock_path):
                     os.remove(file_lock_path)
-            except Exception:
-                pass
+            except Exception as rm_exc:
+                logger.debug("Failed to remove instance lock file: %s", rm_exc)
         if lock_refresh_task:
             lock_refresh_task.cancel()
         if redis_client and not lock_lost:
@@ -486,25 +486,25 @@ async def main() -> None:
                     current_holder = current_holder.decode("utf-8", errors="ignore")
                 if current_holder == lock_val:
                     await redis_client.delete(lock_key)
-            except Exception:
-                pass
+            except Exception as redis_exc:
+                logger.debug("Failed to release Redis instance lock: %s", redis_exc)
 
         extra_tasks: list[asyncio.Task] = []
         try:
             from bot.web.admin_campaigns import _BACKGROUND_TASKS as _CAMP_TASKS
             extra_tasks.extend(_CAMP_TASKS)
-        except Exception:
-            pass
+        except Exception as camp_exc:
+            logger.debug("Could not inspect campaign background tasks: %s", camp_exc)
         try:
             from bot.handlers.admin_broadcast import _BACKGROUND_TASKS as _BCAST_TASKS
             extra_tasks.extend(_BCAST_TASKS)
-        except Exception:
-            pass
+        except Exception as bcast_exc:
+            logger.debug("Could not inspect broadcast background tasks: %s", bcast_exc)
         try:
             from bot.services.task_queue import _ACTIVE_TASK_REGISTRY as _QUEUE_TASKS
             extra_tasks.extend(_QUEUE_TASKS)
-        except Exception:
-            pass
+        except Exception as q_exc:
+            logger.debug("Could not inspect task queue background tasks: %s", q_exc)
 
         tasks_to_drain: list[asyncio.Task] = []
         if lock_refresh_task:
@@ -529,8 +529,8 @@ async def main() -> None:
         try:
             from bot.services.http_client import close_http_sessions
             await close_http_sessions()
-        except Exception:
-            pass
+        except Exception as http_exc:
+            logger.debug("Failed to close HTTP sessions on shutdown: %s", http_exc)
         await engine.dispose()
     if lock_lost:
         sys.exit(1)

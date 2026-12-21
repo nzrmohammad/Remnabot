@@ -23,6 +23,13 @@ def check_admin_via_routes(request: web.Request) -> dict[str, Any] | None:
     return check_fn(request)
 
 
+def check_admin_infra(request: web.Request) -> dict[str, Any] | None:
+    """Resolve admin auth while respecting monkeypatches on `bot.web.admin_infra_api._check_admin`."""
+    from bot.web import admin_infra_api
+
+    return admin_infra_api._check_admin(request)
+
+
 async def parse_json_object(
     request: web.Request,
 ) -> tuple[dict[str, Any] | None, web.Response | None]:

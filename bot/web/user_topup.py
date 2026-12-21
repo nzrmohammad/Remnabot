@@ -16,6 +16,7 @@ from bot.db.repositories.crypto_repo import CryptoRepository
 from bot.db.repositories.wallet_repo import WalletRepository
 from bot.services.app_settings import get_store_settings
 from bot.services.crypto.nobitex import resolve_stars_rate
+from bot.services.formatting import safe_int as _safe_int
 from bot.web.cache import FastCache
 from bot.web.user_common import db_session, enforce_invite_only, require_user, resolve_tma_lang
 from bot.web.user_topup_card import (
@@ -261,12 +262,6 @@ async def get_user_topup_info(request: web.Request) -> web.Response:
                 is_phone_verified = False
         require_phone = getattr(store, "card_require_phone_verification", False) is True
         card_locked_reason = "phone_verification_required" if require_phone and not is_phone_verified else None
-
-        def _safe_int(val: object, default: int = 0) -> int:
-            try:
-                return int(val) if val is not None else default
-            except (ValueError, TypeError):
-                return default
 
         trx_rate = _safe_int(getattr(store, "trx_rate_toman", 0))
         if trx_rate <= 0:

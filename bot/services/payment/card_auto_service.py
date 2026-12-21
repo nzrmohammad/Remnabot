@@ -195,8 +195,8 @@ async def notify_admin_card_auto_created(
             existing_meta = json.loads(existing_raw)
             if isinstance(existing_meta, dict) and existing_meta.get("message_id"):
                 return int(existing_meta["message_id"])
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.debug("Could not read existing card-auto admin msg meta for %s: %s", inv_uuid, exc)
 
     clean_uname = (username or "").strip().lstrip("@")
     clean_name = (user_name or "").strip()
@@ -207,8 +207,8 @@ async def notify_admin_card_auto_created(
                 clean_uname = str(getattr(u_obj, "username", "") or "").strip().lstrip("@")
                 if not clean_name:
                     clean_name = str(getattr(u_obj, "full_name", "") or "").strip()
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.debug("Could not resolve user profile for card-auto invoice %s: %s", inv_uuid, exc)
 
     user_parts: list[str] = []
     if clean_name:
@@ -295,8 +295,8 @@ async def delete_admin_card_auto_message(
     if raw_meta is not None:
         try:
             await session.execute(delete(AppSetting).where(AppSetting.key == setting_key))
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.debug("Could not delete card-auto tracker setting %s: %s", setting_key, exc)
     return deleted
 
 
@@ -366,8 +366,8 @@ async def sync_expired_admin_card_auto_messages(
             if u_obj:
                 clean_uname = str(getattr(u_obj, "username", "") or "").strip().lstrip("@")
                 clean_name = str(getattr(u_obj, "full_name", "") or "").strip()
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.debug("Could not resolve user for expired card-auto invoice %s: %s", inv_uuid, exc)
         user_parts = [p for p in (escape(clean_name) if clean_name else "", ltr_frag(f"@{escape(clean_uname)}") if clean_uname else "") if p]
         user_label = " · ".join(user_parts) if user_parts else "کاربر"
 
@@ -434,8 +434,8 @@ async def admin_decide_card_auto_invoice(
         if cache and hasattr(cache, "invalidate_user"):
             try:
                 await cache.invalidate_user(existing.telegram_id)
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.debug("Failed to invalidate user cache after card-auto cancel (%s): %s", existing.telegram_id, exc)
         await delete_admin_card_auto_message(session, bot, inv_uuid)
         logger.info("Admin %s cancelled card-auto invoice %s (tg_id=%s)", admin_id, inv_uuid, existing.telegram_id)
         return True, "فاکتور لغو و پیام حذف شد.", {"status": "cancelled", "telegram_id": existing.telegram_id}
@@ -465,14 +465,14 @@ async def admin_decide_card_auto_invoice(
     setting_key = f"{_C2C_ADMIN_MSG_PREFIX}{inv_uuid}"
     try:
         await session.execute(delete(AppSetting).where(AppSetting.key == setting_key))
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.debug("Could not remove card-auto admin msg setting %s: %s", setting_key, exc)
 
     if cache and hasattr(cache, "invalidate_user"):
         try:
             await cache.invalidate_user(claimed.telegram_id)
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.debug("Failed to invalidate user cache after card-auto approve (%s): %s", claimed.telegram_id, exc)
 
     if bot:
         try:
@@ -708,8 +708,8 @@ async def process_incoming_sms(
                     await cache.release_lock(idemp_lock_key, idemp_lock_token)
                 elif hasattr(cache, "delete"):
                     await cache.delete(idemp_lock_key)
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.debug("Failed to release SMS idempotency lock %s: %s", idemp_lock_key, exc)
 
 
 async def _process_incoming_sms_inner(

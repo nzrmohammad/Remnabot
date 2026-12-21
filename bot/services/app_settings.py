@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from bot.config import get_settings
 from bot.db.repositories.app_setting_repo import AppSettingRepository
+from bot.services.formatting import opt_int as _opt_int
 
 
 @dataclass
@@ -137,14 +138,6 @@ async def get_store_settings(session: AsyncSession) -> StoreSettings:
     env = get_settings()
 
     def _int(val: Any, default: int) -> int:
-        try:
-            return int(val)
-        except (TypeError, ValueError):
-            return default
-
-    def _opt_int(val: Any, default: int | None) -> int | None:
-        if val is None or str(val).strip() == "":
-            return default
         try:
             return int(val)
         except (TypeError, ValueError):

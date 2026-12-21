@@ -78,8 +78,8 @@ async def stars_pre_checkout_handler(pre_checkout_query: PreCheckoutQuery, bot: 
             await bot.answer_pre_checkout_query(
                 pre_checkout_query.id, ok=False, error_message="خطا در اعتبارسنجی پرداخت با استارز."
             )
-        except Exception:
-            pass
+        except Exception as ans_exc:
+            logger.debug("Failed to send fallback pre_checkout rejection: %s", ans_exc)
 
 
 def _mask_stars_payload(payload: str) -> str:
@@ -117,8 +117,8 @@ async def stars_successful_payment_handler(
                 context=f"Stars payment amount={sp.total_amount} XTR",
                 user_id=message.from_user.id if message.from_user else None,
             )
-        except Exception:
-            pass
+        except Exception as rep_exc:
+            logger.debug("Failed to report unrecognized Stars payload: %s", rep_exc)
         return
 
     exp_ts = None
@@ -142,8 +142,8 @@ async def stars_successful_payment_handler(
                 context=f"Invalid payload numbers in Stars topup: {safe_payload}",
                 user_id=message.from_user.id if message.from_user else None,
             )
-        except Exception:
-            pass
+        except Exception as rep_exc:
+            logger.debug("Failed to report invalid Stars payload numbers: %s", rep_exc)
         return
 
     # 1. Validate expiration timestamp (refund user if payment settled right after deadline)
@@ -220,8 +220,8 @@ async def stars_successful_payment_handler(
                     context=f"Expired Stars payment refund failed for user={user_tid} amount={amount_toman}",
                     user_id=user_tid,
                 )
-            except Exception:
-                pass
+            except Exception as rep_exc:
+                logger.debug("Failed to report expired Stars refund failure: %s", rep_exc)
         return
 
     # 2. Idempotency guard: prevent duplicate crediting via payload nonce or telegram charge ID
@@ -270,8 +270,8 @@ async def stars_successful_payment_handler(
                 exc=f"Stars payment mismatch: from_user={message.from_user.id} != payload={user_tid}, charge_id={sp.telegram_payment_charge_id}, amount={amount_toman}",
                 user_id=message.from_user.id,
             )
-        except Exception:
-            pass
+        except Exception as rep_exc:
+            logger.debug("Failed to report Stars user mismatch: %s", rep_exc)
         return
 
     if sp.currency != "XTR" or sp.total_amount < stars_count:
@@ -288,8 +288,8 @@ async def stars_successful_payment_handler(
                 user_id=message.from_user.id,
             )
             await message.answer("⚠️ مبلغ یا واحد پرداخت استارز با فاکتور مطابقت ندارد و به پشتیبانی گزارش شد.")
-        except Exception:
-            pass
+        except Exception as rep_exc:
+            logger.debug("Failed to report/notify Stars amount mismatch: %s", rep_exc)
         return
 
     wallet_repo = WalletRepository(session)

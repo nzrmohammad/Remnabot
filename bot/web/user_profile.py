@@ -12,7 +12,6 @@ import asyncio
 import inspect
 import json
 import logging
-import re
 import time
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -49,35 +48,16 @@ from bot.services.app_settings import (
     parse_allowed_squad_uuids,
     parse_telegram_proxies,
 )
-from bot.services.formatting import COUNTRY_FLAGS_MAP, country_flag, now_tz
+from bot.services.formatting import FLAG_EMOJI_RE as FLAG_EMOJI_RE
+from bot.services.formatting import extract_node_flag, now_tz
 from bot.services.loyalty import get_user_loyalty
 from bot.services.wallet_history import fetch_user_transactions, format_jalali_dt
 from bot.web.admin_overview_charts import USERS_PERIODIC_BANDWIDTH_CACHE_KEY  # noqa: F401
 
-FLAG_EMOJI_RE = re.compile(r"[\U0001F1E6-\U0001F1FF]{2}")
-
 
 def _extract_node_flag(node: dict[str, Any]) -> str | None:
     """Extract a country flag emoji from node metadata, name, or country code."""
-    if not isinstance(node, dict):
-        return None
-    cc = str(node.get("countryCode") or node.get("country_code") or node.get("country") or "").strip().upper()
-    if cc and len(cc) == 2 and cc.isalpha() and cc != "XX":
-        f = country_flag(cc)
-        if f and f != "🌐":
-            return f
-    name = str(node.get("name") or node.get("nodeName") or "")
-    m = FLAG_EMOJI_RE.search(name)
-    if m:
-        return m.group(0)
-    tags_str = " ".join(str(t) for t in (node.get("tags") or []) if t)
-    search_text = f"{name} {node.get('country_name') or ''} {node.get('address') or ''} {node.get('hostname') or ''} {node.get('city') or ''} {node.get('remark') or ''} {tags_str}".lower()
-    for kw, (f_emoji, _) in sorted(COUNTRY_FLAGS_MAP.items(), key=lambda x: len(x[0]), reverse=True):
-        if kw in search_text:
-            return f_emoji
-    if "ایران" in search_text or "تهران" in search_text:
-        return "🇮🇷"
-    return None
+    return extract_node_flag(node) if isinstance(node, dict) else None
 
 
 def _collect_token_values(items: Any, keys: tuple[str, ...]) -> set[str]:

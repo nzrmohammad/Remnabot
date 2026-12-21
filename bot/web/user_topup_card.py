@@ -603,8 +603,8 @@ async def post_webhook_sms(request: web.Request) -> web.Response:
             try:
                 text_res = request.text()
                 raw_text_payload = await text_res if asyncio.iscoroutine(text_res) else (text_res if isinstance(text_res, str) else "")
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.debug("Failed to read SMS webhook text body: %s", exc)
 
         if raw_text_payload:
             try:
@@ -613,8 +613,8 @@ async def post_webhook_sms(request: web.Request) -> web.Response:
                     sender, raw_message, provided_token, idempotency_key, is_test, forapp_amount_toman = _extract_sms_fields(
                         body, provided_token, idempotency_key
                     )
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.debug("SMS webhook payload is not JSON: %s", exc)
         elif hasattr(request, "json"):
             try:
                 json_res = request.json()
@@ -623,8 +623,8 @@ async def post_webhook_sms(request: web.Request) -> web.Response:
                     sender, raw_message, provided_token, idempotency_key, is_test, forapp_amount_toman = _extract_sms_fields(
                         body, provided_token, idempotency_key
                     )
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.debug("Failed to parse SMS webhook JSON body: %s", exc)
 
         if not raw_message and raw_text_payload and "=" in raw_text_payload and any(
             k in raw_text_payload for k in ("body=", "from=", "message=", "text=", "content=", "msg=")
@@ -638,8 +638,8 @@ async def post_webhook_sms(request: web.Request) -> web.Response:
                     provided_token = str(qs.get("api_key", [""])[0] or qs.get("token", [""])[0]).strip()
                 if str(qs.get("test", [""])[0]).strip().lower() in ("true", "1"):
                     is_test = True
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.debug("Failed to parse form-encoded SMS webhook payload: %s", exc)
 
         if not raw_message and raw_text_payload:
             raw_message = raw_text_payload
@@ -738,15 +738,15 @@ async def post_webhook_sms(request: web.Request) -> web.Response:
         try:
             from bot.services.panel_snapshot import record_subsystem_heartbeat
             await record_subsystem_heartbeat(cache, "sms_webhook", status="ok", detail=str(result.get("action") or "processed"))
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.debug("Failed to record SMS webhook heartbeat: %s", exc)
         try:
             await session.commit()
         except Exception:
             if idempotency_key and cache and hasattr(cache, "delete"):
                 try:
                     await cache.delete(f"sms:idemp:{idempotency_key}")
-                except Exception:
-                    pass
+                except Exception as del_exc:
+                    logger.debug("Failed to clear SMS idempotency key on commit error: %s", del_exc)
             raise
         return web.json_response(result)

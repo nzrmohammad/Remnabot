@@ -1,5 +1,7 @@
 """Formatting helpers: human-readable bytes, progress bar, localized dates."""
+import re
 from datetime import datetime, timezone
+from typing import Any
 from zoneinfo import ZoneInfo
 
 import jdatetime
@@ -360,3 +362,84 @@ def dominant_country_from_counts(counts: dict[str, int | float] | None) -> str |
     best_cc = max(counts, key=lambda c: counts[c])
     clean = str(best_cc or "").strip().upper()
     return clean if len(clean) == 2 and clean.isalpha() else None
+
+
+FLAG_EMOJI_RE = re.compile(r"[\U0001F1E6-\U0001F1FF]{2}")
+
+
+def extract_node_flag(
+    node: dict[str, Any] | None = None,
+    *,
+    name: str = "",
+    country_code: str = "",
+    country_name_hint: str = "",
+) -> str | None:
+    """Resolve a country flag emoji from node metadata, ISO code, embedded emoji, or keywords."""
+    cc = country_code.strip().upper()
+    raw_name = name
+    search_parts: list[str] = [name, country_name_hint]
+
+    if isinstance(node, dict):
+        if not cc:
+            cc = str(node.get("countryCode") or node.get("country_code") or node.get("country") or "").strip().upper()
+        if not raw_name:
+            raw_name = str(node.get("name") or node.get("nodeName") or "")
+        tags_str = " ".join(str(t) for t in (node.get("tags") or []) if t)
+        search_parts.extend([
+            raw_name,
+            str(node.get("country_name") or ""),
+            str(node.get("address") or ""),
+            str(node.get("hostname") or ""),
+            str(node.get("city") or ""),
+            str(node.get("remark") or ""),
+            tags_str,
+        ])
+
+    if len(cc) == 2 and cc.isalpha() and cc != "XX":
+        flag = country_flag(cc)
+        if flag and flag != "🌐":
+            return flag
+
+    match = FLAG_EMOJI_RE.search(raw_name)
+    if match:
+        return match.group(0)
+
+    search_text = " ".join(p for p in search_parts if p).lower()
+    for kw, (f_emoji, _) in sorted(COUNTRY_FLAGS_MAP.items(), key=lambda x: len(x[0]), reverse=True):
+        if kw in search_text:
+            return f_emoji
+    if "ایران" in search_text or "تهران" in search_text:
+        return "🇮🇷"
+    return None
+
+
+def safe_int(
+    raw: Any,
+    default: int = 0,
+    *,
+    low: int | None = None,
+    high: int | None = None,
+    reject_bool: bool = False,
+) -> int:
+    """Convert value to int safely with optional boolean rejection and clamping."""
+    if raw is None or (reject_bool and isinstance(raw, bool)):
+        return default
+    try:
+        val = int(raw)
+    except (TypeError, ValueError):
+        return default
+    if low is not None and val < low:
+        return low
+    if high is not None and val > high:
+        return high
+    return val
+
+
+def opt_int(val: Any, default: int | None = None) -> int | None:
+    """Convert optional string/numeric value to int, returning `default` when blank or invalid."""
+    if val is None or str(val).strip() == "":
+        return default
+    try:
+        return int(str(val).strip()) if isinstance(val, str) else int(val)
+    except (TypeError, ValueError):
+        return default

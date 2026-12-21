@@ -56,10 +56,10 @@
       </div>
 
       <div class="flex items-center gap-1.5">
-        <button id="openAuditLogsHeaderBtn" type="button" data-act="adminActions.openAuditLogsModal" class="header-action-btn card-inset border border-slate-200 dark:border-[var(--card-border)] text-xs p-1.5 w-9 h-9 min-w-[36px] min-h-[36px] t-muted hover:t-main rounded-xl transition flex items-center justify-center active:scale-95 shadow-sm" title="کاوشگر لاگ عملیات ادمین" aria-label="لاگ عملیات ادمین">
+        <button id="openAuditLogsHeaderBtn" type="button" data-act="adminActions.openAuditLogsModal" class="header-action-btn card-inset border border-[var(--card-border)] text-xs p-1.5 w-9 h-9 min-w-[36px] min-h-[36px] t-muted hover:t-main rounded-xl transition flex items-center justify-center active:scale-95 shadow-sm" title="کاوشگر لاگ عملیات ادمین" aria-label="لاگ عملیات ادمین">
           <img src="/static/img/icons/reports.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" alt="" aria-hidden="true" width="16" height="16">
         </button>
-        <button id="adminThemeToggle" class="header-action-btn card-inset border border-slate-200 dark:border-[var(--card-border)] text-xs p-1.5 w-9 h-9 min-w-[36px] min-h-[36px] t-muted hover:t-main rounded-xl transition flex items-center justify-center active:scale-95 shadow-sm" title="تغییر تم" aria-label="تغییر تم پنل مدیریت">
+        <button id="adminThemeToggle" class="header-action-btn card-inset border border-[var(--card-border)] text-xs p-1.5 w-9 h-9 min-w-[36px] min-h-[36px] t-muted hover:t-main rounded-xl transition flex items-center justify-center active:scale-95 shadow-sm" title="تغییر تم" aria-label="تغییر تم پنل مدیریت">
           <span id="adminThemeIcon" class="flex items-center justify-center">
             <img src="/static/img/icons/sun.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" alt="" aria-hidden="true" loading="eager" width="16" height="16">
           </span>
@@ -222,7 +222,7 @@
             </div>
             <div class="h-36 w-full relative">
               <canvas id="adminSalesChart" dir="ltr"></canvas>
-              <div id="adminSalesEmptyOverlay" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-slate-400 dark:text-slate-500 space-y-1.5 hidden">
+              <div id="adminSalesEmptyOverlay" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none t-subtle space-y-1.5 hidden">
                 <img src="/static/img/icons/reports.svg?v=fl2" class="ui-icon-img w-6 h-6 opacity-60 shrink-0" width="24" height="24" alt="" />
                 <span class="text-[11px] font-medium t-muted">تراکنشی در 7 روز گذشته ثبت نشده است</span>
               </div>
@@ -240,7 +240,7 @@
             </div>
             <div class="h-36 w-full relative">
               <canvas id="adminMonthlySalesChart" dir="ltr"></canvas>
-              <div id="adminMonthlySalesEmptyOverlay" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-slate-400 dark:text-slate-500 space-y-1.5 hidden">
+              <div id="adminMonthlySalesEmptyOverlay" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none t-subtle space-y-1.5 hidden">
                 <img src="/static/img/icons/reports.svg?v=fl2" class="ui-icon-img w-6 h-6 opacity-60 shrink-0" width="24" height="24" alt="" />
                 <span class="text-[11px] font-medium t-muted">تراکنشی در 30 روز گذشته ثبت نشده است</span>
               </div>
@@ -258,7 +258,7 @@
             </div>
             <div class="h-40 w-full relative flex items-center justify-center">
               <canvas id="adminPlanSalesChart" dir="ltr"></canvas>
-              <div id="adminPlanSalesEmptyOverlay" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-slate-400 dark:text-slate-500 space-y-1.5 hidden">
+              <div id="adminPlanSalesEmptyOverlay" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none t-subtle space-y-1.5 hidden">
                 <img src="/static/img/icons/package.svg?v=fl2" class="ui-icon-img w-6 h-6 opacity-60 shrink-0" width="24" height="24" alt="" />
                 <span class="text-[11px] font-medium t-muted">سفارشی برای پلن‌ها ثبت نشده است</span>
               </div>
@@ -276,7 +276,7 @@
             </div>
             <div class="h-40 w-full relative flex items-center justify-center">
               <canvas id="adminPaymentChart" dir="ltr"></canvas>
-              <div id="adminPaymentEmptyOverlay" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-slate-400 dark:text-slate-500 space-y-1.5 hidden">
+              <div id="adminPaymentEmptyOverlay" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none t-subtle space-y-1.5 hidden">
                 <img src="/static/img/icons/credit-card.svg?v=fl2" class="ui-icon-img w-6 h-6 opacity-60 shrink-0" width="24" height="24" alt="" />
                 <span class="text-[11px] font-medium t-muted">تراکنش موفقی در این بازه ثبت نشده است</span>
               </div>
@@ -303,7 +303,7 @@
             </div>
             <div class="h-40 w-full relative">
               <canvas id="adminHourlyChart" dir="ltr"></canvas>
-              <div id="adminHourlyEmptyOverlay" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-slate-400 dark:text-slate-500 space-y-1.5 hidden">
+              <div id="adminHourlyEmptyOverlay" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none t-subtle space-y-1.5 hidden">
                 <img src="/static/img/icons/clock.svg?v=fl2" class="ui-icon-img w-6 h-6 opacity-60 shrink-0" width="24" height="24" alt="" />
                 <span class="text-[11px] font-medium t-muted">مصرف ساعتی در این بازه ثبت نشده است</span>
               </div>
@@ -324,7 +324,7 @@
             </div>
             <div class="h-40 w-full relative">
               <canvas id="adminRetentionChart" dir="ltr"></canvas>
-              <div id="adminRetentionEmptyOverlay" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-slate-400 dark:text-slate-500 space-y-1.5 hidden">
+              <div id="adminRetentionEmptyOverlay" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none t-subtle space-y-1.5 hidden">
                 <img src="/static/img/icons/users.svg?v=fl2" class="ui-icon-img w-6 h-6 opacity-60 shrink-0" width="24" height="24" alt="" />
                 <span class="text-[11px] font-medium t-muted">داده‌ای برای کاربران جدید و تمدید در این بازه ثبت نشده است</span>
               </div>
@@ -342,7 +342,7 @@
             </div>
             <div class="h-40 w-full relative flex items-center justify-center">
               <canvas id="adminPlatformChart" dir="ltr"></canvas>
-              <div id="adminPlatformEmptyOverlay" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-slate-400 dark:text-slate-500 space-y-1.5 hidden">
+              <div id="adminPlatformEmptyOverlay" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none t-subtle space-y-1.5 hidden">
                 <img src="/static/img/icons/desktop.svg?v=fl2" class="ui-icon-img w-6 h-6 opacity-60 shrink-0" width="24" height="24" alt="" />
                 <span class="text-[11px] font-medium t-muted">اطلاعاتی از پلتفرم کاربران ثبت نشده است</span>
               </div>
@@ -360,7 +360,7 @@
             </div>
             <div class="h-40 w-full relative flex items-center justify-center">
               <canvas id="adminChurnChart" dir="ltr"></canvas>
-              <div id="adminChurnEmptyOverlay" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-slate-400 dark:text-slate-500 space-y-1.5 hidden">
+              <div id="adminChurnEmptyOverlay" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none t-subtle space-y-1.5 hidden">
                 <img src="/static/img/icons/shield.svg?v=fl2" class="ui-icon-img w-6 h-6 opacity-60 shrink-0" width="24" height="24" alt="" />
                 <span class="text-[11px] font-medium t-muted">داده‌ای برای تحلیل نرخ تمدید و ریزش نیست</span>
               </div>
@@ -378,7 +378,7 @@
             </div>
             <div class="h-40 w-full relative">
               <canvas id="adminHwidChart" dir="ltr"></canvas>
-              <div id="adminHwidEmptyOverlay" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-slate-400 dark:text-slate-500 space-y-1.5 hidden">
+              <div id="adminHwidEmptyOverlay" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none t-subtle space-y-1.5 hidden">
                 <img src="/static/img/icons/desktop.svg?v=fl2" class="ui-icon-img w-6 h-6 opacity-60 shrink-0" width="24" height="24" alt="" />
                 <span class="text-[11px] font-medium t-muted">نشست فعالی برای تحلیل توزیع HWID ثبت نشده است</span>
               </div>
@@ -402,7 +402,7 @@
             </div>
             <div class="h-40 w-full relative">
               <canvas id="adminTrafficChart" dir="ltr"></canvas>
-              <div id="adminTrafficEmptyOverlay" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-slate-400 dark:text-slate-500 space-y-1.5 hidden">
+              <div id="adminTrafficEmptyOverlay" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none t-subtle space-y-1.5 hidden">
                 <img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-6 h-6 opacity-60 shrink-0" width="24" height="24" alt="" />
                 <span class="text-[11px] font-medium t-muted">روند ترافیکی در این بازه ثبت نشده است</span>
               </div>
@@ -420,7 +420,7 @@
             </div>
             <div class="h-40 w-full relative flex items-center justify-center">
               <canvas id="adminLocationChart" dir="ltr"></canvas>
-              <div id="adminLocationEmptyOverlay" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-slate-400 dark:text-slate-500 space-y-1.5 hidden">
+              <div id="adminLocationEmptyOverlay" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none t-subtle space-y-1.5 hidden">
                 <img src="/static/img/icons/globe.svg?v=fl2" class="ui-icon-img w-6 h-6 opacity-60 shrink-0" width="24" height="24" alt="" />
                 <span class="text-[11px] font-medium t-muted">ترافیکی برای موقعیت‌های سرور ثبت نشده است</span>
               </div>
@@ -1218,7 +1218,7 @@
             </div>
             <div>
               <label class="text-[11px] t-muted block mb-1">حداقل مبلغ افزایش موجودی (تومان)</label>
-              <input type="number" id="settingMinTopup" dir="ltr" placeholder="20000" class="input-base font-sans num-bidi text-amber-700 dark:text-amber-300" />
+              <input type="number" id="settingMinTopup" dir="ltr" placeholder="20000" class="input-base font-sans num-bidi t-warn" />
             </div>
             <div class="flex items-center justify-between">
               <div>
@@ -1387,7 +1387,7 @@
             <div class="grid grid-cols-2 gap-2.5">
               <div>
                 <label class="text-[11px] t-muted block mb-1">نرخ تتر (تومان)</label>
-                <input type="number" id="settingUsdtRate" dir="ltr" placeholder="95000" class="input-base font-sans num-bidi text-emerald-700 dark:text-emerald-300" />
+                <input type="number" id="settingUsdtRate" dir="ltr" placeholder="95000" class="input-base font-sans num-bidi t-success" />
               </div>
               <div>
                 <label class="text-[11px] t-muted block mb-1">نرخ TON (تومان)</label>
@@ -1395,15 +1395,15 @@
               </div>
               <div>
                 <label class="text-[11px] t-muted block mb-1">نرخ ترون TRX (تومان)</label>
-                <input type="number" id="settingTrxRate" dir="ltr" placeholder="0 (خودکار از نوبیتکس)" class="input-base font-sans num-bidi text-rose-700 dark:text-rose-300" />
+                <input type="number" id="settingTrxRate" dir="ltr" placeholder="0 (خودکار از نوبیتکس)" class="input-base font-sans num-bidi t-danger" />
               </div>
               <div>
                 <label class="text-[11px] t-muted block mb-1">نرخ پلیگان POL (تومان)</label>
-                <input type="number" id="settingPolRate" dir="ltr" placeholder="0 (خودکار از نوبیتکس)" class="input-base font-sans num-bidi text-purple-700 dark:text-purple-300" />
+                <input type="number" id="settingPolRate" dir="ltr" placeholder="0 (خودکار از نوبیتکس)" class="input-base font-sans num-bidi t-purple" />
               </div>
               <div>
                 <label class="text-[11px] t-muted block mb-1">نرخ BNB (تومان)</label>
-                <input type="number" id="settingBnbRate" dir="ltr" placeholder="0 (خودکار از نوبیتکس)" class="input-base font-sans num-bidi text-amber-700 dark:text-amber-300" />
+                <input type="number" id="settingBnbRate" dir="ltr" placeholder="0 (خودکار از نوبیتکس)" class="input-base font-sans num-bidi t-warn" />
               </div>
               <div>
                 <label class="text-[11px] t-muted block mb-1">نرخ دوج‌کوین DOGE (تومان)</label>
@@ -1423,7 +1423,7 @@
               </div>
               <div>
                 <label class="text-[11px] t-muted block mb-1">نرخ هر استارز (تومان)</label>
-                <input type="number" id="settingStarsRate" dir="ltr" placeholder="1650" class="input-base font-sans num-bidi text-amber-700 dark:text-amber-300" />
+                <input type="number" id="settingStarsRate" dir="ltr" placeholder="1650" class="input-base font-sans num-bidi t-warn" />
               </div>
               <div>
                 <label class="text-[11px] t-muted block mb-1">نرخ یورو (تومان)</label>
@@ -1665,11 +1665,11 @@
             <div class="grid grid-cols-2 gap-2">
               <div>
                 <label class="text-[11px] t-muted block mb-1">حجم تست (GB)</label>
-                <input type="number" id="settingTrialTraffic" dir="ltr" placeholder="1" class="input-base font-sans num-bidi text-blue-700 dark:text-blue-300" />
+                <input type="number" id="settingTrialTraffic" dir="ltr" placeholder="1" class="input-base font-sans num-bidi t-info" />
               </div>
               <div>
                 <label class="text-[11px] t-muted block mb-1">اعتبار تست (روز)</label>
-                <input type="number" id="settingTrialDays" dir="ltr" placeholder="1" class="input-base font-sans num-bidi text-blue-700 dark:text-blue-300" />
+                <input type="number" id="settingTrialDays" dir="ltr" placeholder="1" class="input-base font-sans num-bidi t-info" />
               </div>
             </div>
 
@@ -1823,14 +1823,14 @@
                 <label class="text-[11px] t-muted block mb-0.5 font-medium truncate flex items-center gap-1"><img src="/static/img/icons/chat.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" />تاپیک پشتیبانی و تیکت</label>
                 <div class="flex items-center gap-1">
                   <button type="button" data-act="adminActions.testAdminTopic" data-args="[&quot;support&quot;, &quot;settingTopicSupport&quot;]" class="w-7 h-7 rounded-lg card-inset border border-card-border hover:border-cyan-500/50 t-accent flex items-center justify-center shrink-0 active:scale-95 transition" title="ارسال پیام تست" aria-label="ارسال پیام تست"><svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg></button>
-                  <input type="text" id="settingTopicSupport" data-topic-label="Support" dir="ltr" placeholder="مثلاً: 4" class="flex-1 min-w-0 card-inset rounded-lg px-2 py-1 text-[11px] font-sans num-bidi font-medium text-blue-700 dark:text-blue-300 outline-none focus:border-blue-500 transition placeholder:text-[11px]" />
+                  <input type="text" id="settingTopicSupport" data-topic-label="Support" dir="ltr" placeholder="مثلاً: 4" class="flex-1 min-w-0 card-inset rounded-lg px-2 py-1 text-[11px] font-sans num-bidi font-medium t-info outline-none focus:border-blue-500 transition placeholder:text-[11px]" />
                 </div>
               </div>
               <div>
                 <label class="text-[11px] t-muted block mb-0.5 font-medium truncate flex items-center gap-1"><img src="/static/img/icons/zap.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" />تاپیک هشدارهای سیستم</label>
                 <div class="flex items-center gap-1">
                   <button type="button" data-act="adminActions.testAdminTopic" data-args="[&quot;alerts&quot;, &quot;settingTopicAlerts&quot;]" class="w-7 h-7 rounded-lg card-inset border border-card-border hover:border-cyan-500/50 t-accent flex items-center justify-center shrink-0 active:scale-95 transition" title="ارسال پیام تست" aria-label="ارسال پیام تست"><svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg></button>
-                  <input type="text" id="settingTopicAlerts" data-topic-label="Alerts" dir="ltr" placeholder="مثلاً: 5" class="flex-1 min-w-0 card-inset rounded-lg px-2 py-1 text-[11px] font-sans num-bidi font-medium text-amber-700 dark:text-amber-300 outline-none focus:border-amber-500 transition placeholder:text-[11px]" />
+                  <input type="text" id="settingTopicAlerts" data-topic-label="Alerts" dir="ltr" placeholder="مثلاً: 5" class="flex-1 min-w-0 card-inset rounded-lg px-2 py-1 text-[11px] font-sans num-bidi font-medium t-warn outline-none focus:border-amber-500 transition placeholder:text-[11px]" />
                 </div>
               </div>
               <div>
@@ -1858,7 +1858,7 @@
                 <label class="text-[11px] t-muted block mb-0.5 font-medium truncate flex items-center gap-1"><img src="/static/img/icons/coins.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block" width="14" height="14" alt="" />تاپیک پرداخت کریپتو</label>
                 <div class="flex items-center gap-1">
                   <button type="button" data-act="adminActions.testAdminTopic" data-args="[&quot;crypto&quot;, &quot;settingTopicCrypto&quot;]" class="w-7 h-7 rounded-lg card-inset border border-card-border hover:border-cyan-500/50 t-accent flex items-center justify-center shrink-0 active:scale-95 transition" title="ارسال پیام تست" aria-label="ارسال پیام تست"><svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg></button>
-                  <input type="text" id="settingTopicCrypto" data-topic-label="Crypto" dir="ltr" placeholder="مثلاً: 9" class="flex-1 min-w-0 card-inset rounded-lg px-2 py-1 text-[11px] font-sans num-bidi font-medium text-purple-700 dark:text-purple-300 outline-none focus:border-purple-500 transition placeholder:text-[11px]" />
+                  <input type="text" id="settingTopicCrypto" data-topic-label="Crypto" dir="ltr" placeholder="مثلاً: 9" class="flex-1 min-w-0 card-inset rounded-lg px-2 py-1 text-[11px] font-sans num-bidi font-medium t-purple outline-none focus:border-purple-500 transition placeholder:text-[11px]" />
                 </div>
               </div>
               <div>
@@ -2021,7 +2021,7 @@
                   </div>
                   <div>
                     <label class="text-[11px] t-muted block mb-1">نسخه نرم‌افزار (Version):</label>
-                    <input type="text" id="appVersion_ios_shadowrocket" dir="ltr" placeholder="پیش‌فرض: 2.2.62" class="input-base input-compact font-sans num-bidi text-amber-700 dark:text-amber-300" />
+                    <input type="text" id="appVersion_ios_shadowrocket" dir="ltr" placeholder="پیش‌فرض: 2.2.62" class="input-base input-compact font-sans num-bidi t-warn" />
                   </div>
                 </div>
               </div>
@@ -2045,7 +2045,7 @@
                   </div>
                   <div>
                     <label class="text-[11px] t-muted block mb-1">نسخه نرم‌افزار (Version):</label>
-                    <input type="text" id="appVersion_ios_streisand" dir="ltr" placeholder="پیش‌فرض: 1.9.2" class="input-base input-compact font-sans num-bidi text-amber-700 dark:text-amber-300" />
+                    <input type="text" id="appVersion_ios_streisand" dir="ltr" placeholder="پیش‌فرض: 1.9.2" class="input-base input-compact font-sans num-bidi t-warn" />
                   </div>
                 </div>
               </div>
@@ -2069,7 +2069,7 @@
                   </div>
                   <div>
                     <label class="text-[11px] t-muted block mb-1">نسخه نرم‌افزار (Version):</label>
-                    <input type="text" id="appVersion_ios_v2box" dir="ltr" placeholder="پیش‌فرض: 2.4.1" class="input-base input-compact font-sans num-bidi text-amber-700 dark:text-amber-300" />
+                    <input type="text" id="appVersion_ios_v2box" dir="ltr" placeholder="پیش‌فرض: 2.4.1" class="input-base input-compact font-sans num-bidi t-warn" />
                   </div>
                 </div>
               </div>
@@ -2093,7 +2093,7 @@
                   </div>
                   <div>
                     <label class="text-[11px] t-muted block mb-1">نسخه نرم‌افزار (Version):</label>
-                    <input type="text" id="appVersion_ios_incy" dir="ltr" placeholder="پیش‌فرض: 1.0.8" class="input-base input-compact font-sans num-bidi text-amber-700 dark:text-amber-300" />
+                    <input type="text" id="appVersion_ios_incy" dir="ltr" placeholder="پیش‌فرض: 1.0.8" class="input-base input-compact font-sans num-bidi t-warn" />
                   </div>
                 </div>
               </div>
@@ -2117,7 +2117,7 @@
                   </div>
                   <div>
                     <label class="text-[11px] t-muted block mb-1">نسخه نرم‌افزار (Version):</label>
-                    <input type="text" id="appVersion_ios_happ" dir="ltr" placeholder="پیش‌فرض: 3.1.2" class="input-base input-compact font-sans num-bidi text-amber-700 dark:text-amber-300" />
+                    <input type="text" id="appVersion_ios_happ" dir="ltr" placeholder="پیش‌فرض: 3.1.2" class="input-base input-compact font-sans num-bidi t-warn" />
                   </div>
                 </div>
               </div>
@@ -2141,7 +2141,7 @@
                   </div>
                   <div>
                     <label class="text-[11px] t-muted block mb-1">نسخه نرم‌افزار (Version):</label>
-                    <input type="text" id="appVersion_ios_onexray" dir="ltr" placeholder="پیش‌فرض: 1.4.2" class="input-base input-compact font-sans num-bidi text-amber-700 dark:text-amber-300" />
+                    <input type="text" id="appVersion_ios_onexray" dir="ltr" placeholder="پیش‌فرض: 1.4.2" class="input-base input-compact font-sans num-bidi t-warn" />
                   </div>
                 </div>
               </div>
@@ -2165,7 +2165,7 @@
                   </div>
                   <div>
                     <label class="text-[11px] t-muted block mb-1">نسخه نرم‌افزار (Version):</label>
-                    <input type="text" id="appVersion_ios_hiddify" dir="ltr" placeholder="پیش‌فرض: 2.5.7" class="input-base input-compact font-sans num-bidi text-amber-700 dark:text-amber-300" />
+                    <input type="text" id="appVersion_ios_hiddify" dir="ltr" placeholder="پیش‌فرض: 2.5.7" class="input-base input-compact font-sans num-bidi t-warn" />
                   </div>
                 </div>
               </div>
@@ -2218,7 +2218,7 @@
                   </div>
                   <div>
                     <label class="text-[11px] t-muted block mb-1">لینک دانلود مستقیم:</label>
-                    <input type="text" id="appDownloadExtra_android_v2rayng" dir="ltr" placeholder="مثلاً لینک گیت‌هاب یا فایل apk" class="input-base input-compact font-sans num-bidi text-purple-700 dark:text-purple-300" />
+                    <input type="text" id="appDownloadExtra_android_v2rayng" dir="ltr" placeholder="مثلاً لینک گیت‌هاب یا فایل apk" class="input-base input-compact font-sans num-bidi t-purple" />
                   </div>
                   <div>
                     <div class="flex items-center justify-between mb-1">
@@ -2227,7 +2227,7 @@
                         <img src="/static/img/icons/github.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle" width="14" height="14" alt="GitHub" />
                       </button>
                     </div>
-                    <input type="text" id="appVersion_android_v2rayng" dir="ltr" placeholder="پیش‌فرض: 1.9.15" class="input-base input-compact font-sans num-bidi text-amber-700 dark:text-amber-300" />
+                    <input type="text" id="appVersion_android_v2rayng" dir="ltr" placeholder="پیش‌فرض: 1.9.15" class="input-base input-compact font-sans num-bidi t-warn" />
                   </div>
                 </div>
               </div>
@@ -2251,7 +2251,7 @@
                   </div>
                   <div>
                     <label class="text-[11px] t-muted block mb-1">لینک دانلود مستقیم:</label>
-                    <input type="text" id="appDownloadExtra_android_happ" dir="ltr" placeholder="مثلاً لینک گیت‌هاب یا فایل apk" class="input-base input-compact font-sans num-bidi text-purple-700 dark:text-purple-300" />
+                    <input type="text" id="appDownloadExtra_android_happ" dir="ltr" placeholder="مثلاً لینک گیت‌هاب یا فایل apk" class="input-base input-compact font-sans num-bidi t-purple" />
                   </div>
                   <div>
                     <div class="flex items-center justify-between mb-1">
@@ -2260,7 +2260,7 @@
                         <img src="/static/img/icons/github.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle" width="14" height="14" alt="GitHub" />
                       </button>
                     </div>
-                    <input type="text" id="appVersion_android_happ" dir="ltr" placeholder="پیش‌فرض: 3.1.2" class="input-base input-compact font-sans num-bidi text-amber-700 dark:text-amber-300" />
+                    <input type="text" id="appVersion_android_happ" dir="ltr" placeholder="پیش‌فرض: 3.1.2" class="input-base input-compact font-sans num-bidi t-warn" />
                   </div>
                 </div>
               </div>
@@ -2284,7 +2284,7 @@
                   </div>
                   <div>
                     <label class="text-[11px] t-muted block mb-1">لینک دانلود مستقیم:</label>
-                    <input type="text" id="appDownloadExtra_android_hiddify" dir="ltr" placeholder="مثلاً لینک گیت‌هاب یا فایل apk" class="input-base input-compact font-sans num-bidi text-purple-700 dark:text-purple-300" />
+                    <input type="text" id="appDownloadExtra_android_hiddify" dir="ltr" placeholder="مثلاً لینک گیت‌هاب یا فایل apk" class="input-base input-compact font-sans num-bidi t-purple" />
                   </div>
                   <div>
                     <div class="flex items-center justify-between mb-1">
@@ -2293,7 +2293,7 @@
                         <img src="/static/img/icons/github.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle" width="14" height="14" alt="GitHub" />
                       </button>
                     </div>
-                    <input type="text" id="appVersion_android_hiddify" dir="ltr" placeholder="پیش‌فرض: 2.5.7" class="input-base input-compact font-sans num-bidi text-amber-700 dark:text-amber-300" />
+                    <input type="text" id="appVersion_android_hiddify" dir="ltr" placeholder="پیش‌فرض: 2.5.7" class="input-base input-compact font-sans num-bidi t-warn" />
                   </div>
                 </div>
               </div>
@@ -2317,11 +2317,11 @@
                   </div>
                   <div>
                     <label class="text-[11px] t-muted block mb-1">لینک دانلود مستقیم:</label>
-                    <input type="text" id="appDownloadExtra_android_incy" dir="ltr" placeholder="مثلاً لینک گیت‌هاب یا فایل apk" class="input-base input-compact font-sans num-bidi text-purple-700 dark:text-purple-300" />
+                    <input type="text" id="appDownloadExtra_android_incy" dir="ltr" placeholder="مثلاً لینک گیت‌هاب یا فایل apk" class="input-base input-compact font-sans num-bidi t-purple" />
                   </div>
                   <div>
                     <label class="text-[11px] t-muted block mb-1">نسخه نرم‌افزار (Version):</label>
-                    <input type="text" id="appVersion_android_incy" dir="ltr" placeholder="پیش‌فرض: 1.0.8" class="input-base input-compact font-sans num-bidi text-amber-700 dark:text-amber-300" />
+                    <input type="text" id="appVersion_android_incy" dir="ltr" placeholder="پیش‌فرض: 1.0.8" class="input-base input-compact font-sans num-bidi t-warn" />
                   </div>
                 </div>
               </div>
@@ -2374,7 +2374,7 @@
                   </div>
                   <div>
                     <label class="text-[11px] t-muted block mb-1">لینک دانلود نسخه Portable:</label>
-                    <input type="text" id="appDownloadPortable_windows_v2rayn" dir="ltr" placeholder="مثلاً: https://github.com/.../v2rayN-portable.zip" class="input-base input-compact font-sans num-bidi text-amber-700 dark:text-amber-300" />
+                    <input type="text" id="appDownloadPortable_windows_v2rayn" dir="ltr" placeholder="مثلاً: https://github.com/.../v2rayN-portable.zip" class="input-base input-compact font-sans num-bidi t-warn" />
                   </div>
                   <div>
                     <div class="flex items-center justify-between mb-1">
@@ -2383,7 +2383,7 @@
                         <img src="/static/img/icons/github.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle" width="14" height="14" alt="GitHub" />
                       </button>
                     </div>
-                    <input type="text" id="appVersion_windows_v2rayn" dir="ltr" placeholder="پیش‌فرض: 7.1.4" class="input-base input-compact font-sans num-bidi text-amber-700 dark:text-amber-300" />
+                    <input type="text" id="appVersion_windows_v2rayn" dir="ltr" placeholder="پیش‌فرض: 7.1.4" class="input-base input-compact font-sans num-bidi t-warn" />
                   </div>
                 </div>
               </div>
@@ -2407,7 +2407,7 @@
                   </div>
                   <div>
                     <label class="text-[11px] t-muted block mb-1">لینک دانلود نسخه Portable:</label>
-                    <input type="text" id="appDownloadPortable_windows_hiddify" dir="ltr" placeholder="لینک نسخه بدون نصب" class="input-base input-compact font-sans num-bidi text-amber-700 dark:text-amber-300" />
+                    <input type="text" id="appDownloadPortable_windows_hiddify" dir="ltr" placeholder="لینک نسخه بدون نصب" class="input-base input-compact font-sans num-bidi t-warn" />
                   </div>
                   <div>
                     <div class="flex items-center justify-between mb-1">
@@ -2416,7 +2416,7 @@
                         <img src="/static/img/icons/github.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle" width="14" height="14" alt="GitHub" />
                       </button>
                     </div>
-                    <input type="text" id="appVersion_windows_hiddify" dir="ltr" placeholder="پیش‌فرض: 2.5.7" class="input-base input-compact font-sans num-bidi text-amber-700 dark:text-amber-300" />
+                    <input type="text" id="appVersion_windows_hiddify" dir="ltr" placeholder="پیش‌فرض: 2.5.7" class="input-base input-compact font-sans num-bidi t-warn" />
                   </div>
                 </div>
               </div>
@@ -2440,7 +2440,7 @@
                   </div>
                   <div>
                     <label class="text-[11px] t-muted block mb-1">لینک دانلود نسخه Portable:</label>
-                    <input type="text" id="appDownloadPortable_windows_happ" dir="ltr" placeholder="لینک نسخه بدون نصب" class="input-base input-compact font-sans num-bidi text-amber-700 dark:text-amber-300" />
+                    <input type="text" id="appDownloadPortable_windows_happ" dir="ltr" placeholder="لینک نسخه بدون نصب" class="input-base input-compact font-sans num-bidi t-warn" />
                   </div>
                   <div>
                     <div class="flex items-center justify-between mb-1">
@@ -2449,7 +2449,7 @@
                         <img src="/static/img/icons/github.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle" width="14" height="14" alt="GitHub" />
                       </button>
                     </div>
-                    <input type="text" id="appVersion_windows_happ" dir="ltr" placeholder="پیش‌فرض: 3.1.2" class="input-base input-compact font-sans num-bidi text-amber-700 dark:text-amber-300" />
+                    <input type="text" id="appVersion_windows_happ" dir="ltr" placeholder="پیش‌فرض: 3.1.2" class="input-base input-compact font-sans num-bidi t-warn" />
                   </div>
                 </div>
               </div>
@@ -2473,11 +2473,11 @@
                   </div>
                   <div>
                     <label class="text-[11px] t-muted block mb-1">لینک دانلود نسخه Portable:</label>
-                    <input type="text" id="appDownloadPortable_windows_incy" dir="ltr" placeholder="لینک نسخه بدون نصب" class="input-base input-compact font-sans num-bidi text-amber-700 dark:text-amber-300" />
+                    <input type="text" id="appDownloadPortable_windows_incy" dir="ltr" placeholder="لینک نسخه بدون نصب" class="input-base input-compact font-sans num-bidi t-warn" />
                   </div>
                   <div>
                     <label class="text-[11px] t-muted block mb-1">نسخه نرم‌افزار (Version):</label>
-                    <input type="text" id="appVersion_windows_incy" dir="ltr" placeholder="پیش‌فرض: 1.0.8" class="input-base input-compact font-sans num-bidi text-amber-700 dark:text-amber-300" />
+                    <input type="text" id="appVersion_windows_incy" dir="ltr" placeholder="پیش‌فرض: 1.0.8" class="input-base input-compact font-sans num-bidi t-warn" />
                   </div>
                 </div>
               </div>
@@ -2530,11 +2530,11 @@
                   </div>
                   <div>
                     <label class="text-[11px] t-muted block mb-1">لینک دانلود مستقیم:</label>
-                    <input type="text" id="appDownloadExtra_macos_hiddify" dir="ltr" placeholder="مثلاً لینک گیت‌هاب یا فایل dmg" class="input-base input-compact font-sans num-bidi text-purple-700 dark:text-purple-300" />
+                    <input type="text" id="appDownloadExtra_macos_hiddify" dir="ltr" placeholder="مثلاً لینک گیت‌هاب یا فایل dmg" class="input-base input-compact font-sans num-bidi t-purple" />
                   </div>
                   <div>
                     <label class="text-[11px] t-muted block mb-1">نسخه نرم‌افزار (Version):</label>
-                    <input type="text" id="appVersion_macos_hiddify" dir="ltr" placeholder="پیش‌فرض: 2.5.7" class="input-base input-compact font-sans num-bidi text-amber-700 dark:text-amber-300" />
+                    <input type="text" id="appVersion_macos_hiddify" dir="ltr" placeholder="پیش‌فرض: 2.5.7" class="input-base input-compact font-sans num-bidi t-warn" />
                   </div>
                 </div>
               </div>
@@ -2558,11 +2558,11 @@
                   </div>
                   <div>
                     <label class="text-[11px] t-muted block mb-1">لینک دانلود مستقیم:</label>
-                    <input type="text" id="appDownloadExtra_macos_happ" dir="ltr" placeholder="مثلاً لینک گیت‌هاب یا فایل dmg" class="input-base input-compact font-sans num-bidi text-purple-700 dark:text-purple-300" />
+                    <input type="text" id="appDownloadExtra_macos_happ" dir="ltr" placeholder="مثلاً لینک گیت‌هاب یا فایل dmg" class="input-base input-compact font-sans num-bidi t-purple" />
                   </div>
                   <div>
                     <label class="text-[11px] t-muted block mb-1">نسخه نرم‌افزار (Version):</label>
-                    <input type="text" id="appVersion_macos_happ" dir="ltr" placeholder="پیش‌فرض: 3.1.2" class="input-base input-compact font-sans num-bidi text-amber-700 dark:text-amber-300" />
+                    <input type="text" id="appVersion_macos_happ" dir="ltr" placeholder="پیش‌فرض: 3.1.2" class="input-base input-compact font-sans num-bidi t-warn" />
                   </div>
                 </div>
               </div>
@@ -2586,11 +2586,11 @@
                   </div>
                   <div>
                     <label class="text-[11px] t-muted block mb-1">لینک دانلود مستقیم:</label>
-                    <input type="text" id="appDownloadExtra_macos_incy" dir="ltr" placeholder="مثلاً لینک گیت‌هاب یا فایل dmg" class="input-base input-compact font-sans num-bidi text-purple-700 dark:text-purple-300" />
+                    <input type="text" id="appDownloadExtra_macos_incy" dir="ltr" placeholder="مثلاً لینک گیت‌هاب یا فایل dmg" class="input-base input-compact font-sans num-bidi t-purple" />
                   </div>
                   <div>
                     <label class="text-[11px] t-muted block mb-1">نسخه نرم‌افزار (Version):</label>
-                    <input type="text" id="appVersion_macos_incy" dir="ltr" placeholder="پیش‌فرض: 1.0.8" class="input-base input-compact font-sans num-bidi text-amber-700 dark:text-amber-300" />
+                    <input type="text" id="appVersion_macos_incy" dir="ltr" placeholder="پیش‌فرض: 1.0.8" class="input-base input-compact font-sans num-bidi t-warn" />
                   </div>
                 </div>
               </div>
@@ -2614,11 +2614,11 @@
                   </div>
                   <div>
                     <label class="text-[11px] t-muted block mb-1">لینک دانلود مستقیم:</label>
-                    <input type="text" id="appDownloadExtra_macos_v2box" dir="ltr" placeholder="مثلاً لینک مستقیم یا dmg (اختیاری)" class="input-base input-compact font-sans num-bidi text-purple-700 dark:text-purple-300" />
+                    <input type="text" id="appDownloadExtra_macos_v2box" dir="ltr" placeholder="مثلاً لینک مستقیم یا dmg (اختیاری)" class="input-base input-compact font-sans num-bidi t-purple" />
                   </div>
                   <div>
                     <label class="text-[11px] t-muted block mb-1">نسخه نرم‌افزار (Version):</label>
-                    <input type="text" id="appVersion_macos_v2box" dir="ltr" placeholder="پیش‌فرض: 2.4.1" class="input-base input-compact font-sans num-bidi text-amber-700 dark:text-amber-300" />
+                    <input type="text" id="appVersion_macos_v2box" dir="ltr" placeholder="پیش‌فرض: 2.4.1" class="input-base input-compact font-sans num-bidi t-warn" />
                   </div>
                 </div>
               </div>
@@ -2676,7 +2676,7 @@
                         <img src="/static/img/icons/github.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle" width="14" height="14" alt="GitHub" />
                       </button>
                     </div>
-                    <input type="text" id="appVersion_linux_hiddify" dir="ltr" placeholder="پیش‌فرض: 2.5.7" class="input-base input-compact font-sans num-bidi text-amber-700 dark:text-amber-300" />
+                    <input type="text" id="appVersion_linux_hiddify" dir="ltr" placeholder="پیش‌فرض: 2.5.7" class="input-base input-compact font-sans num-bidi t-warn" />
                   </div>
                 </div>
               </div>
@@ -2705,7 +2705,7 @@
                         <img src="/static/img/icons/github.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle" width="14" height="14" alt="GitHub" />
                       </button>
                     </div>
-                    <input type="text" id="appVersion_linux_nekoray" dir="ltr" placeholder="پیش‌فرض: 4.0.1" class="input-base input-compact font-sans num-bidi text-amber-700 dark:text-amber-300" />
+                    <input type="text" id="appVersion_linux_nekoray" dir="ltr" placeholder="پیش‌فرض: 4.0.1" class="input-base input-compact font-sans num-bidi t-warn" />
                   </div>
                 </div>
               </div>
@@ -2734,7 +2734,7 @@
                         <img src="/static/img/icons/github.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block align-middle" width="14" height="14" alt="GitHub" />
                       </button>
                     </div>
-                    <input type="text" id="appVersion_linux_v2raya" dir="ltr" placeholder="پیش‌فرض: 2.2.5" class="input-base input-compact font-sans num-bidi text-amber-700 dark:text-amber-300" />
+                    <input type="text" id="appVersion_linux_v2raya" dir="ltr" placeholder="پیش‌فرض: 2.2.5" class="input-base input-compact font-sans num-bidi t-warn" />
                   </div>
                 </div>
               </div>
@@ -2758,7 +2758,7 @@
                   </div>
                   <div>
                     <label class="text-[11px] t-muted block mb-1">نسخه نرم‌افزار (Version):</label>
-                    <input type="text" id="appVersion_linux_incy" dir="ltr" placeholder="پیش‌فرض: 1.0.8" class="input-base input-compact font-sans num-bidi text-amber-700 dark:text-amber-300" />
+                    <input type="text" id="appVersion_linux_incy" dir="ltr" placeholder="پیش‌فرض: 1.0.8" class="input-base input-compact font-sans num-bidi t-warn" />
                   </div>
                 </div>
               </div>
@@ -2915,7 +2915,7 @@
               </div>
               <div>
                 <label class="text-[11px] t-muted block mb-1">درصد کد تخفیف هدیه (<span dir="ltr" class="font-sans num-bidi font-bold">%</span>)</label>
-                <input type="number" id="settingBirthdayRewardDiscount" dir="ltr" placeholder="20" class="input-base font-sans num-bidi text-purple-700 dark:text-purple-300" />
+                <input type="number" id="settingBirthdayRewardDiscount" dir="ltr" placeholder="20" class="input-base font-sans num-bidi t-purple" />
               </div>
             </div>
             <div class="space-y-1.5">
@@ -2977,7 +2977,7 @@
               </div>
               <div>
                 <label class="text-[11px] t-muted block mb-1 truncate">هزینه پایه ثابت (تومان)</label>
-                <input type="number" id="settingCustomPlanBasePrice" dir="ltr" placeholder="10000" class="input-base font-sans num-bidi text-emerald-700 dark:text-emerald-300" />
+                <input type="number" id="settingCustomPlanBasePrice" dir="ltr" placeholder="10000" class="input-base font-sans num-bidi t-success" />
               </div>
               <div>
                 <label class="text-[11px] t-muted block mb-1 truncate" title="افزایش هر کاربر اضافه (%)">افزایش هر کاربر اضافه (%)</label>
@@ -3025,7 +3025,7 @@
                 </div>
                 <div>
                   <label class="text-[11px] t-muted block mb-1">درصد تخفیف پله اول (%)</label>
-                  <input type="number" id="settingCustomPlanTier1Discount" dir="ltr" placeholder="10" class="input-base font-sans num-bidi text-emerald-700 dark:text-emerald-300" />
+                  <input type="number" id="settingCustomPlanTier1Discount" dir="ltr" placeholder="10" class="input-base font-sans num-bidi t-success" />
                 </div>
 
                 <!-- Tier 2 -->
@@ -3035,7 +3035,7 @@
                 </div>
                 <div>
                   <label class="text-[11px] t-muted block mb-1">درصد تخفیف پله دوم (%)</label>
-                  <input type="number" id="settingCustomPlanTier2Discount" dir="ltr" placeholder="20" class="input-base font-sans num-bidi text-emerald-700 dark:text-emerald-300" />
+                  <input type="number" id="settingCustomPlanTier2Discount" dir="ltr" placeholder="20" class="input-base font-sans num-bidi t-success" />
                 </div>
 
                 <!-- Tier 3 -->
@@ -3045,7 +3045,7 @@
                 </div>
                 <div>
                   <label class="text-[11px] t-muted block mb-1">درصد تخفیف پله سوم (%)</label>
-                  <input type="number" id="settingCustomPlanTier3Discount" dir="ltr" placeholder="30" class="input-base font-sans num-bidi text-emerald-700 dark:text-emerald-300" />
+                  <input type="number" id="settingCustomPlanTier3Discount" dir="ltr" placeholder="30" class="input-base font-sans num-bidi t-success" />
                 </div>
               </div>
             </div>
