@@ -1,0 +1,113 @@
+---
+title: Remnabot
+description: Official documentation for the Remnabot Telegram bot, Mini App, payments, and Remnawave panel automation
+template: splash
+hero:
+  title: Remnabot Documentation
+  tagline: Telegram bot, user Mini App, web admin panel, and automated billing for Remnawave backed by PostgreSQL, Redis, automated bank SMS top-ups, and multi-chain crypto.
+  image:
+    file: ../../../assets/banner.png
+    alt: Remnabot and Mini App preview
+  actions:
+    - text: Quick Install in 4 Steps
+      link: /en/start/install/
+      icon: right-arrow
+    - text: Project Overview
+      link: /en/start/overview/
+      variant: minimal
+      icon: open-book
+---
+
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+<div class="pill-row">
+  <span class="pill">aiogram 3 + aiohttp</span>
+  <span class="pill">PostgreSQL 16</span>
+  <span class="pill">Redis 7</span>
+  <span class="pill">Docker Compose</span>
+  <span class="pill">Automated Card Top-up</span>
+  <span class="pill">Multi-Chain Crypto</span>
+  <span class="pill">Webhook + Watchdog</span>
+</div>
+
+## Documentation Sections
+
+<CardGrid>
+  <LinkCard
+    title="Quick Install with Docker"
+    description="Launch PostgreSQL, Redis, and the bot in minutes using docker-compose.yml."
+    href="/en/start/install/"
+  />
+  <LinkCard
+    title="Environment Variables (.env)"
+    description="Complete reference for Telegram, Remnawave, database, Redis, webhooks, and backups."
+    href="/en/reference/env/"
+  />
+  <LinkCard
+    title="Payments & Wallet"
+    description="Manual & SMS-verified card transfers, Telegram Stars, and multi-chain crypto deposits."
+    href="/en/features/payments/"
+  />
+  <LinkCard
+    title="Trial Service (Direct & Tunnel)"
+    description="Configure the Direct/Tunnel submenu, channel join gate, and support redirect."
+    href="/en/features/trial/"
+  />
+  <LinkCard
+    title="Mini App & Admin Panel"
+    description="User dashboard, shop, wallet, lucky wheel, and RBAC web admin console."
+    href="/en/features/mini-app/"
+  />
+  <LinkCard
+    title="Webhook, Watchdog & Troubleshooting"
+    description="Switch between polling and webhook modes, check getWebhookInfo, and debug common issues."
+    href="/en/ops/webhook/"
+  />
+  <LinkCard
+    title="Nginx & HTTPS Setup"
+    description="Reverse proxy config, TLS certificates, and webhook routes."
+    href="/en/start/nginx/"
+  />
+  <LinkCard
+    title="Admin Forum Topics"
+    description="Separate receipts, orders, errors, nodes, backups, and SMS logs into 11 topics."
+    href="/en/configuration/topics/"
+  />
+  <LinkCard
+    title="Automated Card (SMS)"
+    description="Connect ForApp or SMS Forwarder for instant exact-amount deposit matching."
+    href="/en/payments/card-auto/"
+  />
+  <LinkCard
+    title="Crypto Gateways & Rates"
+    description="Configure 8 native blockchains, dedicated RPCs, and auto rate sync."
+    href="/en/payments/crypto/"
+  />
+  <LinkCard
+    title="Backups & Restore"
+    description="Nightly AES-256 encrypted backups at 01:30, mirroring, and retention."
+    href="/en/ops/backup/"
+  />
+  <LinkCard
+    title="Common Issues & Fixes"
+    description="Troubleshooting matrix for webhooks, /start, DB races, SMS, and Redis locks."
+    href="/en/ops/troubleshooting/"
+  />
+</CardGrid>
+
+## Architecture Highlights
+
+<CardGrid>
+  <Card title="Non-Blocking Async" icon="rocket">
+    Built on `aiogram 3` and `aiohttp` with zero blocking I/O in the event loop.
+  </Card>
+  <Card title="Atomic Financial Safety" icon="approve-check">
+    Wallet top-ups, purchases, and coupon redemptions use atomic SQL updates and idempotency keys.
+  </Card>
+  <Card title="Resilient Operations" icon="setting">
+    Automatic Telegram webhook watchdog (`_webhook_watchdog_loop`), Redis instance lock, and admin error-topic alerts.
+  </Card>
+  <Card title="Bilingual RTL & LTR" icon="translate">
+    Full Persian RTL support with self-hosted `Vazirmatn` alongside complete English LTR documentation.
+  </Card>
+</CardGrid>

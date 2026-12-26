@@ -1,0 +1,113 @@
+---
+title: Remnabot
+description: مستندات رسمی ربات تلگرام، مینی‌اپ، پرداخت خودکار و مدیریت پنل Remnawave
+template: splash
+hero:
+  title: مستندات رسمی Remnabot
+  tagline: ربات تلگرام، مینی‌اپ کاربری، پنل مدیریت و اتوماسیون فروش برای پنل Remnawave با پشتیبانی از PostgreSQL، Redis، کارت‌به‌کارت خودکار و کریپتو.
+  image:
+    file: ../../assets/banner.png
+    alt: پیش‌نمایش Remnabot و مینی‌اپ
+  actions:
+    - text: نصب سریع در ۴ مرحله
+      link: /start/install/
+      icon: left-arrow
+    - text: نمای کلی پروژه
+      link: /start/overview/
+      variant: minimal
+      icon: open-book
+---
+
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+<div class="pill-row">
+  <span class="pill">aiogram 3 + aiohttp</span>
+  <span class="pill">PostgreSQL 16</span>
+  <span class="pill">Redis 7</span>
+  <span class="pill">Docker Compose</span>
+  <span class="pill">کارت‌به‌کارت خودکار</span>
+  <span class="pill">کریپتو چندزنجیره‌ای</span>
+  <span class="pill">Webhook + Watchdog</span>
+</div>
+
+## بخش‌های اصلی مستندات
+
+<CardGrid>
+  <LinkCard
+    title="نصب سریع با Docker"
+    description="راه‌اندازی PostgreSQL، Redis و ربات تنها در چند دقیقه با docker-compose.yml."
+    href="/start/install/"
+  />
+  <LinkCard
+    title="متغیرهای محیطی (.env)"
+    description="مرجع کامل تنظیمات تلگرام، Remnawave، دیتابیس، Redis، وبهوک و بک‌آپ."
+    href="/reference/env/"
+  />
+  <LinkCard
+    title="پرداخت‌ها و کیف پول"
+    description="شارژ کارت‌به‌کارت (دستی و پیامک بانکی خودکار)، تلگرام استارز و رمزارزهای چندزنجیره‌ای."
+    href="/features/payments/"
+  />
+  <LinkCard
+    title="سرویس تست (مستقیم و تانل)"
+    description="تنظیم زیرمنوی مستقیم/تانل، عضویت اجباری کانال و ارسال خودکار به پشتیبانی."
+    href="/features/trial/"
+  />
+  <LinkCard
+    title="مینی‌اپ و پنل مدیریت"
+    description="داشبورد کاربری، فروشگاه، کیف پول، گردونه شانس و پنل مدیریت چندسطحی (RBAC)."
+    href="/features/mini-app/"
+  />
+  <LinkCard
+    title="وبهوک، نگهبان و عیب‌یابی"
+    description="سوئیچ بین polling و webhook، بررسی getWebhookInfo و رفع خطاهای رایج."
+    href="/ops/webhook/"
+  />
+  <LinkCard
+    title="تنظیم Nginx و HTTPS"
+    description="کانفیگ Reverse Proxy، صدور SSL و مسیرهای مینی‌اپ، وبهوک تلگرام و پیامک بانکی."
+    href="/start/nginx/"
+  />
+  <LinkCard
+    title="تاپیک‌های سوپرگروه ادمین"
+    description="تفکیک کامل رسیدها، سفارش‌ها، خطاها، نودها، بک‌آپ و لاگ پیامک در ۱۱ تاپیک."
+    href="/configuration/topics/"
+  />
+  <LinkCard
+    title="کارت‌به‌کارت خودکار (SMS)"
+    description="اتصال اپلیکیشن‌های ForApp و SMS Forwarder و تطبیق اتمیک فاکتورها."
+    href="/payments/card-auto/"
+  />
+  <LinkCard
+    title="رمزارزها و نرخ خودکار"
+    description="راه‌اندازی ۸ شبکه بلاک‌چینی، RPC اختصاصی و همگام‌سازی نرخ با IRAN_PROXY."
+    href="/payments/crypto/"
+  />
+  <LinkCard
+    title="بک‌آپ رمزنگاری‌شده و بازیابی"
+    description="بک‌آپ شبانه AES-256 ساعت 01:30، ارسال به کانال دوم و نگهداری ایمن."
+    href="/ops/backup/"
+  />
+  <LinkCard
+    title="رفع خطاهای رایج"
+    description="ماتریس عیب‌یابی سریع وبهوک، /start، دیتابیس، پیامک‌های unmatched و قفل Redis."
+    href="/ops/troubleshooting/"
+  />
+</CardGrid>
+
+## نگاهی سریع به معماری
+
+<CardGrid>
+  <Card title="عملکرد غیرهمزمان (Async)" icon="rocket">
+    ساخته‌شده روی `aiogram 3` و `aiohttp` بدون عملیات مسدودکننده در Event Loop.
+  </Card>
+  <Card title="امنیت مالی و اتمیک" icon="approve-check">
+    تراکنش‌های کیف پول، خرید و کوپن با به‌روزرسانی اتمیک SQL و جلوگیری از شارژ تکراری اجرا می‌شوند.
+  </Card>
+  <Card title="پایداری و مانیتورینگ" icon="setting">
+    نگهبان خودکار وبهوک (`_webhook_watchdog_loop`)، قفل تک‌نمونه‌ای Redis و ارسال خطاها به تاپیک ادمین.
+  </Card>
+  <Card title="پشتیبانی کامل فارسی و انگلیسی" icon="translate">
+    رابط کاربری RTL فارسی با فونت `Vazirmatn` و نسخه کامل LTR انگلیسی در همین مستندات.
+  </Card>
+</CardGrid>
