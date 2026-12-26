@@ -5,6 +5,10 @@ description: Compatibility matrix of 28 client applications supported by Remnabo
 
 Remnabot ships a dynamic client-app recommendation and sync engine. Admins can assign **🥇 Recommended**, **🥈 Alternative**, and **🥉 3rd-Tier** apps per operating system, automatically syncing versions and download links from GitHub, Google Play, and the Apple App Store.
 
+<div class="shot-grid">
+  <img src="/images/screenshot-clients.png" alt="Client setup guide and downloads inside the Mini App" loading="lazy" />
+</div>
+
 ## Supported Client Matrix (28 Clients)
 
 | Client | Primary Core | Android | iOS | Windows | macOS | Linux | TV / Apple TV | OpenWrt | Highlights |
