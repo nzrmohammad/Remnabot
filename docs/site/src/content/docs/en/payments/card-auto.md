@@ -55,7 +55,7 @@ Verify connectivity from your server shell:
 ```bash
 curl -i -X POST https://app.yourdomain.com/api/webhooks/sms \
   -H "Content-Type: application/json" \
-  -H "X-SMS-Token: YOUR_SMS_WEBHOOK_SECRET" \
+  -H "X-SMS-Token: $SMS_WEBHOOK_SECRET" \
   -d '{"sender":"blubank","body":"webhook connectivity test","test":true}'
 ```
 

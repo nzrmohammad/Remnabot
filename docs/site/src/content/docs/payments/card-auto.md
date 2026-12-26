@@ -55,7 +55,7 @@ description: راه‌اندازی تایید خودکار واریزهای با
 ```bash
 curl -i -X POST https://app.yourdomain.com/api/webhooks/sms \
   -H "Content-Type: application/json" \
-  -H "X-SMS-Token: YOUR_SMS_WEBHOOK_SECRET" \
+  -H "X-SMS-Token: $SMS_WEBHOOK_SECRET" \
   -d '{"sender":"blubank","body":"تست اتصال وبهوک","test":true}'
 ```
 
