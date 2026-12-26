@@ -35,7 +35,7 @@
   <img src="docs/assets/screenshot-dashboard.png" alt="User Dashboard" width="24%" />
   <img src="docs/assets/screenshot-shop.png" alt="Plan Shop" width="24%" />
   <img src="docs/assets/screenshot-wallet.png" alt="Wallet & Top-ups" width="24%" />
-  <img src="docs/assets/screenshot-admin.png" alt="Admin Console" width="24%" />
+  <img src="docs/assets/screenshot-reports.png" alt="Usage Reports" width="24%" />
 </p>
 
 ---

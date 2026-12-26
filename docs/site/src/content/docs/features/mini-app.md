@@ -23,7 +23,6 @@ WEB_APP_URL=https://app.yourdomain.com
 <div class="shot-grid">
   <img src="/images/screenshot-dashboard.png" alt="داشبورد کاربری مینی‌اپ" loading="lazy" />
   <img src="/images/screenshot-wallet.png" alt="بخش کیف پول مینی‌اپ" loading="lazy" />
-  <img src="/images/screenshot-admin.png" alt="پنل مدیریت وب" loading="lazy" />
 </div>
 
 ## سطوح دسترسی پنل ادمین (RBAC)

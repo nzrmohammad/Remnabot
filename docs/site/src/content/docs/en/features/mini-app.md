@@ -23,7 +23,6 @@ WEB_APP_URL=https://app.yourdomain.com
 <div class="shot-grid">
   <img src="/images/screenshot-dashboard.png" alt="User Mini App Dashboard" loading="lazy" />
   <img src="/images/screenshot-wallet.png" alt="Mini App Wallet" loading="lazy" />
-  <img src="/images/screenshot-admin.png" alt="Web Admin Panel" loading="lazy" />
 </div>
 
 ## Admin RBAC Roles

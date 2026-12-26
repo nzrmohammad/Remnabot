@@ -23,7 +23,6 @@ description: گردونه شانس، ریفرال، کد تخفیف، هدیه،
   <img src="/images/screenshot-shop.png" alt="فروشگاه پلن‌ها" loading="lazy" />
   <img src="/images/screenshot-custom-plan.png" alt="سازنده پلن دلخواه" loading="lazy" />
   <img src="/images/screenshot-wheel.png" alt="گردونه شانس روزانه" loading="lazy" />
-  <img src="/images/screenshot-birthday.png" alt="پاداش تولد شمسی" loading="lazy" />
   <img src="/images/screenshot-profile.png" alt="پروفایل کاربری" loading="lazy" />
   <img src="/images/screenshot-speedtest.png" alt="تست سرعت در مینی‌اپ" loading="lazy" />
 </div>

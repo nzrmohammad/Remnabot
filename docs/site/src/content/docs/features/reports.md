@@ -30,9 +30,8 @@ Remnabot دارای زمان‌بند کامل گزارش‌های مدیریت�
 - حلقه `nodes_monitor_loop` وضعیت آنلاین/آفلاین نودها، مصرف منابع، سررسید بیلینگ و تاریخ انقضای SSL را بررسی کرده و به `topic_nodes` گزارش می‌دهد.
 - حلقه `remnawave_snapshot_loop` وضعیت کلاستر را هر **`90` ثانیه** و آمار نمودارهای مصرف (`bandwidth-stats`) را هر **`10` دقیقه** در Redis کش می‌کند تا فشار اضافه روی پنل Remnawave نیاید.
 
-## پیش‌نمایش بخش گزارش‌ها و کاربران ادمین
+## پیش‌نمایش بخش گزارش‌ها
 
 <div class="shot-grid">
   <img src="/images/screenshot-reports.png" alt="بخش گزارش‌های مینی‌اپ" loading="lazy" />
-  <img src="/images/screenshot-admin-users.png" alt="مدیریت کاربران در پنل ادمین" loading="lazy" />
 </div>

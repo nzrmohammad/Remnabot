@@ -23,7 +23,6 @@ Beyond direct plan sales, Remnabot includes a full suite of built-in growth and 
   <img src="/images/screenshot-shop.png" alt="Plan shop" loading="lazy" />
   <img src="/images/screenshot-custom-plan.png" alt="Custom plan builder" loading="lazy" />
   <img src="/images/screenshot-wheel.png" alt="Daily lucky wheel" loading="lazy" />
-  <img src="/images/screenshot-birthday.png" alt="Birthday reward screen" loading="lazy" />
   <img src="/images/screenshot-profile.png" alt="User profile" loading="lazy" />
   <img src="/images/screenshot-speedtest.png" alt="Built-in speedtest" loading="lazy" />
 </div>

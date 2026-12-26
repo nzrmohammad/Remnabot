@@ -34,5 +34,4 @@ New lifecycle notices replace the previous message in the same scope to keep cha
 
 <div class="shot-grid">
   <img src="/images/screenshot-reports.png" alt="Mini App reports view" loading="lazy" />
-  <img src="/images/screenshot-admin-users.png" alt="Admin users management" loading="lazy" />
 </div>
