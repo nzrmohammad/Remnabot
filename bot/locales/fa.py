@@ -7,6 +7,17 @@ FA_TEXTS: dict[str, str] = {
         ),
         "btn_login": "🔑 ورود",
         "btn_new_service": "🎁 سرویس تست",
+        "trial_choose_type": (
+            "🎁 <b>انتخاب نوع سرویس تست</b>\n\n"
+            "لطفاً نوع سرویس تست مورد نظر خود را انتخاب کنید:"
+        ),
+        "btn_trial_direct": "⚡ مستقیم",
+        "btn_trial_tunnel": "🚇 تانل",
+        "trial_tunnel_support_notice": (
+            "🚇 <b>تست سرویس‌های تانل</b>\n\n"
+            "برای دریافت تست سرویس‌های تانل، لطفاً به پشتیبانی پیام بدید."
+        ),
+        "btn_contact_support": "🎧 ارتباط با پشتیبانی",
         "btn_back": "🔙 بازگشت",
         "btn_back_to_menu": "🔙 منوی اصلی",
         "login_failed": (

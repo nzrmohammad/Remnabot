@@ -147,19 +147,16 @@ async def advance_after_trial_join(
     await render_menu(bot, user, user_repo, text, kb.as_markup())
 
 
-@router.callback_query(F.data == "service:new")
-async def service_new_request(
-    call: CallbackQuery, bot: Bot, user_repo: UserRepository,
-    session: AsyncSession, state: FSMContext,
-):
-    """«درخواست سرویس جدید» / «اکانت تست رایگان». If trial is enabled, asks for username
-    and provisions a 1-day / 1GB trial account, verifies user, and binds Telegram ID."""
-
-    await state.clear()
-    user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
-    lang = user.language
-
-    store = await get_store_settings(session)
+async def _start_direct_trial_flow(
+    call: CallbackQuery,
+    bot: Bot,
+    user: Any,
+    user_repo: UserRepository,
+    store: Any,
+    state: FSMContext,
+) -> None:
+    """Run the existing free-trial flow (join gate -> username prompt or text fallback)."""
+    lang = user.language or "fa"
     if store.trial_enabled:
         if getattr(store, "join_gate_enabled", False) and getattr(store, "join_gate_channel", ""):
             from bot.common.helpers import check_channel_membership
@@ -179,6 +176,68 @@ async def service_new_request(
     kb.button(text=t(lang, "btn_cancel"), callback_data="nav:welcome")
     kb.adjust(1)
     await render_menu(bot, user, user_repo, t(lang, "request_prompt"), kb.as_markup())
+    await call.answer()
+
+
+@router.callback_query(F.data == "service:new")
+async def service_new_request(
+    call: CallbackQuery, bot: Bot, user_repo: UserRepository,
+    session: AsyncSession, state: FSMContext,
+):
+    """Show Direct vs Tunnel submenu when user taps «سرویس تست» on welcome screen."""
+    await state.clear()
+    user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
+    lang = user.language or "fa"
+    store = await get_store_settings(session)
+
+    if not store.trial_enabled:
+        await _start_direct_trial_flow(call, bot, user, user_repo, store, state)
+        return
+
+    kb = InlineKeyboardBuilder()
+    # RTL row: left item first (Tunnel), right item second (Direct)
+    kb.button(text=t(lang, "btn_trial_tunnel"), callback_data="service:trial:tunnel")
+    kb.button(text=t(lang, "btn_trial_direct"), callback_data="service:trial:direct")
+    kb.button(text=t(lang, "btn_back"), callback_data="nav:welcome")
+    kb.adjust(2, 1)
+    await render_menu(bot, user, user_repo, t(lang, "trial_choose_type"), kb.as_markup())
+    await call.answer()
+
+
+@router.callback_query(F.data == "service:trial:direct")
+async def service_trial_direct(
+    call: CallbackQuery, bot: Bot, user_repo: UserRepository,
+    session: AsyncSession, state: FSMContext,
+):
+    """User selected Direct trial -> proceed with the exact existing trial flow."""
+    await state.clear()
+    user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
+    store = await get_store_settings(session)
+    await _start_direct_trial_flow(call, bot, user, user_repo, store, state)
+
+
+@router.callback_query(F.data == "service:trial:tunnel")
+async def service_trial_tunnel(
+    call: CallbackQuery, bot: Bot, user_repo: UserRepository,
+    session: AsyncSession, state: FSMContext,
+):
+    """User selected Tunnel trial -> direct them to contact support."""
+    from bot.web.user_common import format_support_link
+
+    await state.clear()
+    user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
+    lang = user.language or "fa"
+    store = await get_store_settings(session)
+
+    kb = InlineKeyboardBuilder()
+    support_url = format_support_link(getattr(store, "support_contact", "") or "")
+    if support_url:
+        kb.button(text=t(lang, "btn_contact_support"), url=support_url)
+    kb.button(text=t(lang, "btn_back"), callback_data="service:new")
+    kb.adjust(1)
+    await render_menu(
+        bot, user, user_repo, t(lang, "trial_tunnel_support_notice"), kb.as_markup()
+    )
     await call.answer()
 
 

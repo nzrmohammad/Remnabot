@@ -13,6 +13,7 @@ SNAPSHOT_CLUSTER_KEY = "snapshot:remnawave:cluster"
 SNAPSHOT_HEALTH_KEY = "snapshot:remnawave:health"
 SNAPSHOT_TTL_SECONDS = 180
 SNAPSHOT_INTERVAL_SECONDS = 90
+CHART_WARM_INTERVAL_SECONDS = 600
 
 _SNAPSHOT_LOCK = asyncio.Lock()
 
@@ -200,12 +201,17 @@ async def remnawave_snapshot_loop(
     cache: Any,
     interval_seconds: int = SNAPSHOT_INTERVAL_SECONDS,
 ) -> None:
-    """Periodic background loop warming Redis cluster snapshot every 90s."""
+    """Periodic background loop warming Redis cluster snapshot every 90s (charts every 10m)."""
     await asyncio.sleep(10)
     logger.info("Remnawave snapshot loop started (every %ds)", interval_seconds)
+    last_chart_warm = 0.0
     while True:
         try:
-            await refresh_panel_snapshot(remnawave, cache, warm_charts=True)
+            now_mono = time.monotonic()
+            should_warm_charts = (now_mono - last_chart_warm) >= CHART_WARM_INTERVAL_SECONDS
+            await refresh_panel_snapshot(remnawave, cache, warm_charts=should_warm_charts)
+            if should_warm_charts:
+                last_chart_warm = now_mono
         except asyncio.CancelledError:
             raise
         except Exception as exc:

@@ -8,6 +8,7 @@ import sys
 import tempfile
 import time
 import uuid
+from typing import Any
 
 from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
@@ -159,6 +160,87 @@ async def _monitor_instance_lock(
         except Exception as stop_exc:
             logger.debug("on_lock_lost callback failed: %s", stop_exc)
         return True
+
+
+async def _webhook_watchdog_loop(
+    bot: Bot,
+    webhook_url: str,
+    webhook_secret: str,
+    allowed_updates: list[str],
+    *,
+    cache: Any = None,
+    interval_seconds: float = 120.0,
+) -> None:
+    """Periodically verify Telegram webhook URL stays registered, auto-heal if cleared, and alert on stuck queues."""
+    try:
+        while True:
+            await asyncio.sleep(interval_seconds)
+            status = "ok"
+            detail = ""
+            try:
+                info = await bot.get_webhook_info()
+                current_url = (getattr(info, "url", "") or "").strip()
+                pending = int(getattr(info, "pending_update_count", 0) or 0)
+                last_err = getattr(info, "last_error_message", None)
+
+                if current_url != webhook_url:
+                    status = "error"
+                    detail = f"mismatch current={current_url!r} pending={pending}"
+                    logger.error(
+                        "Telegram webhook mismatch detected (current=%r, expected=%r, pending=%s); re-registering.",
+                        current_url,
+                        webhook_url,
+                        pending,
+                    )
+                    try:
+                        await bot.set_webhook(
+                            url=webhook_url,
+                            secret_token=webhook_secret,
+                            drop_pending_updates=False,
+                            allowed_updates=allowed_updates,
+                        )
+                        status = "ok"
+                        detail = f"recovered pending={pending}"
+                        logger.info("Telegram webhook successfully re-registered: %s", webhook_url)
+                    except Exception as restore_exc:
+                        detail = f"restore_failed: {restore_exc}"
+                        logger.critical(
+                            "Failed to re-register Telegram webhook (%s): %s",
+                            webhook_url,
+                            restore_exc,
+                        )
+                elif last_err or pending >= 10:
+                    detail = f"pending={pending} last_error={last_err!r}"
+                    if pending >= 10:
+                        status = "error"
+                        logger.error(
+                            "Telegram webhook queue backlog (url=%s, pending=%s, last_error_message=%r)",
+                            current_url,
+                            pending,
+                            last_err,
+                        )
+                    else:
+                        logger.warning(
+                            "Telegram webhook reports last_error_message=%r (pending=%s)",
+                            last_err,
+                            pending,
+                        )
+                else:
+                    detail = f"pending={pending}"
+            except asyncio.CancelledError:
+                raise
+            except Exception as check_exc:
+                status = "error"
+                detail = str(check_exc)
+                logger.warning("Telegram webhook watchdog check failed: %s", check_exc)
+
+            try:
+                from bot.services.panel_snapshot import record_subsystem_heartbeat
+                await record_subsystem_heartbeat(cache, "telegram_webhook", status=status, detail=detail)
+            except Exception as hb_exc:
+                logger.debug("Webhook watchdog heartbeat update failed: %s", hb_exc)
+    except asyncio.CancelledError:
+        return
 
 
 async def main() -> None:
@@ -433,16 +515,40 @@ async def main() -> None:
             workflow_data = {"dispatcher": dp, "bots": (bot,), **dp.workflow_data}
             await dp.emit_startup(bot=bot, **workflow_data)
             try:
+                allowed_updates = dp.resolve_used_update_types()
                 await bot.set_webhook(
                     url=webhook_url,
                     secret_token=webhook_secret,
                     drop_pending_updates=settings.TELEGRAM_WEBHOOK_DROP_PENDING,
-                    allowed_updates=dp.resolve_used_update_types(),
+                    allowed_updates=allowed_updates,
                 )
                 logger.info(
-                    "Bot started in WEBHOOK mode (url=%s, path=%s).",
+                    "Bot started in WEBHOOK mode (url=%s, path=%s, allowed_updates=%s).",
                     webhook_url,
                     settings.TELEGRAM_WEBHOOK_PATH,
+                    allowed_updates,
+                )
+                try:
+                    wh_info = await bot.get_webhook_info()
+                    logger.info(
+                        "Verified Telegram webhook on boot (url=%r, pending=%s, last_error=%r).",
+                        getattr(wh_info, "url", ""),
+                        getattr(wh_info, "pending_update_count", 0),
+                        getattr(wh_info, "last_error_message", None),
+                    )
+                except Exception as info_exc:
+                    logger.warning("Could not verify Telegram webhook info on boot: %s", info_exc)
+                background_tasks.append(
+                    asyncio.create_task(
+                        _webhook_watchdog_loop(
+                            bot,
+                            webhook_url,
+                            webhook_secret,
+                            allowed_updates,
+                            cache=fast_cache,
+                        ),
+                        name="webhook-watchdog-loop",
+                    )
                 )
                 await webhook_stop_event.wait()
             finally:

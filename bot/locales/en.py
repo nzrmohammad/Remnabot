@@ -7,6 +7,17 @@ EN_TEXTS: dict[str, str] = {
         ),
         "btn_login": "🔑 Login",
         "btn_new_service": "🎁 Trial Service",
+        "trial_choose_type": (
+            "🎁 <b>Choose Trial Type</b>\n\n"
+            "Please select the trial service type you want:"
+        ),
+        "btn_trial_direct": "⚡ Direct",
+        "btn_trial_tunnel": "🚇 Tunnel",
+        "trial_tunnel_support_notice": (
+            "🚇 <b>Tunnel Service Trial</b>\n\n"
+            "To request a trial for tunnel services, please message our support team."
+        ),
+        "btn_contact_support": "🎧 Contact Support",
         "btn_back": "🔙 Back",
         "btn_back_to_menu": "🔙 Main Menu",
         "login_failed": (

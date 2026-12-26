@@ -1,5 +1,7 @@
 """ /start command + language selection + welcome screen navigation."""
+import asyncio
 import contextlib
+import logging
 from html import escape
 
 from aiogram import Bot, F, Router
@@ -32,6 +34,7 @@ from bot.services.menu import (
 from bot.services.rbac import is_admin_or_subadmin
 from bot.web.user_common import format_support_link
 
+logger = logging.getLogger(__name__)
 router = Router(name="start")
 
 
@@ -44,8 +47,25 @@ async def _render_verified_or_welcome(
     *,
     use_reset: bool = False,
 ) -> None:
-    """Auto-verify against Remnawave in background and route straight to main menu when present."""
-    verified = await try_auto_verify_from_panel(user, user_repo, remnawave)
+    """Auto-verify against Remnawave with a short timeout and route straight to main menu when present."""
+    try:
+        verified = await asyncio.wait_for(
+            try_auto_verify_from_panel(user, user_repo, remnawave),
+            timeout=5.0,
+        )
+    except TimeoutError:
+        logger.warning(
+            "Panel auto-verify timed out (>5s) for user %s during /start; falling back to welcome screen.",
+            getattr(user, "telegram_id", None),
+        )
+        verified = False
+    except Exception as exc:
+        logger.warning(
+            "Panel auto-verify failed for user %s during /start: %s",
+            getattr(user, "telegram_id", None),
+            exc,
+        )
+        verified = False
     presenter = reset_menu if use_reset else render_menu
     if verified:
         await presenter(
@@ -74,12 +94,16 @@ async def cmd_start(
 
     # Maintenance mode & Access mode checks:
     existing = await user_repo.get_by_telegram_id(message.from_user.id)
-    with contextlib.suppress(Exception):
+    try:
         blocked_ids = await get_blocked_user_ids(session, cache=cache or getattr(bot, "cache", None))
         if message.from_user.id in blocked_ids:
             await set_bot_blocked(
                 session, message.from_user.id, blocked=False, cache=cache or getattr(bot, "cache", None)
             )
+    except Exception as exc:
+        logger.warning("Failed updating bot_blocked state on /start for %s: %s", message.from_user.id, exc)
+        with contextlib.suppress(Exception):
+            await session.rollback()
     is_admin = await is_admin_or_subadmin(
         message.from_user.id,
         session=session,
@@ -472,9 +496,13 @@ async def on_channel_member_updated(
                     storage=state.storage,
                     key=StorageKey(bot_id=bot.id, chat_id=tg_id, user_id=tg_id),
                 )
-            with contextlib.suppress(Exception):
+            try:
                 await advance_after_trial_join(bot, db_user, user_repo, store_settings, user_fsm)
                 await session.commit()
+            except Exception as exc:
+                logger.warning("Failed advancing trial join gate for user %s: %s", tg_id, exc)
+                with contextlib.suppress(Exception):
+                    await session.rollback()
         elif pending == "wheel":
             from aiogram.utils.keyboard import InlineKeyboardBuilder
 

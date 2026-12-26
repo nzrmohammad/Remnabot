@@ -589,11 +589,13 @@ async def record_weekly_quest_event(
                 target=target,
                 is_claimed=False,
             )
-            session.add(row)
             try:
                 async with session.begin_nested():
+                    session.add(row)
                     await session.flush()
             except IntegrityError:
+                if row in session:
+                    session.expunge(row)
                 res = await session.execute(
                     select(WeeklyQuestProgress).where(
                         WeeklyQuestProgress.telegram_id == telegram_id,
@@ -1038,11 +1040,13 @@ async def claim_red_packet(
                 claimer_name=(claimer_name or "دوست")[:128],
                 amount=share,
             )
-            session.add(claim_row)
             try:
                 async with session.begin_nested():
+                    session.add(claim_row)
                     await session.flush()
             except IntegrityError:
+                if claim_row in session:
+                    session.expunge(claim_row)
                 await session.rollback()
                 return {
                     "ok": False,

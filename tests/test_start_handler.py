@@ -101,14 +101,17 @@ async def test_cmd_start_auto_verifies_existing_panel_user_and_hides_login_butto
         assert sent_args.args[0] == 11223344
         assert "خروج از کانال" in sent_args.args[1]
 
-        # 3. Trial join gate exposes verify button and auto-advances when user joins the channel
+        # 3. Trial button opens Direct/Tunnel submenu; Direct runs join gate and auto-advances on channel join
         from bot.handlers.shop_trial import (
             ServiceRequestStates,
             service_check_join,
             service_new_request,
+            service_trial_direct,
+            service_trial_tunnel,
         )
 
         session.add(AppSetting(key="trial_enabled", value="1"))
+        session.add(AppSetting(key="support_contact", value="@TestSupport"))
         await session.flush()
 
         call = MagicMock()
@@ -121,8 +124,25 @@ async def test_cmd_start_auto_verifies_existing_panel_user_and_hides_login_butto
         trial_state.storage.set_state = AsyncMock()
 
         bot.edit_message_text = AsyncMock()
+        await service_new_request(call=call, bot=bot, user_repo=user_repo, session=session, state=trial_state)
+        submenu_kb = bot.edit_message_text.call_args.kwargs["reply_markup"]
+        submenu_cbs = [b.callback_data for row in submenu_kb.inline_keyboard for b in row if b.callback_data]
+        assert "service:trial:direct" in submenu_cbs
+        assert "service:trial:tunnel" in submenu_cbs
+
+        # Tunnel choice directs user to contact support with link button
+        bot.edit_message_text.reset_mock()
+        await service_trial_tunnel(call=call, bot=bot, user_repo=user_repo, session=session, state=trial_state)
+        tunnel_text = bot.edit_message_text.call_args.kwargs["text"]
+        tunnel_kb = bot.edit_message_text.call_args.kwargs["reply_markup"]
+        assert "پشتیبانی" in tunnel_text
+        tunnel_urls = [b.url for row in tunnel_kb.inline_keyboard for b in row if b.url]
+        assert "https://t.me/TestSupport" in tunnel_urls
+
+        # Direct choice proceeds to existing join gate & trial flow
+        bot.edit_message_text.reset_mock()
         with patch("bot.common.helpers.check_channel_membership", AsyncMock(return_value=False)):
-            await service_new_request(call=call, bot=bot, user_repo=user_repo, session=session, state=trial_state)
+            await service_trial_direct(call=call, bot=bot, user_repo=user_repo, session=session, state=trial_state)
             gate_kb = bot.edit_message_text.call_args.kwargs["reply_markup"]
             gate_cbs = [b.callback_data for row in gate_kb.inline_keyboard for b in row if b.callback_data]
             assert "service:check_join" in gate_cbs

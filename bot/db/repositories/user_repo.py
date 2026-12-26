@@ -101,13 +101,20 @@ class UserRepository:
         )
         return result.scalar_one_or_none()
 
-    async def ensure_exists(self, telegram_id: int) -> None:
-        """Atomically ensure a minimal users row exists so FK-constrained tables never fail."""
+    async def ensure_exists(
+        self,
+        telegram_id: int,
+        username: str | None = None,
+        full_name: str | None = None,
+    ) -> None:
+        """Atomically ensure a users row exists so concurrent inserts and FK constraints never fail."""
         if type(self.session).__name__ in ("MagicMock", "AsyncMock"):
             return
         dialect_name = self.session.bind.dialect.name if self.session.bind else ""
         vals = {
             "telegram_id": int(telegram_id),
+            "username": username,
+            "full_name": full_name,
             "is_verified": False,
             "is_banned": False,
             "has_claimed_trial": False,
@@ -124,20 +131,22 @@ class UserRepository:
             stmt = sqlite_insert(User).values(**vals).on_conflict_do_nothing(index_elements=["telegram_id"])
             await self.session.execute(stmt)
         else:
-            await self.get_or_create(int(telegram_id))
+            user = User(telegram_id=int(telegram_id), username=username, full_name=full_name)
+            try:
+                async with self.session.begin_nested():
+                    self.session.add(user)
+                    await self.session.flush()
+            except IntegrityError:
+                if user in self.session:
+                    self.session.expunge(user)
 
     async def get_or_create(
         self, telegram_id: int, username: str | None = None, full_name: str | None = None
     ) -> User:
         user = await self.get_by_telegram_id(telegram_id)
         if user is None:
-            user = User(telegram_id=telegram_id, username=username, full_name=full_name)
-            self.session.add(user)
-            try:
-                async with self.session.begin_nested():
-                    await self.session.flush()
-            except IntegrityError:
-                user = await self.get_by_telegram_id(telegram_id)
+            await self.ensure_exists(telegram_id, username=username, full_name=full_name)
+            user = await self.get_by_telegram_id(telegram_id)
         if user is not None:
             if username and user.username != username:
                 user.username = username

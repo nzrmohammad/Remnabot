@@ -69,16 +69,39 @@ class WalletRepository:
         wallet = result.scalar_one_or_none()
         if wallet is None:
             await UserRepository(self.session).ensure_exists(telegram_id)
-            wallet = Wallet(telegram_id=telegram_id, balance=0)
-            self.session.add(wallet)
-            try:
-                async with self.session.begin_nested():
-                    await self.session.flush()
-            except IntegrityError:
-                result = await self.session.execute(
-                    select(Wallet).where(Wallet.telegram_id == telegram_id)
+            dialect_name = (
+                self.session.bind.dialect.name
+                if type(self.session).__name__ not in ("MagicMock", "AsyncMock") and self.session.bind
+                else ""
+            )
+            if dialect_name == "postgresql":
+                from sqlalchemy.dialects.postgresql import insert as pg_insert
+                await self.session.execute(
+                    pg_insert(Wallet)
+                    .values(telegram_id=telegram_id, balance=0)
+                    .on_conflict_do_nothing(index_elements=["telegram_id"])
                 )
-                wallet = result.scalar_one_or_none()
+            elif dialect_name == "sqlite":
+                from sqlalchemy.dialects.sqlite import insert as sqlite_insert
+                await self.session.execute(
+                    sqlite_insert(Wallet)
+                    .values(telegram_id=telegram_id, balance=0)
+                    .on_conflict_do_nothing(index_elements=["telegram_id"])
+                )
+            else:
+                wallet = Wallet(telegram_id=telegram_id, balance=0)
+                try:
+                    async with self.session.begin_nested():
+                        self.session.add(wallet)
+                        await self.session.flush()
+                    return wallet
+                except IntegrityError:
+                    if wallet in self.session:
+                        self.session.expunge(wallet)
+            result = await self.session.execute(
+                select(Wallet).where(Wallet.telegram_id == telegram_id)
+            )
+            wallet = result.scalar_one_or_none()
         return wallet
 
     async def get_balance(self, telegram_id: int) -> int:
