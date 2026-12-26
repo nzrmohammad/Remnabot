@@ -809,7 +809,7 @@ def test_ui_polish_round7_scroll_solana_shop_and_docs():
     ])
     commerce_html = Path("bot/web/templates/partials/app/commerce_modals.html").read_text(encoding="utf-8")
     admin_html = Path("bot/web/templates/admin.html").read_text(encoding="utf-8")
-    readme = Path("README.md").read_text(encoding="utf-8")
+    clients_doc = Path("docs/site/src/content/docs/en/features/clients.md").read_text(encoding="utf-8")
 
     # 1. Solana pay button styling
     assert ".btn-solana {" in comp_css
@@ -832,8 +832,8 @@ def test_ui_polish_round7_scroll_solana_shop_and_docs():
     # 5. Secondary backup channel placeholder shows @BackupChannel first
     assert 'id="settingSecondaryBackupChannel" dir="ltr" placeholder="@BackupChannel / -100..."' in admin_html
 
-    # 6. README Client Applications matrix wrapped in collapsed <details>
-    assert "<summary><b>📱 Click to expand Supported Client Applications &amp; OS Matrix" in readme
+    # 6. Client Applications matrix moved to dedicated docs page
+    assert "Supported Client Matrix (28 Clients)" in clients_doc
 
     # 7. Active tab buttons preserve full-color SVG icon detail (never flattened with brightness(0) invert(1))
     app_css = Path("bot/web/static/css/app.css").read_text(encoding="utf-8")

@@ -130,13 +130,13 @@ def test_dodo_app_registered_across_docs_guide_admin_and_assets() -> None:
     for plat in ("android", "ios", "windows"):
         assert any("DoDo APP" in name for name, _ in PLATFORMS[plat][1])
 
-    readme = Path("README.md").read_text(encoding="utf-8")
+    clients_doc = Path("docs/site/src/content/docs/en/features/clients.md").read_text(encoding="utf-8")
     app_js = Path("bot/web/static/js/app.js").read_text(encoding="utf-8")
     admin_settings_js = Path("bot/web/static/js/admin_settings.js").read_text(encoding="utf-8")
     server_py = Path("bot/web/server.py").read_text(encoding="utf-8")
     bridge_js = Path("bot/web/static/js/bridge.js").read_text(encoding="utf-8")
 
-    assert "DoDo APP" in readme and "dodoproxy.app" in readme
+    assert "DoDo APP" in clients_doc and "dodoproxy.app" in clients_doc
     assert "id: 'dodo'" in app_js
     assert "dodo:" in admin_settings_js
     assert '"dodoapp://"' in server_py and "'dodoapp://'" in bridge_js

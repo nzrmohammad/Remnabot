@@ -380,5 +380,5 @@ async def test_xrp_xlm_tma_endpoints_and_ui_guards(session_factory) -> None:
     assert "_prepareWatermarkCanvas" in gift_invoice_js
     assert "ctx.globalAlpha = wmCanvas ? 0.26 : 0.16;" in gift_invoice_js
 
-    readme = (root / "README.md").read_text(encoding="utf-8")
-    assert "Xaman" in readme and "LOBSTR" in readme and "XRP" in readme and "XLM" in readme
+    crypto_doc = (root / "docs/site/src/content/docs/en/payments/crypto.md").read_text(encoding="utf-8")
+    assert "Xaman" in crypto_doc and "LOBSTR" in crypto_doc and "XRP" in crypto_doc and "XLM" in crypto_doc

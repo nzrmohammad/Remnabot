@@ -301,7 +301,7 @@ def test_ui_polish_and_privacy_fixes_present() -> None:
     assert "پرچم Proxy خاموش است" not in privacy_js
     assert "_ipWithFlagHtml" in privacy_js
     assert "Gozarbin (گذربین)" not in app_js and "Zirgozar (زیرگذر)" not in app_js
-    assert "ABUSEIPDB_API_KEY" in (ROOT / "README.md").read_text(encoding="utf-8")
+    assert "ABUSEIPDB_API_KEY" in (ROOT / "docs/site/src/content/docs/en/ops/migration.md").read_text(encoding="utf-8")
     speedtest_js = (ROOT / "bot/web/static/js/speedtest.js").read_text(encoding="utf-8")
     assert "_randomSeed64k" in speedtest_js and "streamCtrl" in speedtest_js
 
