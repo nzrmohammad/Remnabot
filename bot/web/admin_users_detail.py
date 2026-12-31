@@ -317,10 +317,10 @@ async def get_admin_sessions_explorer(request: web.Request) -> web.Response:
         if data and isinstance(data, dict):
             for u in data.get("all_online_users", []):
                 if "uniqueIps" in u and isinstance(u["uniqueIps"], set):
-                    u["uniqueIps"] = sorted(list(u["uniqueIps"]))
+                    u["uniqueIps"] = sorted(u["uniqueIps"])
             for u in data.get("multi_ip_users", []):
                 if "uniqueIps" in u and isinstance(u["uniqueIps"], set):
-                    u["uniqueIps"] = sorted(list(u["uniqueIps"]))
+                    u["uniqueIps"] = sorted(u["uniqueIps"])
         return web.json_response({"ok": True, "data": data})
     except Exception as exc:
         return api_error_response(

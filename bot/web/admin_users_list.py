@@ -211,12 +211,7 @@ async def _extract_online_data(
         logger.warning("Failed fetching online sessions for admin: %s", exc)
 
     # Prefer authoritative real-time node scan (`live_countries_map`) over potentially stale `sessions`
-    if session_countries_map:
-        for sk, s_items in session_countries_map.items():
-            if sk not in live_countries_map:
-                countries_map[sk] = s_items
-    for lk, l_items in live_countries_map.items():
-        countries_map[lk] = l_items
+    countries_map.update({**session_countries_map, **live_countries_map})
 
     _ONLINE_CACHE = (online_ids, active_uids, now)
     _ONLINE_COUNTRIES_CACHE.clear()

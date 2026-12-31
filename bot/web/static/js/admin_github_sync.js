@@ -156,7 +156,7 @@
     const origHtml = btn ? btn.innerHTML : '';
     if (btn) {
       btn.disabled = true;
-      btn.innerHTML = `<span class="inline-flex items-center gap-1.5"><img src="/static/img/icons/github.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block animate-spin" width="14" height="14" alt="" /><span>در حال استعلام...</span></span>`;
+      btn.innerHTML = `<span class="inline-flex items-center gap-1.5"><img src="/static/img/icons/sync.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0 inline-block animate-spin" width="14" height="14" alt="" /><span>در حال استعلام...</span></span>`;
     }
     try {
       modalGithubData.isLoading = true;
@@ -187,7 +187,7 @@
     const origHtml = btn ? btn.innerHTML : '';
     if (btn) {
       btn.disabled = true;
-      btn.innerHTML = `<img src="/static/img/icons/github.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block animate-spin" width="16" height="16" alt="" />`;
+      btn.innerHTML = `<img src="/static/img/icons/sync.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block animate-spin" width="16" height="16" alt="" />`;
     }
     try {
       const res = await window.api.getGithubReleases(appId);

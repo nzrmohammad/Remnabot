@@ -664,7 +664,7 @@ async def post_admin_infra_bill_create(request: web.Request) -> web.Response:
         raw_cur_due = str(body.get("current_due_date") or "").strip()
         if raw_cur_due:
             try:
-                cur_date = datetime.strptime(raw_cur_due[:10], "%Y-%m-%d").date()
+                cur_date = datetime.strptime(raw_cur_due[:10], "%Y-%m-%d").replace(tzinfo=timezone.utc).date()
                 if cur_date >= now_date:
                     base_date = cur_date
             except ValueError:

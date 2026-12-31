@@ -1860,7 +1860,7 @@ function setupBuyButtons() {
               'Data add-ons and time extensions only apply to active subscriptions. Please purchase a Full Plan first.'
             ),
             items: [{
-              icon: 'cart',
+              icon: 'shop',
               tone: 'rose',
               textHtml: _shopTr(
                 'پس از فعال‌سازی اولین اشتراک، بسته‌های افزایشی بدون محدودیت برای شما در دسترس خواهند بود.',
@@ -1968,7 +1968,7 @@ function setupBuyButtons() {
                   ),
                 },
                 {
-                  icon: 'sparkles',
+                  icon: 'lightbulb',
                   tone: 'cyan',
                   textHtml: _shopTr(
                     'برای حفظ هم‌زمان اشتراک قبلی، در مرحله بعد گزینه <b>«خرید به عنوان اشتراک جدید»</b> را فعال کنید.',

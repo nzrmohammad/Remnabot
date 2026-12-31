@@ -29,11 +29,11 @@ async def _render_topups(
     if not pending:
         lines.append(t(lang, "topups_empty"))
     else:
-        for tp in pending:
-            lines.append(
-                f"#{tp.id} — <code>{tp.telegram_id}</code> — "
-                f"<b>{fmt(tp.amount)}</b> {t(lang, 'svc_currency')}"
-            )
+        lines.extend(
+            f"#{tp.id} — <code>{tp.telegram_id}</code> — "
+            f"<b>{fmt(tp.amount)}</b> {t(lang, 'svc_currency')}"
+            for tp in pending
+        )
 
     kb = InlineKeyboardBuilder()
     for tp in pending:

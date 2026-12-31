@@ -550,7 +550,7 @@ const LOYALTY_WALLET_SKINS = {
     id: 'emerald',
     name: 'زمرد',
     nameEn: 'Emerald',
-    iconName: 'sparkles',
+    iconName: 'diamond',
     front: 'radial-gradient(circle at 45% 40%, #10b981 0%, #047857 45%, #064e3b 82%, #022c22 100%)',
     back: 'radial-gradient(circle at 50% 50%, #047857 0%, #064e3b 55%, #022c22 100%)',
     shadow: '0 20px 42px -10px rgba(4, 120, 87, 0.55)'

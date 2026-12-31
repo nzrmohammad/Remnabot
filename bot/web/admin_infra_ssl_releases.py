@@ -471,7 +471,7 @@ async def get_admin_github_releases(request: web.Request) -> web.Response:
         return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
 
     target_app = request.query.get("app_id", "").strip().lower()
-    all_targets: dict[str, str] = {**{k: "" for k in APPSTORE_IDS}, **GITHUB_REPOS}
+    all_targets: dict[str, str] = {**dict.fromkeys(APPSTORE_IDS, ""), **GITHUB_REPOS}
     items_to_check = {target_app: all_targets[target_app]} if target_app in all_targets else all_targets
 
     from bot.services.http_client import shared_http_session

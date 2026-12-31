@@ -577,7 +577,7 @@ function setupSubscriptionActions() {
   copySubBtn?.addEventListener('click', async () => {
     const urlToCopy = window.lastUserData?.active_sub?.subscription_url || $('subInput')?.value || $('subDisplayBox')?.innerText?.trim();
     if (_isUnsetSubPlaceholder(urlToCopy)) {
-      showToast(_appTr('⚠️ لینک اشتراکی برای کپی یافت نشد.', '⚠️ No subscription link found to copy.'));
+      showToast(_appTr('لینک اشتراکی برای کپی یافت نشد.', 'No subscription link found to copy.'));
       return;
     }
     const ok = await copyToClipboard(urlToCopy, _appTr('📋 لینک اشتراک با موفقیت در کلیپ‌بورد کپی شد.', '📋 Subscription link copied to clipboard.'), 'success', copySubBtn);
@@ -702,7 +702,7 @@ function setupRevokeAndKill() {
 const getSubUrl = () => {
   const url = (window.lastUserData?.active_sub?.subscription_url || $('subInput')?.value || '').trim();
   if (_isUnsetSubPlaceholder(url)) {
-    showToast(_appTr('⚠️ اشتراک فعالی برای اتصال یافت نشد.', '⚠️ No active subscription found to connect.'));
+    showToast(_appTr('اشتراک فعالی برای اتصال یافت نشد.', 'No active subscription found to connect.'));
     return null;
   }
   return url;
@@ -731,7 +731,7 @@ const copyAndLaunch = (makeUri, appName) => {
     } catch (e2) {}
   }
 
-  showToast(_appTr(`🚀 در حال انتقال به ${appName} (لینک در کلیپ‌بورد کپی شد)`, `🚀 Opening ${appName} (subscription link copied)`));
+  showToast(_appTr(`در حال انتقال به ${appName} (لینک در کلیپ‌بورد کپی شد)`, `Opening ${appName} (subscription link copied)`));
 };
 
 function setupClientImporters() {
@@ -2364,7 +2364,7 @@ const EXTERNAL_TOOL_GROUPS = [
       { id: 'cf_help', icon: 'cloud', domain: '1.1.1.1/help', url: 'https://1.1.1.1/help' },
       { id: 'dnscheck', icon: 'globe', domain: 'dnscheck.tools', url: 'https://dnscheck.tools/' },
       { id: 'speedtest_net', icon: 'zap', domain: 'speedtest.net', url: 'https://www.speedtest.net/' },
-      { id: 'fast_com', icon: 'lightning', domain: 'fast.com', url: 'https://fast.com/' },
+      { id: 'fast_com', icon: 'zap', domain: 'fast.com', url: 'https://fast.com/' },
     ],
   },
 ];
@@ -3267,7 +3267,7 @@ function verifyPhoneNative() {
       tg.requestContact((granted) => {
         if (granted) {
           console.info('[PhoneAuth] Contact permission granted by user.');
-          showToast(_appTr('✅ شماره تماس با موفقیت ثبت شد. در حال به‌روزرسانی...', '✅ Phone number verified. Refreshing...'));
+          showToast(_appTr('شماره تماس با موفقیت ثبت شد. در حال به‌روزرسانی...', 'Phone number verified. Refreshing...'));
           hapticFeedback('success');
           _schedulePhoneVerifySync(0);
         } else {
@@ -3395,7 +3395,7 @@ function _bindTelegramProxyListActions(listEl) {
         copyText(url, _appTr('✅ لینک پروکسی کپی شد.', '✅ Proxy link copied.'));
       } else if (url && navigator.clipboard?.writeText) {
         navigator.clipboard.writeText(url).then(() => {
-          showToast(_appTr('✅ لینک پروکسی کپی شد.', '✅ Proxy link copied.'), 'success');
+          showToast(_appTr('لینک پروکسی کپی شد.', 'Proxy link copied.'), 'success');
         }).catch(() => {});
       }
       return;
@@ -3874,7 +3874,7 @@ window.submitTrafficTransfer = async function () {
     });
     if (res?.ok && res?.data?.ok !== false) {
       if (typeof hapticFeedback === 'function') hapticFeedback('success');
-      showToast(res.data?.message || _appTr('✅ انتقال حجم انجام شد.', '✅ Traffic transferred.'), 'success', 4500);
+      showToast(res.data?.message || _appTr('انتقال حجم انجام شد.', 'Traffic transferred.'), 'success', 4500);
       closeModal('switchAccountModal');
       if (typeof syncUserDataWithApi === 'function') {
         await syncUserDataWithApi(window.currentAccountId || toId, { refresh: true });
@@ -4472,7 +4472,7 @@ window.setUserAccentColor = function(accentKey, showFeedback = true) {
   window.hapticFeedback?.('selection');
   if (showFeedback) {
     const meta = _ACCENT_META[norm] || _ACCENT_META.blue;
-    showToast(_appTr(`🎨 رنگ اصلی برنامه به «${meta.fa}» تغییر یافت.`, `🎨 Accent color set to ${meta.en}.`), 'success');
+    showToast(_appTr(`رنگ اصلی برنامه به «${meta.fa}» تغییر یافت.`, `Accent color set to ${meta.en}.`), 'success');
     window.reportPersonalizationQuestAction?.();
   }
 };
@@ -4510,7 +4510,7 @@ window.setUserSurfaceStyle = function(styleName, showFeedback = true) {
   if (showFeedback) {
     showToast(
       norm === 'glass'
-        ? _appTr('✨ تم شیشه‌ای (iOS Glass) فعال شد.', '✨ iOS Liquid Glass surface enabled.')
+        ? _appTr('تم شیشه‌ای (iOS Glass) فعال شد.', 'iOS Liquid Glass surface enabled.')
         : _appTr('✅ استایل رابط کاربری به حالت کلاسیک بازگشت.', '✅ Classic surface style restored.'),
       'success'
     );
@@ -4532,7 +4532,7 @@ window.setUserGlassOpacity = function(level, showFeedback = true) {
       balanced: _appTr('متعادل', 'Balanced'),
       frosted: _appTr('مات', 'Frosted'),
     };
-    showToast(_appTr(`✨ شفافیت شیشه روی «${labels[norm]}» تنظیم شد.`, `✨ Glass transparency set to ${labels[norm]}.`), 'success');
+    showToast(_appTr(`شفافیت شیشه روی «${labels[norm]}» تنظیم شد.`, `Glass transparency set to ${labels[norm]}.`), 'success');
   }
 };
 
@@ -4595,7 +4595,7 @@ window.setUserGaugeStyle = function(styleName, showFeedback = true) {
   window.hapticFeedback?.('selection');
   if (showFeedback) {
     const mapFa = { standard: 'استاندارد', segmented: 'مدرج', minimal: 'مینیمال' };
-    showToast(_appTr(`✨ استایل حلقه روی «${mapFa[norm]}» قرار گرفت.`, `✨ Gauge style set to ${norm}.`), 'success');
+    showToast(_appTr(`استایل حلقه روی «${mapFa[norm]}» قرار گرفت.`, `Gauge style set to ${norm}.`), 'success');
   }
 };
 
@@ -4642,7 +4642,7 @@ window.setUserHapticProfile = function(profile, showFeedback = true) {
   if (norm !== 'off') window.hapticFeedback?.('impact');
   if (showFeedback) {
     const faMap = { all: 'کامل', important: 'فقط اقدامات مهم', off: 'خاموش' };
-    showToast(_appTr(`📳 بازخورد ویبره روی حالت «${faMap[norm]}» تنظیم شد.`, `📳 Haptic profile set to ${norm}.`), 'success');
+    showToast(_appTr(`بازخورد ویبره روی حالت «${faMap[norm]}» تنظیم شد.`, `Haptic profile set to ${norm}.`), 'success');
   }
 };
 
@@ -4737,7 +4737,7 @@ window.saveCardInvoiceName = async function() {
         'success'
       );
     } else {
-      showToast(_appTr('❌ خطا در ذخیره نام کارت و فاکتور.', '❌ Failed to save card & invoice name.'), 'error');
+      showToast(_appTr('خطا در ذخیره نام کارت و فاکتور.', 'Failed to save card & invoice name.'), 'error');
     }
   } catch (_) {
     showToast(_appTr('خطا در برقراری ارتباط با سرور.', 'Server connection error.'), 'error');
@@ -4755,7 +4755,7 @@ window.setUserLeaderboardMode = async function(mode) {
     if (res && res.ok) {
       if (window.lastUserData?.settings) window.lastUserData.settings.leaderboard_alias_mode = norm;
       const faMap = { telegram: 'نام پیش‌فرض تلگرام', alias: 'نام مستعار دلخواه', anonymous: 'ناشناس' };
-      showToast(_appTr(`🏆 حالت نمایش در جدول برترین‌ها: ${faMap[norm]}`, `🏆 Leaderboard mode set to ${norm}.`), 'success');
+      showToast(_appTr(`حالت نمایش در جدول برترین‌ها: ${faMap[norm]}`, `Leaderboard mode set to ${norm}.`), 'success');
       window._cachedUserLeaderboardData = null;
     }
   } catch (_) {}
@@ -4780,9 +4780,9 @@ window.saveLeaderboardAliasName = async function() {
       _syncUserAppearanceControls();
       window.hapticFeedback?.('success');
       window._cachedUserLeaderboardData = null;
-      showToast(_appTr(`✅ نام مستعار «${val}» در جدول برترین‌ها ذخیره شد.`, `✅ Leaderboard alias "${val}" saved.`), 'success');
+      showToast(_appTr(`نام مستعار «${val}» در جدول برترین‌ها ذخیره شد.`, `Leaderboard alias "${val}" saved.`), 'success');
     } else {
-      showToast(_appTr('❌ خطا در ذخیره نام مستعار.', '❌ Failed to save leaderboard alias.'), 'error');
+      showToast(_appTr('خطا در ذخیره نام مستعار.', 'Failed to save leaderboard alias.'), 'error');
     }
   } catch (_) {
     showToast(_appTr('خطا در برقراری ارتباط با سرور.', 'Server connection error.'), 'error');
@@ -4865,7 +4865,7 @@ function _renderSwitchableAccountsList(containerEl, accounts, onSelectDone) {
       onSelectDone?.();
       document.querySelectorAll('#dashboardSubGaugeCard #dashboardRemainingTraffic, #dashboardSubGaugeCard #dashboardPercentRemaining, #dashboardSubGaugeCard #dashboardUsagePill, #dashboardSubGaugeCard #dashboardDaysLeft, #dashboardSubGaugeCard #dashboardTodayUsed').forEach((el) => el.classList.add('skeleton-val'));
       syncUserDataWithApi(accId);
-      showToast(_appTr('🔄 اکانت فعال تغییر یافت.', '🔄 Active account switched.'));
+      showToast(_appTr('اکانت فعال تغییر یافت.', 'Active account switched.'));
       window.hapticFeedback?.('selection');
     });
   });
@@ -5056,7 +5056,7 @@ window.refreshFromHeaderAccountModal = function() {
   closeModal('headerAccountModal');
   window.hapticFeedback?.('impact');
   syncUserDataWithApi(window.currentAccountId, { refresh: true });
-  showToast(_appTr('🔄 اطلاعات حساب در حال بروزرسانی است...', '🔄 Refreshing account info...'));
+  showToast(_appTr('اطلاعات حساب در حال بروزرسانی است...', 'Refreshing account info...'));
 };
 
 window.goToProfileFromHeaderAccountModal = function() {
@@ -5162,7 +5162,7 @@ function setupProfileHandlers() {
         if (typeof window.renderEngagementFeatures === 'function' && window.lastUserData) {
           window.renderEngagementFeatures(window.lastUserData);
         }
-        showToast(appliedLang === 'en' ? '✅ Language changed to English.' : '✅ زبان به فارسی تغییر یافت.', 'success');
+        showToast(appliedLang === 'en' ? 'Language changed to English.' : 'زبان به فارسی تغییر یافت.', 'success');
         await syncUserDataWithApi(window.currentAccountId, { refresh: true });
         if (typeof window.applyAppLocale === 'function') {
           try { window.applyAppLocale(appliedLang); } catch (_) {}
@@ -5176,10 +5176,10 @@ function setupProfileHandlers() {
           _dirtyTabs.reports = true;
         }
       } else {
-        showToast(window.t ? window.t('lang_save_error', '❌ خطا در ذخیره تنظیمات زبان.') : '❌ خطا در ذخیره تنظیمات زبان.', 'error');
+        showToast(window.t ? window.t('lang_save_error', 'خطا در ذخیره تنظیمات زبان.') : 'خطا در ذخیره تنظیمات زبان.', 'error');
       }
     } catch (e) {
-      showToast(window.t ? window.t('lang_save_error', '❌ خطا در ذخیره تنظیمات زبان.') : '❌ خطا در ذخیره تنظیمات زبان.', 'error');
+      showToast(window.t ? window.t('lang_save_error', 'خطا در ذخیره تنظیمات زبان.') : 'خطا در ذخیره تنظیمات زبان.', 'error');
     }
   }
 
@@ -6100,12 +6100,12 @@ function hydrateUserInterface(data) {
         try {
           const res = await window.api.saveSetting(key, newVal);
           if (res && res.ok) {
-            showToast(_appTr('✅ تنظیمات با موفقیت ذخیره شد.', '✅ Settings saved successfully.'));
+            showToast(_appTr('تنظیمات با موفقیت ذخیره شد.', 'Settings saved successfully.'));
             hapticFeedback('success');
           } else {
             el.checked = !newVal;
             if (key === 'clean_reports') _syncCleanScopesDisabledState(!newVal);
-            showToast(_appTr('❌ خطا در ذخیره تنظیمات', '❌ Failed to save settings'));
+            showToast(_appTr('خطا در ذخیره تنظیمات', 'Failed to save settings'));
           }
         } catch (e) {
           el.checked = !newVal;
@@ -6132,14 +6132,14 @@ function hydrateUserInterface(data) {
         try {
           const res = await window.api.saveSetting(`clean_scope_${sk}`, nv);
           if (res && res.ok) {
-            showToast(_appTr('✅ تنظیمات با موفقیت ذخیره شد.', '✅ Settings saved successfully.'));
+            showToast(_appTr('تنظیمات با موفقیت ذخیره شد.', 'Settings saved successfully.'));
             hapticFeedback('success');
             if (typeof triggerMicroAnim === 'function') {
               triggerMicroAnim(inp.closest('label'), 'copy-ripple', 480);
             }
           } else {
             inp.checked = !nv;
-            showToast(_appTr('❌ خطا در ذخیره تنظیمات', '❌ Failed to save settings'));
+            showToast(_appTr('خطا در ذخیره تنظیمات', 'Failed to save settings'));
           }
         } catch (_) {
           inp.checked = !nv;
@@ -6173,7 +6173,7 @@ function hydrateUserInterface(data) {
           }
         } else {
           sourceEl.checked = !newVal;
-          showToast(_appTr('❌ خطا در تغییر وضعیت تمدید خودکار', '❌ Failed to update auto-renew setting'), 'error');
+          showToast(_appTr('خطا در تغییر وضعیت تمدید خودکار', 'Failed to update auto-renew setting'), 'error');
         }
       } catch (e) {
         sourceEl.checked = !newVal;
@@ -6235,10 +6235,10 @@ function hydrateUserInterface(data) {
         try {
           const res = await window.api.saveSetting('traffic_percent', val);
           if (res && res.ok) {
-            showToast(_appIsEn() ? `✅ Usage alert threshold set to ${val}%.` : `✅ درصد هشدار مصرف روی ${val}% تنظیم شد.`);
+            showToast(_appIsEn() ? `Usage alert threshold set to ${val}%.` : `درصد هشدار مصرف روی ${val}% تنظیم شد.`);
             hapticFeedback('success');
           } else {
-            showToast(_appTr('❌ خطا در ذخیره تنظیمات', '❌ Failed to save settings'));
+            showToast(_appTr('خطا در ذخیره تنظیمات', 'Failed to save settings'));
           }
         } catch (e) {
           showToast(_appTr('خطا در برقراری ارتباط با سرور.', 'Server connection error.'));
@@ -6255,10 +6255,10 @@ function hydrateUserInterface(data) {
         try {
           const res = await window.api.saveSetting('expire_days', val);
           if (res && res.ok) {
-            showToast(_appIsEn() ? `✅ Expiry alert threshold set to ${val} day${val === 1 ? '' : 's'}.` : `✅ مهلت هشدار انقضا روی ${val} روز تنظیم شد.`);
+            showToast(_appIsEn() ? `Expiry alert threshold set to ${val} day${val === 1 ? '' : 's'}.` : `مهلت هشدار انقضا روی ${val} روز تنظیم شد.`);
             hapticFeedback('success');
           } else {
-            showToast(_appTr('❌ خطا در ذخیره تنظیمات', '❌ Failed to save settings'));
+            showToast(_appTr('خطا در ذخیره تنظیمات', 'Failed to save settings'));
           }
         } catch (e) {
           showToast(_appTr('خطا در برقراری ارتباط با سرور.', 'Server connection error.'));
@@ -6447,40 +6447,6 @@ function hydrateUserInterface(data) {
         }
       }
 
-      const upsellCard = $('dashboardUpsellCard');
-      const upsell = data.upsell;
-      if (upsellCard) {
-        if (upsell && upsell.title) {
-          upsellCard.innerHTML = `
-            <div class="card-inset rounded-xl p-2.5 border border-amber-500/35 s-warn-soft flex items-center justify-between gap-2 text-[11px]">
-              <div class="min-w-0 space-y-0.5">
-                <span class="badge s-warn-soft text-[10px] font-bold inline-flex items-center gap-1">${uiIcon('warning', 'w-3.5 h-3.5 shrink-0')}<span>${escapeHtml(upsell.badge || '')}</span></span>
-                <b class="t-main block truncate">${escapeHtml(upsell.title)}</b>
-                <span class="t-muted block text-[10.5px] leading-snug">${escapeHtml(upsell.subtitle || '')}</span>
-              </div>
-              <button type="button" id="dashboardUpsellCtaBtn" class="btn btn-primary px-3 py-1.5 rounded-xl font-bold text-[11px] shrink-0">${escapeHtml(upsell.cta_label || _appTr('مشاهده', 'Upgrade'))}</button>
-            </div>`;
-          upsellCard.classList.remove('hidden');
-          const ctaBtn = $('dashboardUpsellCtaBtn');
-          if (ctaBtn) {
-            ctaBtn.onclick = () => {
-              window.currentAccountId = sub.id || window.currentAccountId;
-              document.querySelector('.nav-btn[data-tab="tab-shop"], .nav-btn[data-target="tab-shop"]')?.click();
-              if (upsell.action === 'custom_plan') {
-                setTimeout(() => document.getElementById('shopCategoryBtn-custom')?.click(), 60);
-              } else if (upsell.plan?.id && typeof window.openPurchaseConfirmModal === 'function') {
-                setTimeout(() => {
-                  const targetBtn = document.querySelector(`.buy-plan-btn[data-id="${upsell.plan.id}"]`);
-                  targetBtn?.click();
-                }, 120);
-              }
-            };
-          }
-        } else {
-          upsellCard.classList.add('hidden');
-        }
-      }
-
       const expireEl = $('dashboardExpireDate');
       if (expireEl) {
         if (dateFmt === 'days_first') {
@@ -6567,11 +6533,11 @@ function hydrateUserInterface(data) {
               const subName = sub.username || '';
               showToast(_appTr(
                 subName
-                  ? `✨ اشتراک «${subName}» برای تمدید انتخاب شد؛ بسته مورد نظر خود را انتخاب نمایید.`
-                  : '✨ بسته مورد نظر خود را برای تمدید سرویس انتخاب نمایید.',
+                  ? `اشتراک «${subName}» برای تمدید انتخاب شد؛ بسته مورد نظر خود را انتخاب نمایید.`
+                  : 'بسته مورد نظر خود را برای تمدید سرویس انتخاب نمایید.',
                 subName
-                  ? `✨ Account "${subName}" selected for renewal; please choose a plan.`
-                  : '✨ Please select a plan to renew your service.',
+                  ? `Account "${subName}" selected for renewal; please choose a plan.`
+                  : 'Please select a plan to renew your service.',
               ));
               if (typeof hapticFeedback === 'function') hapticFeedback('impact');
             };
@@ -7236,7 +7202,7 @@ async function syncUserDataWithApi(accountId, options = {}) {
       if (Number.isFinite(nextBal)) {
         if ((prevBal !== null && nextBal > prevBal) || (hadPendingAwaiting && prevBal === null && nextBal > 0)) {
           _awaitingTopupCreditUntil = 0;
-          showToast(_appTr('🎉 موجودی کیف پول شما به‌روزرسانی شد!', '🎉 Your wallet balance has been updated!'));
+          showToast(_appTr('موجودی کیف پول شما به‌روزرسانی شد!', 'Your wallet balance has been updated!'));
           hapticFeedback('success');
         }
         _lastLiveWalletBalance = nextBal;
@@ -7965,11 +7931,11 @@ async function saveUserEmail() {
         setTimeout(() => window.flashSaveFeedback(saveBtn, 1400), 10);
       }
     } else if (typeof showToast === 'function') {
-      showToast(`❌ ${res?.error || res?.message || _appTr('خطا در ذخیره ایمیل', 'Failed to save email')}`, 'error');
+      showToast(`${res?.error || res?.message || _appTr('خطا در ذخیره ایمیل', 'Failed to save email')}`, 'error');
     }
   } catch (err) {
     if (typeof showToast === 'function') {
-      showToast(_appTr('❌ خطا در برقراری ارتباط با سرور.', '❌ Server connection error.'), 'error');
+      showToast(_appTr('خطا در برقراری ارتباط با سرور.', 'Server connection error.'), 'error');
     }
   } finally {
     if (saveBtn) {
@@ -8227,18 +8193,18 @@ async function checkJoinGateMembership() {
     const res = await window.api.getMe(window.currentAccountId || null, { refresh: true });
     if (res && (res.ok || res._httpOk) && res.data) {
       if (!res.data.is_join_gate) {
-        if (window.showToast) window.showToast(_appTr('عضویت شما با موفقیت تأیید شد. خوش آمدید! 🎉', 'Membership verified! Welcome 🎉'));
+        if (window.showToast) window.showToast(_appTr('عضویت شما با موفقیت تأیید شد. خوش آمدید!', 'Membership verified! Welcome'));
         applySyncedUserData(res.data);
       dismissSplash();
       _scheduleSecondaryTabWarmup();
       } else {
-        if (window.showToast) window.showToast(_appTr('⚠️ هنوز در کانال عضو نشده‌اید. لطفاً ابتدا در کانال عضو شوید.', '⚠️ You have not joined the channel yet. Please join first.'));
+        if (window.showToast) window.showToast(_appTr('هنوز در کانال عضو نشده‌اید. لطفاً ابتدا در کانال عضو شوید.', 'You have not joined the channel yet. Please join first.'));
       }
     } else {
-      if (window.showToast) window.showToast(_appTr('❌ خطا در ارتباط با سرور.', '❌ Server connection error.'));
+      if (window.showToast) window.showToast(_appTr('خطا در ارتباط با سرور.', 'Server connection error.'));
     }
   } catch (err) {
-    if (window.showToast) window.showToast(_appTr('❌ خطا در بررسی عضویت کانال', '❌ Error checking channel membership'));
+    if (window.showToast) window.showToast(_appTr('خطا در بررسی عضویت کانال', 'Error checking channel membership'));
   } finally {
     if (btn) {
       btn.disabled = false;
@@ -8274,8 +8240,8 @@ window.triggerLogoEasterEgg = async function() {
     if (serverAlreadyClaimed && localStorage.getItem('remna_vip_easter_claimed') === '1') {
       if (typeof showToast === 'function') {
         showToast(_appTr(
-          '✨ باشگاه VIP رمنا! هدیه مخفی (1 تیکت رایگان گردونه) قبلاً دریافت شده است.',
-          '✨ Remna VIP Club! Secret reward (1 free Lucky Wheel ticket) has already been claimed.'
+          'باشگاه VIP رمنا! هدیه مخفی (1 تیکت رایگان گردونه) قبلاً دریافت شده است.',
+          'Remna VIP Club! Secret reward (1 free Lucky Wheel ticket) has already been claimed.'
         ), 'success', 4000);
       }
       return;
@@ -8308,8 +8274,8 @@ window.triggerLogoEasterEgg = async function() {
         if (typeof showToast === 'function') {
           showToast(
             res.message || _appTr(
-              '🎉 تبریک! ایستراگ مخفی را باز کردید و 1 تیکت رایگان گردونه شانس گرفتید ✨',
-              '🎉 Congrats! You unlocked the secret Easter Egg and earned 1 free Lucky Wheel ticket ✨'
+              'تبریک! ایستراگ مخفی را باز کردید و 1 تیکت رایگان گردونه شانس گرفتید',
+              'Congrats! You unlocked the secret Easter Egg and earned 1 free Lucky Wheel ticket'
             ),
             'success',
             5000
@@ -8319,11 +8285,11 @@ window.triggerLogoEasterEgg = async function() {
           syncUserDataWithApi(window.currentAccountId);
         }
       } else if (typeof showToast === 'function') {
-        showToast(res?.error || _appTr('✨ تبریک! عضویت در باشگاه VIP رمنا فعال شد.', '✨ Congrats! Remna VIP Club membership activated.'), 'success', 4000);
+        showToast(res?.error || _appTr('تبریک! عضویت در باشگاه VIP رمنا فعال شد.', 'Congrats! Remna VIP Club membership activated.'), 'success', 4000);
       }
     } catch (e) {
       if (typeof showToast === 'function') {
-        showToast(_appTr('✨ تبریک! عضویت در باشگاه VIP رمنا فعال شد.', '✨ Congrats! Remna VIP Club membership activated.'), 'success', 4000);
+        showToast(_appTr('تبریک! عضویت در باشگاه VIP رمنا فعال شد.', 'Congrats! Remna VIP Club membership activated.'), 'success', 4000);
       }
     } finally {
       _easterEggInFlight = false;

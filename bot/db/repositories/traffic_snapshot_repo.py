@@ -65,9 +65,10 @@ class TrafficSnapshotRepository:
         """Fetch all recorded snapshots within the last 24 hours."""
         return await self.get_last_hours(24, now)
 
-    async def cleanup_older_than(self, days: int = 30) -> int:
+    async def cleanup_older_than(self, days: int = 30, now: datetime | None = None) -> int:
         """Delete snapshots older than specified days to keep the database lightweight."""
-        cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+        ref = now if now is not None else datetime.now(timezone.utc)
+        cutoff = ref - timedelta(days=days)
         stmt = delete(HourlyTrafficSnapshot).where(HourlyTrafficSnapshot.timestamp < cutoff)
         res = await self.session.execute(stmt)
         await self.session.flush()
@@ -144,9 +145,10 @@ class UserHourlyTrafficSnapshotRepository:
         res = await self.session.execute(stmt)
         return list(res.scalars().all())
 
-    async def cleanup_older_than(self, days: int = 30) -> int:
+    async def cleanup_older_than(self, days: int = 30, now: datetime | None = None) -> int:
         """Delete old snapshots while keeping each user's latest baseline row for delta continuity."""
-        cutoff = datetime.now(timezone.utc) - timedelta(days=days)
+        ref = now if now is not None else datetime.now(timezone.utc)
+        cutoff = ref - timedelta(days=days)
         latest_ids_subq = select(func.max(UserHourlyTrafficSnapshot.id)).group_by(
             UserHourlyTrafficSnapshot.panel_user_id
         )

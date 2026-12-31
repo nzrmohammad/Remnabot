@@ -284,7 +284,7 @@ class RemnawaveHwidMixin:
                 multi_ip_users.append({
                     "userId": uid,
                     "username": user_map.get(uid, f"User {uid}"),
-                    "ips": sorted(list(ips)),
+                    "ips": sorted(ips),
                     "devices": d_list,
                     "ip_count": len(ips),
                     "device_count": len(d_list),

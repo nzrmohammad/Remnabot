@@ -697,20 +697,27 @@ async def serve_media_upload(request: web.Request) -> web.StreamResponse:
     if not content_type:
         return web.Response(text="Not found", status=404)
 
-    base_dir = Path(request.app.get("uploads_dir") or UPLOADS_DIR).resolve()
-    target = (base_dir / filename).resolve()
-    if not target.is_relative_to(base_dir) or not target.is_file():
+    def _load_upload_sync() -> tuple[Path | None, bytes | None]:
+        base_dir = Path(request.app.get("uploads_dir") or UPLOADS_DIR).resolve()
+        target = (base_dir / filename).resolve()
+        if not target.is_relative_to(base_dir) or not target.is_file():
+            return None, None
+        file_size = target.stat().st_size
+        if file_size > 262_144 or request.headers.get("Range"):
+            return target, None
+        return target, target.read_bytes()
+
+    target, data = await asyncio.to_thread(_load_upload_sync)
+    if target is None:
         return web.Response(text="Not found", status=404)
 
     base_headers = {
         "Cache-Control": "public, max-age=86400",
         "X-Content-Type-Options": "nosniff",
     }
-    file_size = await asyncio.to_thread(lambda: target.stat().st_size)
-    if file_size > 262_144 or request.headers.get("Range"):
+    if data is None:
         return web.FileResponse(target, headers={"Content-Type": content_type, **base_headers})
 
-    data = await asyncio.to_thread(target.read_bytes)
     return web.Response(body=data, content_type=content_type, headers=base_headers)
 
 

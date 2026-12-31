@@ -2487,7 +2487,7 @@ async applyUserModification() {
 
     selectBulkStatus(status = 'EXPIRED', silent = false) {
       const META = {
-        EXPIRED: { icon: uiIcon('cross', 'w-4 h-4 text-rose-500 inline-block'), label: 'منقضی‌شده (EXPIRED)' },
+        EXPIRED: { icon: uiIcon('close', 'w-4 h-4 text-rose-500 inline-block'), label: 'منقضی‌شده (EXPIRED)' },
         LIMITED: { icon: uiIcon('warning', 'w-4 h-4 text-amber-500 inline-block'), label: 'پایان ترافیک / محدودشده (LIMITED)' },
         DISABLED: { icon: uiIcon('ban', 'w-4 h-4 text-slate-400 inline-block'), label: 'غیرفعال‌شده (DISABLED)' },
       };

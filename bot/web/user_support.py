@@ -1,7 +1,7 @@
 """Support chat message endpoints for Telegram Mini App."""
 import logging
 import time
-from datetime import datetime
+from datetime import datetime, timezone
 from html import escape
 
 from aiohttp import web
@@ -57,7 +57,7 @@ async def post_user_support_message(request: web.Request) -> web.Response:
         )
 
     now_ts = int(time.time())
-    now_dt = datetime.fromtimestamp(now_ts)
+    now_dt = datetime.fromtimestamp(now_ts, tz=timezone.utc)
     msg_id = f"user_{int(now_ts * 1000)}"
 
     cache: FastCache = request.app["cache"]

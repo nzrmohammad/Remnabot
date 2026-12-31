@@ -46,6 +46,7 @@ from bot.db.models import (
     User,
     UserHourlyTrafficSnapshot,
     Wallet,
+    WalletLedger,
     WalletTransfer,
     WeeklyQuestProgress,
 )
@@ -57,6 +58,7 @@ _SERIAL_ID_MODELS = (
     ReferralReward, AdminLog, KnownDevice, CardAutoInvoice, BankSmsLog,
     NodeCost, HourlyTrafficSnapshot, UserHourlyTrafficSnapshot, Campaign, GiftCard,
     RedPacket, RedPacketClaim, WalletTransfer, WeeklyQuestProgress, AccountAutoRenew,
+    WalletLedger,
 )
 
 _BACKUP_SECTIONS: tuple[tuple[str, type], ...] = (
@@ -95,6 +97,7 @@ _BACKUP_SECTIONS: tuple[tuple[str, type], ...] = (
     ("scheduled_giveaway_entries", ScheduledGiveawayEntry),
     ("shared_payment_links", SharedPaymentLink),
     ("traffic_transfers", TrafficTransfer),
+    ("wallet_ledger", WalletLedger),
 )
 
 
@@ -230,6 +233,8 @@ async def _restore_core_entities(session: AsyncSession, data: dict[str, Any], st
             if "campaign_code" in u_data and not existing_u.campaign_code:
                 existing_u.campaign_code = u_data.get("campaign_code")
             existing_u.phone_number = u_data.get("phone_number", existing_u.phone_number)
+            if "email" in u_data:
+                existing_u.email = u_data.get("email")
             existing_u.birth_date = u_data.get("birth_date", existing_u.birth_date)
             existing_u.auto_renew = u_data.get("auto_renew", existing_u.auto_renew)
             if "menu_message_id" in u_data and existing_u.menu_message_id is None:
@@ -253,7 +258,7 @@ async def _restore_core_entities(session: AsyncSession, data: dict[str, Any], st
                 language=u_data.get("language") or "fa", is_verified=u_data.get("is_verified", False),
                 is_banned=u_data.get("is_banned", False), has_claimed_trial=u_data.get("has_claimed_trial", False),
                 referred_by_id=u_data.get("referred_by_id"), campaign_code=u_data.get("campaign_code"),
-                phone_number=u_data.get("phone_number"), birth_date=u_data.get("birth_date"),
+                phone_number=u_data.get("phone_number"), email=u_data.get("email"), birth_date=u_data.get("birth_date"),
                 auto_renew=u_data.get("auto_renew", False), menu_message_id=u_data.get("menu_message_id"),
                 wheel_streak=u_data.get("wheel_streak", 0), spin_tickets=int(u_data.get("spin_tickets") or 0),
                 card_theme=u_data.get("card_theme"),
@@ -783,6 +788,28 @@ async def _restore_engagement_and_cards(session: AsyncSession, data: dict[str, A
         stats, "traffic_transfers",
     )
 
+    for wl_data in data.get("wallet_ledger", []):
+        wl_id = wl_data.get("id")
+        idem = wl_data.get("idempotency_key")
+        existing_wl = await session.get(WalletLedger, wl_id) if wl_id else None
+        if not existing_wl and idem:
+            existing_wl = (
+                await session.execute(select(WalletLedger).where(WalletLedger.idempotency_key == idem))
+            ).scalar_one_or_none()
+        if not existing_wl:
+            session.add(WalletLedger(
+                id=wl_id,
+                telegram_id=wl_data.get("telegram_id"),
+                amount=int(wl_data.get("amount") or 0),
+                balance_after=int(wl_data.get("balance_after") or 0),
+                reason=wl_data.get("reason") or "",
+                reference=wl_data.get("reference"),
+                idempotency_key=idem,
+                note=wl_data.get("note"),
+                created_at=_parse_dt(wl_data.get("created_at")),
+            ))
+            stats["wallet_ledger"] += 1
+
 
 async def _create_pre_restore_snapshot(
     session: AsyncSession,
@@ -827,15 +854,20 @@ def summarize_backup_payload(data: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _load_backup_file_sync(file_path: str | Path, password: str | None) -> tuple[Path, dict[str, Any]]:
+    path = Path(file_path).resolve()
+    if not path.is_file() or path.suffix.lower() not in (".json", ".dump", ".zip"):
+        raise ValueError(f"Invalid backup file format or file not found: {path}")
+    return path, _read_backup_file(path, password)
+
+
 async def preview_database_backup(
     file_path: str | Path,
     password: str | None = None,
 ) -> dict[str, Any]:
     """Read, decrypt, and validate a backup archive without modifying the database."""
-    path = Path(file_path).resolve()
-    if not path.is_file() or path.suffix.lower() not in (".json", ".dump", ".zip"):
-        raise ValueError(f"Invalid backup file format or file not found: {path}")
-    data = _validate_backup_payload(await asyncio.to_thread(_read_backup_file, path, password))
+    _, raw_data = await asyncio.to_thread(_load_backup_file_sync, file_path, password)
+    data = _validate_backup_payload(raw_data)
     return summarize_backup_payload(data)
 
 
@@ -849,11 +881,8 @@ async def restore_database_backup(
     pre_restore_dir: str | Path | None = None,
 ) -> dict[str, int]:
     """Restore database records from a JSON or password-protected ZIP backup file."""
-    path = Path(file_path).resolve()
-    if not path.is_file() or path.suffix.lower() not in (".json", ".dump", ".zip"):
-        raise ValueError(f"Invalid backup file format or file not found: {path}")
-
-    data = _validate_backup_payload(await asyncio.to_thread(_read_backup_file, path, password))
+    path, raw_data = await asyncio.to_thread(_load_backup_file_sync, file_path, password)
+    data = _validate_backup_payload(raw_data)
 
     if create_pre_restore_snapshot and replace_existing:
         await _create_pre_restore_snapshot(session, password=password, out_dir=pre_restore_dir)

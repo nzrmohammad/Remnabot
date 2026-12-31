@@ -976,7 +976,7 @@ function renderBurnRate(burnRate, sub) {
         analysisBox.className = 'p-2.5 rounded-xl s-success-soft text-xs flex items-start gap-2';
       }
     } else if (burnRate.status === 'unlimited') {
-      statusIconEl.innerHTML = _burnIcon('sparkles');
+      statusIconEl.innerHTML = _burnIcon('flame');
       if (analysisBox) {
         analysisBox.className = 'p-2.5 rounded-xl s-accent-soft text-xs flex items-start gap-2';
       }

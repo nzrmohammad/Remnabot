@@ -352,8 +352,10 @@ async def _render_sessions_explorer(
             for nc in u["nodeConnections"]:
                 flag = country_flag(nc.get("countryCode"))
                 n_name = escape(str(nc.get("nodeName") or "Node"))
-                for ip in nc.get("ips", []):
-                    lines.append(f"     ▫️ {flag} {n_name} : <code>{escape(str(ip))}</code>")
+                lines.extend(
+                    f"     ▫️ {flag} {n_name} : <code>{escape(str(ip))}</code>"
+                    for ip in nc.get("ips", [])
+                )
             lines.append("")
     else:
         lines.append(

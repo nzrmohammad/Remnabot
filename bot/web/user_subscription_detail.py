@@ -112,19 +112,20 @@ def _build_monthly_history(
                             node_totals[n_name]["total_bytes"] += val
 
         total_bytes = sum(weeks_bytes)
-        nodes_breakdown = []
-        for n_info in node_totals.values():
-            if n_info["total_bytes"] > 0:
-                nodes_breakdown.append({
-                    "name": n_info["name"],
-                    "country_code": n_info["country_code"],
-                    "country_name": n_info["country_name"],
-                    "flag": n_info["flag"],
-                    "total_bytes": n_info["total_bytes"],
-                    "total_formatted": human_bytes(n_info["total_bytes"]),
-                    "total_gb": round(n_info["total_bytes"] / (1024**3), 2),
-                    "percent": round((n_info["total_bytes"] / total_bytes) * 100) if total_bytes > 0 else 0,
-                })
+        nodes_breakdown = [
+            {
+                "name": n_info["name"],
+                "country_code": n_info["country_code"],
+                "country_name": n_info["country_name"],
+                "flag": n_info["flag"],
+                "total_bytes": n_info["total_bytes"],
+                "total_formatted": human_bytes(n_info["total_bytes"]),
+                "total_gb": round(n_info["total_bytes"] / (1024**3), 2),
+                "percent": round((n_info["total_bytes"] / total_bytes) * 100) if total_bytes > 0 else 0,
+            }
+            for n_info in node_totals.values()
+            if n_info["total_bytes"] > 0
+        ]
         nodes_breakdown.sort(key=lambda x: x["total_bytes"], reverse=True)
 
         monthly_history.append({

@@ -235,7 +235,7 @@ async def record_hourly_traffic_snapshot_once(
                 top_country_code=top_country_code,
             )
             try:
-                await repo.cleanup_older_than(days=30)
+                await repo.cleanup_older_than(days=30, now=now_utc)
             except Exception as exc:
                 logger.warning("Failed to cleanup older traffic snapshots: %s", exc)
             await session.commit()
@@ -302,7 +302,7 @@ async def record_hourly_traffic_snapshot_once(
                 for uid, tot, delta in pending_users
             ])
             try:
-                await user_repo.cleanup_older_than(days=30)
+                await user_repo.cleanup_older_than(days=30, now=now_utc)
             except Exception as exc:
                 logger.warning("Failed to cleanup older user traffic snapshots: %s", exc)
             await session.commit()

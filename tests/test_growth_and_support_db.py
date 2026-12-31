@@ -225,7 +225,8 @@ async def test_one_click_expiry_renewal_handler_and_fallback(session_factory):
 
     kb = _renew_keyboard("fa", 42)
     flat_cbs = [btn.callback_data for row in kb.inline_keyboard for btn in row]
-    assert flat_cbs[:2] == ["renquick:42", "svc:renacc:42"]
+    assert flat_cbs == ["svc:renacc:42", "alert:goto:services", "alert:goto:wallet"]
+    assert all(not (cb or "").startswith("renquick:") for cb in flat_cbs)
 
     async with session_factory() as session:
         user = User(telegram_id=92001, username="renewer", language="fa")

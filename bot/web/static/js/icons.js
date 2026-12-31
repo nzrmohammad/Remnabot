@@ -16,6 +16,15 @@
     info: 'lightbulb',
     birthday: 'cake',
     play_btn: 'play-btn',
+    cart: 'shop',
+    image: 'photo',
+    lightning: 'zap',
+    plans: 'package',
+    cross: 'close',
+    award: 'trophy',
+    antenna: 'signal',
+    route: 'nodes',
+    sparkles: 'star',
     credit_card: 'credit-card',
     lock_shield: 'lock-shield',
     pie_chart: 'pie-chart',
@@ -25,7 +34,7 @@
   };
 
   function normalizeIconName(name) {
-    const clean = String(name || 'sparkles').trim().toLowerCase().replace('.svg', '');
+    const clean = String(name || 'star').trim().toLowerCase().replace('.svg', '');
     return ICON_ALIASES[clean] || clean;
   }
 

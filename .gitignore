@@ -58,6 +58,8 @@ bot/web/static/js/dist/
 AGENTS.md
 Agents.md
 Agent.md
+DESIGN.md
+anti-slop/
 .agents/
 skills-lock.json
 

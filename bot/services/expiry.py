@@ -56,8 +56,6 @@ def _parse_remind_days(raw: str) -> set[int]:
 
 def _renew_keyboard(lang: str, account_id: int | str, web_app_url: str = ""):
     kb = InlineKeyboardBuilder()
-    quick_label = "⚡ تمدید سریع" if lang == "fa" else "⚡ Quick Renew"
-    kb.button(text=quick_label, callback_data=f"renquick:{account_id}")
     kb.button(text=t(lang, "btn_renew_now"), callback_data=f"svc:renacc:{account_id}")
     kb.button(text=t(lang, "btn_services"), callback_data="alert:goto:services")
     kb.button(text=t(lang, "btn_wallet"), callback_data="alert:goto:wallet")
@@ -71,9 +69,9 @@ def _renew_keyboard(lang: str, account_id: int | str, web_app_url: str = ""):
                 text="🛒 تمدید در مینی‌اپ" if lang == "fa" else "🛒 Renew in Mini App",
                 web_app=WebAppInfo(url=tma_url),
             )
-            kb.adjust(1, 1, 2, 1)
+            kb.adjust(1, 2, 1)
             return kb.as_markup()
-    kb.adjust(1, 1, 2)
+    kb.adjust(1, 2)
     return kb.as_markup()
 
 

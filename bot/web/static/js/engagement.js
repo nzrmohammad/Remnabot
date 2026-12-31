@@ -130,7 +130,7 @@
       analyticsBox.innerHTML = `
         <div class="space-y-1 min-w-0">
           <b class="text-xs t-main flex items-center gap-1.5">
-            ${typeof uiIcon === 'function' ? uiIcon('sparkles', 'w-3.5 h-3.5 text-cyan-500 shrink-0') : ''}
+            ${typeof uiIcon === 'function' ? uiIcon('star', 'w-3.5 h-3.5 text-cyan-500 shrink-0') : ''}
             <span>${_esc(advisor.title)}</span>
           </b>
           <p class="text-[11px] t-muted leading-relaxed">${_esc(advisor.summary)}</p>
@@ -199,7 +199,7 @@
       const dispName = (_isEn() && t.nameEn) ? t.nameEn : t.name;
       const dispMinTier = (_isEn() && t.min_tier_label_en) ? t.min_tier_label_en : t.min_tier_label;
       const lockBadge = isLocked
-        ? `<span class="inline-flex items-center justify-center leading-none">${typeof uiIcon === 'function' ? uiIcon('lock_shield', 'w-2.5 h-2.5 shrink-0') : '🔒'}</span>`
+        ? `<span class="inline-flex items-center justify-center leading-none">${typeof uiIcon === 'function' ? uiIcon('lock-shield', 'w-2.5 h-2.5 shrink-0') : '🔒'}</span>`
         : (isSelected ? `<span class="inline-flex items-center justify-center leading-none text-white">${typeof uiIcon === 'function' ? uiIcon('check', 'w-2.5 h-2.5 shrink-0') : '✓'}</span>` : '');
       const titleText = isLocked
         ? (_isEn() ? `${dispName} (Requires ${dispMinTier})` : `${dispName} (نیازمند سطح ${dispMinTier})`)
@@ -364,7 +364,7 @@
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 min-w-0">
               <span class="w-7 h-7 rounded-lg s-accent-soft border flex items-center justify-center shrink-0">
-                ${typeof uiIcon === 'function' ? uiIcon(q.icon || 'sparkles', 'w-3.5 h-3.5') : ''}
+                ${typeof uiIcon === 'function' ? uiIcon(q.icon || 'trophy', 'w-3.5 h-3.5') : ''}
               </span>
               <div class="min-w-0">
                 <b class="text-xs t-main block leading-snug">${_esc(titleText)}</b>

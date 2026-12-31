@@ -825,7 +825,7 @@ async openCryptoRatesModal() {
                   </button>
                 `}
                 <button type="button" data-act="adminActions.handleTopup" data-args="[${Number(t.id)}, false]" class="w-8 h-8 rounded-xl bg-transparent hover:bg-rose-500/10 text-rose-500 hover:t-danger border border-rose-500/40 flex items-center justify-center transition active:scale-95 font-bold text-sm shadow-sm" title="رد فیش">
-                  <img src="/static/img/icons/cross.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5" alt="رد" />
+                  <img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5" alt="رد" />
                 </button>
                 <button type="button" data-act="adminActions.handleTopup" data-args="[${Number(t.id)}, true]" class="w-8 h-8 rounded-xl bg-transparent hover:bg-emerald-500/10 t-success hover:opacity-80 border border-emerald-500/40 flex items-center justify-center transition active:scale-95 font-bold text-sm shadow-sm" title="تایید و شارژ موجودی">
                   <img src="/static/img/icons/check.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5" alt="تایید" />

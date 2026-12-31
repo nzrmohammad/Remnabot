@@ -228,8 +228,7 @@ async def _send_admin_nightly_summary(
     lines.append(SEPARATOR)
     lines.append("❌ <b>کاربران منقضی (24 ساعت اخیر)</b>")
     if expired_24h_users:
-        for uname in expired_24h_users:
-            lines.append(f"👤 {escape(uname)}")
+        lines.extend(f"👤 {escape(uname)}" for uname in expired_24h_users)
     else:
         lines.append("  (هیچ کاربری در 24 ساعت اخیر منقضی نشده است)")
 
@@ -321,7 +320,7 @@ async def _send_admin_weekly_summary(
 
     daily_champions: list[tuple[str, int]] = [("", 0) for _ in range(7)]
     user_weekly_totals: list[tuple[str, int]] = []
-    day_totals: dict[int, int] = {i: 0 for i in range(7)}
+    day_totals: dict[int, int] = dict.fromkeys(range(7), 0)
     day_nodes: dict[int, dict[str, int]] = {i: {} for i in range(7)}
     weekly_nodes: dict[str, int] = {}
 
@@ -470,7 +469,7 @@ async def _send_admin_monthly_summary(
 
     results = await asyncio.gather(*[_fetch_user_month(u) for u in active_traffic_users])
 
-    day_totals: dict[int, int] = {i: 0 for i in range(days_count)}
+    day_totals: dict[int, int] = dict.fromkeys(range(days_count), 0)
     day_nodes: dict[int, dict[str, int]] = {i: {} for i in range(days_count)}
     monthly_nodes: dict[str, int] = {}
     user_monthly_totals: list[tuple[str, int]] = []

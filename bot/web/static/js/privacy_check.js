@@ -466,7 +466,7 @@
       if (isSplitIrBypass) {
         score += 32;
         rows.push({
-          icon: 'route',
+          icon: 'nodes',
           title: _pcTr('مسیر اتصال و قوانین مسیریابی', 'Routing & Split-Tunneling'),
           rowsList: [
             {
@@ -491,7 +491,7 @@
       } else if (!d.ip || d.is_private) {
         score += 20;
         rows.push({
-          icon: 'route',
+          icon: 'nodes',
           title: _pcTr('موقعیت و تونل IP', 'IP & Tunnel Location'),
           value: d.ip || _pcTr('نامشخص', 'Unknown'),
           detail: _pcTr('آی‌پی عمومی قابل تشخیص نیست (شبکه محلی یا پشت پروکسی داخلی).', 'Public IP unavailable (local or internal network).'),
@@ -499,7 +499,7 @@
         });
       } else if (d.is_iran) {
         rows.push({
-          icon: 'route',
+          icon: 'nodes',
           title: _pcTr('موقعیت و تونل IP', 'IP & Tunnel Location'),
           value: `${d.ip} (${d.country || 'Iran'})`,
           detail: _pcTr('اتصال مستقیم با آی‌پی ایران است؛ VPN هنوز فعال نیست یا کل ترافیک بدون تونل عبور می‌کند.', 'Direct Iran IP detected; VPN is inactive or bypassed.'),
@@ -511,7 +511,7 @@
         if (trace.ok && trace.ip) {
           const sameExit = trace.ip === d.ip;
           rows.push({
-            icon: 'route',
+            icon: 'nodes',
             title: _pcTr('مسیر اتصال و تفکیک ترافیک', 'Routing & Split-Tunneling'),
             rowsList: sameExit
               ? [{ label: _pcTr('حالت تونل:', 'Tunnel Mode:'), value: _pcTr('یکپارچه (Full Tunnel)', 'Unified (Full Tunnel)') }]

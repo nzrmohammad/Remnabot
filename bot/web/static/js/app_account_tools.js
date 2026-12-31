@@ -240,7 +240,7 @@
     } catch (e) {
       configsModalList.innerHTML = `
         <div class="text-center py-6 t-danger text-xs space-y-2">
-          <img src="/static/img/icons/cross.svg?v=fl2" class="ui-icon-img w-8 h-8 mx-auto" width="32" height="32" alt="" />
+          <img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-8 h-8 mx-auto" width="32" height="32" alt="" />
           <div class="leading-relaxed">${_tr('خطا در دریافت کانفیگ‌ها:', 'Error loading configs:')} ${_escape(e?.message || _tr('ارتباط با سرور برقرار نشد', 'Could not reach server'))}</div>
           <div class="pt-2 flex items-center justify-center gap-2">
             <button type="button" id="retryConfigsBtnErr" class="px-3 py-1.5 rounded-xl s-accent-soft border text-[11px] font-bold transition active:scale-95 inline-flex items-center gap-1.5">
@@ -513,7 +513,7 @@
       {
         id: 'vip_easter',
         title: _tr('کاشف بخش ویژه', 'VIP Explorer'),
-        icon: 'sparkles',
+        icon: 'gift',
         unlocked: easterClaimed,
         desc: _tr('پاداش مخفی باشگاه مشتریان توسط شما کشف شد.', 'Discovered the hidden Loyalty Club bonus.'),
         activeClass: 'border-amber-500/50 bg-amber-500/15 text-amber-500 dark:text-amber-300 shadow-[0_0_12px_rgba(245,158,11,0.22)]',

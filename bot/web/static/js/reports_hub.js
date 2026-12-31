@@ -755,7 +755,7 @@ function renderUserAchievements(data) {
       bdayStatusEl.className = 't-success text-[11px] font-bold truncate max-w-full';
       if (bdayBtn) bdayBtn.classList.add('hidden');
     } else if (ach.is_birthday_today) {
-      bdayStatusEl.innerHTML = _bdayBadgeHtml('sparkles', _appTr('امروز زادروز شماست!', 'Happy Birthday Today!'));
+      bdayStatusEl.innerHTML = _bdayBadgeHtml('gift', _appTr('امروز زادروز شماست!', 'Happy Birthday Today!'));
       bdayStatusEl.className = 'text-amber-500 dark:text-amber-300 text-[11px] font-bold truncate max-w-full';
       if (bdayBtn) bdayBtn.classList.add('hidden');
     } else if (ach.has_birthday_set) {

@@ -231,11 +231,13 @@ async def post_user_topup_card(request: web.Request) -> web.Response:
             topup = await wallet_repo.create_topup(telegram_id, amount, receipt_hash)
             topup_id = topup.id
 
-            receipt_dir = Path("data/receipts")
-            receipt_dir.mkdir(parents=True, exist_ok=True)
-            local_file = receipt_dir / f"receipt_{topup.id}.jpg"
-            await asyncio.to_thread(local_file.write_bytes, img_bytes)
-            topup.receipt_photo_id = f"local:receipt_{topup.id}.jpg"
+            def _save_receipt_sync() -> None:
+                receipt_dir = Path("data/receipts")
+                receipt_dir.mkdir(parents=True, exist_ok=True)
+                (receipt_dir / f"receipt_{topup_id}.jpg").write_bytes(img_bytes)
+
+            await asyncio.to_thread(_save_receipt_sync)
+            topup.receipt_photo_id = f"local:receipt_{topup_id}.jpg"
 
             await session.commit()
         except IntegrityError:

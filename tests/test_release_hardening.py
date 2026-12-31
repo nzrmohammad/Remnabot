@@ -358,8 +358,8 @@ async def test_crypto_rpc_and_toncenter_api_key_settings():
     assert captured_headers.get("X-API-Key") == "ton-secret-key"
 
 
-def test_expiry_grace_wording_and_quick_renew_button_clean():
-    """Expiry grace text has no '(grace)' jargon and quick renew button drops '(یک کلیک)'/'(1-Click)'."""
+def test_expiry_grace_wording_and_renew_keyboard_clean():
+    """Expiry grace text has no '(grace)' jargon and expiry keyboard omits the Quick Renew button."""
     from bot.locales.texts import t
     from bot.services.expiry import _renew_keyboard
 
@@ -372,13 +372,13 @@ def test_expiry_grace_wording_and_quick_renew_button_clean():
 
     kb_fa = _renew_keyboard("fa", 42)
     btns_fa = [b.text for row in kb_fa.inline_keyboard for b in row]
-    assert btns_fa[0] == "⚡ تمدید سریع"
-    assert "یک کلیک" not in " ".join(btns_fa)
+    assert btns_fa[0] == "🔄 تمدید"
+    assert "تمدید سریع" not in " ".join(btns_fa)
 
     kb_en = _renew_keyboard("en", 42)
     btns_en = [b.text for row in kb_en.inline_keyboard for b in row]
-    assert btns_en[0] == "⚡ Quick Renew"
-    assert "1-Click" not in " ".join(btns_en)
+    assert btns_en[0] == "🔄 Renew now"
+    assert "Quick Renew" not in " ".join(btns_en)
 
 
 @pytest.mark.anyio

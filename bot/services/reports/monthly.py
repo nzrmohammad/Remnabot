@@ -1,6 +1,6 @@
 """User monthly reports generation and delivery."""
 import logging
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from html import escape
 
 from aiogram import Bot
@@ -167,7 +167,7 @@ async def _monthly_text_for_user(
 
     if all_day_totals and all_node_totals:
         busiest_day = max(all_day_totals, key=all_day_totals.get)
-        busiest_dt = datetime.strptime(busiest_day, "%Y-%m-%d")
+        busiest_dt = datetime.strptime(busiest_day, "%Y-%m-%d").replace(tzinfo=timezone.utc)
         top_label = max(all_node_totals, key=all_node_totals.get)
         flag, _, node_name = top_label.partition(" ")
         summary.append(

@@ -1,7 +1,7 @@
 """Admin Support Tickets & Live Chat API endpoints."""
 import logging
 import time
-from datetime import datetime
+from datetime import datetime, timezone
 from html import escape
 from typing import Any
 
@@ -276,7 +276,7 @@ async def post_admin_reply_ticket(request: web.Request) -> web.Response:
 
     cache: FastCache = request.app["cache"]
     now_ts = int(time.time())
-    now_dt = datetime.fromtimestamp(now_ts)
+    now_dt = datetime.fromtimestamp(now_ts, tz=timezone.utc)
     new_msg = await append_support_message(
         target_id,
         sender="admin",

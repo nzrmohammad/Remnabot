@@ -894,10 +894,14 @@ async def post_admin_delete_media(request: web.Request) -> web.Response:
     import asyncio
     from pathlib import Path
 
-    uploads_base = Path(request.app.get("uploads_dir") or "data/uploads").resolve()
-    target = (uploads_base / clean_name).resolve()
-    if not target.is_relative_to(uploads_base):
-        return web.json_response({"ok": False, "error": "مسیر غیرمجاز."}, status=403)
+    def _delete_media_sync() -> tuple[bool, bool]:
+        uploads_base = Path(request.app.get("uploads_dir") or "data/uploads").resolve()
+        target = (uploads_base / clean_name).resolve()
+        if not target.is_relative_to(uploads_base):
+            return False, False
+        return True, bool(target.is_file() and (target.unlink(missing_ok=True) or True))
 
-    removed = await asyncio.to_thread(lambda: bool(target.is_file() and (target.unlink(missing_ok=True) or True)))
+    allowed, removed = await asyncio.to_thread(_delete_media_sync)
+    if not allowed:
+        return web.json_response({"ok": False, "error": "مسیر غیرمجاز."}, status=403)
     return web.json_response({"ok": True, "removed": removed})

@@ -29,29 +29,22 @@ FLUENT_3D_EMOJI_MAP = {
     'users': ('busts-in-silhouette', 'System'),
     'nodes': ('control-knobs', 'System'),
     'finance': ('money-bag', 'Finance'),
-    'plans': ('package', 'Commerce'),
     'package': ('package', 'Commerce'),
     
     # 2. Status, Actions & Badges
     'zap': ('high-voltage', 'Status'),
-    'lightning': ('high-voltage', 'Status'),
     'shield': ('shield', 'Security'),
     'lock-shield': ('locked', 'Security'),
-    'lock_shield': ('locked', 'Security'),
     'rocket': ('rocket', 'Actions'),
     'gift': ('wrapped-gift', 'Marketing'),
-    'cart': ('shopping-cart', 'Commerce'),
     'trophy': ('trophy', 'Gamification'),
-    'award': ('military-medal', 'Gamification'),
     'crown': ('crown', 'Gamification'),
     'diamond': ('gem-stone', 'Gamification'),
     'star': ('star', 'Gamification'),
-    'sparkles': ('sparkle', 'Gamification'),
     'flame': ('fire', 'Status'),
     'clock': ('alarm-clock', 'Time'),
     'calendar': ('tear-off-calendar', 'Time'),
     'check': ('check-mark-button', 'Status'),
-    'cross': ('cross-mark', 'Status'),
     'warning': ('warning', 'Status'),
     'ban': ('prohibited', 'Status'),
     'trash': ('wastebasket', 'Actions'),
@@ -61,7 +54,6 @@ FLUENT_3D_EMOJI_MAP = {
     'key': ('key', 'Security'),
     'phone': ('mobile-phone', 'Device'),
     'desktop': ('desktop-computer', 'Device'),
-    'antenna': ('satellite-antenna', 'Network'),
     'signal': ('antenna-bars', 'Network'),
     'chat': ('speech-balloon', 'Communication'),
     'support': ('headphone', 'Communication'),
@@ -69,10 +61,8 @@ FLUENT_3D_EMOJI_MAP = {
     'cake': ('birthday-cake', 'Marketing'),
     'receipt': ('receipt', 'Finance'),
     'photo': ('framed-picture', 'Media'),
-    'image': ('framed-picture', 'Media'),
     'coins': ('coin', 'Finance'),
     'credit-card': ('credit-card', 'Finance'),
-    'credit_card': ('credit-card', 'Finance'),
     'sun': ('sun', 'Theme'),
     'moon': ('crescent-moon', 'Theme'),
     'sunrise': ('sunrise', 'Theme'),
@@ -83,23 +73,18 @@ FLUENT_3D_EMOJI_MAP = {
     'wheel': ('slot-machine', 'Gamification'),
     'gamepad': ('video-game', 'Gamification'),
     'layers': ('card-index-dividers', 'System'),
-    'route': ('compass', 'Navigation'),
     'recycle': ('recycling-symbol', 'System'),
     'lightbulb': ('light-bulb', 'Tips'),
     'pie-chart': ('chart-increasing', 'Reports'),
     'bell': ('bell', 'Notifications'),
     'tutorial': ('open-book', 'Help'),
-    'faq': ('red-question-mark', 'Help'),
     'search': ('magnifying-glass-tilted-left', 'Actions'),
     'plus': ('plus', 'Actions'),
     
     # 3. Medals
     'medal-gold': ('1st-place-medal', 'Loyalty'),
-    'medal_gold': ('1st-place-medal', 'Loyalty'),
     'medal-silver': ('2nd-place-medal', 'Loyalty'),
-    'medal_silver': ('2nd-place-medal', 'Loyalty'),
     'medal-bronze': ('3rd-place-medal', 'Loyalty'),
-    'medal_bronze': ('3rd-place-medal', 'Loyalty'),
 }
 
 # Theme-Safe High-Contrast Vector SVGs (Never currentColor to prevent black-on-black in dark mode)
@@ -174,17 +159,6 @@ CUSTOM_FLUENT_ICONS = {
     </linearGradient>
   </defs>
   <path fill="url(#fl_qr)" d="M3 11h8V3H3zm2-6h4v4H5zM3 21h8v-8H3zm2-6h4v4H5zm8-12v8h8V3zm6 6h-4V5h4zm-5.5 6.5h3v-2h-3v-2.5h2v-2h-2V9h-2v2h2v1.5h-2v2h2v1.5zm3.5 1h2v-2h-2zm-2 2h2v-2h-2zm4-4h2v-2h-2zm0 4h2v-2h-2zm-2 2h2v-2h-2zm4 0h2v-2h-2z"/>
-</svg>''',
-
-    # WiFi (Vibrant Azure gradient)
-    'wifi': '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
-  <defs>
-    <linearGradient id="fl_wifi" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#38bdf8"/>
-      <stop offset="100%" stop-color="#0284c7"/>
-    </linearGradient>
-  </defs>
-  <path fill="url(#fl_wifi)" d="M12 4c4.37 0 8.35 1.73 11.27 4.54a1 1 0 0 1-1.39 1.44A13.9 13.9 0 0 0 12 6a13.9 13.9 0 0 0-9.88 3.98a1 1 0 1 1-1.39-1.44A15.9 15.9 0 0 1 12 4m0 4c3.27 0 6.24 1.3 8.43 3.41a1 1 0 0 1-1.39 1.44A9.9 9.9 0 0 0 12 10c-2.73 0-5.21 1.09-7.04 2.85a1 1 0 0 1-1.39-1.44A11.9 11.9 0 0 1 12 8m0 4c2.16 0 4.12.87 5.58 2.27a1 1 0 1 1-1.39 1.44A5.9 5.9 0 0 0 12 14c-1.6 0-3.06.64-4.19 1.71a1 1 0 1 1-1.39-1.44A7.9 7.9 0 0 1 12 12m0 4a2 2 0 1 1 0 4a2 2 0 0 1 0-4"/>
 </svg>''',
 
     # Play Media (Vibrant Azure gradient)

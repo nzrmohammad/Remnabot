@@ -817,8 +817,8 @@ async def get_periodic_users_bandwidth(
             prev2_j_w2_bytes = 0
             prev2_j_w3_bytes = 0
             prev2_j_w4_bytes = 0
-            g_bytes = {k: 0 for k in g_month_keys}
-            g_weeks = {k: {w: 0 for w in range(1, 5)} for k in g_month_keys}
+            g_bytes = dict.fromkeys(g_month_keys, 0)
+            g_weeks = {k: dict.fromkeys(range(1, 5), 0) for k in g_month_keys}
 
             if raw_series and isinstance(raw_series, list):
                 for s in raw_series:

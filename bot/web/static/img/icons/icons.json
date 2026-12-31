@@ -1,137 +1,32 @@
 {
-  "dashboard": {
-    "source": "fluent-emoji-flat:bar-chart",
-    "category": "Navigation",
-    "style": "fluent-3d-flat"
+  "android": {
+    "source": "official-brand:android",
+    "category": "Logos",
+    "style": "official-vector"
   },
-  "reports": {
-    "source": "fluent-emoji-flat:page-with-curl",
-    "category": "Navigation",
-    "style": "fluent-3d-flat"
+  "arrow-left": {
+    "source": "fluent-custom:arrow-left",
+    "category": "Controls",
+    "style": "fluent-gradient-vector"
   },
-  "shop": {
-    "source": "fluent-emoji-flat:shopping-cart",
-    "category": "Navigation",
-    "style": "fluent-3d-flat"
-  },
-  "wallet": {
-    "source": "fluent-emoji-flat:purse",
-    "category": "Navigation",
-    "style": "fluent-3d-flat"
-  },
-  "profile": {
-    "source": "fluent-emoji-flat:bust-in-silhouette",
-    "category": "Navigation",
-    "style": "fluent-3d-flat"
-  },
-  "settings": {
-    "source": "fluent-emoji-flat:gear",
-    "category": "System",
-    "style": "fluent-3d-flat"
-  },
-  "users": {
-    "source": "fluent-emoji-flat:busts-in-silhouette",
-    "category": "System",
-    "style": "fluent-3d-flat"
-  },
-  "nodes": {
-    "source": "fluent-emoji-flat:control-knobs",
-    "category": "System",
-    "style": "fluent-3d-flat"
-  },
-  "finance": {
-    "source": "fluent-emoji-flat:money-bag",
-    "category": "Finance",
-    "style": "fluent-3d-flat"
-  },
-  "plans": {
-    "source": "fluent-emoji-flat:package",
-    "category": "Commerce",
-    "style": "fluent-3d-flat"
-  },
-  "package": {
-    "source": "fluent-emoji-flat:package",
-    "category": "Commerce",
-    "style": "fluent-3d-flat"
-  },
-  "zap": {
-    "source": "fluent-emoji-flat:high-voltage",
+  "ban": {
+    "source": "fluent-emoji-flat:prohibited",
     "category": "Status",
     "style": "fluent-3d-flat"
   },
-  "lightning": {
-    "source": "fluent-emoji-flat:high-voltage",
-    "category": "Status",
+  "bell": {
+    "source": "fluent-emoji-flat:bell",
+    "category": "Notifications",
     "style": "fluent-3d-flat"
   },
-  "shield": {
-    "source": "fluent-emoji-flat:shield",
-    "category": "Security",
-    "style": "fluent-3d-flat"
+  "bnb": {
+    "source": "official-brand:bnb",
+    "category": "Logos",
+    "style": "official-vector"
   },
-  "lock-shield": {
-    "source": "fluent-emoji-flat:locked",
-    "category": "Security",
-    "style": "fluent-3d-flat"
-  },
-  "lock_shield": {
-    "source": "fluent-emoji-flat:locked",
-    "category": "Security",
-    "style": "fluent-3d-flat"
-  },
-  "rocket": {
-    "source": "fluent-emoji-flat:rocket",
-    "category": "Actions",
-    "style": "fluent-3d-flat"
-  },
-  "gift": {
-    "source": "fluent-emoji-flat:wrapped-gift",
+  "cake": {
+    "source": "fluent-emoji-flat:birthday-cake",
     "category": "Marketing",
-    "style": "fluent-3d-flat"
-  },
-  "cart": {
-    "source": "fluent-emoji-flat:shopping-cart",
-    "category": "Commerce",
-    "style": "fluent-3d-flat"
-  },
-  "trophy": {
-    "source": "fluent-emoji-flat:trophy",
-    "category": "Gamification",
-    "style": "fluent-3d-flat"
-  },
-  "award": {
-    "source": "fluent-emoji-flat:military-medal",
-    "category": "Gamification",
-    "style": "fluent-3d-flat"
-  },
-  "crown": {
-    "source": "fluent-emoji-flat:crown",
-    "category": "Gamification",
-    "style": "fluent-3d-flat"
-  },
-  "diamond": {
-    "source": "fluent-emoji-flat:gem-stone",
-    "category": "Gamification",
-    "style": "fluent-3d-flat"
-  },
-  "star": {
-    "source": "fluent-emoji-flat:star",
-    "category": "Gamification",
-    "style": "fluent-3d-flat"
-  },
-  "sparkles": {
-    "source": "fluent-emoji-flat:sparkle",
-    "category": "Gamification",
-    "style": "fluent-3d-flat"
-  },
-  "flame": {
-    "source": "fluent-emoji-flat:fire",
-    "category": "Status",
-    "style": "fluent-3d-flat"
-  },
-  "clock": {
-    "source": "fluent-emoji-flat:alarm-clock",
-    "category": "Time",
     "style": "fluent-3d-flat"
   },
   "calendar": {
@@ -139,54 +34,69 @@
     "category": "Time",
     "style": "fluent-3d-flat"
   },
+  "chat": {
+    "source": "fluent-emoji-flat:speech-balloon",
+    "category": "Communication",
+    "style": "fluent-3d-flat"
+  },
   "check": {
     "source": "fluent-emoji-flat:check-mark-button",
     "category": "Status",
     "style": "fluent-3d-flat"
   },
-  "cross": {
-    "source": "fluent-emoji-flat:cross-mark",
-    "category": "Status",
+  "chevron-down": {
+    "source": "fluent-custom:chevron-down",
+    "category": "Controls",
+    "style": "fluent-gradient-vector"
+  },
+  "clock": {
+    "source": "fluent-emoji-flat:alarm-clock",
+    "category": "Time",
     "style": "fluent-3d-flat"
   },
-  "warning": {
-    "source": "fluent-emoji-flat:warning",
-    "category": "Status",
-    "style": "fluent-3d-flat"
+  "close": {
+    "source": "fluent-custom:close",
+    "category": "Controls",
+    "style": "fluent-gradient-vector"
   },
-  "ban": {
-    "source": "fluent-emoji-flat:prohibited",
-    "category": "Status",
-    "style": "fluent-3d-flat"
-  },
-  "trash": {
-    "source": "fluent-emoji-flat:wastebasket",
-    "category": "Actions",
-    "style": "fluent-3d-flat"
-  },
-  "edit": {
-    "source": "fluent-emoji-flat:pencil",
-    "category": "Actions",
-    "style": "fluent-3d-flat"
-  },
-  "globe": {
-    "source": "fluent-emoji-flat:globe-with-meridians",
+  "cloud": {
+    "source": "custom:cloud",
     "category": "Network",
+    "style": "vector"
+  },
+  "coins": {
+    "source": "fluent-emoji-flat:coin",
+    "category": "Finance",
     "style": "fluent-3d-flat"
   },
-  "link": {
-    "source": "fluent-emoji-flat:link",
-    "category": "Network",
+  "copy": {
+    "source": "fluent-custom:copy",
+    "category": "Controls",
+    "style": "fluent-gradient-vector"
+  },
+  "cpu": {
+    "source": "custom:cpu",
+    "category": "System",
+    "style": "vector"
+  },
+  "credit-card": {
+    "source": "fluent-emoji-flat:credit-card",
+    "category": "Finance",
     "style": "fluent-3d-flat"
   },
-  "key": {
-    "source": "fluent-emoji-flat:key",
-    "category": "Security",
+  "crown": {
+    "source": "fluent-emoji-flat:crown",
+    "category": "Gamification",
     "style": "fluent-3d-flat"
   },
-  "phone": {
-    "source": "fluent-emoji-flat:mobile-phone",
-    "category": "Device",
+  "dashboard": {
+    "source": "fluent-emoji-flat:bar-chart",
+    "category": "Navigation",
+    "style": "fluent-3d-flat"
+  },
+  "database": {
+    "source": "fluent-emoji-flat:card-file-box",
+    "category": "System",
     "style": "fluent-3d-flat"
   },
   "desktop": {
@@ -194,9 +104,249 @@
     "category": "Device",
     "style": "fluent-3d-flat"
   },
-  "antenna": {
-    "source": "fluent-emoji-flat:satellite-antenna",
+  "diamond": {
+    "source": "fluent-emoji-flat:gem-stone",
+    "category": "Gamification",
+    "style": "fluent-3d-flat"
+  },
+  "doge": {
+    "source": "official-brand:doge",
+    "category": "Logos",
+    "style": "official-vector"
+  },
+  "download": {
+    "source": "fluent-custom:download",
+    "category": "Controls",
+    "style": "fluent-gradient-vector"
+  },
+  "edit": {
+    "source": "fluent-emoji-flat:pencil",
+    "category": "Actions",
+    "style": "fluent-3d-flat"
+  },
+  "email": {
+    "source": "custom:email",
+    "category": "Communication",
+    "style": "vector"
+  },
+  "finance": {
+    "source": "fluent-emoji-flat:money-bag",
+    "category": "Finance",
+    "style": "fluent-3d-flat"
+  },
+  "flame": {
+    "source": "fluent-emoji-flat:fire",
+    "category": "Status",
+    "style": "fluent-3d-flat"
+  },
+  "gamepad": {
+    "source": "fluent-emoji-flat:video-game",
+    "category": "Gamification",
+    "style": "fluent-3d-flat"
+  },
+  "gauge": {
+    "source": "custom:gauge",
+    "category": "Status",
+    "style": "vector"
+  },
+  "gift": {
+    "source": "fluent-emoji-flat:wrapped-gift",
+    "category": "Marketing",
+    "style": "fluent-3d-flat"
+  },
+  "github": {
+    "source": "official-brand:github",
+    "category": "Logos",
+    "style": "official-vector"
+  },
+  "globe": {
+    "source": "fluent-emoji-flat:globe-with-meridians",
     "category": "Network",
+    "style": "fluent-3d-flat"
+  },
+  "inbox": {
+    "source": "fluent-emoji-flat:inbox-tray",
+    "category": "System",
+    "style": "fluent-3d-flat"
+  },
+  "ios": {
+    "source": "official-brand:ios",
+    "category": "Logos",
+    "style": "official-vector"
+  },
+  "key": {
+    "source": "fluent-emoji-flat:key",
+    "category": "Security",
+    "style": "fluent-3d-flat"
+  },
+  "layers": {
+    "source": "fluent-emoji-flat:card-index-dividers",
+    "category": "System",
+    "style": "fluent-3d-flat"
+  },
+  "lightbulb": {
+    "source": "fluent-emoji-flat:light-bulb",
+    "category": "Tips",
+    "style": "fluent-3d-flat"
+  },
+  "link": {
+    "source": "fluent-emoji-flat:link",
+    "category": "Network",
+    "style": "fluent-3d-flat"
+  },
+  "linux": {
+    "source": "official-brand:linux",
+    "category": "Logos",
+    "style": "official-vector"
+  },
+  "lock-shield": {
+    "source": "fluent-emoji-flat:locked",
+    "category": "Security",
+    "style": "fluent-3d-flat"
+  },
+  "macos": {
+    "source": "official-brand:macos",
+    "category": "Logos",
+    "style": "official-vector"
+  },
+  "medal-bronze": {
+    "source": "fluent-emoji-flat:3rd-place-medal",
+    "category": "Loyalty",
+    "style": "fluent-3d-flat"
+  },
+  "medal-gold": {
+    "source": "fluent-emoji-flat:1st-place-medal",
+    "category": "Loyalty",
+    "style": "fluent-3d-flat"
+  },
+  "medal-silver": {
+    "source": "fluent-emoji-flat:2nd-place-medal",
+    "category": "Loyalty",
+    "style": "fluent-3d-flat"
+  },
+  "moon": {
+    "source": "fluent-emoji-flat:crescent-moon",
+    "category": "Theme",
+    "style": "fluent-3d-flat"
+  },
+  "nodes": {
+    "source": "fluent-emoji-flat:control-knobs",
+    "category": "System",
+    "style": "fluent-3d-flat"
+  },
+  "package": {
+    "source": "fluent-emoji-flat:package",
+    "category": "Commerce",
+    "style": "fluent-3d-flat"
+  },
+  "pause": {
+    "source": "fluent-custom:pause",
+    "category": "Controls",
+    "style": "fluent-gradient-vector"
+  },
+  "phone": {
+    "source": "fluent-emoji-flat:mobile-phone",
+    "category": "Device",
+    "style": "fluent-3d-flat"
+  },
+  "photo": {
+    "source": "fluent-emoji-flat:framed-picture",
+    "category": "Media",
+    "style": "fluent-3d-flat"
+  },
+  "pie-chart": {
+    "source": "fluent-emoji-flat:chart-increasing",
+    "category": "Reports",
+    "style": "fluent-3d-flat"
+  },
+  "play": {
+    "source": "fluent-custom:play",
+    "category": "Controls",
+    "style": "fluent-gradient-vector"
+  },
+  "play-btn": {
+    "source": "fluent-custom:play-btn",
+    "category": "Controls",
+    "style": "fluent-gradient-vector"
+  },
+  "plus": {
+    "source": "fluent-emoji-flat:plus",
+    "category": "Actions",
+    "style": "fluent-3d-flat"
+  },
+  "polygon": {
+    "source": "official-brand:polygon",
+    "category": "Logos",
+    "style": "official-vector"
+  },
+  "power": {
+    "source": "custom:power",
+    "category": "System",
+    "style": "vector"
+  },
+  "profile": {
+    "source": "fluent-emoji-flat:bust-in-silhouette",
+    "category": "Navigation",
+    "style": "fluent-3d-flat"
+  },
+  "qr": {
+    "source": "fluent-custom:qr",
+    "category": "Controls",
+    "style": "fluent-gradient-vector"
+  },
+  "receipt": {
+    "source": "fluent-custom:receipt",
+    "category": "Controls",
+    "style": "fluent-gradient-vector"
+  },
+  "recycle": {
+    "source": "fluent-emoji-flat:recycling-symbol",
+    "category": "System",
+    "style": "fluent-3d-flat"
+  },
+  "reports": {
+    "source": "fluent-emoji-flat:page-with-curl",
+    "category": "Navigation",
+    "style": "fluent-3d-flat"
+  },
+  "rocket": {
+    "source": "fluent-emoji-flat:rocket",
+    "category": "Actions",
+    "style": "fluent-3d-flat"
+  },
+  "router": {
+    "source": "custom:router",
+    "category": "Device",
+    "style": "vector"
+  },
+  "search": {
+    "source": "fluent-emoji-flat:magnifying-glass-tilted-left",
+    "category": "Actions",
+    "style": "fluent-3d-flat"
+  },
+  "send": {
+    "source": "custom:send",
+    "category": "Actions",
+    "style": "vector"
+  },
+  "settings": {
+    "source": "fluent-emoji-flat:gear",
+    "category": "System",
+    "style": "fluent-3d-flat"
+  },
+  "share": {
+    "source": "custom:share",
+    "category": "Actions",
+    "style": "vector"
+  },
+  "shield": {
+    "source": "fluent-emoji-flat:shield",
+    "category": "Security",
+    "style": "fluent-3d-flat"
+  },
+  "shop": {
+    "source": "fluent-emoji-flat:shopping-cart",
+    "category": "Navigation",
     "style": "fluent-3d-flat"
   },
   "signal": {
@@ -204,63 +354,18 @@
     "category": "Network",
     "style": "fluent-3d-flat"
   },
-  "chat": {
-    "source": "fluent-emoji-flat:speech-balloon",
-    "category": "Communication",
-    "style": "fluent-3d-flat"
+  "sol": {
+    "source": "official-brand:sol",
+    "category": "Logos",
+    "style": "official-vector"
   },
-  "support": {
-    "source": "fluent-emoji-flat:headphone",
-    "category": "Communication",
-    "style": "fluent-3d-flat"
-  },
-  "ticket": {
-    "source": "fluent-emoji-flat:ticket",
-    "category": "Marketing",
-    "style": "fluent-3d-flat"
-  },
-  "cake": {
-    "source": "fluent-emoji-flat:birthday-cake",
-    "category": "Marketing",
-    "style": "fluent-3d-flat"
-  },
-  "receipt": {
-    "source": "fluent-custom:receipt",
-    "category": "Controls",
-    "style": "fluent-gradient-vector"
-  },
-  "photo": {
-    "source": "fluent-emoji-flat:framed-picture",
-    "category": "Media",
-    "style": "fluent-3d-flat"
-  },
-  "image": {
-    "source": "fluent-emoji-flat:framed-picture",
-    "category": "Media",
-    "style": "fluent-3d-flat"
-  },
-  "coins": {
-    "source": "fluent-emoji-flat:coin",
-    "category": "Finance",
-    "style": "fluent-3d-flat"
-  },
-  "credit-card": {
-    "source": "fluent-emoji-flat:credit-card",
-    "category": "Finance",
-    "style": "fluent-3d-flat"
-  },
-  "credit_card": {
-    "source": "fluent-emoji-flat:credit-card",
-    "category": "Finance",
+  "star": {
+    "source": "fluent-emoji-flat:star",
+    "category": "Gamification",
     "style": "fluent-3d-flat"
   },
   "sun": {
     "source": "fluent-emoji-flat:sun",
-    "category": "Theme",
-    "style": "fluent-3d-flat"
-  },
-  "moon": {
-    "source": "fluent-emoji-flat:crescent-moon",
     "category": "Theme",
     "style": "fluent-3d-flat"
   },
@@ -274,59 +379,44 @@
     "category": "Theme",
     "style": "fluent-3d-flat"
   },
+  "support": {
+    "source": "fluent-emoji-flat:headphone",
+    "category": "Communication",
+    "style": "fluent-3d-flat"
+  },
   "sync": {
     "source": "fluent-emoji-flat:counterclockwise-arrows-button",
     "category": "Actions",
     "style": "fluent-3d-flat"
   },
-  "inbox": {
-    "source": "fluent-emoji-flat:inbox-tray",
-    "category": "System",
+  "ticket": {
+    "source": "fluent-emoji-flat:ticket",
+    "category": "Marketing",
     "style": "fluent-3d-flat"
   },
-  "database": {
-    "source": "fluent-emoji-flat:card-file-box",
-    "category": "System",
+  "ton": {
+    "source": "official-brand:ton",
+    "category": "Logos",
+    "style": "official-vector"
+  },
+  "trash": {
+    "source": "fluent-emoji-flat:wastebasket",
+    "category": "Actions",
     "style": "fluent-3d-flat"
   },
-  "wheel": {
-    "source": "fluent-emoji-flat:slot-machine",
-    "category": "Gamification",
-    "style": "fluent-3d-flat"
-  },
-  "gamepad": {
-    "source": "fluent-emoji-flat:video-game",
-    "category": "Gamification",
-    "style": "fluent-3d-flat"
-  },
-  "layers": {
-    "source": "fluent-emoji-flat:card-index-dividers",
-    "category": "System",
-    "style": "fluent-3d-flat"
-  },
-  "route": {
-    "source": "fluent-emoji-flat:compass",
-    "category": "Navigation",
-    "style": "fluent-3d-flat"
-  },
-  "recycle": {
-    "source": "fluent-emoji-flat:recycling-symbol",
-    "category": "System",
-    "style": "fluent-3d-flat"
-  },
-  "lightbulb": {
-    "source": "fluent-emoji-flat:light-bulb",
-    "category": "Tips",
-    "style": "fluent-3d-flat"
-  },
-  "pie-chart": {
-    "source": "fluent-emoji-flat:chart-increasing",
+  "trend": {
+    "source": "custom:trend",
     "category": "Reports",
-    "style": "fluent-3d-flat"
+    "style": "vector"
   },
-  "bell": {
-    "source": "fluent-emoji-flat:bell",
-    "category": "Notifications",
+  "tron": {
+    "source": "official-brand:tron",
+    "category": "Logos",
+    "style": "official-vector"
+  },
+  "trophy": {
+    "source": "fluent-emoji-flat:trophy",
+    "category": "Gamification",
     "style": "fluent-3d-flat"
   },
   "tutorial": {
@@ -334,139 +424,54 @@
     "category": "Help",
     "style": "fluent-3d-flat"
   },
-  "faq": {
-    "source": "fluent-emoji-flat:red-question-mark",
-    "category": "Help",
+  "tv": {
+    "source": "custom:tv",
+    "category": "Media",
+    "style": "vector"
+  },
+  "users": {
+    "source": "fluent-emoji-flat:busts-in-silhouette",
+    "category": "System",
     "style": "fluent-3d-flat"
   },
-  "search": {
-    "source": "fluent-emoji-flat:magnifying-glass-tilted-left",
-    "category": "Actions",
+  "verified": {
+    "source": "custom:verified",
+    "category": "Status",
+    "style": "vector"
+  },
+  "wallet": {
+    "source": "fluent-emoji-flat:purse",
+    "category": "Navigation",
     "style": "fluent-3d-flat"
   },
-  "plus": {
-    "source": "fluent-emoji-flat:plus",
-    "category": "Actions",
+  "warning": {
+    "source": "fluent-emoji-flat:warning",
+    "category": "Status",
     "style": "fluent-3d-flat"
   },
-  "medal-gold": {
-    "source": "fluent-emoji-flat:1st-place-medal",
-    "category": "Loyalty",
+  "wheel": {
+    "source": "fluent-emoji-flat:slot-machine",
+    "category": "Gamification",
     "style": "fluent-3d-flat"
-  },
-  "medal_gold": {
-    "source": "fluent-emoji-flat:1st-place-medal",
-    "category": "Loyalty",
-    "style": "fluent-3d-flat"
-  },
-  "medal-silver": {
-    "source": "fluent-emoji-flat:2nd-place-medal",
-    "category": "Loyalty",
-    "style": "fluent-3d-flat"
-  },
-  "medal_silver": {
-    "source": "fluent-emoji-flat:2nd-place-medal",
-    "category": "Loyalty",
-    "style": "fluent-3d-flat"
-  },
-  "medal-bronze": {
-    "source": "fluent-emoji-flat:3rd-place-medal",
-    "category": "Loyalty",
-    "style": "fluent-3d-flat"
-  },
-  "medal_bronze": {
-    "source": "fluent-emoji-flat:3rd-place-medal",
-    "category": "Loyalty",
-    "style": "fluent-3d-flat"
-  },
-  "copy": {
-    "source": "fluent-custom:copy",
-    "category": "Controls",
-    "style": "fluent-gradient-vector"
-  },
-  "close": {
-    "source": "fluent-custom:close",
-    "category": "Controls",
-    "style": "fluent-gradient-vector"
-  },
-  "chevron-down": {
-    "source": "fluent-custom:chevron-down",
-    "category": "Controls",
-    "style": "fluent-gradient-vector"
-  },
-  "arrow-left": {
-    "source": "fluent-custom:arrow-left",
-    "category": "Controls",
-    "style": "fluent-gradient-vector"
-  },
-  "download": {
-    "source": "fluent-custom:download",
-    "category": "Controls",
-    "style": "fluent-gradient-vector"
-  },
-  "qr": {
-    "source": "fluent-custom:qr",
-    "category": "Controls",
-    "style": "fluent-gradient-vector"
-  },
-  "wifi": {
-    "source": "fluent-custom:wifi",
-    "category": "Controls",
-    "style": "fluent-gradient-vector"
-  },
-  "play": {
-    "source": "fluent-custom:play",
-    "category": "Controls",
-    "style": "fluent-gradient-vector"
-  },
-  "play-btn": {
-    "source": "fluent-custom:play-btn",
-    "category": "Controls",
-    "style": "fluent-gradient-vector"
-  },
-  "pause": {
-    "source": "fluent-custom:pause",
-    "category": "Controls",
-    "style": "fluent-gradient-vector"
-  },
-  "ios": {
-    "source": "official-brand:ios",
-    "category": "Logos",
-    "style": "official-vector"
-  },
-  "polygon": {
-    "source": "official-brand:polygon",
-    "category": "Logos",
-    "style": "official-vector"
   },
   "windows": {
     "source": "official-brand:windows",
     "category": "Logos",
     "style": "official-vector"
   },
-  "linux": {
-    "source": "official-brand:linux",
+  "xlm": {
+    "source": "official-brand:xlm",
     "category": "Logos",
     "style": "official-vector"
   },
-  "tron": {
-    "source": "official-brand:tron",
+  "xrp": {
+    "source": "official-brand:xrp",
     "category": "Logos",
     "style": "official-vector"
   },
-  "android": {
-    "source": "official-brand:android",
-    "category": "Logos",
-    "style": "official-vector"
-  },
-  "ton": {
-    "source": "official-brand:ton",
-    "category": "Logos",
-    "style": "official-vector"
-  },
-  "macos": {
-    "source": "official-brand:macos",
-    "category": "Logos",
-    "style": "official-vector"
+  "zap": {
+    "source": "fluent-emoji-flat:high-voltage",
+    "category": "Status",
+    "style": "fluent-3d-flat"
   }
 }

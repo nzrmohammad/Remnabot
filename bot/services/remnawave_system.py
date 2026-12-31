@@ -233,9 +233,8 @@ class RemnawaveSystemMixin:
         user_id_int = int(user_id) if str(user_id).isdigit() else user_id
         for u in all_online:
             if u.get("userId") == user_id_int or str(u.get("userId")) == str(user_id):
-                ips = list(u.get("uniqueIps", []))
-                if isinstance(ips, set):
-                    ips = sorted(list(ips))
+                raw_ips = u.get("uniqueIps", [])
+                ips = sorted(raw_ips) if isinstance(raw_ips, set) else list(raw_ips)
                 return {
                     "isOnline": True,
                     "totalConnections": u.get("totalConnections", 0),

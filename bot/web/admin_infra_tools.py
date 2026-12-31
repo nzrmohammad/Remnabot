@@ -246,8 +246,10 @@ async def run_check_host_probe(
         if check_type == "dns":
             try:
                 addr_info = await asyncio.get_running_loop().getaddrinfo(clean_host, None)
-                for ip in sorted({info[4][0] for info in addr_info})[:6]:
-                    results.append({"node_name": f"DNS IP: {ip}", "flag": "🔍", "ok": True, "ping_ms": None, "status": "Resolved"})
+                results.extend(
+                    {"node_name": f"DNS IP: {ip}", "flag": "🔍", "ok": True, "ping_ms": None, "status": "Resolved"}
+                    for ip in sorted({info[4][0] for info in addr_info})[:6]
+                )
             except Exception as exc:
                 logger.warning("Local DNS probe failed for %s: %s", clean_host, exc)
                 results.append({"node_name": "تحلیل DNS", "flag": "❌", "ok": False, "ping_ms": None, "status": "خطا در تحلیل DNS"})

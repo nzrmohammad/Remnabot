@@ -115,7 +115,7 @@ async def generate_card_auto_invoice(
 
     # 2. Build candidate suffixes between 10 and 990 Tomans (step of 10)
     # Using random offsets ending in 0 for bank and user clarity
-    candidates = [delta for delta in range(10, 990, 10)]
+    candidates = list(range(10, 990, 10))
     random.shuffle(candidates)
 
     min_val = base_amount + 10
@@ -127,7 +127,7 @@ async def generate_card_auto_invoice(
         for delta in candidates:
             if (base_amount + delta) not in blocked:
                 return delta
-        fallback_candidates = [d for d in range(1000, 9991, 10)]
+        fallback_candidates = list(range(1000, 9991, 10))
         random.shuffle(fallback_candidates)
         for fallback_delta in fallback_candidates:
             if (base_amount + fallback_delta) not in blocked:

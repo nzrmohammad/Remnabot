@@ -1111,7 +1111,6 @@ async def _get_user_me_uncached(
             squad_accessible_flags = dict(acc_results)
 
         from bot.services.promotions import (
-            compute_contextual_upsell,
             compute_effective_plan_pricing,
             get_active_flash_sale,
         )
@@ -1596,7 +1595,6 @@ async def _get_user_me_uncached(
                 store_settings,
                 squads_map=squad_name_map,
             ),
-            "upsell": compute_contextual_upsell(active_sub, plans_data, lang=user_lang),
             "custom_plan_settings": {
                 "enabled": store_settings.custom_plan_enabled,
                 "price_per_gb": store_settings.custom_plan_price_per_gb,

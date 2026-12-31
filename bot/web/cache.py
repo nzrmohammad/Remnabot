@@ -139,8 +139,7 @@ class FastCache:
                 await self._redis.delete(key)
                 matched = []
                 if hasattr(self._redis, "scan_iter"):
-                    async for k in self._redis.scan_iter(match=f"{key}:*"):
-                        matched.append(k)
+                    matched = [k async for k in self._redis.scan_iter(match=f"{key}:*")]
                 elif hasattr(self._redis, "keys"):
                     matched = await self._redis.keys(f"{key}:*")
                 if matched:
@@ -159,8 +158,7 @@ class FastCache:
                 keys_to_del: list[Any] = []
                 for pattern in prefixes:
                     if hasattr(self._redis, "scan_iter"):
-                        async for k in self._redis.scan_iter(match=pattern):
-                            keys_to_del.append(k)
+                        keys_to_del.extend([k async for k in self._redis.scan_iter(match=pattern)])
                     elif hasattr(self._redis, "keys"):
                         matched = await self._redis.keys(pattern)
                         if matched:

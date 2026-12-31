@@ -2557,10 +2557,10 @@
       const osNames = { ios: 'iOS', android: 'اندروید', windows: 'ویندوز', macos: 'مک', linux: 'لینوکس', openwrt: 'روتر OpenWrt' };
       const emptyLabel = 'حذف انتخاب (بدون برنامه)';
       const roleIcon = pickerRole === 'third'
-        ? '<img src="/static/img/icons/sparkles.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 text-emerald-400 inline-block align-middle" width="16" height="16" alt="" />'
+        ? '<img src="/static/img/icons/medal-bronze.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 text-emerald-400 inline-block align-middle" width="16" height="16" alt="" />'
         : (pickerRole === 'alternative'
-          ? '<img src="/static/img/icons/sparkles.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 text-sky-400 inline-block align-middle" width="16" height="16" alt="" />'
-          : '<img src="/static/img/icons/star.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 text-amber-400 inline-block align-middle" width="16" height="16" alt="" />');
+          ? '<img src="/static/img/icons/medal-silver.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 text-sky-400 inline-block align-middle" width="16" height="16" alt="" />'
+          : '<img src="/static/img/icons/medal-gold.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 text-amber-400 inline-block align-middle" width="16" height="16" alt="" />');
       const roleTitle = pickerRole === 'third' ? 'انتخاب برنامه رتبه سوم' : (pickerRole === 'alternative' ? 'انتخاب برنامه جایگزین' : 'انتخاب برنامه پیشنهادی');
       if (title) title.innerHTML = `<span class="inline-flex items-center gap-1.5">${roleIcon}<span>${roleTitle} (${osNames[os] || os})</span></span>`;
 
@@ -2642,7 +2642,7 @@
                 this.dataset.triedPng = '1';
                 this.src = `/static/img/apps/${appId}.png?v=fl4`;
               } else {
-                this.src = pickerRole === 'recommended' ? '/static/img/icons/star.svg?v=fl2' : '/static/img/icons/sparkles.svg?v=fl2';
+                this.src = pickerRole === 'recommended' ? '/static/img/icons/medal-gold.svg?v=fl2' : (pickerRole === 'third' ? '/static/img/icons/medal-bronze.svg?v=fl2' : '/static/img/icons/medal-silver.svg?v=fl2');
               }
             };
             iconImg.src = customIcon || `/static/img/apps/${appId}.webp?v=fl4`;
@@ -2652,7 +2652,7 @@
           lbl.className = 'text-xs font-sans font-medium truncate text-slate-400';
           btn?.classList.remove('border-amber-500/50', 'border-sky-500/50', 'border-emerald-500/50');
           if (iconImg) {
-            iconImg.src = pickerRole === 'recommended' ? '/static/img/icons/star.svg?v=fl2' : '/static/img/icons/sparkles.svg?v=fl2';
+            iconImg.src = pickerRole === 'recommended' ? '/static/img/icons/medal-gold.svg?v=fl2' : (pickerRole === 'third' ? '/static/img/icons/medal-bronze.svg?v=fl2' : '/static/img/icons/medal-silver.svg?v=fl2');
             iconImg.className = 'ui-icon-img w-4 h-4 shrink-0 ' + (pickerRole === 'recommended' ? 'text-amber-400' : (pickerRole === 'alternative' ? 'text-sky-400' : 'text-emerald-400'));
           }
         }

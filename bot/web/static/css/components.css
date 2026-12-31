@@ -14,9 +14,9 @@
   top: -3.5rem;
   left: 0;
   right: 0;
-  height: 15rem;
-  background: radial-gradient(ellipse 80% 62% at 50% 10%, var(--c-accent-soft) 0%, transparent 74%);
-  opacity: 0.85;
+  height: 10rem;
+  background: radial-gradient(ellipse 80% 60% at 50% 0%, var(--c-accent-soft) 0%, transparent 72%);
+  opacity: 0.35;
   pointer-events: none;
   z-index: 0;
   transition: background 0.35s ease;
@@ -2544,6 +2544,10 @@ html.theme-light .skeleton-val {
   outline: none;
   cursor: pointer;
   accent-color: var(--c-accent-solid);
+}
+.range-accent:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
 }
 .range-accent[dir="ltr"] {
   background: linear-gradient(

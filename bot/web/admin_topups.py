@@ -300,10 +300,15 @@ async def get_admin_topup_photo(request: web.Request) -> web.Response:
             if photo_id and photo_id.startswith("local:"):
                 raw_target = photo_id.split("local:", 1)[1]
                 target_name = Path(raw_target).name
-                base_dir = Path("data/receipts").resolve()
-                target_path = (base_dir / target_name).resolve()
-                if target_path.is_file() and target_path.is_relative_to(base_dir):
-                    content = await asyncio.to_thread(target_path.read_bytes)
+                def _read_receipt_sync() -> bytes | None:
+                    base_dir = Path("data/receipts").resolve()
+                    target_path = (base_dir / target_name).resolve()
+                    if target_path.is_file() and target_path.is_relative_to(base_dir):
+                        return target_path.read_bytes()
+                    return None
+
+                content = await asyncio.to_thread(_read_receipt_sync)
+                if content is not None:
                     mime = _sniff_image_mime(content)
                     if mime:
                         return web.Response(

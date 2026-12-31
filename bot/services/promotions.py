@@ -645,11 +645,11 @@ def resolve_squad_maintenance_notice(
     if not matched:
         return None
 
-    names: list[str] = []
-    if squads_map and not is_global:
-        for sq in matched:
-            if squads_map.get(sq):
-                names.append(squads_map[sq])
+    names: list[str] = (
+        [squads_map[sq] for sq in matched if squads_map.get(sq)]
+        if squads_map and not is_global
+        else []
+    )
 
     return {
         "enabled": True,

@@ -268,7 +268,7 @@
           speed: `${uiIcon('zap', 'w-3.5 h-3.5')}<span>فوق سریع</span>`,
           stream: `${uiIcon('play', 'w-3.5 h-3.5')}<span>استریم</span>`,
           family: `${uiIcon('users', 'w-3.5 h-3.5')}<span>چند کاربره</span>`,
-          tunnel: `${uiIcon('route', 'w-3.5 h-3.5')}<span>تانل اختصاصی</span>`,
+          tunnel: `${uiIcon('nodes', 'w-3.5 h-3.5')}<span>تانل اختصاصی</span>`,
           iran: `${iranFlagHtml}<span>سرور ایران</span>`,
         };
         let tagBadge = TAG_LABELS[bKey] ? `<span class="badge badge-plan-type">${TAG_LABELS[bKey]}</span>` : '';

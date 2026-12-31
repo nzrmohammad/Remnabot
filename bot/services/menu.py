@@ -168,7 +168,7 @@ CLEAN_REPORT_SCOPES: tuple[str, ...] = (
 
 def parse_clean_scopes(raw: str | dict[str, Any] | None) -> dict[str, bool]:
     """Return normalized clean-report scope switches (defaults to True for backward compatibility)."""
-    scopes = {k: True for k in CLEAN_REPORT_SCOPES}
+    scopes = dict.fromkeys(CLEAN_REPORT_SCOPES, True)
     if not raw:
         return scopes
     parsed: Any = raw

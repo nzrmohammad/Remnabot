@@ -454,7 +454,7 @@ function setupLuckyWheel() {
     const ws = window.lastUserData?.wheel_status;
     if (ws && !ws.has_active_sub) {
       showWheelResultModal({
-        icon: 'lock_shield',
+        icon: 'lock-shield',
         title: _wheelTr('نیاز به اشتراک فعال', 'Active Subscription Required'),
         message: _wheelTr('برای استفاده از گردونه شانس، داشتن حداقل یک اشتراک فعال در پنل الزامی است.', 'You need at least one active subscription in the panel to spin the Lucky Wheel.'),
         isError: true,
@@ -626,8 +626,8 @@ function setupLuckyWheel() {
         if (isBlank) {
           if (wheelResultText) {
             wheelResultText.innerHTML = isEn
-              ? `<span class="inline-flex items-center gap-1.5">${uiIcon('cross', 'w-4 h-4 shrink-0 text-rose-500')}<span><b>No prize this time!</b> ${usedTicket ? 'You can try again with another ticket.' : 'Your next free spin unlocks in 24 hours.'}</span></span>`
-              : `<span class="inline-flex items-center gap-1.5">${uiIcon('cross', 'w-4 h-4 shrink-0 text-rose-500')}<span><b>متاسفانه پوچ شد!</b> ${usedTicket ? 'می‌توانید با تیکت مجدد شانس خود را امتحان کنید.' : 'شانس بعدی شما 24 ساعت دیگر فعال می‌شود.'}</span></span>`;
+              ? `<span class="inline-flex items-center gap-1.5">${uiIcon('close', 'w-4 h-4 shrink-0 text-rose-500')}<span><b>No prize this time!</b> ${usedTicket ? 'You can try again with another ticket.' : 'Your next free spin unlocks in 24 hours.'}</span></span>`
+              : `<span class="inline-flex items-center gap-1.5">${uiIcon('close', 'w-4 h-4 shrink-0 text-rose-500')}<span><b>متاسفانه پوچ شد!</b> ${usedTicket ? 'می‌توانید با تیکت مجدد شانس خود را امتحان کنید.' : 'شانس بعدی شما 24 ساعت دیگر فعال می‌شود.'}</span></span>`;
           }
           showWheelResultModal({
             icon: '❌',
@@ -676,8 +676,8 @@ function setupLuckyWheel() {
           const unit = typeof escapeHtml === 'function' ? escapeHtml(parsed.unit) : parsed.unit;
           if (wheelResultText) {
             wheelResultText.innerHTML = isEn
-              ? `<span class="inline-flex items-center gap-1.5">${uiIcon('sparkles', 'w-4 h-4 shrink-0')}<span><b>Amazing Win!</b> You won <b class="t-success font-bold" dir="ltr"><span class="font-sans">${valNum}</span> ${unit}</b> free data!</span></span>`
-              : `<span class="inline-flex items-center gap-1.5">${uiIcon('sparkles', 'w-4 h-4 shrink-0')}<span><b>تبریک فوق‌العاده!</b> شما برنده <b class="t-success font-bold" dir="ltr"><span class="font-sans">${valNum}</span> ${unit}</b> ترافیک رایگان شدید!</span></span>`;
+              ? `<span class="inline-flex items-center gap-1.5">${uiIcon('gift', 'w-4 h-4 shrink-0')}<span><b>Amazing Win!</b> You won <b class="t-success font-bold" dir="ltr"><span class="font-sans">${valNum}</span> ${unit}</b> free data!</span></span>`
+              : `<span class="inline-flex items-center gap-1.5">${uiIcon('gift', 'w-4 h-4 shrink-0')}<span><b>تبریک فوق‌العاده!</b> شما برنده <b class="t-success font-bold" dir="ltr"><span class="font-sans">${valNum}</span> ${unit}</b> ترافیک رایگان شدید!</span></span>`;
           }
           window.triggerCelebrationBurst?.(document.getElementById('wheelResultModal'));
           showWheelResultModal({

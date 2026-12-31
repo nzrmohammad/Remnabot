@@ -46,6 +46,7 @@ from bot.db.models import (
     User,
     UserHourlyTrafficSnapshot,
     Wallet,
+    WalletLedger,
     WalletTransfer,
     WeeklyQuestProgress,
 )
@@ -127,23 +128,23 @@ _DECLARATIVE_EXPORT_SPECS: tuple[tuple[str, Any, tuple[str | tuple[str, Any, boo
     ("users", User, (
         "id", "telegram_id", "username", "full_name", "language", "is_verified",
         "is_banned", "has_claimed_trial", "referred_by_id",
-        ("campaign_code", None, False), "phone_number", "birth_date", "auto_renew",
+        ("campaign_code", None, False), "phone_number", ("email", None, False), "birth_date", "auto_renew",
         ("menu_message_id", None, False), "wheel_last_spin_at", "wheel_streak",
         ("spin_tickets", 0, False), ("card_theme", None, False),
         ("is_reseller", False, False), ("reseller_discount_pct", 0, False), ("reseller_brand_name", None, False),
-        "last_active_at", "created_at",
+        "last_active_at", "created_at", "updated_at",
     ), True),
-    ("wallets", Wallet, ("telegram_id", "balance"), False),
+    ("wallets", Wallet, ("telegram_id", "balance", "updated_at"), False),
     ("services", Service, (
         "id", "name", ("description", None, False), ("badge", None, False), "price",
         "duration_days", "traffic_gb", "is_active", "traffic_strategy", "hwid_limit",
         "squad_uuid", ("max_purchases", None, False), ("purchases_count", 0, False),
-        ("sort_order", 0, False),
+        ("sort_order", 0, False), "created_at", "updated_at",
     ), False),
     ("coupons", Coupon, (
         "id", "code", ("kind", "discount", False), ("bound_telegram_id", None, False),
         "discount_percent", "discount_amount", "max_uses", "used_count",
-        "expires_at", "is_active",
+        "expires_at", "is_active", "created_at",
     ), False),
     ("topups", Topup, (
         "id", "telegram_id", "amount", "status", "receipt_hash",
@@ -215,6 +216,11 @@ _DECLARATIVE_EXPORT_SPECS: tuple[tuple[str, Any, tuple[str | tuple[str, Any, boo
     ("traffic_transfers", TrafficTransfer, (
         "id", "telegram_id", "from_account_id", "from_username",
         "to_account_id", "to_username", "transfer_gb", "created_at",
+    ), True),
+    ("wallet_ledger", WalletLedger, (
+        "id", "telegram_id", "amount", "balance_after", "reason",
+        ("reference", None, False), ("idempotency_key", None, False),
+        ("note", None, False), "created_at",
     ), True),
 )
 

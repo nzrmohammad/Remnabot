@@ -100,7 +100,7 @@ def test_top_nav_bar_contrast():
     """Ensure top-nav-bar elements in templates do not use raw low-contrast text classes on white."""
     for html_path in [APP_HTML_PATH, ADMIN_HTML_PATH]:
         content = html_path.read_text(encoding="utf-8")
-        m = re.search(r'<div[^>]*class=["\'][^"\']*top-nav-bar[^"\']*["\'][\s\S]*?(?=<div[^>]*id=["\'](?:contentArea|adminContentArea)["\'])', content)
+        m = re.search(r'<(?:div|header)[^>]*class=["\'][^"\']*top-nav-bar[^"\']*["\'][\s\S]*?(?=<(?:div|main)[^>]*id=["\'](?:contentArea|adminContentArea)["\'])', content)
         assert m is not None, f"Could not find top-nav-bar section in {html_path.name}!"
         header_html = m.group(0)
         for low_contrast in ["text-blue-300", "text-amber-400", "text-slate-300", "text-indigo-300"]:
