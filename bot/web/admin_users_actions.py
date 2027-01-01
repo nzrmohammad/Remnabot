@@ -624,10 +624,12 @@ async def post_admin_update_user_profile(request: web.Request) -> web.Response:
     new_phone: str | None = None
     has_phone = "phone_number" in body
     if has_phone:
-        raw_phone = str(body.get("phone_number") or "").translate(_DIGIT_TRANS).strip()
-        clean_phone = re.sub(r"[\s\-()]+", "", raw_phone)
-        if clean_phone:
-            if len(clean_phone) > 32 or not re.match(r"^\+?[0-9]{6,20}$", clean_phone):
+        from bot.common.helpers import normalize_phone_number
+
+        raw_phone = str(body.get("phone_number") or "").strip()
+        if raw_phone:
+            clean_phone = normalize_phone_number(raw_phone)
+            if len(clean_phone) > 32 or not re.match(r"^\+[0-9]{6,20}$", clean_phone):
                 return web.json_response(
                     {"ok": False, "error": "فرمت شماره تماس نامعتبر است (مثال: 09123456789 یا +989123456789)."},
                     status=400,
@@ -678,10 +680,12 @@ async def post_admin_update_user_profile(request: web.Request) -> web.Response:
             return web.json_response({"ok": False, "error": "کاربر یافت نشد."}, status=404)
 
         if has_phone and new_phone:
+            from bot.common.helpers import phone_lookup_variants
+
             dup = (
                 await session.execute(
                     select(User.telegram_id).where(
-                        User.phone_number == new_phone,
+                        User.phone_number.in_(phone_lookup_variants(new_phone)),
                         User.telegram_id != target_id,
                     )
                 )

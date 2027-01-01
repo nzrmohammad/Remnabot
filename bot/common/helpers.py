@@ -1,11 +1,55 @@
 """Common text parsing and sanitization utilities."""
 
 import logging
+import re
 from typing import Any
 
 logger = logging.getLogger(__name__)
 
 _DIGIT_MAP = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
+
+
+def normalize_phone_number(raw: str | None) -> str:
+    """Normalize phone numbers to canonical E.164-like form so UNIQUE checks match reliably.
+
+    - Converts Persian/Arabic digits to ASCII
+    - Strips spaces, dashes, parentheses
+    - Converts leading ``00`` to ``+`` and Iranian ``09xxxxxxxxx`` to ``+989xxxxxxxxx``
+    - Ensures leading ``+`` on digit strings
+    """
+    if not raw:
+        return ""
+    cleaned = re.sub(r"[\s\-()]+", "", str(raw).translate(_DIGIT_MAP).strip())
+    if not cleaned:
+        return ""
+    if cleaned.startswith("00"):
+        cleaned = "+" + cleaned[2:]
+    elif re.match(r"^09\d{9}$", cleaned):
+        cleaned = "+98" + cleaned[1:]
+    elif re.match(r"^98\d{10}$", cleaned):
+        cleaned = "+" + cleaned
+    elif not cleaned.startswith("+"):
+        cleaned = "+" + cleaned
+    return cleaned
+
+
+def is_iran_phone(normalized_phone: str) -> bool:
+    """Return True only for strict Iranian mobile numbers (+989xxxxxxxxx)."""
+    return bool(re.match(r"^\+989\d{9}$", normalized_phone or ""))
+
+
+def phone_lookup_variants(raw_or_norm: str | None) -> list[str]:
+    """Return equivalent phone representations so UNIQUE checks also catch legacy un-normalized rows."""
+    norm = normalize_phone_number(raw_or_norm)
+    if not norm:
+        return []
+    variants = [norm]
+    digits = norm.lstrip("+")
+    if digits and digits != norm:
+        variants.append(digits)
+    if re.match(r"^\+989\d{9}$", norm):
+        variants.append("0" + norm[3:])
+    return list(dict.fromkeys(variants))
 
 
 def parse_int(text: str) -> int | None:

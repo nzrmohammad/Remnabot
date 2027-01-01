@@ -72,6 +72,7 @@ const _ACTION_LAZY_MODULES = {
   toggleManualReceiptUpload: 'wallet',
   toggleTopupGatewayWarning: 'wallet',
   cancelCryptoInvoice: 'wallet',
+  openCryptoInvoiceSupport: 'wallet',
   openGiftModal: 'gift_invoice',
   toggleWalletPayLinksExpand: 'wallet',
   closeGiftModal: 'gift_invoice',
@@ -419,7 +420,7 @@ function _cancelToastSchedule() {
   }
 }
 
-function showToast(msg, typeOrDuration = 3200, duration = 3200) {
+function showToast(msg, typeOrDuration = 3200, duration = 3200, options = null) {
   let toast = document.getElementById('appToast');
   const isNewToast = !toast;
   if (!toast) {
@@ -430,7 +431,8 @@ function showToast(msg, typeOrDuration = 3200, duration = 3200) {
     toast.dir = 'rtl';
     document.body.appendChild(toast);
   }
-  toast.className = 'fixed top-6 left-1/2 z-[100] modal-card t-main px-4 sm:px-6 py-3 rounded-xl shadow-2xl text-xs sm:text-[13px] font-semibold text-center pointer-events-none w-full max-w-lg leading-relaxed flex items-center justify-center gap-2.5 border box-border';
+  const hasAction = Boolean(options && typeof options.onRetry === 'function');
+  toast.className = `fixed top-6 left-1/2 z-[100] modal-card t-main px-4 sm:px-6 py-3 rounded-xl shadow-2xl text-xs sm:text-[13px] font-semibold text-center ${hasAction ? 'pointer-events-auto' : 'pointer-events-none'} w-full max-w-lg leading-relaxed flex items-center justify-center gap-2.5 border box-border`;
   _cancelToastSchedule();
   let delay = 3200;
   let type = null;
@@ -507,7 +509,19 @@ function showToast(msg, typeOrDuration = 3200, duration = 3200) {
     }
   }
 
-  toast.innerHTML = `${iconHtml}<span class="flex-1 text-center text-xs sm:text-[13px] leading-relaxed font-sans whitespace-pre-line">${escapeHtml(text)}</span>`;
+  const actionBtnHtml = hasAction
+    ? `<button type="button" id="appToastActionBtn" class="shrink-0 px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 t-accent font-bold text-[11px] transition active:scale-95 whitespace-nowrap">${escapeHtml(options.actionLabel || _utilsTr('تلاش مجدد', 'Retry'))}</button>`
+    : '';
+  toast.innerHTML = `${iconHtml}<span class="flex-1 text-center text-xs sm:text-[13px] leading-relaxed font-sans whitespace-pre-line">${escapeHtml(text)}</span>${actionBtnHtml}`;
+  if (hasAction) {
+    const actBtn = toast.querySelector ? toast.querySelector('#appToastActionBtn') : null;
+    if (actBtn) {
+      actBtn.addEventListener('click', () => {
+        dismissToast();
+        try { options.onRetry(); } catch (_) {}
+      }, { once: true });
+    }
+  }
   if (isNewToast && toast.offsetHeight >= 0) {
     // Force layout flush so the initial translated frame paints before transitioning in
   }
@@ -597,20 +611,57 @@ function renderNodeStatusBadge(isOnline) {
     ? `<span class="relative flex items-center justify-center w-3 h-3" title="${_utilsTr('آنلاین', 'Online')}"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span></span>`
     : `<span class="badge badge-danger font-sans flex items-center gap-1 text-[11px]"><span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span><span>${_utilsTr('آفلاین', 'Offline')}</span></span>`;
 }
+function isReducedMotionEnabled() {
+  try {
+    if (localStorage.getItem('user_reduce_motion') === '1') return true;
+  } catch (_) {}
+  if (typeof document !== 'undefined' && document.documentElement?.classList?.contains('reduce-motion')) return true;
+  return Boolean(typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+}
 if (typeof window !== 'undefined') {
-  window.triggerCelebrationBurst = function (anchorEl = null) {
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) return;
+  window.isReducedMotionEnabled = isReducedMotionEnabled;
+  window.toggleReduceMotion = function (enabled, showToastMsg = true) {
+    const on = Boolean(enabled);
+    try {
+      if (on) localStorage.setItem('user_reduce_motion', '1');
+      else localStorage.removeItem('user_reduce_motion');
+    } catch (_) {}
+    if (typeof document !== 'undefined' && document.documentElement?.classList) {
+      document.documentElement.classList.toggle('reduce-motion', on);
+    }
+    if (typeof window.initSeasonalSnowEffect === 'function') {
+      window.initSeasonalSnowEffect();
+    }
+    if (showToastMsg && typeof showToast === 'function') {
+      showToast(
+        on
+          ? _utilsTr('انیمیشن‌ها و افکت‌های جشن کاهش یافت.', 'Animations and celebration effects reduced.')
+          : _utilsTr('انیمیشن‌ها و افکت‌های جشن فعال شد.', 'Animations and celebration effects enabled.'),
+        'info'
+      );
+    }
+    if (showToastMsg && typeof window.hapticFeedback === 'function') {
+      window.hapticFeedback('selection');
+    }
+  };
+  window.triggerCelebrationBurst = function (anchorEl = null, opts = null) {
+    if (isReducedMotionEnabled()) return;
+    if (!document.body?.appendChild) return;
     const layer = document.createElement('div');
+    if (!layer?.appendChild) return;
     layer.className = 'confetti-burst-layer';
     const rect = anchorEl?.getBoundingClientRect ? anchorEl.getBoundingClientRect() : null;
-    const cx = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
-    const cy = rect ? rect.top + rect.height / 2 : window.innerHeight * 0.36;
-    const colors = ['#38bdf8', '#34d399', '#fbbf24', '#f472b6', '#a78bfa'];
+    const cx = Number.isFinite(opts?.x) ? opts.x : (rect ? rect.left + rect.width / 2 : window.innerWidth / 2);
+    const cy = Number.isFinite(opts?.y) ? opts.y : (rect ? rect.top + rect.height / 2 : window.innerHeight * 0.36);
+    const colors = Array.isArray(opts?.colors) && opts.colors.length
+      ? opts.colors
+      : ['#38bdf8', '#34d399', '#fbbf24', '#f472b6', '#a78bfa'];
     for (let i = 0; i < 18; i++) {
       const dot = document.createElement('span');
       dot.className = 'confetti-dot';
       const angle = (Math.PI * 2 * i) / 18 + (Math.random() * 0.25 - 0.125);
       const dist = 56 + Math.random() * 76;
+      if (typeof dot.style?.setProperty !== 'function') return;
       dot.style.left = `${Math.round(cx)}px`;
       dot.style.top = `${Math.round(cy)}px`;
       dot.style.backgroundColor = colors[i % colors.length];
@@ -3910,9 +3961,7 @@ function initSeasonalSnowEffect() {
   const mode = getSeasonalSnowMode();
   const intensity = getSeasonalSnowIntensity();
   const capsOn = getSeasonalSnowCapsEnabled();
-  const prefersReduced = Boolean(
-    window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  );
+  const prefersReduced = isReducedMotionEnabled();
   const shouldRun = !prefersReduced && (mode === 'on' || (mode === 'auto' && isSeasonalSnowDate()));
 
   if (root && root.classList) {
@@ -4032,6 +4081,83 @@ function setSeasonalSnowCaps(val) {
   return enabled;
 }
 
+function maybeTriggerSeasonalCelebration(userObj = null) {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return null;
+  if (isReducedMotionEnabled()) return null;
+  if (typeof window.triggerCelebrationBurst !== 'function') return null;
+  const now = new Date();
+  const gm = now.getMonth() + 1;
+  const gd = now.getDate();
+  const gy = now.getFullYear();
+  let eventKey = null;
+  let colors = null;
+  let msgFa = '';
+  let msgEn = '';
+
+  // 1. Gregorian New Year (Jan 1–2)
+  if (gm === 1 && gd <= 2) {
+    eventKey = `newyear_${gy}_${gm}_${gd}`;
+    colors = ['#fbbf24', '#38bdf8', '#f8fafc', '#f472b6'];
+    msgFa = `سال نو میلادی ${gy} مبارک`;
+    msgEn = `Happy New Year ${gy}`;
+  } else if (typeof gregorianToJalali === 'function') {
+    // 2. Jalali Nowruz (1–3 Farvardin)
+    const [jy, jm, jd] = gregorianToJalali(gy, gm, gd);
+    if (jm === 1 && jd <= 3) {
+      eventKey = `nowruz_${jy}_${jm}_${jd}`;
+      colors = ['#34d399', '#fbbf24', '#f472b6', '#f8fafc'];
+      msgFa = `نوروز ${jy} مبارک`;
+      msgEn = `Happy Nowruz ${jy}`;
+    }
+  }
+
+  // 3. User Birthday check (when profile data is hydrated)
+  if (!eventKey && userObj && typeof userObj === 'object') {
+    const rawBirth = String(userObj.birth_date || '').trim();
+    const bm = rawBirth.match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+    if (bm) {
+      const bMonth = Number(bm[2]);
+      const bDay = Number(bm[3]);
+      const isGregorianBirth = Number(bm[1]) >= 1900;
+      let isBirthdayToday = false;
+      if (isGregorianBirth) {
+        isBirthdayToday = (gm === bMonth && gd === bDay);
+      } else if (typeof gregorianToJalali === 'function') {
+        const [, jm, jd] = gregorianToJalali(gy, gm, gd);
+        isBirthdayToday = (jm === bMonth && jd === bDay);
+      }
+      if (isBirthdayToday) {
+        eventKey = `birthday_${gy}_${gm}_${gd}`;
+        colors = ['#f472b6', '#fbbf24', '#a78bfa', '#38bdf8'];
+        msgFa = 'تولدتان مبارک';
+        msgEn = 'Happy Birthday';
+      }
+    }
+  }
+
+  if (!eventKey) return null;
+  const storageKey = `remna_celebration_${eventKey}`;
+  try {
+    if (localStorage.getItem(storageKey) === '1') return null;
+    localStorage.setItem(storageKey, '1');
+  } catch (_) {}
+
+  const w = window.innerWidth || 390;
+  const h = window.innerHeight || 780;
+  const bursts = [
+    { delay: 120, x: Math.round(w * 0.24), y: Math.round(h * 0.28) },
+    { delay: 500, x: Math.round(w * 0.76), y: Math.round(h * 0.26) },
+    { delay: 900, x: Math.round(w * 0.50), y: Math.round(h * 0.22) },
+  ];
+  bursts.forEach(({ delay, x, y }) => {
+    setTimeout(() => window.triggerCelebrationBurst(null, { x, y, colors }), delay);
+  });
+  if (typeof window.showToast === 'function' && (msgFa || msgEn)) {
+    setTimeout(() => window.showToast(_utilsTr(msgFa, msgEn), 'success', 3800), 180);
+  }
+  return eventKey;
+}
+
 if (typeof window !== 'undefined') {
   window.isSeasonalSnowDate = isSeasonalSnowDate;
   window.getSeasonalSnowMode = getSeasonalSnowMode;
@@ -4042,10 +4168,15 @@ if (typeof window !== 'undefined') {
   window.setSeasonalSnowIntensity = setSeasonalSnowIntensity;
   window.setSeasonalSnowCaps = setSeasonalSnowCaps;
   window.initSeasonalSnowEffect = initSeasonalSnowEffect;
+  window.maybeTriggerSeasonalCelebration = maybeTriggerSeasonalCelebration;
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => initSeasonalSnowEffect(), { once: true });
+    document.addEventListener('DOMContentLoaded', () => {
+      initSeasonalSnowEffect();
+      maybeTriggerSeasonalCelebration(window.lastUserData?.user || null);
+    }, { once: true });
   } else {
     initSeasonalSnowEffect();
+    maybeTriggerSeasonalCelebration(window.lastUserData?.user || null);
   }
 }
 

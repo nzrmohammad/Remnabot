@@ -236,6 +236,15 @@ async def wallet_entry(
     await call.answer()
 
 
+def _is_stars_available(store: Any) -> bool:
+    from bot.services.crypto.nobitex import resolve_stars_rate
+
+    return bool(
+        getattr(store, "stars_enabled", False)
+        and resolve_stars_rate(getattr(store, "stars_rate_toman", 0), getattr(store, "usdt_rate_toman", 0)) > 0
+    )
+
+
 def _build_topup_methods_kb(
     store: Any,
     lang: str,
@@ -250,7 +259,7 @@ def _build_topup_methods_kb(
         and store.card_number.strip()
         and (getattr(store, "card_auto_enabled", False) or getattr(store, "card_manual_receipt_enabled", True))
     )
-    has_stars = bool(getattr(store, "stars_enabled", False) and getattr(store, "stars_rate_toman", 0) > 0)
+    has_stars = _is_stars_available(store)
     has_ton = bool(store.crypto_enabled and store.ton_wallet_address and store.ton_wallet_address.strip() and store.ton_rate_toman > 0)
     enabled_chains = [
         CHAIN_GATEWAY_SPECS[code]
@@ -659,6 +668,15 @@ async def _create_and_render_ton_invoice(
     from bot.db.repositories.crypto_repo import CryptoRepository
 
     crypto_repo = CryptoRepository(session)
+    existing = await crypto_repo.get_pending_by_user(user.telegram_id)
+    if existing:
+        await state.clear()
+        if getattr(existing, "currency", "TON") == "TON":
+            await _render_ton_invoice(bot, user, user_repo, session, existing)
+        else:
+            await _render_chain_invoice(bot, user, user_repo, session, existing)
+        return
+    ton_addr = (store.ton_wallet_address or "").strip()
     ton_amount = max(0.01, math.ceil((amount / store.ton_rate_toman) * 10_000) / 10_000)
     nanotons = int(round(ton_amount * 1_000_000_000))
     invoice = await crypto_repo.create_invoice(
@@ -666,7 +684,7 @@ async def _create_and_render_ton_invoice(
         amount_toman=amount,
         amount_ton=f"{ton_amount:.4f}",
         nanotons=nanotons,
-        pay_address=store.ton_wallet_address,
+        pay_address=ton_addr,
         expires_minutes=60,
     )
     await session.commit()
@@ -746,6 +764,9 @@ async def _dispatch_topup_method_amount(
 ) -> None:
     user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
     lang = user.language
+    if await is_maintenance(session):
+        await call.answer(t(lang, "maintenance_user"), show_alert=True)
+        return
     store = await get_store_settings(session)
 
     max_amt = getattr(store, "topup_max_amount", 0) or MAX_TOPUP
@@ -776,7 +797,7 @@ async def _dispatch_topup_method_amount(
         return
 
     if method == "stars":
-        if not (getattr(store, "stars_enabled", False) and getattr(store, "stars_rate_toman", 0) > 0):
+        if not _is_stars_available(store):
             await call.answer("❌ پرداخت استارز موقتاً غیرفعال است.", show_alert=True)
             return
         await _create_and_render_stars_invoice(bot, user, user_repo, session, state, store, amount)
@@ -878,6 +899,9 @@ async def topup_amount(
 ):
     user = await user_repo.get_or_create(message.from_user.id, message.from_user.username)
     lang = user.language
+    if await is_maintenance(session):
+        await render_menu(bot, user, user_repo, t(lang, "maintenance_user"), None)
+        return
     store = await get_store_settings(session)
 
     await delete_message_silently(bot, message.chat.id, message.message_id)
@@ -917,7 +941,7 @@ async def topup_amount(
         return
 
     if method == "stars":
-        if not (getattr(store, "stars_enabled", False) and getattr(store, "stars_rate_toman", 0) > 0):
+        if not _is_stars_available(store):
             await render_menu(bot, user, user_repo, "❌ پرداخت استارز موقتاً غیرفعال است.", kb.as_markup())
             return
         await _create_and_render_stars_invoice(bot, user, user_repo, session, state, store, amount)

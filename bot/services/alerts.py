@@ -37,8 +37,8 @@ logger = logging.getLogger(__name__)
 def _alert_keyboard(lang: str, account_id: int | str | None = None, web_app_url: str = ""):
     """سرویس‌ها | کیف پول (+ مینی‌اپ در صورت تنظیم)."""
     kb = InlineKeyboardBuilder()
-    kb.button(text=t(lang, "btn_services"), callback_data="alert:goto:services")
-    kb.button(text=t(lang, "btn_wallet"), callback_data="alert:goto:wallet")
+    kb.button(text=t(lang, "btn_services"), callback_data="alert:goto:services", style="success")
+    kb.button(text=t(lang, "btn_wallet"), callback_data="alert:goto:wallet", style="success")
     clean_base = str(web_app_url or "").strip()
     if clean_base:
         from bot.web.server import build_versioned_tma_url
@@ -48,6 +48,7 @@ def _alert_keyboard(lang: str, account_id: int | str | None = None, web_app_url:
             kb.button(
                 text="🚀 مشاهده در مینی‌اپ" if lang == "fa" else "🚀 Open Mini App",
                 web_app=WebAppInfo(url=tma_url),
+                style="primary",
             )
             kb.adjust(2, 1)
             return kb.as_markup()

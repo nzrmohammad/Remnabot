@@ -7,6 +7,7 @@ import logging
 import math
 import struct
 from datetime import datetime, timedelta, timezone
+from urllib.parse import quote
 
 from aiohttp import web
 
@@ -132,7 +133,8 @@ async def post_user_topup_crypto(request: web.Request) -> web.Response:
             return inv_err
 
         store = await tp.get_store_settings(session)
-        if not (store.crypto_enabled and store.ton_wallet_address and store.ton_rate_toman > 0):
+        ton_addr = (store.ton_wallet_address or "").strip()
+        if not (store.crypto_enabled and ton_addr and store.ton_rate_toman > 0):
             return web.json_response(
                 {"ok": False, "message": "Crypto payment is currently disabled." if is_en else "پرداخت ارز دیجیتال در حال حاضر غیرفعال است."},
                 status=400,
@@ -143,21 +145,22 @@ async def post_user_topup_crypto(request: web.Request) -> web.Response:
             return pre_err
 
         crypto_repo = tp.CryptoRepository(session)
-        ton_amount = math.ceil((amount / store.ton_rate_toman) * 10_000) / 10_000
+        ton_amount = max(0.01, math.ceil((amount / store.ton_rate_toman) * 10_000) / 10_000)
         nanotons = int(round(ton_amount * 1_000_000_000))
         invoice = await crypto_repo.create_invoice(
             telegram_id=telegram_id,
             amount_toman=amount,
             amount_ton=f"{ton_amount:.4f}",
             nanotons=nanotons,
-            pay_address=store.ton_wallet_address,
+            pay_address=ton_addr,
             expires_minutes=60,
         )
         await session.commit()
         logger.info("Created TON invoice: id=%s tg_id=%s amount_toman=%s ton_amount=%s ton_rate=%s", invoice.id, telegram_id, amount, ton_amount, store.ton_rate_toman)
 
-        deep_link = f"ton://transfer/{invoice.pay_address}?amount={invoice.nanotons}&text={invoice.comment}"
-        universal_link = f"https://app.tonkeeper.com/transfer/{invoice.pay_address}?amount={invoice.nanotons}&text={invoice.comment}"
+        q_comment = quote(str(invoice.comment or ""), safe="")
+        deep_link = f"ton://transfer/{invoice.pay_address}?amount={invoice.nanotons}&text={q_comment}"
+        universal_link = f"https://app.tonkeeper.com/transfer/{invoice.pay_address}?amount={invoice.nanotons}&text={q_comment}"
         comment_boc = _encode_ton_comment_boc(invoice.comment or "")
         return web.json_response({
             "ok": True,
@@ -236,12 +239,17 @@ async def get_user_topup_crypto_active(request: web.Request) -> web.Response:
         remaining_secs = max(0, int((exp_utc - now).total_seconds()))
         currency = getattr(invoice, "currency", "TON") or "TON"
         if currency == "TON":
-            deep_link = f"ton://transfer/{invoice.pay_address}?amount={invoice.nanotons}&text={invoice.comment}"
+            q_comment = quote(str(invoice.comment or ""), safe="")
+            deep_link = f"ton://transfer/{invoice.pay_address}?amount={invoice.nanotons}&text={q_comment}"
         elif currency == "SOL":
             deep_link = f"solana:{invoice.pay_address}?amount={invoice.amount_ton}"
         else:
             deep_link = None
-        universal_link = f"https://app.tonkeeper.com/transfer/{invoice.pay_address}?amount={invoice.nanotons}&text={invoice.comment}" if currency == "TON" else None
+        universal_link = (
+            f"https://app.tonkeeper.com/transfer/{invoice.pay_address}?amount={invoice.nanotons}&text={quote(str(invoice.comment or ''), safe='')}"
+            if currency == "TON"
+            else None
+        )
         comment_boc = _encode_ton_comment_boc(invoice.comment or "") if currency == "TON" else None
 
         units_int = int(invoice.nanotons or 0)
@@ -341,9 +349,9 @@ async def _verify_ton_submission(
         store = await tp.get_store_settings(session)
         target_ton_addr = (getattr(inv, "pay_address", None) or "").strip() or (store.ton_wallet_address or "").strip()
         txs = await fetch_ton_transactions(target_ton_addr)
-        from bot.services.crypto.ton import verify_and_credit_ton_invoice
+        from bot.services.crypto.ton import notify_ton_payment_admin, verify_and_credit_ton_invoice
 
-        matched, new_bal, _ = await verify_and_credit_ton_invoice(
+        matched, new_bal, tx_hash = await verify_and_credit_ton_invoice(
             session,
             inv,
             txs,
@@ -354,6 +362,7 @@ async def _verify_ton_submission(
         if matched:
             await session.commit()
             await tp._invalidate_user_caches(cache, telegram_id)
+            await notify_ton_payment_admin(request.app.get("bot"), session, inv, new_bal, tx_hash, store=store)
             return web.json_response({"ok": True, "paid": True, "new_balance": new_bal, "message": success_msg})
 
         return web.json_response({"ok": True, "paid": False, "message": pending_msg})

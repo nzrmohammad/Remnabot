@@ -347,7 +347,8 @@ async def _render_sessions_explorer(
         for idx, u in enumerate(current_batch, start=page * PER_PAGE + 1):
             uname = escape(str(u["username"]))
             ip_cnt = len(u["uniqueIps"])
-            badge = f" — ⚠️ <code>{ip_cnt} IP</code>" if ip_cnt > 1 else f" — <code>{ip_cnt} IP</code>"
+            warn_icon = "⚠️ " if ip_cnt > 1 else ""
+            badge = f" — {warn_icon}<code>{ip_cnt} IP</code>"
             lines.append(f" {idx}) 👤 <b>{uname}</b>{badge}")
             for nc in u["nodeConnections"]:
                 flag = country_flag(nc.get("countryCode"))

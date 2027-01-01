@@ -109,9 +109,24 @@
           </div>
         </div>
 
-        <!-- Shared Active Crypto Auto-Poll & Expiry Status Bar -->
-        <div id="cryptoAutoPollBar" class="hidden rounded-xl card-inset border border-emerald-500/30 px-2.5 py-2 text-[11px] space-y-1.5">
-          <div class="flex items-center justify-between gap-2">
+        <!-- Shared Active Crypto Auto-Poll, 3-Step Progress & Expiry Status Bar -->
+        <div id="cryptoAutoPollBar" class="hidden rounded-xl card-inset border border-emerald-500/30 px-2.5 py-2.5 text-[11px] space-y-2">
+          <!-- 3-Step Settlement Progress -->
+          <div id="cryptoProgressSteps" class="grid grid-cols-3 gap-1.5 text-[10px] font-semibold">
+            <div id="cryptoStep1" class="flex items-center gap-1 min-w-0 t-success">
+              <span class="w-4 h-4 rounded-full bg-emerald-500/20 border border-emerald-500/50 inline-flex items-center justify-center shrink-0 text-[9px] font-black">1</span>
+              <span class="truncate" data-i18n="crypto_step_created">ساخت فاکتور</span>
+            </div>
+            <div id="cryptoStep2" class="flex items-center gap-1 min-w-0 t-accent">
+              <span class="w-4 h-4 rounded-full bg-cyan-500/20 border border-cyan-500/50 inline-flex items-center justify-center shrink-0 text-[9px] font-black">2</span>
+              <span class="truncate" data-i18n="crypto_step_checking">بررسی شبکه</span>
+            </div>
+            <div id="cryptoStep3" class="flex items-center gap-1 min-w-0 t-muted">
+              <span class="w-4 h-4 rounded-full bg-slate-500/15 border border-card-border inline-flex items-center justify-center shrink-0 text-[9px] font-black">3</span>
+              <span class="truncate" data-i18n="crypto_step_done">شارژ انجام شد</span>
+            </div>
+          </div>
+          <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-card-border">
             <span class="inline-flex items-center gap-1.5 font-bold t-success">
               <span class="relative flex h-2 w-2 shrink-0">
                 <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
@@ -120,6 +135,10 @@
               <span id="cryptoAutoPollLabel" data-i18n="crypto_auto_poll_label">بررسی خودکار هر 20 ثانیه فعال است</span>
             </span>
             <span id="cryptoAutoPollTime" class="text-[10px] t-muted font-sans shrink-0">--</span>
+          </div>
+          <div id="cryptoDelayedSupportRow" class="hidden flex items-center justify-between gap-2 pt-1.5 border-t border-card-border text-[10.5px]">
+            <span class="t-muted truncate" data-i18n="crypto_delayed_hint">بیش از 2 دقیقه گذشت؟</span>
+            <button type="button" id="cryptoInvoiceSupportBtn" data-act="openCryptoInvoiceSupport" class="shrink-0 px-2.5 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/35 t-accent font-bold text-[10px] transition active:scale-95" data-i18n="crypto_invoice_support_btn">ثبت هش / پشتیبانی همین فاکتور</button>
           </div>
           <div id="cryptoLowTimeBanner" class="hidden flex items-center gap-1.5 text-[10.5px] t-warn font-semibold pt-1 border-t border-card-border">
             <img src="/static/img/icons/warning.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" aria-hidden="true" />

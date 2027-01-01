@@ -48,6 +48,40 @@ async def topup_receipt(
         return
 
     store = await get_store_settings(session)
+    if not (store.card_enabled and (store.card_number or "").strip()):
+        await delete_message_silently(bot, message.chat.id, message.message_id)
+        await state.clear()
+        back = InlineKeyboardBuilder()
+        back.button(text=t(lang, "btn_back"), callback_data="menu:wallet")
+        await render_menu(
+            bot,
+            user,
+            user_repo,
+            "❌ پرداخت کارت به کارت در حال حاضر غیرفعال است."
+            if lang == "fa"
+            else "❌ Card payment is currently disabled.",
+            back.as_markup(),
+        )
+        return
+
+    if getattr(store, "card_require_phone_verification", False) and not (getattr(user, "phone_number", None) or "").strip():
+        await delete_message_silently(bot, message.chat.id, message.message_id)
+        await state.clear()
+        back = InlineKeyboardBuilder()
+        back.button(text="📱 احراز هویت و ارسال شماره تماس", callback_data="user:verify_phone_prompt")
+        back.button(text=t(lang, "btn_back"), callback_data="menu:wallet")
+        back.adjust(1)
+        await render_menu(
+            bot,
+            user,
+            user_repo,
+            "🔒 جهت پرداخت کارت‌به‌کارت، تأیید شماره تماس الزامی است."
+            if lang == "fa"
+            else "🔒 Phone verification is required for card-to-card top-ups.",
+            back.as_markup(),
+        )
+        return
+
     if not getattr(store, "card_manual_receipt_enabled", True):
         await delete_message_silently(bot, message.chat.id, message.message_id)
         await state.clear()
@@ -142,9 +176,21 @@ async def topup_receipt(
             )
             return
 
-    topup = await wallet_repo.create_topup(
-        user.telegram_id, amount, receipt_hash, receipt_photo_id=receipt_photo_id
-    )
+    from sqlalchemy.exc import IntegrityError
+
+    try:
+        topup = await wallet_repo.create_topup(
+            user.telegram_id, amount, receipt_hash, receipt_photo_id=receipt_photo_id
+        )
+    except IntegrityError:
+        await session.rollback()
+        await delete_message_silently(bot, message.chat.id, message.message_id)
+        kb = InlineKeyboardBuilder()
+        kb.button(text=t(lang, "btn_cancel"), callback_data="menu:wallet")
+        await render_menu(
+            bot, user, user_repo, t(lang, "topup_duplicate_receipt"), kb.as_markup()
+        )
+        return
     auto_inv_uuid = data.get("auto_invoice_uuid")
     if auto_inv_uuid:
         try:

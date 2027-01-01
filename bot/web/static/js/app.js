@@ -98,8 +98,8 @@ function updateDashboardWheelBadge(canSpin, nextSeconds, tickets, hasActiveSub) 
     badge.className = 'text-[9.5px] sm:text-[10px] font-sans font-bold px-1 sm:px-1.5 py-0.5 rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400 leading-tight whitespace-nowrap shrink-0 inline-flex items-center justify-center';
     badge.innerText = typeof formatCountdown === 'function' ? formatCountdown(rem) : `${Math.ceil(rem / 60)}m`;
   } else {
-    badge.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 relative inline-flex items-center justify-center';
-    badge.innerHTML = '<span class="absolute inset-0 rounded-full bg-emerald-400 animate-ping opacity-75"></span>';
+    badge.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 inline-flex items-center justify-center';
+    badge.innerHTML = '';
   }
 }
 window.updateDashboardWheelBadge = updateDashboardWheelBadge;
@@ -4208,15 +4208,12 @@ function _syncUserAppearanceControls() {
   const pack = typeof window.getUserIconPack === 'function' ? window.getUserIconPack() : 'telegram';
   document.documentElement.classList.remove('iconpack-fluent', 'iconpack-solar', 'iconpack-lucide', 'iconpack-phosphor', 'iconpack-mingcute', 'iconpack-telegram');
   document.documentElement.classList.add(`iconpack-${pack}`);
-  const activePackCls = 'px-1.5 py-1 text-[10.5px] rounded-md font-bold transition tab-pill-active whitespace-nowrap';
-  const inactivePackCls = 'px-1.5 py-1 text-[10.5px] rounded-md font-medium transition t-muted hover:t-main whitespace-nowrap';
+  const activePackCls = 'px-1.5 py-1 text-[10.5px] rounded-md font-bold transition tab-pill-active whitespace-nowrap inline-flex items-center justify-center gap-1';
+  const inactivePackCls = 'px-1.5 py-1 text-[10.5px] rounded-md font-medium transition t-muted hover:t-main whitespace-nowrap inline-flex items-center justify-center gap-1';
   [
-    ['fluent', $('iconPackFluentBtn')],
+    ['telegram', $('iconPackTelegramBtn')],
     ['solar', $('iconPackSolarBtn')],
     ['lucide', $('iconPackLucideBtn')],
-    ['phosphor', $('iconPackPhosphorBtn')],
-    ['mingcute', $('iconPackMingcuteBtn')],
-    ['telegram', $('iconPackTelegramBtn')],
   ].forEach(([pKey, btn]) => {
     if (!btn) return;
     const isAct = pKey === pack;
@@ -4225,6 +4222,14 @@ function _syncUserAppearanceControls() {
   });
   window.applyIconPackToRoot?.(document);
   window.ensureIconPackObserver?.();
+
+  const rmToggle = $('settingToggleReduceMotion');
+  if (rmToggle) {
+    let rmOn = false;
+    try { rmOn = localStorage.getItem('user_reduce_motion') === '1'; } catch (_) {}
+    rmToggle.checked = rmOn;
+    document.documentElement.classList.toggle('reduce-motion', rmOn);
+  }
 
   _CHART_COLOR_GROUPS.forEach((cfg) => {
     const pal = _resolveChartPaletteMeta(cfg.storageKey, cfg.defaultKey);
@@ -4424,22 +4429,19 @@ window.setUserChartMeColor = function(colorKey, showFeedback = true) {
 
 window.setUserIconPack = function(packName, showFeedback = true) {
   const raw = String(packName || '').trim().toLowerCase();
-  const norm = ['fluent', 'solar', 'lucide', 'phosphor', 'mingcute', 'telegram'].includes(raw) ? raw : 'telegram';
+  const norm = ['telegram', 'solar', 'lucide'].includes(raw) ? raw : 'telegram';
   try { localStorage.setItem('remna_user_icon_pack', norm); } catch (_) {}
   window.ensureIconPackObserver?.();
   _syncUserAppearanceControls();
   window.hapticFeedback?.('selection');
   if (showFeedback) {
     const labelMap = {
-      fluent: _appTr('فلوئنت سه‌بعدی (Fluent 3D)', 'Fluent 3D'),
+      telegram: _appTr('تلگرام (Telegram iOS)', 'Telegram iOS'),
       solar: _appTr('سولار دورنگ (Solar Duotone)', 'Solar Duotone'),
       lucide: _appTr('لوسید خطی (Lucide Minimal)', 'Lucide Minimal'),
-      phosphor: _appTr('فسفر دورنگ (Phosphor Duotone)', 'Phosphor Duotone'),
-      mingcute: _appTr('مینگ‌کیوت (MingCute)', 'MingCute'),
-      telegram: _appTr('تلگرام (Telegram iOS)', 'Telegram iOS'),
     };
     showToast(
-      _appTr(`✅ پک آیکون به «${labelMap[norm]}» تغییر یافت.`, `✅ Icon pack switched to ${labelMap[norm]}.`),
+      _appTr(`پک آیکون به «${labelMap[norm]}» تغییر یافت.`, `Icon pack switched to ${labelMap[norm]}.`),
       'success'
     );
     window.reportPersonalizationQuestAction?.();
@@ -4672,6 +4674,7 @@ window.resetUserAppearanceDefaults = function() {
     localStorage.removeItem('remna_user_glass_opacity');
     localStorage.removeItem('remna_user_profile_layout');
     localStorage.removeItem('user_sound_fx_disabled');
+    localStorage.removeItem('user_reduce_motion');
     localStorage.removeItem('user_chart_bar_color');
     localStorage.removeItem('user_chart_top1_color');
     localStorage.removeItem('user_chart_me_color');
@@ -4681,6 +4684,13 @@ window.resetUserAppearanceDefaults = function() {
   window._resetUserThemeToDefault?.();
   const soundToggle = $('settingToggleSoundFx');
   if (soundToggle) soundToggle.checked = true;
+  if (typeof window.toggleReduceMotion === 'function') {
+    window.toggleReduceMotion(false, false);
+  } else {
+    document.documentElement.classList.remove('reduce-motion');
+    const rmToggle = $('settingToggleReduceMotion');
+    if (rmToggle) rmToggle.checked = false;
+  }
   if (typeof window.toggleWalletCardView === 'function') {
     window.toggleWalletCardView(true, false);
   }
@@ -7128,6 +7138,7 @@ function applySyncedUserData(data) {
   } catch (hydrateErr) {
     console.error('[applySyncedUserData] Error hydrating UI:', hydrateErr);
   }
+  window.maybeTriggerSeasonalCelebration?.(data?.user);
 
   _updatePendingTopupPoller(_hasPendingTopupTransactions(data));
 

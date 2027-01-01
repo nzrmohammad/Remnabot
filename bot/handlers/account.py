@@ -186,9 +186,12 @@ def _account_view_keyboard(
 
 
 def _device_line(device: dict, num: int, lang: str, tz_name: str) -> str:
-    platform = str(device.get("platform") or "—")
-    emoji = PLATFORM_EMOJI.get(platform.lower(), "📱")
-    model = escape(str(device.get("deviceModel") or "—"))
+    from bot.services.devices import extract_device_display_meta
+
+    platform, model_raw, ip_raw = extract_device_display_meta(device)
+    plat_key = platform.split(" ", 1)[0].lower()
+    emoji = PLATFORM_EMOJI.get(plat_key, "📱")
+    model = escape(model_raw)
     lines = [f"{num}) {emoji} <b>{escape(platform)}</b> — {model}"]
 
     seen = parse_iso(device.get("updatedAt"))
@@ -197,9 +200,8 @@ def _device_line(device: dict, num: int, lang: str, tz_name: str) -> str:
         seen_str = format_datetime(seen.astimezone(now.tzinfo), lang)
         lines.append(f"      {t(lang, 'device_last_seen')} : {seen_str}")
 
-    ip = device.get("requestIp")
-    if ip:
-        lines.append(f"      {t(lang, 'device_ip')} : <code>{escape(str(ip))}</code>")
+    if ip_raw and ip_raw != "—":
+        lines.append(f"      {t(lang, 'device_ip')} : <code>{escape(ip_raw)}</code>")
 
     return "\n".join(lines)
 

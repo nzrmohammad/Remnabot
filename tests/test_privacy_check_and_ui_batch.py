@@ -370,7 +370,8 @@ def test_ui_polish_and_privacy_fixes_present() -> None:
     assert '"payer_name": payer_name' in paylinks_py and '"payer_username": payer_username' in paylinks_py
     assert "tunnelCardShimmer" in comp_css and "tunnelBorderGlow" in comp_css
     assert "پایدار روی همه اینترنت‌ها" in shop_js and "پینگ پایین" not in shop_js
-    assert profile_html.index('id="iconPackTelegramBtn"') < profile_html.index('id="iconPackFluentBtn"')
+    assert 'id="iconPackFluentBtn"' not in profile_html
+    assert profile_html.index('id="iconPackTelegramBtn"') < profile_html.index('id="iconPackSolarBtn"') < profile_html.index('id="iconPackLucideBtn"')
     assert 'id="saveResellerBrandBtn"' in profile_html and 'data-act="openGiftModal"' not in profile_html.split('id="profileResellerCard"')[1].split('id="profileLoyaltyCard"')[0]
     assert "_buildChartMotion" in charts_js and "animateRotate: true" in charts_js
 

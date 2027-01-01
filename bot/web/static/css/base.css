@@ -191,7 +191,26 @@ html {
   outline-offset: 2px;
 }
 
-/* Accessibility: respect reduced motion preferences */
+/* Preview each font family directly on its selector pill */
+#fontVazirBtn {
+  font-family: 'Vazirmatn', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+#fontDastkhatBtn {
+  font-family: 'Dastkhat', 'Vazirmatn', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+/* Accessibility: respect reduced motion preferences (OS or user toggle) */
+html.reduce-motion {
+  scroll-behavior: auto;
+}
+html.reduce-motion *,
+html.reduce-motion *::before,
+html.reduce-motion *::after {
+  animation-duration: 0.01ms;
+  animation-iteration-count: 1;
+  transition-duration: 0.01ms;
+  scroll-behavior: auto;
+}
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

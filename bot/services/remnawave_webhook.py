@@ -162,6 +162,44 @@ async def process_remnawave_webhook(
         )
         return {"ok": True, "handled": True, "event": event, "notified": notified}
 
+    # 1b. Real-time HWID new device events (instant alert without waiting for polling sweep)
+    if scope == "user_hwid_devices" or event.startswith("user_hwid_devices."):
+        if event != "user_hwid_devices.added":
+            return {"ok": True, "handled": False, "event": event, "reason": "ignored_hwid_event"}
+        raw_user = data.get("user") if isinstance(data.get("user"), dict) else data
+        raw_dev = data.get("hwidUserDevice") if isinstance(data.get("hwidUserDevice"), dict) else {}
+        if not raw_dev.get("hwid"):
+            return {"ok": True, "handled": False, "event": event, "reason": "missing_hwid"}
+        notified = False
+        async with session_factory() as session:
+            account, tg_id = await _resolve_account_and_telegram_id(session, remnawave, raw_user)
+            if tg_id is None:
+                return {"ok": True, "handled": False, "event": event, "reason": "telegram_id_unresolved"}
+            await invalidate_user_cache(eff_cache, tg_id)
+            user = await UserRepository(session).get_by_telegram_id(tg_id)
+            if user is None:
+                return {"ok": True, "handled": False, "event": event, "reason": "unknown_bot_user"}
+            from html import escape as _esc
+
+            from bot.db.repositories.device_repo import DeviceRepository
+            from bot.services.devices import _send_new_device_alert
+
+            repo = DeviceRepository(session)
+            acc_id = str(account.get("id") or raw_dev.get("userUuid") or "")
+            known = await repo.get_known_hwids(acc_id)
+            if str(raw_dev["hwid"]) not in known:
+                notified = await _send_new_device_alert(
+                    bot,
+                    repo,
+                    telegram_id=tg_id,
+                    account_id=acc_id,
+                    username=_esc(str(account.get("username") or "—")),
+                    device=raw_dev,
+                    lang=user.language or "fa",
+                )
+            await session.commit()
+        return {"ok": True, "handled": True, "event": event, "notified": notified}
+
     # 2. User lifecycle / traffic / expiry events
     if not (scope == "user" or event.startswith("user.") or event in _TRAFFIC_THRESHOLD_EVENTS):
         return {"ok": True, "handled": False, "event": event, "reason": "unsupported_event"}

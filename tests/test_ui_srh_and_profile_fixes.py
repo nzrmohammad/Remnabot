@@ -185,14 +185,14 @@ async def test_admin_update_user_profile_and_validation(session_factory):
         data_ok = json.loads(r_ok.text)
         assert data_ok["ok"] is True
         assert data_ok["user"]["full_name"] == "علی رضایی"
-        assert data_ok["user"]["phone_number"] == "09121111111"
+        assert data_ok["user"]["phone_number"] == "+989121111111"
         assert data_ok["user"]["birth_date"] == "1375/07/22"
 
     async with session_factory() as session:
         refreshed = await UserRepository(session).get_by_telegram_id(8801)
         assert refreshed is not None
         assert refreshed.full_name == "علی رضایی"
-        assert refreshed.phone_number == "09121111111"
+        assert refreshed.phone_number == "+989121111111"
         assert refreshed.birth_date == "1375/07/22"
 
 
@@ -470,7 +470,7 @@ async def test_manual_card_blocked_for_1h_after_card_auto_invoice_and_clears_on_
             yield session
 
         def _make_post_req(img_payload: bytes, amount: int = 50000):
-            b64 = "data:image/jpeg;base64," + base64.b64encode(img_payload).decode()
+            b64 = "data:image/jpeg;base64," + base64.b64encode(b"\xff\xd8\xff\xe0" + img_payload).decode()
             body = {"amount": amount, "receipt_text": "", "receipt_image": b64}
             req = make_mocked_request("POST", "/api/user/topup/card")
             fake_app = {"cache": cache, "bot": None, "settings": SimpleNamespace(ADMIN_CHAT_ID=0)}

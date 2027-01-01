@@ -470,10 +470,10 @@ async def test_manual_receipt_placeholder_and_rejected_reupload(async_session: A
          patch("bot.web.user_topup.db_session", side_effect=_fake_db_session), \
          patch("bot.web.user_topup.get_store_settings", AsyncMock(return_value=store)):
         # First receipt submitted with legacy fallback string 'تصویر فیش پیوست شد'
-        r1 = await post_user_topup_card(_make_req(b"receipt-bytes-1" * 10, "تصویر فیش پیوست شد"))
+        r1 = await post_user_topup_card(_make_req(b"\xff\xd8\xff\xe0" + b"receipt-bytes-1" * 10, "تصویر فیش پیوست شد"))
         assert r1.status == 200
         # Second distinct receipt with empty tracking code MUST NOT collide on placeholder text_hash
-        r2 = await post_user_topup_card(_make_req(b"receipt-bytes-2" * 10, ""))
+        r2 = await post_user_topup_card(_make_req(b"\xff\xd8\xff\xe0" + b"receipt-bytes-2" * 10, ""))
         assert r2.status == 200
 
     # Rejecting the first top-up releases its image hash so it can be re-submitted cleanly

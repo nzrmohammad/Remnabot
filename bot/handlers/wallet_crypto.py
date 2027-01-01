@@ -27,8 +27,10 @@ _render_wallet = render_wallet
 async def _render_ton_invoice(
     bot: Bot, user, user_repo: UserRepository, session: AsyncSession, invoice,
 ) -> None:
+    from urllib.parse import quote
     lang = user.language or "fa"
-    deep_link = f"ton://transfer/{invoice.pay_address}?amount={invoice.nanotons}&text={invoice.comment}"
+    clean_addr = (invoice.pay_address or "").strip()
+    deep_link = f"ton://transfer/{clean_addr}?amount={invoice.nanotons}&text={quote(str(invoice.comment or ''), safe='')}"
 
     kb = InlineKeyboardBuilder()
     tonkeeper_label = "🚀 پرداخت با Tonkeeper / ولت" if lang == "fa" else "🚀 Pay in Tonkeeper"
@@ -73,7 +75,7 @@ async def _render_ton_invoice(
 
 @router.callback_query(F.data.startswith("wallet:ton:check:"))
 async def ton_invoice_check(
-    call: CallbackQuery, bot: Bot, user_repo: UserRepository, session: AsyncSession,
+    call: CallbackQuery, bot: Bot, user_repo: UserRepository, session: AsyncSession, cache=None,
 ):
     try:
         inv_id = int(call.data.split(":", 3)[3])
@@ -113,28 +115,52 @@ async def ton_invoice_check(
         await call.answer()
         return
 
-    if inv.status in ("expired", "cancelled"):
+    from datetime import datetime, timedelta, timezone
+
+    now = datetime.now(timezone.utc)
+    inv_exp = getattr(inv, "expires_at", None)
+    exp_utc = (inv_exp if inv_exp.tzinfo else inv_exp.replace(tzinfo=timezone.utc)) if inv_exp else now
+    is_recently_expired = inv.status == "expired" and (now - exp_utc) <= timedelta(hours=2)
+    if inv.status in ("expired", "cancelled") and not is_recently_expired:
         await call.answer("⚠️ این فاکتور منقضی یا لغو شده است.", show_alert=True)
         return
 
-    # Check on-chain immediately using unified verification (SSOT)
+    # Check on-chain immediately against the invoice's bound pay_address (supports rotated wallets)
     store = await get_store_settings(session)
-    txs = await fetch_ton_transactions(store.ton_wallet_address)
-    from bot.services.crypto.ton import verify_and_credit_ton_invoice
-    matched, new_bal, _ = await verify_and_credit_ton_invoice(session, inv, txs, allow_expired=True, bot=bot)
+    target_ton_addr = (getattr(inv, "pay_address", None) or "").strip() or (store.ton_wallet_address or "").strip()
+    txs = await fetch_ton_transactions(target_ton_addr)
+    from bot.services.crypto.ton import notify_ton_payment_admin, verify_and_credit_ton_invoice
+    matched, new_bal, tx_hash = await verify_and_credit_ton_invoice(
+        session, inv, txs, allow_expired=True, bot=bot, polled_address=target_ton_addr,
+    )
     if matched:
         await session.commit()
+        await notify_ton_payment_admin(bot, session, inv, new_bal, tx_hash, store=store)
+        eff_cache = cache or getattr(bot, "cache", None)
+        if eff_cache:
+            try:
+                if hasattr(eff_cache, "invalidate_user"):
+                    await eff_cache.invalidate_user(inv.telegram_id)
+                elif hasattr(eff_cache, "delete"):
+                    await eff_cache.delete(f"tma:user:{inv.telegram_id}")
+                if hasattr(eff_cache, "delete"):
+                    await eff_cache.delete("tma:admin:overview")
+            except Exception as cache_exc:
+                logger.debug("Failed invalidating cache after manual TON check: %s", cache_exc)
         user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
         lang = user.language or "fa"
         kb = InlineKeyboardBuilder()
         kb.button(text="🛍 خرید سرویس" if lang == "fa" else "🛍 Buy Service", callback_data="menu:services")
         kb.button(text="🏠 منوی اصلی" if lang == "fa" else "🏠 Main Menu", callback_data="nav:main_menu")
         kb.adjust(1)
+        bonus_amt = int(getattr(inv, "_credited_bonus_toman", 0) or 0)
+        bonus_line = f"🎁 پاداش ساعت طلایی : <b>+{bonus_amt:,}</b> تومان\n" if bonus_amt > 0 else ""
         msg = (
             f"🎉 <b>کیف پول شما با موفقیت شارژ شد!</b>\n"
             f"{SEPARATOR}\n"
             f"💎 دریافتی : <code>{inv.amount_ton} TON</code>\n"
             f"💰 مبلغ شارژ : <b>{inv.amount_toman:,}</b> تومان\n"
+            f"{bonus_line}"
             f"👛 موجودی جدید : <b>{new_bal:,}</b> تومان"
         )
         await render_menu(bot, user, user_repo, msg, kb.as_markup())
@@ -164,14 +190,19 @@ async def ton_invoice_cancel(
         await call.answer("❌ فاکتور یافت نشد یا متعلق به شما نیست.", show_alert=True)
         return
 
-    await crypto_repo.mark_cancelled(inv_id)
+    if inv.status != "pending":
+        msg = "✅ این فاکتور قبلاً پرداخت شده است و قابل لغو نیست." if inv.status == "paid" else "⚠️ این فاکتور دیگر فعال نیست."
+        await call.answer(msg, show_alert=True)
+        return
+
+    cancelled = await crypto_repo.mark_cancelled(inv_id, call.from_user.id)
     await session.commit()
 
     user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
     lang = user.language or "fa"
     wallet_repo = WalletRepository(session)
     await _render_wallet(bot, user, user_repo, wallet_repo, lang)
-    await call.answer("❌ فاکتور پرداخت لغو شد.")
+    await call.answer("❌ فاکتور پرداخت لغو شد." if cancelled else "⚠️ این فاکتور قابل لغو نبود.")
 
 
 def _get_chain_verifier_and_notifier(currency: str):
@@ -376,11 +407,16 @@ async def chain_invoice_cancel(
         await call.answer("❌ فاکتور یافت نشد یا متعلق به شما نیست.", show_alert=True)
         return
 
-    await crypto_repo.mark_cancelled(inv_id)
+    if inv.status != "pending":
+        msg = "✅ این فاکتور قبلاً پرداخت شده است و قابل لغو نیست." if inv.status == "paid" else "⚠️ این فاکتور دیگر فعال نیست."
+        await call.answer(msg, show_alert=True)
+        return
+
+    cancelled = await crypto_repo.mark_cancelled(inv_id, call.from_user.id)
     await session.commit()
 
     user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
     lang = user.language or "fa"
     wallet_repo = WalletRepository(session)
     await _render_wallet(bot, user, user_repo, wallet_repo, lang)
-    await call.answer("❌ فاکتور پرداخت لغو شد.")
+    await call.answer("❌ فاکتور پرداخت لغو شد." if cancelled else "⚠️ این فاکتور قابل لغو نبود.")

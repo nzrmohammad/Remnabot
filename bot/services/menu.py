@@ -392,7 +392,7 @@ def append_tma_open_button(
     from aiogram.types import WebAppInfo
 
     btn_text = label or ("📱 مشاهده در مینی‌اپ" if (lang or "fa") == "fa" else "📱 Open in Mini App")
-    kb.button(text=btn_text, web_app=WebAppInfo(url=tma_url))
+    kb.button(text=btn_text, web_app=WebAppInfo(url=tma_url), style="primary")
     return True
 
 

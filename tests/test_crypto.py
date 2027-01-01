@@ -756,11 +756,11 @@ async def test_send_rate_notification_deletes_previous_message(session_factory):
         # Must have sent new message
         assert bot.send_message.called
 
-        # Must have saved new message ID 99999
+        # Must have saved new message record (with chat_id for safe cross-chat cleanup)
         async with session_factory() as session:
             repo = AppSettingRepository(session)
             val = await repo.get("last_admin_crypto_rate_msg_ids")
-            assert json.loads(val) == [99999]
+            assert json.loads(val) == [{"chat_id": -100123456789, "message_id": 99999}]
 
 
 

@@ -567,15 +567,12 @@
               <div class="flex flex-col gap-2 py-1 border-t border-card-border pt-2.5">
                 <div class="min-w-0">
                   <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/layers.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="icon_pack_t">سبک آیکون‌ها</span></span>
-                  <span class="text-[10.5px] t-muted block mt-0.5 leading-snug" data-i18n="icon_pack_d">فلوئنت، سولار، لوسید، فسفر، مینگ‌کیوت یا تلگرام</span>
+                  <span class="text-[10.5px] t-muted block mt-0.5 leading-snug" data-i18n="icon_pack_d">تلگرام، سولار یا لوسید</span>
                 </div>
                 <div class="grid grid-cols-3 gap-1 segmented-track card-inset p-1 rounded-lg w-full text-center" dir="ltr" role="group" aria-label="انتخاب پک آیکون">
-                  <button type="button" id="iconPackTelegramBtn" data-act="setUserIconPack" data-arg="telegram" data-i18n="icon_pack_telegram_btn" class="px-1.5 py-1 text-[10.5px] rounded-md font-bold transition tab-pill-active whitespace-nowrap">Telegram</button>
-                  <button type="button" id="iconPackSolarBtn" data-act="setUserIconPack" data-arg="solar" data-i18n="icon_pack_solar_btn" class="px-1.5 py-1 text-[10.5px] rounded-md font-medium transition t-muted hover:t-main whitespace-nowrap">Solar</button>
-                  <button id="iconPackLucideBtn" data-act="setUserIconPack" data-arg="lucide" data-i18n="icon_pack_lucide_btn" class="px-1.5 py-1 text-[10.5px] rounded-md font-medium transition t-muted hover:t-main whitespace-nowrap">Lucide</button>
-                  <button type="button" id="iconPackPhosphorBtn" data-act="setUserIconPack" data-arg="phosphor" data-i18n="icon_pack_phosphor_btn" class="px-1.5 py-1 text-[10.5px] rounded-md font-medium transition t-muted hover:t-main whitespace-nowrap">Phosphor</button>
-                  <button type="button" id="iconPackMingcuteBtn" data-act="setUserIconPack" data-arg="mingcute" data-i18n="icon_pack_mingcute_btn" class="px-1.5 py-1 text-[10.5px] rounded-md font-medium transition t-muted hover:t-main whitespace-nowrap">MingCute</button>
-                  <button type="button" id="iconPackFluentBtn" data-act="setUserIconPack" data-arg="fluent" data-i18n="icon_pack_fluent_btn" class="px-1.5 py-1 text-[10.5px] rounded-md font-medium transition t-muted hover:t-main whitespace-nowrap">Fluent</button>
+                  <button type="button" id="iconPackTelegramBtn" data-act="setUserIconPack" data-arg="telegram" class="px-1.5 py-1 text-[10.5px] rounded-md font-bold transition tab-pill-active whitespace-nowrap inline-flex items-center justify-center gap-1"><img src="/static/img/icons/telegram/wallet.svg?v=tg5" data-icon-fixed="1" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" aria-hidden="true" /><span data-i18n="icon_pack_telegram_btn">Telegram</span></button>
+                  <button type="button" id="iconPackSolarBtn" data-act="setUserIconPack" data-arg="solar" class="px-1.5 py-1 text-[10.5px] rounded-md font-medium transition t-muted hover:t-main whitespace-nowrap inline-flex items-center justify-center gap-1"><img src="/static/img/icons/solar/wallet.svg?v=fl2" data-icon-fixed="1" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" aria-hidden="true" /><span data-i18n="icon_pack_solar_btn">Solar</span></button>
+                  <button type="button" id="iconPackLucideBtn" data-act="setUserIconPack" data-arg="lucide" class="px-1.5 py-1 text-[10.5px] rounded-md font-medium transition t-muted hover:t-main whitespace-nowrap inline-flex items-center justify-center gap-1"><img src="/static/img/icons/lucide/wallet.svg?v=fl2" data-icon-fixed="1" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" aria-hidden="true" /><span data-i18n="icon_pack_lucide_btn">Lucide</span></button>
                 </div>
               </div>
 
@@ -604,6 +601,20 @@
                   <button type="button" id="hapticImportantBtn" data-act="setUserHapticProfile" data-arg="important" data-i18n="haptic_important_btn" class="px-2 py-1 text-[10.5px] rounded-md font-medium transition t-muted hover:t-main whitespace-nowrap">فقط مهم</button>
                   <button type="button" id="hapticOffBtn" data-act="setUserHapticProfile" data-arg="off" data-i18n="haptic_off_btn" class="px-2 py-1 text-[10.5px] rounded-md font-medium transition t-muted hover:t-main whitespace-nowrap">خاموش</button>
                 </div>
+              </div>
+
+              <!-- Reduce Motion / Celebration Effects Toggle -->
+              <div class="flex items-center justify-between gap-2 py-1 border-t border-card-border pt-2.5">
+                <div class="min-w-0 flex-1">
+                  <span class="t-main font-medium flex items-center gap-1.5"><img src="/static/img/icons/gauge.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0 inline-block" width="16" height="16" alt="" /><span data-i18n="set_reduce_motion_t">کاهش انیمیشن و افکت‌ها</span></span>
+                  <span class="text-[10.5px] t-muted block mt-0.5 leading-snug" data-i18n="set_reduce_motion_d">توقف افکت جشن، برف و انیمیشن‌ها برای روان‌تر شدن گوشی</span>
+                </div>
+                <label dir="ltr" class="relative inline-flex items-center cursor-pointer shrink-0">
+                  <input type="checkbox" id="settingToggleReduceMotion" class="sr-only switch-checkbox" data-change="toggleReduceMotion" data-arg="$checked">
+                  <div class="switch-label w-11 h-6 bg-slate-700 rounded-full transition-colors duration-200 flex items-center px-0.5">
+                    <div class="switch-ball w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-200"></div>
+                  </div>
+                </label>
               </div>
             </div>
 

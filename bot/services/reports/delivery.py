@@ -129,8 +129,8 @@ async def _deliver_admin_report(
                     for c_id, m_id in batch:
                         try:
                             await bot.delete_message(chat_id=c_id, message_id=m_id)
-                        except Exception:
-                            pass
+                        except Exception as del_err:
+                            logger.debug("Could not delete prior admin report %s/%s: %s", clean_key, m_id, del_err)
     except Exception as clean_err:
         logger.debug("Failed cleaning previous admin report messages: %s", clean_err)
 
@@ -146,23 +146,11 @@ async def _deliver_admin_report(
                 delivered_to_group = True
             except Exception as exc:
                 logger.warning(
-                    "Admin report delivery to chat %s (topic %s) failed: %s",
+                    "Admin report delivery to chat %s (topic %s) failed (refusing General fallback): %s",
                     settings.ADMIN_CHAT_ID,
                     topic_id,
                     exc,
                 )
-                if thread_kwargs:
-                    try:
-                        msg = await _safe_send_message(bot, settings.ADMIN_CHAT_ID, chunk)
-                        if msg:
-                            new_sent_records.append([settings.ADMIN_CHAT_ID, msg.message_id])
-                        delivered_to_group = True
-                    except Exception as fallback_exc:
-                        logger.warning(
-                            "Admin report delivery to chat %s without thread also failed: %s",
-                            settings.ADMIN_CHAT_ID,
-                            fallback_exc,
-                        )
 
         if target_user_id:
             try:
@@ -172,7 +160,7 @@ async def _deliver_admin_report(
             except Exception as direct_exc:
                 logger.warning("Admin report direct delivery to admin %s failed: %s", target_user_id, direct_exc)
 
-        if not delivered_to_group and settings.ADMIN_IDS:
+        if not delivered_to_group and not settings.ADMIN_CHAT_ID and settings.ADMIN_IDS:
             for aid in settings.ADMIN_IDS:
                 if aid == target_user_id:
                     continue

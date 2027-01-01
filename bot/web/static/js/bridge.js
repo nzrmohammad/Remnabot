@@ -42,11 +42,17 @@
 
   const copyBtns = document.querySelectorAll('#copyBtn, .btn-copy-bridge');
   copyBtns.forEach((btn) => {
+    const origText = btn.textContent;
+    let resetTimer = null;
     btn.addEventListener('click', () => {
       const copyText = String(btn.dataset.copyText || '').trim();
       const copiedMsg = String(btn.dataset.copiedMsg || 'کپی شد.');
       if (navigator.clipboard && copyText) {
-        navigator.clipboard.writeText(copyText).then(() => alert(copiedMsg)).catch(() => {});
+        navigator.clipboard.writeText(copyText).then(() => {
+          btn.textContent = copiedMsg;
+          clearTimeout(resetTimer);
+          resetTimer = setTimeout(() => { btn.textContent = origText; }, 1800);
+        }).catch(() => {});
       }
     });
   });

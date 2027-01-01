@@ -409,7 +409,7 @@ async def test_user_topup_card_validation_and_duplicate_prevention():
             headers={"Content-Type": "application/json"},
             app=app,
         )
-        req_valid.json = AsyncMock(return_value={"amount": 20000, "receipt_text": "TRX-123456789", "receipt_image": "data:image/jpeg;base64,AQIDBA=="})
+        req_valid.json = AsyncMock(return_value={"amount": 20000, "receipt_text": "TRX-123456789", "receipt_image": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/"})
         resp1 = await post_user_topup_card(req_valid)
         assert resp1.status == 200
         assert json.loads(resp1.text)["ok"] is True
@@ -420,7 +420,7 @@ async def test_user_topup_card_validation_and_duplicate_prevention():
             headers={"Content-Type": "application/json"},
             app=app,
         )
-        req_dup.json = AsyncMock(return_value={"amount": 20000, "receipt_text": "OTHER-TEXT", "receipt_image": "data:image/jpeg;base64,AQIDBA=="})
+        req_dup.json = AsyncMock(return_value={"amount": 20000, "receipt_text": "OTHER-TEXT", "receipt_image": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/"})
         resp2 = await post_user_topup_card(req_dup)
         assert resp2.status == 400
         data2 = json.loads(resp2.text)

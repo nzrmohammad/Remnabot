@@ -61,8 +61,8 @@ def main_menu_keyboard(
     kb.button(text=t(lang, "btn_account_mgmt"), callback_data="menu:account")
     kb.button(text=t(lang, "btn_quick_stats"), callback_data="menu:stats")
     # row 2
-    kb.button(text=t(lang, "btn_services"), callback_data="menu:services")
-    kb.button(text=t(lang, "btn_wallet"), callback_data="menu:wallet")
+    kb.button(text=t(lang, "btn_services"), callback_data="menu:services", style="success")
+    kb.button(text=t(lang, "btn_wallet"), callback_data="menu:wallet", style="success")
     # row 3 (Wheel | Gift)
     kb.button(text=t(lang, "btn_gifts"), callback_data="menu:gift")
     kb.button(text=t(lang, "btn_wheel"), callback_data="menu:wheel")
@@ -79,9 +79,9 @@ def main_menu_keyboard(
     btn_user_panel_text = t(lang, "btn_user_panel")
     if web_app_url:
         user_tma_url = f"{web_app_url.rstrip('/')}/app"
-        kb.button(text=btn_user_panel_text, web_app=WebAppInfo(url=user_tma_url))
+        kb.button(text=btn_user_panel_text, web_app=WebAppInfo(url=user_tma_url), style="primary")
     else:
-        kb.button(text=btn_user_panel_text, callback_data="nav:user_tma:nourl")
+        kb.button(text=btn_user_panel_text, callback_data="nav:user_tma:nourl", style="primary")
     sizes.append(1)
 
     if is_admin:

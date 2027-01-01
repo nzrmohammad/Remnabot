@@ -1018,6 +1018,33 @@ function renderFilteredShopPlans() {
   const isEn = _shopIsEn();
   const moneyUnit = _shopTr('تومان', 'Toman');
 
+  // Real usage-based single best-fit plan recommendation (no invented numbers)
+  const actSub = window.lastUserData?.active_subscription;
+  let estMonthlyGb = 0;
+  if (actSub) {
+    const usedGb = Number(actSub.traffic_used_gb ?? actSub.used_gb ?? 0);
+    const todayGb = Number(actSub.today_used_gb ?? 0);
+    const yestGb = Number(actSub.yesterday_used_gb ?? 0);
+    const limDays = Number(actSub.duration_days ?? 0);
+    const leftDays = Number(actSub.days_left ?? 0);
+    const elapsedDays = (limDays > 0 && leftDays >= 0 && limDays > leftDays) ? Math.max(1, limDays - leftDays) : 0;
+    let dailyGb = 0;
+    if (elapsedDays >= 3 && usedGb > 0.5) dailyGb = usedGb / elapsedDays;
+    else if (yestGb > 0.2) dailyGb = yestGb;
+    else if (todayGb > 0.2) dailyGb = todayGb;
+    if (dailyGb >= 0.2) estMonthlyGb = Math.round(dailyGb * 30);
+  }
+  let recommendedPlanId = null;
+  if (currentShopCategory === 'full' && estMonthlyGb >= 5) {
+    const candidates = plans.filter(x => Number(x.traffic_gb) > 0 && Number(x.duration_days) >= 25);
+    if (candidates.length > 0) {
+      const covering = candidates.filter(x => Number(x.traffic_gb) >= estMonthlyGb);
+      const pool = covering.length > 0 ? covering : candidates;
+      pool.sort((a, b) => Math.abs(Number(a.traffic_gb) - estMonthlyGb) - Math.abs(Number(b.traffic_gb) - estMonthlyGb));
+      recommendedPlanId = pool[0]?.id ?? null;
+    }
+  }
+
   shopContainer.innerHTML = plans.map(p => {
     const planText = `${p.name || ''} ${p.description || ''}`.toLowerCase();
     const planBadgeKey = (p.badge || '').toLowerCase().trim();
@@ -1245,11 +1272,22 @@ function renderFilteredShopPlans() {
         <span class="text-[9.5px] opacity-90 shrink-0">${_shopTr('همراه و ثابت', 'All ISPs')}</span>
       </div>
     ` : '';
+    const estMonthlyLabel = fmtTraffic(estMonthlyGb, { html: false });
+    const smartReasonHtml = (recommendedPlanId !== null && p.id === recommendedPlanId && estMonthlyGb >= 5) ? `
+      <div class="rounded-xl px-2.5 py-1.5 mt-2 s-accent-soft border text-[10.5px] font-medium flex items-center gap-1.5 leading-snug">
+        ${_shopIcon('zap', 'w-3.5 h-3.5 shrink-0')}
+        <span>${_shopTr(
+          `بر اساس مصرف اخیر شما (حدود ${estMonthlyLabel} در ماه)، این بسته مناسب‌تر است.`,
+          `Based on your recent usage (~${estMonthlyLabel}/mo), this plan fits best.`
+        )}</span>
+      </div>
+    ` : '';
     return `
       <div class="shop-plan-card card p-3.5 border ${badgeBorderClass} relative overflow-hidden group">
         ${planBadge}
         ${cardHeaderHtml}
         ${tunnelBannerHtml}
+        ${smartReasonHtml}
         ${limitedStockBlock}
         ${hasDiscountBadges ? `
           <div class="plan-discounts-box hidden flex items-center justify-start gap-1.5 flex-wrap my-2.5 -ml-2" dir="ltr">
@@ -1714,6 +1752,7 @@ async function executePurchase() {
   const isUsernameVisible = Boolean(customUsernameWrap && !customUsernameWrap.classList.contains('hidden'));
   const customUsername = isUsernameVisible ? (customUsernameInput?.value || '').trim() : '';
   if (isUsernameVisible && customUsername && !/^[a-zA-Z0-9_]{3,32}$/.test(customUsername)) {
+    _purchaseInFlight = false;
     showToast(_shopTr('⚠️ نام کاربری باید بین 3 تا 32 کاراکتر (فقط حروف انگلیسی، اعداد و _) باشد.', '⚠️ Username must be 3-32 characters (letters, numbers, and _ only).'));
     hapticFeedback('error');
     customUsernameInput?.focus();
@@ -1791,7 +1830,12 @@ async function executePurchase() {
       }
     }
   } catch (err) {
-    showToast(_shopTr('❌ خطا در برقراری ارتباط با سرور.', '❌ Server connection error.'), 'error');
+    showToast(
+      _shopTr('❌ اینترنت ناپایدار است؛ ثبت خرید انجام نشد.', '❌ Unstable connection; purchase could not complete.'),
+      'error',
+      6500,
+      { actionLabel: _shopTr('تلاش مجدد', 'Retry'), onRetry: executePurchase }
+    );
   } finally {
     _purchaseInFlight = false;
     if (confirmBtn) {
@@ -1885,6 +1929,18 @@ function setupBuyButtons() {
       );
       const planNameLow = String(planObj.name || '').toLowerCase();
       const isIranServerPlan = planBadge === 'iran' || planNameLow.includes('ایران') || planNameLow.includes('iran');
+      const isNonTunnelPlan = isFullPlan && _getFullPlanTier({
+        ...planObj,
+        description: cachedService?.description || planObj.description || '',
+      }) === 'normal';
+      const nonTunnelWarningItems = isNonTunnelPlan ? [{
+        icon: 'warning',
+        tone: 'amber',
+        textHtml: _shopTr(
+          'این بسته <b>بدون تانل اختصاصی</b> است؛ در صورت مشکل یا اختلال در اینترنت ممکن است کندی یا قطعی را احساس کنید.',
+          'This plan has <b>no dedicated tunnel</b>; during internet disruptions you may experience slowdowns or disconnects.'
+        ),
+      }] : [];
       const safePlanTitle = formatPlanTitle(planObj.name, { iconPosition: 'left' });
 
       const openCheckoutOrIran = () => {
@@ -1975,6 +2031,7 @@ function setupBuyButtons() {
                     'To keep both plans active separately, enable <b>“Create as New Subscription”</b> on the next step.'
                   ),
                 },
+                ...nonTunnelWarningItems,
               ],
             }),
             actionText: _shopTr('متوجه شدم، ادامه خرید', 'I Understand, Continue'),
@@ -2048,6 +2105,7 @@ function setupBuyButtons() {
                     'Need only extra traffic or days? Add-ons preserve your remaining balance cleanly.'
                   ),
                 },
+                ...nonTunnelWarningItems,
               ],
             }),
             actionText: _shopTr('ادامه و ورود به پیش‌فاکتور', 'Proceed to Checkout'),

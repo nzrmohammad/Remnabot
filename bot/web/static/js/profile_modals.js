@@ -1073,20 +1073,35 @@ function closeKillSingleDeviceModal() {
   if (m) m.classList.add('hidden');
 }
 
-async function confirmKillSingleDevice() {
-  const hwid = pendingKillSingleHwid;
+let _killDeviceInFlight = false;
+
+async function confirmKillSingleDevice(retryHwid = null) {
+  const hwid = retryHwid || pendingKillSingleHwid;
+  if (!hwid || _killDeviceInFlight) return;
+  _killDeviceInFlight = true;
   closeKillSingleDeviceModal();
-  if (!hwid) return;
   try {
     const res = await window.api.killDevice(hwid, window.currentAccountId);
     if (res && res.ok) {
       showToast(_appTr('✅ دستگاه با موفقیت قطع شد.', '✅ Device disconnected successfully.'));
       syncUserDataWithApi();
     } else {
-      showToast(`❌ ${res?.error || _appTr('خطا در قطع دستگاه', 'Failed to disconnect device')}`);
+      showToast(
+        `❌ ${res?.error || _appTr('خطا در قطع دستگاه', 'Failed to disconnect device')}`,
+        'error',
+        5500,
+        { actionLabel: _appTr('تلاش مجدد', 'Retry'), onRetry: () => confirmKillSingleDevice(hwid) }
+      );
     }
   } catch (e) {
-    showToast(_appTr('❌ خطا در برقراری ارتباط با سرور.', '❌ Server connection error.'));
+    showToast(
+      _appTr('❌ اینترنت ناپایدار است؛ قطع دستگاه انجام نشد.', '❌ Unstable connection; could not disconnect device.'),
+      'error',
+      6000,
+      { actionLabel: _appTr('تلاش مجدد', 'Retry'), onRetry: () => confirmKillSingleDevice(hwid) }
+    );
+  } finally {
+    _killDeviceInFlight = false;
   }
 }
 

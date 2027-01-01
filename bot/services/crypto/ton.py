@@ -4,6 +4,7 @@ import base64
 import logging
 from datetime import datetime, timedelta, timezone
 from typing import Any
+from urllib.parse import quote
 
 import aiohttp
 
@@ -63,20 +64,29 @@ async def fetch_ton_transactions(address: str, limit: int = 100, max_pages: int 
     try:
         async with shared_http_session(timeout=timeout) as session:
             for _ in range(max(1, int(max_pages))):
-                url = f"https://toncenter.com/api/v2/getTransactions?address={clean_addr}&limit={limit}"
+                url = f"https://toncenter.com/api/v2/getTransactions?address={quote(clean_addr, safe='')}&limit={limit}"
                 if cursor_lt and cursor_hash:
-                    url += f"&lt={cursor_lt}&hash={cursor_hash}"
+                    url += f"&lt={quote(cursor_lt, safe='')}&hash={quote(cursor_hash, safe='')}"
                 async with session.get(url, headers=headers) as resp:
                     if resp.status != 200:
+                        logger.warning(
+                            "TonCenter API returned HTTP %s for %s%s",
+                            resp.status,
+                            clean_addr[:12],
+                            " (rate limit — consider setting TONCENTER_API_KEY)" if resp.status == 429 else "",
+                        )
                         break
                     data = await resp.json()
                     if not data.get("ok"):
+                        logger.warning("TonCenter API error response for %s: %s", clean_addr[:12], data.get("error"))
                         break
                     raw_txs = data.get("result", [])
                     if not raw_txs:
                         break
                     for tx in raw_txs:
                         in_msg = tx.get("in_msg") or {}
+                        if in_msg.get("bounced"):
+                            continue
                         val_str = in_msg.get("value", "0")
                         try:
                             nanotons = int(val_str)
@@ -192,12 +202,16 @@ async def verify_and_credit_ton_invoice(
 
         paid_inv = await crypto_repo.mark_paid(inv.id, tx_hash, allow_expired=allow_expired, max_expired_grace_minutes=120)
         if not paid_inv:
+            fresh_inv = await crypto_repo.get_by_id(inv.id)
+            if fresh_inv and fresh_inv.status == "paid":
+                w = await wallet_repo.get_wallet(fresh_inv.telegram_id)
+                return True, (w.balance if w else 0), getattr(fresh_inv, "tx_hash", "") or ""
             continue
 
         try:
             from bot.services.promotions import credit_topup_with_happy_hour
 
-            new_bal, _bonus_amt = await credit_topup_with_happy_hour(
+            new_bal, bonus_amt = await credit_topup_with_happy_hour(
                 session,
                 wallet_repo,
                 inv.telegram_id,
@@ -205,9 +219,10 @@ async def verify_and_credit_ton_invoice(
                 reason="topup_crypto",
                 reference=f"crypto:{inv.id}",
             )
+            inv._credited_bonus_toman = bonus_amt
             logger.info(
-                "TON invoice paid and credited: invoice_id=%s tg_id=%s tx_hash=%s amount_toman=%s new_balance=%s",
-                inv.id, inv.telegram_id, tx_hash, inv.amount_toman, new_bal,
+                "TON invoice paid and credited: invoice_id=%s tg_id=%s tx_hash=%s amount_toman=%s bonus=%s new_balance=%s",
+                inv.id, inv.telegram_id, tx_hash, inv.amount_toman, bonus_amt, new_bal,
             )
         except Exception as exc:
             logger.error("Failed to credit wallet for TON invoice %s: %s", inv.id, exc, exc_info=True)
@@ -227,6 +242,55 @@ async def verify_and_credit_ton_invoice(
         return True, new_bal, tx_hash
 
     return False, 0, ""
+
+
+async def notify_ton_payment_admin(
+    bot: Any,
+    session: Any,
+    live_inv: Any,
+    new_balance: int,
+    tx_hash: str,
+    *,
+    store: Any = None,
+    settings: Any = None,
+) -> None:
+    """Send TON settlement report to the configured Crypto/Topups admin topic (SSOT)."""
+    if not bot:
+        return
+    eff_settings = settings or get_settings()
+    admin_chat_id = getattr(eff_settings, "ADMIN_CHAT_ID", None)
+    if not admin_chat_id:
+        return
+    try:
+        eff_store = store or await get_store_settings(session)
+        topic_id = (
+            eff_store.topic_crypto
+            or eff_settings.ADMIN_TOPIC_CRYPTO
+            or eff_store.topic_topups
+            or eff_settings.ADMIN_TOPIC_TOPUPS
+        )
+        thread_kwargs = admin_thread_kwargs(topic_id=topic_id)
+        bonus_amt = int(getattr(live_inv, "_credited_bonus_toman", 0) or 0)
+        admin_bonus_line = f"🎁 پاداش ساعت طلایی : <b>+{bonus_amt:,}</b> تومان\n" if bonus_amt > 0 else ""
+        tx_line = (
+            f"🌐 <a href=\"https://tonviewer.com/transaction/{quote(tx_hash, safe='')}\">مشاهده تراکنش در Tonviewer</a>\n\n"
+            if tx_hash
+            else "\n"
+        )
+        admin_msg = (
+            f"💎 <b>شارژ خودکار کیف پول با تون (TON)</b>\n"
+            f"──────────────────\n"
+            f"👤 کاربر : <code>{live_inv.telegram_id}</code>\n"
+            f"💰 مبلغ شارژ : <b>{live_inv.amount_toman:,}</b> تومان\n"
+            f"{admin_bonus_line}"
+            f"💎 مقدار دریافتی : <code>{live_inv.amount_ton} TON</code>\n"
+            f"🏷 شناسه پیگیری (Comment) : <code>{live_inv.comment}</code>\n"
+            f"{tx_line}"
+            f"👛 موجودی جدید : <b>{new_balance:,}</b> تومان"
+        )
+        await bot.send_message(admin_chat_id, admin_msg, **thread_kwargs)
+    except Exception as exc:
+        logger.warning("Failed to notify admin chat of TON topup: %s", exc)
 
 
 async def verify_and_process_payments(bot: Any, session_factory: Any) -> int:
@@ -340,21 +404,26 @@ async def verify_and_process_payments(bot: Any, session_factory: Any) -> int:
                         )
                         kb.adjust(1)
 
+                        bonus_amt = int(getattr(live_inv, "_credited_bonus_toman", 0) or 0)
                         if lang == "fa":
+                            bonus_line = f"🎁 پاداش ساعت طلایی : <b>+{bonus_amt:,}</b> تومان\n" if bonus_amt > 0 else ""
                             user_msg = (
                                 f"🎉 <b>کیف پول شما با موفقیت شارژ شد!</b>\n"
                                 f"──────────────────\n"
                                 f"💎 مقدار دریافتی : <code>{live_inv.amount_ton} TON</code>\n"
                                 f"💰 مبلغ شارژ : <b>{live_inv.amount_toman:,}</b> تومان\n"
+                                f"{bonus_line}"
                                 f"👛 موجودی جدید کیف پول : <b>{new_balance:,}</b> تومان\n\n"
                                 f"💡 اکنون می‌توانید با انتخاب دکمه زیر، پلن مورد نظر خود را خریداری کنید."
                             )
                         else:
+                            bonus_line = f"🎁 Happy Hour Bonus : <b>+{bonus_amt:,}</b> Toman\n" if bonus_amt > 0 else ""
                             user_msg = (
                                 f"🎉 <b>Wallet Top-up Successful!</b>\n"
                                 f"──────────────────\n"
                                 f"💎 Received : <code>{live_inv.amount_ton} TON</code>\n"
                                 f"💰 Credited : <b>{live_inv.amount_toman:,}</b> Toman\n"
+                                f"{bonus_line}"
                                 f"👛 New Balance : <b>{new_balance:,}</b> Toman"
                             )
                         await bot.send_message(live_inv.telegram_id, user_msg, reply_markup=kb.as_markup())
@@ -362,28 +431,9 @@ async def verify_and_process_payments(bot: Any, session_factory: Any) -> int:
                         logger.warning("Failed to notify user %d of TON topup: %s", live_inv.telegram_id, exc)
 
                     # Send admin notification
-                    try:
-                        topic_id = (
-                            store.topic_crypto
-                            or settings.ADMIN_TOPIC_CRYPTO
-                            or store.topic_topups
-                        )
-                        thread_kwargs = admin_thread_kwargs(topic_id=topic_id)
-
-                        tx_url = f"https://tonviewer.com/transaction/{tx_hash}"
-                        admin_msg = (
-                            f"💎 <b>شارژ خودکار کیف پول با تون (TON)</b>\n"
-                            f"──────────────────\n"
-                            f"👤 کاربر : <code>{live_inv.telegram_id}</code>\n"
-                            f"💰 مبلغ شارژ : <b>{live_inv.amount_toman:,}</b> تومان\n"
-                            f"💎 مقدار دریافتی : <code>{live_inv.amount_ton} TON</code>\n"
-                            f"🏷 شناسه پیگیری (Comment) : <code>{live_inv.comment}</code>\n"
-                            f"🌐 <a href=\"{tx_url}\">مشاهده تراکنش در Tonviewer</a>\n\n"
-                            f"👛 موجودی جدید : <b>{new_balance:,}</b> تومان"
-                        )
-                        await bot.send_message(settings.ADMIN_CHAT_ID, admin_msg, **thread_kwargs)
-                    except Exception as exc:
-                        logger.warning("Failed to notify admin chat of TON topup: %s", exc)
+                    await notify_ton_payment_admin(
+                        bot, session, live_inv, new_balance, tx_hash, store=store, settings=settings
+                    )
 
     return processed_count
 

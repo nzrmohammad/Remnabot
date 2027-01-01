@@ -412,8 +412,12 @@ async def post_user_topup_stars(request: web.Request) -> web.Response:
     if err:
         return err
 
+    is_en = resolve_tma_lang(request) == "en"
     if user_auth.get("is_preview"):
-        return web.json_response({"ok": False, "message": "این عملیات در حالت پیش‌نمایش در دسترس نیست."}, status=400)
+        return web.json_response(
+            {"ok": False, "message": "Not available in preview mode." if is_en else "این عملیات در حالت پیش‌نمایش در دسترس نیست."},
+            status=400,
+        )
 
     try:
         body = await request.json()
@@ -425,7 +429,7 @@ async def post_user_topup_stars(request: web.Request) -> web.Response:
     try:
         amount = int(body.get("amount") or 0)
     except (ValueError, TypeError):
-        return web.json_response({"ok": False, "message": "مبلغ نامعتبر است."}, status=400)
+        return web.json_response({"ok": False, "message": "Invalid amount." if is_en else "مبلغ نامعتبر است."}, status=400)
     telegram_id = int(user_auth.get("id"))
 
     async with db_session(request) as session:
@@ -433,40 +437,69 @@ async def post_user_topup_stars(request: web.Request) -> web.Response:
         if inv_err:
             return inv_err
 
+        from bot.services.app_settings import is_maintenance
+        if await is_maintenance(session):
+            return web.json_response(
+                {"ok": False, "message": "System is under maintenance. Please try again shortly." if is_en else "ربات در حال تعمیر و نگهداری است. لطفاً کمی بعد تلاش کنید."},
+                status=503,
+            )
+
         store = await get_store_settings(session)
         if not getattr(store, "stars_enabled", False):
-            return web.json_response({"ok": False, "message": "پرداخت با استارز در حال حاضر غیرفعال است."}, status=400)
+            return web.json_response(
+                {"ok": False, "message": "Telegram Stars payment is currently disabled." if is_en else "پرداخت با استارز در حال حاضر غیرفعال است."},
+                status=400,
+            )
 
         min_amt = store.topup_min_amount or 10000
         if amount < min_amt:
-            return web.json_response({"ok": False, "message": f"حداقل مبلغ شارژ {min_amt:,} تومان است."}, status=400)
+            return web.json_response(
+                {"ok": False, "message": f"Minimum top-up amount is {min_amt:,} Toman." if is_en else f"حداقل مبلغ شارژ {min_amt:,} تومان است."},
+                status=400,
+            )
 
-        max_amt = getattr(store, "topup_max_amount", 50_000_000) or 50_000_000
+        max_amt = _resolve_topup_max(store)
         if amount > max_amt:
-            return web.json_response({"ok": False, "message": f"حداکثر مبلغ شارژ {max_amt:,} تومان است."}, status=400)
+            return web.json_response(
+                {"ok": False, "message": f"Maximum top-up amount is {max_amt:,} Toman." if is_en else f"حداکثر مبلغ شارژ {max_amt:,} تومان است."},
+                status=400,
+            )
 
         rate = resolve_stars_rate(getattr(store, "stars_rate_toman", 0), getattr(store, "usdt_rate_toman", 0))
         if rate <= 0:
-            return web.json_response({"ok": False, "message": "نرخ تبدیل تلگرام استارز هنوز توسط مدیریت تنظیم نشده است."}, status=400)
+            return web.json_response(
+                {"ok": False, "message": "Telegram Stars exchange rate is not configured yet." if is_en else "نرخ تبدیل تلگرام استارز هنوز توسط مدیریت تنظیم نشده است."},
+                status=400,
+            )
+
+        bot = request.app.get("bot")
+        if not bot:
+            return web.json_response(
+                {"ok": False, "message": "Payment service is temporarily unavailable." if is_en else "سرویس پرداخت موقتاً در دسترس نیست."},
+                status=503,
+            )
 
         stars_count = max(1, math.ceil(amount / rate))
-        bot = request.app["bot"]
         from aiogram.types import LabeledPrice
 
         exp_ts = int(time.time()) + 3600
         payload = f"stars_topup:{telegram_id}:{amount}:{stars_count}:{exp_ts}:{secrets.token_hex(8)}"
         try:
             link = await bot.create_invoice_link(
-                title="شارژ کیف پول",
-                description=f"شارژ مبلغ {amount:,} تومان در کیف پول کاربری",
+                title="Wallet Top-Up" if is_en else "شارژ کیف پول",
+                description=(f"Add {amount:,} Toman to your wallet" if is_en else f"شارژ مبلغ {amount:,} تومان در کیف پول کاربری"),
                 payload=payload,
+                provider_token="",
                 currency="XTR",
-                prices=[LabeledPrice(label=f"شارژ {amount:,} تومان", amount=stars_count)],
+                prices=[LabeledPrice(label=(f"Top-up {amount:,} Toman" if is_en else f"شارژ {amount:,} تومان"), amount=stars_count)],
             )
             return web.json_response({"ok": True, "invoice_link": link, "stars": stars_count, "amount": amount})
         except Exception as exc:
             logger.exception("Failed to generate stars invoice link: %s", exc)
-            return web.json_response({"ok": False, "message": "خطا در تولید فاکتور استارز تلگرام."}, status=500)
+            return web.json_response(
+                {"ok": False, "message": "Failed to create Telegram Stars invoice." if is_en else "خطا در تولید فاکتور استارز تلگرام."},
+                status=500,
+            )
 
 
 async def post_user_redeem_voucher(request: web.Request) -> web.Response:

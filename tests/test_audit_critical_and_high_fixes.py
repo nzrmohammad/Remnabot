@@ -22,7 +22,9 @@ from pathlib import Path
 def test_stars_nonce_released_on_error():
     """Verify stars:nonce:{nonce} is deleted from cache on crediting failure."""
     code = Path("bot/handlers/payment_stars.py").read_text(encoding="utf-8")
-    assert 'await cache.delete(f"stars:nonce:{nonce}")' in code
+    assert 'nonce_key = f"stars:nonce:{nonce}"' in code
+    assert "await cache.delete(nonce_key)" in code
+    assert "await _release_nonce()" in code
 
 
 def test_user_shop_no_runtime_ddl():

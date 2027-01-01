@@ -49,6 +49,17 @@ async def post_user_topup_card(request: web.Request) -> web.Response:
     receipt_info = (body.get("receipt_text") or "").strip()[:500]
     receipt_image = body.get("receipt_image")
 
+    def _is_valid_image_bytes(data: bytes) -> bool:
+        if len(data) < 12:
+            return False
+        if data.startswith(b"\xff\xd8\xff"):  # JPEG
+            return True
+        if data.startswith(b"\x89PNG\r\n\x1a\n"):  # PNG
+            return True
+        if data.startswith((b"GIF87a", b"GIF89a")):  # GIF
+            return True
+        return data[:4] == b"RIFF" and data[8:12] == b"WEBP"  # WEBP
+
     def _decode_and_hash_b64(raw_b64_uri: str) -> tuple[bytes, str]:
         import base64
         b64_part = raw_b64_uri.split("base64,", 1)[1]
@@ -98,6 +109,12 @@ async def post_user_topup_card(request: web.Request) -> web.Response:
             return inv_err
 
         store = await tp.get_store_settings(session)
+        from bot.services.app_settings import is_maintenance
+        if hasattr(session, "execute") and await is_maintenance(session):
+            return web.json_response(
+                {"ok": False, "message": "ربات در حال تعمیر و نگهداری است. لطفاً کمی بعد تلاش کنید."},
+                status=503,
+            )
         if getattr(store, "card_require_phone_verification", False) is True:
             db_user = None
             if hasattr(session, "execute"):
@@ -146,6 +163,12 @@ async def post_user_topup_card(request: web.Request) -> web.Response:
         if amount > max_amount:
             return web.json_response(
                 {"ok": False, "message": f"حداکثر مبلغ شارژ {int(max_amount):,} تومان است."},
+                status=400,
+            )
+
+        if not _is_valid_image_bytes(img_bytes):
+            return web.json_response(
+                {"ok": False, "error": "invalid_image", "message": "محتوای فایل تصویر معتبر نیست. لطفاً فایل JPG، PNG یا WEBP واقعی ارسال کنید."},
                 status=400,
             )
 
@@ -328,6 +351,12 @@ async def post_user_topup_card_auto_create(request: web.Request) -> web.Response
             return inv_err
 
         store = await tp.get_store_settings(session)
+        from bot.services.app_settings import is_maintenance
+        if hasattr(session, "execute") and await is_maintenance(session):
+            return web.json_response(
+                {"ok": False, "message": "ربات در حال تعمیر و نگهداری است. لطفاً کمی بعد تلاش کنید."},
+                status=503,
+            )
         if getattr(store, "card_require_phone_verification", False) is True:
             db_user = None
             if hasattr(session, "execute"):

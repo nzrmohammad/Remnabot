@@ -45,6 +45,33 @@ def _seconds_until_next_target(
     return max(1.0, wait), target_h
 
 
+async def _delete_stored_topic_msgs(bot: Bot, app_repo: AppSettingRepository, key: str, default_chat_id: int | str) -> None:
+    """Delete previously tracked topic alerts (supports legacy [mid] and [cid, mid] / dict records)."""
+    prev_raw = await app_repo.get(key)
+    if not prev_raw:
+        return
+    try:
+        items = json.loads(prev_raw)
+    except Exception as parse_err:
+        logger.debug("Invalid stored message list for %s: %s", key, parse_err)
+        return
+    if not isinstance(items, list):
+        return
+    for entry in items:
+        if isinstance(entry, dict):
+            cid, mid = entry.get("chat_id") or default_chat_id, entry.get("message_id")
+        elif isinstance(entry, (list, tuple)) and len(entry) == 2:
+            cid, mid = entry[0], entry[1]
+        else:
+            cid, mid = default_chat_id, entry
+        if not cid or not mid:
+            continue
+        try:
+            await bot.delete_message(chat_id=cid, message_id=mid)
+        except Exception as del_err:
+            logger.debug("Could not delete prior topic message %s/%s: %s", key, mid, del_err)
+
+
 async def send_rate_notification(bot: Bot, session_factory, hour_str: str = "") -> bool:
     """Fetch market prices, delete previous rate message, and send comprehensive rate alert to crypto topic."""
     settings = get_settings()
@@ -68,18 +95,9 @@ async def send_rate_notification(bot: Bot, session_factory, hour_str: str = "") 
 
         app_repo = AppSettingRepository(session)
 
-        # 1. Delete previous price alert message(s) to avoid clutter in the topic
-        prev_raw = await app_repo.get("last_admin_crypto_rate_msg_ids")
-        if prev_raw:
-            try:
-                prev_ids = json.loads(prev_raw)
-                for mid in prev_ids:
-                    try:
-                        await bot.delete_message(chat_id=settings.ADMIN_CHAT_ID, message_id=mid)
-                    except Exception:
-                        pass
-            except Exception as clean_err:
-                logger.debug("Failed cleaning previous crypto rate alert: %s", clean_err)
+        # 1. Delete previous price alert message(s) when auto_clean_reports is enabled
+        if getattr(store, "auto_clean_reports", True) and settings.ADMIN_CHAT_ID:
+            await _delete_stored_topic_msgs(bot, app_repo, "last_admin_crypto_rate_msg_ids", settings.ADMIN_CHAT_ID)
 
         # 2. Format comprehensive rate alert covering TON, USDT, Stars, and EUR
         alert_text, alert_kb = format_full_crypto_market_alert(
@@ -98,29 +116,19 @@ async def send_rate_notification(bot: Bot, session_factory, hour_str: str = "") 
                     **thread_kwargs,
                 )
                 delivered = True
-                await app_repo.set(
-                    "last_admin_crypto_rate_msg_ids",
-                    json.dumps([sent_msg.message_id]),
-                )
-                await session.commit()
+                if sent_msg and getattr(sent_msg, "message_id", None):
+                    await app_repo.set(
+                        "last_admin_crypto_rate_msg_ids",
+                        json.dumps([{"chat_id": settings.ADMIN_CHAT_ID, "message_id": sent_msg.message_id}]),
+                    )
+                    await session.commit()
             except Exception as exc:
-                logger.warning("Failed to send comprehensive crypto rate alert to admin chat: %s", exc)
-                # Fallback without thread_kwargs if topic delivery fails
-                if thread_kwargs:
-                    try:
-                        sent_msg = await bot.send_message(
-                            settings.ADMIN_CHAT_ID,
-                            alert_text,
-                            reply_markup=alert_kb,
-                        )
-                        delivered = True
-                        await app_repo.set(
-                            "last_admin_crypto_rate_msg_ids",
-                            json.dumps([sent_msg.message_id]),
-                        )
-                        await session.commit()
-                    except Exception as fallback_exc:
-                        logger.warning("Failed fallback send to admin chat: %s", fallback_exc)
+                logger.warning(
+                    "Failed to send crypto rate alert to admin chat %s (topic %s, refusing General fallback): %s",
+                    settings.ADMIN_CHAT_ID,
+                    topic_id,
+                    exc,
+                )
 
         return delivered
 
@@ -188,16 +196,8 @@ async def sync_crypto_rates_with_guard(
         admin_chat_id = getattr(settings, "ADMIN_CHAT_ID", None)
         if blocked and bot and admin_chat_id:
             app_repo = AppSettingRepository(session)
-            prev_spike_raw = await app_repo.get("last_admin_crypto_antispike_msg_ids")
-            if prev_spike_raw:
-                try:
-                    for mid in json.loads(prev_spike_raw):
-                        try:
-                            await bot.delete_message(chat_id=admin_chat_id, message_id=mid)
-                        except Exception:
-                            pass
-                except Exception:
-                    pass
+            if getattr(store, "auto_clean_reports", True):
+                await _delete_stored_topic_msgs(bot, app_repo, "last_admin_crypto_antispike_msg_ids", admin_chat_id)
             topic_id = (
                 store.topic_crypto
                 or getattr(settings, "ADMIN_TOPIC_CRYPTO", None)
@@ -214,7 +214,10 @@ async def sync_crypto_rates_with_guard(
                     **thread_kwargs,
                 )
                 if spike_msg and getattr(spike_msg, "message_id", None):
-                    await app_repo.set("last_admin_crypto_antispike_msg_ids", json.dumps([spike_msg.message_id]))
+                    await app_repo.set(
+                        "last_admin_crypto_antispike_msg_ids",
+                        json.dumps([{"chat_id": admin_chat_id, "message_id": spike_msg.message_id}]),
+                    )
                     await session.commit()
             except Exception as exc:
                 logger.debug("Failed sending anti-spike alert: %s", exc)
