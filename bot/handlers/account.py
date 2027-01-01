@@ -529,7 +529,7 @@ async def device_panic_revoke(
     uid_arg = panel_id if panel_id is not None else known_dev.account_id
     user_uuid = account.get("uuid") if account else None
 
-    await remnawave.delete_hwid_device(uid_arg, known_dev.hwid, user_uuid=user_uuid)
+    await remnawave.delete_hwid_device(uid_arg, known_dev.hwid)
     from bot.db.repositories.device_repo import DeviceRepository
     await DeviceRepository(session).remove_device(known_dev.account_id, known_dev.hwid)
 

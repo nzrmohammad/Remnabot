@@ -2271,6 +2271,50 @@ async def test_gift_inline_and_renew_category_guards_and_bidi():
 
 
 @pytest.mark.anyio
+async def test_device_panic_revoke_does_not_pass_user_uuid_to_delete_hwid():
+    """Regression test: RemnawaveHwidMixin.delete_hwid_device does not accept user_uuid."""
+    from bot.db.models import KnownDevice
+    from bot.handlers.account import device_panic_revoke
+    from bot.services.remnawave_hwid import RemnawaveHwidMixin
+
+    class FakeRemnawave(RemnawaveHwidMixin):
+        def __init__(self):
+            self.deleted_args = None
+            self.revoked_args = None
+
+        async def get_users_by_telegram_id(self, tid):
+            return [{"id": 7, "uuid": "u-uuid-7"}]
+
+        async def delete_hwid_device(self, user_id: int, hwid: str) -> bool:
+            self.deleted_args = (user_id, hwid)
+            return True
+
+        async def revoke_user_subscription(self, user_id, user_uuid=None):
+            self.revoked_args = (user_id, user_uuid)
+            return {"subscriptionUrl": "https://example.com/sub/new"}
+
+    rw = FakeRemnawave()
+    known = KnownDevice(id=81, account_id="7", telegram_id=354986507, hwid="abc-hwid")
+    session = AsyncMock()
+    session.get = AsyncMock(return_value=known)
+    user = MagicMock(language="fa", telegram_id=354986507)
+    user_repo = MagicMock()
+    user_repo.get_or_create = AsyncMock(return_value=user)
+    call = MagicMock(data="acc:devkill:81", from_user=MagicMock(id=354986507, username="irubiina"))
+    call.message = MagicMock()
+    call.message.answer = AsyncMock()
+    call.answer = AsyncMock()
+
+    with patch("bot.db.repositories.device_repo.DeviceRepository") as mock_drepo:
+        mock_drepo.return_value.remove_device = AsyncMock()
+        await device_panic_revoke(call, MagicMock(cache=None), user_repo, rw, session)
+
+    assert rw.deleted_args == (7, "abc-hwid")
+    assert rw.revoked_args == (7, "u-uuid-7")
+    call.message.answer.assert_awaited_once()
+
+
+@pytest.mark.anyio
 async def test_admin_report_auto_clean_previous_messages(session_factory):
     """Verify _deliver_admin_report cleans up previous report messages by kind before sending new ones."""
     import json
