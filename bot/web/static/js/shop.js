@@ -1019,7 +1019,7 @@ function renderFilteredShopPlans() {
   const moneyUnit = _shopTr('تومان', 'Toman');
 
   // Real usage-based single best-fit plan recommendation (no invented numbers)
-  const actSub = window.lastUserData?.active_subscription;
+  const actSub = window.lastUserData?.active_sub || window.lastUserData?.active_subscription;
   let estMonthlyGb = 0;
   if (actSub) {
     const usedGb = Number(actSub.traffic_used_gb ?? actSub.used_gb ?? 0);
@@ -1502,12 +1502,13 @@ async function openCheckoutConfirmModal(plan) {
       return;
     }
 
-    const oldRemGb = Math.max(0, Number(activeSub.traffic_remaining_gb ?? (Number(activeSub.traffic_limit_gb || 0) - Number(activeSub.traffic_used_gb || 0))));
+    const totalGbVal = Number(activeSub.traffic_total_gb ?? activeSub.traffic_limit_gb ?? 0);
+    const oldRemGb = Math.max(0, Number(activeSub.traffic_remaining_gb ?? (totalGbVal - Number(activeSub.traffic_used_gb || 0))));
     const oldDays = Math.max(0, Number(activeSub.days_left ?? 0));
     const addGb = Math.max(0, Number(plan.traffic || 0));
     const addDays = Math.max(0, Number(plan.days || 0));
     const strategy = String(plan.traffic_strategy || 'NO_RESET').toUpperCase();
-    const isUnlimitedOld = Number(activeSub.traffic_limit_gb || 0) <= 0;
+    const isUnlimitedOld = totalGbVal <= 0;
     const oldTrafficStr = isUnlimitedOld ? _shopTr('نامحدود', 'Unlimited') : fmtTraffic(oldRemGb, { html: false });
     const newTrafficStackedStr = isUnlimitedOld ? _shopTr('نامحدود', 'Unlimited') : fmtTraffic(oldRemGb + addGb, { html: false });
     const addTrafficStr = addGb > 0 ? fmtTraffic(addGb, { html: false }) : _shopTr('نامحدود', 'Unlimited');
@@ -1517,7 +1518,7 @@ async function openCheckoutConfirmModal(plan) {
       impactTitle.innerText = _shopTr('هیچ‌چیز نمی‌سوزد — افزایش حجم روی اکانت فعلی', 'Nothing lost — Data stacks on your active plan');
       impactRows.innerHTML = `
         <div class="flex justify-between gap-2"><span class="t-muted">${_shopTr('حجم باقی‌مانده:', 'Remaining data:')}</span><b dir="ltr" class="font-sans num-bidi">${escapeHtml(oldTrafficStr)} → ${escapeHtml(newTrafficStackedStr)}</b></div>
-        <div class="flex justify-between gap-2"><span class="t-muted">${_shopTr('زمان انقضا:', 'Expiry date:')}</span><b>${_shopTr(`بدون تغییر (${oldDays} روز)`, `Unchanged (${oldDays}d)`)}</b></div>`;
+        <div class="flex justify-between gap-2"><span class="t-muted">${_shopTr('زمان انقضا:', 'Expiry date:')}</span><b>${_shopTr('بدون تغییر', 'Unchanged')}</b></div>`;
       return;
     }
 
@@ -1526,7 +1527,7 @@ async function openCheckoutConfirmModal(plan) {
       impactTitle.innerText = _shopTr('هیچ‌چیز نمی‌سوزد — افزایش زمان روی اکانت فعلی', 'Nothing lost — Days stack on your active plan');
       impactRows.innerHTML = `
         <div class="flex justify-between gap-2"><span class="t-muted">${_shopTr('مدت اعتبار:', 'Remaining days:')}</span><b dir="ltr" class="font-sans num-bidi">${oldDays}d → ${oldDays + addDays}d</b></div>
-        <div class="flex justify-between gap-2"><span class="t-muted">${_shopTr('حجم باقی‌مانده:', 'Remaining data:')}</span><b dir="ltr" class="font-sans num-bidi">${escapeHtml(oldTrafficStr)} (${_shopTr('ثابت', 'kept')})</b></div>`;
+        <div class="flex justify-between gap-2"><span class="t-muted">${_shopTr('حجم باقی‌مانده:', 'Remaining data:')}</span><b>${_shopTr('ثابت', 'Unchanged')}</b></div>`;
       return;
     }
 

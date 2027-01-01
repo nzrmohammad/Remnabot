@@ -67,9 +67,10 @@ from bot.handlers.shop_trial import (
 from bot.handlers.shop_trial import (
     router as _shop_trial_router,
 )
+from bot.locales.texts import t
 from bot.services.menu import delete_message_silently, render_menu
 from bot.services.remnawave import RemnawaveClient
-from bot.services.render import render_services
+from bot.services.render import render_services, render_services_categories
 from bot.states.service_request import ServiceRequestStates
 
 logger = logging.getLogger(__name__)
@@ -91,7 +92,44 @@ async def services_entry(
     if state is not None:
         await state.clear()
     user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
-    await render_services(bot, user, user_repo, session, remnawave=remnawave)
+    await render_services_categories(bot, user, user_repo, session, remnawave=remnawave)
+    await call.answer()
+
+
+@router.callback_query(F.data.startswith("svc:cat:"))
+async def services_category_view(
+    call: CallbackQuery,
+    bot: Bot,
+    user_repo: UserRepository,
+    session: AsyncSession,
+    remnawave: RemnawaveClient | None = None,
+    state: FSMContext | None = None,
+):
+    if state is not None:
+        await state.clear()
+    cat = (call.data.split(":", 2)[2] or "full").strip().lower()
+    if cat not in ("full", "traffic", "time"):
+        await call.answer(t("fa", "acc_error"), show_alert=True)
+        return
+    user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
+    lang = user.language or "fa"
+    if cat in ("traffic", "time"):
+        from bot.services.purchases import filter_active_panel_users
+
+        accounts = await remnawave.get_users_by_telegram_id(user.telegram_id) if remnawave else []
+        if accounts is None:
+            await call.answer(t(lang, "acc_error"), show_alert=True)
+            return
+        if not filter_active_panel_users(accounts):
+            msg = (
+                "برای خرید بسته‌های افزایش حجم یا زمان ابتدا باید یک اشتراک فعال داشته باشید."
+                if lang == "fa"
+                else "You need an active subscription to buy extra traffic or time add-ons."
+            )
+            await call.answer(msg, show_alert=True)
+            await render_services_categories(bot, user, user_repo, session, remnawave=remnawave)
+            return
+    await render_services(bot, user, user_repo, session, remnawave=remnawave, category=cat)
     await call.answer()
 
 

@@ -19,6 +19,7 @@ from bot.locales.texts import t
 from bot.services.formatting import format_datetime
 from bot.services.gift_service import create_gift, get_user_gifts
 from bot.services.menu import render_menu
+from bot.services.render import classify_service_kind
 from bot.states.gift import GiftStates
 from bot.web.cache import FastCache
 
@@ -110,7 +111,7 @@ async def gift_choose_balance(
 
     kb = InlineKeyboardBuilder()
     for amt in PRESET_AMOUNTS:
-        kb.button(text=f"{fmt(amt)} تومان", callback_data=f"gift:amt:{amt}")
+        kb.button(text=f"\u2067{fmt(amt)} تومان\u2069", callback_data=f"gift:amt:{amt}")
     kb.button(text="✏️ مبلغ دلخواه", callback_data="gift:amt:custom")
     kb.button(text="🔙 بازگشت", callback_data="menu:gift")
     kb.adjust(2, 2, 1, 1)
@@ -218,9 +219,12 @@ async def gift_choose_service(
     user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
     lang = user.language or "fa"
 
-    services = await ServiceRepository(session).list_active()
+    services = [
+        s for s in await ServiceRepository(session).list_active()
+        if classify_service_kind(s) == "full"
+    ]
     if not services:
-        await call.answer("در حال حاضر سرویسی برای هدیه موجود نیست.", show_alert=True)
+        await call.answer("در حال حاضر سرویس کاملی برای هدیه موجود نیست.", show_alert=True)
         return
 
     await state.clear()
@@ -237,7 +241,7 @@ async def gift_choose_service(
     kb = InlineKeyboardBuilder()
     for svc in services:
         kb.button(
-            text=f"🎁 {svc.name} — {fmt(svc.price)} تومان",
+            text=f"🎁 {svc.name} — \u2067{fmt(svc.price)} تومان\u2069",
             callback_data=f"gift:svc:{svc.id}",
         )
     kb.button(text="🔙 بازگشت", callback_data="menu:gift")
@@ -262,8 +266,11 @@ async def gift_service_selected(
         return
 
     svc = await ServiceRepository(session).get_by_id(svc_id)
-    if not svc:
+    if not svc or not getattr(svc, "is_active", True):
         await call.answer("سرویس یافت نشد.", show_alert=True)
+        return
+    if classify_service_kind(svc) != "full":
+        await call.answer("فقط بسته‌های کامل قابل هدیه‌دادن هستند.", show_alert=True)
         return
 
     user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)

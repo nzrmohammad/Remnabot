@@ -70,8 +70,8 @@ FA_TEXTS: dict[str, str] = {
         "stats_remaining": "📥 حجم باقی‌مانده",
         "stats_unlimited": "♾ نامحدود",
         "stats_expire": "📅 انقضا",
-        "stats_days_left": "{days} روز",
-        "stats_expired_ago": "{days} روز پیش منقضی شده",
+        "stats_days_left": "\u2067{days} روز\u2069",
+        "stats_expired_ago": "\u2067{days} روز پیش منقضی شده\u2069",
         "stats_no_expire": "♾ بدون انقضا",
         "stats_today": "⚡️ مجموع مصرف امروز",
         "stats_lifetime": "📈 مصرف کل از ابتدا",
@@ -164,7 +164,7 @@ FA_TEXTS: dict[str, str] = {
         "settings_traffic_hint": "وقتی مصرف شما از این درصد عبور کند پیام هشدار می‌گیرید.",
         "settings_expire_hint": "این تعداد روز مانده به انقضای سرویس پیام هشدار می‌گیرید.",
         "settings_percent_value": "\u2066{percent}%\u2069",
-        "settings_days_value": "{days} روز",
+        "settings_days_value": "\u2067{days} روز\u2069",
         "alerts_off": "خاموش",
         "btn_set_traffic": "🔔 تغییر هشدار حجم",
         "btn_set_expire": "⏰ تغییر هشدار انقضا",
@@ -342,7 +342,7 @@ FA_TEXTS: dict[str, str] = {
         "svc_field_description": "توضیح",
         "svc_currency": "تومان",
         "unlimited": "♾ نامحدود",
-        "svc_days": "{days} روز",
+        "svc_days": "\u2067{days} روز\u2069",
         "svc_gb": "\u2066{gb} GB\u2069",
         "services_policy_hint": (
             "💡 <b>نکته دوره‌های مصرف و تمدید:</b>\n"

@@ -30,7 +30,7 @@ from bot.services.app_settings import is_maintenance
 from bot.services.menu import render_menu
 from bot.services.purchases import execute_purchase, resolve_squad_name
 from bot.services.remnawave import RemnawaveClient
-from bot.services.render import render_services
+from bot.services.render import render_services, render_services_categories
 from bot.web.cache import user_action_lock
 
 logger = logging.getLogger(__name__)
@@ -72,8 +72,49 @@ async def renew_pick_service(
         await call.answer(t(lang, "acc_error"), show_alert=True)
         return
 
+    await render_services_categories(
+        bot, user, user_repo, session, remnawave=remnawave, renew_account_id=str(chosen["id"])
+    )
+    await call.answer()
+
+
+@router.callback_query(F.data.startswith("svc:rencat:"))
+async def renew_pick_service_category(
+    call: CallbackQuery, bot: Bot, user_repo: UserRepository,
+    session: AsyncSession, remnawave: RemnawaveClient,
+):
+    parts = (call.data or "").split(":")
+    if len(parts) < 4:
+        await call.answer(t("fa", "acc_error"), show_alert=True)
+        return
+    panel_user_id, cat = parts[2], parts[3].strip().lower()
+    if cat not in ("full", "traffic", "time"):
+        await call.answer(t("fa", "acc_error"), show_alert=True)
+        return
+    user = await user_repo.get_or_create(call.from_user.id, call.from_user.username)
+    lang = user.language
+
+    if await is_maintenance(session):
+        await call.answer(t(lang, "maintenance_user"), show_alert=True)
+        return
+
+    if not await _ensure_can_buy(bot, user, user_repo, remnawave):
+        await call.answer()
+        return
+
+    chosen = await _verify_account(remnawave, user.telegram_id, panel_user_id)
+    if chosen is None:
+        await call.answer(t(lang, "acc_error"), show_alert=True)
+        return
+
     await render_services(
-        bot, user, user_repo, session, renew_account_id=str(chosen["id"]), remnawave=remnawave
+        bot,
+        user,
+        user_repo,
+        session,
+        renew_account_id=str(chosen["id"]),
+        remnawave=remnawave,
+        category=cat,
     )
     await call.answer()
 

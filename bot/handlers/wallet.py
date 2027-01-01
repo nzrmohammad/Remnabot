@@ -508,15 +508,13 @@ async def _render_topup_amount_prompt(
         row2 = (presets[2], presets[3])
 
     for amt in row1:
-        kb.button(
-            text=f"💰 {_fmt(amt)} {t(lang, 'svc_currency')}",
-            callback_data=f"wallet:amt:{amt}",
-        )
+        price_raw = f"{_fmt(amt)} {t(lang, 'svc_currency')}"
+        label = f"💰 \u2067{price_raw}\u2069" if lang == "fa" else f"💰 {price_raw}"
+        kb.button(text=label, callback_data=f"wallet:amt:{amt}")
     for amt in row2:
-        kb.button(
-            text=f"💰 {_fmt(amt)} {t(lang, 'svc_currency')}",
-            callback_data=f"wallet:amt:{amt}",
-        )
+        price_raw = f"{_fmt(amt)} {t(lang, 'svc_currency')}"
+        label = f"💰 \u2067{price_raw}\u2069" if lang == "fa" else f"💰 {price_raw}"
+        kb.button(text=label, callback_data=f"wallet:amt:{amt}")
     kb.button(text=t(lang, "btn_cancel"), callback_data="menu:wallet")
     kb.adjust(2, 2, 1)
 
@@ -581,7 +579,7 @@ async def _create_and_render_stars_invoice(
     await state.clear()
     kb = InlineKeyboardBuilder()
     if link:
-        kb.button(text=f"⭐️ پرداخت {stars_count} استارز", url=link)
+        kb.button(text=f"⭐️ پرداخت \u2067{stars_count} استارز\u2069", url=link)
         text = (
             f"⭐️ <b>فاکتور پرداخت با تلگرام استارز (Stars)</b>\n"
             f"{SEPARATOR}\n"

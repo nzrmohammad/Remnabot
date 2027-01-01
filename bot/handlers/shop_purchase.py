@@ -40,6 +40,7 @@ from bot.services.app_settings import is_maintenance
 from bot.services.menu import render_menu
 from bot.services.purchases import execute_purchase, filter_active_panel_users
 from bot.services.remnawave import RemnawaveClient
+from bot.services.render import classify_service_kind
 from bot.services.service_display import service_block
 from bot.web.cache import user_action_lock
 
@@ -50,6 +51,14 @@ router = Router(name="shop_purchase")
 _PURCHASE_LOCKS: set[int] = set()
 
 _safe_int = parse_int
+
+
+def _addon_requires_sub_msg(lang: str) -> str:
+    return (
+        "بسته‌های افزایش حجم و زمان فقط روی اشتراک فعال قابل خریداری هستند."
+        if lang == "fa"
+        else "Extra traffic and time add-ons can only be applied to an active subscription."
+    )
 
 
 @router.callback_query(F.data.startswith("svc:buynew:"))
@@ -78,6 +87,10 @@ async def buy_new_account(
     service = await ServiceRepository(session).get(service_id)
     if service is None or not service.is_active:
         await call.answer(t(lang, "acc_error"), show_alert=True)
+        return
+
+    if classify_service_kind(service) in ("traffic", "time"):
+        await call.answer(_addon_requires_sub_msg(lang), show_alert=True)
         return
 
     coupon_code, discount_amount, _ = await resolve_validated_coupon_from_state(
@@ -127,6 +140,10 @@ async def confirm_new_account(
         service = await ServiceRepository(session).get(service_id)
         if service is None or not service.is_active:
             await call.answer(t(lang, "acc_error"), show_alert=True)
+            return
+
+        if classify_service_kind(service) in ("traffic", "time"):
+            await call.answer(_addon_requires_sub_msg(lang), show_alert=True)
             return
 
         coupon_code, discount_amount, coupon_err = await resolve_validated_coupon_from_state(
@@ -197,7 +214,7 @@ async def service_view(
 
     kb = InlineKeyboardBuilder()
     kb.button(text=t(lang, "btn_buy"), callback_data=f"svc:buy:{service.id}")
-    kb.button(text=t(lang, "btn_back"), callback_data="menu:services")
+    kb.button(text=t(lang, "btn_back"), callback_data=f"svc:cat:{classify_service_kind(service)}")
     kb.adjust(1)
 
     await render_menu(
@@ -238,19 +255,22 @@ async def service_buy(
         await call.answer(t(lang, "acc_error"), show_alert=True)
         return
 
+    svc_kind = classify_service_kind(service)
+    accounts = await remnawave.get_users_by_telegram_id(user.telegram_id)
+    if accounts is None:
+        await call.answer(t(lang, "acc_error"), show_alert=True)
+        return
+    valid_accounts = filter_active_panel_users(accounts)
+
+    if svc_kind in ("traffic", "time") and not valid_accounts:
+        await call.answer(_addon_requires_sub_msg(lang), show_alert=True)
+        return
+
     coupon_code, discount_amount, _ = await resolve_validated_coupon_from_state(
         session, state, user.telegram_id, service
     )
 
     wallet = await WalletRepository(session).get_wallet(user.telegram_id)
-
-    # Check if the user already has panel accounts
-    accounts = await remnawave.get_users_by_telegram_id(user.telegram_id)
-    if accounts is None:
-        await call.answer(t(lang, "acc_error"), show_alert=True)
-        return
-
-    valid_accounts = filter_active_panel_users(accounts)
 
     if valid_accounts:
         kb = InlineKeyboardBuilder()
@@ -260,10 +280,11 @@ async def service_buy(
                 text=t(lang, "btn_renew_account_item", username=uname),
                 callback_data=f"svc:buya:{service.id}:{a.get('id')}",
             )
-        kb.button(
-            text=t(lang, "btn_buy_new_account"),
-            callback_data=f"svc:buynew:{service.id}",
-        )
+        if svc_kind not in ("traffic", "time"):
+            kb.button(
+                text=t(lang, "btn_buy_new_account"),
+                callback_data=f"svc:buynew:{service.id}",
+            )
         kb.button(text=t(lang, "btn_back"), callback_data=f"svc:view:{service.id}")
         kb.adjust(1)
 
@@ -319,6 +340,10 @@ async def service_confirm(
         service = await ServiceRepository(session).get(service_id)
         if service is None or not service.is_active:
             await call.answer(t(lang, "acc_error"), show_alert=True)
+            return
+
+        if classify_service_kind(service) in ("traffic", "time"):
+            await call.answer(_addon_requires_sub_msg(lang), show_alert=True)
             return
 
         coupon_code, discount_amount, coupon_err = await resolve_validated_coupon_from_state(

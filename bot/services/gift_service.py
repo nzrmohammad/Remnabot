@@ -62,6 +62,17 @@ async def create_gift(
         service_obj = srv_res.scalar_one_or_none()
         if not service_obj:
             return {"ok": False, "message": "Plan not found or inactive." if is_en else "سرویس مورد نظر یافت نشد یا غیرفعال است."}
+        from bot.services.render import classify_service_kind
+
+        if classify_service_kind(service_obj) != "full":
+            return {
+                "ok": False,
+                "message": (
+                    "Only full subscription plans can be gifted."
+                    if is_en
+                    else "فقط بسته‌های کامل قابل هدیه‌دادن هستند."
+                ),
+            }
         if service_obj.max_purchases and (service_obj.purchases_count or 0) >= service_obj.max_purchases:
             return {"ok": False, "message": "Plan sales quota reached." if is_en else "سقف فروش این سرویس تکمیل شده است."}
         service_name = service_obj.name

@@ -41,7 +41,12 @@ logger = logging.getLogger(__name__)
 router = Router(name="custom_plan")
 
 PRESET_GB = [15, 30, 50, 80, 100, 150, 200]
-PRESET_DAYS = [(30, "30 روز (1 ماه)"), (60, "60 روز (2 ماه)"), (90, "90 روز (3 ماه)"), (180, "180 روز (6 ماه)")]
+PRESET_DAYS = [
+    (30, "\u206730 روز (1 ماه)\u2069"),
+    (60, "\u206760 روز (2 ماه)\u2069"),
+    (90, "\u206790 روز (3 ماه)\u2069"),
+    (180, "\u2067180 روز (6 ماه)\u2069"),
+]
 
 
 async def _prompt_traffic_gb(call: CallbackQuery, bot: Bot, user, user_repo, store_settings, lang: str):
@@ -61,7 +66,7 @@ async def _prompt_traffic_gb(call: CallbackQuery, bot: Bot, user, user_repo, sto
     kb = InlineKeyboardBuilder()
     for gb in PRESET_GB:
         if store_settings.custom_plan_min_gb <= gb <= store_settings.custom_plan_max_gb:
-            kb.button(text=f"{gb} گیگابایت", callback_data=f"cplan:gb:{gb}")
+            kb.button(text=f"\u2067{gb} گیگابایت\u2069", callback_data=f"cplan:gb:{gb}")
     kb.button(text="✏️ حجم دلخواه", callback_data="cplan:gb:custom")
     kb.button(text="🏠 منوی اصلی", callback_data="nav:main_menu")
 

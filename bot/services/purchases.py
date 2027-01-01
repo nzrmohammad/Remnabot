@@ -601,9 +601,13 @@ async def _execute_purchase_impl(
                 service.traffic_gb, int(account.get("trafficLimitBytes") or 0), "NO_RESET"
             )
         elif is_extra_time:
+            if current_expire is None or current_expire <= now:
+                await _cleanup_failure()
+                await order_repo.mark_failed(pending)
+                await session.commit()
+                return PurchaseResult(ok=False, kind="needs_active_sub")
             # Extra Time Package (+Days): preserve existing traffic limit, extend expiration
-            base = current_expire if (current_expire is not None and current_expire > now) else now
-            expire_iso = _iso(_expire_from(service.duration_days, base))
+            expire_iso = _iso(_expire_from(service.duration_days, current_expire))
             traffic = int(account.get("trafficLimitBytes") or 0)
         elif is_squad_switch:
             # Squad switch: Fresh start from now with new plan limits & reset used traffic

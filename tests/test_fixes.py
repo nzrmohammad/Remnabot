@@ -2115,8 +2115,159 @@ async def test_recent_ui_and_reports_fixes():
         svc_btn_text = markup.inline_keyboard[0][0].text
 
         # First: name, Second: traffic, Third: price, Fourth: indicator at right
-        assert "بسته حرفه‌ای — \u206650 GB\u2069 — 150,000 تومان" in svc_btn_text
+        assert "بسته حرفه‌ای — \u206650 GB\u2069 — \u2067150,000 تومان\u2069" in svc_btn_text
         assert svc_btn_text.endswith("- ✅")
+
+
+@pytest.mark.anyio
+async def test_services_categories_submenu_bidi_and_addon_gate():
+    """Verify category submenu, svc_days RTL isolation, and add-on gating for new users."""
+    from datetime import datetime, timedelta, timezone
+
+    from bot.db.models import Service
+    from bot.handlers.service_request import services_category_view
+    from bot.locales.texts import t
+    from bot.services.render import classify_service_kind, render_services_categories
+
+    # 1. svc_days BiDi isolation in FA
+    assert t("fa", "svc_days", days=15) == "\u206715 روز\u2069"
+
+    # 2. Classification SSOT
+    full_svc = MagicMock(spec=Service, id=1, name="Bronze", price=130_000, traffic_gb=20, duration_days=30, badge=None, squad_uuid="sq-1", is_active=True)
+    traf_svc = MagicMock(spec=Service, id=2, name="Boost", price=70_000, traffic_gb=10, duration_days=0, badge="traffic", squad_uuid="sq-1", is_active=True)
+    time_svc = MagicMock(spec=Service, id=3, name="Extra", price=65_000, traffic_gb=0, duration_days=15, badge="time", squad_uuid="sq-1", is_active=True)
+    assert classify_service_kind(full_svc) == "full"
+    assert classify_service_kind(traf_svc) == "traffic"
+    assert classify_service_kind(time_svc) == "time"
+
+    bot = MagicMock()
+    user = MagicMock(language="fa", telegram_id=777)
+    user_repo = MagicMock()
+    user_repo.get_or_create = AsyncMock(return_value=user)
+    session = AsyncMock()
+    _res = MagicMock()
+    _res.scalars.return_value.all.return_value = []
+    _res.scalar_one_or_none.return_value = None
+    session.execute.return_value = _res
+
+    future_iso = (datetime.now(timezone.utc) + timedelta(days=10)).isoformat()
+    active_rw = MagicMock()
+    active_rw.get_users_by_telegram_id = AsyncMock(
+        return_value=[{"id": 1, "status": "ACTIVE", "expireAt": future_iso, "activeInternalSquads": [{"uuid": "sq-1"}]}]
+    )
+    empty_rw = MagicMock()
+    empty_rw.get_users_by_telegram_id = AsyncMock(return_value=[])
+
+    with patch("bot.services.render.ServiceRepository") as mock_srepo, \
+         patch("bot.services.render.render_menu", AsyncMock()) as mock_render:
+        mock_srepo.return_value.list_active = AsyncMock(return_value=[full_svc, traf_svc, time_svc])
+
+        # New user without active subscription: only Full Plans visible
+        await render_services_categories(bot, user, user_repo, session, remnawave=empty_rw)
+        cbs_new = [row[0].callback_data for row in mock_render.call_args[0][4].inline_keyboard]
+        assert "svc:cat:full" in cbs_new
+        assert "svc:cat:traffic" not in cbs_new
+        assert "svc:cat:time" not in cbs_new
+
+        # User with active subscription: all 3 categories visible
+        await render_services_categories(bot, user, user_repo, session, remnawave=active_rw)
+        cbs_active = [row[0].callback_data for row in mock_render.call_args[0][4].inline_keyboard]
+        assert "svc:cat:full" in cbs_active
+        assert "svc:cat:traffic" in cbs_active
+        assert "svc:cat:time" in cbs_active
+
+        # Direct callback svc:cat:time blocked for new user
+        call = MagicMock(data="svc:cat:time", from_user=MagicMock(id=777, username="newbie"))
+        call.answer = AsyncMock()
+        await services_category_view(call, bot, user_repo, session, remnawave=empty_rw)
+        call.answer.assert_awaited()
+        assert call.answer.call_args.kwargs.get("show_alert") is True
+
+
+@pytest.mark.anyio
+async def test_gift_inline_and_renew_category_guards_and_bidi():
+    """Verify gift/inline exclude add-ons, renew uses category submenu, and BiDi isolates are set."""
+    from bot.db.models import Service
+    from bot.handlers.custom_plan import PRESET_DAYS
+    from bot.handlers.gift import gift_choose_service, gift_service_selected
+    from bot.handlers.shop_purchase import service_view
+    from bot.locales.texts import t
+    from bot.services.gift_service import create_gift
+    from bot.services.render import render_services_categories
+
+    # 1. BiDi isolates in locales and custom_plan presets
+    assert t("fa", "stats_days_left", days=5) == "\u20675 روز\u2069"
+    assert t("fa", "stats_expired_ago", days=2) == "\u20672 روز پیش منقضی شده\u2069"
+    assert t("fa", "settings_days_value", days=3) == "\u20673 روز\u2069"
+    assert all(lbl.startswith("\u2067") and lbl.endswith("\u2069") for _, lbl in PRESET_DAYS)
+
+    full_svc = MagicMock(spec=Service, id=1, name="Bronze", price=130_000, traffic_gb=20, duration_days=30, badge=None, squad_uuid="sq-1", is_active=True, max_purchases=None, purchases_count=0)
+    traf_svc = MagicMock(spec=Service, id=2, name="Boost", price=70_000, traffic_gb=10, duration_days=0, badge="traffic", squad_uuid="sq-1", is_active=True, max_purchases=None, purchases_count=0)
+    time_svc = MagicMock(spec=Service, id=3, name="Extra", price=65_000, traffic_gb=0, duration_days=15, badge="time", squad_uuid="sq-1", is_active=True, max_purchases=None, purchases_count=0, hwid_limit=None, traffic_strategy="NO_RESET", description=None)
+
+    bot = MagicMock()
+    user = MagicMock(language="fa", telegram_id=888)
+    user_repo = MagicMock()
+    user_repo.get_or_create = AsyncMock(return_value=user)
+    state = MagicMock()
+    state.clear = AsyncMock()
+    state.update_data = AsyncMock()
+    session = AsyncMock()
+
+    # 2. Gift service menu filters out add-ons & wraps price in RLI..PDI
+    with patch("bot.handlers.gift.ServiceRepository") as mock_srepo, \
+         patch("bot.handlers.gift.render_menu", AsyncMock()) as mock_render:
+        mock_srepo.return_value.list_active = AsyncMock(return_value=[full_svc, traf_svc, time_svc])
+        call = MagicMock(from_user=MagicMock(id=888, username="u"))
+        call.answer = AsyncMock()
+        await gift_choose_service(call, bot, user_repo, session, state)
+        kb_rows = mock_render.call_args[0][4].inline_keyboard
+        svc_buttons = [row[0] for row in kb_rows if row[0].callback_data.startswith("gift:svc:")]
+        assert [b.callback_data for b in svc_buttons] == ["gift:svc:1"]
+        assert "\u2067130,000 تومان\u2069" in svc_buttons[0].text
+
+    # 3. Direct gift_service_selected blocks add-on
+    with patch("bot.handlers.gift.ServiceRepository") as mock_srepo:
+        mock_srepo.return_value.get_by_id = AsyncMock(return_value=time_svc)
+        call = MagicMock(data="gift:svc:3", from_user=MagicMock(id=888, username="u"))
+        call.answer = AsyncMock()
+        await gift_service_selected(call, bot, user_repo, session, state)
+        assert call.answer.call_args.kwargs.get("show_alert") is True
+
+    # 4. Backend create_gift rejects add-on
+    res_mock = MagicMock()
+    res_mock.scalar_one_or_none.return_value = traf_svc
+    session.execute = AsyncMock(return_value=res_mock)
+    gift_res = await create_gift(session, 888, "Sender", "LINK", "SERVICE", service_id=2)
+    assert gift_res["ok"] is False
+
+    # 5. service_view back button routes to the item's own category
+    with patch("bot.handlers.shop_purchase.ServiceRepository") as mock_srepo, \
+         patch("bot.handlers.shop_purchase.render_menu", AsyncMock()) as mock_render:
+        mock_srepo.return_value.get = AsyncMock(return_value=time_svc)
+        call = MagicMock(data="svc:view:3", from_user=MagicMock(id=888, username="u"))
+        call.answer = AsyncMock()
+        await service_view(call, bot, user_repo, session)
+        back_cb = mock_render.call_args[0][4].inline_keyboard[-1][0].callback_data
+        assert back_cb == "svc:cat:time"
+
+    # 6. render_services_categories with renew_account_id emits svc:rencat:*
+    from datetime import datetime, timedelta, timezone
+
+    future_iso = (datetime.now(timezone.utc) + timedelta(days=10)).isoformat()
+    active_rw = MagicMock()
+    active_rw.get_users_by_telegram_id = AsyncMock(
+        return_value=[{"id": 42, "status": "ACTIVE", "expireAt": future_iso, "activeInternalSquads": [{"uuid": "sq-1"}]}]
+    )
+    with patch("bot.services.render.ServiceRepository") as mock_srepo, \
+         patch("bot.services.render.render_menu", AsyncMock()) as mock_render:
+        mock_srepo.return_value.list_active = AsyncMock(return_value=[full_svc, traf_svc, time_svc])
+        await render_services_categories(bot, user, user_repo, session, remnawave=active_rw, renew_account_id="42")
+        cbs = [row[0].callback_data for row in mock_render.call_args[0][4].inline_keyboard]
+        assert "svc:rencat:42:full" in cbs
+        assert "svc:rencat:42:traffic" in cbs
+        assert "svc:rencat:42:time" in cbs
+        assert "acc:view:42" in cbs
 
 
 @pytest.mark.anyio

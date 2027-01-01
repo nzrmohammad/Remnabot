@@ -1256,32 +1256,49 @@ window.copyActiveCoupon = copyActiveCoupon;
 
 function _buildMonthlyWrappedSummary() {
   const isEn = _appIsEn();
-  const sub = window.lastUserData?.active_subscription || {};
-  const history = Array.isArray(sub.monthly_history) ? sub.monthly_history : [];
+  const sub = window.lastUserData?.active_sub || window.currentSub || window.lastUserData?.active_subscription || {};
+  const history = (Array.isArray(sub.monthly_history) && sub.monthly_history.length > 0)
+    ? sub.monthly_history
+    : [{
+        month_name: sub.current_month_name || _appTr('ماه جاری', 'This Month'),
+        full_name: sub.current_month_name || _appTr('ماه جاری', 'This Month'),
+        total_used_gb: sub.month_used_gb ?? 0,
+        nodes_breakdown: sub.week_breakdown || sub.today_breakdown || [],
+      }];
   const idx = Math.max(0, Math.min(currentMonthlyIndex || 0, Math.max(0, history.length - 1)));
   const mData = history[idx] || {};
   const prevMonth = history[idx + 1] || null;
-  const monthLabel = toLocalizedMonthName(mData.month_name || '') || _appTr('ماه جاری', 'This Month');
-  const totalGb = Number(mData.total_used_gb ?? 0);
+  const monthLabel = toLocalizedMonthName(mData.full_name || mData.month_name || '') || _appTr('ماه جاری', 'This Month');
+  const parseNum = (v) => {
+    const n = parseFloat(String(v ?? '').replace(/[^\d.-]/g, ''));
+    return Number.isFinite(n) ? Math.max(0, n) : 0;
+  };
+  const totalGb = parseNum(mData.total_used_gb ?? sub.month_used_gb ?? 0);
   const totalStr = fmtTraffic(totalGb, { html: false });
 
-  // Top server / country from real breakdown
-  const nodes = Array.isArray(mData.nodes_breakdown) ? mData.nodes_breakdown : [];
+  // Top server / country from real breakdown (prefer selected month, fallback to week/all breakdown)
+  const nodes = (Array.isArray(mData.nodes_breakdown) && mData.nodes_breakdown.length > 0)
+    ? mData.nodes_breakdown
+    : (Array.isArray(sub.all_nodes_breakdown) && sub.all_nodes_breakdown.length > 0
+        ? sub.all_nodes_breakdown
+        : (Array.isArray(sub.week_breakdown) ? sub.week_breakdown : []));
   let topName = '—';
   let topCc = '';
   if (nodes.length > 0) {
-    const sorted = [...nodes].sort((a, b) => Number(b.used_gb || b.traffic_gb || 0) - Number(a.used_gb || a.traffic_gb || 0));
-    topName = String(sorted[0]?.name || sorted[0]?.country_name || sorted[0]?.node_name || '—').trim();
+    const sorted = [...nodes].sort(
+      (a, b) => Number(b.total_bytes || b.total_gb || b.used_gb || 0) - Number(a.total_bytes || a.total_gb || a.used_gb || 0)
+    );
+    topName = String(sorted[0]?.country_name || sorted[0]?.name || sorted[0]?.node_name || '—').trim();
     topCc = String(sorted[0]?.country_code || '').trim().toUpperCase();
   }
 
-  // Peak hour & persona derived from real peak hour
-  const rawPeak = String(sub.peak_hour || '').trim();
+  // Peak hour & persona derived from real hourly_usage.peak_hour
+  const rawPeak = String(sub.hourly_usage?.peak_hour || sub.yesterday_hourly_usage?.peak_hour || sub.peak_hour || '').trim();
   const peakMatch = rawPeak.match(/(\d{1,2})/);
   const peakH = peakMatch ? Number(peakMatch[1]) : null;
-  const peakStr = rawPeak || '—';
+  const peakStr = rawPeak && rawPeak !== '--' ? rawPeak : '—';
   let persona = _appTr('کاربر فعال', 'Active User');
-  if (peakH !== null) {
+  if (peakH !== null && rawPeak && rawPeak !== '--') {
     if (peakH >= 22 || peakH < 5) persona = _appTr('جغد شب', 'Night Owl');
     else if (peakH >= 5 && peakH < 12) persona = _appTr('سحرخیز', 'Early Bird');
     else persona = _appTr('پراکتیو روز', 'Day Cruiser');
@@ -1289,9 +1306,14 @@ function _buildMonthlyWrappedSummary() {
 
   // Comparison vs previous month (real data only)
   let vsPrevStr = '—';
-  if (prevMonth && Number(prevMonth.total_used_gb || 0) > 0) {
-    const pct = Math.round(((totalGb - Number(prevMonth.total_used_gb)) / Number(prevMonth.total_used_gb)) * 100);
-    vsPrevStr = `${pct >= 0 ? '+' : ''}${pct}%`;
+  if (prevMonth) {
+    const prevGb = parseNum(prevMonth.total_used_gb);
+    if (prevGb > 0) {
+      const pct = Math.round(((totalGb - prevGb) / prevGb) * 100);
+      vsPrevStr = `${pct >= 0 ? '+' : ''}${pct}%`;
+    } else if (totalGb > 0) {
+      vsPrevStr = isEn ? 'Prev: 0 GB' : 'ماه قبل: 0 GB';
+    }
   }
 
   const loyalty = window.lastUserData?.loyalty;

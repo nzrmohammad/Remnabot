@@ -403,23 +403,26 @@ async def inline_query_handler(
                 )
             )
 
-        plan_rows = (
+        raw_plan_rows = (
             await session.execute(
                 select(Service)
                 .where(Service.is_active.is_(True))
                 .order_by(Service.sort_order.asc(), Service.price.asc())
-                .limit(4)
             )
         ).scalars().all()
         from bot.services.formatting import ltr_frag
+        from bot.services.render import classify_service_kind
+
+        plan_rows = [s for s in raw_plan_rows if classify_service_kind(s) == "full"][:4]
 
         for srv in plan_rows:
             vol_str = "نامحدود" if int(srv.traffic_gb or 0) <= 0 else ltr_frag(f"{srv.traffic_gb} GB")
-            dur_str = "نامحدود" if int(srv.duration_days or 0) <= 0 else f"{srv.duration_days} روز"
+            dur_str = "نامحدود" if int(srv.duration_days or 0) <= 0 else f"\u2067{srv.duration_days} روز\u2069"
+            price_str = f"\u2067{int(srv.price):,} تومان\u2069"
             results.append(
                 InlineQueryResultArticle(
                     id=f"plan_{srv.id}",
-                    title=f"📦 پلن {srv.name} — {int(srv.price):,} تومان",
+                    title=f"📦 پلن {srv.name} — {price_str}",
                     description=f"حجم: {vol_str} | اعتبار: {dur_str}",
                     input_message_content=InputTextMessageContent(
                         message_text=(
@@ -427,7 +430,7 @@ async def inline_query_handler(
                             f"──────────────────\n"
                             f"📊 حجم: <b>{vol_str}</b>\n"
                             f"🗓 اعتبار: <b>{dur_str}</b>\n"
-                            f"💳 تعرفه: <b>{int(srv.price):,} تومان</b>\n\n"
+                            f"💳 تعرفه: <b>{price_str}</b>\n\n"
                             f"🚀 خرید و تحویل آنی در ربات:"
                         ),
                         parse_mode="HTML",
