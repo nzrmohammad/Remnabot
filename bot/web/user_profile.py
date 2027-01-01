@@ -1162,6 +1162,7 @@ async def _get_user_me_uncached(
                 "hwid_limit": s.hwid_limit,
                 "badge": s.badge or "",
                 "squad_uuid": s.squad_uuid or "",
+                "traffic_strategy": str(getattr(s, "traffic_strategy", None) or "NO_RESET").upper(),
                 "sort_order": s.sort_order or 0,
                 "max_purchases": s.max_purchases,
                 "purchases_count": int(s.purchases_count or 0),
@@ -1386,6 +1387,15 @@ async def _get_user_me_uncached(
         referral_qr_url = build_signed_qr_url(ref_link, bot_token) if (ref_link and bot_token) else ""
 
         store_logo_url = str(getattr(store_settings, "store_logo_url", "") or "").strip()
+        promo_dns_url = str(getattr(store_settings, "promo_dns_url", "") or "").strip()
+        promo_dns_safe_url = promo_dns_url if promo_dns_url.lower().startswith(("https://", "http://", "tg://")) else ""
+        promo_dns_enabled = bool(getattr(store_settings, "promo_dns_enabled", False) and promo_dns_safe_url)
+        promo_dns = {
+            "enabled": promo_dns_enabled,
+            "title": str(getattr(store_settings, "promo_dns_title", "") or "").strip(),
+            "desc": str(getattr(store_settings, "promo_dns_desc", "") or "").strip(),
+            "url": promo_dns_safe_url if promo_dns_enabled else "",
+        }
         store_brand_name = str(
             getattr(store_settings, "invoice_company_name", "")
             or getattr(store_settings, "bot_name", "")
@@ -1513,6 +1523,7 @@ async def _get_user_me_uncached(
             "bot_username": bot_username,
             "store_logo_url": store_logo_url,
             "store_name": store_brand_name,
+            "promo_dns": promo_dns,
             "visual_tutorials": visual_tutorials,
             "referral_reward_gb": referral_reward_gb,
             "referral_commission_percent": int(getattr(store_settings, "referral_commission_percent", 0) or 0),

@@ -1282,6 +1282,14 @@ function renderFilteredShopPlans() {
         )}</span>
       </div>
     ` : '';
+    const isGamingPlan = planBadgeKey === 'gaming' || (!planBadgeKey && (planText.includes('گیم') || planText.includes('gaming')));
+    const promoDnsCfg = isGamingPlan && typeof window.getPromoDnsConfig === 'function' ? window.getPromoDnsConfig() : null;
+    const gamingDnsHintHtml = promoDnsCfg ? `
+      <button type="button" data-act="openPromoDnsBot" class="w-full rounded-xl px-2.5 py-1.5 mb-2.5 card-inset border border-indigo-500/30 hover:border-indigo-500/55 text-[10.5px] t-muted hover:t-main flex items-center justify-between gap-2 transition active:scale-[0.99] text-start">
+        <span class="flex items-center gap-1.5 min-w-0 truncate">${_shopIcon('gamepad', 'w-3.5 h-3.5 shrink-0')}<span class="truncate">${_shopTr('برای کاهش پینگ کنسول و پی‌سی: DNS گیمینگ اختصاصی', 'Lower ping on console & PC: Dedicated Gaming DNS')}</span></span>
+        <span class="t-accent font-bold shrink-0">${_shopTr('مشاهده', 'Open')}</span>
+      </button>
+    ` : '';
     return `
       <div class="shop-plan-card card p-3.5 border ${badgeBorderClass} relative overflow-hidden group">
         ${planBadge}
@@ -1303,6 +1311,7 @@ function renderFilteredShopPlans() {
           <span class="w-px h-3 bg-slate-300/30 dark:bg-slate-700/40"></span>
           <span class="flex items-center gap-1">${_shopIcon('phone', 'w-3.5 h-3.5 shrink-0')}<b class="t-main">${devLimitText}</b></span>
         </div>
+        ${gamingDnsHintHtml}
         <div class="flex items-center justify-between mb-3 px-1 text-[11px] t-muted">
           <span class="flex items-center gap-1">
             ${_shopIcon('globe', 'w-3.5 h-3.5 shrink-0')}
@@ -1310,7 +1319,7 @@ function renderFilteredShopPlans() {
           </span>
           <span class="inline-flex items-center gap-1 text-xs tracking-wider" dir="ltr">${flagsList}</span>
         </div>
-        <button class="buy-plan-btn w-full ${btnClass} text-xs py-2.5 rounded-xl transition shadow active:scale-[0.98] inline-flex items-center justify-center gap-1.5" data-id="${p.id}" data-price="${finalPrice}" data-name="${escapeHtml(p.name)}" data-traffic="${p.traffic_gb}" data-days="${p.duration_days}" data-badge="${escapeHtml(p.badge || '')}" data-squad="${escapeHtml(p.squad_uuid || '')}" data-flags="${escapeHtml(JSON.stringify(activeFlags))}">
+        <button class="buy-plan-btn w-full ${btnClass} text-xs py-2.5 rounded-xl transition shadow active:scale-[0.98] inline-flex items-center justify-center gap-1.5" data-id="${p.id}" data-price="${finalPrice}" data-name="${escapeHtml(p.name)}" data-traffic="${p.traffic_gb}" data-days="${p.duration_days}" data-badge="${escapeHtml(p.badge || '')}" data-squad="${escapeHtml(p.squad_uuid || '')}" data-strategy="${escapeHtml(p.traffic_strategy || 'NO_RESET')}" data-flags="${escapeHtml(JSON.stringify(activeFlags))}">
           ${_shopIcon('cart', 'w-3.5 h-3.5 shrink-0')}
           <span>${buttonLabel}${buttonPriceText}</span>
         </button>
@@ -1476,12 +1485,84 @@ async function openCheckoutConfirmModal(plan) {
       customUsernameInput.focus();
     };
   }
+  const _updateCheckoutImpactPreview = (wantsNew) => {
+    const impactBox = document.getElementById('checkoutImpactBox');
+    const impactTitle = document.getElementById('checkoutImpactTitle');
+    const impactRows = document.getElementById('checkoutImpactRows');
+    if (!impactBox || !impactTitle || !impactRows) return;
+
+    if (!activeSub || wantsNew) {
+      impactBox.className = 'rounded-xl p-2.5 border s-accent-soft text-[11px] space-y-1 leading-snug';
+      impactTitle.innerText = wantsNew
+        ? _shopTr('نتیجه خرید اشتراک جدید:', 'What happens on purchase:')
+        : _shopTr('وضعیت اکانت جدید:', 'New subscription summary:');
+      impactRows.innerHTML = wantsNew
+        ? `<div>${_shopTr('یک اکانت کاملاً مستقل ساخته می‌شود و حجم یا روزهای اشتراک فعلی شما دست‌نخورده باقی می‌ماند.', 'A separate account is created; your current subscription remains untouched.')}</div>`
+        : `<div>${_shopTr('اشتراک شما بلافاصله پس از تأیید پرداخت فعال می‌شود.', 'Your subscription activates immediately after payment.')}</div>`;
+      return;
+    }
+
+    const oldRemGb = Math.max(0, Number(activeSub.traffic_remaining_gb ?? (Number(activeSub.traffic_limit_gb || 0) - Number(activeSub.traffic_used_gb || 0))));
+    const oldDays = Math.max(0, Number(activeSub.days_left ?? 0));
+    const addGb = Math.max(0, Number(plan.traffic || 0));
+    const addDays = Math.max(0, Number(plan.days || 0));
+    const strategy = String(plan.traffic_strategy || 'NO_RESET').toUpperCase();
+    const isUnlimitedOld = Number(activeSub.traffic_limit_gb || 0) <= 0;
+    const oldTrafficStr = isUnlimitedOld ? _shopTr('نامحدود', 'Unlimited') : fmtTraffic(oldRemGb, { html: false });
+    const newTrafficStackedStr = isUnlimitedOld ? _shopTr('نامحدود', 'Unlimited') : fmtTraffic(oldRemGb + addGb, { html: false });
+    const addTrafficStr = addGb > 0 ? fmtTraffic(addGb, { html: false }) : _shopTr('نامحدود', 'Unlimited');
+
+    if (isExtraTraffic) {
+      impactBox.className = 'rounded-xl p-2.5 border s-success-soft text-[11px] space-y-1.5 leading-snug';
+      impactTitle.innerText = _shopTr('هیچ‌چیز نمی‌سوزد — افزایش حجم روی اکانت فعلی', 'Nothing lost — Data stacks on your active plan');
+      impactRows.innerHTML = `
+        <div class="flex justify-between gap-2"><span class="t-muted">${_shopTr('حجم باقی‌مانده:', 'Remaining data:')}</span><b dir="ltr" class="font-sans num-bidi">${escapeHtml(oldTrafficStr)} → ${escapeHtml(newTrafficStackedStr)}</b></div>
+        <div class="flex justify-between gap-2"><span class="t-muted">${_shopTr('زمان انقضا:', 'Expiry date:')}</span><b>${_shopTr(`بدون تغییر (${oldDays} روز)`, `Unchanged (${oldDays}d)`)}</b></div>`;
+      return;
+    }
+
+    if (isTimeOnly) {
+      impactBox.className = 'rounded-xl p-2.5 border s-success-soft text-[11px] space-y-1.5 leading-snug';
+      impactTitle.innerText = _shopTr('هیچ‌چیز نمی‌سوزد — افزایش زمان روی اکانت فعلی', 'Nothing lost — Days stack on your active plan');
+      impactRows.innerHTML = `
+        <div class="flex justify-between gap-2"><span class="t-muted">${_shopTr('مدت اعتبار:', 'Remaining days:')}</span><b dir="ltr" class="font-sans num-bidi">${oldDays}d → ${oldDays + addDays}d</b></div>
+        <div class="flex justify-between gap-2"><span class="t-muted">${_shopTr('حجم باقی‌مانده:', 'Remaining data:')}</span><b dir="ltr" class="font-sans num-bidi">${escapeHtml(oldTrafficStr)} (${_shopTr('ثابت', 'kept')})</b></div>`;
+      return;
+    }
+
+    if (isSwitch) {
+      impactBox.className = 'rounded-xl p-2.5 border s-warn-soft text-[11px] space-y-1.5 leading-snug';
+      impactTitle.innerText = _shopTr('شروع دوره جدید روی سرور انتخاب‌شده', 'Fresh start on the new server');
+      impactRows.innerHTML = `
+        <div class="flex justify-between gap-2"><span class="t-muted">${_shopTr('حجم جدید:', 'New quota:')}</span><b dir="ltr" class="font-sans num-bidi">${escapeHtml(addTrafficStr)}</b></div>
+        <div class="flex justify-between gap-2"><span class="t-muted">${_shopTr('اعتبار جدید:', 'New duration:')}</span><b dir="ltr" class="font-sans num-bidi">${addDays > 0 ? `${addDays}d` : _shopTr('نامحدود', 'Unlimited')}</b></div>`;
+      return;
+    }
+
+    if (strategy === 'NO_RESET' && oldDays > 0) {
+      impactBox.className = 'rounded-xl p-2.5 border s-success-soft text-[11px] space-y-1.5 leading-snug';
+      impactTitle.innerText = _shopTr('هیچ‌چیز نمی‌سوزد — باقی‌مانده با بسته جدید جمع می‌شود', 'Nothing lost — Remaining balance stacks');
+      impactRows.innerHTML = `
+        <div class="flex justify-between gap-2"><span class="t-muted">${_shopTr('حجم باقی‌مانده:', 'Remaining data:')}</span><b dir="ltr" class="font-sans num-bidi">${escapeHtml(oldTrafficStr)} → ${escapeHtml(newTrafficStackedStr)}</b></div>
+        <div class="flex justify-between gap-2"><span class="t-muted">${_shopTr('مدت اعتبار:', 'Remaining days:')}</span><b dir="ltr" class="font-sans num-bidi">${oldDays}d → ${oldDays + addDays}d</b></div>`;
+      return;
+    }
+
+    impactBox.className = 'rounded-xl p-2.5 border s-warn-soft text-[11px] space-y-1.5 leading-snug';
+    impactTitle.innerText = _shopTr('شروع دوره جدید از امروز', 'Starts fresh from today');
+    impactRows.innerHTML = `
+      <div class="flex justify-between gap-2"><span class="t-muted">${_shopTr('حجم دوره جدید:', 'New quota:')}</span><b dir="ltr" class="font-sans num-bidi">${escapeHtml(addTrafficStr)}</b></div>
+      <div class="flex justify-between gap-2"><span class="t-muted">${_shopTr('اعتبار دوره جدید:', 'New duration:')}</span><b dir="ltr" class="font-sans num-bidi">${addDays > 0 ? `${addDays}d` : _shopTr('نامحدود', 'Unlimited')}</b></div>`;
+  };
+  _updateCheckoutImpactPreview(false);
+
   if (createNewCheck) {
     createNewCheck.checked = false;
     createNewCheck.onchange = () => {
       const wantsNew = Boolean(createNewCheck.checked && allowCreateNew);
       if (switchBox) switchBox.classList.toggle('hidden', wantsNew || !isSwitch);
       updateCustomUsernameVisibility(wantsNew);
+      _updateCheckoutImpactPreview(wantsNew);
       if (confirmBtn) {
         confirmBtn.classList.toggle('hidden', isShortage);
         if (!isShortage) {
@@ -1855,6 +1936,7 @@ function setupBuyButtons() {
       const planDays = parseInt(btn.getAttribute('data-days') || '0', 10);
       const planBadge = (btn.getAttribute('data-badge') || '').toLowerCase().trim();
       const planSquad = (btn.getAttribute('data-squad') || '').trim();
+      const planStrategy = (btn.getAttribute('data-strategy') || 'NO_RESET').trim().toUpperCase();
       let planFlags = [];
       try {
         const parsedFlags = JSON.parse(btn.getAttribute('data-flags') || '[]');
@@ -1869,6 +1951,7 @@ function setupBuyButtons() {
         days: planDays,
         badge: planBadge,
         squad_uuid: planSquad,
+        traffic_strategy: planStrategy,
         flags: planFlags,
       };
 

@@ -2827,8 +2827,25 @@ function renderTutorialApps(osKey) {
     `;
     }).join('');
 
+    const promoDns = window.getPromoDnsConfig?.();
+    const promoDnsCardHtml = promoDns ? `
+      <div class="rounded-xl p-3 border border-indigo-500/40 bg-indigo-500/10 flex items-center justify-between gap-2.5" dir="${isEn ? 'ltr' : 'rtl'}">
+        <div class="flex items-start gap-2.5 min-w-0 flex-1">
+          <div class="w-9 h-9 rounded-xl bg-indigo-500/20 border border-indigo-500/35 flex items-center justify-center shrink-0">
+            ${uiIcon('gamepad', 'w-5 h-5 shrink-0')}
+          </div>
+          <div class="min-w-0 flex-1 space-y-0.5 text-start">
+            <b class="text-xs t-main font-bold block truncate">${escapeHtml(promoDns.title)}</b>
+            <span class="text-[10.5px] t-muted block leading-snug line-clamp-2">${escapeHtml(promoDns.desc)}</span>
+          </div>
+        </div>
+        <button type="button" data-act="openPromoDnsBot" class="btn btn-primary shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap">${_appTr('مشاهده', 'Open')}</button>
+      </div>
+    ` : '';
+
     listContainer.innerHTML = `
       <div class="space-y-2.5">
+        ${promoDnsCardHtml}
         <div class="flex items-center justify-between px-1 pt-1">
           <div class="flex items-center gap-1.5">
             <span class="w-1.5 h-3.5 rounded-full bg-cyan-500 shrink-0"></span>
@@ -7131,6 +7148,46 @@ window.markAwaitingTopupSync = function (durationMs = 300000) {
   _updatePendingTopupPoller(true);
 };
 
+window.getPromoDnsConfig = function() {
+  const raw = window.lastUserData?.promo_dns;
+  if (!raw || !raw.enabled) return null;
+  const url = String(raw.url || '').trim();
+  if (!/^(https?:\/\/|tg:\/\/)/i.test(url)) return null;
+  return {
+    url,
+    title: String(raw.title || '').trim() || _appTr('DNS اختصاصی گیمینگ و رفع تحریم', 'Dedicated Gaming & Anti-Sanction DNS'),
+    desc: String(raw.desc || '').trim() || _appTr('کاهش پینگ بازی‌های آنلاین روی کنسول و پی‌سی بدون افت سرعت', 'Lower ping for online games on console & PC without slowing down'),
+  };
+};
+
+window.openPromoDnsBot = function() {
+  const cfg = window.getPromoDnsConfig();
+  if (!cfg) return;
+  window.hapticFeedback?.('selection');
+  if (window.Telegram?.WebApp?.openTelegramLink && (cfg.url.includes('t.me/') || cfg.url.startsWith('tg://'))) {
+    window.Telegram.WebApp.openTelegramLink(cfg.url);
+  } else if (typeof window.openExternalUrl === 'function') {
+    window.openExternalUrl(cfg.url);
+  } else {
+    window.open(cfg.url, '_blank', 'noopener,noreferrer');
+  }
+};
+
+function _syncPromoDnsProfileCard() {
+  const card = document.getElementById('profilePromoDnsCard');
+  if (!card) return;
+  const cfg = window.getPromoDnsConfig();
+  if (!cfg) {
+    card.classList.add('hidden');
+    return;
+  }
+  const tEl = document.getElementById('profilePromoDnsTitle');
+  const dEl = document.getElementById('profilePromoDnsDesc');
+  if (tEl) tEl.innerText = cfg.title;
+  if (dEl) dEl.innerText = cfg.desc;
+  card.classList.remove('hidden');
+}
+
 function applySyncedUserData(data) {
   window.lastUserData = data;
   try {
@@ -7138,6 +7195,7 @@ function applySyncedUserData(data) {
   } catch (hydrateErr) {
     console.error('[applySyncedUserData] Error hydrating UI:', hydrateErr);
   }
+  _syncPromoDnsProfileCard();
   window.maybeTriggerSeasonalCelebration?.(data?.user);
 
   _updatePendingTopupPoller(_hasPendingTopupTransactions(data));

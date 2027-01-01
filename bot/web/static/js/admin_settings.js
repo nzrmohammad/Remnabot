@@ -3127,6 +3127,14 @@
       if (histSizeInp) {
         histSizeInp.value = s.history_page_size ?? 15;
       }
+      const promoDnsChk = $('settingPromoDnsEnabled');
+      if (promoDnsChk) promoDnsChk.checked = Boolean(s.promo_dns_enabled);
+      const promoDnsTitle = $('settingPromoDnsTitle');
+      if (promoDnsTitle) promoDnsTitle.value = s.promo_dns_title || '';
+      const promoDnsDesc = $('settingPromoDnsDesc');
+      if (promoDnsDesc) promoDnsDesc.value = s.promo_dns_desc || '';
+      const promoDnsUrl = $('settingPromoDnsUrl');
+      if (promoDnsUrl) promoDnsUrl.value = s.promo_dns_url || '';
 
       // Crypto & Rates
       const usdtRate = $('settingUsdtRate');
@@ -3556,6 +3564,10 @@
       store_logo_url: $('settingStoreLogoUrl')?.value?.trim() || '',
       invoice_company_name: $('settingInvoiceCompanyName')?.value?.trim() || '',
       history_page_size: parseInt($('settingHistoryPageSize')?.value || '15', 10),
+      promo_dns_enabled: $('settingPromoDnsEnabled')?.checked ?? false,
+      promo_dns_title: $('settingPromoDnsTitle')?.value?.trim() || '',
+      promo_dns_desc: $('settingPromoDnsDesc')?.value?.trim() || '',
+      promo_dns_url: $('settingPromoDnsUrl')?.value?.trim() || '',
       crypto_enabled: $('settingCryptoSwitch')?.checked ?? false,
       stars_enabled: $('settingStarsSwitch')?.checked ?? false,
       stars_rate_toman: parseInt($('settingStarsRate')?.value || '1500', 10),

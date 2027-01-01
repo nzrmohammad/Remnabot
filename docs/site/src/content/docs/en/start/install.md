@@ -8,7 +8,7 @@ The repository `docker-compose.yml` starts three services: `db` (PostgreSQL 16),
 ## 1. Clone the repository
 
 ```bash
-git clone <YOUR_REPO_URL> /opt/remnawave-bot
+git clone https://github.com/nzrmohammad/Remnabot.git /opt/remnawave-bot
 cd /opt/remnawave-bot
 ```
 
@@ -38,9 +38,10 @@ BACKUP_PASSWORD=generate_a_strong_backup_password_here
 Use `openssl rand -hex 16` for `POSTGRES_PASSWORD`, `REDIS_PASSWORD`, and `BACKUP_PASSWORD`.
 :::
 
-## 3. Ensure the Docker network exists
+## 3. Docker Network Setup for Remnawave
 
-`docker-compose.yml` attaches to the external `remnawave-network` by default:
+- **Same server as Remnawave panel:** `remnawave-network` already exists from the panel stack (set `REMNAWAVE_DOCKER_NETWORK` in `.env` if you use a custom name). Do **not** remove this network if `remnawave-nginx` proxies to `remnawave-bot:8080`, otherwise Nginx will return `502`.
+- **Separate server (standalone):** Set `external: false` under `networks.remnawave-network` in `docker-compose.yml` (recommended), or create the network once:
 
 ```bash
 docker network create remnawave-network

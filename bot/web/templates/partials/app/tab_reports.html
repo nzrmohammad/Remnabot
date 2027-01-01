@@ -183,6 +183,12 @@
             </div>
           </div>
 
+          <!-- Monthly Wrapped Shareable Recap Button -->
+          <button id="openMonthlyWrappedBtn" type="button" data-act="openMonthlyWrappedModal" class="btn btn-primary w-full py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm">
+            <img src="/static/img/icons/trophy.svg?v=fl2" class="ui-icon-img w-4 h-4 shrink-0" width="16" height="16" alt="" aria-hidden="true" />
+            <span data-i18n="rep_wrapped_open_btn">مشاهده و اشتراک کارت خلاصه ماهانه</span>
+          </button>
+
           <!-- Monthly 4-Week Chart (نمودار مصرف هفته‌های ماه) -->
           <div class="pt-2 border-t border-card-border">
             <span id="repMonthlyChartTitle" class="text-[11px] t-muted font-medium block mb-2" data-i18n="rep_monthly_chart_title">نمودار مصرف هفته‌های ماه:</span>
@@ -487,6 +493,58 @@
                   <span class="text-[11px] t-muted" data-i18n="device_share_empty_d">با اتصال دستگاه‌ها به اشتراک، توزیع پلتفرم‌ها رسم خواهد شد.</span>
                 </div>
               </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Monthly Wrapped Shareable Card Modal -->
+        <div id="monthlyWrappedModal" role="dialog" aria-modal="true" data-self-only="1" data-act="closeModal" data-arg="monthlyWrappedModal" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4 hidden animate-fadeIn">
+          <div class="modal-card border border-indigo-500/45 rounded-2xl p-4 sm:p-5 w-full max-w-[360px] space-y-3.5 shadow-2xl relative text-xs">
+            <div class="flex items-center justify-between gap-2 pb-2 border-b border-card-border">
+              <div class="flex items-center gap-2 min-w-0">
+                <img src="/static/img/icons/trophy.svg?v=fl2" class="ui-icon-img w-5 h-5 shrink-0" width="20" height="20" alt="" aria-hidden="true" />
+                <div class="min-w-0">
+                  <h3 class="text-sm font-extrabold t-main truncate" data-i18n="rep_wrapped_title">خلاصه ماهانه من</h3>
+                  <span id="wrappedMonthLabel" class="text-[10.5px] t-muted block">—</span>
+                </div>
+              </div>
+              <button type="button" class="modal-close-btn shrink-0" data-act="closeModal" data-arg="monthlyWrappedModal" aria-label="بستن"><img src="/static/img/icons/close.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" /></button>
+            </div>
+
+            <div class="rounded-2xl p-4 s-accent-soft border border-indigo-500/35 text-center space-y-2">
+              <span id="wrappedPersonaBadge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold card-inset border border-card-border t-accent">—</span>
+              <div id="wrappedTotalTraffic" dir="ltr" class="text-2xl font-black t-main font-sans num-bidi">—</div>
+              <span class="text-[10.5px] t-muted block" data-i18n="rep_wrapped_total_sub">کل مصرف ثبت‌شده در این ماه</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 text-center">
+              <div class="card-inset rounded-xl p-2.5 border border-card-border space-y-1">
+                <span class="text-[10px] t-muted block" data-i18n="rep_wrapped_top_country">محبوب‌ترین سرور</span>
+                <b id="wrappedTopCountry" class="text-xs font-bold t-main block truncate">—</b>
+              </div>
+              <div class="card-inset rounded-xl p-2.5 border border-card-border space-y-1">
+                <span class="text-[10px] t-muted block" data-i18n="rep_wrapped_peak_hour">ساعت اوج مصرف</span>
+                <b id="wrappedPeakHour" dir="ltr" class="text-xs font-bold t-main font-sans num-bidi block">—</b>
+              </div>
+              <div class="card-inset rounded-xl p-2.5 border border-card-border space-y-1">
+                <span class="text-[10px] t-muted block" data-i18n="rep_wrapped_vs_prev">مقایسه با ماه قبل</span>
+                <b id="wrappedVsPrev" dir="ltr" class="text-xs font-bold t-main font-sans num-bidi block">—</b>
+              </div>
+              <div class="card-inset rounded-xl p-2.5 border border-card-border space-y-1">
+                <span class="text-[10px] t-muted block" data-i18n="rep_wrapped_tier">سطح وفاداری</span>
+                <b id="wrappedLoyaltyTier" class="text-xs font-bold t-main block truncate">—</b>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <button type="button" data-act="shareMonthlyWrapped" class="btn btn-primary py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
+                <img src="/static/img/icons/share.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" aria-hidden="true" />
+                <span data-i18n="rep_wrapped_share_btn">اشتراک‌گذاری</span>
+              </button>
+              <button type="button" data-act="copyMonthlyWrapped" class="btn btn-secondary py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5">
+                <img src="/static/img/icons/copy.svg?v=fl2" class="ui-icon-img w-3.5 h-3.5 shrink-0" width="14" height="14" alt="" aria-hidden="true" />
+                <span data-i18n="rep_wrapped_copy_btn">کپی متن</span>
+              </button>
             </div>
           </div>
         </div>

@@ -129,6 +129,10 @@ class StoreSettings:
     admin_roles_json: str = ""
     user_hourly_country_tracking: bool = True
     telegram_proxies_json: str = ""
+    promo_dns_enabled: bool = False
+    promo_dns_title: str = ""
+    promo_dns_desc: str = ""
+    promo_dns_url: str = ""
 
 
 
@@ -265,6 +269,10 @@ async def get_store_settings(session: AsyncSession) -> StoreSettings:
         admin_roles_json=str(values.get("admin_roles_json") or "").strip(),
         user_hourly_country_tracking=_bool(values.get("user_hourly_country_tracking"), True),
         telegram_proxies_json=str(values.get("telegram_proxies_json") or "").strip(),
+        promo_dns_enabled=_bool(values.get("promo_dns_enabled"), False),
+        promo_dns_title=str(values.get("promo_dns_title") or "").strip()[:80],
+        promo_dns_desc=str(values.get("promo_dns_desc") or "").strip()[:180],
+        promo_dns_url=str(values.get("promo_dns_url") or "").strip()[:300],
     )
 
 

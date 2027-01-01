@@ -168,6 +168,10 @@ async def get_admin_settings(request: web.Request) -> web.Response:
             "admin_roles_json": str(getattr(store_settings, "admin_roles_json", "") or ""),
             "user_hourly_country_tracking": bool(getattr(store_settings, "user_hourly_country_tracking", True)),
             "telegram_proxies_json": str(getattr(store_settings, "telegram_proxies_json", "") or ""),
+            "promo_dns_enabled": bool(getattr(store_settings, "promo_dns_enabled", False)),
+            "promo_dns_title": str(getattr(store_settings, "promo_dns_title", "") or ""),
+            "promo_dns_desc": str(getattr(store_settings, "promo_dns_desc", "") or ""),
+            "promo_dns_url": str(getattr(store_settings, "promo_dns_url", "") or ""),
         }
         data["bot_username"] = await resolve_bot_username(
             request.app.get("bot"),
@@ -281,6 +285,7 @@ async def post_admin_settings(request: web.Request) -> web.Response:
             "flash_sale_enabled",
             "wallet_bonus_enabled",
             "user_hourly_country_tracking",
+            "promo_dns_enabled",
         )
         for bk in bool_keys:
             if bk in body:
@@ -327,6 +332,9 @@ async def post_admin_settings(request: web.Request) -> web.Response:
             "metrics_token",
             "admin_roles_json",
             "telegram_proxies_json",
+            "promo_dns_title",
+            "promo_dns_desc",
+            "promo_dns_url",
         )
         for rk in raw_keys:
             if rk in body:
@@ -337,6 +345,14 @@ async def post_admin_settings(request: web.Request) -> web.Response:
                     continue
                 if isinstance(v, (dict, list)):
                     v = json.dumps(v, ensure_ascii=False)
+                if rk == "promo_dns_url":
+                    s_url = str(v).strip()
+                    if s_url and not s_url.lower().startswith(("https://", "http://", "tg://")):
+                        return web.json_response(
+                            {"ok": False, "error": "لینک ربات DNS باید با https://، http:// یا tg:// شروع شود."},
+                            status=400,
+                        )
+                    v = s_url[:300]
                 if rk == "custom_plan_allowed_squads":
                     v = ", ".join(parse_allowed_squad_uuids(str(v)))
                 elif rk == "admin_roles_json":

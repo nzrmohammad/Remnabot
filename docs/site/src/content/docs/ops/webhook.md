@@ -30,7 +30,7 @@ TELEGRAM_WEBHOOK_PATH=/webhook/telegram
 
 ## ۳. وبهوک لحظه‌ای پنل Remnawave
 
-برای دریافت آنی هشدارهای اتمام حجم، انقضا و وضعیت نودها، در `.env` ربات تنظیم کنید:
+برای دریافت آنی هشدارهای اتمام حجم، انقضا، وضعیت نودها و **اتصال دستگاه جدید (`user_hwid_devices.added`)**، در `.env` ربات تنظیم کنید:
 
 ```ini
 REMNAWAVE_WEBHOOK_ENABLED=true
@@ -39,6 +39,10 @@ REMNAWAVE_WEBHOOK_SECRET=your_remnawave_webhook_secret_header
 ```
 
 و در تنظیمات `.env` پنل Remnawave، مقدار `WEBHOOK_URL` را برابر `https://app.yourdomain.com/api/webhooks/remnawave` و `WEBHOOK_SECRET_HEADER` را دقیقاً برابر همان کلید بگذارید. تمام درخواست‌ها با هدر `X-Remnawave-Signature` (الگوریتم `HMAC-SHA256`) اعتبارسنجی می‌شوند.
+
+:::tip[هشدار فوری اتصال دستگاه جدید (HWID)]
+با فعال‌سازی رویداد `user_hwid_devices.added` در پنل Remnawave، اعلان اتصال دستگاه جدید بدون انتظار برای حلقه polling به‌صورت لحظه‌ای (کمتر از ۱ ثانیه) برای کاربر ارسال می‌شود و نام برنامه/سیستم‌عامل کلاینت‌هایی مانند Hiddify از روی `User-Agent` هم استخراج می‌گردد.
+:::
 
 ## ۴. دستورات سریع عیب‌یابی روی سرور
 

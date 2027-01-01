@@ -8,7 +8,7 @@ description: راه‌اندازی Remnabot با Docker Compose در ۴ مرحل
 ## ۱. دریافت سورس پروژه
 
 ```bash
-git clone <YOUR_REPO_URL> /opt/remnawave-bot
+git clone https://github.com/nzrmohammad/Remnabot.git /opt/remnawave-bot
 cd /opt/remnawave-bot
 ```
 
@@ -40,9 +40,10 @@ BACKUP_PASSWORD=generate_a_strong_backup_password_here
 برای `POSTGRES_PASSWORD`، `REDIS_PASSWORD` و `BACKUP_PASSWORD` می‌توانید از دستور `openssl rand -hex 16` استفاده کنید.
 :::
 
-## ۳. اطمینان از شبکه Docker برای Remnawave
+## ۳. اتصال به شبکه Docker پنل Remnawave
 
-`docker-compose.yml` به‌صورت پیش‌فرض به شبکه خارجی `remnawave-network` متصل می‌شود. اگر هنوز ساخته نشده است:
+- **اگر ربات و پنل روی یک سرور هستند:** شبکه `remnawave-network` از قبل توسط استک پنل ساخته شده است (در صورت استفاده از نام دلخواه، `REMNAWAVE_DOCKER_NETWORK` را در `.env` ست کنید). هیچ نیازی به ساخت دستی شبکه نیست؛ همچنین اگر `remnawave-nginx` با `upstream remnabot { server remnawave-bot:8080; }` به ربات متصل است، **این شبکه را حذف نکنید** تا خطای `502` رخ ندهد.
+- **اگر ربات روی سرور مجزا (Standalone) نصب می‌شود:** در `docker-compose.yml` زیر `networks.remnawave-network` مقدار `external: false` قرار دهید (پیشنهادی)، یا یک بار شبکه را بسازید:
 
 ```bash
 docker network create remnawave-network

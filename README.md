@@ -46,9 +46,22 @@
 git clone https://github.com/nzrmohammad/Remnabot.git /opt/remnawave-bot
 cd /opt/remnawave-bot
 cp .env.example .env && nano .env
-docker network create remnawave-network 2>/dev/null || true
-docker compose up -d --build
 ```
+
+Choose the option that matches your deployment:
+
+- **Same server as Remnawave panel (Docker):** `remnawave-network` already exists from the panel stack (set `REMNAWAVE_DOCKER_NETWORK` in `.env` if you used a custom name). Just start the bot:
+
+  ```bash
+  docker compose up -d --build
+  ```
+
+- **Separate server (standalone):** Because [`docker-compose.yml`](docker-compose.yml) declares `remnawave-network` as `external: true`, either set `external: false` under `networks.remnawave-network` in `docker-compose.yml` (recommended) or create the network once before starting:
+
+  ```bash
+  docker network create remnawave-network
+  docker compose up -d --build
+  ```
 
 Check health and logs:
 
@@ -56,6 +69,14 @@ Check health and logs:
 docker compose ps
 docker compose logs -f bot
 ```
+
+Update to the latest version:
+
+```bash
+cd /opt/remnawave-bot && git pull && docker compose up -d --build bot
+```
+
+> **Production tips:** Set `TONCENTER_API_KEY` in `.env` if enabling TON payments (avoids TonCenter public 1 req/s rate limits), and enable `REMNAWAVE_WEBHOOK_ENABLED=true` with `user_hwid_devices.added` for instant new-device alerts.
 
 ---
 

@@ -1254,6 +1254,101 @@ function copyActiveCoupon() {
 }
 window.copyActiveCoupon = copyActiveCoupon;
 
+function _buildMonthlyWrappedSummary() {
+  const isEn = _appIsEn();
+  const sub = window.lastUserData?.active_subscription || {};
+  const history = Array.isArray(sub.monthly_history) ? sub.monthly_history : [];
+  const idx = Math.max(0, Math.min(currentMonthlyIndex || 0, Math.max(0, history.length - 1)));
+  const mData = history[idx] || {};
+  const prevMonth = history[idx + 1] || null;
+  const monthLabel = toLocalizedMonthName(mData.month_name || '') || _appTr('ماه جاری', 'This Month');
+  const totalGb = Number(mData.total_used_gb ?? 0);
+  const totalStr = fmtTraffic(totalGb, { html: false });
+
+  // Top server / country from real breakdown
+  const nodes = Array.isArray(mData.nodes_breakdown) ? mData.nodes_breakdown : [];
+  let topName = '—';
+  let topCc = '';
+  if (nodes.length > 0) {
+    const sorted = [...nodes].sort((a, b) => Number(b.used_gb || b.traffic_gb || 0) - Number(a.used_gb || a.traffic_gb || 0));
+    topName = String(sorted[0]?.name || sorted[0]?.country_name || sorted[0]?.node_name || '—').trim();
+    topCc = String(sorted[0]?.country_code || '').trim().toUpperCase();
+  }
+
+  // Peak hour & persona derived from real peak hour
+  const rawPeak = String(sub.peak_hour || '').trim();
+  const peakMatch = rawPeak.match(/(\d{1,2})/);
+  const peakH = peakMatch ? Number(peakMatch[1]) : null;
+  const peakStr = rawPeak || '—';
+  let persona = _appTr('کاربر فعال', 'Active User');
+  if (peakH !== null) {
+    if (peakH >= 22 || peakH < 5) persona = _appTr('جغد شب', 'Night Owl');
+    else if (peakH >= 5 && peakH < 12) persona = _appTr('سحرخیز', 'Early Bird');
+    else persona = _appTr('پراکتیو روز', 'Day Cruiser');
+  }
+
+  // Comparison vs previous month (real data only)
+  let vsPrevStr = '—';
+  if (prevMonth && Number(prevMonth.total_used_gb || 0) > 0) {
+    const pct = Math.round(((totalGb - Number(prevMonth.total_used_gb)) / Number(prevMonth.total_used_gb)) * 100);
+    vsPrevStr = `${pct >= 0 ? '+' : ''}${pct}%`;
+  }
+
+  const loyalty = window.lastUserData?.loyalty;
+  const tierName = (loyalty && loyalty.enabled !== false && (loyalty.name_fa || loyalty.name_en || loyalty.name))
+    ? (isEn ? (loyalty.name_en || loyalty.name || loyalty.name_fa) : (loyalty.name_fa || loyalty.name || loyalty.name_en))
+    : _appTr('عادی', 'Standard');
+
+  const refLink = String(window.lastUserData?.referral_link || '').trim();
+  const storeName = String(window.lastUserData?.store_name || 'Remna Hub').trim();
+  const shareText = isEn
+    ? `My ${monthLabel} recap on ${storeName}\nData used: ${totalStr}\nTop server: ${topName}\nPeak hour: ${peakStr} (${persona})${refLink ? `\n\nTry it here:\n${refLink}` : ''}`
+    : `خلاصه ماهانه من (${monthLabel}) در ${storeName}\nکل مصرف: ${totalStr}\nمحبوب‌ترین سرور: ${topName}\nساعت اوج: ${peakStr} (${persona})${refLink ? `\n\nلینک عضویت:\n${refLink}` : ''}`;
+
+  return { monthLabel, totalStr, topName, topCc, peakStr, persona, vsPrevStr, tierName, refLink, shareText };
+}
+
+window.openMonthlyWrappedModal = function() {
+  const s = _buildMonthlyWrappedSummary();
+  const setTxt = (id, val) => { const el = $(id); if (el) el.innerText = val; };
+  setTxt('wrappedMonthLabel', s.monthLabel);
+  setTxt('wrappedPersonaBadge', s.persona);
+  setTxt('wrappedTotalTraffic', s.totalStr);
+  const topEl = $('wrappedTopCountry');
+  if (topEl) {
+    const flagHtml = (s.topCc && typeof renderFlagHtml === 'function')
+      ? renderFlagHtml(s.topCc, 'w-3.5 h-2.5 inline-block rounded-[2px] object-cover shrink-0')
+      : '';
+    topEl.innerHTML = flagHtml ? `<span class="inline-flex items-center gap-1">${flagHtml}<span>${escapeHtml(s.topName)}</span></span>` : escapeHtml(s.topName);
+  }
+  setTxt('wrappedPeakHour', s.peakStr);
+  setTxt('wrappedVsPrev', s.vsPrevStr);
+  setTxt('wrappedLoyaltyTier', s.tierName);
+  if (typeof openModal === 'function') openModal('monthlyWrappedModal');
+  window.hapticFeedback?.('selection');
+};
+
+window.shareMonthlyWrapped = function() {
+  const s = _buildMonthlyWrappedSummary();
+  const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(s.refLink || window.location.origin)}&text=${encodeURIComponent(s.shareText)}`;
+  if (window.Telegram?.WebApp?.openTelegramLink) {
+    window.Telegram.WebApp.openTelegramLink(shareUrl);
+  } else if (typeof window.openExternalUrl === 'function') {
+    window.openExternalUrl(shareUrl);
+  } else {
+    window.open(shareUrl, '_blank', 'noopener,noreferrer');
+  }
+  window.hapticFeedback?.('success');
+};
+
+window.copyMonthlyWrapped = function() {
+  const s = _buildMonthlyWrappedSummary();
+  if (typeof copyToClipboard === 'function') {
+    copyToClipboard(s.shareText, _appTr('خلاصه ماهانه و لینک دعوت کپی شد.', 'Monthly recap & invite link copied.'));
+  }
+  window.hapticFeedback?.('success');
+};
+
 window.renderActiveSubAnalytics = renderActiveSubAnalytics;
 window.updateUserPeakHoursView = updateUserPeakHoursView;
 window.toLocalizedMonthName = toLocalizedMonthName;
